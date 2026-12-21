@@ -1,0 +1,1054 @@
+{
+  "schema_version": 1,
+  "baseline": "v0.54.0 main@eef01afc8",
+  "source": {
+    "public_allowlist": "tests/api/test_auth.py::_PUBLIC_ALLOWLIST",
+    "member_allowlist": "tests/api/test_member_auth.py::_MEMBER_ALLOWLIST",
+    "path_dummies": [
+      "tests/api/test_auth.py::fill_path_params",
+      "tests/api/test_member_auth.py::_PATH_DUMMIES"
+    ]
+  },
+  "semantics": {
+    "anonymous": "Every spec operation outside public_allowlist must return HTTP 401. Public routes are skipped by the Python guard.",
+    "member": "A default-capability member session must get 403/401 outside member_allowlist and must NOT get 401/403 inside it (404/422 prove auth passed). Public routes are also in member_allowlist except logout/auth-only entries.",
+    "public_precedence": "A route present in both lists is public: anonymous requests are allowed; member requests must pass auth.",
+    "special_principals": [
+      "extension sync endpoints authenticate with a separate Bearer sync token (require_sync_token), not a session cookie.",
+      "device pairing/token endpoints are public by design; issued device tokens are checked against business routes.",
+      "transcode-scope device credentials are rejected by require_login on business routes (403), and plugin tokens are only accepted on the plugin gateway scope.",
+      "playback/share routes use signed share sessions/URLs; the listed share public routes intentionally bypass login."
+    ]
+  },
+  "public_allowlist": [
+    {
+      "method": "DELETE",
+      "path": "/api/v1/share/{slug}/playback/sessions/{session_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/appearance"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/appearance/backdrops/{backdrop_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/bootstrap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/bluray"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/bluray/{index}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/disc"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/disc/{relative_path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/fonts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/fonts/{name}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/stream"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/stream/{filename}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/subtitles"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/trickplay"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/trickplay/{name}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/index.m3u8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/master.m3u8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/sub{index}.m3u8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/{name}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/push/images/{token}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reels/clips/{file_id}/{start_ms}.mp4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/artwork"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/collection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/episodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/files/{file_id}/thumb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/images/assets/{path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/images/people/{path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/images/proxy"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/item"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/playback/items/{media_item_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/playback/items/{media_item_id}/episodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/playback/sessions/{session_id}/diagnostics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/themes.css"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/themes/{theme_id}/{path}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/bootstrap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/device/authorize"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/device/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/device/token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/decide"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/progress"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/sessions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/sessions/{session_id}/ping"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/unlock"
+    }
+  ],
+  "member_allowlist": [
+    {
+      "method": "DELETE",
+      "path": "/api/v1/appearance/backdrops/{backdrop_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/accounts/{username}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/devices/current"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/devices/{device_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/collections/{collection_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/collections/{collection_id}/items/{media_item_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/offline/exports/{export_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/playback/history"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/playback/sessions/{session_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/push/me/muted-items/{item_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/push/me/registration"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/search/history"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/search/history/{history_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/share/{slug}/playback/sessions/{session_id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/subscriptions/{subscription_id}/following"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/tips/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/app/clients/{product}/apk"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/app/clients/{product}/latest"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/app/features"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/appearance"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/appearance/backdrops/{backdrop_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/accounts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/avatar"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/bootstrap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/devices"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/devices/current"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/devices/requests/{user_code}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/collections"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/collections/{collection_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/collections/{collection_id}/cover"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/collections/{collection_id}/gallery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/collections/{collection_id}/items"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/collections/{collection_id}/series"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/discover/collections"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/discover/collections/{collection_ref}/titles"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/discover/filters"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/discover/people/{tmdb_person_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/discover/region"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/discover/titles"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/discover/titles/{title_ref}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/images/assets/{path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/images/people/{path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/images/proxy"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/files/{file_id}/original"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/files/{file_id}/subtitles/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/files/{file_id}/thumb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/kinds/{kind}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/kinds/{kind}/genres"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/kinds/{kind}/items"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/showcase"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/cover"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/facets"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/gallery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/item-ids"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/item-index"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/artwork"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/episodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/similar"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/relax"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/offline/exports/{export_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/offline/exports/{export_id}/content"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/offline/files/{file_id}/content"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/offline/manifest"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/people/{tmdb_person_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/favorites"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/favorites/gallery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/bluray"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/bluray/{index}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/disc"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/disc/{relative_path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/fonts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/fonts/{name}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/stream"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/stream/{filename}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/subtitles"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/trickplay"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/trickplay/{name}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/items/{media_item_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/items/{media_item_id}/episodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/marks"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/resume"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/diagnostics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/index.m3u8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/master.m3u8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/sub{index}.m3u8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/{name}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/playback/up-next"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/{entry_id}/web"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plugins/{entry_id}/web/{path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/push/images/{token}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/push/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/push/me/stream"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reels"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reels/clips/policy"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reels/clips/{file_id}/{start_ms}.mp4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reels/facets"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reels/preview/{media_item_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/search/history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/search/history/{history_id}/results"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/search/library"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/server/addresses"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/artwork"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/collection"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/episodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/files/{file_id}/thumb"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/images/assets/{path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/images/people/{path}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/images/proxy"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/item"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/playback/items/{media_item_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/playback/items/{media_item_id}/episodes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/share/{slug}/playback/sessions/{session_id}/diagnostics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/recent-arrivals"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/smart-profiles/{kind}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/today-arrivals"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/{subscription_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/{subscription_id}/active-downloads"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscriptions/{subscription_id}/activities"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tips/state"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/apps"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/discovery/{media_type}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/preferences"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/themes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/themes.css"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/themes/{theme_id}/{path}"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/auth/devices/{device_id}"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/subscriptions/{subscription_id}"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/subscriptions/{subscription_id}/follow-future"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/subscriptions/{subscription_id}/tracking-state"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/appearance/backdrops"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/accounts/switch"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/avatar"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/bootstrap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/device/authorize"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/device/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/device/token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/devices/cleanup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/devices/requests/{user_code}/approve"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/devices/requests/{user_code}/deny"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/collections"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/collections/{collection_id}/items"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/offline/exports"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/offline/profiles"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/client-log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/decide"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/external-link"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/marks"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/metrics"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/progress"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/sessions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/sessions/{session_id}/ping"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/playback/viewings"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/push/me/ack"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/push/me/test"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reels/events"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/search/titles"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/decide"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/progress"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/sessions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/playback/sessions/{session_id}/ping"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/share/{slug}/unlock"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions/title-preview"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions/{subscription_id}/episode-hints/dismiss"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions/{subscription_id}/missing-resource-searches"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions/{subscription_id}/upgrade-runs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscriptions/{subscription_id}/wanted/{wanted_id}/smart-wait"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tips/events/{event_id}"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tips/{tip_id}/displays"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tips/{tip_id}/invalidate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ui/apps/{entry_id}/errors"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/appearance/active"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/auth/password"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/auth/profile"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/collections/{collection_id}"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/collections/{collection_id}/order"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/playback/auto-skip"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/playback/auto-skip/intro/{media_item_id}"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/push/me/muted-items/{item_id}"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/push/me/preferences"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/push/me/registration"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/ui/preferences"
+    }
+  ],
+  "path_dummies": {
+    "{account_id}": "test-bot",
+    "{attachment_id}": "ffffffffffffffffffffffffffffffff",
+    "{attempt_id}": "test-attempt",
+    "{backdrop_id}": "ffffffffffffffffffffffffffffffff",
+    "{binding_id}": "test-binding",
+    "{category}": "anime",
+    "{challenge_id}": "test-challenge",
+    "{channel_id}": "weixin",
+    "{channel}": "weixin",
+    "{collection_id}": "movie_top250",
+    "{collection_ref}": "tmdb:movie:popular",
+    "{day}": "2026-01-01",
+    "{device_id}": "no-such-device",
+    "{douban_id}": "26266893",
+    "{downloader_id}": "1",
+    "{endpoint_id}": "test-endpoint",
+    "{entry_id}": "1",
+    "{event_id}": "x",
+    "{export_id}": "no-such-export",
+    "{file_id}": "1",
+    "{filename}": "movie.mkv",
+    "{history_id}": "1",
+    "{index}": "0",
+    "{info_hash}": "ffffffffffffffffffffffffffffffffffffffff",
+    "{item_id}": "1",
+    "{job_id}": "job_test",
+    "{key_id}": "1",
+    "{key}": "cache.images",
+    "{kind}": "movie",
+    "{letter_id}": "1",
+    "{library_id}": "1",
+    "{login_id}": "test-login",
+    "{media_item_id}": "1",
+    "{media_type}": "movie",
+    "{member_id}": "1",
+    "{name}": "seg00000.m4s",
+    "{notice_id}": "1",
+    "{path}": "1/poster.jpg",
+    "{plugin_id}": "1",
+    "{product}": "x",
+    "{provider_id}": "1",
+    "{relative_path}": "BDMV/PLAYLIST/00001.mpls",
+    "{relay_id}": "r_test",
+    "{row_id}": "popular",
+    "{rule_id}": "1",
+    "{rule_set_id}": "1",
+    "{run_id}": "test-run",
+    "{session_id}": "test-session",
+    "{share_id}": "1",
+    "{site_id}": "mteam",
+    "{slug}": "no-such-share",
+    "{start_ms}": "0",
+    "{subscription_id}": "1",
+    "{task_key}": "library_reconcile",
+    "{theme_id}": "nope-theme",
+    "{tip_id}": "x",
+    "{title_ref}": "tmdb:movie:1",
+    "{tmdb_id}": "1",
+    "{tmdb_person_id}": "1",
+    "{token_id}": "1",
+    "{token}": "no-such-image",
+    "{user_code}": "MCLW-TEST",
+    "{username}": "family",
+    "{wanted_id}": "1"
+  },
+  "counts": {
+    "public": 47,
+    "member": 192,
+    "path_dummies": 64
+  }
+}

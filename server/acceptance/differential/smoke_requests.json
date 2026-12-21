@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "description": "Smoke request set for Python-reference vs Go-candidate differential testing. Assumes both backends are started against separate copies of the deterministic seed DB from fixtures/seed_manifest.json and, where upstream calls occur, fixtures/fake_upstream_fixtures.json. Profiles: m0 = contract/auth/data baseline; m1 = playback/Jellyfin authenticated surface.",
+  "profiles": {
+    "m0": "Static contract/auth/data baseline: health, bootstrap, login/me, libraries and seeded items, removed NER routes, Jellyfin public endpoints (root and /emby).",
+    "m1": "Playback/Jellyfin authenticated surface: up-next, favorites, Jellyfin login token /Users/Me and /Items. Run after m0 passes."
+  },
+  "requests": [
+    {
+      "id": "health",
+      "profiles": ["m0", "m1"],
+      "method": "GET",
+      "path": "/api/v1/health",
+      "auth": "none"
+    },
+    {
+      "id": "auth-bootstrap",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/api/v1/auth/bootstrap",
+      "auth": "none"
+    },
+    {
+      "id": "auth-login-admin",
+      "profiles": ["m0"],
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "auth": "none",
+      "body": {"username": "admin", "password": "s3cret-pass"}
+    },
+    {
+      "id": "auth-me-admin",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "auth": "admin"
+    },
+    {
+      "id": "libraries-list",
+      "profiles": ["m0", "m1"],
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "admin"
+    },
+    {
+      "id": "library-movie-detail",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/api/v1/libraries/1",
+      "auth": "admin"
+    },
+    {
+      "id": "library-movie-items",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/api/v1/libraries/1/items",
+      "auth": "admin"
+    },
+    {
+      "id": "library-tv-items",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/api/v1/libraries/2/items",
+      "auth": "admin"
+    },
+    {
+      "id": "library-movie-item-detail",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/api/v1/libraries/1/items/1",
+      "auth": "admin"
+    },
+    {
+      "id": "removed-ner-model-check",
+      "profiles": ["m0"],
+      "method": "POST",
+      "path": "/api/v1/app/update/model/check",
+      "auth": "admin",
+      "expect_status": 404
+    },
+    {
+      "id": "removed-ner-model-apply",
+      "profiles": ["m0"],
+      "method": "POST",
+      "path": "/api/v1/app/update/model/apply",
+      "auth": "admin",
+      "expect_status": 404
+    },
+    {
+      "id": "removed-plugin-dep-retry",
+      "profiles": ["m0"],
+      "method": "POST",
+      "path": "/api/v1/app/plugins/packages/1/dependencies/retry",
+      "auth": "admin",
+      "expect_status": 404
+    },
+    {
+      "id": "jellyfin-public-info",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/System/Info/Public",
+      "auth": "none"
+    },
+    {
+      "id": "jellyfin-public-info-emby",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/emby/System/Info/Public",
+      "auth": "none"
+    },
+    {
+      "id": "jellyfin-ping",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/System/Ping",
+      "auth": "none"
+    },
+    {
+      "id": "jellyfin-users-public",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/Users/Public",
+      "auth": "none"
+    },
+    {
+      "id": "jellyfin-branding",
+      "profiles": ["m0"],
+      "method": "GET",
+      "path": "/Branding/Configuration",
+      "auth": "none"
+    },
+    {
+      "id": "playback-up-next",
+      "profiles": ["m1"],
+      "method": "GET",
+      "path": "/api/v1/playback/up-next",
+      "auth": "admin"
+    },
+    {
+      "id": "playback-favorites",
+      "profiles": ["m1"],
+      "method": "GET",
+      "path": "/api/v1/playback/favorites",
+      "auth": "admin"
+    },
+    {
+      "id": "jellyfin-users-me",
+      "profiles": ["m1"],
+      "method": "GET",
+      "path": "/Users/Me",
+      "auth": "jellyfin"
+    },
+    {
+      "id": "jellyfin-items",
+      "profiles": ["m1"],
+      "method": "GET",
+      "path": "/Items",
+      "auth": "jellyfin"
+    },
+    {
+      "id": "jellyfin-items-counts",
+      "profiles": ["m1"],
+      "method": "GET",
+      "path": "/Items/Counts",
+      "auth": "jellyfin"
+    }
+  ]
+}
