@@ -1,4 +1,4 @@
-# MovieClaw Go 服务端架构（M0 定稿 + M1 实现状态）
+# MovieClaw Go 服务端架构（M0 定稿 + M1/M2 实现状态）
 
 基线：v0.54.0（`eef01afc8`），Go module：`github.com/movieclaw/movieclaw/server`（Go `1.24.0`）。
 
@@ -72,7 +72,7 @@ server/
 ### 3.3 SQLite 与数据层
 
 - 驱动：**modernc.org/sqlite**（纯 Go，默认构建，`CGO_ENABLED=0`）；`mattn/go-sqlite3` 仅通过 build tag `sqlite_mattn`（配合 `sqlite_fts5`）用于基准对照，不进入默认生产构建。选型依据见 `benchmarks.md`。
-- 每个连接通过 DSN 设置 PRAGMA：`journal_mode(WAL)`、`busy_timeout(5000)`、`foreign_keys(ON)`、`synchronous(NORMAL)`、`cache_size(-cacheMB*1024)`（默认 32MB，配置 `MOVIECLAW_DB_CACHE_MB`，校验范围 16–32MB 语义由配置默认值与测试覆盖）；连接池上限 8；打开时 `verifyPragmas` 与 FTS5 探测。
+- 每个连接通过 DSN 设置 PRAGMA：`journal_mode(WAL)`、`busy_timeout(5000)`、`foreign_keys(ON)`、`synchronous(NORMAL)`、`cache_size(-cacheMB*1024)`（默认 32MB，配置 `MOVIECLAW_DB_CACHE_MB`，校验范围 16–32MB 语义由配置默认值与测试覆盖）；连接池上限 8；打开时 `verifyPragmas` 与 FTS5 探测。DSN 额外设置 `_txlock=immediate`（modernc 与 mattn 两条驱动路径一致），避免并发扫描与作业状态写入时 WAL 延迟事务升级导致的 `database is locked`。
 - 启动时：
   - 空库（无用户表）回放 `contracts.SchemaBaseline`（`SplitSQL` 支持引号/注释/`CREATE TRIGGER ... BEGIN ... END` 内部分号；回放期间关闭外键再恢复）。
   - 已有库必须 `alembic_version` 恰为单行 `c4e8a1d7f293`，未知版本/多行/缺表直接拒绝启动。
@@ -94,7 +94,7 @@ server/
 
 ### 3.5 i18n 与错误信封
 
-- 嵌入 `internal/i18n/locales/{zh-Hans,en,de,es}/*.json`（M0 仅包含探针需要的 auth/errors/player 子集；M1 起从 Python 全量导出并加一致性测试）。
+- 嵌入 `internal/i18n/locales/{zh-Hans,en,de,es}/*.json`（M2 起从 Python 全量导出并清理移除功能相关键/词；移除词守护测试覆盖生产 Go 源码与嵌入目录）。
 - `Negotiate` 复现 Python `Accept-Language` 解析（q 值、非法 q 忽略、无匹配回退 en，无头默认 zh-Hans）；`T` 渲染 ICU 参数/复数子集，回退 en → zh-Hans → key。
 - `apperr` 统一错误码（`VALIDATION_ERROR`、`UNAUTHORIZED`、`TOO_MANY_ATTEMPTS`、`RESOURCE_NOT_FOUND` 等）与消息键，HTTP 层只负责序列化。
 
@@ -109,7 +109,7 @@ server/
 - `golangci-lint v2.1.6`（`.golangci.yml`，standard linters + gofmt formatter），本地与 CI 版本固定。
 - 交叉编译：`CGO_ENABLED=0 GOOS=linux GOARCH=amd64|arm64 go build ./cmd/movieclaw`；产出静态 ELF，CI `cross-compile` job 用 `file` 验证。
 - `.github/workflows/go.yml`（`go-server-ci`，仅在 `server/**`、`docs/rewrite-go/**`、workflow 自身变更时触发，避免与既有 `ci.yml` 冲突）：`fmt-vet`、`lint`、`unit`、`contract`（Python 导出检查 + Go 守护）、`perf-smoke`、`cross-compile`。
-- 依赖固定版本（`go.mod`）：chi v5.5.0、modernc.org/sqlite v1.34.5、mattn/go-sqlite3 v1.14.55（仅基准 tag）、oapi-codegen/runtime v1.8.0、golang.org/x/crypto v0.46.0；Go 1.24.0（runtime v1.8 是兼容 Go 1.24 的最后主线）。
+- 依赖固定版本（`go.mod`）：chi v5.5.0、modernc.org/sqlite v1.34.5、mattn/go-sqlite3 v1.14.55（仅基准 tag）、oapi-codegen/runtime v1.8.0、golang.org/x/crypto v0.46.0、robfig/cron/v3 v3.0.1、oklog/ulid/v2 v2.1.1；Go 1.24.0（runtime v1.8 是兼容 Go 1.24 的最后主线）。
 
 ### 3.8 M1 实现：平台核心 + 只读媒体库 + 直接播放 + Jellyfin 最小闭环
 
@@ -129,7 +129,7 @@ M1 在 `server/internal/httpapi` 下按域新增文件（不引入循环依赖�
 
 - 主 API：`GET /api/v1/health`；`GET|POST /api/v1/auth/bootstrap`；`POST /api/v1/auth/login|logout`；`GET /api/v1/auth/me`；`GET /api/v1/app/config|features`；`GET /api/v1/members`、`GET /api/v1/members/{member_id}`；`GET /api/v1/libraries`；`GET /api/v1/libraries/{library_id}`、`/{library_id}/items`、`/{library_id}/items/{media_item_id}`、`/{library_id}/items/{media_item_id}/episodes`、`/{library_id}/facets`、`/{library_id}/item-index`、`/{library_id}/item-ids`；`GET /api/v1/search/library`；`GET /api/v1/playback/up-next|favorites|items/{media_item_id}|items/{media_item_id}/episodes|resume`；`POST /api/v1/playback/decide|sessions|external-link`；`GET|HEAD /api/v1/playback/files/{file_id}/stream` 与 `/stream/{filename}`；`GET|HEAD /api/v1/playback/files/{file_id}/subtitles`。
 - Jellyfin：冻结矩阵的 85 模板中，Go 在 `/` 与 `/emby` 下各注册 74 条（13 public + 61 protected）；已注册的 HLS 端点（`main.m3u8`/`master.m3u8`、`hls1/main/{name}`）保持空 body 404，不返回假响应。以下 11 条 protected 模板未注册、留待 M4（匿名空 401、已认证空 404）：`DELETE /Videos/ActiveEncodings`、`GET|HEAD /Items/{item_id}/Download`、`GET|HEAD /Items/{item_id}/File`、`GET /Items/{item_id}/Similar`、`GET /Persons/{name}`、`GET /Users/{user_id}/GroupingOptions`、`GET /Videos/{item_id}/Trickplay/{width}/{index}.jpg`、`GET /Videos/{item_id}/{media_source_id}/Subtitles/{stream_index}/stream.{fmt}`、`GET /Videos/{item_id}/{media_source_id}/Subtitles/{stream_index}/{start_ticks}/stream.{fmt}`。
-- 未实现的主 API（其余保留功能，含成员写操作）仍未注册，走正常 404；`GET /api/v1/jobs/stream`（SSE）明确推迟到 M2（不注册、不返回假事件流）。
+- M2 现在已实现 `GET /api/v1/jobs/stream`（SSE）与成员/账号/设备写操作；其余未实现主 API 仍未注册，走正常 404（详见 3.9 与第 5 节）。
 
 #### M1 与 Python 参考/契约的已知差异与说明
 
@@ -138,6 +138,41 @@ M1 在 `server/internal/httpapi` 下按域新增文件（不引入循环依赖�
 - 成员写操作（`POST/PUT/DELETE /api/v1/members...`、status、sign-out、reset-password）未纳入 M1 声明/实现，保持正常 404；Jellyfin 上述 11 条未注册 protected 模板留待 M4。
 - Jellyfin `PlaybackInfo` 的 `PlaySessionId` 为随机值、`/System/Info` 的 `WebSocketPortNumber` 随监听端口变化，差分比较时按动态字段排除。
 - 音频/字幕流之外的完整转码、HLS 会话、Worker；字幕生成/转换、PGS；Jellyfin 全量播放会话/收藏写入/播放进度写入等留待 M2–M4。
+
+### 3.9 M2 实现：媒体库写入 + 后台体系 + M1 延后的成员/账号/设备写入
+
+M2 仍保持 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖，新增/扩展文件：
+
+- `internal/jobs/*`：SQLite 持久任务台账（`job`/`job_event`/`job_lock`/`job_resource`），状态机 `queued→running→succeeded|failed|cancelled|blocked|retry_wait`，去重键/冲突策略、资源锁、租约 45s + 心跳 15s、取消/重试/恢复（15s 扫描过期租约）、失败/阻塞控制错误、`dismiss/undismiss/retry_of_job_id`、保留期清理；进程内 dispatcher 默认 4 并行，支持按 job_type 的 `MaxParallel`。测试覆盖去重/冲突/取消/恢复/重试/阻塞/清理，以及心跳续租与租约丢失（丢失后不覆盖新租约、不落终态）。
+- `internal/events/*`：`domain_event` 追加式事件日志（ULID、seq 游标、payload/chain），`event_consumer` 游标/重试/死信（`event_dead_letter`）存储；`job_event` 由任务台账在状态迁移时写入，供 SSE 与 `/jobs/{id}/events` 消费。
+- `internal/scheduler/*`：`scheduled_task`/`task_run` 持久定义，`robfig/cron/v3`（标准 5 段 cron）与 interval 触发器、运行历史与孤儿 run 回收；HTTP 暴露任务列表/更新，最小 interval 60s；内置 `cleanup_task_runs`（每日 04:30，清理 30 天前 task_run）。
+- `internal/httpapi/m2_jobs.go` + `m2_scheduler.go`：11 条 jobs 路由 + 2 条 scheduled-tasks 路由；`GET /api/v1/jobs/stream` SSE 使用 `http.Flusher`，支持 `Last-Event-ID` 续传、30s 心跳（`: heartbeat\n\n`）、1 小时连接上限，且仅 admin 可访问。
+- `internal/httpapi/m2_members.go` / `m2_accounts.go` / `m2_devices.go`：成员创建/更新/删除/状态/重置密码/签出/头像读取；浏览器账号袋列表/切换/移除；登录设备列表/重命名/撤销/清理/当前设备（含 Jellyfin 设备映射）。
+- `internal/library/writes.go` + `internal/httpapi/m2_library_writes.go`：媒体库创建/更新/删除/排序/默认选择/路由选项/来源提供者/封面读写与清理；扫描与整理文件名通过 `library.scan` / `library.organize` 任务入队并返回任务引用（含同库冲突检测与客户端 origin）。
+- `internal/library/scan.go`：真实文件系统遍历（跳过隐藏/系统/extras/sample 目录、媒体扩展名过滤、标题/年份/季集解析），写入 local 身份 `media_item`、`media_metadata`、`media_season`/`media_episode`、`library_file`（`source='scanned'`, `state='in_place'`）；重复扫描更新台账，支持缺失标记与 `auto_clear_missing` 清理、扫描范围、取消任务。
+- `internal/library/naming.go` + `organize.go`：文件名清洗与命名模板渲染、目标碰撞检测、sidecar 检测、整理预览与执行（移动 + 更新台账、已存在目标跳过、原盘目录保持结构、幂等/并发台账检查）。整理通过 `library.organize` 任务执行。
+- `internal/library/recycle.go` + `delete.go`、`internal/httpapi/m2_recycle.go`：条目/单文件删除与删除预览、sidecar 处理、最后一个文件删除升级为整条删除、回收站列表/恢复/清理（trash 目录 + `library_file` 回收字段 + 清理策略）；回收站支持游标分页与过滤。
+- `internal/library/strm.go` + `internal/httpapi/m2_strm.go`：STRM 待探列表（过滤/排序/游标/容器排除，扫描预算 500）与单文件 ffprobe 探测（PATH 可替换、失败退避 1h/6h/1d/3d、写 `strm_probe_state` 与规格列，错误键 `player.strm.*`），非 STRM/缺失/退避/已有规格语义与 Python 对应。
+- `internal/scrapeconf/*` + `internal/httpapi/m2_scrape.go`：刮削设置（语言优先级/地区/图片尺寸/质量/TMDB 与 Fanart 有效值）、语言/国家选项（TMDB 上游可 fakable，失败回退内置列表）、存储估算、Fanart key 校验保存；未配置 TMDB key 时不返回假刮削结果。
+
+#### M2 已实现路由清单（method + path + operationId）
+
+- Jobs：`GET /api/v1/jobs` `jobs.list`；`POST /api/v1/jobs/dismiss-all` `jobs.dismiss-all`；`GET /api/v1/jobs/health` `jobs.health`；`GET /api/v1/jobs/stream` `jobs.stream`；`GET /api/v1/jobs/{job_id}` `jobs.show`；`POST /api/v1/jobs/{job_id}/cancel` `jobs.cancel`；`POST /api/v1/jobs/{job_id}/retry` `jobs.retry`；`POST /api/v1/jobs/{job_id}/dismiss` `jobs.dismiss`；`POST /api/v1/jobs/{job_id}/undismiss` `jobs.undismiss`；`GET /api/v1/jobs/{job_id}/events` `jobs.events`；`GET /api/v1/jobs/{job_id}/wait` `jobs.wait`。
+- 调度：`GET /api/v1/scheduled-tasks` `app.tasks.list`；`PUT /api/v1/scheduled-tasks/{task_key}` `app.tasks.update`。
+- 刮削配置：`GET|PUT /api/v1/scrape/config` `scrape.show`/`scrape.set`；`GET|PUT /api/v1/scrape/fanart` `scrape.fanart.show`/`scrape.fanart.set-key`；`GET /api/v1/scrape/language-options` `scrape.languages`；`GET /api/v1/scrape/country-options` `scrape.countries`；`GET /api/v1/scrape/storage-estimate` `scrape.storage-estimate`。
+- 媒体库写入：`POST /api/v1/libraries` `library.create`；`PUT /api/v1/libraries/display-order` `library.reorder`；`GET /api/v1/libraries/routing-options` `library.list-routing-options`；`GET /api/v1/libraries/source-providers` `library.list-source-providers`；`PUT|DELETE /api/v1/libraries/{library_id}` `library.update`/`library.delete`；`POST /api/v1/libraries/{library_id}/default-selection` `library.set-default`；`GET|POST|DELETE /api/v1/libraries/{library_id}/cover` `libraries.cover`/`library.cover.set`/`library.cover.clear`；`POST /api/v1/libraries/{library_id}/scan` `library.scan.start`；`POST /api/v1/libraries/{library_id}/scan/stop` `library.scan.stop`；`POST /api/v1/libraries/{library_id}/file-organization-preview` `workflow.library.organize-files.preview`；`POST /api/v1/libraries/{library_id}/file-organizations` `workflow.library.organize-files.start`。
+- 回收/删除：`GET /api/v1/libraries/trashed-files` `library.recycle.list`；`POST /api/v1/libraries/trashed-files/purge` `library.recycle.purge`；`POST /api/v1/libraries/trashed-files/restore` `library.recycle.restore`；`GET /api/v1/libraries/{library_id}/items/{media_item_id}/delete-preview` `library.items.delete-preview`；`DELETE /api/v1/libraries/{library_id}/items/{media_item_id}` `library.items.delete`；`DELETE /api/v1/libraries/{library_id}/items/{media_item_id}/files/{file_id}` `library.items.delete-file`；`POST /api/v1/libraries/{library_id}/items/{media_item_id}/files/{file_id}/restore` `library.items.restore-file`；`POST /api/v1/libraries/{library_id}/items/{media_item_id}/files/{file_id}/purge` `library.items.purge-file`。
+- STRM：`GET /api/v1/library-strm/pending` `library.strm.list-pending`；`POST /api/v1/library-strm/files/{file_id}/probe` `library.strm.probe`。
+- 成员写：`POST /api/v1/members` `members.create`；`PUT|DELETE /api/v1/members/{member_id}` `members.update`/`members.delete`；`PUT /api/v1/members/{member_id}/status` `members.status.set`；`POST /api/v1/members/{member_id}/reset-password` `members.password.reset`；`POST /api/v1/members/{member_id}/sign-out` `members.sign-out`；`GET /api/v1/members/{member_id}/avatar` `members.avatar.download`。
+- 账号/设备：`GET /api/v1/auth/accounts` `auth.accounts.list`；`POST /api/v1/auth/accounts/switch` `auth.accounts.switch`；`DELETE /api/v1/auth/accounts/{username}` `auth.accounts.remove`；`GET /api/v1/auth/devices` `auth.devices.list`；`GET /api/v1/auth/devices/current` `auth.devices.current`；`DELETE /api/v1/auth/devices/current` `auth.devices.revoke-current`；`PATCH|DELETE /api/v1/auth/devices/{device_id}` `auth.devices.rename`/`auth.devices.revoke`；`POST /api/v1/auth/devices/cleanup` `auth.devices.cleanup`。
+
+#### M2 与 Python 参考/契约的已知差异与未完成项
+
+- 扫描器当前没有接入 TMDB 客户端：movie/tv 本地条目以 `source='local'` 写入并带 `unidentified_code='tmdb_unreachable'` 计入待识别，video/photo 本地条目计入已识别；M2 未实现识别确认队列（`identification/*`）与在线刮削/元数据刷新/NFO 写盘。
+- 整理实现基础模板与副作用文件移动/台账更新，未实现远程/SMB/云盘传输与条目转移（`transfers`/`item-transfers`）、路径对账与根路径合并。
+- 回收/删除实现本地文件 trash 与数据库回收字段；未接入网盘回收站/硬链接字节统计（`linked_bytes` 当前为 0，`options` 为空，`cloud=null`）与分享（`share/*`）。
+- 未实现的 M2 相关路由保持未注册、正常 404（不返回假响应），留待后续里程碑：识别/待确认队列（`identification/*`，M2 后续补丁）、元数据刷新（`metadata/refresh*`、`items/{id}/metadata/refresh`，M2 后续补丁）、NFO/美术图选择与下载（`artwork/*`、`files/{id}/original|thumb`，M2 后续补丁）、章节图/片段（`chapter-images`、`segments`，M4）、重复文件（`duplicate-files/*`，M2 后续补丁）、缺失清单/重下载（`missing/*`，M2/M3）、转移/路径对账/根路径合并（M2 后续补丁）、分享（`items/{id}/share`，M4）；认证自助（`auth/profile`、`auth/password`、`auth/avatar`、`auth/tokens`、设备配对 `auth/device/*` 与 `auth/devices/requests/*`，后续里程碑）同样未注册。已移除的 ASR 字幕生成/预览路由（`library.subtitles.preview-generation`/`generate`）按契约保持 404。
+- `_txlock=immediate` 是对冻结 DSN 行为的最小修正：解决并发扫描 + 任务状态写入时 SQLite 延迟事务升级失败；不改变 PRAGMA 语义或 schema。
 
 ## 4. 后续阶段包拆分规划（M1–M6）
 
@@ -156,7 +191,7 @@ M1 在 `server/internal/httpapi` 下按域新增文件（不引入循环依赖�
 
 ## 5. 已知限制与后续验证
 
-- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；其余保留的主 API 路由（写库、扫描、订阅、下载、Agent、插件、成员写操作等）尚未注册，走正常 404。Jellyfin 全量播放会话/写入与 M4 转码/HLS 仍待后续里程碑；Go 已注册路由模板为冻结矩阵 85 条中的 74 条（13 public + 61 protected），其余 11 条 protected 模板未注册留待 M4，由 `m1_jellyfin_test.go` 与冻结矩阵守护（见 AMB-006）。
-- SSE `/api/v1/jobs/stream` 明确推迟到 M2；M1 不注册该路由、不返回假事件流。
+- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；M2 已交付媒体库写入（库 CRUD/封面/扫描/整理/回收删除/STRM 探测）、刮削配置、任务台账/调度/领域事件/SSE，以及延后的成员/账号/设备写操作。其余保留的主 API（在线刮削/元数据刷新/识别确认队列/NFO/美术图/转移对账/分享、订阅、下载、Agent、插件等）尚未注册，走正常 404，具体路线见 3.9 未完成项。Jellyfin 全量播放会话/写入与 M4 转码/HLS 仍待后续里程碑；Go 已注册 Jellyfin 路由模板为冻结矩阵 85 条中的 74 条（13 public + 61 protected），其余 11 条 protected 模板未注册留待 M4，由 `m1_jellyfin_test.go` 与冻结矩阵守护（见 AMB-006）。
+- SSE `/api/v1/jobs/stream` 已在 M2 实现（admin 权限、Last-Event-ID 续传、心跳、1 小时上限），不计入未完成项。
 - 基准在本地 Apple M4 上测得（含 M1 HTTP 端到端对照），4C8G NAS 实测留待 M6/独立性能验证；CI 只做 perf smoke（小数据量、短时）防止明显退化。
 - 安全基线与 Python v0.54.0 对照已在 M0/M1 覆盖 `.secret_key`、Fernet/Argon2、Ed25519、Cookie 属性、错误信封/i18n/安全头、Jellyfin token 与匿名/成员移除路由；后续每阶段继续差分/回归。

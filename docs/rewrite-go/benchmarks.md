@@ -185,7 +185,30 @@ Go 进程内基准（`go test ./internal/httpapi -run '^$' -bench BenchmarkM1 -b
 | `BenchmarkM1Search` | 176,007 | 49,439 | 1,200 |
 | `BenchmarkM1ItemDetail` | 148,769 | 40,661 | 823 |
 
-## 7. 未决与后续
+## 7. M2 后台/写入路径基准（本地对照，非 4C8G 验收）
+
+M2 新增的 jobs/scheduler/scrape 读路径使用与第 6 节相同的 acceptance 种子与本机 Apple M4 环境，命令：
+
+```bash
+cd server
+go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2' -benchtime=100ms
+```
+
+实测（Go 进程内、含中间件与 httptest 记录器分配；`goos=darwin goarch=arm64`，`Apple M4`）：
+
+| 基准 | ns/op | B/op | allocs/op |
+|------|------:|-----:|----------:|
+| `BenchmarkM2JobsList` (`GET /api/v1/jobs?limit=50`) | 68,019 | 24,817 | 432 |
+| `BenchmarkM2JobsHealth` (`GET /api/v1/jobs/health`) | 47,424 | 19,105 | 296 |
+| `BenchmarkM2ScheduledTasks` (`GET /api/v1/scheduled-tasks`) | 38,576 | 19,664 | 354 |
+| `BenchmarkM2ScrapeConfig` (`GET /api/v1/scrape/config`) | 34,384 | 19,900 | 270 |
+
+说明：
+- 这些是本地进程内 HTTP 基准（单请求顺序执行、短时），不是 4C8G NAS 实机结果，也不含大规模扫描/整理的真实磁盘 I/O；**不声称 4C8G 或真实数据集达标**。
+- M2 的功能正确性由 `m2_jobs_test.go`（任务状态机/去重/冲突/取消/恢复/SSE 心跳与 `Last-Event-ID`）、`m2_library_writes_test.go`（库 CRUD/扫描/取消/缺失清理/刮削配置）、`m2_library_more_test.go`（整理/删除/回收/STRM）、`m2_accounts_test.go`、`m2_members_test.go` 与 `m2_auth_matrix_test.go`（60 条 M2 路由 spec 模板 + 匿名/成员/管理员分区）覆盖；扫描并发稳定性由 `_txlock=immediate` 修正并重复运行验证。
+- 4C8G 实机基准、真实媒体库规模扫描/整理耗时与长稳仍留待 M6/独立性能验证；CI `bench-smoke` 仅做 SQLite 驱动/查询计划快速冒烟。
+
+## 8. 未决与后续
 
 - 4C8G NAS 实机基准（含 HTTP 端到端、真实磁盘、冷/热缓存）**尚未测量**，在 M6/独立性能验证中完成；在此之前不将 4C8G 标记为通过。若 modernc 在目标机仍不达标，优先改写 SQL/索引/缓存（如 `stats_item_count` 快照、标题排序缓存），不默认切 cgo。
 - 真实 Python 性能数据集规模（37,363 条目 / 69,798 文件 / 79 个库）与 M0 种子库（37,000 / 70,000 / 2 个库）略有差异；真实数据集复测同样留待 M6/独立性能验证。
