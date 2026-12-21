@@ -3,7 +3,7 @@
 > 验收方：测试（独立于开发实现，只读代码、在一次性环境跑命令、在 PR/item 留验收结论；不改仓库实现、不 push 实现、不合并）。
 > 测试基线：`origin/main` @ `c2fd44525`（含 M0 合并 `a9e299ea5`）；分支 `feat/test-m1-verification`。
 > 冻结契约：`server/contracts/openapi.json` v0.54.0，467 paths / 547 ops，规范哈希 `dc322d18334ee750`，文件 SHA-256 `27d4ac88d62deffbd8d78acb6e94280c5964f85e9328db4bb0d2c6a656e8a2a5`；schema baseline Alembic head `c4e8a1d7f293`（82 域表 / 8 触发器）。
-> **当前状态：已完成 M1 PR #3 复验，结论「不通过」（剩 1 项新回归阻断）。** 被验 head：`db42c2400b92e082351b7f3cfd56cd8b22f0d0c5`（验收前后均确认未变）。上一轮 head `8efb946e84700045169438625fbf93873842451f` 的 16 项阻断已逐项复核，除本次新引入的 Jellyfin `/UserViews` 缺失「合集」虚拟视图外均已修复；证据归档于 `/tmp/m1-accept2/`，结论已发 PR #3（首行 `Tested-head:`）。G9 真实客户端/浏览器 E2E 未执行，标 pending，不计通过；4C8G 性能留 M6。
+> **当前状态：已完成 M1 PR #3 第三轮复验，结论「通过」。** 被验 head：`1b26687be65142983f95c1ad83d75d89242f3ec9`（验收前后均确认未变）。上一轮 `db42c2400b92e082351b7f3cfd56cd8b22f0d0c5` 的唯一阻断（Jellyfin `/UserViews` 缺「合集」视图）已修复；G1–G8 全部通过，G9 真实客户端/浏览器 E2E 未执行，标 pending，不计通过；4C8G 性能留 M6。证据归档于 `/tmp/m1-accept3/`，结论已发 PR #3（首行 `Tested-head:`）。
 
 ## 1. 验收范围与边界
 
@@ -105,41 +105,48 @@ Tested-head: <40-hex-headRefOid>
 6. **差分归一化**：只追加运行期随机键 `PlaySessionId`、`instance_id` 为 `<opaque-id>`（与 `server_id` 同类）；业务字段差异不得加入忽略列表，确需批准的差异必须通过 `--allow-diff` 写明 `id`/`path`/`rationale` 并在报告与 PR 评论中列出。
 7. **性能与范围延后**：4C8G 性能门槛属 M6；转码/HLS/取消属 M4；SSE job stream 可延后 M2；均不阻塞 M1（但不得用占位响应/开关伪装实现）。
 
-## 7. 最终验收结果（复验 M1 PR #3 @ db42c240）
+## 7. 最终验收结果（第三轮复验 M1 PR #3 @ 1b26687be）
 
-| 项目 | 结果 | 证据（`/tmp/m1-accept2/`） |
+| 项目 | 结果 | 证据（`/tmp/m1-accept3/`） |
 |---|---|---|
-| PR / head SHA | ymstu/MovieClaw#3 @ `db42c2400b92e082351b7f3cfd56cd8b22f0d0c5`（OPEN/MERGEABLE/CLEAN） | `gh pr view 3` |
-| G1 范围/契约/源码/构建 | **PASS（1 warning）**：scope `checked=26 failures=0 warnings=1`；source scan `scanned=62 findings=0`（18 条测试文件既有 warning）；build `RESULT: PASS`（gofmt/vet/test、native arm64、CGO_ENABLED=0 linux amd64/arm64 静态 ELF）。Jellyfin 实际注册 74（13 public + 61 protected），PR body 与 `docs/rewrite-go/architecture.md` 均改为 74 并逐条列出 11 条 M4 未注册 protected 模板，与源码一致；3 条 HLS 路由保持空 body 404 | `scope.json`、`source-scan.json`、`build.log` |
+| PR / head SHA | ymstu/MovieClaw#3 @ `1b26687be65142983f95c1ad83d75d89242f3ec9`（OPEN/MERGEABLE/CLEAN）；相对上一轮 `db42c2400` 仅改动 `server/internal/httpapi/m1_jellyfin.go`（+59/-6）与 `m1_jellyfin_test.go`（+82），为普通提交、未 force/rebase | `gh pr view 3`、`git diff` |
+| G1 范围/契约/源码/构建 | **PASS（1 warning）**：scope `checked=26 failures=0 warnings=1`（仅成员写操作推迟为 warning）；source scan `scanned=62 findings=0`（18 条测试文件既有 warning）；build `RESULT: PASS`（gofmt/vet/test、native arm64、CGO_ENABLED=0 linux amd64/arm64 静态 ELF） | `scope.json`、`source-scan.json`、`build.log` |
 | G2 安全头/信封/i18n | **PASS**（auth 套件 24 项及各 live 套件响应断言） | `auth.json` |
-| G3 鉴权/成员/越界 | **PASS** `checked=24 failures=0 warnings=0`；成员越权 403 现返回 `errors.auth.adminRequired` 完整信封，库未知 404 返回 `errors.library.configMissing`（带 `id` 参数） | `auth.json`、`defect-probes.json` |
-| G4 只读媒体库 | **PASS** `checked=38 failures=0 warnings=0`（使用 declared 清单口径；5 项校验均 422） | `library.json`、`defect-probes.json` |
-| G5 直链播放/STRM | **PASS** `checked=47 failures=0 warnings=0`；`decide` 非直连 200 tier3 `hls-fmp4`、`audio.channels=2`；`sessions` 与参考一致；`external-link` 合法转发头生效、畸形 `javascript` 被忽略回退 http；畸形 Range 400；STRM `file_name` `.mp4` 且 302 空 body | `playback.json`、`defect-probes.json` |
-| G6 Go CI | **PASS** `checked=30 failures=0`；head `db42c240` run `50904960714` 6 个 job 全部 success 且日志有真实执行证据（fmt+vet、lint `0 issues`、unit、contracts、perf smoke、cross-compile） | `ci.json` |
-| G7 Jellyfin 最小面 | **FAIL** `checked=69 failures=2`：`GET /UserViews` 与 `/emby/UserViews` 返回 `TotalRecordCount=2`，缺虚拟「合集」（`CollectionType=boxsets`，`Type=CollectionFolder`）视图；参考始终返回 3 项。其余 67 项通过（版本选择、转发 origin、`/Items` 类型过滤、STRM 详情/PlaybackInfo、未知 mediaSourceId、`/Branding/Css` 空 body、ids/PascalCase query 归一化等） | `jellyfin.json`、`defect-probes.json`、`probe-race-userviews.json` |
-| G8 差分 | **FAIL**：原始 run 因参考侧 fixture `$.data.scraping` 竞态出现 2–3 个差异；按 `allow-port.json` + `allow-fixture-race.json`（仅批准端口派生字段 `WebSocketPortNumber` 与 raw-SQL fixture 详情 `$.data.scraping`/`scraping_phase` 参考竞态）重跑 `checked=61 failures=2`（`requests=56 passed=54 failed=2`），**剩余唯一非预期差异为 `diff.jellyfin-user-views`**（参考 3 项 vs 候选 2 项） | `diff.json`、`diff-approved-race.json`、`allow-port.json`、`allow-fixture-race.json` |
+| G3 鉴权/成员/越界 | **PASS** `checked=24 failures=0 warnings=0` | `auth.json` |
+| G4 只读媒体库 | **PASS** `checked=38 failures=0 warnings=0` | `library.json` |
+| G5 直链播放/STRM | **PASS** `checked=47 failures=0 warnings=0` | `playback.json` |
+| G6 Go CI | **PASS** `checked=30 failures=0 warnings=0`；head `1b26687be` 的 `go-server-ci` run `50911394984` 6 个 job（fmt+vet、lint、unit、contracts、perf smoke、cross-compile）全部 success 且日志含真实命令/测试/构建输出 | `ci.json` |
+| G7 Jellyfin 最小面 | **PASS** `checked=69 failures=0 warnings=0`，含 `/` 与 `/emby` 双挂载 UserViews（acceptance fixture 含收藏哨兵、`collection` 表 0 行时返回 3 项含 `合集(boxsets)`） | `jellyfin.json` |
+| G8 差分 | **PASS** `checked=61 failures=0 warnings=0`（56 请求，0 非预期差异）；仅使用已批准差异 `allow-fixture-race.json`（端口派生 `WebSocketPortNumber` + raw-SQL fixture 详情 `$.data.scraping`/`scraping_phase` 参考竞态）。原始 run 仅出现上述已批准差异，无 UserViews 或其它业务差异 | `diff.json`、`diff-approved-race.json`、`allow-port.json`、`allow-fixture-race.json` |
 | G9 真实客户端/性能感知 | **pending**（Infuse/Swiftfin/VidHub/浏览器手工 E2E 未执行，不计通过）；4C8G 性能属 M6 | — |
 
-**阻断项（1）：**
+**结论：通过**（G1–G8 全部通过；G9 pending 不计通过；4C8G 留 M6）。
 
-1. **[G7/G8，新回归] Jellyfin `/UserViews`（`/` 与 `/emby` 双挂载）缺少虚拟「合集」视图**。复现：`GET /UserViews`（Jellyfin token，fixture 库 `collection` 表 0 行）。期望（Python v0.54 参考及上一轮 Go 行为）：`TotalRecordCount=3`，`Items` 含 `验收电影库(movies)`、`验收剧集库(tvshows)`、`合集(boxsets, Id=4d430000000000000000000300000000, Type=CollectionFolder, ParentId=4d430000000000000000000200000000)`；实际：`TotalRecordCount=2`，仅含两个库视图，缺 `合集`；`/emby/UserViews` 同样复现。根因：新 head 在 `server/internal/httpapi/m1_jellyfin.go:1204-1211` 新增 `collectionsExist()`（只查 `collection` 表行数），并在 `jfUserViews`（1645-1652）改为仅当 `hasCollections` 才追加 `jfCollectionsViewDTO`；上一轮及参考实现始终返回该虚拟合集视图。验收脚本 `verify_jellyfin.py` 已补回归断言（`jellyfin.user_views` / `jellyfin.user_views_emby` 均 FAIL）；差分 `diff.jellyfin-user-views` 报 `$.Items` length 3 vs 2。证据：`jellyfin.out`、`probe-race-userviews.json`、`diff-approved-race.out`、`defect-probes.json`。
+**UserViews 门控参考语义独立核验（`userviews-variants.json`）：**
 
-**上一轮（8efb946e）阻断项复核（均已解决）：**
+- 上一轮「参考在 `collection` 表 0 行时始终返回 3 项」的表述不准确，本次已按参考实际语义修正：参考启动插件 `library.builtin-collections` 会给每个库补齐内置合集行 `我的收藏`（`builtin=favorites:<lib>`，验收库为 `favorites:1`、`favorites:2`），而 `/UserViews` 的虚拟「合集」视图由「可见且至少有一个成员的合集」门控（`visible_collections` + `has_any_member`）；Go 种子库 `collection` 表恒为 0 行，因此旧 `collectionsExist()` 仅数行数会在 acceptance fixture 下漏掉视图。
+- 本次用同一份 DB 副本分别启动 Python v0.54 参考与 Go 候选，对 4 种变体独立复测 `/UserViews` 与 `/emby/UserViews`（admin 登录，profile 对应 manifest/dev-seed）：
 
-- G1/G5：`decide` 非直连能力由 `501 NOT_IMPLEMENTED` 改为契约内 `200 data.outcome=plan, tier=3, container=hls-fmp4`，视频 `h264` 高度与参考一致（`hevc` 1080p 请求得 `height=1080`，`max_height=480` 请求与参考同为 `height=1080`）；`transcodeUnsupported` 移除；`source-scan` 0 findings；`POST /api/v1/playback/sessions` 已注册并与参考差分一致（3 个差分会话请求通过）。
-- G3：成员 `GET /api/v1/members` 403 现为 `{"success":false,"code":"FORBIDDEN","message":"该操作需要管理员权限","message_key":"errors.auth.adminRequired","params":{}}`；库未知 404 消息/参数与参考一致。
-- G4：offset=-1、rating_gte=11、search limit=0/101、q>100 均返回 422 信封，详细字段（`type/location/message/input`）与参考一致。
-- G5：`decide` 直连 `audio.channels=2`；`external-link` 合法 `X-Forwarded-Host/Proto` 生效为 `https://nas.example.com:8443/...`，畸形 `javascript` 回退 `http://127.0.0.1:18002/...`；畸形 `Range` 返回 400 `"Only support bytes range"`；STRM `external-link` 为 `file_name=m1-playable.mp4`；STRM GET 302 body 为空。
-- G7：Infuse/VidHub UA 与 Infuse 身份头均返回 `10.10.7`；合法转发 origin 解析为 `https://192.168.1.50:3000`；`/Items` 根查询按 `IncludeItemTypes=Movie` 返回电影并正确分页；STRM 详情 `Protocol=Http/IsRemote=true/无 Container`，PlaybackInfo `Protocol=Http/Path=https://pan.example.com/a.mkv/Container=mkv/ETag` 与参考一致；未知 mediaSourceId PlaybackInfo 返回空 `MediaSources` + `NoCompatibleStream`，stream 返回 404；`/Branding/Css` 空 body；`ids` 与 PascalCase query 归一化通过。
-- G1 范围：PR body/architecture 与实际注册一致（74 = 13 public + 61 protected；11 条 M4 未注册清单一致；3 条 HLS 404 空 body）。
-- G8：除 `$.WebSocketPortNumber` 端口派生差异与上述 `UserViews` 回归外，无其他非预期差异。
+| 变体 | DB 状态 | 参考 | 候选 | 一致性 |
+|---|---|---|---|---|
+| A acceptance fixture（含 `playback_state` 收藏哨兵 `media_item_id=1, member_id=0, is_favorite=1`） | 参考 collection 行 `favorites:1`/`favorites:2`；候选 0 行；双方 favorites=1 | 3 项：验收电影库、验收剧集库、`合集(boxsets)` | 3 项：同左 | 一致（`/` 与 `/emby` 均同） |
+| B acceptance fixture 删除 `playback_state` | 参考 collection 行同上；候选 0 行；双方 favorites=0 | 2 项：两个库视图，无 `合集` | 2 项：同左 | 一致 |
+| C dev-seed 默认（无收藏） | 参考 collection 行同上；候选 0 行；双方 favorites=0 | 2 项：电影库、剧集库，无 `合集` | 2 项：同左 | 一致 |
+| D dev-seed 注入电影收藏哨兵（item 1, member 0） | 参考 collection 行同上；候选 0 行；双方 favorites=1 | 3 项：电影库、剧集库、`合集(boxsets)` | 3 项：同左 | 一致 |
+
+- 结论：候选新 `hasVisibleCollection()`（列表驱动成员在可见库有在架文件，或 owner 条目级收藏哨兵落在可见库在架已识别条目）与参考实际门控语义一致；A–D 变体双前缀全部逐项一致，未在 dev-seed 无收藏等变体下引入新差分。`verify_jellyfin.py` 的 `user_views` / `user_views_emby` 在 manifest/acceptance fixture 下均 PASS。
+
+**上一轮（db42c240）阻断项复核（已解决）：**
+
+- Jellyfin `/UserViews` 与 `/emby/UserViews` 已恢复虚拟「合集」视图（acceptance fixture 下 `TotalRecordCount=3`，含 `合集(boxsets, Id=4d430000000000000000000300000000, Type=CollectionFolder)`）；`verify_jellyfin.py` 69 项全通过，差分 `diff.jellyfin-user-views` 通过。新增单测覆盖 UserViews 门控与删 `playback_state` 后不追加用例。
+- 历史轮次 `8efb946e` 的 16 项阻断与 `db42c2400` 的 UserViews 回归均已在对应轮次复核关闭，详细证据保留在 `/tmp/m1-accept2/` 历史归档；本轮未改实现，只重跑全部门禁确认无回归。
 
 **参考侧 `$.data.scraping` 竞态说明（不属候选缺陷，未改实现）：**
 
-- 复现：对 raw-SQL fixture 条目 `3`/`4` 连续请求 `GET /api/v1/libraries/1/items/{id}` 8 次（`probe-race-userviews.json`）：参考侧条目 3 出现 `scraping=true, scraping_phase="拉取 TMDB 档案"` 6/8 次、false 2/8；条目 4 为 true 5/8、false 3/8；种子条目 1/2（有 `media_metadata` 行）始终 false；候选始终 false。原因：`prepare_fixture.py` 以 raw SQL 插入的 fixture 条目没有 `media_metadata` 行，参考 `layered_item_meta` 在详情请求中触发后台 TMDB 刮削（无 Key 时很快失败），响应字段读取与后台任务存在时序竞态；候选只读实现稳定返回 false。本次差分以 `/tmp/m1-accept2/allow-fixture-race.json` 仅对这两个 fixture 详情请求批准 `$.data.scraping` / `$.data.scraping_phase`，并在报告中明示；未改动候选或修改业务归一化规则。
+- raw-SQL fixture 条目 3/4 无 `media_metadata` 行，参考 `layered_item_meta` 在详情请求触发后台 TMDB 刮削（无 Key 很快失败），响应与后台任务存在时序竞态（上一轮 8 次探针：条目 3 true 6/8、条目 4 true 5/8；种子条目 1/2 始终 false；候选始终 false）。本次差分继续仅用 `allow-fixture-race.json` 批准端口派生字段与这两个 fixture 详情请求的 `$.data.scraping`/`$.data.scraping_phase`，并明示 rationale；未改业务归一化规则。
 
 **提示项：**
 
 - **[G1 scope warning]** 必需核心端点中成员写操作（`POST/PUT/DELETE /api/v1/members...`、status、sign-out、reset-password）未纳入 M1 声明/实现，PR body 明确推迟到后续里程碑并保持普通 404，按资产 warning 口径不阻塞 M1；请保持范围声明与实际一致。
 - **[G9]** 真实客户端/浏览器 E2E 未执行，标 pending，不计通过；4C8G 性能留 M6，不计入 M1。
-- **[测试资产更新]** 复验仅改动测试方资产（未改实现）：在 `verify_jellyfin.py` 的 `user_views` 断言中新增虚拟「合集」boxsets 视图回归检查；其余沿用上一轮已校准资产（`verify_ci.py` provider 显示名对齐、`verify_build.sh` 去掉 `--help` 探测、`prepare_fixture.py` 补搜索索引、`verify_auth.py` 扁平 health/Jellyfin token、`verify_jellyfin.py` 匿名受限命名空间空 401/`SupportsTranscoding` 与参考一致、`verify_library.py` 成员搜索 warning）。上一轮（`8efb946e`）更早的 16 项阻断与证据保留在历史记录中，不在本次重复列出。
+- **[测试资产更新]** 本轮仅沿用测试分支 `feat/test-m1-verification` @ `261f01f24` 资产（未改实现、未 push）：`verify_jellyfin.py` 已含虚拟「合集」boxsets 回归检查，本次未再新增资产改动；证据归档于 `/tmp/m1-accept3/`。
