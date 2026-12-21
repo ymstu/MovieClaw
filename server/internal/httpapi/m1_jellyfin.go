@@ -1201,12 +1201,59 @@ func (c *jfCatalog) collectionExists(collectionID int64) (bool, error) {
 	return true, nil
 }
 
-func (c *jfCatalog) collectionsExist() (bool, error) {
-	var count int
+// hasVisibleCollection reports whether the viewer has at least one non-empty
+// collection, which is what the reference /UserViews gate actually tests: the
+// Python server keeps a builtin 「我的收藏」 collection per library (its startup
+// plugin creates those rows) and only appends the 「合集」 view when some
+// visible collection has a member. The Go seed carries no collection rows, so
+// gating on the collection table alone drops the view even though the reference
+// emits it (favorites on a shelved item). Evaluate the same rule directly:
+// a visible collection whose membership rows point at shelved items, or the
+// builtin favorites rule matching an owner favorite.
+func (c *jfCatalog) hasVisibleCollection() (bool, error) {
+	if len(c.visible) == 0 {
+		return false, nil
+	}
+	ids := make([]int64, 0, len(c.visible))
+	for id := range c.visible {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	ph, libArgs := jfInClause(ids)
+	var one int
+	// List-driven collections: a member row that still has a shelved file in a
+	// visible library.
 	err := c.a.DB.SQL.QueryRowContext(c.ctx, `
-SELECT COUNT(*) FROM collection
-WHERE hidden = 0 AND (visibility != 'private' OR member_id = ?)`, c.ownerID).Scan(&count)
-	return count > 0, err
+SELECT 1 FROM collection c
+JOIN collection_item ci ON ci.collection_id = c.id
+JOIN library_file lf ON lf.media_item_id = ci.media_item_id
+WHERE c.hidden = 0 AND (c.visibility != 'private' OR c.member_id = ?)
+  AND lf.library_id IN (`+ph+`) AND lf.state != 'trashed' AND lf.ignored_at IS NULL
+LIMIT 1`, append([]any{c.ownerID}, libArgs...)...).Scan(&one)
+	if err == nil {
+		return true, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+	// Builtin 「我的收藏」: an item-level favorite on a shelved item.
+	err = c.a.DB.SQL.QueryRowContext(c.ctx, `
+SELECT 1 FROM playback_state ps
+JOIN media_item mi ON mi.id = ps.media_item_id
+JOIN library_file lf ON lf.media_item_id = ps.media_item_id
+WHERE ps.member_id = ? AND ps.is_favorite = 1
+  AND lf.library_id IN (`+ph+`) AND lf.state != 'trashed' AND lf.ignored_at IS NULL
+  AND lf.unidentified_code IS NULL
+  AND ((mi.kind = 'tv' AND ps.season_number = -1 AND ps.episode_number = -1)
+    OR (mi.kind != 'tv' AND ps.season_number = 0 AND ps.episode_number = 0))
+LIMIT 1`, append([]any{c.ownerID}, libArgs...)...).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func jfBundleSeasons(b *jfBundle) []int {
@@ -1642,7 +1689,7 @@ func (a *App) jfUserViews(w http.ResponseWriter, r *http.Request) {
 	for _, l := range cat.libs {
 		items = append(items, jfLibraryViewDTO(l, cat.serverID))
 	}
-	hasCollections, err := cat.collectionsExist()
+	hasCollections, err := cat.hasVisibleCollection()
 	if err != nil {
 		jfEmpty(w, 500)
 		return

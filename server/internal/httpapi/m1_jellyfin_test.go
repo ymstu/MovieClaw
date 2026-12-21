@@ -193,6 +193,11 @@ func TestM1JellyfinItemsAndStreaming(t *testing.T) {
 	if items, _ := views["Items"].([]any); len(items) < 2 {
 		t.Errorf("UserViews Items len=%d: %s", len(items), jsonString(views))
 	}
+	// Acceptance seed has a favorite on media_item 1 (member 0 sentinel), so the
+	// reference emits the virtual 合集 view (CollectionType=boxsets) even though
+	// the seed carries no collection rows.
+	checkCollectionsView(t, app, auth, "/UserViews")
+	checkCollectionsView(t, app, auth, "/emby/UserViews")
 
 	list := decodeJSON(t, doRequest(t, app, http.MethodGet, "/Items?ParentId="+lib1GUID, "", auth))
 	items, _ := list["Items"].([]any)
@@ -307,4 +312,81 @@ func TestM1JellyfinItemsAndStreaming(t *testing.T) {
 func jsonString(v any) string {
 	raw, _ := json.Marshal(v)
 	return string(raw)
+}
+
+// TestM1JellyfinUserViewsCollectionsGate pins the reference gate: the virtual
+// 「合集」 view appears only when the viewer actually has a non-empty collection.
+// The acceptance seed's builtin 「我的收藏」 (favorite sentinel on media_item 1)
+// makes it non-empty; clearing favorites must drop it again on both mounts.
+func TestM1JellyfinUserViewsCollectionsGate(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	login := jfLogin(t, app, "admin", "s3cret-pass", "views-device")
+	auth := map[string]string{"X-Emby-Token": login.Token}
+
+	if _, err := app.DB.SQL.Exec("DELETE FROM playback_state"); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/UserViews", "/emby/UserViews"} {
+		body := decodeJSON(t, doRequest(t, app, http.MethodGet, path, "", auth))
+		items, _ := body["Items"].([]any)
+		if len(items) != 2 {
+			t.Errorf("%s Items len=%d want 2 without collections: %s", path, len(items), jsonString(body))
+		}
+		for _, raw := range items {
+			if view, _ := raw.(map[string]any); view["CollectionType"] == "boxsets" {
+				t.Errorf("%s listed 合集 view without any collection member", path)
+			}
+		}
+	}
+
+	if _, err := app.DB.SQL.Exec(`INSERT INTO playback_state
+(id, created_at, updated_at, member_id, media_item_id, season_number, episode_number,
+ position_ms, played, play_count, is_favorite, last_played_at, favorited_at)
+VALUES (9001, '2026-01-01 00:00:00.000000', '2026-01-01 00:00:00.000000', 0, 1, 0, 0, 0, 0, 0, 1,
+        '2026-01-01 00:00:00.000000', '2026-01-01 00:00:00.000000')`); err != nil {
+		t.Fatal(err)
+	}
+	checkCollectionsView(t, app, auth, "/UserViews")
+	checkCollectionsView(t, app, auth, "/emby/UserViews")
+}
+
+// checkCollectionsView asserts the virtual 「合集」 view (CollectionType=boxsets)
+// is listed with the reference field shape, on either Jellyfin mount.
+func checkCollectionsView(t *testing.T, app *App, auth map[string]string, path string) {
+	t.Helper()
+	rec := doRequest(t, app, http.MethodGet, path, "", auth)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("%s status=%d body=%s", path, rec.Code, rec.Body.String())
+	}
+	body := decodeJSON(t, rec)
+	items, _ := body["Items"].([]any)
+	if len(items) != 3 {
+		t.Fatalf("%s Items len=%d want 3: %s", path, len(items), rec.Body.String())
+	}
+	if total, _ := body["TotalRecordCount"].(float64); int(total) != len(items) {
+		t.Errorf("%s TotalRecordCount=%v len=%d", path, body["TotalRecordCount"], len(items))
+	}
+	if start, _ := body["StartIndex"].(float64); int(start) != 0 {
+		t.Errorf("%s StartIndex=%v want 0", path, body["StartIndex"])
+	}
+	var collections map[string]any
+	for _, raw := range items {
+		view, _ := raw.(map[string]any)
+		if view["CollectionType"] == "boxsets" {
+			collections = view
+		}
+	}
+	if collections == nil {
+		t.Fatalf("%s missing virtual 合集 view: %s", path, rec.Body.String())
+	}
+	if collections["Type"] != "CollectionFolder" || collections["IsFolder"] != true {
+		t.Errorf("%s 合集 view type=%v isFolder=%v", path, collections["Type"], collections["IsFolder"])
+	}
+	if collections["Name"] != "合集" || collections["Id"] != "4d430000000000000000000300000000" {
+		t.Errorf("%s 合集 view name=%v id=%v", path, collections["Name"], collections["Id"])
+	}
+	userData, _ := collections["UserData"].(map[string]any)
+	if userData == nil || userData["Key"] != collections["Id"] || userData["ItemId"] != collections["Id"] {
+		t.Errorf("%s 合集 UserData=%v", path, collections["UserData"])
+	}
 }
