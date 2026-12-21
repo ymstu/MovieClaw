@@ -85,16 +85,29 @@ func (a *App) routes() chi.Router {
 	r := chi.NewRouter()
 	r.Use(a.middleware)
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := jellyfinRest(r.URL.Path); ok {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
 		writeJSON(w, http.StatusNotFound, map[string]string{"detail": "Not Found"})
 	})
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"detail": "Method Not Allowed"})
 	})
 	r.Get("/api/v1/health", a.handleHealth)
+	r.Get("/api/v1/auth/bootstrap", a.handleBootstrapGet)
+	r.Post("/api/v1/auth/bootstrap", a.handleBootstrapPost)
 	r.Post("/api/v1/auth/login", a.handleLogin)
 	r.Post("/api/v1/auth/logout", a.handleLogout)
 	r.Get("/api/v1/auth/me", a.handleMe)
+	r.Get("/api/v1/app/config", a.handleAppConfig)
+	r.Get("/api/v1/app/features", a.handleAppFeatures)
+	r.Get("/api/v1/members", a.handleMembersList)
+	r.Get("/api/v1/members/{member_id}", a.handleMemberGet)
 	r.Get("/api/v1/libraries", a.handleLibraries)
+	a.registerLibraryRoutes(r)
+	a.registerPlaybackRoutes(r)
+	a.registerJellyfinRoutes(r)
 	return r
 }
 
@@ -125,6 +138,12 @@ func (a *App) middleware(next http.Handler) http.Handler {
 				writeAppError(w, r, locale, errors.New("panic"))
 			}
 		}()
+		if !a.guardBusiness(w, r) {
+			return
+		}
+		if !a.guardJellyfin(w, r) {
+			return
+		}
 		next.ServeHTTP(w, r)
 	})
 }
@@ -577,6 +596,9 @@ func (a *App) handleMe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) requireLogin(w http.ResponseWriter, r *http.Request, locale string) (*auth.Principal, bool) {
+	if p := principalFromContext(r.Context()); p != nil {
+		return p, true
+	}
 	ctx := r.Context()
 	token := requestCookie(r, auth.SessionCookieName)
 	p, err := a.Auth.VerifyCookieToken(ctx, token, clientAddress(r), r.UserAgent(), true)

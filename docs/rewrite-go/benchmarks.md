@@ -161,7 +161,31 @@ make bench-smoke
 
 `make bench-smoke` 在 CI `perf-smoke` job 中使用 500 条目 / 900 文件、4 并发、300ms，只做快速冒烟（验证种子、驱动、查询计划与无错误），不设硬延迟阈值；完整基准报告以本文件为准。
 
-## 6. 未决与后续
+## 6. M1 HTTP 端到端基准（本地对照，非 4C8G 验收）
+
+数据：同一份 acceptance 种子（2 库、媒体条目/文件各 1，`library_file id=1` 指向 1MiB 临时视频文件），分别启动 Python 参考（uvicorn `127.0.0.1:18003`，`MOVIECLAW_DATA_DIR` 独立副本）与 Go 静态二进制（`127.0.0.1:18002`）。本机 Apple M4（同第 1 节），每次请求新建连接，先 10 次预热；读接口 n=200，流接口 n=100。**结果仅用于本机同机对照，不代表 4C8G 目标机，也不作为 4C8G 验收。**
+
+| 接口 | Python uvicorn mean / p50 / p95 (ms) | Go stdlib mean / p50 / p95 (ms) | 约倍数（mean） |
+|------|--------------------------------------|-------------------------------|----------------:|
+| `GET /api/v1/libraries` | 4.120 / 3.810 / 6.544 | 0.358 / 0.294 / 0.749 | 11.5× |
+| `GET /api/v1/libraries/1/items?page=1&page_size=60` | 5.881 / 5.826 / 8.129 | 0.436 / 0.380 / 0.843 | 13.5× |
+| `GET /api/v1/libraries/1/items/1` | 13.316 / 11.493 / 24.064 | 0.304 / 0.291 / 0.396 | 43.8× |
+| `GET /api/v1/search/library?q=mdy` | 9.375 / 7.963 / 18.980 | 0.399 / 0.389 / 0.473 | 23.5× |
+| `GET /api/v1/playback/files/1/stream`（Range 0-65535） | 2.576 / 2.377 / 4.103 | 0.236 / 0.227 / 0.315 | 10.9× |
+
+复现（本地）：`python3` 脚本见 PR/开发临时目录，核心步骤为两实例各自 `POST /api/v1/auth/login`（`admin/s3cret-pass`）拿 Cookie，按上表路径循环计时；流接口先 `POST /api/v1/playback/external-link`（`{"media_item_id":1,"file_id":1}`）取 `stream_url`，再带 `Range: bytes=0-65535` 请求并断言 206 且返回 65536 字节。注：Python 参考包含完整插件内核/中间件开销，Go 为 M1 最小实现；两边数据规模与上述种子一致，均非全量 37k 条目数据集。
+
+Go 进程内基准（`go test ./internal/httpapi -run '^$' -bench BenchmarkM1 -benchtime=100ms`，Apple M4，含中间件与 httptest 记录器分配）：
+
+| 基准 | ns/op | B/op | allocs/op |
+|------|------:|-----:|----------:|
+| `BenchmarkM1StreamRange64K` | 114,185 | 153,398 | 290 |
+| `BenchmarkM1Libraries` | 90,039 | 35,109 | 617 |
+| `BenchmarkM1LibraryItems` | 142,895 | 35,264 | 774 |
+| `BenchmarkM1Search` | 176,007 | 49,439 | 1,200 |
+| `BenchmarkM1ItemDetail` | 148,769 | 40,661 | 823 |
+
+## 7. 未决与后续
 
 - 4C8G NAS 实机基准（含 HTTP 端到端、真实磁盘、冷/热缓存）**尚未测量**，在 M6/独立性能验证中完成；在此之前不将 4C8G 标记为通过。若 modernc 在目标机仍不达标，优先改写 SQL/索引/缓存（如 `stats_item_count` 快照、标题排序缓存），不默认切 cgo。
 - 真实 Python 性能数据集规模（37,363 条目 / 69,798 文件 / 79 个库）与 M0 种子库（37,000 / 70,000 / 2 个库）略有差异；真实数据集复测同样留待 M6/独立性能验证。

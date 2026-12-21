@@ -7,6 +7,26 @@
     "sessionRevoked": "Your session is no longer valid. Sign in again.",
     "setupRequired": "Complete setup to create an administrator account first",
     "signInRequired": "Please sign in to continue",
-    "wrongPassword": "Incorrect username or password"
+    "wrongPassword": "Incorrect username or password",
+    "alreadyInitialized": "An administrator already exists"
+  },
+  "playback": {
+    "fileOrItemRequired": "file_id or media_item_id is required",
+    "urlExpired": "This playback URL is invalid or has expired",
+    "fileNotFound": "File not found",
+    "itemNotFound": "Media item not found",
+    "transcodeUnsupported": "This version only supports direct playback; transcoding and HLS are planned for a later milestone",
+    "fileMissing": "This file does not exist",
+    "fileOffDisk": "This file is no longer on disk",
+    "strmUnavailable": "STRM is unavailable: {reason}",
+    "externalLinkMembersOnly": "Share guests can’t get external player links",
+    "endedByAdmin": "An administrator ended playback",
+    "noPlayableFile": "No playable file was found",
+    "discNotSingleFile": "The disc’s main feature spans multiple clips (or is a DVD directory) and cannot be served as a single file"
+  },
+  "library": {
+    "searchRequired": "Enter a title, pinyin initials or person name",
+    "notFound": "Library not found",
+    "itemNotFound": "Media item not found"
   }
 }

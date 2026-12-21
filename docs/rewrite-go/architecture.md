@@ -1,4 +1,4 @@
-# MovieClaw Go 服务端架构（M0 定稿草案）
+# MovieClaw Go 服务端架构（M0 定稿 + M1 实现状态）
 
 基线：v0.54.0（`eef01afc8`），Go module：`github.com/movieclaw/movieclaw/server`（Go `1.24.0`）。
 
@@ -111,6 +111,33 @@ server/
 - `.github/workflows/go.yml`（`go-server-ci`，仅在 `server/**`、`docs/rewrite-go/**`、workflow 自身变更时触发，避免与既有 `ci.yml` 冲突）：`fmt-vet`、`lint`、`unit`、`contract`（Python 导出检查 + Go 守护）、`perf-smoke`、`cross-compile`。
 - 依赖固定版本（`go.mod`）：chi v5.5.0、modernc.org/sqlite v1.34.5、mattn/go-sqlite3 v1.14.55（仅基准 tag）、oapi-codegen/runtime v1.8.0、golang.org/x/crypto v0.46.0；Go 1.24.0（runtime v1.8 是兼容 Go 1.24 的最后主线）。
 
+### 3.8 M1 实现：平台核心 + 只读媒体库 + 直接播放 + Jellyfin 最小闭环
+
+M1 在 `server/internal/httpapi` 下按域新增文件（不引入循环依赖，仍由 `cmd/movieclaw` 单入口启动）：
+
+- `guard.go`：基于冻结 `contracts/openapi.json` 的全局认证分区（547 operations，public/protected 注解），未匹配/未注册路由放行到正常 404；37 条 `contracts.RemovedRoutes` 在业务处理前统一返回 `{"detail":"Not Found"}`（匿名与登录、任意方法均带 spec/security 响应头）。
+- `m1_auth.go` + `authdata.go`：bootstrap、login/logout/me、`app/config`、`app/features`、成员列表/详情；成员角色与 capabilities（`allow_search`/`allow_subscribe` 等）。
+- `m1_library.go` + `internal/library/m1.go`：只读库列表/详情、items 分页/详情/episodes、facets、item-index、item-ids、FTS 搜索及访问控制（restricted 库对无权限成员隐藏，统一 404）。
+- `m1_playback.go`：`playback/up-next`、`favorites`、`items/{id}`、`items/{id}/episodes`、`resume` 读取；`playback/decide`、`external-link`；`files/{id}/stream`（GET/HEAD、`/stream/{filename}`、Range/多段/416/HEAD）、`files/{id}/subtitles`。直接播放决策：可直连文件返回 tier 0 计划（`container: "mp4"` 与 Python 参考一致）；非直连/转码/Remux/HLS 统一返回 501 `NOT_IMPLEMENTED` + `errors.playback.transcodeUnsupported`（M4 再实现），不返回假计划。
+- `m1_playback.go` 流路径：Signed stream token（12h TTL，载荷 `m,f,s:null,exp,x:1`）校验与过期 404 `urlExpired`；文件行缺失 `fileMissing`；非 STRM 磁盘缺失 `fileOffDisk`；STRM 远程 http/https/rtsp/rtp 302 跳转，本地 `file://` 或相对路径（视频扩展名白名单）直接服务；损坏/空 STRM 返回 `strmUnavailable`（带 `reason`）；`.strm` 忽略 `#` 注释与空行。
+- `m1_jellyfin.go` + `m1_jellyfin_gate.go`：`/` 与 `/emby` 双前缀，各 85 条 method+path 模板（13 条公开模板匿名可访问，72 条受保护模板需 Jellyfin token，缺失/无效 token 返回空 body 401；已认证未知路径空 body 404）。覆盖 System/Ping/Info、Users/Public/AuthenticateByName/Me/Views、Items/Counts/Latest/Root/Filters/Filters2、Shows Seasons/Episodes、PlaybackInfo、Resume、DisplayPreferences、Sessions/Playing 等空 204 写入（不落库），以及 `Videos/{id}/stream` 直连与 Range。
+- `m1_helpers.go`：Python 对齐的 MIME 映射、API 时间格式与范围解析等。
+- `seed`：`seeddb -profile acceptance` 确定性验收种子（admin/family 成员、2 库、电影/剧集/合集）；默认 profile 与 M0 行为不变。
+- 测试与基准：`m1_*_test.go`（认证/信封/i18n/安全头、移除路由全方法全身份、库/搜索/可见性、播放决策/外链/流/Range/断连取消/STRM、Jellyfin 85 路由矩阵与匿名/登录/成员可见性）；`m1_bench*_test.go` 为 M1 热路径 Go 基准。
+
+#### M1 已实现路由清单
+
+- 主 API：`GET /api/v1/health`；`GET|POST /api/v1/auth/bootstrap`；`POST /api/v1/auth/login|logout`；`GET /api/v1/auth/me`；`GET /api/v1/app/config|features`；`GET /api/v1/members`、`GET /api/v1/members/{member_id}`；`GET /api/v1/libraries`；`GET /api/v1/libraries/{library_id}`、`/{library_id}/items`、`/{library_id}/items/{media_item_id}`、`/{library_id}/items/{media_item_id}/episodes`、`/{library_id}/facets`、`/{library_id}/item-index`、`/{library_id}/item-ids`；`GET /api/v1/search/library`；`GET /api/v1/playback/up-next|favorites|items/{media_item_id}|items/{media_item_id}/episodes|resume`；`POST /api/v1/playback/decide|external-link`；`GET|HEAD /api/v1/playback/files/{file_id}/stream` 与 `/stream/{filename}`；`GET|HEAD /api/v1/playback/files/{file_id}/subtitles`。
+- Jellyfin：上述 85 模板均在 `/` 与 `/emby` 下注册；未实现的媒体端点（如 HLS `main.m3u8`/`master.m3u8`、`hls1`）保持空 body 404，不返回假响应。
+- 未实现的主 API（其余保留功能）仍未注册，走正常 404；`GET /api/v1/jobs/stream`（SSE）明确推迟到 M2（不注册、不返回假事件流）。
+
+#### M1 与 Python 参考/契约的已知差异与说明
+
+- `playback/decide` 对不支持直连的能力返回 501 `NOT_IMPLEMENTED`（`errors.playback.transcodeUnsupported`），Python 参考会给出 tier 3 remux 等计划；这是 M1 明确不做转码/HLS/远程 Worker（M4）的预期契约差异。
+- 37 条移除路由在 Go 对所有请求（含匿名）返回统一 404；既有 `acceptance` 探针 `route_auth_probe.py` 中若按旧 spec 期望这些路由返回 401/403，会出现已知匿名/成员探测差异；按契约（`contract-delta.md` AMB-001）Go 行为为准，未修改 `server/acceptance/**`。
+- Jellyfin `PlaybackInfo` 的 `PlaySessionId` 为随机值、`/System/Info` 的 `WebSocketPortNumber` 随监听端口变化，差分比较时按动态字段排除。
+- 音频/字幕流之外的完整转码、HLS 会话、Worker；字幕生成/转换、PGS；Jellyfin 全量播放会话/收藏写入/播放进度写入等留待 M2–M4。
+
 ## 4. 后续阶段包拆分规划（M1–M6）
 
 在 M0 实际目录基础上按域扩展，保持 `cmd/movieclaw` 单入口与 `internal/` 内部实现，不引入循环依赖：
@@ -128,7 +155,7 @@ server/
 
 ## 5. 已知限制与后续验证
 
-- M0 只实现探针路由，不是完整服务；除列出的 5 个 `/api/v1` 路由外全部 404（包括尚未实现的保留功能）。
-- Jellyfin 路由尚未实现；M4 以按 method+path 去重后的 Go 路由清单为唯一事实源（见 AMB-006）。
-- 基准在本地 Apple M4 上测得，4C8G NAS 实测留待 M6/独立性能验证；CI 只做 perf smoke（小数据量、短时）防止明显退化。
-- 安全基线与 Python v0.54.0 对照已在 M0 覆盖 `.secret_key`、Fernet/Argon2、Ed25519、Cookie 属性；后续每阶段继续差分/回归。
+- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；其余保留的主 API 路由（写库、扫描、订阅、下载、Agent、插件等）尚未注册，走正常 404。Jellyfin 全量播放会话/写入与 M4 转码/HLS 仍待后续里程碑；Go 路由模板清单（85×2 前缀）由 `m1_jellyfin_test.go` 与冻结矩阵守护（见 AMB-006）。
+- SSE `/api/v1/jobs/stream` 明确推迟到 M2；M1 不注册该路由、不返回假事件流。
+- 基准在本地 Apple M4 上测得（含 M1 HTTP 端到端对照），4C8G NAS 实测留待 M6/独立性能验证；CI 只做 perf smoke（小数据量、短时）防止明显退化。
+- 安全基线与 Python v0.54.0 对照已在 M0/M1 覆盖 `.secret_key`、Fernet/Argon2、Ed25519、Cookie 属性、错误信封/i18n/安全头、Jellyfin token 与匿名/成员移除路由；后续每阶段继续差分/回归。

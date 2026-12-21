@@ -7,6 +7,26 @@
     "sessionRevoked": "登录状态已失效，请重新登录",
     "setupRequired": "系统尚未初始化，请先完成首次引导创建管理员账号",
     "signInRequired": "未登录，请先登录",
-    "wrongPassword": "用户名或密码错误"
+    "wrongPassword": "用户名或密码错误",
+    "alreadyInitialized": "管理员已初始化，无法重复创建"
+  },
+  "playback": {
+    "fileOrItemRequired": "需要提供 file_id 或 media_item_id",
+    "urlExpired": "播放地址无效或已过期",
+    "fileNotFound": "文件不存在",
+    "itemNotFound": "媒体条目不存在",
+    "transcodeUnsupported": "当前版本仅支持直连播放，转码/HLS 将在后续版本提供",
+    "fileMissing": "文件不存在",
+    "fileOffDisk": "文件已不在磁盘上",
+    "strmUnavailable": "strm 用不了：{reason}",
+    "externalLinkMembersOnly": "分享访客不能获取外部播放器链接",
+    "endedByAdmin": "播放已被管理员结束",
+    "noPlayableFile": "没有找到可播放的文件",
+    "discNotSingleFile": "原盘主片由多段剪辑组成（或是 DVD 目录），不能按单文件直出"
+  },
+  "library": {
+    "searchRequired": "请输入片名、拼音或人物名称",
+    "notFound": "媒体库不存在",
+    "itemNotFound": "媒体条目不存在"
   }
 }
