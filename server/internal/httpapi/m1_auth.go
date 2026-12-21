@@ -254,6 +254,7 @@ FROM member WHERE id = ?`, id)
 	v.ContentAgeLimit = age
 	v.AllowUnrated = allowUnrated != 0
 	v.CreatedAt = formatAPIRaw(createdRaw)
+	v.AvatarURL = a.avatarURL("avatar-member-" + strconv.FormatInt(id, 10))
 	v.LibraryIDs = []int64{}
 	v.SiteIDs = []string{}
 	if rows, err := a.DB.SQL.QueryContext(ctx, "SELECT library_id FROM member_library_access WHERE member_id = ? ORDER BY id", id); err == nil {
