@@ -1,0 +1,666 @@
+{
+  "schema_version": 1,
+  "description": "M1 differential request template: same requests go to the Python v0.54 reference and the Go candidate. Placeholders are expanded by verify_differential.py from --fixture-state (see prepare_fixture.py). Both backends MUST run against copies of the SAME prepared fixture database (prepared once, then copied before server start) so IDs, stats and fixture timestamps are identical. Entries with template_group=declared_optional are only sent when the PR declaration manifest includes that endpoint; required entries are sent when no manifest is given or when declared. Do not add routes that Python still serves but Go intentionally does not register (removed NER/ASR/plugin routes, Python /Plugins and /Packages, transcode/HLS) here: those are expected contract differences covered by verify_scope.py/verify_auth.py/verify_jellyfin.py.",
+  "placeholders": [
+    "library_id",
+    "library_guid",
+    "playable_item_id",
+    "playable_file_id",
+    "playable_item_guid",
+    "playable_source_guid",
+    "strm_item_id",
+    "strm_file_id",
+    "strm_item_guid",
+    "strm_source_guid",
+    "admin_user_guid"
+  ],
+  "requests": [
+    {
+      "id": "api-health",
+      "method": "GET",
+      "path": "/api/v1/health",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/health",
+      "template_group": "required"
+    },
+    {
+      "id": "api-auth-bootstrap",
+      "method": "GET",
+      "path": "/api/v1/auth/bootstrap",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/bootstrap",
+      "template_group": "required"
+    },
+    {
+      "id": "api-auth-me-admin",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/me",
+      "template_group": "required"
+    },
+    {
+      "id": "api-auth-me-member",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/me",
+      "template_group": "required"
+    },
+    {
+      "id": "api-auth-me-anonymous-401",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/me",
+      "template_group": "required"
+    },
+    {
+      "id": "api-members-list-admin",
+      "method": "GET",
+      "path": "/api/v1/members",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/members",
+      "template_group": "required"
+    },
+    {
+      "id": "api-members-list-member-forbidden",
+      "method": "GET",
+      "path": "/api/v1/members",
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/members",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-admin",
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-member",
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-anonymous-401",
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-detail",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-detail-unknown-404",
+      "method": "GET",
+      "path": "/api/v1/libraries/999999",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-items-page",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items",
+      "query": {"limit": 5, "offset": 0},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-items-sorted-title-asc",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items",
+      "query": {"limit": 10, "offset": 0, "sort": "title", "order": "asc"},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-items-member",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items",
+      "query": {"limit": 5, "offset": 0},
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items",
+      "template_group": "required"
+    },
+    {
+      "id": "api-fixture-playable-detail",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{playable_item_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items/{media_item_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-fixture-strm-detail",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{strm_item_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items/{media_item_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-search-library",
+      "method": "GET",
+      "path": "/api/v1/search/library",
+      "query": {"q": "Movie", "limit": 10},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/search/library",
+      "template_group": "required"
+    },
+    {
+      "id": "api-search-library-member-default-off",
+      "method": "GET",
+      "path": "/api/v1/search/library",
+      "query": {"q": "Movie", "limit": 10},
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/search/library",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-decide-file",
+      "method": "POST",
+      "path": "/api/v1/playback/decide",
+      "auth": "admin",
+      "body": {
+        "file_id": "{playable_file_id}",
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/decide",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-decide-item",
+      "method": "POST",
+      "path": "/api/v1/playback/decide",
+      "auth": "admin",
+      "body": {
+        "media_item_id": "{playable_item_id}",
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/decide",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-decide-strm-file",
+      "method": "POST",
+      "path": "/api/v1/playback/decide",
+      "auth": "admin",
+      "body": {
+        "file_id": "{strm_file_id}",
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/decide",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-decide-unknown-404",
+      "method": "POST",
+      "path": "/api/v1/playback/decide",
+      "auth": "admin",
+      "body": {
+        "file_id": 900000000,
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/decide",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-decide-anonymous-401",
+      "method": "POST",
+      "path": "/api/v1/playback/decide",
+      "auth": "none",
+      "body": {
+        "file_id": "{playable_file_id}",
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/decide",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-session-file",
+      "method": "POST",
+      "path": "/api/v1/playback/sessions",
+      "auth": "admin",
+      "body": {
+        "file_id": "{playable_file_id}",
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/sessions",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-session-item",
+      "method": "POST",
+      "path": "/api/v1/playback/sessions",
+      "auth": "admin",
+      "body": {
+        "media_item_id": "{playable_item_id}",
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/sessions",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-session-strm-file",
+      "method": "POST",
+      "path": "/api/v1/playback/sessions",
+      "auth": "admin",
+      "body": {
+        "file_id": "{strm_file_id}",
+        "capability": {
+          "video": [{"codec": "h264"}],
+          "audio": [{"codec": "aac"}],
+          "containers": ["mp4", "hls-fmp4"]
+        }
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/sessions",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-external-link-item",
+      "method": "POST",
+      "path": "/api/v1/playback/external-link",
+      "auth": "admin",
+      "body": {"media_item_id": "{playable_item_id}"},
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/external-link",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-external-link-explicit-file",
+      "method": "POST",
+      "path": "/api/v1/playback/external-link",
+      "auth": "admin",
+      "body": {"media_item_id": "{playable_item_id}", "file_id": "{playable_file_id}"},
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/external-link",
+      "template_group": "required"
+    },
+    {
+      "id": "api-playback-external-link-strm-item",
+      "method": "POST",
+      "path": "/api/v1/playback/external-link",
+      "auth": "admin",
+      "body": {"media_item_id": "{strm_item_id}"},
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/playback/external-link",
+      "template_group": "required"
+    },
+
+    {
+      "id": "jellyfin-public-info",
+      "method": "GET",
+      "path": "/System/Info/Public",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/System/Info/Public",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-public-info-emby",
+      "method": "GET",
+      "path": "/emby/System/Info/Public",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/System/Info/Public",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-ping-get",
+      "method": "GET",
+      "path": "/System/Ping",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/System/Ping",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-ping-post",
+      "method": "POST",
+      "path": "/System/Ping",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "POST",
+      "template_path": "/System/Ping",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-ping-get-emby",
+      "method": "GET",
+      "path": "/emby/System/Ping",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/System/Ping",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-users-public",
+      "method": "GET",
+      "path": "/Users/Public",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Users/Public",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-branding-configuration",
+      "method": "GET",
+      "path": "/Branding/Configuration",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Branding/Configuration",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-branding-css",
+      "method": "GET",
+      "path": "/Branding/Css",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Branding/Css",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-quickconnect-enabled",
+      "method": "GET",
+      "path": "/QuickConnect/Enabled",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/QuickConnect/Enabled",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-users-me",
+      "method": "GET",
+      "path": "/Users/Me",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Users/Me",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-users-me-emby",
+      "method": "GET",
+      "path": "/emby/Users/Me",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Users/Me",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-users-me-anonymous-401",
+      "method": "GET",
+      "path": "/Users/Me",
+      "auth": "none",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Users/Me",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-user-views",
+      "method": "GET",
+      "path": "/UserViews",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/UserViews",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-item-counts",
+      "method": "GET",
+      "path": "/Items/Counts",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Items/Counts",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-items-page0",
+      "method": "GET",
+      "path": "/Items",
+      "query": {
+        "parentId": "{library_guid}",
+        "includeItemTypes": "Movie",
+        "startIndex": 0,
+        "limit": 2
+      },
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Items",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-items-page1",
+      "method": "GET",
+      "path": "/Items",
+      "query": {
+        "parentId": "{library_guid}",
+        "includeItemTypes": "Movie",
+        "startIndex": 1,
+        "limit": 1
+      },
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Items",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-item-detail-playable",
+      "method": "GET",
+      "path": "/Items/{playable_item_guid}",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Items/{item_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-item-detail-strm",
+      "method": "GET",
+      "path": "/Items/{strm_item_guid}",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Items/{item_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-playback-info-get-playable",
+      "method": "GET",
+      "path": "/Items/{playable_item_guid}/PlaybackInfo",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Items/{item_id}/PlaybackInfo",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-playback-info-get-strm",
+      "method": "GET",
+      "path": "/Items/{strm_item_guid}/PlaybackInfo",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/Items/{item_id}/PlaybackInfo",
+      "template_group": "required"
+    },
+    {
+      "id": "jellyfin-playback-info-post-playable",
+      "method": "POST",
+      "path": "/Items/{playable_item_guid}/PlaybackInfo",
+      "auth": "jellyfin",
+      "body": {"DeviceProfile": {"MaxStreamingBitrate": 1}},
+      "template_kind": "jellyfin",
+      "template_method": "POST",
+      "template_path": "/Items/{item_id}/PlaybackInfo",
+      "template_group": "required"
+    },
+
+    {
+      "id": "api-optional-playback-item",
+      "method": "GET",
+      "path": "/api/v1/playback/items/{playable_item_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/playback/items/{media_item_id}",
+      "template_group": "declared_optional"
+    },
+    {
+      "id": "api-optional-up-next",
+      "method": "GET",
+      "path": "/api/v1/playback/up-next",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/playback/up-next",
+      "template_group": "declared_optional"
+    },
+    {
+      "id": "api-optional-favorites",
+      "method": "GET",
+      "path": "/api/v1/playback/favorites",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/playback/favorites",
+      "template_group": "declared_optional"
+    },
+    {
+      "id": "api-optional-app-config",
+      "method": "GET",
+      "path": "/api/v1/app/config",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/app/config",
+      "template_group": "declared_optional"
+    },
+    {
+      "id": "jellyfin-optional-system-info",
+      "method": "GET",
+      "path": "/System/Info",
+      "auth": "jellyfin",
+      "template_kind": "jellyfin",
+      "template_method": "GET",
+      "template_path": "/System/Info",
+      "template_group": "declared_optional"
+    }
+  ]
+}
