@@ -1,0 +1,12 @@
+{
+  "auth": {
+    "accountDisabled": "账号已被停用，请联系管理员",
+    "rateLimited": "登录失败次数过多，请 {seconds} 秒后再试",
+    "sessionExpired": "登录已过期，请重新登录",
+    "sessionInvalid": "登录状态无效，请重新登录",
+    "sessionRevoked": "登录状态已失效，请重新登录",
+    "setupRequired": "系统尚未初始化，请先完成首次引导创建管理员账号",
+    "signInRequired": "未登录，请先登录",
+    "wrongPassword": "用户名或密码错误"
+  }
+}

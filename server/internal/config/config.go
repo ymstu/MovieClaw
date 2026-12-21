@@ -1,0 +1,168 @@
+// Package config loads runtime configuration from the environment and prepares
+// the data/ directory layout compatible with the Python server.
+package config
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+// Config is the M0 runtime configuration.
+type Config struct {
+	AppName             string
+	AppEnv              string
+	Host                string
+	Port                int
+	DataDir             string
+	DatabaseURL         string
+	DatabasePath        string
+	DBCacheMB           int
+	MasterKey           string
+	HasMasterKey        bool
+	SecretKeyFile       string
+	MediaDir            string
+	MetadataDir         string
+	LogDir              string
+	SessionCookieSecure bool
+	APIV1Prefix         string
+
+	// External base URLs are configurable so tests and self-hosted deployments
+	// can point at fake or reverse-proxied upstreams (AMB-008).
+	TMDBAPIBaseURL       string
+	TMDBImageBaseURL     string
+	DoubanAPIBaseURL     string
+	UpdateAPIBaseURL     string
+	UpdateDownloadMirror string
+	UpdateManifestPubKey string
+}
+
+// Load reads configuration from environment variables.
+func Load() (Config, error) {
+	cfg := Config{
+		AppName:              envOr("APP_NAME", "movieclaw"),
+		AppEnv:               envOr("APP_ENV", "production"),
+		Host:                 envOr("APP_HOST", "0.0.0.0"),
+		DataDir:              envOr("MOVIECLAW_DATA_DIR", "./data"),
+		APIV1Prefix:          "/api/v1",
+		MasterKey:            os.Getenv("MASTER_KEY"),
+		SessionCookieSecure:  parseBool(os.Getenv("SESSION_COOKIE_SECURE")),
+		TMDBAPIBaseURL:       envOr("TMDB_API_BASE_URL", "https://api.themoviedb.org/3"),
+		TMDBImageBaseURL:     envOr("TMDB_IMAGE_BASE_URL", "https://image.tmdb.org/t/p"),
+		DoubanAPIBaseURL:     envOr("DOUBAN_API_BASE_URL", "https://m.douban.com/rexxar/api/v2"),
+		UpdateAPIBaseURL:     envOr("UPDATE_API_BASE_URL", "https://api.github.com"),
+		UpdateDownloadMirror: envOr("UPDATE_DOWNLOAD_MIRROR", ""),
+		UpdateManifestPubKey: envOr("UPDATE_MANIFEST_PUBKEY", ""),
+	}
+	cfg.HasMasterKey = cfg.MasterKey != ""
+
+	port, err := parseIntDefault("APP_PORT", 8000)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Port = port
+
+	cacheMB, err := parseIntDefault("MOVIECLAW_DB_CACHE_MB", 32)
+	if err != nil {
+		return Config{}, err
+	}
+	if cacheMB < 0 {
+		return Config{}, fmt.Errorf("MOVIECLAW_DB_CACHE_MB must be >= 0")
+	}
+	cfg.DBCacheMB = cacheMB
+
+	cfg.LogDir = envOr("LOG_DIR", filepath.Join(cfg.DataDir, "logs"))
+	cfg.MediaDir = envOr("MEDIA_DIR", filepath.Join(cfg.DataDir, "uploads"))
+	cfg.MetadataDir = envOr("METADATA_DIR", filepath.Join(cfg.DataDir, "metadata"))
+	cfg.SecretKeyFile = envOr("SECRET_KEY_FILE", filepath.Join(cfg.DataDir, ".secret_key"))
+
+	if raw := os.Getenv("DATABASE_URL"); raw != "" {
+		cfg.DatabaseURL = raw
+	} else {
+		cfg.DatabaseURL = "sqlite+aiosqlite:///" + filepath.Join(cfg.DataDir, "movieclaw.db")
+	}
+	path, err := SQLitePath(cfg.DatabaseURL, cfg.DataDir)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.DatabasePath = path
+	return cfg, nil
+}
+
+// SQLitePath extracts the filesystem path from a SQLite DATABASE_URL. Unknown
+// schemes are rejected; non-SQLite databases are outside M0.
+func SQLitePath(raw, dataDir string) (string, error) {
+	for _, prefix := range []string{"sqlite+aiosqlite:///", "sqlite:///"} {
+		if strings.HasPrefix(raw, prefix) {
+			path := strings.TrimPrefix(raw, prefix)
+			if path == "" {
+				return "", fmt.Errorf("empty sqlite database path")
+			}
+			return path, nil
+		}
+	}
+	if strings.HasPrefix(raw, "sqlite:") {
+		return "", fmt.Errorf("unsupported sqlite database url %q", raw)
+	}
+	if strings.Contains(raw, "://") {
+		return "", fmt.Errorf("only SQLite is supported in M0: %q", raw)
+	}
+	if raw != "" {
+		return raw, nil
+	}
+	return filepath.Join(dataDir, "movieclaw.db"), nil
+}
+
+// EnsureDataLayout creates the data/ directories used by M0.
+func (c Config) EnsureDataLayout() error {
+	dirs := []string{
+		c.DataDir,
+		c.LogDir,
+		c.MediaDir,
+		c.MetadataDir,
+		filepath.Join(c.DataDir, "cache", "images"),
+		filepath.Dir(c.SecretKeyFile),
+	}
+	if dir := filepath.Dir(c.DatabasePath); dir != "" && dir != "." {
+		dirs = append(dirs, dir)
+	}
+	for _, dir := range dirs {
+		if dir == "" {
+			continue
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return fmt.Errorf("create data directory %s: %w", dir, err)
+		}
+	}
+	return nil
+}
+
+func envOr(key, fallback string) string {
+	if value, ok := os.LookupEnv(key); ok && value != "" {
+		return value
+	}
+	return fallback
+}
+
+func parseIntDefault(key string, fallback int) (int, error) {
+	raw, ok := os.LookupEnv(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback, nil
+	}
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil {
+		return 0, fmt.Errorf("%s: invalid integer: %w", key, err)
+	}
+	return value, nil
+}
+
+func parseBool(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
