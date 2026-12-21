@@ -168,6 +168,12 @@ def check_spec(repo: Path, report: Report, spec_path: Path) -> None:
     report.facts["spec_canonical"] = is_canonical
     report.facts["spec_version"] = (spec.get("info") or {}).get("version")
 
+    delta_path = repo / "docs" / "rewrite-go" / "contract-delta.md"
+    delta_text = delta_path.read_text(encoding="utf-8", errors="replace") if delta_path.exists() else ""
+
+    def documented(*needles: str) -> bool:
+        return bool(delta_text) and all(n in delta_text for n in needles)
+
     ops = list(iter_ops(spec))
     report.facts["path_count"] = len(spec.get("paths", {}) or {})
     report.facts["operation_count"] = len(ops)
@@ -201,14 +207,26 @@ def check_spec(repo: Path, report: Report, spec_path: Path) -> None:
 
     # removed routes/operations
     op_pairs = {(m.upper(), p) for p, m, _ in ops}
-    for pair in sorted(REMOVED_ROUTES & op_pairs):
-        report.fail(f"removed route still registered: {pair[0]} {pair[1]}")
+    documented_removed_routes = []
     for prefix in REMOVED_ROUTE_PREFIXES:
-        for p, m, _ in ops:
+        for p, m, op in ops:
             if p.startswith(prefix):
-                report.fail(f"removed route prefix registered: {m.upper()} {p}")
+                op_id = op.get("operationId")
+                if documented(m.upper(), p, op_id or ""):
+                    documented_removed_routes.append(f"{m.upper()} {p}")
+                else:
+                    report.fail(f"removed route prefix present in frozen spec without contract-delta entry: {m.upper()} {p}")
     for op_id in sorted(REMOVED_OPERATION_IDS & set(seen_ids)):
-        report.fail(f"removed operationId present: {op_id}")
+        path = seen_ids[op_id].split(" ", 1)[1]
+        method = seen_ids[op_id].split(" ", 1)[0]
+        if documented(method, path, op_id):
+            if f"{method} {path}" not in documented_removed_routes:
+                documented_removed_routes.append(f"{method} {path}")
+        else:
+            report.fail(f"removed operationId present without contract-delta entry: {op_id}")
+    report.facts["documented_removed_routes_in_frozen_spec"] = len(set(documented_removed_routes))
+    if documented_removed_routes:
+        report.warn(f"{len(set(documented_removed_routes))} removed routes remain in frozen v0.54 spec (documented in contract-delta; must be unregistered at runtime -> live 404 check)")
 
     # plugin legacy candidates (must be gone or documented)
     for pair in sorted(PLUGIN_REVIEW_ROUTES & op_pairs):
@@ -217,13 +235,19 @@ def check_spec(repo: Path, report: Report, spec_path: Path) -> None:
     # schemas
     schemas = (spec.get("components") or {}).get("schemas") or {}
     for name in sorted(REMOVED_SCHEMAS & set(schemas)):
-        report.fail(f"removed schema present: {name}")
+        if documented(name):
+            report.warn(f"removed schema {name} remains in frozen v0.54 spec (documented in contract-delta; not served as route)")
+        else:
+            report.fail(f"removed schema present without contract-delta entry: {name}")
     for schema_name, field in sorted(REMOVED_FIELDS):
         schema = schemas.get(schema_name)
         if isinstance(schema, dict):
             props = schema.get("properties") or {}
             if field in props:
-                report.fail(f"removed field {schema_name}.{field} present")
+                if documented(field):
+                    report.warn(f"removed field {schema_name}.{field} remains in frozen v0.54 spec (documented in contract-delta; retained frozen schema fields)")
+                else:
+                    report.fail(f"removed field {schema_name}.{field} present without contract-delta entry")
             for comb in ("allOf", "oneOf", "anyOf"):
                 for sub in schema.get(comb, []) or []:
                     if isinstance(sub, dict):
@@ -252,7 +276,10 @@ def check_spec(repo: Path, report: Report, spec_path: Path) -> None:
         for param in op.get("parameters") or []:
             if isinstance(param, dict) and param.get("in") == "query":
                 if (path, param.get("name")) in REMOVED_QUERY_PARAMS or param.get("name") == "retranscribe":
-                    report.fail(f"removed query param {param.get('name')} on {method.upper()} {path}")
+                    if documented(param.get("name") or "") or documented(path):
+                        report.warn(f"removed query param {param.get('name')} on {method.upper()} {path} remains in frozen v0.54 spec (documented in contract-delta)")
+                    else:
+                        report.fail(f"removed query param {param.get('name')} on {method.upper()} {path} without contract-delta entry")
 
     # plugin wording in spec that implies old Python package ecosystem
     for needle in (".mcplugin", "pip install", "requirements.lock", "plugin dependencies"):

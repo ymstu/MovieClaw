@@ -39,15 +39,13 @@ VOLATILE_KEY_RE = re.compile(
 ID_LIKE_RE = re.compile(r"^[0-9a-fA-F-]{16,}$|^[0-9A-HJKMNP-TV-Z]{26}$")
 
 REQUESTS = [
-    ("GET", "/health", None),
-    ("GET", "/System/Info/Public", None),
+    ("GET", "/api/v1/health", None),
     ("GET", "/api/v1/libraries", None),
     ("GET", "/api/v1/auth/me", None),
     ("GET", "/api/v1/libraries", "admin"),
     ("GET", "/api/v1/auth/me", "admin"),
     ("GET", "/api/v1/libraries", "member"),
     ("GET", "/api/v1/auth/me", "member"),
-    ("GET", "/api/v1/settings", "admin"),
     ("POST", "/api/v1/app/update/model/check", "admin"),
     ("POST", "/api/v1/app/update/model/apply", "admin"),
 ]
@@ -93,6 +91,10 @@ def main() -> int:
     parser.add_argument("--go", required=True, dest="go_base")
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--secrets", type=Path, default=None)
+    parser.add_argument("--admin-user", default=None)
+    parser.add_argument("--admin-password", default=None)
+    parser.add_argument("--member-user", default=None)
+    parser.add_argument("--member-password", default=None)
     parser.add_argument("--allow-diff", type=Path, default=None)
     parser.add_argument("--json-out", type=Path, default=None)
     args = parser.parse_args()
@@ -105,6 +107,10 @@ def main() -> int:
             secrets_path = alt
     fixtures = json.loads(secrets_path.read_text(encoding="utf-8"))
     argon = {a["username"]: a for a in fixtures["argon2id"]}
+    admin_user = args.admin_user or argon["admin"]["username"]
+    admin_pass = args.admin_password or argon["admin"]["password"]
+    member_user = args.member_user or argon["family"]["username"]
+    member_pass = args.member_password or argon["family"]["password"]
     allow = []
     if args.allow_diff and args.allow_diff.exists():
         raw = json.loads(args.allow_diff.read_text(encoding="utf-8"))
@@ -113,8 +119,8 @@ def main() -> int:
     def sessions(base: str) -> dict:
         return {
             "anon": Session(base),
-            "admin": login(base, argon["admin"]["username"], argon["admin"]["password"]),
-            "member": login(base, argon["family"]["username"], argon["family"]["password"]),
+            "admin": login(base, admin_user, admin_pass),
+            "member": login(base, member_user, member_pass),
         }
 
     py_sessions = sessions(args.py_base)

@@ -5,6 +5,7 @@ set -uo pipefail
 
 REPO="${1:?usage: verify_build.sh <repo> [out_dir]}"
 OUT="${2:-$(mktemp -d /tmp/m0-build-XXXXXX)}"
+mkdir -p "$OUT"
 SERVER="$REPO/server"
 FAIL=0
 step() { printf '\n== %s ==\n' "$*"; }

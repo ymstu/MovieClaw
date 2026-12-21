@@ -102,6 +102,10 @@ def main() -> int:
     parser.add_argument("--base", required=True)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--secrets", type=Path, default=None)
+    parser.add_argument("--admin-user", default=None)
+    parser.add_argument("--admin-password", default=None)
+    parser.add_argument("--member-user", default=None)
+    parser.add_argument("--member-password", default=None)
     parser.add_argument("--require-jellyfin", action="store_true")
     parser.add_argument("--json-out", type=Path, default=None)
     args = parser.parse_args()
@@ -118,6 +122,14 @@ def main() -> int:
         return 1
     fixtures = json.loads(secrets_path.read_text(encoding="utf-8"))
     argon = {a["username"]: a for a in fixtures["argon2id"]}
+    admin_cred = {
+        "username": args.admin_user or argon["admin"]["username"],
+        "password": args.admin_password or argon["admin"]["password"],
+    }
+    member_cred = {
+        "username": args.member_user or argon["family"]["username"],
+        "password": args.member_password or argon["family"]["password"],
+    }
 
     spec_path = repo / "server/contracts/openapi.json"
     if not spec_path.exists():
@@ -135,7 +147,7 @@ def main() -> int:
     anon = Session(args.base)
 
     # 1 health + spec hash
-    st, hdrs, raw = anon.request("GET", "/health")
+    st, hdrs, raw = anon.request("GET", "/api/v1/health")
     body = parse_json(raw)
     hdr = header(hdrs, "X-Movieclaw-Spec-Hash")
     ok = (
@@ -158,9 +170,9 @@ def main() -> int:
            {"status": st, "headers": {k: v for k, v in hdrs.items() if k.lower() in ("content-type", "x-movieclaw-spec-hash")}, "body": body if isinstance(body, dict) else raw[:200].decode("utf-8", "replace")})
 
     # 3 admin login (Argon2 fixture)
-    admin = argon.get("admin")
+    admin = admin_cred
     admin_sess = Session(args.base)
-    st, hdrs, raw = admin_sess.request("POST", "/api/v1/auth/login", {"username": admin["username"], "password": admin["password"]}) if admin else (0, {}, b"")
+    st, hdrs, raw = admin_sess.request("POST", "/api/v1/auth/login", {"username": admin["username"], "password": admin["password"]})
     body = parse_json(raw)
     cookies = [c.name for c in admin_sess.jar]
     ok = st == 200 and isinstance(body, dict) and body.get("success") is True and bool(cookies)
@@ -184,7 +196,7 @@ def main() -> int:
                {"status": st, "body": body if isinstance(body, dict) else raw[:500].decode("utf-8", "replace")})
 
     # 4 member login
-    member = argon.get("family")
+    member = member_cred
     member_sess = Session(args.base)
     if member:
         st, hdrs, raw = member_sess.request("POST", "/api/v1/auth/login", {"username": member["username"], "password": member["password"]})
@@ -195,7 +207,7 @@ def main() -> int:
 
     # 5 wrong password
     bad = Session(args.base)
-    st, hdrs, raw = bad.request("POST", "/api/v1/auth/login", {"username": admin["username"] if admin else "admin", "password": "definitely-wrong-password"})
+    st, hdrs, raw = bad.request("POST", "/api/v1/auth/login", {"username": admin["username"], "password": "definitely-wrong-password"})
     body = parse_json(raw)
     ok = 400 <= st < 500 and isinstance(body, dict) and body.get("success") is False and isinstance(body.get("code"), str)
     record("auth.wrong_password_rejected", ok, f"status={st} success={body.get('success') if isinstance(body,dict) else None} code={body.get('code') if isinstance(body,dict) else None}",
