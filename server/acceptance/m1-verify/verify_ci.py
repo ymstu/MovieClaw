@@ -32,25 +32,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import Recorder, main_wrapper  # noqa: E402
 
 EXPECTED_JOBS = {
-    "fmt-vet": ["gofmt check", "go vet"],
-    "lint": ["golangci"],
-    "unit": ["go test ./... -count=1"],
-    "contract": [
+    "go fmt + vet": ["gofmt check", "go vet"],
+    "go lint (golangci-lint)": ["golangci"],
+    "go unit tests": ["go test ./... -count=1"],
+    "contracts (export check + Go guards)": [
         "deterministic OpenAPI export check",
         "deterministic schema baseline export check",
         "Go contract and probe guards",
     ],
-    "perf-smoke": ["seed small fixture and benchmark"],
-    "cross-compile": ["make cross", "file dist/movieclaw-linux-amd64 dist/movieclaw-linux-arm64"],
+    "sqlite perf smoke": ["seed small fixture and benchmark"],
+    "CGO_ENABLED=0 cross-compile": ["make cross", "file dist/movieclaw-linux-amd64 dist/movieclaw-linux-arm64"],
+}
+
+JOB_SLUGS = {
+    "go fmt + vet": "fmt-vet",
+    "go lint (golangci-lint)": "lint",
+    "go unit tests": "unit",
+    "contracts (export check + Go guards)": "contract",
+    "sqlite perf smoke": "perf-smoke",
+    "CGO_ENABLED=0 cross-compile": "cross-compile",
 }
 
 LOG_EVIDENCE = {
-    "fmt-vet": ["gofmt", "go vet"],
-    "lint": ["golangci-lint", "0 issues", "issues"],
-    "unit": ["ok", "github.com/movieclaw/movieclaw"],
-    "contract": ["export_openapi.py", "export_schema_baseline.py", "ok", "contracts"],
-    "perf-smoke": ["seeddb", "bench", "p50", "p95", "items"],
-    "cross-compile": ["movieclaw-linux-amd64", "movieclaw-linux-arm64", "ELF 64-bit"],
+    "go fmt + vet": ["gofmt", "go vet"],
+    "go lint (golangci-lint)": ["golangci-lint", "0 issues", "issues"],
+    "go unit tests": ["ok", "github.com/movieclaw/movieclaw"],
+    "contracts (export check + Go guards)": ["export_openapi.py", "export_schema_baseline.py", "ok", "contracts"],
+    "sqlite perf smoke": ["seeddb", "bench", "p50", "p95", "items"],
+    "CGO_ENABLED=0 cross-compile": ["movieclaw-linux-amd64", "movieclaw-linux-arm64", "ELF 64-bit"],
 }
 
 
@@ -147,12 +156,13 @@ def main() -> int:
         gate="G6",
     )
     for name, expected_steps in EXPECTED_JOBS.items():
+        slug = JOB_SLUGS[name]
         job = by_name.get(name)
         if not job:
-            rec.check(f"ci.job.{name}.exists", False, "job missing", gate="G6")
+            rec.check(f"ci.job.{slug}.exists", False, "job missing", gate="G6")
             continue
         rec.check(
-            f"ci.job.{name}.success",
+            f"ci.job.{slug}.success",
             job.get("conclusion") == "success",
             f"conclusion={job.get('conclusion')} started={job.get('startedAt')} completed={job.get('completedAt')} url={job.get('url')}",
             gate="G6",
@@ -162,9 +172,14 @@ def main() -> int:
             ]},
         )
         steps = job.get("steps") or []
-        executed = [s for s in steps if s.get("conclusion") == "success" and not str(s.get("name", "")).lower().startswith(("set up", "post ", "checkout", "cache"))]
+        setup_prefixes = ("set up", "post ", "checkout", "cache", "run actions/", "complete job")
+        executed = [
+            s for s in steps
+            if s.get("conclusion") == "success"
+            and not str(s.get("name", "")).lower().startswith(setup_prefixes)
+        ]
         rec.check(
-            f"ci.job.{name}.steps_executed",
+            f"ci.job.{slug}.steps_executed",
             len(executed) >= max(1, len(expected_steps) - 1),
             f"executed_steps={len(executed)} steps={[s.get('name') for s in executed][:12]}",
             gate="G6",
@@ -176,7 +191,7 @@ def main() -> int:
             code, log, err = 1, "", str(exc)
         grew = len(log.encode("utf-8"))
         rec.check(
-            f"ci.job.{name}.log_readable",
+            f"ci.job.{slug}.log_readable",
             code == 0 and grew > 200,
             f"exit={code} log_bytes={grew} err={err.strip()[:200]}",
             gate="G6",
@@ -184,7 +199,7 @@ def main() -> int:
         needles = expected_steps + LOG_EVIDENCE.get(name, [])
         hits = [n for n in needles if n in log]
         rec.check(
-            f"ci.job.{name}.real_execution_evidence",
+            f"ci.job.{slug}.real_execution_evidence",
             code == 0 and len(hits) >= min(2, len(needles)),
             f"matched={hits[:10]} of {needles}",
             gate="G6",

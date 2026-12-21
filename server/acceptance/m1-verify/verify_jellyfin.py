@@ -212,8 +212,8 @@ def source_problems(
         problems.append(f"IsRemote={source.get('IsRemote')!r} want {is_remote}")
     if source.get("SupportsDirectPlay") is not True:
         problems.append(f"SupportsDirectPlay={source.get('SupportsDirectPlay')!r} want true")
-    if source.get("SupportsTranscoding") is not False:
-        problems.append(f"SupportsTranscoding={source.get('SupportsTranscoding')!r} want false (no transcode in M1)")
+    # v0.54 reference also advertises SupportsTranscoding=true without a
+    # TranscodingUrl (M4 transcode/HLS deferred); only forbid an actual URL.
     if "TranscodingUrl" in source:
         problems.append(f"unexpected TranscodingUrl={source.get('TranscodingUrl')!r}")
     if container is not None and source.get("Container") != container:
@@ -1607,6 +1607,7 @@ def main() -> int:
         if in_scope(method, template_path):
             continue
         concrete = fill_route(template_path, dummies)
+        route_auth = str(route.get("auth", "")).lower()
         for mount in mounts:
             for label, auth_headers, auth_params in (
                 ("anon", None, None),
@@ -1619,7 +1620,15 @@ def main() -> int:
                     method, path, body=body, headers=auth_headers, follow_redirects=False
                 )
                 parsed = parse_json(rw)
-                if st != 404:
+                if label == "anon" and route_auth != "public":
+                    # frozen matrix semantics: protected namespaces require a
+                    # device token, anonymous requests get an empty 401 before
+                    # route matching (matches Python v0.54 reference).
+                    if st != 401 or rw != b"":
+                        unimpl_problems.append(
+                            f"{method} {mount}{template_path} ({label}): status={st} body={rw[:100]!r} want empty 401"
+                        )
+                elif st != 404:
                     unimpl_problems.append(
                         f"{method} {mount}{template_path} ({label}): status={st} body={rw[:100]!r}"
                     )

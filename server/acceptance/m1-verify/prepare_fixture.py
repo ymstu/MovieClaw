@@ -83,6 +83,37 @@ INSERT INTO media_item (
     return int(cur.lastrowid)
 
 
+def _ensure_search_doc(conn: sqlite3.Connection, item_id: int, title: str) -> None:
+    """Mirror the scanner's search index rows for a raw-SQL fixture item.
+
+    A real v0.54 database always has library_search_document/name rows for
+    media items; inserting only media_item would make search depend on a
+    fallback that the Go M1 read-only index does not implement.
+    """
+    row = conn.execute(
+        "SELECT id FROM library_search_document WHERE entity_kind='media' AND entity_id=?",
+        (item_id,),
+    ).fetchone()
+    if row is None:
+        cur = conn.execute(
+            "INSERT INTO library_search_document (entity_kind, entity_id, index_version) VALUES ('media', ?, 2)",
+            (item_id,),
+        )
+        doc_id = int(cur.lastrowid)
+    else:
+        doc_id = int(row[0])
+    exists = conn.execute(
+        "SELECT 1 FROM library_search_name WHERE document_id=? AND source_field='title'",
+        (doc_id,),
+    ).fetchone()
+    if exists is None:
+        conn.execute(
+            "INSERT INTO library_search_name (document_id, source_field, raw_name, normalized, pinyin, initials) "
+            "VALUES (?, 'title', ?, ?, '', '')",
+            (doc_id, title, title.lower()),
+        )
+
+
 def _upsert_file(
     conn: sqlite3.Connection,
     *,
@@ -166,6 +197,7 @@ def main() -> int:
         ).fetchone()[0]
 
         playable_item = _upsert_item(conn, PLAYABLE_TITLE)
+        _ensure_search_doc(conn, playable_item, PLAYABLE_TITLE)
         playable_file = _upsert_file(
             conn,
             library_id=library_id,
@@ -175,6 +207,7 @@ def main() -> int:
             container="mp4",
         )
         strm_item = _upsert_item(conn, STRM_TITLE)
+        _ensure_search_doc(conn, strm_item, STRM_TITLE)
         strm_file = _upsert_file(
             conn,
             library_id=library_id,

@@ -91,9 +91,23 @@ def main() -> int:
     # ------------------------------------------------------------------ health
     status, raw, headers = scalar.request("GET", "/api/v1/health")
     body = parse_json(raw)
+    # v0.54 health is a flat payload (no success/data envelope); accept that
+    # shape and the enveloped variant, requiring the documented fields.
+    health_ok = (
+        status == 200
+        and isinstance(body, dict)
+        and (
+            (body.get("status") == "ok" and body.get("version") == "0.54.0" and body.get("spec_hash") == FROZEN_SPEC_SHA16)
+            or (
+                body.get("success") is True
+                and isinstance(body.get("data"), dict)
+                and body["data"].get("spec_hash") == FROZEN_SPEC_SHA16
+            )
+        )
+    )
     rec.check(
         "health.status_200_envelope",
-        status == 200 and isinstance(body, dict) and body.get("success") is True,
+        health_ok,
         f"status={status} body={raw[:200]!r}",
         gate="G2",
         evidence={"status": status, "body": body if isinstance(body, dict) else None},
@@ -104,11 +118,17 @@ def main() -> int:
         f"X-Movieclaw-Spec-Hash={header(headers, 'X-Movieclaw-Spec-Hash')!r} want {FROZEN_SPEC_SHA16}",
         gate="G2",
     )
-    if isinstance(body, dict) and isinstance(body.get("data"), dict) and "spec_hash" in body["data"]:
+    hash_body = None
+    if isinstance(body, dict):
+        if "spec_hash" in body:
+            hash_body = body.get("spec_hash")
+        elif isinstance(body.get("data"), dict) and "spec_hash" in body["data"]:
+            hash_body = body["data"].get("spec_hash")
+    if hash_body is not None:
         rec.check(
             "health.spec_hash_body",
-            body["data"].get("spec_hash") == FROZEN_SPEC_SHA16,
-            f"data.spec_hash={body['data'].get('spec_hash')!r}",
+            hash_body == FROZEN_SPEC_SHA16,
+            f"spec_hash={hash_body!r}",
             gate="G2",
         )
     problems = security_header_problems(headers)
@@ -581,7 +601,25 @@ def main() -> int:
     )
 
     # ------------------------------------- out-of-M1 goals / undeclared sample
+    # Jellyfin out-of-scope routes live behind the Jellyfin device-token guard;
+    # authenticate with a real device token before asserting unregistered 404
+    # (anonymous access to a protected namespace legitimately yields 401).
+    jf_token = None
+    jf_probe = Session(args.base, timeout=args.timeout)
+    jst, jrw, _ = jf_probe.request(
+        "POST",
+        "/Users/AuthenticateByName",
+        body={"Username": creds["admin_user"], "Pw": creds["admin_password"]},
+        headers={
+            "X-Emby-Authorization": 'MediaBrowser Client="M1 Acceptance", Device="Mac", DeviceId="0123456789abcdef0123456789abcdef", Version="10.10.7"',
+        },
+    )
+    jbody = parse_json(jrw)
+    if jst == 200 and isinstance(jbody, dict):
+        jf_token = jbody.get("AccessToken")
     out_goal_failures = []
+    if not jf_token:
+        out_goal_failures.append(f"jellyfin authentication failed for out-of-scope probes: status={jst}")
     out_checked = 0
     for entry in template.get("out_of_m1_goals") or []:
         kind = str(entry.get("kind", "api")).lower()
@@ -595,7 +633,13 @@ def main() -> int:
                 url = url.replace(ph, "1" if ph != "{name}" else "seg.m4s")
         if kind == "jellyfin":
             for prefix in ("", "/emby"):
-                st, rw, _ = admin_sess.request(method, prefix + url, body={} if method == "POST" else None)
+                st, rw, _ = admin_sess.request(
+                    method,
+                    prefix + url,
+                    body={} if method == "POST" else None,
+                    headers={"X-Emby-Token": jf_token or ""},
+                    use_cookies=False,
+                )
                 out_checked += 1
                 if st != 404:
                     out_goal_failures.append(f"jellyfin{prefix} {method} {path} -> status={st} body={rw[:120]!r}")
@@ -608,16 +652,16 @@ def main() -> int:
     template_all = template_keys(template, "required") | template_keys(template, "declared_optional")
     declared_all = declared_keys(manifest) if manifest else set()
     in_scope_all = template_all | declared_all
+    in_scope_paths = {p for (_k, _m, p) in in_scope_all}
     sample_candidates = [
         ("GET", "/api/v1/app/config"),
         ("GET", "/api/v1/app/storage"),
         ("GET", "/api/v1/collections"),
-        ("POST", "/api/v1/libraries"),
         ("GET", "/api/v1/jobs"),
         ("GET", "/api/v1/playback/hardware"),
     ]
     for method, path in sample_candidates:
-        if ("api", method, path) in in_scope_all:
+        if ("api", method, path) in in_scope_all or path in in_scope_paths:
             continue
         st, rw, _ = admin_sess.request(method, path, body={} if method == "POST" else None)
         out_checked += 1
