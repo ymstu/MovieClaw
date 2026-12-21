@@ -852,6 +852,20 @@ def main() -> int:
                     if body.get("StartIndex") != 0:
                         probs.append(f"StartIndex={body.get('StartIndex')!r} want 0")
                     fixture_views = [v for v in items if isinstance(v, dict) and v.get("Id") == library_g]
+                    # Python v0.54 reference always lists the virtual 合集
+                    # (CollectionType=boxsets) view even when the collection
+                    # table is empty; regression caught on db42c240.
+                    boxset_views = [
+                        v for v in items if isinstance(v, dict) and v.get("CollectionType") == "boxsets"
+                    ]
+                    if not boxset_views:
+                        probs.append(
+                            "virtual 合集 view (CollectionType=boxsets) missing from UserViews"
+                        )
+                    elif boxset_views[0].get("Type") != "CollectionFolder":
+                        probs.append(
+                            f"合集 view Type={boxset_views[0].get('Type')!r} want CollectionFolder"
+                        )
                     if not fixture_views:
                         probs.append(f"fixture library {library_g} not in views {[v.get('Id') for v in items if isinstance(v, dict)]}")
                     else:
