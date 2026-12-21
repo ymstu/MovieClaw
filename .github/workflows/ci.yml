@@ -173,9 +173,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$NER_MODEL_TAG" \
+          if ! gh release download "$NER_MODEL_TAG" \
             --repo "${{ github.repository }}" \
-            --dir data/models/torrent-ner
+            --dir data/models/torrent-ner; then
+            echo "release $NER_MODEL_TAG not found in ${{ github.repository }}; falling back to movieclaw/MovieClaw"
+            gh release download "$NER_MODEL_TAG" \
+              --repo movieclaw/MovieClaw \
+              --dir data/models/torrent-ner
+          fi
 
       # 全仓库一次就够，放在第一片
       - name: ruff
