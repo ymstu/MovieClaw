@@ -1,0 +1,451 @@
+{
+  "schema_version": 1,
+  "purpose": "Deterministic seed database plan for M0 differential/acceptance runs. The seed is built from the frozen schema baseline (or v0.54 Python migrations) and is byte-comparable after normalizing only timestamps/tokens listed in differential/normalize_rules.json. Do not point probes at production data.",
+  "baseline": {
+    "version": "0.54.0",
+    "commit": "eef01afc8",
+    "alembic_head": "c4e8a1d7f293",
+    "schema_baseline": "server/contracts/schema-baseline.sql"
+  },
+  "schema_expectations": {
+    "alembic_head": "c4e8a1d7f293",
+    "domain_table_count": 82,
+    "search_tables": [
+      "library_search_dirty",
+      "library_search_document",
+      "library_search_name"
+    ],
+    "explicit_create_table_count": 86,
+    "explicit_tables_total_including_virtual": 87,
+    "virtual_tables": [
+      "library_search_fts"
+    ],
+    "trigger_count": 8,
+    "index_count": 222,
+    "pragma": {
+      "journal_mode": "wal",
+      "busy_timeout": 5000,
+      "foreign_keys": 1,
+      "synchronous": 1,
+      "cache_size": -32768,
+      "cache_mb_default": 32
+    },
+    "notes": "SQLite FTS5 also creates library_search_fts_* shadow tables at runtime; the baseline exporter excludes them. Replaying schema-baseline.sql yields 87 explicit tables (82 domain + 3 search tables + alembic_version + 1 virtual FTS table)."
+  },
+  "data_dir": {
+    "layout": [
+      "data/movieclaw.db",
+      "data/.secret_key (0600, Fernet key; alternatively MASTER_KEY env from secrets_fixtures.json)",
+      "data/cache/",
+      "data/uploads/",
+      "data/updates/",
+      "data/plugins/",
+      "data/logs/"
+    ],
+    "removed_dirs_not_created": [
+      "data/models"
+    ],
+    "note": "data/models is removed with NER/ASR/PP-OCR; existing data/models on disk from v0.54 must be ignored by Go and preserved for rollback. Storage API /app/storage must not list key=models."
+  },
+  "crypto": {
+    "secrets_fixture": "server/acceptance/fixtures/secrets_fixtures.json",
+    "master_key": "acceptance-master-key-v1",
+    "fernet_prefix": "enc::",
+    "argon2id": [
+      {
+        "username": "admin",
+        "password": "s3cret-pass",
+        "salt_b64": "YWNjZXB0YW5jZS1zYWx0MQ==",
+        "params": {
+          "m": 65536,
+          "t": 3,
+          "p": 4,
+          "len": 32
+        },
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0MQ$+Vo/PmQmETy130Gus3H/WCYd9N7VuwBR0exDTIpnGF0"
+      },
+      {
+        "username": "family",
+        "password": "family-pass-1",
+        "salt_b64": "YWNjZXB0YW5jZS1zYWx0Mg==",
+        "params": {
+          "m": 65536,
+          "t": 3,
+          "p": 4,
+          "len": 32
+        },
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0Mg$HmZ9AD5H2Ljv7xGe//Ewikm7bE4X0RBPZG5uJ9EYjlg"
+      }
+    ],
+    "legacy_plaintext": "legacy-plaintext-secret"
+  },
+  "accounts": {
+    "admin": {
+      "username": "admin",
+      "password": "s3cret-pass",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0MQ$+Vo/PmQmETy130Gus3H/WCYd9N7VuwBR0exDTIpnGF0",
+      "role": "admin",
+      "storage": "app_setting namespace=auth.admin"
+    },
+    "member": {
+      "id": 1,
+      "username": "family",
+      "password": "family-pass-1",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0Mg$HmZ9AD5H2Ljv7xGe//Ewikm7bE4X0RBPZG5uJ9EYjlg",
+      "role": "member",
+      "status": "active",
+      "default_capabilities": {
+        "allow_subscribe": true,
+        "allow_search": false,
+        "allow_direct_download": false,
+        "allow_video_download": true
+      }
+    }
+  },
+  "rows": [
+    {
+      "table": "app_setting",
+      "id": 1,
+      "namespace": "auth.admin",
+      "value_json": {
+        "username": "admin",
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0MQ$+Vo/PmQmETy130Gus3H/WCYd9N7VuwBR0exDTIpnGF0",
+        "nickname": "Admin",
+        "created_at": "2026-01-01T00:00:00Z"
+      },
+      "timestamps": {
+        "created_at": "2026-01-01 00:00:00.000000",
+        "updated_at": "2026-01-01 00:00:00.000000"
+      }
+    },
+    {
+      "table": "app_setting",
+      "id": 2,
+      "namespace": "jellyfin.compat",
+      "value_json": {
+        "enabled": true,
+        "server_id": "0123456789abcdef0123456789abcdef",
+        "published_server_url": "",
+        "server_name": "MovieClaw"
+      },
+      "timestamps": {
+        "created_at": "2026-01-01 00:00:00.000000",
+        "updated_at": "2026-01-01 00:00:00.000000"
+      }
+    },
+    {
+      "table": "member",
+      "id": 1,
+      "username": "family",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0Mg$HmZ9AD5H2Ljv7xGe//Ewikm7bE4X0RBPZG5uJ9EYjlg",
+      "nickname": "Family",
+      "status": "active",
+      "token_version": 0,
+      "timestamps": {
+        "created_at": "2026-01-01 00:00:00.000000",
+        "updated_at": "2026-01-01 00:00:00.000000"
+      },
+      "allow_subscribe": true,
+      "allow_search": false,
+      "allow_direct_download": false,
+      "allow_video_download": true,
+      "all_libraries": true,
+      "all_sites": true,
+      "allow_unrated": false,
+      "content_age_limit": null,
+      "ui_prefs": null
+    },
+    {
+      "table": "library",
+      "id": 1,
+      "name": "验收电影库",
+      "kind": "movie",
+      "root_paths": [
+        "/media/acceptance/movies"
+      ],
+      "is_default": true,
+      "sort_order": 0,
+      "source": "tmdb",
+      "stats_item_count": 1,
+      "stats_episode_count": 0,
+      "stats_file_count": 1,
+      "stats_total_size_bytes": 1048576,
+      "stats_unidentified_count": 0,
+      "stats_missing_count": 0,
+      "stats_ignored_count": 0
+    },
+    {
+      "table": "library",
+      "id": 2,
+      "name": "验收剧集库",
+      "kind": "tv",
+      "root_paths": [
+        "/media/acceptance/tv"
+      ],
+      "is_default": false,
+      "sort_order": 1,
+      "source": "tmdb",
+      "stats_item_count": 1,
+      "stats_episode_count": 1,
+      "stats_file_count": 1,
+      "stats_total_size_bytes": 1048576,
+      "stats_unidentified_count": 0,
+      "stats_missing_count": 0,
+      "stats_ignored_count": 0
+    },
+    {
+      "table": "media_item",
+      "id": 1,
+      "kind": "movie",
+      "tmdb_id": 300,
+      "source": "tmdb",
+      "external_id": "300",
+      "title": "某电影",
+      "original_title": "Some Movie",
+      "year": 2020,
+      "aliases": [],
+      "status": "Released",
+      "poster_path": "/fixture-poster.jpg",
+      "backdrop_path": null
+    },
+    {
+      "table": "media_item",
+      "id": 2,
+      "kind": "tv",
+      "tmdb_id": 200,
+      "source": "tmdb",
+      "external_id": "200",
+      "title": "测试剧集",
+      "original_title": "Test Show",
+      "year": 2024,
+      "aliases": [],
+      "status": "Returning Series",
+      "poster_path": "/fixture-poster.jpg",
+      "backdrop_path": null
+    },
+    {
+      "table": "media_metadata",
+      "id": 1,
+      "media_item_id": 1,
+      "overview": "一部用于验收的假电影。",
+      "genres": [
+        {
+          "id": 18,
+          "name": "剧情"
+        }
+      ],
+      "runtime_minutes": 95,
+      "release_date": "2020-05-01",
+      "original_language": "zh",
+      "origin_countries": [
+        "CN"
+      ],
+      "studios": [
+        "Acceptance Studio"
+      ],
+      "directors": [],
+      "cast": [],
+      "scrape_language": "zh-Hans",
+      "genre_ids": [
+        18
+      ]
+    },
+    {
+      "table": "media_metadata",
+      "id": 2,
+      "media_item_id": 2,
+      "overview": "一部用于验收的假剧集。",
+      "genres": [
+        {
+          "id": 18,
+          "name": "剧情"
+        }
+      ],
+      "runtime_minutes": 45,
+      "release_date": "2024-01-01",
+      "original_language": "zh",
+      "origin_countries": [
+        "CN"
+      ],
+      "studios": [
+        "Acceptance Studio"
+      ],
+      "directors": [],
+      "cast": [],
+      "scrape_language": "zh-Hans",
+      "genre_ids": [
+        18
+      ]
+    },
+    {
+      "table": "media_season",
+      "id": 1,
+      "media_item_id": 2,
+      "season_number": 1,
+      "name": "第 1 季",
+      "air_date": "2024-01-01",
+      "episode_count": 1
+    },
+    {
+      "table": "media_episode",
+      "id": 1,
+      "media_item_id": 2,
+      "season_number": 1,
+      "episode_number": 1,
+      "name": "E1",
+      "air_date": "2024-01-01",
+      "runtime_minutes": 45
+    },
+    {
+      "table": "library_file",
+      "id": 1,
+      "library_id": 1,
+      "media_item_id": 1,
+      "season_number": 0,
+      "episode_number": 0,
+      "file_path": "/media/acceptance/movies/Some.Movie.2020.1080p.mkv",
+      "size_bytes": 1048576,
+      "container": "mkv",
+      "resolution": "1080p",
+      "video_codec": "h264",
+      "duration_seconds": 5700,
+      "source": "scan",
+      "state": "in_place",
+      "audio_streams": [
+        {
+          "codec": "aac",
+          "language": "zho",
+          "default": true
+        }
+      ],
+      "subtitle_streams": [
+        {
+          "codec": "subrip",
+          "language": "zho",
+          "default": true
+        }
+      ],
+      "external_subtitles": []
+    },
+    {
+      "table": "library_file",
+      "id": 2,
+      "library_id": 2,
+      "media_item_id": 2,
+      "season_number": 1,
+      "episode_number": 1,
+      "file_path": "/media/acceptance/tv/Test.Show.S01E01.1080p.mkv",
+      "size_bytes": 1048576,
+      "container": "mkv",
+      "resolution": "1080p",
+      "video_codec": "h264",
+      "duration_seconds": 2700,
+      "source": "scan",
+      "state": "in_place",
+      "audio_streams": [
+        {
+          "codec": "aac",
+          "language": "zho",
+          "default": true
+        }
+      ],
+      "subtitle_streams": [
+        {
+          "codec": "subrip",
+          "language": "zho",
+          "default": true
+        }
+      ],
+      "external_subtitles": []
+    },
+    {
+      "table": "playback_state",
+      "id": 1,
+      "member_id": 0,
+      "media_item_id": 1,
+      "season_number": 0,
+      "episode_number": 0,
+      "position_ms": 60000,
+      "played": false,
+      "play_count": 0,
+      "is_favorite": true,
+      "last_played_at": "2026-01-01 00:00:00.000000",
+      "favorited_at": "2026-01-01 00:00:00.000000"
+    },
+    {
+      "table": "site_credential",
+      "id": 1,
+      "site_id": "acceptance-cookie",
+      "auth_type": "COOKIE",
+      "cookie": "enc::gAAAAABrKW7IBXCQZ3jfSrTEy0cSgSGvtafbDr3nHyV0FN7BbVDlFM33s4idQ1hpfOjqb-K6fu6AUoXOHCMee2-ri6augdH5kYRty9cU56OnFrSwau8JLUM=",
+      "enabled": true,
+      "status": "PENDING"
+    },
+    {
+      "table": "site_credential",
+      "id": 2,
+      "site_id": "acceptance-legacy",
+      "auth_type": "COOKIE",
+      "cookie": "legacy-plaintext-secret",
+      "enabled": true,
+      "status": "PENDING"
+    },
+    {
+      "table": "llm_provider",
+      "id": 1,
+      "provider_type": "openai",
+      "base_url": "http://127.0.0.1:18080/v1",
+      "api_key": "enc::gAAAAABrKW7ISVvaL3gWasdbzSVMacFgCEoBWm2aeKvWNWdRtLEY0vwodcwq_vTRzmfQL6a2ixf8tfuAIeQmPyK5iSlWa-_jy_6_ro7i5HczgoIXOn94MYE=",
+      "default_model": "fixture-model",
+      "status": "OK",
+      "name": "Acceptance OpenAI",
+      "api_protocol": "chat_completions"
+    }
+  ],
+  "assertions": {
+    "row_counts": {
+      "app_setting": 2,
+      "member": 1,
+      "library": 2,
+      "media_item": 2,
+      "media_metadata": 2,
+      "media_season": 1,
+      "media_episode": 1,
+      "library_file": 2,
+      "playback_state": 1,
+      "site_credential": 2,
+      "llm_provider": 1
+    },
+    "alembic_version": "c4e8a1d7f293",
+    "ciphertext_prefix": "enc::",
+    "plaintext_absent_in_db": [
+      "fixture-site-password-9b2c",
+      "fixture-llm-api-key-7f3a"
+    ],
+    "argon2_prefix": "$argon2id$",
+    "library_ids": {
+      "movie": 1,
+      "tv": 2
+    },
+    "item_ids": {
+      "movie": 1,
+      "tv": 2,
+      "episode": 1
+    },
+    "removed_storage_key_absent": "models",
+    "jellyfin_server_id": "0123456789abcdef0123456789abcdef"
+  },
+  "perf_dataset": {
+    "generator": "scripts/perf/seed_library_dataset.py --profile default",
+    "seed": 20260821,
+    "libraries": 79,
+    "media_items": 37363,
+    "library_files": 69798,
+    "media_episodes": 37674,
+    "media_seasons": 1806,
+    "jobs": 17863,
+    "poster_assets": 37363,
+    "database_size_mb_approx": 149,
+    "notes": "Use a copy of the DB, never production. Run bench scripts with SCHEDULER_ENABLED=false and real login token, not dependency overrides. Expected counts are from docs/perf/media-library-scale-2026-08.md."
+  }
+}

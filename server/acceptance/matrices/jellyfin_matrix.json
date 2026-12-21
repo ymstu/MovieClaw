@@ -1,0 +1,633 @@
+{
+  "schema_version": 1,
+  "baseline": "v0.54.0 main@eef01afc8",
+  "source": "src/movieclaw_jellyfin/routes/*.py (FastAPI router decorators + require_device dependencies)",
+  "mount": {
+    "prefixes": [
+      "",
+      "/emby"
+    ],
+    "note": "Jellyfin router is mounted at both root and /emby; UDP 7359 discovery is outside HTTP."
+  },
+  "token_locations": [
+    "Authorization: MediaBrowser Token=\"...\"",
+    "X-Emby-Authorization: MediaBrowser Token=\"...\"",
+    "X-Emby-Token: ...",
+    "X-MediaBrowser-Token: ...",
+    "?ApiKey=...",
+    "?api_key=..."
+  ],
+  "semantics": {
+    "public": "No device token required. GET/HEAD images may legitimately return 404 for missing items; AuthenticateByName may return 400/401/422 for missing/invalid credentials.",
+    "protected": "Every route not listed as public requires a valid Jellyfin device token; anonymous requests must return 401 (not 404/500)."
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/Branding/Configuration",
+      "auth": "public",
+      "handler": "branding_configuration",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Branding/Css",
+      "auth": "public",
+      "handler": "branding_css",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Branding/Css.css",
+      "auth": "public",
+      "handler": "branding_css",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/DisplayPreferences/{display_preferences_id}",
+      "auth": "device_token",
+      "handler": "display_preferences",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "POST",
+      "path": "/DisplayPreferences/{display_preferences_id}",
+      "auth": "device_token",
+      "handler": "update_display_preferences",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items",
+      "auth": "device_token",
+      "handler": "get_items",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/Counts",
+      "auth": "device_token",
+      "handler": "items_counts",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/Filters",
+      "auth": "device_token",
+      "handler": "items_filters",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/Filters2",
+      "auth": "device_token",
+      "handler": "items_filters",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/Latest",
+      "auth": "device_token",
+      "handler": "items_latest",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/Root",
+      "auth": "device_token",
+      "handler": "items_root",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/{item_id}",
+      "auth": "device_token",
+      "handler": "get_item",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/{item_id}/Download",
+      "auth": "device_token",
+      "handler": "download_item",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "HEAD",
+      "path": "/Items/{item_id}/Download",
+      "auth": "device_token",
+      "handler": "download_item",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/{item_id}/File",
+      "auth": "device_token",
+      "handler": "download_item",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "HEAD",
+      "path": "/Items/{item_id}/File",
+      "auth": "device_token",
+      "handler": "download_item",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/{item_id}/Images/{image_type}",
+      "auth": "public",
+      "handler": "get_item_image",
+      "source": "src/movieclaw_jellyfin/routes/images.py"
+    },
+    {
+      "method": "HEAD",
+      "path": "/Items/{item_id}/Images/{image_type}",
+      "auth": "public",
+      "handler": "get_item_image",
+      "source": "src/movieclaw_jellyfin/routes/images.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/{item_id}/Images/{image_type}/{image_index}",
+      "auth": "public",
+      "handler": "get_item_image",
+      "source": "src/movieclaw_jellyfin/routes/images.py"
+    },
+    {
+      "method": "HEAD",
+      "path": "/Items/{item_id}/Images/{image_type}/{image_index}",
+      "auth": "public",
+      "handler": "get_item_image",
+      "source": "src/movieclaw_jellyfin/routes/images.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/{item_id}/PlaybackInfo",
+      "auth": "device_token",
+      "handler": "playback_info",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Items/{item_id}/PlaybackInfo",
+      "auth": "device_token",
+      "handler": "playback_info",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Items/{item_id}/Similar",
+      "auth": "device_token",
+      "handler": "items_similar",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Library/VirtualFolders",
+      "auth": "device_token",
+      "handler": "library_virtual_folders",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/MediaSegments/{item_id}",
+      "auth": "device_token",
+      "handler": "media_segments",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Packages",
+      "auth": "device_token",
+      "handler": "packages",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Persons",
+      "auth": "device_token",
+      "handler": "get_persons",
+      "source": "src/movieclaw_jellyfin/routes/persons.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Persons/{name}",
+      "auth": "device_token",
+      "handler": "get_person_by_name",
+      "source": "src/movieclaw_jellyfin/routes/persons.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/PlayingItems/{item_id}",
+      "auth": "device_token",
+      "handler": "playing_stopped_legacy",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/PlayingItems/{item_id}",
+      "auth": "device_token",
+      "handler": "playing_start_legacy",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/PlayingItems/{item_id}/Progress",
+      "auth": "device_token",
+      "handler": "playing_progress_legacy",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Plugins",
+      "auth": "device_token",
+      "handler": "plugins",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/QuickConnect/Enabled",
+      "auth": "public",
+      "handler": "quickconnect_enabled",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Search/Hints",
+      "auth": "device_token",
+      "handler": "get_search_hints",
+      "source": "src/movieclaw_jellyfin/routes/search.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Sessions",
+      "auth": "device_token",
+      "handler": "sessions",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Sessions/Capabilities",
+      "auth": "device_token",
+      "handler": "sessions_capabilities",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Sessions/Capabilities/Full",
+      "auth": "device_token",
+      "handler": "sessions_capabilities",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Sessions/Playing",
+      "auth": "device_token",
+      "handler": "playing_start",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Sessions/Playing/Ping",
+      "auth": "device_token",
+      "handler": "playing_ping",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Sessions/Playing/Progress",
+      "auth": "device_token",
+      "handler": "playing_progress",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Sessions/Playing/Stopped",
+      "auth": "device_token",
+      "handler": "playing_stopped",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Shows/NextUp",
+      "auth": "device_token",
+      "handler": "shows_next_up",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Shows/{series_id}/Episodes",
+      "auth": "device_token",
+      "handler": "shows_episodes",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Shows/{series_id}/Seasons",
+      "auth": "device_token",
+      "handler": "shows_seasons",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/System/Endpoint",
+      "auth": "device_token",
+      "handler": "system_endpoint",
+      "source": "src/movieclaw_jellyfin/routes/system.py"
+    },
+    {
+      "method": "GET",
+      "path": "/System/Info",
+      "auth": "device_token",
+      "handler": "system_info",
+      "source": "src/movieclaw_jellyfin/routes/system.py"
+    },
+    {
+      "method": "GET",
+      "path": "/System/Info/Public",
+      "auth": "public",
+      "handler": "system_info_public",
+      "source": "src/movieclaw_jellyfin/routes/system.py"
+    },
+    {
+      "method": "GET",
+      "path": "/System/Ping",
+      "auth": "public",
+      "handler": "system_ping",
+      "source": "src/movieclaw_jellyfin/routes/system.py"
+    },
+    {
+      "method": "POST",
+      "path": "/System/Ping",
+      "auth": "public",
+      "handler": "system_ping",
+      "source": "src/movieclaw_jellyfin/routes/system.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/UserFavoriteItems/{item_id}",
+      "auth": "device_token",
+      "handler": "unmark_favorite",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/UserFavoriteItems/{item_id}",
+      "auth": "device_token",
+      "handler": "mark_favorite",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "GET",
+      "path": "/UserItems/Resume",
+      "auth": "device_token",
+      "handler": "items_resume",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/UserPlayedItems/{item_id}",
+      "auth": "device_token",
+      "handler": "mark_unplayed",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/UserPlayedItems/{item_id}",
+      "auth": "device_token",
+      "handler": "mark_played",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "GET",
+      "path": "/UserViews",
+      "auth": "device_token",
+      "handler": "user_views",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/UserViews/GroupingOptions",
+      "auth": "device_token",
+      "handler": "user_views_grouping_options",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Users/AuthenticateByName",
+      "auth": "public",
+      "handler": "authenticate_by_name",
+      "source": "src/movieclaw_jellyfin/routes/users.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/Me",
+      "auth": "device_token",
+      "handler": "users_me",
+      "source": "src/movieclaw_jellyfin/routes/users.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/Public",
+      "auth": "public",
+      "handler": "users_public",
+      "source": "src/movieclaw_jellyfin/routes/users.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}",
+      "auth": "device_token",
+      "handler": "users_by_id",
+      "source": "src/movieclaw_jellyfin/routes/users.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/Users/{user_id}/FavoriteItems/{item_id}",
+      "auth": "device_token",
+      "handler": "unmark_favorite",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Users/{user_id}/FavoriteItems/{item_id}",
+      "auth": "device_token",
+      "handler": "mark_favorite",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}/GroupingOptions",
+      "auth": "device_token",
+      "handler": "user_views_grouping_options",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}/Items",
+      "auth": "device_token",
+      "handler": "get_items",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/Latest",
+      "auth": "device_token",
+      "handler": "items_latest",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/Resume",
+      "auth": "device_token",
+      "handler": "items_resume",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/Root",
+      "auth": "device_token",
+      "handler": "items_root",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/{item_id}",
+      "auth": "device_token",
+      "handler": "get_item",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/Users/{user_id}/PlayedItems/{item_id}",
+      "auth": "device_token",
+      "handler": "mark_unplayed",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Users/{user_id}/PlayedItems/{item_id}",
+      "auth": "device_token",
+      "handler": "mark_played",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/Users/{user_id}/PlayingItems/{item_id}",
+      "auth": "device_token",
+      "handler": "playing_stopped_legacy",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Users/{user_id}/PlayingItems/{item_id}",
+      "auth": "device_token",
+      "handler": "playing_start_legacy",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "POST",
+      "path": "/Users/{user_id}/PlayingItems/{item_id}/Progress",
+      "auth": "device_token",
+      "handler": "playing_progress_legacy",
+      "source": "src/movieclaw_jellyfin/routes/playstate.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Users/{user_id}/Views",
+      "auth": "device_token",
+      "handler": "user_views",
+      "source": "src/movieclaw_jellyfin/routes/library.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/Videos/ActiveEncodings",
+      "auth": "device_token",
+      "handler": "active_encodings",
+      "source": "src/movieclaw_jellyfin/routes/misc.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/Trickplay/{width}/{index}.jpg",
+      "auth": "device_token",
+      "handler": "trickplay_tile",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/hls1/main/{name}",
+      "auth": "device_token",
+      "handler": "video_hls_segment",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/main.m3u8",
+      "auth": "device_token",
+      "handler": "video_hls_media_playlist",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/master.m3u8",
+      "auth": "device_token",
+      "handler": "video_hls_master",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/stream",
+      "auth": "device_token",
+      "handler": "video_stream",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "HEAD",
+      "path": "/Videos/{item_id}/stream",
+      "auth": "device_token",
+      "handler": "video_stream",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/stream.{container}",
+      "auth": "device_token",
+      "handler": "video_stream",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "HEAD",
+      "path": "/Videos/{item_id}/stream.{container}",
+      "auth": "device_token",
+      "handler": "video_stream",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/{media_source_id}/Subtitles/{stream_index}/stream.{fmt}",
+      "auth": "device_token",
+      "handler": "subtitle_stream",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    },
+    {
+      "method": "GET",
+      "path": "/Videos/{item_id}/{media_source_id}/Subtitles/{stream_index}/{start_ticks}/stream.{fmt}",
+      "auth": "device_token",
+      "handler": "subtitle_stream",
+      "source": "src/movieclaw_jellyfin/routes/playback.py"
+    }
+  ],
+  "counts": {
+    "route_method_templates": 85,
+    "unique_paths": 70,
+    "public": 13,
+    "protected": 72
+  },
+  "discrepancy": {
+    "plan_says": 79,
+    "observed_method_templates": 85,
+    "observed_unique_paths": 70,
+    "note": "Plan states 79 Jellyfin endpoints. AST inventory finds 85 method+path templates over 70 unique paths (GET+HEAD pairs count twice). Contract delta / acceptance must confirm whether 79 referred to paths or a different counting convention; matrix is authoritative for v0.54 source."
+  }
+}

@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "description": "Deterministic fake external service responses for differential and acceptance runs. Start with fake_upstream.py; route order matters (first matching rule wins). Headers/requests are logged to JSONL for assertions.",
+  "routes": [
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/genre/tv/list",
+      "json": {
+        "genres": []
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/genre/movie/list",
+      "json": {
+        "genres": [
+          {
+            "id": 18,
+            "name": "剧情"
+          }
+        ]
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/movie/300",
+      "json": {
+        "id": 300,
+        "title": "某电影",
+        "original_title": "Some Movie",
+        "release_date": "2020-05-01",
+        "runtime": 95,
+        "overview": "一部用于端到端验收的假电影。",
+        "status": "Released",
+        "genres": [
+          {
+            "id": 18,
+            "name": "剧情"
+          }
+        ],
+        "external_ids": {},
+        "alternative_titles": {
+          "titles": []
+        },
+        "translations": {
+          "translations": []
+        }
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/tv/200",
+      "json": {
+        "id": 200,
+        "name": "测试剧集",
+        "original_name": "Test Show",
+        "first_air_date": "2024-01-01",
+        "poster_path": "/i18n.png",
+        "overview": "一部用于端到端验收的假剧集。",
+        "status": "Returning Series",
+        "external_ids": {},
+        "alternative_titles": {
+          "results": []
+        },
+        "translations": {
+          "translations": []
+        },
+        "seasons": [
+          {
+            "season_number": 1
+          }
+        ]
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/tv/200/season/1",
+      "json": {
+        "name": "第 1 季",
+        "air_date": "2024-01-01",
+        "episodes": [
+          {
+            "episode_number": 1,
+            "name": "E1",
+            "air_date": "2024-01-01"
+          },
+          {
+            "episode_number": 2,
+            "name": "E2",
+            "air_date": "2024-01-08"
+          },
+          {
+            "episode_number": 3,
+            "name": "E3",
+            "air_date": "2024-01-15"
+          }
+        ]
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/search/movie",
+      "when": {
+        "query_contains": {
+          "query": "某电影"
+        }
+      },
+      "json": {
+        "results": [
+          {
+            "id": 300,
+            "title": "某电影",
+            "original_title": "Some Movie",
+            "release_date": "2020-05-01"
+          }
+        ]
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/search/movie",
+      "json": {
+        "results": []
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/search/tv",
+      "when": {
+        "query_contains": {
+          "query": "测试剧集"
+        }
+      },
+      "json": {
+        "results": [
+          {
+            "id": 200,
+            "name": "测试剧集",
+            "original_name": "Test Show",
+            "first_air_date": "2024-01-01"
+          }
+        ]
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/search/tv",
+      "when": {
+        "query_contains": {
+          "query": "Test Show"
+        }
+      },
+      "json": {
+        "results": [
+          {
+            "id": 200,
+            "name": "测试剧集",
+            "original_name": "Test Show",
+            "first_air_date": "2024-01-01"
+          }
+        ]
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/search/tv",
+      "json": {
+        "results": []
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/movie/popular",
+      "json": {
+        "page": 1,
+        "results": [],
+        "total_pages": 1,
+        "total_results": 0
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/3/discover/movie",
+      "json": {
+        "page": 1,
+        "results": [],
+        "total_pages": 1,
+        "total_results": 0
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/t/p/fixture-poster.jpg",
+      "body_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "headers": {
+        "Content-Type": "image/png"
+      }
+    },
+    {
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/t/p/i18n.png",
+      "body_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "headers": {
+        "Content-Type": "image/png"
+      }
+    },
+    {
+      "service": "github",
+      "method": "GET",
+      "path": "/repos/ymstu/MovieClaw/releases",
+      "json": []
+    },
+    {
+      "service": "github",
+      "method": "GET",
+      "path": "/repos/ymstu/MovieClaw/releases/latest",
+      "status": 404,
+      "json": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "service": "llm",
+      "method": "GET",
+      "path": "/v1/models",
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "fixture-model",
+            "object": "model",
+            "created": 1767225600,
+            "owned_by": "acceptance"
+          }
+        ]
+      }
+    },
+    {
+      "service": "llm",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "when": {
+        "body_contains": "\"stream\": true"
+      },
+      "headers": {
+        "Content-Type": "text/event-stream"
+      },
+      "body": "data: {\"id\":\"chatcmpl-fixture-0001\",\"object\":\"chat.completion.chunk\",\"created\":1767225600,\"model\":\"fixture-model\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"fixture response\"},\"finish_reason\":null}]}\n\ndata: [DONE]\n\n"
+    },
+    {
+      "service": "llm",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "json": {
+        "id": "chatcmpl-fixture-0001",
+        "object": "chat.completion",
+        "created": 1767225600,
+        "model": "fixture-model",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "fixture response"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 12,
+          "completion_tokens": 2,
+          "total_tokens": 14
+        }
+      }
+    },
+    {
+      "service": "llm",
+      "method": "POST",
+      "path": "/v1/responses",
+      "json": {
+        "id": "resp_fixture_0001",
+        "object": "response",
+        "created_at": 1767225600,
+        "model": "fixture-model",
+        "status": "completed",
+        "output": [
+          {
+            "id": "msg_fixture_0001",
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "fixture response",
+                "annotations": []
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 2,
+          "total_tokens": 14
+        }
+      }
+    },
+    {
+      "service": "qbittorrent",
+      "method": "POST",
+      "path": "/api/v2/auth/login",
+      "body": "Ok.",
+      "headers": {
+        "Content-Type": "text/plain",
+        "Set-Cookie": "SID=fixture-qbit-sid; Path=/"
+      }
+    },
+    {
+      "service": "qbittorrent",
+      "method": "GET",
+      "path": "/api/v2/app/version",
+      "body": "v5.0.0",
+      "headers": {
+        "Content-Type": "text/plain"
+      }
+    },
+    {
+      "service": "qbittorrent",
+      "method": "GET",
+      "path": "/api/v2/torrents/info",
+      "json": []
+    },
+    {
+      "service": "qbittorrent",
+      "method": "POST",
+      "path": "/api/v2/torrents/add",
+      "body": "Ok.",
+      "headers": {
+        "Content-Type": "text/plain"
+      }
+    },
+    {
+      "service": "transmission",
+      "method": "POST",
+      "path": "/transmission/rpc",
+      "json": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "arguments": {
+            "version": "4.0.0",
+            "torrents": []
+          },
+          "result": "success"
+        }
+      }
+    },
+    {
+      "service": "plugin_catalog",
+      "method": "GET",
+      "path": "/catalog/index.json",
+      "json": {
+        "schema": 2,
+        "plugins": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "title": "MovieClaw Go rewrite 4C8G performance baseline criteria",
+  "target": {
+    "cpu_vcpu": 4,
+    "memory_gb": 8,
+    "note": "4 vCPU / 8 GB RAM (4C8G) idle host or container; same host and dataset for Python reference and Go candidate; run alternately in one session."
+  },
+  "dataset": {
+    "generator": "scripts/perf/seed_library_dataset.py --profile default --db <copy.db>",
+    "libraries": 79,
+    "library_files": 69798,
+    "media_items": 37363,
+    "media_episodes": 37674,
+    "media_seasons": 1806,
+    "jobs": 17863,
+    "poster_assets": 37363,
+    "approx_db_size_mb": 149,
+    "largest_movie_library_id": 1,
+    "largest_tv_library_id": 2,
+    "note": "Use a disposable copy of the seeded database, never production data. Poster assets matter for wall endpoints; JSON API microbenchmarks read DB only."
+  },
+  "method": {
+    "scheduler_enabled": false,
+    "auth": "real admin login via POST /api/v1/auth/login with seeded account; do not use dependency overrides or fake tokens",
+    "warmup_rounds": 2,
+    "measured_rounds": 30,
+    "statistic": "p50 (median) and p95 (nearest-rank) over hook-free HTTP requests in milliseconds",
+    "tool": "server/acceptance/perf/perf_gate.py --base-url <url> --pid <server-pid> --out report.json",
+    "relative_gate": {
+      "description": "Primary regression rule from docs/perf/nas-server-baseline-2026-10.md: candidate p95 must not exceed reference p95 by more than 30% (same 4C8G host, same dataset, same run session). Use --compare-report with a reference report produced by perf_gate.py.",
+      "p95_factor": 1.3,
+      "p50_factor": null
+    }
+  },
+  "latency_tests": [
+    {
+      "id": "home_libraries",
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "admin",
+      "baseline_p50_ms": 61.0,
+      "baseline_p95_ms": 78.0,
+      "p50_ms_max": 79.3,
+      "p95_ms_max": 101.4,
+      "source": "docs/perf/nas-server-baseline-2026-10.md (libraries 61/78 ms) + 30% red line; docs/perf/media-library-scale-2026-08.md post-fix p50 56.1 ms (79 libs)"
+    },
+    {
+      "id": "home_favorites",
+      "method": "GET",
+      "path": "/api/v1/playback/favorites",
+      "query": {"limit": "20", "unwatched_first": "true"},
+      "auth": "admin",
+      "baseline_p50_ms": 77.0,
+      "baseline_p95_ms": 95.0,
+      "p50_ms_max": 100.1,
+      "p95_ms_max": 123.5,
+      "source": "docs/perf/nas-server-baseline-2026-10.md favorites 77/95 ms + 30% red line"
+    },
+    {
+      "id": "home_collections",
+      "method": "GET",
+      "path": "/api/v1/collections",
+      "auth": "admin",
+      "baseline_p50_ms": 130.0,
+      "baseline_p95_ms": 155.0,
+      "p50_ms_max": 169.0,
+      "p95_ms_max": 201.5,
+      "source": "docs/perf/nas-server-baseline-2026-10.md collections 130/155 ms + 30% red line"
+    },
+    {
+      "id": "home_up_next",
+      "method": "GET",
+      "path": "/api/v1/playback/up-next",
+      "query": {"limit": "20"},
+      "auth": "admin",
+      "baseline_p50_ms": 165.0,
+      "baseline_p95_ms": 200.0,
+      "p50_ms_max": 214.5,
+      "p95_ms_max": 260.0,
+      "source": "docs/perf/nas-server-baseline-2026-10.md up-next 165/200 ms + 30% red line"
+    },
+    {
+      "id": "library_wall_title_page1",
+      "method": "GET",
+      "path": "/api/v1/libraries/1/items",
+      "query": {"sort": "title", "limit": "60", "offset": "0"},
+      "auth": "admin",
+      "baseline_p50_ms": 45.7,
+      "baseline_p95_ms": null,
+      "p50_ms_max": 59.41,
+      "p95_ms_max": 200.0,
+      "source": "docs/perf/media-library-scale-2026-08.md post-fix p50 45.7 ms + 30% red line; p95 ceiling is a provisional acceptance cap because the doc only publishes pre-fix p95 689.6 ms"
+    },
+    {
+      "id": "library_wall_title_mid",
+      "method": "GET",
+      "path": "/api/v1/libraries/1/items",
+      "query": {"sort": "title", "limit": "60", "offset": "4800"},
+      "auth": "admin",
+      "baseline_p50_ms": 47.3,
+      "baseline_p95_ms": null,
+      "p50_ms_max": 61.49,
+      "p95_ms_max": 220.0,
+      "source": "docs/perf/media-library-scale-2026-08.md post-fix p50 47.3 ms + 30% red line; provisional p95 ceiling"
+    },
+    {
+      "id": "library_item_index",
+      "method": "GET",
+      "path": "/api/v1/libraries/1/item-index",
+      "auth": "admin",
+      "baseline_p50_ms": 40.7,
+      "baseline_p95_ms": null,
+      "p50_ms_max": 52.91,
+      "p95_ms_max": 150.0,
+      "source": "docs/perf/media-library-scale-2026-08.md post-fix A-Z index p50 40.7 ms + 30% red line; provisional p95 ceiling"
+    },
+    {
+      "id": "library_search",
+      "method": "GET",
+      "path": "/api/v1/search/library",
+      "query": {"q": "长安"},
+      "auth": "admin",
+      "baseline_p50_ms": 274.8,
+      "baseline_p95_ms": 500.2,
+      "p50_ms_max": 357.24,
+      "p95_ms_max": 650.26,
+      "source": "docs/perf/media-library-scale-2026-08.md search p50 274.8 / p95 500.2 ms + 30% red line (B8 not optimized)"
+    }
+  ],
+  "resource_gates": {
+    "main_rss_steady_mb_max": 500.0,
+    "main_rss_peak_mb_max": 586.0,
+    "container_cgroup_rss_mb_max": 800.0,
+    "next_process_rss_mb_max_reference": 200.0,
+    "notes": [
+      "RSS gates derive from docs/perf/nas-server-baseline-2026-10.md: Python main process steady/peak 488/586 MB (red line steady >500 MB), Next 152 MB (red line >200 MB), container cgroup 607-640 MB (red line >800 MB).",
+      "perf_gate.py checks main process steady/peak when --pid is supplied; container cgroup and Next process numbers are sampled externally (e.g. scripts/perf/nas_server_sample.py or docker stats) during the soak window.",
+      "A short HTTP benchmark is not a memory soak; run the long-running soak separately and record peak VmHWM/cgroup before release sign-off."
+    ]
+  },
+  "preconditions": [
+    "4C8G host/container; CPU and memory not oversubscribed by other workloads",
+    "Seeded database copy matching dataset above; scheduler disabled (SCHEDULER_ENABLED=false)",
+    "Same code build for all tests in one report; for relative comparison run Python reference and Go candidate alternately on the same host and dataset",
+    "HTTP keep-alive client; no proxy; no dependency overrides; Chinese Accept-Language zh-Hans default",
+    "Record observed values even on pass; p95 regression >30% vs reference or any absolute ceiling is a release blocker"
+  ]
+}

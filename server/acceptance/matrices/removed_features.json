@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "baseline": "v0.54.0 main@eef01afc8",
+  "purpose": "Removed-feature contract for the pure-Go rewrite (M0). Strict entries must be absent from the frozen OpenAPI spec, schema/fields, env/config, and server routes. Pending entries are contract ambiguities to reconcile in docs/rewrite-go/contract-delta.md before M0 sign-off.",
+  "feature_scope": {
+    "ner": "NER seed-title parsing model (movieclaw_enrich/onnxruntime/tokenizers). Basic rule parsing stays; release title parsing keeps deterministic rules only.",
+    "asr": "Local ASR speech-recognition subtitle generation (sherpa-onnx/SenseVoice/VAD). Existing subtitle translation and PGS conversion stay; no audio ASR candidate or retranscribe flag.",
+    "pp_ocr": "PP-OCR screen text recognition for intro/outro/credits. Audio-based skip-segment detection stays; PGS subtitle conversion via seconv/Tesseract stays.",
+    "plugins": "Old .mcplugin/Python plugin ecosystem is incompatible. Built-in 7 plugins become Go built-ins; third-party plugins use WASM (wazero) with a language-neutral protocol."
+  },
+  "api": {
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/v1/app/update/model/check",
+        "operationId": "app.update.model-check",
+        "feature": "ner",
+        "evidence": "src/movieclaw_api/api/routes/app_update.py: /model/check returns ModelUpdateCheckView; NER model update route."
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/app/update/model/apply",
+        "operationId": "app.update.model-apply",
+        "feature": "ner",
+        "evidence": "src/movieclaw_api/api/routes/app_update.py: /model/apply starts NER model update."
+      }
+    ],
+    "operation_ids": [
+      "app.update.model-check",
+      "app.update.model-apply"
+    ],
+    "schema_names": [
+      "ModelUpdateCheckView",
+      "ApiResponse_ModelUpdateCheckView_"
+    ],
+    "schema_fields": [
+      {
+        "schema": "UpdateStatusView",
+        "field": "model_tag",
+        "feature": "ner",
+        "evidence": "src/movieclaw_api/schemas/app_update.py: current NER model release tag."
+      },
+      {
+        "schema": "PendingUpdateView",
+        "field": "model_tag",
+        "feature": "ner",
+        "evidence": "src/movieclaw_api/schemas/app_update.py: pending NER model update tag."
+      },
+      {
+        "schema": "GenStartPayload",
+        "field": "retranscribe",
+        "feature": "asr",
+        "evidence": "src/movieclaw_api/schemas/subtitle_gen.py: re-run audio transcription instead of reusing ASR output."
+      }
+    ],
+    "query_parameters": [
+      {
+        "path": "/api/v1/libraries/files/{file_id}/subtitles/generation-preview",
+        "method": "GET",
+        "name": "retranscribe",
+        "in": "query",
+        "feature": "asr",
+        "evidence": "src/movieclaw_api/api/routes/subtitle_gen.py: gen_preview(retranscribe=...)."
+      }
+    ],
+    "semantic_values": [
+      {
+        "feature": "asr",
+        "value": "SourceCandidateView.provenance == 'asr'",
+        "note": "Audio transcription candidates must never be offered by generation-preview; PGS provenance and requires_ocr stay."
+      },
+      {
+        "feature": "asr",
+        "value": "Job input uses_asr/asr_language/asr_stale",
+        "note": "Internal job state must not advertise ASR jobs."
+      },
+      {
+        "feature": "ner",
+        "value": "settings.updates.modelScope",
+        "note": "NER model update scope/setting."
+      },
+      {
+        "feature": "pp_ocr",
+        "value": "skip-segment frame/OCR observation cache (data/cache/... frames.json)",
+        "note": "Audio-only path retained; no PP-OCR worker pool or visual-credit refinement."
+      }
+    ]
+  },
+  "env": [
+    {
+      "name": "MOVIECLAW_MODELS_DIR",
+      "feature": "ner",
+      "evidence": "src/movieclaw_api/core/config.py: models_dir (NER model install pointer)."
+    },
+    {
+      "name": "MOVIECLAW_NER_DIR",
+      "feature": "ner",
+      "evidence": "src/movieclaw_enrich/inference.py, docker/entrypoint.sh, app_update.py."
+    },
+    {
+      "name": "MOVIECLAW_ASR_DIR",
+      "feature": "asr",
+      "evidence": "src/movieclaw_api/core/config.py: asr_model_dir; subtitle_gen/asr.py."
+    },
+    {
+      "name": "MOVIECLAW_OCR_DIR",
+      "feature": "pp_ocr",
+      "evidence": "src/movieclaw_api/core/config.py: ocr_model_dir; playback/ocr.py; skip_segments.py."
+    },
+    {
+      "name": "MOVIECLAW_VAD_DIR",
+      "feature": "asr",
+      "evidence": "src/movieclaw_api/services/subtitle_gen/sync.py: optional silero VAD model path. AMBIGUOUS: VAD is also used by subtitle sync quality gate; reconcile in contract-delta."
+    }
+  ],
+  "storage": {
+    "directory_keys": [
+      {
+        "key": "models",
+        "feature": "ner/asr/pp_ocr",
+        "evidence": "src/movieclaw_api/services/storage/registry.py: data/models (NER, VAD, PP-OCR). Remove from storage registry; existing data dir may remain untouched on disk for rollback."
+      }
+    ]
+  },
+  "settings": [
+    {
+      "key": "settings.updates.modelScope",
+      "feature": "ner",
+      "evidence": "src/movieclaw_api/services/app_update.py MODEL_SCOPE"
+    },
+    {
+      "key": "settings.storage.directories.models",
+      "feature": "ner/asr/pp_ocr",
+      "evidence": "storage registry i18n label for data/models"
+    }
+  ],
+  "database": {
+    "tables": [],
+    "columns": [],
+    "json_fields": [
+      {
+        "table": "site_torrent",
+        "column": "attrs",
+        "feature": "ner",
+        "note": "AMBIGUOUS: JSON shape includes NER-derived fields (titles_zh/titles_en, year, seasons/episodes, content_type) and rule-derived fields. Keep table/column for basic rule parsing; contract-delta must define whether NER-only keys are forbidden or simply always empty."
+      }
+    ],
+    "notes": "No dedicated NER/ASR/PP-OCR table or column exists in the v0.54 schema baseline (82 domain tables). Do not invent schema removals; only app_setting generic JSON may contain removed keys."
+  },
+  "plugins": {
+    "strict_removed_routes": [
+      {
+        "method": "POST",
+        "path": "/api/v1/app/plugins/packages/{entry_id}/dependencies/retry",
+        "operationId": "app.plugins.packages.retry-dependencies",
+        "feature": "plugins",
+        "confidence": "candidate",
+        "evidence": "Installs Python package dependencies from lockfile; WASM packages have no pip dependency install step. Confirm in contract-delta."
+      }
+    ],
+    "ambiguous_routes": [
+      {
+        "method": "POST",
+        "path": "/api/v1/app/plugins/packages",
+        "operationId": "app.plugins.packages.upload",
+        "feature": "plugins",
+        "note": "Summary says upload .mcplugin. WASM store may keep the path/operationId with a new package format; do not delete blindly, reconcile summary/schema/package format in contract-delta."
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/app/plugins",
+        "operationId": "app.plugins.list",
+        "feature": "plugins",
+        "note": "Diagnostics/safe-mode fields may change with WASM host; built-in plugin list stays."
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/app/plugins/safe-mode/exit",
+        "operationId": "app.plugins.safe-mode.exit",
+        "feature": "plugins",
+        "note": "Safe mode may remain for WASM host; description mentioning local/third-party plugins must be updated."
+      }
+    ],
+    "removed_storage_dirs": [
+      {
+        "key": "plugins.local",
+        "feature": "plugins",
+        "note": "AMBIGUOUS: data/plugins local Python code is incompatible; data/plugins may still hold WASM packages/data. Reconcile registry description and loader behavior."
+      }
+    ],
+    "removed_protocols": [
+      "Python in-process plugin runtime (movieclaw_kernel / movieclaw_sdk Python runner)",
+      "Process-isolated Python plugin runtime (HTTP/IPC over Unix socket)",
+      "Python .mcplugin package upload/dependency installer",
+      "Local trusted Python plugins from data/plugins/plugins.yaml"
+    ]
+  },
+  "source_scan": {
+    "extensions": [
+      ".go",
+      ".yaml",
+      ".yml",
+      ".toml",
+      ".json",
+      ".sh"
+    ],
+    "exclude_paths": [
+      "server/acceptance",
+      "server/contracts/openapi.json",
+      "vendor",
+      "node_modules",
+      ".git"
+    ],
+    "forbidden_tokens": [
+      "/api/v1/app/update/model/check",
+      "/api/v1/app/update/model/apply",
+      "app.update.model-check",
+      "app.update.model-apply",
+      "MOVIECLAW_MODELS_DIR",
+      "MOVIECLAW_NER_DIR",
+      "MOVIECLAW_ASR_DIR",
+      "MOVIECLAW_OCR_DIR",
+      "MOVIECLAW_VAD_DIR"
+    ],
+    "notes": "Token scan is a coarse M0 guard for Go server source/config. It intentionally does not scan docs/tests/acceptance or upstream Python/Web/client/CLI. JSON matching is token-substring, so openapi.json is excluded because it is checked structurally by contract_guard instead."
+  },
+  "pending_reconciliation": [
+    {
+      "id": "AMB-001",
+      "title": "Web/Apple/Android/CLI still reference removed NER model routes/fields",
+      "detail": "Plan says Web/clients/CLI stay unchanged, but apps/web/components/app-update-section.tsx, app-update-entry.tsx, settings-overview-section.tsx, lib/api/app.ts; Apple Generated/Endpoints.swift + Models.swift; Android McApi.kt/Maintenance.kt; and CLI overlay plugin references still mention /app/update/model/check|apply, model_tag, or .mcplugin/plugin deps. Either keep backwards-compatible omitted fields/404 handling without placeholders, or explicitly update client code in a separate approved scope. M0 must record which client surfaces are allowed to degrade.",
+      "owner": "coordinator/dev"
+    },
+    {
+      "id": "AMB-002",
+      "title": "Removed plugin package/dependency routes and local Python plugin storage",
+      "detail": "WASM package format, market schema 2, built-in plugin replacement, and whether /app/plugins/packages or safe-mode routes keep paths must be frozen in contract-delta. tests/api/test_plugin_* and tests/kernel/* need rewrite mapping.",
+      "owner": "coordinator/dev"
+    },
+    {
+      "id": "AMB-003",
+      "title": "ASR/VAD boundary",
+      "detail": "ASR generation is removed, but silero VAD is used by subtitle sync quality detection and timing calibration. Decide whether MOVIECLAW_VAD_DIR/silero stays (energy fallback remains) or VAD is removed; update subtitle tests and storage/models entry accordingly.",
+      "owner": "coordinator/dev"
+    },
+    {
+      "id": "AMB-004",
+      "title": "PP-OCR removal vs skip-segment credits tests",
+      "detail": "Skip segments keep audio path only; tests/playback/test_ocr.py and tests/playback/test_credits.py are PP-OCR-dependent. tests/playback/test_skip_segments.py and API skip tests must be split so audio-only behavior is ported and visual/credits assertions are retired. PGS Tesseract OCR tests stay.",
+      "owner": "test/dev"
+    },
+    {
+      "id": "AMB-005",
+      "title": "NER enrich golden corpus and site_torrent.attrs",
+      "detail": "tests/enrich/test_enrich.py is a golden corpus mixing deterministic rule fields and NER-extracted title/year/episode fields; tests/enrich/test_lang_decl.py parses model-produced declaration spans. Basic rule parsing must stay, so split retained rule assertions from NER-only assertions and decide JSON attrs shape.",
+      "owner": "test/dev"
+    },
+    {
+      "id": "AMB-006",
+      "title": "Jellyfin endpoint count discrepancy",
+      "detail": "Plan says 79 Jellyfin endpoints; AST inventory finds 85 method+path templates over 70 unique paths (GET/HEAD pairs counted separately). Confirm expected count and whether OPTIONS/root aliases are included.",
+      "owner": "coordinator/dev"
+    },
+    {
+      "id": "AMB-007",
+      "title": "Frozen spec timing and spec hash",
+      "detail": "Dev M0 server/contracts/openapi.json currently still contains NER routes/fields (canonical sha256 prefix dc322d18334ee750, 467 paths/547 ops). It must be regenerated after contract-delta; acceptance cannot freeze a hash until then. contract_guard reports these as failures pre-delta.",
+      "owner": "dev"
+    },
+    {
+      "id": "AMB-008",
+      "title": "E2E launcher Python monkeypatches need Go env/fixture knobs",
+      "detail": "tests/e2e/_api_launcher.py patches QUIET_SECONDS, hwprobe cache, ImageProxy host validation, TMDB base; tests/e2e/_fake_tmdb.py supplies fixture data. Go rewrite must expose equivalent env/fake-upstream seams (documented in testing.md) without production-only hidden flags.",
+      "owner": "test/dev"
+    }
+  ]
+}

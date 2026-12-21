@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "description": "Normalization rules for differential comparison of Python reference vs Go candidate API responses. Rules replace only values that are inherently run-specific (timestamps, generated session tokens, opaque server/session IDs, URL origins, signed-URL query params). They must not hide structural changes; explicit behavioral assertions belong in the probe scripts.",
+  "timestamp_keys": [
+    "created_at",
+    "updated_at",
+    "last_seen_at",
+    "last_played_at",
+    "favorited_at",
+    "stats_refreshed_at",
+    "last_verified_at",
+    "last_checked_at",
+    "last_login_at",
+    "continue_dismissed_at",
+    "scraped_at",
+    "checked_at",
+    "started_at",
+    "finished_at",
+    "expires_at",
+    "issued_at",
+    "revoked_at",
+    "deleted_at",
+    "generated_at"
+  ],
+  "secret_keys": [
+    "password",
+    "access_token",
+    "AccessToken",
+    "refresh_token",
+    "token"
+  ],
+  "opaque_id_keys": [
+    "server_id",
+    "session_id",
+    "login_id",
+    "request_id",
+    "trace_id"
+  ],
+  "drop_keys": [],
+  "placeholder_keys": {},
+  "timestamp_value_patterns": [
+    "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+  ],
+  "signed_url_query_params": [
+    "token",
+    "access_token",
+    "api_key",
+    "apikey",
+    "expires",
+    "exp",
+    "signature",
+    "sig",
+    "Policy",
+    "Signature",
+    "Key-Pair-Id",
+    "X-Amz-Algorithm",
+    "X-Amz-Credential",
+    "X-Amz-Date",
+    "X-Amz-Expires",
+    "X-Amz-SignedHeaders",
+    "X-Amz-Signature"
+  ],
+  "regex_replacements": [
+    {
+      "pattern": "eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+",
+      "replacement": "<jwt>"
+    },
+    {
+      "pattern": "https?://[^/\\s\"'<>]+",
+      "replacement": "<origin>"
+    }
+  ],
+  "compare_headers": [
+    "content-type"
+  ],
+  "compare_header_media_type_only": true,
+  "notes": [
+    "timestamp_keys preserve null/empty distinction; any non-empty value becomes '<timestamp>'.",
+    "secret_keys preserve null/empty distinction; non-empty values become '<secret>'.",
+    "opaque_id_keys preserve null/empty distinction; non-empty values become '<opaque-id>'.",
+    "Timestamp-like string values are also matched regardless of key (ISO datetime with time component) so nested runtime stamps are normalized.",
+    "URL origins are replaced with '<origin>' to allow reference/candidate ephemeral ports; signed query values become '<signed>'.",
+    "Header comparison strips charset parameters for content-type."
+  ]
+}
