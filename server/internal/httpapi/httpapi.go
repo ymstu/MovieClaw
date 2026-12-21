@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -49,6 +50,10 @@ type App struct {
 	Dispatcher *jobs.Dispatcher
 	Scheduler  *scheduler.Service
 	Router     chi.Router
+
+	scrapeMu     sync.Mutex
+	langCache    []languageOption
+	countryCache []countryOption
 }
 
 // New opens the database and builds the router.
@@ -66,7 +71,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	}
 	store := settings.New(database, box)
 	authSvc := auth.NewService(database, store)
-	libSvc := library.NewService(database, authSvc, cfg.MediaDir)
+	libSvc := library.NewService(database, authSvc, cfg.MediaDir, store)
 	eventStore := events.NewStore(database)
 	jobStore := jobs.NewStore(database)
 	hub := jobs.NewHub()
@@ -138,6 +143,10 @@ func (a *App) routes() chi.Router {
 	r.Get("/api/v1/members", a.handleMembersList)
 	r.Get("/api/v1/members/{member_id}", a.handleMemberGet)
 	r.Get("/api/v1/libraries", a.handleLibraries)
+	a.registerRecycleRoutes(r)
+	a.registerStrmRoutes(r)
+	a.registerLibraryWriteRoutes(r)
+	a.registerScrapeRoutes(r)
 	a.registerLibraryRoutes(r)
 	a.registerAccountRoutes(r)
 	a.registerDeviceRoutes(r)

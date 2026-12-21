@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -184,7 +185,7 @@ func TestJobsStreamSSE(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "text/event-stream" {
 		t.Fatalf("sse status=%d ct=%q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
@@ -234,5 +235,101 @@ func TestJobsStreamSSE(t *testing.T) {
 	}
 	if !foundID {
 		t.Fatal("no SSE job event received")
+	}
+}
+
+func TestJobsStreamSSEAuthResumeAndHeartbeat(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	member := memberCookies(t, app)
+
+	if rec := doRequest(t, app, http.MethodGet, "/api/v1/jobs/stream", "", nil); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anon stream status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if rec := doRequest(t, app, http.MethodGet, "/api/v1/jobs/stream", "", nil, member...); rec.Code != http.StatusForbidden {
+		t.Fatalf("member stream status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	oldInterval, oldMax := sseHeartbeatInterval, sseMaxDuration
+	sseHeartbeatInterval = 50 * time.Millisecond
+	sseMaxDuration = 300 * time.Millisecond
+	t.Cleanup(func() {
+		sseHeartbeatInterval = oldInterval
+		sseMaxDuration = oldMax
+	})
+
+	srv := httptest.NewServer(app.Router)
+	defer srv.Close()
+	jobs.RegisterHandler(jobs.HandlerDef{JobType: "test.sse.resume", Handler: func(ctx *jobs.Context, input map[string]any) (map[string]any, error) {
+		return map[string]any{}, nil
+	}})
+	first, _, err := app.Jobs.Create(context.Background(), jobs.CreateArgs{JobType: "test.sse.resume"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Wait for the first job to settle so its events have a stable cursor.
+	waitJobDone(t, app, first.ID)
+	lastID, err := app.Jobs.LatestEventID(context.Background())
+	if err != nil || lastID == 0 {
+		t.Fatalf("latest event id=%d err=%v", lastID, err)
+	}
+	second, _, err := app.Jobs.Create(context.Background(), jobs.CreateArgs{JobType: "test.sse.resume"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/api/v1/jobs/stream", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range admin {
+		req.AddCookie(c)
+	}
+	req.Header.Set("Last-Event-ID", strconv.FormatInt(lastID, 10))
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "text/event-stream" {
+		t.Fatalf("resume status=%d ct=%q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	sc := bufio.NewScanner(resp.Body)
+	gotEventID, gotJob, gotHeartbeat, closed := false, false, false, false
+	deadline := time.After(3 * time.Second)
+	lines := make(chan string, 64)
+	go func() {
+		for sc.Scan() {
+			lines <- sc.Text()
+		}
+		close(lines)
+	}()
+	for !closed {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				closed = true
+				break
+			}
+			if strings.HasPrefix(line, "id: ") && !strings.HasPrefix(line, "id: "+strconv.FormatInt(lastID, 10)) {
+				gotEventID = true
+			}
+			if strings.Contains(line, second.ID) {
+				gotJob = true
+			}
+			if line == ": heartbeat" {
+				gotHeartbeat = true
+			}
+		case <-deadline:
+			t.Fatal("timed out waiting for SSE resume/heartbeat/close")
+		}
+	}
+	if !gotEventID || !gotJob {
+		t.Fatalf("resume missing events eventID=%v job=%v", gotEventID, gotJob)
+	}
+	if !gotHeartbeat {
+		t.Fatal("no heartbeat emitted")
 	}
 }

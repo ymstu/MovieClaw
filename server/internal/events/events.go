@@ -95,7 +95,7 @@ func (s *Store) List(ctx context.Context, afterSeq int64, limit int) ([]Event, e
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []Event
 	for rows.Next() {
 		var ev Event

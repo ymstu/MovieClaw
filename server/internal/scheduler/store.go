@@ -93,7 +93,7 @@ func (s *Store) ListAll(ctx context.Context) ([]*ScheduledTask, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*ScheduledTask
 	for rows.Next() {
 		t, err := scanTask(rows)

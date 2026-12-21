@@ -267,3 +267,88 @@ func TestDismissRequiresFailedAndHubNotifies(t *testing.T) {
 		t.Fatal("OnChange not called")
 	}
 }
+
+func TestDispatcherHeartbeatRenewsLeaseAndDetectsLeaseLoss(t *testing.T) {
+	oldHB, oldLease := heartbeatInterval, leaseDuration
+	heartbeatInterval = 20 * time.Millisecond
+	leaseDuration = 200 * time.Millisecond
+	t.Cleanup(func() {
+		heartbeatInterval = oldHB
+		leaseDuration = oldLease
+	})
+
+	ctx := context.Background()
+	s := newTestStore(t)
+	started := make(chan struct{})
+	lost := make(chan struct{})
+	renewed := make(chan struct{})
+	hold := make(chan struct{})
+	RegisterHandler(HandlerDef{JobType: "test.heartbeat", Handler: func(hc *Context, input map[string]any) (map[string]any, error) {
+		close(started)
+		// Wait for the first heartbeat renewal.
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			j, err := s.Get(ctx, hc.JobID)
+			if err == nil && j != nil && j.HeartbeatAt != nil && j.LeaseExpiresAt != nil {
+				if expires, err := settings.ParseDBTime(*j.LeaseExpiresAt); err == nil && expires.After(time.Now().Add(150*time.Millisecond)) {
+					close(renewed)
+					break
+				}
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		<-hold
+		for time.Now().Before(time.Now().Add(2 * time.Second)) {
+			if hc.CancelRequested(ctx) {
+				close(lost)
+				return nil, ErrCancelled
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		return map[string]any{}, nil
+	}})
+
+	j, _, err := s.Create(ctx, CreateArgs{JobType: "test.heartbeat"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := NewDispatcher(s, 1)
+	d.Start(ctx)
+	defer d.Close(ctx)
+
+	select {
+	case <-started:
+	case <-time.After(3 * time.Second):
+		t.Fatal("job did not start")
+	}
+	select {
+	case <-renewed:
+	case <-time.After(3 * time.Second):
+		t.Fatal("heartbeat did not renew lease")
+	}
+	// Simulate another worker stealing the lease.
+	owner := "intruder:lease"
+	if _, err := s.DB.SQL.Exec(`UPDATE job SET lease_owner = ? WHERE id = ?`, owner, j.ID); err != nil {
+		t.Fatal(err)
+	}
+	close(hold)
+	select {
+	case <-lost:
+	case <-time.After(3 * time.Second):
+		t.Fatal("handler did not observe lease loss")
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for d.ActiveWorkers() != 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	rec, err := s.Get(ctx, j.ID)
+	if err != nil || rec == nil {
+		t.Fatalf("get job err=%v", err)
+	}
+	if rec.LeaseOwner == nil || *rec.LeaseOwner != owner {
+		t.Fatalf("lease ownership overwritten after loss: %+v", rec.LeaseOwner)
+	}
+	if rec.Status == Succeeded || rec.Status == Failed || rec.Status == Cancelled {
+		t.Fatalf("lost lease must not finalize job, status=%s", rec.Status)
+	}
+}

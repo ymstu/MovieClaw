@@ -732,7 +732,7 @@ func View(j *Job, resources []ResourceRef, slimInput bool) JobView {
 	}
 	rviews := make([]ResourceView, 0, len(resources))
 	for _, r := range resources {
-		rviews = append(rviews, ResourceView{ResourceType: r.ResourceType, ResourceID: r.ResourceID, Relation: r.Relation})
+		rviews = append(rviews, ResourceView(r))
 	}
 	usage := j.Usage
 	if usage == nil {

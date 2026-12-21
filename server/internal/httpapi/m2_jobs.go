@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
 )
 
@@ -98,6 +100,11 @@ func (a *App) handleJobsHealth(w http.ResponseWriter, r *http.Request) {
 	writeOK(w, data, "success")
 }
 
+var (
+	sseHeartbeatInterval = 30 * time.Second
+	sseMaxDuration       = time.Hour
+)
+
 func (a *App) handleJobsStream(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	locale := localeFrom(r)
@@ -143,10 +150,9 @@ func (a *App) handleJobsStream(w http.ResponseWriter, r *http.Request) {
 	}
 	sub := a.JobHub.Subscribe()
 	defer a.JobHub.Unsubscribe(sub)
-	timer := time.NewTicker(time.Second)
+	timer := time.NewTicker(sseHeartbeatInterval)
 	defer timer.Stop()
-	idle := 0
-	deadline := time.Now().Add(time.Hour)
+	deadline := time.Now().Add(sseMaxDuration)
 	for {
 		if ctx.Err() != nil || time.Now().After(deadline) {
 			return
@@ -156,7 +162,6 @@ func (a *App) handleJobsStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if len(evs) > 0 {
-			idle = 0
 			for _, ev := range evs {
 				cursor = ev.ID
 				payload := map[string]any{
@@ -182,14 +187,10 @@ func (a *App) handleJobsStream(w http.ResponseWriter, r *http.Request) {
 		case <-ctx.Done():
 			return
 		case <-timer.C:
-			idle++
-			if idle >= 30 {
-				idle = 0
-				if _, err := w.Write([]byte(": heartbeat\n\n")); err != nil {
-					return
-				}
-				flusher.Flush()
+			if _, err := w.Write([]byte(": heartbeat\n\n")); err != nil {
+				return
 			}
+			flusher.Flush()
 		case <-sub:
 		}
 	}
@@ -550,6 +551,83 @@ func (a *App) handleJobsDismissAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) registerJobHandlers() {
-	// Job handlers for library workflows are registered by the library write
-	// slice when those services are wired.
+	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: "library.scan",
+		Title:   i18n.T("zh-Hans", "activity.library.scanAction", nil),
+		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
+			libID := inputInt64(input, "library_id")
+			if libID <= 0 {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.scan.libraryMissingJob"}
+			}
+			res, err := a.Library.RunScan(context.Background(), jctx, libID)
+			if err != nil {
+				return nil, err
+			}
+			added := 0
+			if v, ok := res["scanned"].(float64); ok {
+				added = int(v)
+			}
+			identified := 0
+			if v, ok := res["identified"].(float64); ok {
+				identified = int(v)
+			}
+			errorCount := 0
+			if arr, ok := res["errors"].([]any); ok {
+				errorCount = len(arr)
+			}
+			params := map[string]any{"added": added, "identified": identified, "errors": errorCount}
+			res["message_key"] = "library.scan.done"
+			res["message"] = i18n.T("zh-Hans", "library.scan.done", params)
+			res["message_params"] = params
+			return res, nil
+		},
+	})
+	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: "library.organize",
+		Title:   i18n.T("zh-Hans", "activity.library.organizeAction", nil),
+		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
+			libID := inputInt64(input, "library_id")
+			if libID <= 0 {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.organize.libraryMissing"}
+			}
+			if a.Library.ActiveScanJobID(context.Background(), libID) != "" {
+				return nil, &jobs.ControlError{Kind: "retry", Code: "LIBRARY_SCANNING", MessageKey: "library.organize.scanRetry", DelaySeconds: 10}
+			}
+			plan := library.PlanFromJobInput(input, libID)
+			res, err := a.Library.RunOrganize(context.Background(), jctx, libID, plan)
+			if err != nil {
+				return nil, err
+			}
+			raw, _ := json.Marshal(res)
+			out := map[string]any{}
+			_ = json.Unmarshal(raw, &out)
+			params := map[string]any{"count": res.Renamed, "errors": len(res.Errors)}
+			for k, v := range storedFieldsFor("library.organize.completed", params) {
+				out[k] = v
+			}
+			return out, nil
+		},
+	})
+}
+
+func inputInt64(input map[string]any, key string) int64 {
+	v, ok := input[key]
+	if !ok || v == nil {
+		return 0
+	}
+	switch x := v.(type) {
+	case float64:
+		return int64(x)
+	case int:
+		return int64(x)
+	case int64:
+		return x
+	case json.Number:
+		n, _ := x.Int64()
+		return n
+	case string:
+		n, _ := strconv.ParseInt(strings.TrimSpace(x), 10, 64)
+		return n
+	}
+	return 0
 }

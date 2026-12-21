@@ -124,17 +124,6 @@ func ownerLabelsFor(labels map[int64][2]string, memberID int64, locale string) (
 	return "#" + strconv.FormatInt(memberID, 10), i18n.T(locale, "auth.status.deletedMember", nil)
 }
 
-func deviceTimeValue(v sql.NullString) time.Time {
-	if !v.Valid {
-		return time.Time{}
-	}
-	t, err := settings.ParseDBTime(v.String)
-	if err != nil {
-		return time.Time{}
-	}
-	return t
-}
-
 func (a *App) appendLoginDevices(ctx context.Context, views []loginDeviceView, principal *auth.Principal, ownerFilter *int64, labels map[int64][2]string, locale string) ([]loginDeviceView, error) {
 	query := `SELECT id, member_id, kind, name, scope, platform, client_version, created_at,
        last_seen_at, last_seen_ip, expires_at FROM login_device`

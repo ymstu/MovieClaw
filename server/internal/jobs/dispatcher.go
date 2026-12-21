@@ -22,6 +22,12 @@ const (
 	DefaultParallel  = 4
 )
 
+// Overridable in tests to exercise lease renewal/loss without real-time waits.
+var (
+	heartbeatInterval = HeartbeatSeconds * time.Second
+	leaseDuration     = LeaseSeconds * time.Second
+)
+
 // HandlerFunc executes one job.
 type HandlerFunc func(ctx *Context, input map[string]any) (map[string]any, error)
 
@@ -541,7 +547,7 @@ WHERE id = ? AND status IN ('running','cancelling') AND lease_expires_at IS NOT 
 func (d *Dispatcher) claimOne(ctx context.Context) (string, string, string, bool) {
 	now := time.Now().UTC()
 	nowStr := settings.FormatDBTime(now)
-	leaseUntil := settings.FormatDBTime(now.Add(LeaseSeconds * time.Second))
+	leaseUntil := settings.FormatDBTime(now.Add(leaseDuration))
 
 	d.mu.Lock()
 	runningIDs := make([]string, 0, len(d.running))
@@ -772,7 +778,7 @@ func leaseLostNow(ch <-chan struct{}) bool {
 }
 
 func (d *Dispatcher) heartbeat(ctx context.Context, jobID, lease string, stop <-chan struct{}, lost chan struct{}, lostOnce *sync.Once, cancel context.CancelFunc) {
-	ticker := time.NewTicker(HeartbeatSeconds * time.Second)
+	ticker := time.NewTicker(heartbeatInterval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -783,7 +789,7 @@ func (d *Dispatcher) heartbeat(ctx context.Context, jobID, lease string, stop <-
 		case <-ticker.C:
 			now := time.Now().UTC()
 			nowStr := settings.FormatDBTime(now)
-			leaseStr := settings.FormatDBTime(now.Add(LeaseSeconds * time.Second))
+			leaseStr := settings.FormatDBTime(now.Add(leaseDuration))
 			tx, err := d.store.DB.SQL.BeginTx(context.Background(), nil)
 			if err != nil {
 				continue

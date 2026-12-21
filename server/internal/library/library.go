@@ -89,11 +89,12 @@ type Service struct {
 	DB       *db.DB
 	Auth     *auth.Service
 	MediaDir string
+	Store    *settings.Store
 }
 
 // NewService creates the library service.
-func NewService(database *db.DB, authSvc *auth.Service, mediaDir string) *Service {
-	return &Service{DB: database, Auth: authSvc, MediaDir: mediaDir}
+func NewService(database *db.DB, authSvc *auth.Service, mediaDir string, store *settings.Store) *Service {
+	return &Service{DB: database, Auth: authSvc, MediaDir: mediaDir, Store: store}
 }
 
 // List returns libraries visible to the principal (or all manageable libraries
@@ -208,6 +209,7 @@ FROM library`
 			v.RootPaths = []string{}
 			v.PrimaryRoot = nil
 		}
+		s.attachJobStates(ctx, &v)
 		result = append(result, v)
 	}
 	return result, nil

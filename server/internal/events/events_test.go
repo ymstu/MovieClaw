@@ -15,7 +15,7 @@ func TestDomainEventsULIDAndConsumers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 	s := NewStore(d)
 	origin := "lib-1"
 	ev, err := s.Emit(ctx, EmitArg{Name: "library.scanned", Payload: map[string]any{"count": 2}, OriginID: &origin})
