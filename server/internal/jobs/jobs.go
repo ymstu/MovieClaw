@@ -81,6 +81,7 @@ type Progress struct {
 
 // Error is the persisted job error object.
 type ControlError struct {
+	Kind          string // blocked / retry / failed
 	Code          string
 	MessageKey    string
 	MessageParams map[string]any
@@ -88,9 +89,18 @@ type ControlError struct {
 	Details       map[string]any
 	Actions       []map[string]any
 	RetryDelay    time.Duration
+	DelaySeconds  int
 }
 
-func (e *ControlError) Error() string { return e.Code + ": " + e.Message }
+func (e *ControlError) Error() string {
+	if e.Message != "" {
+		return e.Message
+	}
+	if e.MessageKey != "" {
+		return i18n.T("zh-Hans", e.MessageKey, e.MessageParams)
+	}
+	return e.Code
+}
 
 // DefaultProgress mirrors jobs.default_progress().
 func DefaultProgress(messageKey string, params map[string]any) *Progress {
@@ -369,7 +379,7 @@ func (s *Store) Create(ctx context.Context, args CreateArgs) (*Job, bool, error)
 		args.Origin = "system"
 	}
 	if args.MaxAttempts < 1 {
-		args.MaxAttempts = 1
+		args.MaxAttempts = 3
 	}
 	if args.DedupeKey != nil && args.ConflictPolicy != "queue" {
 		existing, err := s.findActiveByDedupe(ctx, *args.DedupeKey)
@@ -415,14 +425,14 @@ INSERT INTO job (created_at, updated_at, id, job_type, definition_version, statu
   actor_kind, actor_name, actor_id, origin, correlation_id, parent_job_id, root_job_id,
   triggered_by_job_id, retry_of_job_id, revision, subject, handler_revision, prompt_revision,
   provider_ref, usage, subject_ref)
-VALUES (?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,'{}',?)
-`, nowStr, nowStr, job.ID, job.JobType, job.DefinitionVersion, string(job.Status),
-		encodeJSON(job.InputData), encodeJSON(job.Progress), nullStr(job.DedupeKey), job.ConflictPolicy,
-		job.Priority, job.AvailableAt, job.MaxAttempts, nullStr(job.ActorKind), nullStr(job.ActorName),
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		nowStr, nowStr, job.ID, job.JobType, job.DefinitionVersion, string(job.Status),
+		encodeJSON(job.InputData), encodeJSON(job.Progress), nil, nil, nullStr(job.DedupeKey), job.ConflictPolicy,
+		job.Priority, job.AvailableAt, 0, job.MaxAttempts, nullStr(job.ActorKind), nullStr(job.ActorName),
 		nullStr(job.ActorID), job.Origin, nullStr(job.CorrelationID), nullStr(job.ParentJobID),
-		nullStr(job.RootJobID), nullStr(job.TriggeredByJobID), nullStr(job.RetryOfJobID),
+		nullStr(job.RootJobID), nullStr(job.TriggeredByJobID), nullStr(job.RetryOfJobID), 1,
 		nullStr(job.Subject), job.HandlerRevision, nullStr(job.PromptRevision), nullStr(job.ProviderRef),
-		string(job.SubjectRef))
+		"{}", string(job.SubjectRef))
 	if err != nil {
 		if args.DedupeKey != nil && args.ConflictPolicy != "queue" {
 			_ = tx.Rollback()
@@ -681,6 +691,7 @@ WHERE job_id IN (`+strings.Join(ph, ",")+`) ORDER BY id`, args...)
 // View converts a job row to JobView. Bulky input keys are dropped for lists.
 func View(j *Job, resources []ResourceRef, slimInput bool) JobView {
 	progress := defaultProgressMap()
+	label := JobTypeLabel(j.JobType)
 	var stored map[string]any
 	_ = json.Unmarshal([]byte(encodeJSON(j.Progress)), &stored)
 	if _, hasMessage := stored["message"]; hasMessage {
@@ -728,7 +739,7 @@ func View(j *Job, resources []ResourceRef, slimInput bool) JobView {
 		usage = map[string]any{}
 	}
 	return JobView{
-		ID: j.ID, JobType: j.JobType, Subject: subject, DefinitionVersion: j.DefinitionVersion,
+		ID: j.ID, JobType: j.JobType, JobTypeLabel: label, Subject: subject, DefinitionVersion: j.DefinitionVersion,
 		HandlerRevision: j.HandlerRevision, PromptRevision: j.PromptRevision, ProviderRef: j.ProviderRef,
 		Status: j.Status, InputData: input, Progress: json.RawMessage(progressRaw), Result: j.Result,
 		Error: j.Error, Usage: usage, Resources: rviews, Origin: j.Origin, ActorKind: j.ActorKind,
@@ -913,7 +924,6 @@ UPDATE job SET cancel_requested_at = ?, cancel_requested_by = ?, status = 'cance
 		}
 	} else {
 		progress["mode"] = "waiting"
-		progress["phase"] = "cancelling"
 		progress["message"] = i18n.T("zh-Hans", "activity.jobs.cancelling", nil)
 		progress["message_key"] = "activity.jobs.cancelling"
 		progress["message_params"] = map[string]any{}
