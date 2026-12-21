@@ -139,6 +139,8 @@ func (a *App) routes() chi.Router {
 	r.Get("/api/v1/members/{member_id}", a.handleMemberGet)
 	r.Get("/api/v1/libraries", a.handleLibraries)
 	a.registerLibraryRoutes(r)
+	a.registerAccountRoutes(r)
+	a.registerDeviceRoutes(r)
 	a.registerMemberWriteRoutes(r)
 	a.registerJobRoutes(r)
 	a.registerSchedulerRoutes(r)
