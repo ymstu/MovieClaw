@@ -1,0 +1,519 @@
+{
+  "schema_version": 1,
+  "description": "M2 differential request template: the same requests go to the Python v0.54 reference and the Go candidate, each running against its own copy of the SAME prepared fixture DB (see prepare_fixture.py). Placeholders are expanded by verify_differential_m2.py from --fixture-state. template_group=required entries are selected when no manifest is given or when the PR declaration manifest includes the endpoint; template_group=baseline entries are M1 regression reads (frozen spec) and are always selected; declared_optional entries are only selected when the manifest declares them. The sequence is deterministic: read-only baseline first, then library/recycle/job/scrape reads, then write flows (temp library create/update/default/display-order/delete, scrape config partial PUT). Scheduled-task GET is intentionally excluded because the task registry/description texts are allowed to differ from the Python reference and are verified live by verify_jobs.py. No route that Python still serves but Go intentionally does not register belongs here.",
+  "placeholders": [
+    "library_id",
+    "tv_library_id",
+    "movie_item_id",
+    "tv_item_id",
+    "media_dir",
+    "new_library_id",
+    "failed_job_id",
+    "queued_job_id"
+  ],
+  "requests": [
+    {
+      "id": "api-health",
+      "method": "GET",
+      "path": "/api/v1/health",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/health",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-auth-bootstrap",
+      "method": "GET",
+      "path": "/api/v1/auth/bootstrap",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/bootstrap",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-auth-me-admin",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/me",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-auth-me-member",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/me",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-auth-me-anonymous-401",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/auth/me",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-libraries-admin",
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-libraries-member",
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-libraries-anonymous-401",
+      "method": "GET",
+      "path": "/api/v1/libraries",
+      "auth": "none",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-library-detail-movies",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-detail-tv",
+      "method": "GET",
+      "path": "/api/v1/libraries/{tv_library_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-detail-unknown-404",
+      "method": "GET",
+      "path": "/api/v1/libraries/999999",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-library-items-movies",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items",
+      "query": {"limit": 10, "offset": 0},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-library-items-tv",
+      "method": "GET",
+      "path": "/api/v1/libraries/{tv_library_id}/items",
+      "query": {"limit": 10, "offset": 0},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-library-items-member",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items",
+      "query": {"limit": 5, "offset": 0},
+      "auth": "member",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-search-library",
+      "method": "GET",
+      "path": "/api/v1/search/library",
+      "query": {"q": "Movie", "limit": 10},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/search/library",
+      "template_group": "baseline"
+    },
+    {
+      "id": "api-item-detail-movie",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{movie_item_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items/{media_item_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-item-detail-tv",
+      "method": "GET",
+      "path": "/api/v1/libraries/{tv_library_id}/items/{tv_item_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items/{media_item_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-identification-unidentified-movies",
+      "method": "GET",
+      "path": "/api/v1/libraries/identification/unidentified-files",
+      "query": {"library_id": "{library_id}"},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/identification/unidentified-files",
+      "template_group": "required"
+    },
+    {
+      "id": "api-identification-unidentified-tv",
+      "method": "GET",
+      "path": "/api/v1/libraries/identification/unidentified-files",
+      "query": {"library_id": "{tv_library_id}"},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/identification/unidentified-files",
+      "template_group": "required"
+    },
+    {
+      "id": "api-identification-ignored-movies",
+      "method": "GET",
+      "path": "/api/v1/libraries/identification/ignored-files",
+      "query": {"library_id": "{library_id}"},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/identification/ignored-files",
+      "template_group": "required"
+    },
+    {
+      "id": "api-recycle-list",
+      "method": "GET",
+      "path": "/api/v1/libraries/trashed-files",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/trashed-files",
+      "template_group": "required"
+    },
+    {
+      "id": "api-recycle-list-filtered",
+      "method": "GET",
+      "path": "/api/v1/libraries/trashed-files",
+      "query": {"library_id": "{library_id}", "reason": "manual", "limit": 50, "offset": 0},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/trashed-files",
+      "template_group": "required"
+    },
+    {
+      "id": "api-organize-preview-movies",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/file-organization-preview",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/libraries/{library_id}/file-organization-preview",
+      "template_group": "required"
+    },
+    {
+      "id": "api-organize-preview-tv",
+      "method": "POST",
+      "path": "/api/v1/libraries/{tv_library_id}/file-organization-preview",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/libraries/{library_id}/file-organization-preview",
+      "template_group": "required"
+    },
+    {
+      "id": "api-delete-preview-movie",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{movie_item_id}/delete-preview",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/libraries/{library_id}/items/{media_item_id}/delete-preview",
+      "template_group": "required"
+    },
+    {
+      "id": "api-reidentify-preview-movie",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{movie_item_id}/reidentification-preview",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/libraries/{library_id}/items/{media_item_id}/reidentification-preview",
+      "template_group": "required"
+    },
+    {
+      "id": "api-scan-dedupe-tv",
+      "method": "POST",
+      "path": "/api/v1/libraries/{tv_library_id}/scan",
+      "auth": "admin",
+      "expect_status": 202,
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/libraries/{library_id}/scan",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-list",
+      "method": "GET",
+      "path": "/api/v1/jobs",
+      "query": {"limit": 50},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-list-failed",
+      "method": "GET",
+      "path": "/api/v1/jobs",
+      "query": {"status": "failed", "limit": 50},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-list-invalid-status",
+      "method": "GET",
+      "path": "/api/v1/jobs",
+      "query": {"status": "bogus"},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-failed-detail",
+      "method": "GET",
+      "path": "/api/v1/jobs/{failed_job_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs/{job_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-queued-detail",
+      "method": "GET",
+      "path": "/api/v1/jobs/{queued_job_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs/{job_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-unknown-404",
+      "method": "GET",
+      "path": "/api/v1/jobs/no-such-diff-job",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs/{job_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-failed-events",
+      "method": "GET",
+      "path": "/api/v1/jobs/{failed_job_id}/events",
+      "query": {"after": 0, "limit": 50},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs/{job_id}/events",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-queued-events",
+      "method": "GET",
+      "path": "/api/v1/jobs/{queued_job_id}/events",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs/{job_id}/events",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-wait-changed",
+      "method": "GET",
+      "path": "/api/v1/jobs/{queued_job_id}/wait",
+      "query": {"after_revision": 0, "wait_seconds": 0.1},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs/{job_id}/wait",
+      "template_group": "required"
+    },
+    {
+      "id": "api-jobs-wait-unchanged",
+      "method": "GET",
+      "path": "/api/v1/jobs/{queued_job_id}/wait",
+      "query": {"after_revision": 1, "wait_seconds": 0.1},
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/jobs/{job_id}/wait",
+      "template_group": "required"
+    },
+    {
+      "id": "api-scrape-config-get",
+      "method": "GET",
+      "path": "/api/v1/scrape/config",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/scrape/config",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-create",
+      "method": "POST",
+      "path": "/api/v1/libraries",
+      "auth": "admin",
+      "body": {
+        "name": "差分测试库",
+        "kind": "movie",
+        "root_paths": ["{media_dir}/diff-empty-root"]
+      },
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/libraries",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-update",
+      "method": "PUT",
+      "path": "/api/v1/libraries/{new_library_id}",
+      "auth": "admin",
+      "body": {
+        "name": "差分测试库 已更新",
+        "kind": "movie",
+        "root_paths": ["{media_dir}/diff-empty-root"],
+        "write_media_assets": false,
+        "auto_clear_missing": true
+      },
+      "template_kind": "api",
+      "template_method": "PUT",
+      "template_path": "/api/v1/libraries/{library_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-default-new",
+      "method": "POST",
+      "path": "/api/v1/libraries/{new_library_id}/default-selection",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/libraries/{library_id}/default-selection",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-display-order",
+      "method": "PUT",
+      "path": "/api/v1/libraries/display-order",
+      "auth": "admin",
+      "body": {"ordered_ids": ["{tv_library_id}", "{library_id}", "{new_library_id}"]},
+      "template_kind": "api",
+      "template_method": "PUT",
+      "template_path": "/api/v1/libraries/display-order",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-delete",
+      "method": "DELETE",
+      "path": "/api/v1/libraries/{new_library_id}",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "DELETE",
+      "template_path": "/api/v1/libraries/{library_id}",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-display-order-restore",
+      "method": "PUT",
+      "path": "/api/v1/libraries/display-order",
+      "auth": "admin",
+      "body": {"ordered_ids": ["{library_id}", "{tv_library_id}"]},
+      "template_kind": "api",
+      "template_method": "PUT",
+      "template_path": "/api/v1/libraries/display-order",
+      "template_group": "required"
+    },
+    {
+      "id": "api-libraries-default-restore",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/default-selection",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "POST",
+      "template_path": "/api/v1/libraries/{library_id}/default-selection",
+      "template_group": "required"
+    },
+    {
+      "id": "api-scrape-config-put-partial",
+      "method": "PUT",
+      "path": "/api/v1/scrape/config",
+      "auth": "admin",
+      "body": {
+        "poster_mode": "language",
+        "poster_language_priority": ["meta", "zh", "en"]
+      },
+      "template_kind": "api",
+      "template_method": "PUT",
+      "template_path": "/api/v1/scrape/config",
+      "template_group": "required"
+    },
+    {
+      "id": "api-scrape-config-after-put",
+      "method": "GET",
+      "path": "/api/v1/scrape/config",
+      "auth": "admin",
+      "template_kind": "api",
+      "template_method": "GET",
+      "template_path": "/api/v1/scrape/config",
+      "template_group": "required"
+    }
+  ]
+}

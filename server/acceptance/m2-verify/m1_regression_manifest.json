@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "description": "M1 live regression manifest for M2 (G10). Pass this file to M1 verify_auth/verify_library/verify_playback/verify_jellyfin with --declared. It contains every M1 template required endpoint (API + Jellyfin minimal surface) plus the two M2 endpoints that M1 treated as out-of-M1/unimplemented (GET /api/v1/jobs, GET /api/v1/jobs/stream), so M1 auth and 404 probes do not expect them to be absent while M1 functionality is still verified against the M2 candidate.",
+  "milestone": "M1 regression on M2",
+  "source": "server/acceptance/m1-verify/declared_endpoints.json#required + GET /api/v1/jobs + GET /api/v1/jobs/stream",
+  "declared": [
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/health"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/auth/bootstrap"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/auth/login"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/auth/logout"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/members"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/members"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/members/{member_id}"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/members/{member_id}"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/members/{member_id}/status"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/members/{member_id}/sign-out"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/members/{member_id}/reset-password"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/members/{member_id}"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/episodes"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/search/library"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/playback/decide"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/playback/external-link"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/playback/sessions"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/stream"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/playback/files/{file_id}/stream/{filename}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/System/Info/Public"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/System/Ping"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/System/Ping"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/Public"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Branding/Configuration"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Branding/Css"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/QuickConnect/Enabled"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Users/AuthenticateByName"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/Me"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/UserViews"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/Counts"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/{item_id}/PlaybackInfo"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Items/{item_id}/PlaybackInfo"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/stream"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "HEAD",
+      "path": "/Videos/{item_id}/stream"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs/stream"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Deterministic ffprobe stand-in for M2 acceptance runs.
+
+Put this directory first on PATH when starting the Python reference or the Go
+candidate so media probing is deterministic and needs no real media bytes:
+
+    PATH="$(pwd)/server/acceptance/m2-verify/bin:$PATH" M2_FFPROBE_LOG=/tmp/ffprobe.jsonl ...
+
+Environment:
+  M2_FFPROBE_LOG   append one JSON line per invocation ({argv, target})
+  M2_FFPROBE_DELAY sleep this many seconds before answering (slow probe for
+                   cancel / restart-recovery / running-job tests)
+
+Behaviour:
+  * names containing junk/invalid/unprobeable fail with the libavformat
+    "Invalid data found when processing input" error (deterministic failure);
+  * `.strm` files are never supposed to be probed - fail loudly and log it;
+  * `-show_entries packet=...` (keyframe probe) returns synthetic keyframe
+    packets every 2s;
+  * otherwise returns a fixed 1080p h264/600s stream layout for .mkv and
+    720p h264/300s for .mp4/.m4v, with one audio and one subtitle stream and
+    one embedded chapter.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+
+def _log(argv: list[str], target: str) -> None:
+    log_path = os.environ.get("M2_FFPROBE_LOG")
+    if not log_path:
+        return
+    try:
+        with open(log_path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"argv": argv, "target": target}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _payload(target: str) -> dict:
+    suffix = Path(target).suffix.lower()
+    if suffix in {".mp4", ".m4v", ".mov"}:
+        width, height, duration, bit_rate = 1280, 720, "300.000000", "3000000"
+        codec = "h264"
+    else:
+        width, height, duration, bit_rate = 1920, 1080, "600.000000", "5000000"
+        codec = "h264"
+    return {
+        "format": {
+            "filename": target,
+            "format_name": "matroska,webm" if suffix == ".mkv" else "mov,mp4,m4a,3gp,3g2,mj2",
+            "duration": duration,
+            "size": "1024",
+            "bit_rate": bit_rate,
+            "tags": {"title": Path(target).stem},
+        },
+        "streams": [
+            {
+                "index": 0,
+                "codec_name": codec,
+                "codec_type": "video",
+                "profile": "High",
+                "width": width,
+                "height": height,
+                "pix_fmt": "yuv420p",
+                "avg_frame_rate": "24000/1001",
+                "r_frame_rate": "24000/1001",
+                "color_space": "bt709",
+                "color_transfer": "bt709",
+                "color_primaries": "bt709",
+                "disposition": {"default": 1, "attached_pic": 0},
+                "tags": {"language": "und"},
+            },
+            {
+                "index": 1,
+                "codec_name": "aac",
+                "codec_type": "audio",
+                "profile": "LC",
+                "channels": 2,
+                "channel_layout": "stereo",
+                "sample_rate": "48000",
+                "disposition": {"default": 1},
+                "tags": {"language": "zho", "title": "国语"},
+            },
+            {
+                "index": 2,
+                "codec_name": "subrip",
+                "codec_type": "subtitle",
+                "disposition": {"default": 0},
+                "tags": {"language": "eng", "title": "English"},
+            },
+        ],
+        "chapters": [
+            {
+                "id": 0,
+                "start_time": "0.000000",
+                "end_time": "240.000000",
+                "tags": {"title": "Chapter 1"},
+            }
+        ],
+    }
+
+
+def main(argv: list[str]) -> int:
+    target = argv[-1] if argv else ""
+    _log(argv, target)
+    delay = float(os.environ.get("M2_FFPROBE_DELAY") or "0")
+    if delay > 0:
+        time.sleep(delay)
+    name = Path(target).name.lower()
+    if name.endswith(".strm"):
+        sys.stderr.write("M2 ffprobe shim: .strm files must not be probed\n")
+        return 1
+    if any(word in name for word in ("junk", "invalid", "unprobeable")):
+        sys.stderr.write("[mov,mp4,m4a,3gp,3g2,mj2 @ 0x0] moov atom not found\n")
+        sys.stderr.write(f"{target}: Invalid data found when processing input\n")
+        return 1
+    if any("packet=" in arg for arg in argv):
+        packets = [
+            {"pts_time": "0.000000", "flags": "K__"},
+            {"pts_time": "2.000000", "flags": "K__"},
+            {"pts_time": "4.000000", "flags": "K__"},
+        ]
+        sys.stdout.write(json.dumps({"packets": packets}, ensure_ascii=False))
+        return 0
+    sys.stdout.write(json.dumps(_payload(target), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

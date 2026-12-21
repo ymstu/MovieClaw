@@ -1,0 +1,670 @@
+{
+  "schema_version": 2,
+  "milestone": "M2",
+  "description": "M2 expected scope template for independent verification (媒体库写入与后台体系 + 延后的 M1 成员写操作 + 真实 SSE)。'required' is the minimum M2 core: library CRUD/config, scan/identify/pending queue, organize, metadata refresh/reidentify, NFO/asset mirror, recycle/delete/restore/purge, persistent jobs+scheduler+SSE, scrape config, and member writes. 'declared_optional' lists additional in-scope endpoints that must be verified IF the PR declares them (import-watch listener import, scrape extras, optional library sub-features). Per-PR declarations are supplied with --declared; endpoints outside the PR declaration and this template must answer 404/not-registered (no placeholder responses). NER/ASR/PP-OCR and legacy plugins stay out of scope with no routes/switches.",
+  "required": [
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/health"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/auth/login"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/auth/logout"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/members"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/members"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/members/{member_id}"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/members/{member_id}"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/members/{member_id}"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/members/{member_id}/status"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/members/{member_id}/reset-password"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/members/{member_id}/sign-out"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/libraries/{library_id}"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/libraries/{library_id}"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/libraries/display-order"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/default-selection"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/scan"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/scan/stop"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/file-organization-preview"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/file-organizations"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/metadata/refresh"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/metadata/refresh/stop"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/metadata/refresh/progress"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/metadata/refresh"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/reidentification-preview"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/reidentifications"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/identification/unidentified-files"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/identification/ignored-files"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/identification/files/{file_id}/ignore"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/identification/ignored-file-restorations"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/identification/files/{file_id}/title-assignment"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/identification/file-title-assignments"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/identification/unidentified-file-ignores"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/identification/files/mark-as-extras"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/delete-preview"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/files/{file_id}"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/files/{file_id}/restore"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/files/{file_id}/purge"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/trashed-files"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/trashed-files/restore"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/trashed-files/purge"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs/health"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs/stream"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}/events"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/jobs/{job_id}/cancel"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/jobs/{job_id}/retry"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/jobs/{job_id}/dismiss"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/jobs/{job_id}/undismiss"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/jobs/{job_id}/wait"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/jobs/dismiss-all"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/scheduled-tasks"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/scheduled-tasks/{task_key}"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/scrape/config"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/scrape/config"
+    }
+  ],
+  "declared_optional": [
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/import-watch"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/import-watch"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/import-watch/{rule_id}"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/import-watch/{rule_id}"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/import-watch/{rule_id}/entries"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/import-watch/entries/{entry_id}/claim"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/import-watch/entries/{entry_id}/ignore"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/import-watch/entries/{entry_id}/restore"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/scrape/language-options"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/scrape/country-options"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/scrape/fanart"
+    },
+    {
+      "kind": "api",
+      "method": "PUT",
+      "path": "/api/v1/scrape/fanart"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/scrape/storage-estimate"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/identification/review-cases"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/identification/review-decisions"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/duplicate-files"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/duplicate-files/scan"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/duplicate-files/resolve"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/duplicate-files/resolve-all"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/item-transfer-preview"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/item-transfer-status"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/item-transfers"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/transfer-preview"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/transfers"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/root-consolidation-preview"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/root-consolidations"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/path-reconciliation-preview"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/path-reconciliations"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/chapter-images"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/chapter-images"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/artwork"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/artwork/candidates"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/artwork/select"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/cover"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/cover"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/libraries/{library_id}/cover"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/share"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/share"
+    },
+    {
+      "kind": "api",
+      "method": "DELETE",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/share"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/missing"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/missing-record-clearances"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/missing-redownloads"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/library-strm/pending"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/library-strm/files/{file_id}/probe"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/source-providers"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/routing-options"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/media-source-annotations"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/media-source-annotations/candidates"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/segments"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/relations"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/similar"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/facets"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/{library_id}/items/{media_item_id}/episodes"
+    }
+  ],
+  "out_of_m2_goals": [
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/playback/hardware",
+      "reason": "M4"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/playback/sessions/{session_id}/ping",
+      "reason": "M4"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/master.m3u8",
+      "reason": "M4"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/index.m3u8",
+      "reason": "M4"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/playback/sessions/{session_id}/{name}",
+      "reason": "M4"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/master.m3u8",
+      "reason": "M4"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/main.m3u8",
+      "reason": "M4"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/hls1/main/{name}",
+      "reason": "M4"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/files/{file_id}/subtitles/generations",
+      "reason": "ASR/PP-OCR deferred"
+    },
+    {
+      "kind": "api",
+      "method": "GET",
+      "path": "/api/v1/libraries/files/{file_id}/subtitles/generation-preview",
+      "reason": "ASR/PP-OCR deferred"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/libraries/files/{file_id}/subtitles/timing-calibration",
+      "reason": "subtitle tooling deferred"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/app/update/model/check",
+      "reason": "NER model update removed"
+    },
+    {
+      "kind": "api",
+      "method": "POST",
+      "path": "/api/v1/app/update/model/apply",
+      "reason": "NER model update removed"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/stream.{container}",
+      "reason": "M4"
+    }
+  ]
+}
