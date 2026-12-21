@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -30,8 +28,6 @@ func formatAPIRawPtr(raw string) *string {
 	v := formatAPIRaw(raw)
 	return &v
 }
-
-func apiNow() string { return settings.FormatAPITime(nowUTC()) }
 
 func apiDate(raw string) string {
 	raw = strings.TrimSpace(raw)
@@ -131,13 +127,6 @@ func pythonGenres(raw string) []string {
 	return out
 }
 
-func formatPythonFloat(v float64) string {
-	if v == float64(int64(v)) {
-		return strconv.FormatInt(int64(v), 10)
-	}
-	return strconv.FormatFloat(v, 'f', -1, 64)
-}
-
 func strPtrOrNil(s string) *string {
 	if strings.TrimSpace(s) == "" {
 		return nil
@@ -155,15 +144,6 @@ func parseJSONObject(body []byte) (map[string]any, bool) {
 	}
 	obj, ok := raw.(map[string]any)
 	return obj, ok
-}
-
-func jsonArgString(obj map[string]any, key string) (string, bool) {
-	v, ok := obj[key]
-	if !ok {
-		return "", false
-	}
-	s, ok := v.(string)
-	return s, ok
 }
 
 func jsonArgInt64(obj map[string]any, key string) (int64, bool) {
@@ -186,13 +166,6 @@ func jsonArgInt64(obj map[string]any, key string) (int64, bool) {
 	}
 	return 0, false
 }
-
-func fileExists(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && !info.IsDir()
-}
-
-func baseName(path string) string { return filepath.Base(path) }
 
 func mimeForContainer(container string) string {
 	ext := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(container), "."))

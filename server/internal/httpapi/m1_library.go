@@ -1728,9 +1728,10 @@ WHERE d.entity_kind = 'media'`)
 		}
 		seen[n.entityID] = true
 		label, key := "名称匹配", "search.match.text"
-		if matchType == "initials_exact" {
+		switch matchType {
+		case "initials_exact":
 			label, key = "首字母匹配", "search.match.initials"
-		} else if matchType == "pinyin_prefix" {
+		case "pinyin_prefix":
 			label, key = "拼音匹配", "search.match.pinyin"
 		}
 		hits = append(hits, hit{entityID: n.entityID, match: searchMatch{

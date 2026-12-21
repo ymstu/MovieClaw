@@ -105,6 +105,17 @@ func jfTimestampFromDB(raw string) string {
 	return jfTimestamp(t)
 }
 
+func jfUpperFirstASCII(s string) string {
+	if s == "" {
+		return s
+	}
+	b := []byte(s)
+	if b[0] >= 'a' && b[0] <= 'z' {
+		b[0] -= 'a' - 'A'
+	}
+	return string(b)
+}
+
 func jfStudioGUID(name string) string {
 	sum := md5.Sum([]byte(strings.ToLower(strings.TrimSpace(name))))
 	var digest [7]byte
@@ -115,17 +126,10 @@ func jfStudioGUID(name string) string {
 	return jfGUID(jfKindStudio, int64(uint64(entity[0])<<56|uint64(entity[1])<<48|uint64(entity[2])<<40|uint64(entity[3])<<32|uint64(entity[4])<<24|uint64(entity[5])<<16|uint64(entity[6])<<8|uint64(entity[7])), 0, 0)
 }
 
-type jfEmbeddedChapter struct {
-	StartMs int     `json:"start_ms"`
-	EndMs   *int    `json:"end_ms"`
-	Title   *string `json:"title"`
-}
-
 func jfEffectiveChapters(raw *string, durationSeconds *int, enabled bool) []any {
 	type chap struct {
 		startMs int
 		title   string
-		code    int
 	}
 	var embedded []chap
 	if raw != nil && strings.TrimSpace(*raw) != "" && strings.TrimSpace(*raw) != "null" {
@@ -673,9 +677,10 @@ func (a *App) jfAuthenticateByName(w http.ResponseWriter, r *http.Request) {
 		for k, v := range obj {
 			lk := strings.ToLower(k)
 			if s, ok := v.(string); ok {
-				if lk == "username" {
+				switch lk {
+				case "username":
 					username = s
-				} else if lk == "pw" {
+				case "pw":
 					password = s
 				}
 			}
@@ -905,7 +910,7 @@ func (a *App) jfItemSummaryDTO(ctx context.Context, li *loadedItem, serverID str
 	base["IsFolder"] = false
 	base["LocationType"] = "FileSystem"
 	base["VideoType"] = "VideoFile"
-	if li.files != nil && len(li.files) > 0 && li.files[0].Container != nil {
+	if len(li.files) > 0 && li.files[0].Container != nil {
 		base["Container"] = *li.files[0].Container
 	}
 	if li.view.Year != nil {
@@ -1388,7 +1393,8 @@ func (a *App) jfItemsLatest(w http.ResponseWriter, r *http.Request) {
 			jfEmpty(w, 404)
 			return
 		}
-		if pk == jfKindLibrary {
+		switch pk {
+		case jfKindLibrary:
 			filtered := libs[:0]
 			for _, l := range libs {
 				if l.ID == pid {
@@ -1400,7 +1406,7 @@ func (a *App) jfItemsLatest(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			libs = filtered
-		} else if pk == jfKindItem {
+		case jfKindItem:
 			// Latest scoped to a series: its episodes.
 			li, _, lerr := a.findVisibleLoadedItem(ctx, ownerID, pid)
 			if lerr != nil {
@@ -1424,7 +1430,7 @@ func (a *App) jfItemsLatest(w http.ResponseWriter, r *http.Request) {
 			}
 			writeJSON(w, http.StatusOK, out)
 			return
-		} else {
+		default:
 			jfEmpty(w, 404)
 			return
 		}
@@ -1876,7 +1882,7 @@ func (a *App) jfItemDetail(w http.ResponseWriter, r *http.Request) {
 			providers["Tmdb"] = strconv.FormatInt(*li.view.TMDBID, 10)
 		} else if li.view.Source != "" {
 			if ext := strconv.FormatInt(itemID, 10); ext != "" {
-				providers[strings.Title(li.view.Source)] = ext
+				providers[jfUpperFirstASCII(li.view.Source)] = ext
 			}
 		}
 		dto["ProviderIds"] = providers

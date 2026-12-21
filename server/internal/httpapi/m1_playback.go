@@ -1244,7 +1244,7 @@ func urlScheme(raw string) string {
 		return ""
 	}
 	for _, r := range raw[:i] {
-		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '+' || r == '-' || r == '.') {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '+' && r != '-' && r != '.' {
 			return ""
 		}
 	}
