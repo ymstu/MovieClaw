@@ -7,6 +7,23 @@
     "sessionRevoked": "Deine Sitzung ist nicht mehr gültig. Melde dich erneut an.",
     "setupRequired": "Schließe zuerst die Einrichtung ab, um ein Administratorkonto zu erstellen",
     "signInRequired": "Bitte melde dich an, um fortzufahren",
-    "wrongPassword": "Benutzername oder Passwort ist falsch"
+    "wrongPassword": "Benutzername oder Passwort ist falsch",
+    "adminRequired": "Administratorrechte sind erforderlich"
+  },
+  "library": {
+    "configMissing": "Mediathek id={id} existiert nicht",
+    "searchRequired": "Gib einen Titel, Pinyin oder den Namen einer Person ein"
+  },
+  "playback": {
+    "fileOrItemRequired": "Gib file_id oder media_item_id an",
+    "urlExpired": "Die Wiedergabe-URL ist ungültig oder abgelaufen",
+    "fileMissing": "Diese Datei existiert nicht",
+    "fileOffDisk": "Diese Datei befindet sich nicht mehr auf dem Datenträger",
+    "strmUnavailable": "STRM ist nicht verfügbar: {reason}",
+    "externalLinkMembersOnly": "Freigabegäste können keine Links für externe Player abrufen",
+    "endedByAdmin": "Ein Administrator hat die Wiedergabe beendet",
+    "noPlayableFile": "Es wurde keine abspielbare Datei gefunden",
+    "discNotSingleFile": "Der Hauptfilm der Disc besteht aus mehreren Clips (oder ist ein DVD-Verzeichnis) und kann nicht als einzelne Datei ausgeliefert werden",
+    "externalDiscFolder": "Ein Disc-Ordner (BDMV / VIDEO_TS) enthält keine einzelne Datei für externe Player. Spiele ihn im Webplayer oder in der App ab."
   }
 }

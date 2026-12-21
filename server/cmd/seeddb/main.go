@@ -18,6 +18,7 @@ func main() {
 	flag.StringVar(&opts.DBPath, "out", "", "optional explicit SQLite database output path (default <data-dir>/movieclaw.db)")
 	flag.IntVar(&opts.Items, "items", seed.DefaultItems, "number of media items")
 	flag.IntVar(&opts.Files, "files", seed.DefaultFiles, "number of library files")
+	flag.StringVar(&opts.Profile, "profile", "default", "seed profile: default or acceptance")
 	flag.Parse()
 
 	start := time.Now()

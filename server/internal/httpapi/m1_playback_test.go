@@ -1,0 +1,127 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func postJSON(t *testing.T, app *App, target string, body map[string]any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+	t.Helper()
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doRequest(t, app, http.MethodPost, target, string(raw), nil, cookies...)
+}
+
+func TestM1PlaybackDecideContract(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+
+	direct := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"media_item_id": 1, "file_id": 1,
+		"capability": map[string]any{
+			"video":      []any{map[string]any{"codec": "h264", "max_height": 1080}},
+			"audio":      []any{map[string]any{"codec": "aac"}},
+			"containers": []any{"mkv"},
+		},
+	}, admin...)
+	if direct.Code != http.StatusOK {
+		t.Fatalf("direct decide status=%d body=%s", direct.Code, direct.Body.String())
+	}
+	plan := dataMap(t, direct)
+	if plan["outcome"] != "plan" || plan["tier"].(float64) != 0 || plan["container"] != "mp4" || plan["file_id"].(float64) != 1 {
+		t.Errorf("direct plan = %#v", plan)
+	}
+
+	universal := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"file_id": 1, "capability": map[string]any{"universal": true},
+	}, admin...)
+	if universal.Code != http.StatusOK {
+		t.Fatalf("universal decide status=%d body=%s", universal.Code, universal.Body.String())
+	}
+	if data := dataMap(t, universal); data["tier"].(float64) != 0 || data["container"] != "mp4" {
+		t.Errorf("universal plan = %#v", data)
+	}
+}
+
+func TestM1PlaybackDecideUnsupportedAndValidation(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+
+	cases := []map[string]any{
+		{"video": []any{map[string]any{"codec": "hevc"}}, "audio": []any{map[string]any{"codec": "aac"}}, "containers": []any{"mkv"}},
+		{"video": []any{map[string]any{"codec": "h264", "max_height": 1080}}, "audio": []any{map[string]any{"codec": "aac"}}, "containers": []any{}},
+		{"video": []any{map[string]any{"codec": "h264", "max_height": 720}}, "audio": []any{map[string]any{"codec": "aac"}}, "containers": []any{"mkv"}},
+		{"video": []any{map[string]any{"codec": "h264", "max_height": 1080}}, "audio": []any{map[string]any{"codec": "ac3"}}, "containers": []any{"mkv"}},
+	}
+	for i, capability := range cases {
+		rec := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+			"media_item_id": 1, "file_id": 1, "capability": capability,
+		}, admin...)
+		if rec.Code != http.StatusOK {
+			t.Errorf("case %d status=%d body=%s", i, rec.Code, rec.Body.String())
+			continue
+		}
+		plan := dataMap(t, rec)
+		if plan["outcome"] != "plan" || plan["tier"].(float64) != 3 || plan["container"] != "hls-fmp4" || plan["file_id"].(float64) != 1 {
+			t.Errorf("case %d plan = %#v", i, plan)
+		}
+		if video, ok := plan["video"].(map[string]any); !ok || video["action"] != "transcode" || video["codec"] != "h264" || video["height"].(float64) != 1080 {
+			t.Errorf("case %d video = %#v", i, plan["video"])
+		}
+		if audio, ok := plan["audio"].(map[string]any); !ok || audio["action"] != "copy" || audio["codec"] != "aac" {
+			t.Errorf("case %d audio = %#v", i, plan["audio"])
+		}
+	}
+
+	top := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"file_id": 1, "max_height": 720,
+		"capability": map[string]any{
+			"video": []any{map[string]any{"codec": "h264", "max_height": 1080}},
+			"audio": []any{map[string]any{"codec": "aac"}},
+		},
+	}, admin...)
+	if top.Code != http.StatusOK {
+		t.Fatalf("top max_height status=%d body=%s", top.Code, top.Body.String())
+	}
+	topPlan := dataMap(t, top)
+	if topPlan["tier"].(float64) != 3 || topPlan["container"] != "hls-fmp4" {
+		t.Errorf("top max_height plan = %#v", topPlan)
+	}
+	if video, ok := topPlan["video"].(map[string]any); !ok || video["action"] != "transcode" || video["height"].(float64) != 720 {
+		t.Errorf("top max_height video = %#v", topPlan["video"])
+	}
+}
+
+func TestM1PlaybackValidationAndVisibility(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	member := memberCookies(t, app)
+
+	missingCap := postJSON(t, app, "/api/v1/playback/decide", map[string]any{"file_id": 1}, admin...)
+	if missingCap.Code != http.StatusUnprocessableEntity {
+		t.Errorf("missing capability status=%d body=%s", missingCap.Code, missingCap.Body.String())
+	}
+	noTarget := postJSON(t, app, "/api/v1/playback/decide", map[string]any{"capability": map[string]any{"universal": true}}, admin...)
+	if noTarget.Code != http.StatusBadRequest {
+		t.Errorf("no target status=%d body=%s", noTarget.Code, noTarget.Body.String())
+	}
+	if _, err := app.DB.SQL.Exec("UPDATE library SET access_mode = 'restricted' WHERE id = 2"); err != nil {
+		t.Fatal(err)
+	}
+	hidden := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"file_id": 2, "capability": map[string]any{"universal": true},
+	}, member...)
+	if hidden.Code != http.StatusNotFound {
+		t.Errorf("member hidden file status=%d body=%s", hidden.Code, hidden.Body.String())
+	}
+	visible := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"file_id": 1, "capability": map[string]any{"universal": true},
+	}, member...)
+	if visible.Code != http.StatusOK {
+		t.Errorf("member visible file status=%d body=%s", visible.Code, visible.Body.String())
+	}
+}

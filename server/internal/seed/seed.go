@@ -52,6 +52,9 @@ type Options struct {
 	DBPath  string
 	Items   int
 	Files   int
+	// Profile selects the deterministic seed layout. Empty or "default" is the
+	// M0 benchmark fixture; "acceptance" is the small manifest fixture.
+	Profile string
 }
 
 // Summary reports what was generated.
@@ -81,6 +84,9 @@ type itemInfo struct {
 func Generate(ctx context.Context, opts Options) (Summary, error) {
 	if opts.DataDir == "" {
 		opts.DataDir = "./data"
+	}
+	if opts.Profile == "acceptance" {
+		return generateAcceptance(ctx, opts)
 	}
 	if opts.Items <= 0 {
 		return Summary{}, fmt.Errorf("items must be > 0")
@@ -495,6 +501,130 @@ func nameTokens(text, pinyin, initials string) string {
 	}
 	sort.Strings(tokens)
 	return strings.Join(tokens, " ")
+}
+
+// generateAcceptance writes the small deterministic acceptance seed described
+// by server/acceptance/fixtures/seed_manifest.json.
+func generateAcceptance(ctx context.Context, opts Options) (Summary, error) {
+	if opts.DBPath == "" {
+		opts.DBPath = filepath.Join(opts.DataDir, "movieclaw.db")
+	}
+	for _, dir := range []string{
+		opts.DataDir,
+		filepath.Join(opts.DataDir, "logs"),
+		filepath.Join(opts.DataDir, "uploads"),
+		filepath.Join(opts.DataDir, "metadata"),
+		filepath.Join(opts.DataDir, "cache", "images"),
+		filepath.Dir(opts.DBPath),
+	} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return Summary{}, fmt.Errorf("create directory %s: %w", dir, err)
+		}
+	}
+	keyPath := filepath.Join(opts.DataDir, ".secret_key")
+	if err := os.WriteFile(keyPath, []byte(FixedSecretKey), 0o600); err != nil {
+		return Summary{}, fmt.Errorf("write .secret_key: %w", err)
+	}
+	_ = os.Chmod(keyPath, 0o600)
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		if err := os.Remove(opts.DBPath + suffix); err != nil && !os.IsNotExist(err) {
+			return Summary{}, fmt.Errorf("remove existing database %s: %w", opts.DBPath+suffix, err)
+		}
+	}
+	database, err := db.Open(ctx, opts.DBPath, 32)
+	if err != nil {
+		return Summary{}, err
+	}
+	defer func() { _ = database.Close() }()
+
+	const (
+		adminHash  = "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0MQ$+Vo/PmQmETy130Gus3H/WCYd9N7VuwBR0exDTIpnGF0"
+		memberHash = "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0Mg$HmZ9AD5H2Ljv7xGe//Ewikm7bE4X0RBPZG5uJ9EYjlg"
+		ts         = "2026-01-01 00:00:00.000000"
+	)
+	conn, err := database.SQL.Conn(ctx)
+	if err != nil {
+		return Summary{}, err
+	}
+	defer func() { _ = conn.Close() }()
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return Summary{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	statements := []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO app_setting (id, created_at, updated_at, namespace, value_json) VALUES (?, ?, ?, ?, ?)`,
+			[]any{1, ts, ts, "auth.admin", `{"username": "admin", "password_hash": "` + adminHash + `", "nickname": "Admin", "created_at": "2026-01-01T00:00:00Z"}`}},
+		{`INSERT INTO app_setting (id, created_at, updated_at, namespace, value_json) VALUES (?, ?, ?, ?, ?)`,
+			[]any{2, ts, ts, "jellyfin.compat", `{"enabled": true, "server_id": "0123456789abcdef0123456789abcdef", "published_server_url": "", "server_name": "MovieClaw"}`}},
+		{`INSERT INTO member (id, created_at, updated_at, username, password_hash, nickname, avatar_path, status, token_version, last_login_at, allow_subscribe, allow_search, allow_direct_download, all_libraries, all_sites, ui_prefs, content_age_limit, allow_unrated, allow_video_download, last_locale)
+VALUES (1, ?, ?, 'family', ?, 'Family', NULL, 'active', 0, NULL, 1, 0, 0, 1, 1, NULL, NULL, 0, 1, NULL)`,
+			[]any{ts, ts, memberHash}},
+		{`INSERT INTO library (id, created_at, updated_at, name, kind, root_paths, is_default, write_media_assets, match_rules, sort_order, auto_clear_missing, stats_item_count, stats_episode_count, stats_file_count, stats_total_size_bytes, stats_unidentified_count, stats_missing_count, stats_ignored_count, stats_refreshed_at, realtime_watch, scrape_overrides, source, generate_thumbnails, exclude_from_home, access_mode, admin_visible, extract_chapter_images, auto_series_collections, keep_local, source_config, last_source_sync_at)
+VALUES (1, ?, ?, '验收电影库', 'movie', '["/media/acceptance/movies"]', 1, 1, '[]', 0, 0, 1, 0, 1, 1048576, 0, 0, 0, ?, 1, NULL, 'tmdb', 1, 0, 'everyone', 1, 1, 1, 0, NULL, NULL)`,
+			[]any{ts, ts, ts}},
+		{`INSERT INTO library (id, created_at, updated_at, name, kind, root_paths, is_default, write_media_assets, match_rules, sort_order, auto_clear_missing, stats_item_count, stats_episode_count, stats_file_count, stats_total_size_bytes, stats_unidentified_count, stats_missing_count, stats_ignored_count, stats_refreshed_at, realtime_watch, scrape_overrides, source, generate_thumbnails, exclude_from_home, access_mode, admin_visible, extract_chapter_images, auto_series_collections, keep_local, source_config, last_source_sync_at)
+VALUES (2, ?, ?, '验收剧集库', 'tv', '["/media/acceptance/tv"]', 0, 1, '[]', 1, 0, 1, 1, 1, 1048576, 0, 0, 0, ?, 1, NULL, 'tmdb', 1, 0, 'everyone', 1, 1, 1, 0, NULL, NULL)`,
+			[]any{ts, ts, ts}},
+		{`INSERT INTO media_item (id, created_at, updated_at, kind, tmdb_id, title, original_title, year, aliases, status, poster_path, backdrop_path, scrape_library_id, source, external_id)
+VALUES (1, ?, ?, 'movie', 300, '某电影', 'Some Movie', 2020, '[]', 'Released', '/fixture-poster.jpg', NULL, 1, 'tmdb', '300')`,
+			[]any{ts, ts}},
+		{`INSERT INTO media_item (id, created_at, updated_at, kind, tmdb_id, title, original_title, year, aliases, status, poster_path, backdrop_path, scrape_library_id, source, external_id)
+VALUES (2, ?, ?, 'tv', 200, '测试剧集', 'Test Show', 2024, '[]', 'Returning Series', '/fixture-poster.jpg', NULL, 2, 'tmdb', '200')`,
+			[]any{ts, ts}},
+		{`INSERT INTO media_metadata (id, created_at, updated_at, media_item_id, overview, genres, runtime_minutes, release_date, content_rating, original_language, origin_countries, studios, vote_average, vote_count, directors, "cast", scraped_at, scrape_language, genre_ids)
+VALUES (1, ?, ?, 1, '一部用于验收的假电影。', '[{"id": 18, "name": "剧情"}]', 95, '2020-05-01', NULL, 'zh', '["CN"]', '["Acceptance Studio"]', NULL, NULL, '[]', '[]', ?, 'zh-Hans', '[18]')`,
+			[]any{ts, ts, ts}},
+		{`INSERT INTO media_metadata (id, created_at, updated_at, media_item_id, overview, genres, runtime_minutes, release_date, content_rating, original_language, origin_countries, studios, vote_average, vote_count, directors, "cast", scraped_at, scrape_language, genre_ids)
+VALUES (2, ?, ?, 2, '一部用于验收的假剧集。', '[{"id": 18, "name": "剧情"}]', 45, '2024-01-01', NULL, 'zh', '["CN"]', '["Acceptance Studio"]', NULL, NULL, '[]', '[]', ?, 'zh-Hans', '[18]')`,
+			[]any{ts, ts, ts}},
+		{`INSERT INTO media_season (id, created_at, updated_at, media_item_id, season_number, name, air_date, episode_count)
+VALUES (1, ?, ?, 2, 1, '第 1 季', '2024-01-01', 1)`, []any{ts, ts}},
+		{`INSERT INTO media_episode (id, created_at, updated_at, media_item_id, season_number, episode_number, name, air_date, runtime_minutes)
+VALUES (1, ?, ?, 2, 1, 1, 'E1', '2024-01-01', 45)`, []any{ts, ts}},
+		{`INSERT INTO library_file (id, created_at, updated_at, library_id, media_item_id, season_number, episode_number, file_path, size_bytes, container, resolution, video_codec, duration_seconds, source, state, audio_streams, subtitle_streams, external_subtitles, local_bytes)
+VALUES (1, ?, ?, 1, 1, 0, 0, '/media/acceptance/movies/Some.Movie.2020.1080p.mkv', 1048576, 'mkv', '1080p', 'h264', 5700, 'scan', 'in_place', ?, ?, '[]', 1)`,
+			[]any{ts, ts, `[{"codec": "aac", "language": "zho", "default": true}]`, `[{"codec": "subrip", "language": "zho", "default": true}]`}},
+		{`INSERT INTO library_file (id, created_at, updated_at, library_id, media_item_id, season_number, episode_number, file_path, size_bytes, container, resolution, video_codec, duration_seconds, source, state, audio_streams, subtitle_streams, external_subtitles, local_bytes)
+VALUES (2, ?, ?, 2, 2, 1, 1, '/media/acceptance/tv/Test.Show.S01E01.1080p.mkv', 1048576, 'mkv', '1080p', 'h264', 2700, 'scan', 'in_place', ?, ?, '[]', 1)`,
+			[]any{ts, ts, `[{"codec": "aac", "language": "zho", "default": true}]`, `[{"codec": "subrip", "language": "zho", "default": true}]`}},
+		{`INSERT INTO playback_state (id, created_at, updated_at, member_id, media_item_id, season_number, episode_number, position_ms, played, play_count, is_favorite, last_played_at, favorited_at)
+VALUES (1, ?, ?, 0, 1, 0, 0, 60000, 0, 0, 1, '2026-01-01 00:00:00.000000', '2026-01-01 00:00:00.000000')`,
+			[]any{ts, ts}},
+		{`INSERT INTO site_credential (id, created_at, updated_at, site_id, auth_type, cookie, enabled, status)
+VALUES (1, ?, ?, 'acceptance-cookie', 'COOKIE', 'enc::gAAAAABrKW7IBXCQZ3jfSrTEy0cSgSGvtafbDr3nHyV0FN7BbVDlFM33s4idQ1hpfOjqb-K6fu6AUoXOHCMee2-ri6augdH5kYRty9cU56OnFrSwau8JLUM=', 1, 'PENDING'),
+       (2, ?, ?, 'acceptance-legacy', 'COOKIE', 'legacy-plaintext-secret', 1, 'PENDING')`,
+			[]any{ts, ts, ts, ts}},
+		{`INSERT INTO llm_provider (id, created_at, updated_at, provider_type, base_url, api_key, default_model, status, name, api_protocol)
+VALUES (1, ?, ?, 'openai', 'http://127.0.0.1:18080/v1', 'enc::gAAAAABrKW7ISVvaL3gWasdbzSVMacFgCEoBWm2aeKvWNWdRtLEY0vwodcwq_vTRzmfQL6a2ixf8tfuAIeQmPyK5iSlWa-_jy_6_ro7i5HczgoIXOn94MYE=', 'fixture-model', 'OK', 'Acceptance OpenAI', 'chat_completions')`,
+			[]any{ts, ts}},
+		{`INSERT INTO library_search_document (id, entity_kind, entity_id, index_version) VALUES (1, 'media', 1, 2), (2, 'media', 2, 2)`, nil},
+		{`INSERT INTO library_search_name (document_id, source_field, raw_name, normalized, pinyin, initials) VALUES
+(1, 'title', '某电影', '某电影', 'moudianying', 'mdy'),
+(2, 'title', '测试剧集', '测试剧集', 'ceshijuji', 'csjj')`, nil},
+		{`INSERT INTO library_search_fts (rowid, name_tokens) VALUES (1, '某电影 moudianying mdy'), (2, '测试剧集 ceshijuji csjj')`, nil},
+	}
+	for _, st := range statements {
+		if _, err := tx.ExecContext(ctx, st.sql, st.args...); err != nil {
+			return Summary{}, fmt.Errorf("acceptance seed: %w", err)
+		}
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM library_search_dirty"); err != nil {
+		return Summary{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Summary{}, err
+	}
+	if _, err := database.SQL.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
+		return Summary{}, err
+	}
+	return Summary{
+		DBPath: opts.DBPath, Items: 2, Files: 2, MovieItems: 1, TVItems: 1,
+		MovieFiles: 1, TVFiles: 1, SearchDocs: 2, MemberID: 1, TotalBytes: 2 * 1048576, SecretKey: keyPath,
+	}, nil
 }
 
 // Base64Raw returns the base64 of the deterministic host key seed bytes.
