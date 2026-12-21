@@ -70,6 +70,33 @@ M0 起 Go 服务端不实现、不注册、不读取以下四类功能：
 
 冻结 OpenAPI 统计：547 operations - 37 removed = 510 个主 API operation 留给后续 Go 实现。Jellyfin 兼容 API 不在该 OpenAPI 中（见 AMB-006）。
 
+### 2.1 移除功能相关的冻结 spec schema 字段与查询参数
+
+> **仅在冻结 spec 保留以维持 v0.54 字节兼容；Go 不实现、不读写、不暴露 UI。** 本 PR 不修改 `server/contracts/openapi.json`（不删除字段、不删除组件、不加回路由），也不修改 `server/contracts/removed.go` 的 37 条路由；下列字段/参数/组件只在冻结的 v0.54.0 OpenAPI 中存在，供旧客户端与导出复现使用，不代表 Go 侧实现契约或 UI 入口。
+
+**直接字段与查询参数（逐条）：**
+
+| 类型 | 位置（冻结 v0.54 spec） | 字段 / 参数 | 所属移除功能 | 说明 |
+|------|-------------------------|-------------|--------------|------|
+| schema 字段 | `UpdateStatusView.model_tag`（`GET /api/v1/app/update/status`，保留路由；required） | `model_tag: string \| null` | NER 模型更新 | 当前生效 NER 模型 Release tag；Go 不实现 NER 模型更新，不计算/读取/写入该值，不暴露模型更新 UI 或入口。 |
+| schema 字段 | `PendingUpdateView.model_tag`（`GET /api/v1/app/update/pending`，保留路由；required） | `model_tag: string \| null` | NER 模型更新 | 待更新快照中的 NER 模型 tag；Go 不读取/写入/返回该语义，不暴露 UI。 |
+| schema 字段 | `GenStartPayload.retranscribe`（`POST /api/v1/libraries/files/{file_id}/subtitles/generations`，移除路由 → 404） | `retranscribe: boolean` | 本地 ASR 语音识别 | 选音轨参考时是否不用上次识别结果重新识别；Go 无 ASR 实现，不读写。 |
+| schema 字段（请求体） | `GenStartPayload`（同上，移除路由 → 404） | `target_language`、`secondary_language`、`source_candidate_key`、`convert_pgs`、`pgs_ocr_language`、`retranscribe` | 本地 ASR / AI 字幕生成路由整体移除（PGS 字幕转换保留） | 整个请求 schema 仅随冻结 spec 保留；其中 `retranscribe` 属移除 ASR；`convert_pgs` / `pgs_ocr_language` 属保留的 PGS 字幕转换语义，但该生成路由本身不注册、不读写。 |
+| 查询参数 | `GET /api/v1/libraries/files/{file_id}/subtitles/generation-preview`（移除路由 → 404） | query `retranscribe` | 本地 ASR / AI 字幕生成 | 预检页重新识别开关；Go 不注册路由、不读取该参数。 |
+| 查询参数 | `GET /api/v1/app/plugins/callbacks`（移除路由 → 404） | query `plugin` | 旧插件生态 | 按插件过滤回调密钥；Go 不读取。 |
+| 查询参数 | `GET /api/v1/app/plugins/market/{plugin_id}`（移除路由 → 404） | query `version` | 旧插件市场 | 指定市场版本查看 README/依赖；Go 不读取。 |
+| 查询参数 | `DELETE /api/v1/app/plugins/packages/{entry_id}`、`DELETE /api/v1/app/plugins/{entry_id}/bundled`（移除路由 → 404） | query `purge_data` | 旧插件生态 | 卸载时是否连同插件数据/设置/私有目录删除；Go 不读取。 |
+
+**仅在冻结 spec 中保留的移除功能 schema 组件（逐条列出，全部字段均不属 Go 实现，不读写、不暴露 UI）：**
+
+- **NER 模型更新**：`ModelUpdateCheckView`（字段 `current_tag`、`latest_tag`、`update_available`、`installable`、`published_at`）、`ApiResponse_ModelUpdateCheckView_`（被移除的 `app.update.model-check` 引用）。
+- **本地 ASR / AI 字幕生成**：`GenPreviewView`（`candidates`、`chosen_key`、`selected_source_key`、`event_count`、`estimated_tokens`、`already_generated`、`warnings`、`pgs_conversion`、`blocker`、`output_filename`、`pending`、`reference_notice`）、`GenPreviewBlockerView`（`code`、`title`、`message`、`suggestions`）、`GenPreviewPendingView`（`message`、`candidate_key`、`retry_after_ms`）、`SourceCandidateView`（`kind`、`key`、`language`、`format`、`provenance`、`excluded`、`reasons`、`selectable`、`requires_ocr`）、`GenStartPayload`（见上表）、`PgsConversionView`（`candidate_key`、`language`、`available`、`engine`、`platform`、`architecture`、`cached`、`message`、`suggestions`、`ocr_language`、`ocr_language_label`、`language_confirmation_required`、`language_reason`、`language_options`）、`PgsOcrLanguageOptionView`（`code`、`label`）、`ApiResponse_GenPreviewView_`。说明：`PgsConversionView` / `PgsOcrLanguageOptionView` / `requires_ocr` / `convert_pgs` / `pgs_ocr_language` 对应**保留的 PGS 字幕转换**（seconv / Tesseract），不是被移除的 PP-OCR 画面文字识别；它们仅因被移除的生成路由引用而留在冻结 spec，Go 不通过该路由暴露，PGS 转换在 M4 以保留功能单独落地。
+- **旧插件列表 / 详情 / 设置 / 开关 / 安全模式**：`PluginsView`（含 `plugins`、`contracts`、`durable`、`groups`、`group_labels`、`removed`、`safe_mode`）、`PluginView`（含 `plugin`、`runtime`、`source`、`state`、`permissions`、`data_rows`、`stats`、`switchable`、`removable`、`locked_by` 等）、`PluginDetailView`、`PluginPackageDetailView`、`PluginSettingsView`、`PluginSettingsPayload`（`values`）、`PluginSwitchPayload`（`enabled`）、`PluginSwitchView`、`PluginSourceView`、`PluginStats`、`PluginEventView`、`PluginNotificationView`、`RemovedPluginView`、`SafeModeView`、`SafeModeExitView`、`ApiResponse_PluginsView_`、`ApiResponse_PluginDetailView_`、`ApiResponse_PluginSettingsView_`、`ApiResponse_PluginSwitchView_`、`ApiResponse_SafeModeExitView_`。
+- **旧插件包 / 依赖 / 批准 / 卸载 / 回滚**：`PackagesView`、`InstalledPackageView`、`PackageRequestView`、`PackageResultView`、`PackageUninstallView`、`PackageApprove`（`version`、`operations`、`paths`、`dependencies`、`allow_inline`、`allow_web`、`web_members`、`web_nav`、`allow_member_notifications`、`allow_theme`）、`PackageDependenciesView`、`BundledUninstallView`、`fastapi___compat__v2__Body_app__plugins__packages__upload`（`file`）、`ApiResponse_PackagesView_`、`ApiResponse_PackageRequestView_`、`ApiResponse_PackageResultView_`、`ApiResponse_PackageUninstallView_`、`ApiResponse_BundledUninstallView_`。
+- **旧插件市场 / 回调 / 死信 / 网页托管**：`MarketView`（`source`、`plugins`、`updates`）、`MarketPluginView`、`MarketPluginDetailView`、`MarketInstall`（`version`）、`MarketAuthorView`、`MarketDependencyView`、`MarketDeprecatedView`、`MarketInstalledView`、`MarketPermissionsView`、`MarketSourceView`、`MarketVersionView`、`CallbackIssuedView`、`CallbackKeyView`、`WebPageView`、`WebConsentView`、`WebConsentUpdate`（`members`、`nav`）、`AppErrorReport`（`message`、`detail`）、`ApiResponse_MarketView_`、`ApiResponse_MarketPluginDetailView_`、`ApiResponse_CallbackIssuedView_`、`ApiResponse_list_CallbackKeyView__`、`ApiResponse_WebPageView_`、`ApiResponse_list_WebPageView__`、`ApiResponse_list_AppView__`。
+
+后续实现保留的更新/字幕路由时，不得重新引入 NER 模型更新、ASR 字幕生成或旧插件生态；若需从契约移除这些冻结字段，必须在后续里程碑重新导出 OpenAPI、更新 spec hash 与客户端生成物并评审（M0 不改冻结字节）。
+
 保留的相关路由（不属于移除范围）：
 
 - `DELETE /api/v1/libraries/files/{file_id}/subtitles`：删除外挂/已生成字幕文件仍然有效。
@@ -125,12 +152,13 @@ AMB-005 结论：
 以下文件/目录在 Python v0.54.0 中存在，Go **不创建、不读取、不迁移**：
 
 - `data/plugins.yaml`（本地受信 Python 插件补丁）
-- `data/plugins/`（本地受信 Python 插件代码）
-- `data/plugins-boot.json`、`data/plugins-features.json`、`data/SAFE_MODE`（旧插件安全模式状态）
+- `data/plugins/`（本地受信 Python 插件代码，含 `data/plugins/settings/<id>.json` 插件设置文件）
+- `data/plugins-boot.json`、`data/plugins-features.json`、`data/plugins-switches.json`、`data/SAFE_MODE`（旧插件启动记录/功能开关/停用开关/安全模式状态）
 - `data/models/ner/`（NER 模型及更新指针）
 - `data/models/ppocr/`（PP-OCR 模型）
 - `data/models/asr/`、`data/models/silero-vad/`（ASR / VAD 模型）
 - `data/cache/subtitle_gen/`（ASR/AI 字幕中间缓存）
+- `cache_entry` 表中 `namespace = 'plugin_market'` 的旧插件市场索引缓存（表保留，Go 不读写该命名空间）
 - `.mcplugin` 插件包与旧插件市场目录格式
 
 ---
@@ -167,6 +195,29 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 - 数据库所在目录
 
 不创建 `data/models/`、`data/plugins/`、`data/cache/subtitle_gen/`、`data/plugins.yaml`、`SAFE_MODE` 等任何移除功能的目录或文件。
+
+### 4.3 移除功能的设置键、配置域与存储目录登记
+
+> 下列设置键/配置域属于 NER、ASR/VAD、PP-OCR 或旧插件生态。它们仅在冻结的 Python v0.54.0 设置文案、旧库数据或 schema baseline 中保留以维持字节/回滚兼容；**Go 不实现、不读写、不暴露 UI**，不注册对应配置域，也不在存储面板输出对应目录项。
+
+| 类别 | 设置键 / 配置域 | Python v0.54.0 用途 | Go 行为 |
+|------|-----------------|---------------------|---------|
+| i18n 设置键 | `settings.updates.modelScope` | 更新错误/提示文案里的「NER 模型更新」范围键（`MODEL_SCOPE`） | Go 不读取、不输出、不暴露模型更新 UI；M0 i18n 子集未包含该键（`settings.updates.applicationScope` / `clientScope` 按保留的应用/客户端更新功能处理，不在移除清单） |
+| i18n 设置键 | `settings.app.modelUpdateStarted` | 旧 NER 模型更新启动提示 | Go 不输出、不暴露模型更新 UI |
+| i18n 存储目录键 | `settings.storage.directories.models`（实际消息键 `settings.storage.directories.modelsTitle` / `modelsSummary` / `modelsDescription`） | 存储面板「模型文件」条目：NER、语音检测（VAD/ASR）、PP-OCR 模型目录 `data/models` | Go 不读取、不输出该目录项，不创建/不清理 `data/models` |
+| i18n 存储目录键 | `settings.storage.directories.cacheSubtitleGen`（`cacheSubtitleGenTitle` / `cacheSubtitleGenSummary` / `cacheSubtitleGenDescription`） | 存储面板「AI 字幕中间品」：AI 字幕生成（含 ASR/PGS OCR/翻译断点）缓存 `data/cache/subtitle_gen` | Go 不读取、不输出该目录项，不创建/不清理 `data/cache/subtitle_gen` |
+| i18n 存储目录键 | `settings.storage.directories.pluginsPatch`（`pluginsPatchTitle` / `pluginsPatchSummary` / `pluginsPatchDescription`） | 存储面板「插件补丁」：`plugins.yaml` | Go 不读取、不输出该目录项，不创建/不读写 `data/plugins.yaml` |
+| i18n 存储目录键 | `settings.storage.directories.pluginsLocal`（`pluginsLocalTitle` / `pluginsLocalSummary` / `pluginsLocalDescription`） | 存储面板「本地插件」：`data/plugins`（本地 Python 插件、包安装记录、私有目录、插件设置） | Go 不读取、不输出该目录项，不创建/不读取 `data/plugins` |
+| i18n 存储目录键 | `settings.storage.directories.pluginsBoot`（`pluginsBootTitle` / `pluginsBootSummary` / `pluginsBootDescription`） | 存储面板「插件启动记录」：`plugins-boot.json`（安全模式判断） | Go 不读取、不输出该目录项，不创建/不读取 `data/plugins-boot.json` |
+| i18n 存储目录键 | `settings.storage.directories.pluginsFeatures`（`pluginsFeaturesTitle` / `pluginsFeaturesSummary` / `pluginsFeaturesDescription`） | 存储面板「功能开关」：`plugins-features.json`（旧插件页停用功能） | Go 不读取、不输出该目录项，不创建/不读取 `data/plugins-features.json` |
+| i18n 存储目录键 | `settings.storage.directories.pluginsSafeMode`（`pluginsSafeModeTitle` / `pluginsSafeModeSummary` / `pluginsSafeModeDescription`） | 存储面板「安全模式开关」：`SAFE_MODE` 文件 | Go 不读取、不输出该目录项，不创建/不读取 `data/SAFE_MODE` |
+| i18n 旧插件键组 | `plugins.features.subtitleGenTitle` / `subtitleGenDescription`、`plugins.builtins.subtitleGenTitle` / `subtitleGenDescription`、`plugins.safeMode.*`、`plugins.operations.safeModeExited`、`plugins.switches.pluginMissing`、`errors.plugins.*`、`notify.safeMode.*`、`notify.plugin*` 等 | 旧插件页、AI 字幕功能开关、插件安全模式/回调/死信/包管理错误与通知文案 | Go M0 i18n 子集不包含这些键，不暴露旧插件 UI；M5 新 WASM 插件使用新的 `/api/v1/wasm-plugins` 命名空间与文案，不复用旧键 |
+| `app_setting` 配置域字段 | `app.update_state.model_latest_tag`（namespace `app.update_state`） | 更新检查快照中的可更新 NER 模型 tag（由 NER 模型更新检查写入） | Go 不读取、不写入该字段、不检查/下载/安装 NER 模型更新；旧行原样保留（`app.update_state` 的其他应用更新字段属保留功能，M0 探针未使用） |
+| `app_setting` 配置域（整体） | `subtitle.gen`（字段 `auto_generate`、`library_ids`、`target_language`、`daily_limit`） | AI 字幕自动生成配置（含本地 ASR 转写/翻译管线） | Go 不注册、不读取、不写入该配置域，不暴露 UI；旧行原样保留 |
+| `cache_entry` 命名空间 | `plugin_market` | 旧插件市场索引缓存 | Go 不读取、不写入该命名空间（表结构按 baseline 保留） |
+| 旧插件功能开关 / 内部 id | `plugins-features.json` 中的 `subtitle-gen` 功能键，旧插件 id `subtitle.gen`、`subtitle.pgs-warm` 等 | 旧插件页功能停用开关和内置 Python 插件条目 | Go 不读取该开关、不加载旧插件 id；M5 新 WASM 插件与内置 Go 插件使用新标识/协议 |
+
+说明：以上设置键/文案/旧库行均保留在 Python v0.54.0 源码或升级前的数据目录中，用于回滚 Python 或升级时保留历史数据；Go 不创建、不读取、不写入、不暴露 UI。PGS 字幕转换保留（`MOVIECLAW_PGS_OCR_ENGINE` 及 M4 的 seconv / Tesseract 路径），不属于上表移除项。
 
 ---
 
@@ -274,3 +325,19 @@ make fmt-check vet lint contract bench-smoke cross
 ```
 
 详细基准数字与查询计划见 `benchmarks.md`；模块拆分见 `architecture.md`；WASM 插件草案见 `plugin-protocol.md`；升级/回滚草案见 `upgrade-rollback.md`。
+
+---
+
+## 8. PR 范围与 CI-only 改动说明（`.github/workflows/ci.yml`）
+
+本 PR 的完整文件范围（与 PR 正文一致）：
+
+- **新增**：`server/**`、`docs/rewrite-go/{contract-delta,architecture,plugin-protocol,upgrade-rollback,benchmarks}.md`、`.github/workflows/go.yml`。
+- **修改**：`.github/workflows/ci.yml`（仅 7 行，CI-only）。
+- **不修改**：现有 Python 服务端 / Web / 客户端 / CLI 源码与配置；`server/contracts/openapi.json` 冻结字节；`server/contracts/removed.go` 的 37 条路由；`server/acceptance/` 与 `docs/rewrite-go/testing.md`（测试 Bot 负责，未触碰）。
+
+### 8.1 `.github/workflows/ci.yml` 改动的动机与范围
+
+- **改动内容**：既有 `ci.yml` 的 `python` 作业在「下载 NER 模型（缓存未命中时）」步骤，原先只从 `${{ github.repository }}`（fork 为 `ymstu/MovieClaw`）下载 `NER_MODEL_TAG=torrent-ner-v3` 的模型 Release；现改为先尝试当前仓库，失败时回退到上游 `movieclaw/MovieClaw` 的同名 tag 下载。
+- **动机**：`ymstu/MovieClaw` fork 没有发布 NER 模型 Release，导致既有 Python CI 在下载模型步骤直接失败（`release not found`），ruff 与 pytest 无法执行；上游 `movieclaw/MovieClaw` 的 `torrent-ner-v3` 是现有 Python 测试夹具需要的测试数据。回退只解决 fork CI 的测试数据获取问题，不改测试内容或断言。
+- **范围与性质**：**仅 CI，不属 server 实现**。该改动不修改任何 Go/Python 业务代码、生产逻辑、API/OpenAPI 契约、schema、配置项或数据目录；不向 Go 服务引入 NER 模型加载/推理/更新，也不改变 M0 移除 NER 的实现结论。该 CI-only 改动经主人/小O确认保留，在此文件与 PR 正文中同步说明，使 PR 范围声明与实际 diff 完全一致。

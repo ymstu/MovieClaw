@@ -1,6 +1,6 @@
 # SQLite 驱动基准报告（M0）
 
-结论：**选用 `modernc.org/sqlite`（纯 Go，`CGO_ENABLED=0`）**。在 3.7 万条目 / 7 万文件种子库、8 并发下，modernc 的四类热路径 p95 均低于方案给出的 Python 参考基线；`mattn/go-sqlite3` 在扫描型查询上更快，但需要 cgo 与交叉编译工具链，不符合纯 Go 单二进制目标，仅保留为 `sqlite_mattn` build tag 下的对照基准。
+结论：**选用 `modernc.org/sqlite`（纯 Go，`CGO_ENABLED=0`）**。在本机 Apple M4（非目标 4C8G）的 3.7 万条目 / 7 万文件种子库、8 并发下，modernc 的四类热路径 p95 均低于方案给出的 Python 参考基线；`mattn/go-sqlite3` 在扫描型查询上更快，但需要 cgo 与交叉编译工具链，不符合纯 Go 单二进制目标，仅保留为 `sqlite_mattn` build tag 下的对照基准。**4C8G 目标环境尚未实测，本报告不把任何数字标记为 4C8G 达标**（留待 M6/独立性能验证）。
 
 ## 1. 环境与数据
 
@@ -10,6 +10,7 @@
   - `items=37000`（movie 24000 / tv 13000）
   - `files=70000`（movie 48000 / tv 22000）
   - `search_docs=37000`，2 个库，固定 `.secret_key`、固定时间戳与确定性数据；WAL checkpoint 为单文件。种子二进制库不入库，仅脚本生成。
+- 规模说明（N2）：种子库 `37000` 条目 / `70000` 文件 / `2` 个库与真实 Python 性能数据集的规模接近但**不完全一致**（真实数据集为 `37,363` 条目 / `69,798` 文件 / `79` 个库）。本报告仅用于 M0 驱动选型对比；真实数据集规模的复测留待 M6/独立性能验证。
 - 基准参数：每查询独立 8 并发，持续 3s，连接池上限 8，页缓存 32MB，PRAGMA 与生产一致（WAL / busy_timeout=5000 / foreign_keys=ON / synchronous=NORMAL）。
 
 复现命令：
@@ -121,16 +122,17 @@ make bench-smoke
 
 方案给出的 Python 参考基线（4C8G 目标环境）：首页 / 海报墙 / 搜索 / Jellyfin `/Items` 的 p95 约 **200 / 155 / 95 / 78 ms**。本机 M4 的 modernc 结果：
 
-| 工作负载 | Python 参考 p95 | modernc p95（本机） | mattn p95（本机） | 结论 |
+| 工作负载 | Python 参考 p95 | modernc p95（本机 M4） | mattn p95（本机 M4） | 对比结论（仅本机 M4，非 4C8G 验收） |
 |----------|----------------:|-------------------:|------------------:|------|
-| home | ~200ms | 61.60ms | 22.95ms | modernc 达标 |
-| poster_wall | ~155ms | 35.70ms | 15.33ms | modernc 达标 |
-| search | ~95ms | 1.80ms | 2.34ms | modernc 达标 |
-| Jellyfin `/Items` count | ~78ms | 17.48ms | 11.78ms | modernc 达标 |
-| Jellyfin `/Items` page | — | 1.42ms | 0.12ms | modernc 达标 |
+| home | ~200ms | 61.60ms | 22.95ms | 本机 M4 低于参考基线 |
+| poster_wall | ~155ms | 35.70ms | 15.33ms | 本机 M4 低于参考基线 |
+| search | ~95ms | 1.80ms | 2.34ms | 本机 M4 低于参考基线 |
+| Jellyfin `/Items` count | ~78ms | 17.48ms | 11.78ms | 本机 M4 低于参考基线 |
+| Jellyfin `/Items` page | — | 1.42ms | 0.12ms | 本机 M4 仅作对比 |
 
 注意：
-- 上表是 SQL 热路径基准，且本机 M4 与 4C8G NAS 不同；**不能把本机数字当作 4C8G 验收结果**。M0 只证明 modernc 在同数据规模下相对 Python 基线有足够余量、且查询计划使用索引；4C8G 实测在 M6/独立性能验证中完成（含 HTTP 层、水合、真实磁盘）。
+- **4C8G 目标环境尚未实测**：上表是 SQL 热路径基准，且本机 M4 与 4C8G NAS 不同；**不能把本机数字当作 4C8G 验收结果，也不把 4C8G 标记为已达标**。M0 只证明 modernc 在本机同量级数据下相对 Python 基线有足够余量、且查询计划使用索引；4C8G 实测在 M6/独立性能验证中完成（含 HTTP 层、水合、真实磁盘）。
+- 数据规模差异（N2）：种子库为 37,000 条目 / 70,000 文件 / 2 个库，真实 Python 性能数据集为 37,363 条目 / 69,798 文件 / 79 个库（多数为小库）；真实规模的复测留待 M6/独立性能验证。
 - 初版查询形状的教训：无分页的全库 `DISTINCT` 海报墙（modernc p95 ~264ms）与相关 `EXISTS` 计数（modernc p95 ~219ms）会超过参考基线；M1 实现必须使用分页/集合改写等真实端点形状，不能直接照搬全库扫描。
 - 本报告中的查询计划来自 `EXPLAIN QUERY PLAN` 实际输出，已随基准命令可复现。
 
@@ -147,7 +149,7 @@ make bench-smoke
 | FTS5 | 内置支持（已验证） | 需 `sqlite_fts5` tag |
 | 维护/部署 | 单二进制，无系统 SQLite 依赖 | 依赖 libc/编译环境，Alpine/跨架构更复杂 |
 
-选择 modernc：满足「纯 Go 优先 / CGO_ENABLED=0 / amd64+arm64 单二进制」的硬约束；实测 p95 达标；mattn 仅作为对照基准和可选 build tag，不进入默认构建。
+选择 modernc：满足「纯 Go 优先 / CGO_ENABLED=0 / amd64+arm64 单二进制」的硬约束；本机 M4 实测 p95 低于参考基线（非 4C8G 验收）；mattn 仅作为对照基准和可选 build tag，不进入默认构建。
 
 ### 5.2 优化记录（真实测量）
 
@@ -161,6 +163,7 @@ make bench-smoke
 
 ## 6. 未决与后续
 
-- 4C8G NAS 实机基准（含 HTTP 端到端、真实磁盘、冷/热缓存）在 M6 完成；若 modernc 在目标机仍不达标，优先改写 SQL/索引/缓存（如 `stats_item_count` 快照、标题排序缓存），不默认切 cgo。
+- 4C8G NAS 实机基准（含 HTTP 端到端、真实磁盘、冷/热缓存）**尚未测量**，在 M6/独立性能验证中完成；在此之前不将 4C8G 标记为通过。若 modernc 在目标机仍不达标，优先改写 SQL/索引/缓存（如 `stats_item_count` 快照、标题排序缓存），不默认切 cgo。
+- 真实 Python 性能数据集规模（37,363 条目 / 69,798 文件 / 79 个库）与 M0 种子库（37,000 / 70,000 / 2 个库）略有差异；真实数据集复测同样留待 M6/独立性能验证。
 - M1 起把上述热路径查询落入实际服务层，并用真实 HTTP 差分/压测验证；为 `poster_wall` 标题排序（Python 拼音序）制定缓存/索引方案。
 - 若后续必须使用 mattn，需要单独评审交叉编译工具链与镜像体积/许可证，并更新架构与构建矩阵。
