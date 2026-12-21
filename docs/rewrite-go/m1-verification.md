@@ -3,7 +3,7 @@
 > 验收方：测试（独立于开发实现，只读代码、在一次性环境跑命令、在 PR/item 留验收结论；不改仓库实现、不 push 实现、不合并）。
 > 测试基线：`origin/main` @ `c2fd44525`（含 M0 合并 `a9e299ea5`）；分支 `feat/test-m1-verification`。
 > 冻结契约：`server/contracts/openapi.json` v0.54.0，467 paths / 547 ops，规范哈希 `dc322d18334ee750`，文件 SHA-256 `27d4ac88d62deffbd8d78acb6e94280c5964f85e9328db4bb0d2c6a656e8a2a5`；schema baseline Alembic head `c4e8a1d7f293`（82 域表 / 8 触发器）。
-> **当前状态：待验收（等待 M1 开发 PR）。** 验证资产已就绪并通过静态自检；最终「通过/不通过」结论在 M1 PR 到达并固定完整 head SHA 后按第 3–5 节执行后填写。
+> **当前状态：已完成 M1 PR #3 独立验收，结论「不通过」。** 被验 head：`8efb946e84700045169438625fbf93873842451f`（验收前后均确认未变）。验收证据归档于 `/tmp/m1-accept/`，结论已发 PR #3（首行 `Tested-head:`）。G9 真实客户端/浏览器 E2E 为手工项，本次未执行，标 pending，不计通过；4C8G 性能留 M6。
 
 ## 1. 验收范围与边界
 
@@ -105,21 +105,47 @@ Tested-head: <40-hex-headRefOid>
 6. **差分归一化**：只追加运行期随机键 `PlaySessionId`、`instance_id` 为 `<opaque-id>`（与 `server_id` 同类）；业务字段差异不得加入忽略列表，确需批准的差异必须通过 `--allow-diff` 写明 `id`/`path`/`rationale` 并在报告与 PR 评论中列出。
 7. **性能与范围延后**：4C8G 性能门槛属 M6；转码/HLS/取消属 M4；SSE job stream 可延后 M2；均不阻塞 M1（但不得用占位响应/开关伪装实现）。
 
-## 7. 最终验收结果（待 M1 PR 到达后填写）
+## 7. 最终验收结果（M1 PR #3）
 
-| 项目 | 结果 | 证据 |
+| 项目 | 结果 | 证据（`/tmp/m1-accept/`） |
 |---|---|---|
-| PR / head SHA | 待填写 | — |
-| G1 范围/契约/源码/构建 | 待执行 | — |
-| G2 安全头/信封/i18n | 待执行 | — |
-| G3 鉴权/成员/越界 | 待执行 | — |
-| G4 只读媒体库 | 待执行 | — |
-| G5 直链播放/STRM | 待执行 | — |
-| G6 Go CI | 待执行 | — |
-| G7 Jellyfin 最小面 | 待执行 | — |
-| G8 差分 | 待执行 | — |
-| G9 真实客户端/性能感知 | 待执行（手工/pending） | — |
+| PR / head SHA | ymstu/MovieClaw#3 @ `8efb946e84700045169438625fbf93873842451f`（OPEN/MERGEABLE/CLEAN） | `gh pr view 3` |
+| G1 范围/契约/源码/构建 | **FAIL**（scope `checked=26 failures=1 warnings=1`；source scan `scanned=61 findings=1`；build **PASS**） | `scope.json`、`source-scan.json`、`build.log` |
+| G2 安全头/信封/i18n | **PASS**（包含在 auth 套件与各 live 套件响应断言） | `auth.json` |
+| G3 鉴权/成员/越界 | **FAIL（live 脚本 PASS 但差分/直探发现契约缺陷）**：成员访问管理端点 403 消息为 fallback `request failed`，缺 `message_key`/`params` | `auth.json`、`diff-approved.json`、`defect-probes.json` |
+| G4 只读媒体库 | **FAIL** `checked=38 failures=5 warnings=0` | `library.json`、`library-ref.json` |
+| G5 直链播放/STRM | **FAIL** `checked=44 failures=8 warnings=1` | `playback.json`、`playback-ref.json`、`defect-probes.json` |
+| G6 Go CI | **PASS** `checked=30 failures=0`；run `50889744826` 6 个 job 成功且日志有真实执行证据 | `ci.json` |
+| G7 Jellyfin 最小面 | **FAIL** `checked=69 failures=10 warnings=2` | `jellyfin.json`、`jellyfin-ref.json` |
+| G8 差分 | **FAIL**：原始 18 个差异；批准 1 个端口派生字段（`WebSocketPortNumber` 18001/18002，理由见 `allow-port.json`）后仍有 **17 个非预期差异**（`requests=53 passed=35 failed=18`；approved run `checked=58 failures=17+1`） | `diff.json`、`diff-approved.json`、`allow-port.json` |
+| G9 真实客户端/性能感知 | **pending**（Infuse/Swiftfin/VidHub/浏览器手工 E2E 未执行，不计通过）；4C8G 性能属 M6 | — |
 
-**阻断项：** 待填写。
-**提示项：** 待填写。
-**最终结论：** 待填写（通过 / 不通过）。
+**阻断项：**
+
+1. **[G1/G5] `POST /api/v1/playback/decide` 对非直连能力返回 `501 NOT_IMPLEMENTED`**（`server/internal/httpapi/m1_playback.go:774`）。冻结 spec 该 operation 响应仅 `200`/`422`，无 501；Python v0.54 对 `hevc` 或 `max_height=480` 返回 `200` tier 3 `plan`（`outcome=plan`, `tier=3`, `container=hls-fmp4`），Go 返回 501 + `errors.playback.transcodeUnsupported`（不在 spec 响应/错误键中）。M4 延后转码不构成新增未声明状态码的依据；源码扫描亦将其判为禁止的 501 占位。独立判断：**属于契约/行为阻断项**。证据：`defect-probes.json#/candidate/decide_non_direct_hevc`、`scope.json`、`source-scan.json`。
+2. **[G3/G8] 成员越权 403 错误文案/结构错误**：`GET /api/v1/members`（member）返回 `{"success":false,"code":"FORBIDDEN","message":"request failed"}`，缺 `message_key`/`params`；参考为 `{"message":"该操作需要管理员权限","message_key":"errors.auth.adminRequired","params":{}}`。根因 `server/internal/httpapi/guard.go:218` 传空 `apperr.Forbidden("", nil)`，`httpapi.go:212-214` fallback `"request failed"`。证据：`defect-probes.json#/candidate/member_get_members`、`diff-approved.out`。
+3. **[G4] 只读媒体库参数校验缺失（5 项，均 200 而非 422）**：`/libraries/1/items?offset=-1`（spec `offset minimum 0`）、`/libraries/1/items?rating_gte=11`（spec `maximum 10`）、`/search/library?q=a&limit=0`、`limit=101`、`q` 长度 101（spec `maxLength 100`）。证据：`library.out`、`library.json`、`defect-probes.json`。
+4. **[G5/G8] `decide` 直连计划 `audio.channels=null`**（参考 `2`），file/item/strm 三类请求均复现（3 个差分）。证据：`playback.out`、`diff-approved.out`、`defect-probes.json#/candidate/decide_direct_audio`。
+5. **[G5] `external-link` 忽略合法转发头**：带 `X-Forwarded-Host: nas.example.com:8443` + `X-Forwarded-Proto: https` 时仍返回本机 origin `https://127.0.0.1:18002/...`，参考为 `https://nas.example.com:8443/...`。同项还发现**未校验转发头导致危险 scheme**：畸形 `X-Forwarded-Host: evil host/x` + `X-Forwarded-Proto: javascript` 返回 `javascript://127.0.0.1:18002/...` stream_url；参考回退 `http://127.0.0.1:18001/...`。建议按安全阻断处理。证据：`playback.out`、`defect-probes.json#/candidate/external_link_forwarded`、`external_link_bad_forwarded`。
+6. **[G5] 畸形 `Range: items=0-1` 返回 `416` 空 body**，参考返回 `400` `"Only support bytes range"`。证据：`playback.out`、`defect-probes.json#/candidate/stream_malformed_range`。
+7. **[G5/G8] STRM `external-link`：`file_name`/URL 路径后缀错误**：返回 `file_name="m1-playable.strm"`、`/stream/m1-playable.strm`；参考按已解析容器为 `m1-playable.mp4`。证据：`playback.out`、`diff-approved.out`。
+8. **[G5/G7] STRM 302 GET 响应带 52 字节 HTML body**（`<a href="https://pan.example.com/a.mkv">Found</a>.\n\n`），参考为空 body（HEAD 空 body 正常，两个 API 路由与 Jellyfin stream 均复现）。证据：`playback.out`、`jellyfin.out`、`diff-approved.out`。
+9. **[G7] Jellyfin 客户端版本选择缺失**：`Infuse-Direct/8.1` UA、`VidHub/2.3 ...` UA、`Client="Infuse-Direct"` 身份头均返回 `Version=12.1.0`，参考为 `10.10.7`（3 项）。证据：`jellyfin.out`、`defect-probes.json`。
+10. **[G7] Jellyfin 忽略合法转发 origin**：`/System/Info/Public` 带 `X-Forwarded-Host: 192.168.1.50:3000, proxy.internal` + `X-Forwarded-Proto: https, http` 时 `LocalAddress` 仍为 `https://127.0.0.1:18002`，参考 `https://192.168.1.50:3000`。证据：`jellyfin.out`、`defect-probes.json#/candidate/forwarded_origin`。
+11. **[G7] Jellyfin `/Items` 根查询未按类型过滤**：`/Items?Limit=1&Recursive=true&IncludeItemTypes=Movie`（无 `ParentId`）返回库 `CollectionFolder` 行（total 2）而非电影（total 3）；`StartIndex=1` 重复同一库 GUID；带 `ParentId` 正常。差分同时显示 page0 多 `ChildCount=3`、page1 长度 2 vs 1。证据：`jellyfin.out`、`diff-approved.out#diff.jellyfin-items-page0/page1`、`defect-probes.json`。
+12. **[G7/G8] Jellyfin STRM 条目详情/PlaybackInfo 未解析/模式错误**：详情返回 `Protocol=File`、`IsRemote=false`、带 `Container=mp4`；参考 `Protocol=Http`、`IsRemote=true`、无 `Container`。`PlaybackInfo` 返回 `Protocol=File`、`Path=.../m1-playable.strm`、`Container=mp4`；参考 `Protocol=Http`、`Path=https://pan.example.com/a.mkv`、`Container=mkv`；且 Go `MediaSources[0]` 缺 `ETag`（GET/POST 两个请求，参考 `8fabac1b7fd3247ceac8512ca60555c8`）。证据：`jellyfin.out`、`diff-approved.out`、`defect-probes.json`。
+13. **[G7] 未知 `mediaSourceId` 行为错误**：`/Items/{id}/PlaybackInfo?mediaSourceId=000...` 返回 200 完整 source，参考 200 `MediaSources: []` + `ErrorCode: "NoCompatibleStream"`；`/Videos/{id}/stream?...mediaSourceId=000...` 返回 200 完整 16384 字节文件，参考 404 空 body。证据：`jellyfin.out`、`defect-probes.json`。
+14. **[G7/G8] `/Branding/Css` body 非空**：Go 返回 `/* MovieClaw Jellyfin compatibility layer */\n`，参考空 body（`text/css` 不变）。证据：`diff-approved.out#diff.jellyfin-branding-css`、`defect-probes.json`。
+15. **[G8] 其余差分非预期差异**：库不存在 404 消息 `媒体库不存在` vs `媒体库不存在：id=999999`；fixture 可播放条目详情 `$.data.files[0].origin.detail` 为 `"来源种子未记录"` vs `null`（类型不同）；STRM 条目 `chapters_pending=true` vs `false`；`decide` 未知文件 404 消息 `文件不存在` vs `没有找到可播放的文件`；Jellyfin 可播放条目详情多 `Genres: []`。合计 17 个非预期差异（已批准 1 个 `WebSocketPortNumber` 端口派生差异）。
+16. **[G1/范围声明] Jellyfin 模板声明数量不符**：PR 声称 85（13 public + 72 protected），实际注册 74（13 public + 61 protected），缺 11 个 protected 模板（`DELETE /Videos/ActiveEncodings`、`GET/HEAD /Items/{item_id}/Download`、`GET/HEAD /Items/{item_id}/File`、`GET /Items/{item_id}/Similar`、`GET /Persons/{name}`、`GET /Users/{user_id}/GroupingOptions`、`GET /Videos/{item_id}/Trickplay/{width}/{index}.jpg`、`GET /Videos/{item_id}/{media_source_id}/Subtitles/{stream_index}/stream.{fmt}`、`GET /Videos/{item_id}/{media_source_id}/Subtitles/{stream_index}/{start_ticks}/stream.{fmt}`）。未注册 protected 路由匿名空 401、已登录 404，与参考/矩阵一致；但 PR 声明数与实现不一致，需修正声明或补齐。
+
+**提示项：**
+
+- **[G1] 必需核心端点未纳入声明/实现**（scope warning）：缺成员写操作（`POST/PUT/DELETE /api/v1/members...`、status、sign-out、reset-password）与 `POST /api/v1/playback/sessions`；冻结 spec 中 `POST /api/v1/libraries` Go 返回 405（Python 返回 422），按资产 severity 记为提示并提示核对范围。
+- **[G7] Jellyfin warning**：`ids` query 未按请求过滤（返回库 GUID）；路径大小写不敏感/PascalCase query 返回 404。
+- **[G4] 成员 `allow_search=false` 调 `/search/library`**：参考 v0.54 与 Go 均返回 200（能力未在此端点强制），已调整为 warning 口径，不记为 Go 缺陷。
+- **[G1 build 备注]**：`mattn/go-sqlite3` 在 go.mod 中但默认 `CGO_ENABLED=0` 静态构建未链接（bench tag 用）；CI 与本地构建均通过。
+- **[G9]** 真实客户端/浏览器 E2E 未执行，标 pending，不计通过；4C8G 性能留 M6，不计入 M1。
+- **[资产修正]** 本次仅修正测试方资产（未改实现）：`verify_ci.py` 对齐实际 CI job 显示名；`verify_build.sh` 去掉导致阻塞的 `--help` 探测；`prepare_fixture.py` 为 raw-SQL fixture 条目补 `library_search_document`/`library_search_name` 索引行（与扫描器建库一致）；`verify_auth.py` 接受 v0.54 扁平 health 载荷并认证 Jellyfin token 后探测越界 404、跳过与已声明同路径的样例；`verify_jellyfin.py` 匿名受限命名空间预期空 401、`SupportsTranscoding=true` 与参考一致仅禁止 `TranscodingUrl`；`verify_library.py` 成员搜索口径改 warning。同时差分仅批准 1 个端口派生字段（见 `allow-port.json`），未移动其他业务断言门槛。
+
+**最终结论：不通过。** G1 源码/范围、G3 契约细节、G4 校验、G5 播放/STRM、G7 Jellyfin 兼容与 G8 差分均存在阻断项；G2/G6 通过，G9 pending，4C8G 不纳入 M1。

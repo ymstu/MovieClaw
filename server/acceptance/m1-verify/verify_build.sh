@@ -38,7 +38,7 @@ fi
 step "native build"
 if go build -trimpath -o "$OUT/movieclaw-native" ./cmd/movieclaw ; then
   file "$OUT/movieclaw-native"
-  "$OUT/movieclaw-native" --help >/dev/null 2>&1 || note "--help exited non-zero (verify CLI flags manually)"
+  note "--help is not a supported flag (server starts listening); skipped --help probe"
 else
   fail "native build failed"
 fi
