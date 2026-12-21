@@ -230,7 +230,8 @@ SELECT id, username, nickname, status, last_login_at, allow_subscribe, allow_sea
        content_age_limit, allow_unrated, created_at
 FROM member WHERE id = ?`, id)
 	var v memberView
-	var nickname, lastLogin, createdRaw string
+	var nickname, createdRaw string
+	var lastLogin sql.NullString
 	var age *int
 	var allowSub, allowSearch, allowDirect, allowVideo, allLibs, allSites, allowUnrated int
 	if err := row.Scan(&v.ID, &v.Username, &nickname, &v.Status, &lastLogin, &allowSub, &allowSearch,
@@ -241,7 +242,9 @@ FROM member WHERE id = ?`, id)
 		nickname = v.Username
 	}
 	v.Nickname = nickname
-	v.LastLoginAt = formatAPIRawPtr(lastLogin)
+	if lastLogin.Valid {
+		v.LastLoginAt = formatAPIRawPtr(lastLogin.String)
+	}
 	v.AllowSubscribe = allowSub != 0
 	v.AllowSearch = allowSearch != 0
 	v.AllowDirectDownload = allowDirect != 0

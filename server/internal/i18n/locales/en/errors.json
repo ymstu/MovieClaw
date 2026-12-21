@@ -8,25 +8,27 @@
     "setupRequired": "Complete setup to create an administrator account first",
     "signInRequired": "Please sign in to continue",
     "wrongPassword": "Incorrect username or password",
-    "alreadyInitialized": "An administrator already exists"
+    "alreadyInitialized": "An administrator already exists",
+    "adminRequired": "Administrator permission is required"
   },
   "playback": {
-    "fileOrItemRequired": "file_id or media_item_id is required",
-    "urlExpired": "This playback URL is invalid or has expired",
+    "fileOrItemRequired": "Provide file_id or media_item_id",
+    "urlExpired": "The playback URL is invalid or has expired",
     "fileNotFound": "File not found",
     "itemNotFound": "Media item not found",
-    "transcodeUnsupported": "This version only supports direct playback; transcoding and HLS are planned for a later milestone",
     "fileMissing": "This file does not exist",
     "fileOffDisk": "This file is no longer on disk",
     "strmUnavailable": "STRM is unavailable: {reason}",
     "externalLinkMembersOnly": "Share guests can’t get external player links",
     "endedByAdmin": "An administrator ended playback",
     "noPlayableFile": "No playable file was found",
-    "discNotSingleFile": "The disc’s main feature spans multiple clips (or is a DVD directory) and cannot be served as a single file"
+    "discNotSingleFile": "The disc’s main feature spans multiple clips (or is a DVD directory) and cannot be served as a single file",
+    "externalDiscFolder": "A disc folder (BDMV / VIDEO_TS) has no single file for an external player to open. Play it in the web player or the app."
   },
   "library": {
-    "searchRequired": "Enter a title, pinyin initials or person name",
+    "searchRequired": "Enter a title, pinyin or person’s name",
     "notFound": "Library not found",
-    "itemNotFound": "Media item not found"
+    "itemNotFound": "Media item not found",
+    "configMissing": "Library id={id} does not exist"
   }
 }

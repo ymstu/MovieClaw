@@ -215,7 +215,7 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	if !p.IsAdmin && !g.member[key] {
-		writeAppError(w, r, locale, apperr.Forbidden("", nil))
+		writeAppError(w, r, locale, apperr.Forbidden("errors.auth.adminRequired", nil))
 		return false
 	}
 	*r = *r.WithContext(withPrincipal(ctx, p))

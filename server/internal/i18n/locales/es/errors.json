@@ -7,6 +7,23 @@
     "sessionRevoked": "Tu sesión ya no es válida. Inicia sesión de nuevo.",
     "setupRequired": "Completa primero la configuración inicial para crear una cuenta de administrador",
     "signInRequired": "Inicia sesión para continuar",
-    "wrongPassword": "Nombre de usuario o contraseña incorrectos"
+    "wrongPassword": "Nombre de usuario o contraseña incorrectos",
+    "adminRequired": "Se requieren permisos de administrador"
+  },
+  "library": {
+    "configMissing": "La biblioteca id={id} no existe",
+    "searchRequired": "Introduce un título, pinyin o el nombre de una persona"
+  },
+  "playback": {
+    "fileOrItemRequired": "Indica file_id o media_item_id",
+    "urlExpired": "La URL de reproducción no es válida o ha caducado",
+    "fileMissing": "Este archivo no existe",
+    "fileOffDisk": "Este archivo ya no se encuentra en el disco",
+    "strmUnavailable": "STRM no está disponible: {reason}",
+    "externalLinkMembersOnly": "Los invitados de enlaces compartidos no pueden obtener enlaces para reproductores externos",
+    "endedByAdmin": "Un administrador finalizó la reproducción",
+    "noPlayableFile": "No se encontró ningún archivo reproducible",
+    "discNotSingleFile": "La película principal del disco consta de varios clips (o es un directorio de DVD) y no se puede servir como un único archivo",
+    "externalDiscFolder": "Una carpeta de disco (BDMV / VIDEO_TS) no tiene un único archivo que pueda abrir un reproductor externo. Reprodúcela en el reproductor web o en la app."
   }
 }

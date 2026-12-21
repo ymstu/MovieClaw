@@ -138,6 +138,7 @@ func (a *App) middleware(next http.Handler) http.Handler {
 				writeAppError(w, r, locale, errors.New("panic"))
 			}
 		}()
+		normalizeJellyfinRequest(r)
 		if !a.guardBusiness(w, r) {
 			return
 		}

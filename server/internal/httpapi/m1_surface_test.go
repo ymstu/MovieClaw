@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -195,6 +196,18 @@ func TestM1LibraryReadOnlySurfaceAndVisibility(t *testing.T) {
 	}
 	if body := decodeJSON(t, search); body["data"] == nil {
 		t.Errorf("search data nil: %s", search.Body.String())
+	}
+	spaced := doRequest(t, app, http.MethodGet, "/api/v1/search/library?q="+url.QueryEscape("某 电影"), "", nil, member...)
+	if spaced.Code != http.StatusOK {
+		t.Fatalf("spaced search status=%d body=%s", spaced.Code, spaced.Body.String())
+	}
+	spacedData, _ := dataMap(t, spaced)["items"].([]any)
+	if len(spacedData) != 1 {
+		t.Fatalf("spaced search items = %#v (body=%s)", spacedData, spaced.Body.String())
+	}
+	match, _ := spacedData[0].(map[string]any)["match"].(map[string]any)
+	if match["type"] != "text_exact" {
+		t.Errorf("spaced search match = %#v", match)
 	}
 
 	if _, err := app.DB.SQL.Exec("UPDATE library SET access_mode = 'restricted' WHERE id = 2"); err != nil {

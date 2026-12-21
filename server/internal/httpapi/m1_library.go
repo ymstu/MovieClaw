@@ -5,10 +5,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -35,7 +38,7 @@ func (a *App) visibleOrNotFound(w http.ResponseWriter, r *http.Request, locale s
 		return false
 	}
 	if !visible[libID] {
-		writeAppError(w, r, locale, apperr.NotFound("errors.library.notFound", nil))
+		writeAppError(w, r, locale, apperr.NotFound("errors.library.configMissing", map[string]any{"id": libID}))
 		return false
 	}
 	return true
@@ -50,7 +53,7 @@ func (a *App) handleLibraryGet(w http.ResponseWriter, r *http.Request) {
 	}
 	libID, ok := int64Param(chi.URLParam(r, "library_id"))
 	if !ok {
-		writeAppError(w, r, locale, apperr.NotFound("errors.library.notFound", nil))
+		writeAppError(w, r, locale, apperr.NotFound("errors.library.configMissing", map[string]any{"id": chi.URLParam(r, "library_id")}))
 		return
 	}
 	view, err := a.Library.Get(ctx, p, libID)
@@ -59,7 +62,7 @@ func (a *App) handleLibraryGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if view == nil {
-		writeAppError(w, r, locale, apperr.NotFound("errors.library.notFound", nil))
+		writeAppError(w, r, locale, apperr.NotFound("errors.library.configMissing", map[string]any{"id": libID}))
 		return
 	}
 	writeOK(w, view, "success")
@@ -86,7 +89,7 @@ type itemView struct {
 	BackdropURL         *string           `json:"backdrop_url"`
 	PrimaryAspect       float64           `json:"primary_aspect"`
 	ReleaseDate         *string           `json:"release_date"`
-	Rating              *float64          `json:"rating"`
+	Rating              *apiFloat         `json:"rating"`
 	PosterBlur          any               `json:"poster_blur"`
 	PrimaryFileID       *int64            `json:"primary_file_id"`
 	FileCount           int               `json:"file_count"`
@@ -116,17 +119,29 @@ type favoriteItemView struct {
 }
 
 type loadedItem struct {
-	view          itemView
-	originalTitle string
-	englishTitle  *string
-	imdbID        *string
-	doubanID      *string
-	metadata      metaRecord
-	files         []fileRecord
-	itemCreatedAt string
-	status        *string
-	posterPath    string
-	chapterImages bool
+	view              itemView
+	originalTitle     string
+	englishTitle      *string
+	imdbID            *string
+	doubanID          *string
+	metadata          metaRecord
+	files             []fileRecord
+	itemCreatedAt     string
+	status            *string
+	posterPath        string
+	logoURL           *string
+	chapterImages     bool
+	hasMetadata       bool
+	metadataUpdatedAt string
+	posterFile        *string
+	backdropFile      *string
+	logoFile          *string
+	backdropPath      *string
+	logoPath          *string
+	posterWidth       *int
+	posterHeight      *int
+	contentRating     *string
+	tagline           *string
 }
 
 type metaRecord struct {
@@ -140,39 +155,47 @@ type metaRecord struct {
 	Directors       []string
 	CastRaw         string
 	VoteAverage     *float64
+	ContentRating   *string
+	Tagline         *string
 }
 
 type fileRecord struct {
-	ID              int64
-	FilePath        string
-	SizeBytes       int64
-	Container       *string
-	Resolution      *string
-	VideoCodec      *string
-	HDR             *string
-	BitDepth        *int
-	DurationSeconds *int
-	BitRate         *int
-	FrameRate       *float64
-	ColorSpace      *string
-	MediaSource     *string
-	MediaSourceMan  bool
-	ReleaseGroup    *string
-	Source          *string
-	SeasonNumber    int
-	EpisodeNumber   int
-	Missing         bool
-	State           string
-	PurgeAfter      *string
-	TrashNote       *string
-	Origin          json.RawMessage
-	KeptAt          *string
-	AudioStreamsRaw string
-	SubtitleStreams string
-	ChaptersRaw     *string
-	AddedAt         string
-	LocalBytes      bool
-	DiscPlaylist    *string
+	ID               int64
+	FilePath         string
+	SizeBytes        int64
+	Container        *string
+	Resolution       *string
+	VideoCodec       *string
+	HDR              *string
+	BitDepth         *int
+	DurationSeconds  *int
+	BitRate          *int
+	FrameRate        *float64
+	ColorSpace       *string
+	MediaSource      *string
+	MediaSourceMan   bool
+	ReleaseGroup     *string
+	Source           *string
+	SeasonNumber     int
+	EpisodeNumber    int
+	Missing          bool
+	State            string
+	PurgeAfter       *string
+	TrashNote        *string
+	Origin           json.RawMessage
+	KeptAt           *string
+	AudioStreamsRaw  string
+	AudioValid       bool
+	SubtitleStreams  string
+	SubtitleValid    bool
+	ChaptersRaw      *string
+	ChapterImagesRaw *string
+	ExternalSubsRaw  string
+	FileMtimeNS      *int64
+	AddedAt          string
+	CreatedAtRaw     string
+	LocalBytes       bool
+	DiscPlaylist     *string
 }
 
 func nullStr(ns sql.NullString) *string {
@@ -199,6 +222,26 @@ func nullInt(ni sql.NullInt64) *int {
 	return nil
 }
 
+// apiFloat marshals like Python's json encoder: integral floats keep a ".0"
+// tail (5.0, not 5). The reference API exposes rating as a Python float.
+type apiFloat float64
+
+func (f apiFloat) MarshalJSON() ([]byte, error) {
+	s := strconv.FormatFloat(float64(f), 'f', -1, 64)
+	if !strings.ContainsAny(s, ".eE") {
+		s += ".0"
+	}
+	return []byte(s), nil
+}
+
+func nullAPIFloat(v *float64) *apiFloat {
+	if v == nil {
+		return nil
+	}
+	out := apiFloat(*v)
+	return &out
+}
+
 func nullFloat(nf sql.NullFloat64) *float64 {
 	if nf.Valid {
 		v := nf.Float64
@@ -207,13 +250,32 @@ func nullFloat(nf sql.NullFloat64) *float64 {
 	return nil
 }
 
+func (a *App) assetURL(rel sql.NullString) *string {
+	if !rel.Valid || strings.TrimSpace(rel.String) == "" {
+		return nil
+	}
+	version := int64(0)
+	if info, err := os.Stat(filepath.Join(a.Cfg.MetadataDir, "images", rel.String)); err == nil {
+		version = info.ModTime().Unix()
+	}
+	u := "/images/assets/" + rel.String + "?v=" + strconv.FormatInt(version, 10)
+	return &u
+}
+
+func (a *App) itemAssetURL(rel sql.NullString, path string) *string {
+	if u := a.assetURL(rel); u != nil {
+		return u
+	}
+	return tmdbImageURL(path)
+}
+
 func (a *App) loadFileRecords(ctx context.Context, libID, itemID int64) ([]fileRecord, error) {
 	rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT id, file_path, size_bytes, container, resolution, video_codec, hdr, bit_depth,
        duration_seconds, bit_rate, frame_rate, color_space, media_source, media_source_manual,
        release_group, source, season_number, episode_number, state, missing_since,
-       purge_after, origin, kept_at, audio_streams, subtitle_streams, chapters, created_at,
-       local_bytes, disc_playlist
+       purge_after, origin, kept_at, audio_streams, subtitle_streams, chapters, chapter_images,
+       external_subtitles, file_mtime_ns, created_at, local_bytes, disc_playlist
 FROM library_file
 WHERE library_id = ? AND media_item_id = ? AND ignored_at IS NULL
 ORDER BY id`, libID, itemID)
@@ -228,13 +290,14 @@ ORDER BY id`, libID, itemID)
 		var bitDepth, dur, bitRate sql.NullInt64
 		var frameRate sql.NullFloat64
 		var mediaMan, local int64
-		var missingSince, purgeAfter, origin, keptAt, audio, subtitles, chapters sql.NullString
+		var missingSince, purgeAfter, origin, keptAt, audio, subtitles, chapters, chapterImages, externalSubs sql.NullString
 		var state, created string
 		var disc sql.NullString
+		var mtimeNS sql.NullInt64
 		if err := rows.Scan(&f.ID, &f.FilePath, &f.SizeBytes, &container, &resolution, &videoCodec, &hdr,
 			&bitDepth, &dur, &bitRate, &frameRate, &colorSpace, &mediaSource, &mediaMan, &releaseGroup,
 			&source, &f.SeasonNumber, &f.EpisodeNumber, &state, &missingSince, &purgeAfter, &origin,
-			&keptAt, &audio, &subtitles, &chapters, &created, &local, &disc); err != nil {
+			&keptAt, &audio, &subtitles, &chapters, &chapterImages, &externalSubs, &mtimeNS, &created, &local, &disc); err != nil {
 			return nil, err
 		}
 		f.Container = nullStr(container)
@@ -257,18 +320,26 @@ ORDER BY id`, libID, itemID)
 			f.Origin = json.RawMessage(origin.String)
 		}
 		f.KeptAt = nullStr(keptAt)
+		f.AudioValid = audio.Valid
 		if audio.Valid {
 			f.AudioStreamsRaw = audio.String
 		} else {
-			f.AudioStreamsRaw = "[]"
+			f.AudioStreamsRaw = ""
 		}
+		f.SubtitleValid = subtitles.Valid
 		if subtitles.Valid {
 			f.SubtitleStreams = subtitles.String
 		} else {
-			f.SubtitleStreams = "[]"
+			f.SubtitleStreams = ""
 		}
 		f.ChaptersRaw = nullStr(chapters)
+		f.ChapterImagesRaw = nullStr(chapterImages)
+		if externalSubs.Valid {
+			f.ExternalSubsRaw = externalSubs.String
+		}
+		f.FileMtimeNS = nullInt64Ptr(mtimeNS)
 		f.AddedAt = formatAPIRaw(created)
+		f.CreatedAtRaw = created
 		f.LocalBytes = local != 0
 		f.DiscPlaylist = nullStr(disc)
 		out = append(out, f)
@@ -332,7 +403,9 @@ SELECT mi.id, mi.kind, mi.source, mi.tmdb_id, mi.title, mi.original_title, mi.en
        mi.imdb_id, mi.douban_id, mi.year, mi.poster_path, mi.backdrop_path, mi.logo_path,
        mi.status, mi.created_at,
        mm.overview, mm.runtime_minutes, mm.release_date, mm.genres, mm.original_language,
-       mm.origin_countries, mm.studios, mm.vote_average
+       mm.origin_countries, mm.studios, mm.vote_average, mm.media_item_id IS NOT NULL,
+       mm.poster_file, mm.backdrop_file, mm.logo_file, mm.poster_blur,
+       mm.content_rating, mm.tagline, mm.poster_width, mm.poster_height, mm.updated_at
 FROM media_item mi
 LEFT JOIN media_metadata mm ON mm.media_item_id = mi.id
 WHERE mi.id = ? AND (
@@ -346,9 +419,15 @@ WHERE mi.id = ? AND (
 	var overview, releaseDate, genres, originalLang, countries, studios sql.NullString
 	var runtime sql.NullInt64
 	var vote sql.NullFloat64
+	var hasMeta bool
+	var posterFile, backdropFile, logoFile, posterBlur sql.NullString
+	var contentRating, tagline, metadataUpdatedAt sql.NullString
+	var posterWidth, posterHeight sql.NullInt64
 	err := row.Scan(&li.view.MediaItemID, &kind, &source, &tmdbID, &title, &originalTitle, &englishTitle,
 		&imdbID, &doubanID, &year, &poster, &backdrop, &logo, &status, &createdAt,
-		&overview, &runtime, &releaseDate, &genres, &originalLang, &countries, &studios, &vote)
+		&overview, &runtime, &releaseDate, &genres, &originalLang, &countries, &studios, &vote, &hasMeta,
+		&posterFile, &backdropFile, &logoFile, &posterBlur,
+		&contentRating, &tagline, &posterWidth, &posterHeight, &metadataUpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -361,24 +440,35 @@ WHERE mi.id = ? AND (
 	li.view.TMDBID = nullInt64Ptr(tmdbID)
 	li.view.Title = title
 	li.view.Year = nullInt(year)
-	li.view.PosterURL = tmdbImageURL(nullStringVal(poster))
-	li.view.BackdropURL = tmdbImageURL(nullStringVal(backdrop))
+	li.view.PosterURL = a.itemAssetURL(posterFile, nullStringVal(poster))
+	li.view.BackdropURL = a.itemAssetURL(backdropFile, nullStringVal(backdrop))
+	li.logoURL = a.assetURL(logoFile)
 	li.view.PrimaryAspect = 0.6667
-	if poster.Valid || backdrop.Valid {
-		// scraped media uses TMDB poster aspect
-	} else {
-		li.view.PrimaryAspect = 0.6667
-	}
 	li.view.ReleaseDate = strPtrOrNil(apiDate(nullStringVal(releaseDate)))
-	li.view.Rating = nullFloat(vote)
-	li.view.PosterBlur = nil
+	li.view.Rating = nullAPIFloat(nullFloat(vote))
+	if posterBlur.Valid && posterBlur.String != "" {
+		li.view.PosterBlur = posterBlur.String
+	} else {
+		li.view.PosterBlur = nil
+	}
 	li.view.Seasons = []int{}
 	li.view.Resolutions = []string{}
 	li.view.AddedAt = formatAPIRaw(createdAt)
 	li.view.RecentAddition = nil
 	li.view.ProbePendingCount = 0
 	li.itemCreatedAt = createdAt
+	li.hasMetadata = hasMeta
 	li.posterPath = nullStringVal(poster)
+	li.backdropPath = nullStr(backdrop)
+	li.logoPath = nullStr(logo)
+	li.posterFile = nullStr(posterFile)
+	li.backdropFile = nullStr(backdropFile)
+	li.logoFile = nullStr(logoFile)
+	li.posterWidth = nullInt(posterWidth)
+	li.posterHeight = nullInt(posterHeight)
+	li.metadataUpdatedAt = nullStringVal(metadataUpdatedAt)
+	li.contentRating = nullStr(contentRating)
+	li.tagline = nullStr(tagline)
 	li.originalTitle = originalTitle
 	li.englishTitle = nullStr(englishTitle)
 	li.imdbID = nullStr(imdbID)
@@ -394,6 +484,8 @@ WHERE mi.id = ? AND (
 		Studios:         parseStringArray(nullStringVal(studios)),
 		VoteAverage:     nullFloat(vote),
 		CastRaw:         "[]",
+		ContentRating:   nullStr(contentRating),
+		Tagline:         nullStr(tagline),
 	}
 	if strings.TrimSpace(li.metadata.GenresRaw) == "" {
 		li.metadata.GenresRaw = "[]"
@@ -446,6 +538,14 @@ WHERE mi.id = ? AND (
 		li.view.Resolutions = append(li.view.Resolutions, r)
 	}
 	sort.Slice(li.view.Resolutions, func(i, j int) bool { return li.view.Resolutions[i] > li.view.Resolutions[j] })
+	probePending := 0
+	for i := range files {
+		f := &files[i]
+		if f.State == "in_place" && !f.AudioValid && !strings.HasSuffix(strings.ToLower(f.FilePath), ".strm") {
+			probePending++
+		}
+	}
+	li.view.ProbePendingCount = probePending
 	if kind == "tv" {
 		li.view.EpisodeCount = len(epSet)
 		var maxSeason, maxEp int
@@ -858,9 +958,10 @@ func sortLoadedItems(items []loadedItem, sortKey, order string) {
 func compareLoaded(a, b *loadedItem, sortKey string) int {
 	switch sortKey {
 	case "title":
-		if a.view.Title < b.view.Title {
+		ta, tb := strings.ToLower(strings.TrimSpace(a.view.Title)), strings.ToLower(strings.TrimSpace(b.view.Title))
+		if ta < tb {
 			return -1
-		} else if a.view.Title > b.view.Title {
+		} else if ta > tb {
 			return 1
 		}
 	case "added_at":
@@ -928,7 +1029,7 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 	libID, ok := int64Param(chi.URLParam(r, "library_id"))
 	if !ok || !a.visibleOrNotFound(w, r, locale, p, libID) {
 		if !ok {
-			writeAppError(w, r, locale, apperr.NotFound("errors.library.notFound", nil))
+			writeAppError(w, r, locale, apperr.NotFound("errors.library.configMissing", map[string]any{"id": chi.URLParam(r, "library_id")}))
 		}
 		return
 	}
@@ -950,6 +1051,63 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	if raw := q.Get("offset"); raw != "" {
+		v, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			validationError(w, r, locale, []map[string]any{
+				detail("int_parsing", []string{"query", "offset"}, "Input should be a valid integer, unable to parse string as an integer", raw),
+			})
+			return
+		}
+		if v < 0 {
+			validationError(w, r, locale, []map[string]any{
+				detail("greater_than_equal", []string{"query", "offset"}, "Input should be greater than or equal to 0", raw),
+			})
+			return
+		}
+	}
+	if raw := q.Get("limit"); raw != "" {
+		v, err := strconv.Atoi(raw)
+		if err != nil {
+			validationError(w, r, locale, []map[string]any{
+				detail("int_parsing", []string{"query", "limit"}, "Input should be a valid integer, unable to parse string as an integer", raw),
+			})
+			return
+		}
+		if v < 1 {
+			validationError(w, r, locale, []map[string]any{
+				detail("greater_than_equal", []string{"query", "limit"}, "Input should be greater than or equal to 1", raw),
+			})
+			return
+		}
+		if v > 200 {
+			validationError(w, r, locale, []map[string]any{
+				detail("less_than_equal", []string{"query", "limit"}, "Input should be less than or equal to 200", raw),
+			})
+			return
+		}
+	}
+	if raw := q.Get("rating_gte"); raw != "" {
+		v, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			validationError(w, r, locale, []map[string]any{
+				detail("float_parsing", []string{"query", "rating_gte"}, "Input should be a valid number, unable to parse string as a number", raw),
+			})
+			return
+		}
+		if v < 0 {
+			validationError(w, r, locale, []map[string]any{
+				detail("greater_than_equal", []string{"query", "rating_gte"}, "Input should be greater than or equal to 0", raw),
+			})
+			return
+		}
+		if v > 10 {
+			validationError(w, r, locale, []map[string]any{
+				detail("less_than_equal", []string{"query", "rating_gte"}, "Input should be less than or equal to 10", raw),
+			})
+			return
+		}
+	}
 	items, err := a.loadLibraryItems(ctx, libID, p.OwnerID())
 	if err != nil {
 		writeAppError(w, r, locale, err)
@@ -970,13 +1128,7 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 	}
 	limit := len(filtered)
 	if raw := q.Get("limit"); raw != "" {
-		v, err := strconv.Atoi(raw)
-		if err != nil || v < 1 || v > 200 {
-			validationError(w, r, locale, []map[string]any{
-				detail("greater_than_equal", []string{"query", "limit"}, "Input should be greater than or equal to 1", raw),
-			})
-			return
-		}
+		v, _ := strconv.Atoi(raw)
 		limit = v
 	}
 	if offset > len(filtered) {
@@ -1048,7 +1200,7 @@ type fileDetailView struct {
 	KeptAt            *string              `json:"kept_at"`
 	AudioStreams      []audioStreamView    `json:"audio_streams"`
 	SubtitleStreams   []subtitleStreamView `json:"subtitle_streams"`
-	PlaybackDefaults  playbackDefaults     `json:"playback_defaults"`
+	PlaybackDefaults  *playbackDefaults    `json:"playback_defaults"`
 	Chapters          any                  `json:"chapters"`
 	Cloud             any                  `json:"cloud"`
 	AddedAt           string               `json:"added_at"`
@@ -1167,20 +1319,29 @@ var defaultOrigin = map[string]any{
 }
 
 func buildFileDetail(f *fileRecord) fileDetailView {
-	audio := parseAudioStreams(f.AudioStreamsRaw)
-	subs := parseSubtitleStreams(f.SubtitleStreams)
-	var defaults playbackDefaults
-	if len(audio) > 0 {
-		t, r, n := "embedded:0", "original_language", "影片原声"
-		defaults.AudioTrack = &t
-		defaults.AudioReason = &r
-		defaults.AudioNote = &n
+	var audio []audioStreamView
+	if f.AudioValid {
+		audio = parseAudioStreams(f.AudioStreamsRaw)
 	}
-	if len(subs) > 0 {
-		t, r, n := "embedded:0", "library_language", "媒体库语言的字幕"
-		defaults.SubtitleTrack = &t
-		defaults.SubtitleReason = &r
-		defaults.SubtitleNote = &n
+	subs := parseSubtitleStreams(f.SubtitleStreams)
+	var defaults *playbackDefaults
+	container := strings.ToLower(derefStr(f.Container))
+	isDisc := container == "bluray" || container == "dvd" || container == "iso"
+	if f.AudioValid && f.SubtitleValid && !isDisc {
+		d := playbackDefaults{}
+		if len(audio) > 0 {
+			t, r, n := "embedded:0", "original_language", "影片原声"
+			d.AudioTrack = &t
+			d.AudioReason = &r
+			d.AudioNote = &n
+		}
+		if len(subs) > 0 {
+			t, r, n := "embedded:0", "library_language", "媒体库语言的字幕"
+			d.SubtitleTrack = &t
+			d.SubtitleReason = &r
+			d.SubtitleNote = &n
+		}
+		defaults = &d
 	}
 	var origin any = defaultOrigin
 	if len(f.Origin) > 0 {
@@ -1190,6 +1351,8 @@ func buildFileDetail(f *fileRecord) fileDetailView {
 		if dec.Decode(&parsed) == nil {
 			origin = parsed
 		}
+	} else if f.Source != nil && *f.Source == "scanned" {
+		origin = map[string]any{"kind": "scan", "label": "存量扫描发现（非本系统入库）", "detail": nil}
 	}
 	var chapters any
 	if f.ChaptersRaw != nil && strings.TrimSpace(*f.ChaptersRaw) != "" && *f.ChaptersRaw != "null" {
@@ -1213,16 +1376,39 @@ func buildFileDetail(f *fileRecord) fileDetailView {
 	}
 }
 
+func itemChaptersPending(li *loadedItem) bool {
+	if !li.chapterImages {
+		return false
+	}
+	for i := range li.files {
+		f := &li.files[i]
+		if f.State != "in_place" {
+			continue
+		}
+		switch strings.ToLower(derefStr(f.Container)) {
+		case "bluray", "dvd", "iso":
+			continue
+		}
+		if strings.HasSuffix(strings.ToLower(f.FilePath), ".strm") {
+			continue
+		}
+		if f.ChaptersRaw == nil || f.ChapterImagesRaw == nil {
+			return true
+		}
+	}
+	return false
+}
+
 type itemMetaView struct {
-	Plot            *string  `json:"plot"`
-	Rating          *float64 `json:"rating"`
-	RuntimeMinutes  *int     `json:"runtime_minutes"`
-	Genres          []string `json:"genres"`
-	Directors       []string `json:"directors"`
-	DirectorCredits []any    `json:"director_credits"`
-	Actors          []any    `json:"actors"`
-	NFOName         string   `json:"nfo_name"`
-	Source          string   `json:"source"`
+	Plot            *string   `json:"plot"`
+	Rating          *apiFloat `json:"rating"`
+	RuntimeMinutes  *int      `json:"runtime_minutes"`
+	Genres          []string  `json:"genres"`
+	Directors       []string  `json:"directors"`
+	DirectorCredits []any     `json:"director_credits"`
+	Actors          []any     `json:"actors"`
+	NFOName         string    `json:"nfo_name"`
+	Source          string    `json:"source"`
 }
 
 type itemDetailView struct {
@@ -1241,7 +1427,7 @@ type itemDetailView struct {
 	BackdropURL        *string          `json:"backdrop_url"`
 	LogoURL            *string          `json:"logo_url"`
 	PrimaryAspect      float64          `json:"primary_aspect"`
-	LocalMeta          itemMetaView     `json:"local_meta"`
+	LocalMeta          *itemMetaView    `json:"local_meta"`
 	EntryDirs          []any            `json:"entry_dirs"`
 	Files              []fileDetailView `json:"files"`
 	FileCount          int              `json:"file_count"`
@@ -1274,18 +1460,21 @@ func buildItemDetail(li *loadedItem, libID int64) itemDetailView {
 		TMDBID: li.view.TMDBID, IMDBID: li.imdbID, DoubanID: li.doubanID,
 		Title: li.view.Title, OriginalTitle: li.originalTitle, EnglishTitle: li.englishTitle,
 		ChineseTitle: nil, Year: li.view.Year, PosterURL: li.view.PosterURL,
-		BackdropURL: li.view.BackdropURL, LogoURL: nil, PrimaryAspect: li.view.PrimaryAspect,
-		LocalMeta: itemMetaView{
-			Plot: li.metadata.Overview, Rating: li.metadata.VoteAverage,
+		BackdropURL: li.view.BackdropURL, LogoURL: li.logoURL, PrimaryAspect: li.view.PrimaryAspect,
+		LocalMeta: nil,
+		EntryDirs: []any{}, Files: files, FileCount: li.view.FileCount,
+		TotalSizeBytes: li.view.TotalSizeBytes, Seasons: li.view.Seasons,
+		Scraping: false, ScrapingPhase: nil, ChaptersPending: itemChaptersPending(li),
+		SeriesName: nil, SeriesCollectionID: nil, Collections: []any{},
+		AirStatus: li.view.AirStatus,
+	}
+	if li.hasMetadata {
+		detail.LocalMeta = &itemMetaView{
+			Plot: li.metadata.Overview, Rating: nullAPIFloat(li.metadata.VoteAverage),
 			RuntimeMinutes: li.metadata.RuntimeMinutes, Genres: genres,
 			Directors: directors, DirectorCredits: []any{}, Actors: []any{},
 			NFOName: "", Source: "db",
-		},
-		EntryDirs: []any{}, Files: files, FileCount: li.view.FileCount,
-		TotalSizeBytes: li.view.TotalSizeBytes, Seasons: li.view.Seasons,
-		Scraping: false, ScrapingPhase: nil, ChaptersPending: true,
-		SeriesName: nil, SeriesCollectionID: nil, Collections: []any{},
-		AirStatus: li.view.AirStatus,
+		}
 	}
 	if detail.Seasons == nil {
 		detail.Seasons = []int{}
@@ -1440,7 +1629,7 @@ func (a *App) handleLibraryFacets(w http.ResponseWriter, r *http.Request) {
 	libID, ok := int64Param(chi.URLParam(r, "library_id"))
 	if !ok || !a.visibleOrNotFound(w, r, locale, p, libID) {
 		if !ok {
-			writeAppError(w, r, locale, apperr.NotFound("errors.library.notFound", nil))
+			writeAppError(w, r, locale, apperr.NotFound("errors.library.configMissing", map[string]any{"id": chi.URLParam(r, "library_id")}))
 		}
 		return
 	}
@@ -1551,7 +1740,7 @@ func (a *App) handleLibraryItemIndex(w http.ResponseWriter, r *http.Request) {
 	libID, ok := int64Param(chi.URLParam(r, "library_id"))
 	if !ok || !a.visibleOrNotFound(w, r, locale, p, libID) {
 		if !ok {
-			writeAppError(w, r, locale, apperr.NotFound("errors.library.notFound", nil))
+			writeAppError(w, r, locale, apperr.NotFound("errors.library.configMissing", map[string]any{"id": chi.URLParam(r, "library_id")}))
 		}
 		return
 	}
@@ -1603,7 +1792,7 @@ func (a *App) handleLibraryItemIDs(w http.ResponseWriter, r *http.Request) {
 	libID, ok := int64Param(chi.URLParam(r, "library_id"))
 	if !ok || !a.visibleOrNotFound(w, r, locale, p, libID) {
 		if !ok {
-			writeAppError(w, r, locale, apperr.NotFound("errors.library.notFound", nil))
+			writeAppError(w, r, locale, apperr.NotFound("errors.library.configMissing", map[string]any{"id": chi.URLParam(r, "library_id")}))
 		}
 		return
 	}
@@ -1660,6 +1849,16 @@ type librarySearchView struct {
 	IndexPending bool               `json:"index_pending"`
 }
 
+func compactLibrarySearch(value string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(value) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 func (a *App) handleSearchLibrary(w http.ResponseWriter, r *http.Request) {
 	locale := localeFrom(r)
 	ctx := r.Context()
@@ -1667,8 +1866,37 @@ func (a *App) handleSearchLibrary(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if q == "" {
+	rawQ := r.URL.Query().Get("q")
+	if utf8.RuneCountInString(rawQ) > 100 {
+		validationError(w, r, locale, []map[string]any{
+			detail("string_too_long", []string{"query", "q"}, "String should have at most 100 characters", rawQ),
+		})
+		return
+	}
+	if rawLimit := r.URL.Query().Get("limit"); rawLimit != "" {
+		v, err := strconv.Atoi(rawLimit)
+		if err != nil {
+			validationError(w, r, locale, []map[string]any{
+				detail("int_parsing", []string{"query", "limit"}, "Input should be a valid integer, unable to parse string as an integer", rawLimit),
+			})
+			return
+		}
+		if v < 1 {
+			validationError(w, r, locale, []map[string]any{
+				detail("greater_than_equal", []string{"query", "limit"}, "Input should be greater than or equal to 1", rawLimit),
+			})
+			return
+		}
+		if v > 100 {
+			validationError(w, r, locale, []map[string]any{
+				detail("less_than_equal", []string{"query", "limit"}, "Input should be less than or equal to 100", rawLimit),
+			})
+			return
+		}
+	}
+	q := strings.TrimSpace(rawQ)
+	needle := compactLibrarySearch(q)
+	if needle == "" {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.library.searchRequired", nil))
 		return
 	}
@@ -1678,7 +1906,6 @@ func (a *App) handleSearchLibrary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Search matching names from the precomputed index.
-	needle := strings.ToLower(q)
 	rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT d.entity_id, n.source_field, n.raw_name, n.normalized, n.pinyin, n.initials
 FROM library_search_document d JOIN library_search_name n ON n.document_id = d.id
@@ -1712,15 +1939,20 @@ WHERE d.entity_kind = 'media'`)
 		if seen[n.entityID] {
 			continue
 		}
-		norm := strings.ToLower(n.normalized)
-		py := strings.ToLower(n.pinyin)
-		ini := strings.ToLower(n.initials)
+		norm := compactLibrarySearch(n.normalized)
+		py := compactLibrarySearch(n.pinyin)
+		ini := compactLibrarySearch(n.initials)
 		matchType := ""
-		if strings.HasPrefix(norm, needle) || strings.Contains(norm, needle) {
+		switch {
+		case norm == needle:
+			matchType = "text_exact"
+		case strings.HasPrefix(norm, needle):
 			matchType = "text_prefix"
-		} else if ini == needle {
+		case len([]rune(needle)) >= 2 && strings.Contains(norm, needle):
+			matchType = "text_contains"
+		case ini == needle:
 			matchType = "initials_exact"
-		} else if strings.HasPrefix(py, needle) || strings.HasPrefix(ini, needle) {
+		case strings.HasPrefix(py, needle) || strings.HasPrefix(ini, needle):
 			matchType = "pinyin_prefix"
 		}
 		if matchType == "" {

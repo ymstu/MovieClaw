@@ -18,11 +18,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf16"
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -56,14 +56,32 @@ func jfGUID(kind byte, id int64, season, episode int) string {
 	return hex.EncodeToString(buf[:])
 }
 
-func jfParseGUID(raw string) (kind byte, id int64, season, episode int, ok bool) {
+func jfNormalizeGUID(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
+	raw = strings.Trim(raw, "{}()")
 	raw = strings.ReplaceAll(raw, "-", "")
+	raw = strings.ToLower(raw)
 	if len(raw) != 32 {
+		return "", false
+	}
+	if _, err := hex.DecodeString(raw); err != nil {
+		return "", false
+	}
+	return raw, true
+}
+
+func jfIsEmptyGUID(raw string) bool {
+	norm, ok := jfNormalizeGUID(raw)
+	return ok && norm == strings.Repeat("0", 32)
+}
+
+func jfParseGUID(raw string) (kind byte, id int64, season, episode int, ok bool) {
+	norm, ok := jfNormalizeGUID(raw)
+	if !ok {
 		return 0, 0, 0, 0, false
 	}
-	buf, err := hex.DecodeString(raw)
-	if err != nil || len(buf) != 16 || buf[0] != 0x4d || buf[1] != 0x43 {
+	buf, err := hex.DecodeString(norm)
+	if err != nil || len(buf) != 16 || buf[0] != 0x4d || buf[1] != 0x43 || buf[2] > jfKindStudio {
 		return 0, 0, 0, 0, false
 	}
 	return buf[2], int64(binary.BigEndian.Uint64(buf[4:12])),
@@ -103,17 +121,6 @@ func jfTimestampFromDB(raw string) string {
 		return raw
 	}
 	return jfTimestamp(t)
-}
-
-func jfUpperFirstASCII(s string) string {
-	if s == "" {
-		return s
-	}
-	b := []byte(s)
-	if b[0] >= 'a' && b[0] <= 'z' {
-		b[0] -= 'a' - 'A'
-	}
-	return string(b)
 }
 
 func jfStudioGUID(name string) string {
@@ -227,10 +234,14 @@ func jfDateZ(raw string) string {
 }
 
 type jfLibrary struct {
-	ID         int64
-	Name       string
-	Kind       string
-	Collection string
+	ID                   int64
+	Name                 string
+	Kind                 string
+	Collection           string
+	StatsItemCount       int
+	StatsEpisodeCount    int
+	ExtractChapterImages bool
+	RootPaths            []string
 }
 
 func jfCollectionType(kind string) string {
@@ -253,7 +264,7 @@ func (a *App) jfVisibleLibraries(ctx context.Context, ownerID int64) ([]jfLibrar
 	if err != nil {
 		return nil, err
 	}
-	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT id, name, kind FROM library ORDER BY sort_order, id")
+	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT id, name, kind, stats_item_count, stats_episode_count, extract_chapter_images, root_paths FROM library ORDER BY sort_order, id")
 	if err != nil {
 		return nil, err
 	}
@@ -261,8 +272,14 @@ func (a *App) jfVisibleLibraries(ctx context.Context, ownerID int64) ([]jfLibrar
 	var out []jfLibrary
 	for rows.Next() {
 		var l jfLibrary
-		if err := rows.Scan(&l.ID, &l.Name, &l.Kind); err != nil {
+		var extract int64
+		var rootRaw sql.NullString
+		if err := rows.Scan(&l.ID, &l.Name, &l.Kind, &l.StatsItemCount, &l.StatsEpisodeCount, &extract, &rootRaw); err != nil {
 			return nil, err
+		}
+		l.ExtractChapterImages = extract != 0
+		if rootRaw.Valid {
+			l.RootPaths = parseStringArray(rootRaw.String)
 		}
 		if visible[l.ID] {
 			l.Collection = jfCollectionType(l.Kind)
@@ -507,7 +524,7 @@ func (a *App) mountJellyfin(r chi.Router, p string) {
 	r.Get(p+"/Plugins", a.jfEmptyArray)
 	r.Get(p+"/Packages", a.jfEmptyArray)
 	r.Get(p+"/System/Info", a.jfSystemInfo)
-	r.Get(p+"/System/Endpoint", a.jfEmptyArray)
+	r.Get(p+"/System/Endpoint", a.jfSystemEndpoint)
 	r.Get(p+"/Library/VirtualFolders", a.jfEmptyArray)
 	r.Get(p+"/Persons", a.jfPersons)
 	r.Get(p+"/Search/Hints", a.jfSearchHints)
@@ -550,7 +567,8 @@ func (a *App) jfSystemInfoPublic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"LocalAddress": httpBaseURL(r), "ServerName": compat.ServerName, "Version": jfVersion,
+		"LocalAddress": jellyfinLocalAddress(r, compat.PublishedServerURL), "ServerName": compat.ServerName,
+		"Version":     jellyfinReportedVersion(r),
 		"ProductName": "Jellyfin Server", "OperatingSystem": "", "Id": compat.ServerID,
 		"StartupWizardCompleted": true,
 	})
@@ -562,23 +580,23 @@ func (a *App) jfSystemInfo(w http.ResponseWriter, r *http.Request) {
 		jfEmpty(w, 500)
 		return
 	}
-	port := 0
+	port := 80
 	if _, p, err := net.SplitHostPort(r.Host); err == nil {
-		port, _ = strconv.Atoi(p)
-	}
-	if port == 0 {
-		host, p2, err := net.SplitHostPort(r.Host)
-		_ = host
-		if err == nil {
-			port, _ = strconv.Atoi(p2)
+		if n, convErr := strconv.Atoi(p); convErr == nil && n > 0 {
+			port = n
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"LocalAddress": httpBaseURL(r), "ServerName": compat.ServerName, "Version": jfVersion,
+		"LocalAddress": jellyfinLocalAddress(r, compat.PublishedServerURL), "ServerName": compat.ServerName,
+		"Version":     jellyfinReportedVersion(r),
 		"ProductName": "Jellyfin Server", "OperatingSystem": "", "Id": compat.ServerID,
 		"StartupWizardCompleted": true, "HasPendingRestart": false, "IsShuttingDown": false,
 		"SupportsLibraryMonitor": false, "WebSocketPortNumber": port, "CompletedInstallations": []any{},
 	})
+}
+
+func (a *App) jfSystemEndpoint(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"IsLocal": true, "IsInNetwork": true})
 }
 
 func (a *App) jfSystemPing(w http.ResponseWriter, r *http.Request) {
@@ -596,9 +614,6 @@ func (a *App) jfBrandingConfiguration(w http.ResponseWriter, r *http.Request) {
 func (a *App) jfBrandingCSS(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	if r.Method != http.MethodHead {
-		_, _ = w.Write([]byte("/* MovieClaw Jellyfin compatibility layer */\n"))
-	}
 }
 
 func (a *App) jfUsersPublic(w http.ResponseWriter, r *http.Request) {
@@ -800,284 +815,849 @@ func (a *App) jfQueryResult(items []any, total, start int) map[string]any {
 	return map[string]any{"Items": items, "TotalRecordCount": total, "StartIndex": start}
 }
 
-func (a *App) jfLibraryFolderDTO(ctx context.Context, lib jfLibrary, serverID string, ownerID int64) map[string]any {
-	ids, _ := a.libraryItemIDs(ctx, lib.ID)
-	count := len(ids)
-	guid := jfGUID(jfKindLibrary, lib.ID, 0, 0)
-	return map[string]any{
-		"Name": lib.Name, "ServerId": serverID, "Id": guid, "Type": "CollectionFolder",
-		"MediaType": "Unknown", "IsFolder": true, "CollectionType": lib.Collection,
-		"ImageTags": map[string]any{}, "BackdropImageTags": []any{}, "ParentId": jfRootGUID(),
-		"ChildCount": count, "RecursiveItemCount": count,
-		"UserData": map[string]any{
-			"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": false, "Played": false,
-			"Key": guid, "ItemId": guid,
-		},
+func jfParseComma(raw string) []string {
+	if raw == "" {
+		return nil
 	}
+	out := make([]string, 0)
+	for _, p := range strings.Split(raw, ",") {
+		p = strings.TrimSpace(p)
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
-func (a *App) jfCollectionsFolderDTO(serverID string) map[string]any {
-	guid := jfCollectionsGUID()
-	return map[string]any{
-		"Name": "合集", "ServerId": serverID, "Id": guid, "Type": "CollectionFolder",
-		"MediaType": "Unknown", "IsFolder": true, "CollectionType": "boxsets",
-		"ImageTags": map[string]any{}, "BackdropImageTags": []any{}, "ParentId": jfRootGUID(),
-		"UserData": map[string]any{
-			"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": false, "Played": false,
-			"Key": guid, "ItemId": guid,
-		},
+func jfParsePipe(raw string) []string {
+	if raw == "" {
+		return nil
 	}
+	out := make([]string, 0)
+	for _, p := range strings.Split(raw, "|") {
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
-func posterTag(source, posterPath string) string {
-	if posterPath == "" {
-		return ""
+func jfParseIntDefault(raw string, def int) int {
+	if raw == "" {
+		return def
 	}
-	sum := md5.Sum([]byte(source + ":" + posterPath))
-	return hex.EncodeToString(sum[:])
-}
-
-func (a *App) jfUserData(ctx context.Context, itemID int64, season, episode int, ownerID int64, serverIDUnused string) map[string]any {
-	var pos, played, playCount, fav int64
-	var lastPlayed sql.NullString
-	err := a.DB.SQL.QueryRowContext(ctx, `
-SELECT position_ms, played, play_count, is_favorite, last_played_at FROM playback_state
-WHERE member_id = ? AND media_item_id = ? AND season_number = ? AND episode_number = ?`,
-		ownerID, itemID, season, episode).Scan(&pos, &played, &playCount, &fav, &lastPlayed)
-	ud := map[string]any{
-		"PlaybackPositionTicks": pos * 10000,
-		"PlayCount":             playCount,
-		"IsFavorite":            fav != 0,
-		"Played":                played != 0,
-	}
+	n, err := strconv.Atoi(raw)
 	if err != nil {
-		ud["Played"] = false
+		return def
 	}
-	return ud
+	return n
 }
 
-func (a *App) jfItemSummaryDTO(ctx context.Context, li *loadedItem, serverID string, ownerID int64) map[string]any {
-	guid := jfGUID(jfKindItem, li.view.MediaItemID, 0, 0)
-	base := map[string]any{
-		"Name": li.view.Title, "ServerId": serverID, "Id": guid,
+func jfQueryBoolPtr(q map[string][]string, key string) *bool {
+	vals, ok := q[key]
+	if !ok || len(vals) == 0 {
+		return nil
 	}
-	var runTicks int64
-	for i := range li.files {
-		if li.files[i].DurationSeconds != nil {
-			runTicks = int64(*li.files[i].DurationSeconds) * 10000000
-			break
-		}
-	}
-	if li.view.Kind == "tv" {
-		base["Type"] = "Series"
-		base["MediaType"] = "Unknown"
-		base["IsFolder"] = true
-		base["LocationType"] = "FileSystem"
-		if li.view.Year != nil {
-			base["ProductionYear"] = *li.view.Year
-		}
-		status := "Continuing"
-		if li.view.AirStatus != nil && *li.view.AirStatus == "ended" {
-			status = "Ended"
-		}
-		base["Status"] = status
-		if runTicks > 0 {
-			base["RunTimeTicks"] = runTicks
-		}
-		if li.view.ReleaseDate != nil {
-			base["PremiereDate"] = jfDateZ(*li.view.ReleaseDate)
-		}
-		base["PrimaryImageAspectRatio"] = li.view.PrimaryAspect
-		tags := map[string]any{}
-		if tag := posterTag(li.view.Source, li.posterPath); tag != "" {
-			tags["Primary"] = tag
-		}
-		base["ImageTags"] = tags
-		base["BackdropImageTags"] = []any{}
-		ud := a.jfUserData(ctx, li.view.MediaItemID, 0, 0, ownerID, serverID)
-		ud["UnplayedItemCount"] = li.view.EpisodeCount
-		ud["Key"] = guid
-		ud["ItemId"] = guid
-		if _, hasPos := ud["PlaybackPositionTicks"].(int64); !hasPos || ud["PlaybackPositionTicks"].(int64) == 0 {
-			ud["PlayedPercentage"] = 0.0
-			ud["Played"] = false
-		}
-		base["UserData"] = ud
-		return base
-	}
-	base["Type"] = "Movie"
-	base["MediaType"] = "Video"
-	base["IsFolder"] = false
-	base["LocationType"] = "FileSystem"
-	base["VideoType"] = "VideoFile"
-	if len(li.files) > 0 && li.files[0].Container != nil {
-		base["Container"] = *li.files[0].Container
-	}
-	if li.view.Year != nil {
-		base["ProductionYear"] = *li.view.Year
-	}
-	if runTicks > 0 {
-		base["RunTimeTicks"] = runTicks
-	}
-	if li.view.ReleaseDate != nil {
-		base["PremiereDate"] = jfDateZ(*li.view.ReleaseDate)
-	}
-	base["PrimaryImageAspectRatio"] = li.view.PrimaryAspect
-	tags := map[string]any{}
-	if tag := posterTag(li.view.Source, li.posterPath); tag != "" {
-		tags["Primary"] = tag
-	}
-	base["ImageTags"] = tags
-	base["BackdropImageTags"] = []any{}
-	ud := a.jfUserData(ctx, li.view.MediaItemID, 0, 0, ownerID, serverID)
-	ud["Key"] = guid
-	ud["ItemId"] = guid
-	if pos, _ := ud["PlaybackPositionTicks"].(int64); pos > 0 && runTicks > 0 {
-		ud["PlayedPercentage"] = float64(pos) / float64(runTicks) * 100
-	}
-	if li.view.IsFavorite {
-		ud["IsFavorite"] = true
-	}
-	var lastPlayed sql.NullString
-	if err := a.DB.SQL.QueryRowContext(ctx, `SELECT last_played_at FROM playback_state
-WHERE member_id = ? AND media_item_id = ? AND season_number = 0 AND episode_number = 0`, ownerID, li.view.MediaItemID).Scan(&lastPlayed); err == nil && lastPlayed.Valid {
-		ud["LastPlayedDate"] = jfTimestampFromDB(lastPlayed.String)
-	}
-	base["UserData"] = ud
-	return base
+	b := strings.ToLower(strings.TrimSpace(vals[0])) == "true"
+	return &b
 }
 
-func (a *App) jfEpisodeDTO(ctx context.Context, li *loadedItem, season, episode int, serverID string, ownerID int64) map[string]any {
-	var epName, airDate string
-	var epNumber int
-	var overview, still sql.NullString
-	err := a.DB.SQL.QueryRowContext(ctx, `SELECT episode_number, name, overview, air_date FROM media_episode
-WHERE media_item_id = ? AND season_number = ? AND episode_number = ?`, li.view.MediaItemID, season, episode).Scan(&epNumber, &epName, &overview, &airDate)
+func jfStringSet(vals []string) map[string]bool {
+	out := map[string]bool{}
+	for _, v := range vals {
+		out[v] = true
+	}
+	return out
+}
+
+func jfCleanValue(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return value
+	}
+	var b strings.Builder
+	lastSpace := false
+	for _, r := range strings.ToLower(value) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+			lastSpace = false
+			continue
+		}
+		if !lastSpace {
+			b.WriteByte(' ')
+			lastSpace = true
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
+type jfSearchTerm struct {
+	raw     string
+	cleaned string
+	lowered string
+}
+
+func jfParseTerm(raw string) *jfSearchTerm {
+	if raw == "" {
+		return nil
+	}
+	return &jfSearchTerm{raw: raw, cleaned: jfCleanValue(raw), lowered: strings.ToLower(raw)}
+}
+
+func (t *jfSearchTerm) matches(name string, originalTitle string) bool {
+	if t.cleaned != "" && name != "" && strings.Contains(jfCleanValue(name), t.cleaned) {
+		return true
+	}
+	return t.lowered != "" && originalTitle != "" && strings.Contains(strings.ToLower(originalTitle), t.lowered)
+}
+
+type jfEntry struct {
+	kind    string
+	b       *jfBundle
+	season  int
+	episode int
+}
+
+var errJfNotFound = errors.New("jellyfin not found")
+
+type jfCatalog struct {
+	a        *App
+	ctx      context.Context
+	ownerID  int64
+	serverID string
+	libs     []jfLibrary
+	libMap   map[int64]jfLibrary
+	visible  map[int64]bool
+	items    map[int64]*loadedItem
+	bundles  map[int64]*jfBundle
+}
+
+func (a *App) newJfCatalog(ctx context.Context, ownerID int64) (*jfCatalog, error) {
+	compat, err := a.jfServer(ctx)
 	if err != nil {
-		epNumber = episode
-		epName = fmt.Sprintf("第 %d 集", episode)
+		return nil, err
 	}
-	_ = still
-	var seasonName string
-	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT name FROM media_season WHERE media_item_id = ? AND season_number = ?", li.view.MediaItemID, season).Scan(&seasonName)
-	if seasonName == "" {
-		seasonName = fmt.Sprintf("第 %d 季", season)
+	libs, err := a.jfVisibleLibraries(ctx, ownerID)
+	if err != nil {
+		return nil, err
 	}
-	guid := jfGUID(jfKindEpisode, li.view.MediaItemID, season, episode)
-	seasonGUID := jfGUID(jfKindSeason, li.view.MediaItemID, season, 0)
-	itemGUID := jfGUID(jfKindItem, li.view.MediaItemID, 0, 0)
-	var runTicks int64
-	for i := range li.files {
-		f := &li.files[i]
-		if f.SeasonNumber == season && f.EpisodeNumber == episode && f.DurationSeconds != nil {
-			runTicks = int64(*f.DurationSeconds) * 10000000
-		}
+	visible, err := a.Library.VisibleIDsForOwner(ctx, ownerID)
+	if err != nil {
+		return nil, err
 	}
-	dto := map[string]any{
-		"Name": epName, "ServerId": serverID, "Id": guid, "Type": "Episode",
-		"MediaType": "Video", "IsFolder": false, "LocationType": "FileSystem",
-		"VideoType": "VideoFile", "IndexNumber": epNumber, "ParentIndexNumber": season,
-		"SeriesId": itemGUID, "SeasonId": seasonGUID, "SeriesName": li.view.Title,
-		"SeasonName": seasonName, "ImageTags": map[string]any{}, "BackdropImageTags": []any{},
+	c := &jfCatalog{
+		a: a, ctx: ctx, ownerID: ownerID, serverID: compat.ServerID,
+		libs: libs, libMap: map[int64]jfLibrary{}, visible: visible,
+		items: map[int64]*loadedItem{}, bundles: map[int64]*jfBundle{},
 	}
-	for i := range li.files {
-		if li.files[i].SeasonNumber == season && li.files[i].EpisodeNumber == episode && li.files[i].Container != nil {
-			dto["Container"] = *li.files[i].Container
-			break
-		}
+	for _, l := range libs {
+		c.libMap[l.ID] = l
 	}
-	if airDate != "" {
-		dto["PremiereDate"] = jfDateZ(apiDate(airDate))
-	}
-	if li.view.Year != nil {
-		dto["ProductionYear"] = *li.view.Year
-	}
-	if runTicks > 0 {
-		dto["RunTimeTicks"] = runTicks
-	}
-	ud := a.jfUserData(ctx, li.view.MediaItemID, season, episode, ownerID, serverID)
-	ud["Key"] = guid
-	ud["ItemId"] = guid
-	dto["UserData"] = ud
-	return dto
+	return c, nil
 }
 
-func (a *App) jfSeasonDTO(ctx context.Context, li *loadedItem, season int, serverID string, ownerID int64) map[string]any {
-	var seasonName, airDate string
-	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT name, air_date FROM media_season WHERE media_item_id = ? AND season_number = ?", li.view.MediaItemID, season).Scan(&seasonName, &airDate)
-	if seasonName == "" {
-		seasonName = fmt.Sprintf("第 %d 季", season)
+func (c *jfCatalog) lib(id int64) *jfLibrary {
+	if l, ok := c.libMap[id]; ok {
+		return &l
 	}
-	guid := jfGUID(jfKindSeason, li.view.MediaItemID, season, 0)
-	var epCount int
-	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT COUNT(*) FROM media_episode WHERE media_item_id = ? AND season_number = ?", li.view.MediaItemID, season).Scan(&epCount)
-	if epCount == 0 {
-		seen := map[int]bool{}
-		for i := range li.files {
-			if li.files[i].SeasonNumber == season && li.files[i].EpisodeNumber > 0 {
-				seen[li.files[i].EpisodeNumber] = true
+	return nil
+}
+
+func (c *jfCatalog) loadItem(itemID int64) (*loadedItem, error) {
+	if li, ok := c.items[itemID]; ok {
+		return li, nil
+	}
+	rows, err := c.a.DB.SQL.QueryContext(c.ctx, `
+SELECT library_id, created_at, id FROM library_file
+WHERE media_item_id = ? AND state = 'in_place' AND ignored_at IS NULL
+ORDER BY created_at, id`, itemID)
+	if err != nil {
+		return nil, err
+	}
+	var libIDs []int64
+	seen := map[int64]bool{}
+	var primary int64
+	for rows.Next() {
+		var libID, fileID int64
+		var created string
+		if err := rows.Scan(&libID, &created, &fileID); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		if !c.visible[libID] {
+			continue
+		}
+		if primary == 0 {
+			primary = libID
+		}
+		if !seen[libID] {
+			seen[libID] = true
+			libIDs = append(libIDs, libID)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, err
+	}
+	_ = rows.Close()
+	if primary == 0 {
+		c.items[itemID] = nil
+		return nil, nil
+	}
+	li, err := c.a.loadItem(c.ctx, primary, itemID, c.ownerID)
+	if err != nil {
+		return nil, err
+	}
+	if li == nil {
+		c.items[itemID] = nil
+		return nil, nil
+	}
+	var files []fileRecord
+	for _, lid := range libIDs {
+		fs, err := c.a.loadFileRecords(c.ctx, lid, itemID)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range fs {
+			if f.State == "in_place" {
+				files = append(files, f)
 			}
 		}
-		epCount = len(seen)
 	}
-	dto := map[string]any{
-		"Name": seasonName, "ServerId": serverID, "Id": guid, "Type": "Season",
-		"MediaType": "Unknown", "IsFolder": true, "LocationType": "FileSystem",
-		"IndexNumber": season, "SeriesId": jfGUID(jfKindItem, li.view.MediaItemID, 0, 0),
-		"SeriesName": li.view.Title, "ChildCount": epCount,
+	sort.SliceStable(files, func(i, j int) bool {
+		if files[i].CreatedAtRaw != files[j].CreatedAtRaw {
+			return files[i].CreatedAtRaw < files[j].CreatedAtRaw
+		}
+		return files[i].ID < files[j].ID
+	})
+	li.files = files
+	li.view.LibraryID = primary
+	li.view.FileCount = len(files)
+	c.items[itemID] = li
+	return li, nil
+}
+
+func (c *jfCatalog) bundle(itemID int64) (*jfBundle, error) {
+	if b, ok := c.bundles[itemID]; ok {
+		return b, nil
 	}
-	if airDate != "" {
-		dto["PremiereDate"] = jfDateZ(apiDate(airDate))
+	li, err := c.loadItem(itemID)
+	if err != nil || li == nil {
+		c.bundles[itemID] = nil
+		return nil, err
 	}
-	if li.view.Year != nil {
-		dto["ProductionYear"] = *li.view.Year
+	b := c.a.jfLoadBundle(c.ctx, c.ownerID, li)
+	c.bundles[itemID] = b
+	return b, nil
+}
+
+func (c *jfCatalog) loadBundles(ids []int64) ([]*jfBundle, error) {
+	out := make([]*jfBundle, 0, len(ids))
+	for _, id := range ids {
+		b, err := c.bundle(id)
+		if err != nil {
+			return nil, err
+		}
+		if b != nil {
+			out = append(out, b)
+		}
 	}
-	dto["ImageTags"] = map[string]any{}
-	dto["BackdropImageTags"] = []any{}
-	ud := a.jfUserData(ctx, li.view.MediaItemID, 0, 0, ownerID, serverID)
-	ud["UnplayedItemCount"] = epCount
-	ud["Key"] = guid
-	ud["ItemId"] = guid
-	ud["PlayedPercentage"] = 0.0
-	ud["Played"] = false
-	dto["UserData"] = ud
-	return dto
+	return out, nil
+}
+
+func jfInClause(ids []int64) (string, []any) {
+	if len(ids) == 0 {
+		return "NULL", nil
+	}
+	ph := make([]string, len(ids))
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		ph[i] = "?"
+		args[i] = id
+	}
+	return strings.Join(ph, ","), args
+}
+
+func (c *jfCatalog) visibleIDs() []int64 {
+	ids := make([]int64, 0, len(c.visible))
+	for id, ok := range c.visible {
+		if ok {
+			ids = append(ids, id)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
+}
+
+func (c *jfCatalog) itemIDs(libraryID *int64) ([]int64, error) {
+	vis := c.visibleIDs()
+	if len(vis) == 0 {
+		return nil, nil
+	}
+	ph, args := jfInClause(vis)
+	query := `SELECT DISTINCT media_item_id FROM library_file
+WHERE media_item_id IS NOT NULL AND state = 'in_place' AND ignored_at IS NULL
+  AND library_id IN (` + ph + `)`
+	if libraryID != nil {
+		query += ` AND library_id = ?`
+		args = append(args, *libraryID)
+	}
+	query += ` ORDER BY media_item_id ASC`
+	rows, err := c.a.DB.SQL.QueryContext(c.ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+func (c *jfCatalog) mediaItemExists(itemID int64) (bool, error) {
+	var one int
+	err := c.a.DB.SQL.QueryRowContext(c.ctx, "SELECT 1 FROM media_item WHERE id = ?", itemID).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (c *jfCatalog) filesForRef(itemID int64, kind byte, season, episode int) ([]fileRecord, error) {
+	vis := c.visibleIDs()
+	if len(vis) == 0 {
+		return nil, nil
+	}
+	ph, args := jfInClause(vis)
+	rows, err := c.a.DB.SQL.QueryContext(c.ctx, `
+SELECT DISTINCT library_id FROM library_file
+WHERE media_item_id = ? AND state = 'in_place' AND ignored_at IS NULL
+  AND library_id IN (`+ph+`)`, append([]any{itemID}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	var libIDs []int64
+	for rows.Next() {
+		var lid int64
+		if err := rows.Scan(&lid); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		libIDs = append(libIDs, lid)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, err
+	}
+	_ = rows.Close()
+	var files []fileRecord
+	for _, lid := range libIDs {
+		fs, err := c.a.loadFileRecords(c.ctx, lid, itemID)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range fs {
+			if f.State != "in_place" {
+				continue
+			}
+			if kind == jfKindEpisode {
+				if f.SeasonNumber != season || f.EpisodeNumber != episode {
+					continue
+				}
+			} else if kind == jfKindItem {
+				if f.SeasonNumber != 0 || f.EpisodeNumber != 0 {
+					continue
+				}
+			}
+			files = append(files, f)
+		}
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].ID < files[j].ID })
+	return files, nil
+}
+
+func (c *jfCatalog) collectionExists(collectionID int64) (bool, error) {
+	var visibility string
+	var memberID int64
+	err := c.a.DB.SQL.QueryRowContext(c.ctx,
+		"SELECT visibility, member_id FROM collection WHERE id = ? AND hidden = 0", collectionID,
+	).Scan(&visibility, &memberID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if visibility == "private" && memberID != c.ownerID {
+		return false, nil
+	}
+	return true, nil
+}
+
+func (c *jfCatalog) collectionsExist() (bool, error) {
+	var count int
+	err := c.a.DB.SQL.QueryRowContext(c.ctx, `
+SELECT COUNT(*) FROM collection
+WHERE hidden = 0 AND (visibility != 'private' OR member_id = ?)`, c.ownerID).Scan(&count)
+	return count > 0, err
+}
+
+func jfBundleSeasons(b *jfBundle) []int {
+	seen := map[int]bool{}
+	for _, u := range jfUnits(b.li) {
+		seen[u[0]] = true
+	}
+	out := make([]int, 0, len(seen))
+	for s := range seen {
+		out = append(out, s)
+	}
+	sort.Ints(out)
+	return out
+}
+
+func jfBuildEntries(bundles []*jfBundle, types map[string]bool, seasonScope *int, episodeScope *int) []jfEntry {
+	entries := make([]jfEntry, 0)
+	for _, b := range bundles {
+		if b == nil {
+			continue
+		}
+		kind := b.li.view.Kind
+		if jfIsLeafKind(kind) {
+			leaf := jfItemTypeOf(kind)
+			if types[leaf] {
+				for _, f := range b.li.files {
+					if f.SeasonNumber == 0 && f.EpisodeNumber == 0 {
+						entries = append(entries, jfEntry{kind: leaf, b: b, season: 0, episode: 0})
+						break
+					}
+				}
+			}
+			continue
+		}
+		if types["Series"] {
+			entries = append(entries, jfEntry{kind: "Series", b: b})
+		}
+		if types["Season"] {
+			for _, s := range jfBundleSeasons(b) {
+				if seasonScope == nil || *seasonScope == s {
+					entries = append(entries, jfEntry{kind: "Season", b: b, season: s})
+				}
+			}
+		}
+		if types["Episode"] {
+			for _, u := range jfUnits(b.li) {
+				if seasonScope != nil && u[0] != *seasonScope {
+					continue
+				}
+				if episodeScope != nil && u[1] != *episodeScope {
+					continue
+				}
+				entries = append(entries, jfEntry{kind: "Episode", b: b, season: u[0], episode: u[1]})
+			}
+		}
+	}
+	return entries
+}
+
+func (c *jfCatalog) entriesForParent(parentRaw string, includeTypes map[string]bool, recursive *bool, search *jfSearchTerm) ([]jfEntry, bool, error) {
+	if parentRaw == "" || jfIsEmptyGUID(parentRaw) {
+		if search != nil || len(includeTypes) > 0 {
+			types := includeTypes
+			if len(types) == 0 {
+				types = map[string]bool{"Movie": true, "Series": true, "Video": true}
+			}
+			ids, err := c.itemIDs(nil)
+			if err != nil {
+				return nil, false, err
+			}
+			bundles, err := c.loadBundles(ids)
+			if err != nil {
+				return nil, false, err
+			}
+			return jfBuildEntries(bundles, types, nil, nil), false, nil
+		}
+		return nil, true, nil
+	}
+	kind, id, season, _, ok := jfParseGUID(parentRaw)
+	if !ok {
+		return nil, false, errJfNotFound
+	}
+	if kind == jfKindFixed && id == jfFixedRootID {
+		return nil, true, nil
+	}
+	switch kind {
+	case jfKindLibrary:
+		lib := c.lib(id)
+		if lib == nil || !c.visible[id] {
+			return nil, false, errJfNotFound
+		}
+		effective := recursive
+		if len(includeTypes) > 0 && recursive == nil {
+			t := true
+			effective = &t
+		}
+		defaultTypes := map[string]bool{jfItemTypeOf(lib.Kind): true}
+		var types map[string]bool
+		if effective != nil && *effective {
+			if len(includeTypes) > 0 {
+				types = includeTypes
+			} else if jfIsLeafKind(lib.Kind) {
+				types = defaultTypes
+			} else {
+				types = map[string]bool{"Series": true, "Season": true, "Episode": true}
+			}
+		} else if len(includeTypes) > 0 {
+			types = map[string]bool{}
+			for k := range includeTypes {
+				if defaultTypes[k] {
+					types[k] = true
+				}
+			}
+		} else {
+			types = defaultTypes
+		}
+		ids, err := c.itemIDs(&id)
+		if err != nil {
+			return nil, false, err
+		}
+		bundles, err := c.loadBundles(ids)
+		if err != nil {
+			return nil, false, err
+		}
+		return jfBuildEntries(bundles, types, nil, nil), false, nil
+	case jfKindFixed:
+		if id == jfFixedCollectionsID {
+			return []jfEntry{}, false, nil
+		}
+		return nil, false, errJfNotFound
+	case jfKindCollection, jfKindCollectionView:
+		exists, err := c.collectionExists(id)
+		if err != nil {
+			return nil, false, err
+		}
+		if !exists {
+			return nil, false, errJfNotFound
+		}
+		return []jfEntry{}, false, nil
+	case jfKindItem:
+		b, err := c.bundle(id)
+		if err != nil {
+			return nil, false, err
+		}
+		if b == nil {
+			return nil, false, errJfNotFound
+		}
+		types := includeTypes
+		if len(types) == 0 {
+			types = map[string]bool{"Season": true}
+		}
+		return jfBuildEntries([]*jfBundle{b}, types, nil, nil), false, nil
+	case jfKindSeason:
+		b, err := c.bundle(id)
+		if err != nil {
+			return nil, false, err
+		}
+		if b == nil {
+			return nil, false, errJfNotFound
+		}
+		s := season
+		return jfBuildEntries([]*jfBundle{b}, map[string]bool{"Episode": true}, &s, nil), false, nil
+	default:
+		return nil, false, errJfNotFound
+	}
+}
+
+func jfEntryDTO(serverID string, e jfEntry, opts jfDtoOptions) map[string]any {
+	switch e.kind {
+	case "Movie", "Video":
+		return jfMovieDTO(serverID, e.b, opts)
+	case "Series":
+		return jfSeriesDTO(serverID, e.b, opts)
+	case "Season":
+		return jfSeasonDTO(serverID, e.b, e.season, opts)
+	default:
+		return jfEpisodeDTO(serverID, e.b, e.season, e.episode, opts)
+	}
+}
+
+func jfEntryState(e jfEntry, season, episode int) (jfState, bool) {
+	st, ok := e.b.states[[2]int{season, episode}]
+	return st, ok
+}
+
+func jfEntryPlayed(e jfEntry) bool {
+	if e.kind == "Movie" || e.kind == "Video" || e.kind == "Episode" {
+		st, ok := jfEntryState(e, e.season, e.episode)
+		return ok && st.Played
+	}
+	units := jfUnits(e.b.li)
+	if e.kind == "Season" {
+		filtered := units[:0]
+		for _, u := range units {
+			if u[0] == e.season {
+				filtered = append(filtered, u)
+			}
+		}
+		units = filtered
+	}
+	if len(units) == 0 {
+		return true
+	}
+	for _, u := range units {
+		st, ok := jfEntryState(e, u[0], u[1])
+		if !ok || !st.Played {
+			return false
+		}
+	}
+	return true
+}
+
+func jfEntryResumable(e jfEntry) bool {
+	if e.kind != "Movie" && e.kind != "Video" && e.kind != "Episode" {
+		return false
+	}
+	st, ok := jfEntryState(e, e.season, e.episode)
+	return ok && st.PositionMS > 0
+}
+
+func jfEntryFavorite(e jfEntry) bool {
+	var s, ep int
+	switch e.kind {
+	case "Series":
+		s, ep = -1, -1
+	case "Season":
+		s, ep = e.season, -1
+	default:
+		s, ep = e.season, e.episode
+	}
+	st, ok := jfEntryState(e, s, ep)
+	return ok && st.IsFavorite
+}
+
+func jfEntrySearchMatch(e jfEntry, term *jfSearchTerm) bool {
+	if term == nil {
+		return true
+	}
+	if e.kind == "Episode" {
+		row := e.b.episodes[[2]int{e.season, e.episode}]
+		return term.matches(row.Name, "")
+	}
+	if e.kind == "Season" {
+		row := e.b.seasons[e.season]
+		return term.matches(row.Name, "")
+	}
+	return term.matches(e.b.li.view.Title, e.b.li.originalTitle)
+}
+
+func jfEntrySortName(e jfEntry) string {
+	if e.kind == "Episode" {
+		row := e.b.episodes[[2]int{e.season, e.episode}]
+		name := row.Name
+		if name == "" {
+			name = fmt.Sprintf("%04d%04d", e.season, e.episode)
+		}
+		return strings.ToLower(name)
+	}
+	if e.kind == "Season" {
+		return fmt.Sprintf("%04d", e.season)
+	}
+	return strings.ToLower(e.b.li.view.Title)
+}
+
+func jfEntryPremiereDate(e jfEntry) string {
+	if e.kind == "Episode" {
+		row := e.b.episodes[[2]int{e.season, e.episode}]
+		return row.AirDate
+	}
+	if e.b.li.metadata.ReleaseDate != nil {
+		return *e.b.li.metadata.ReleaseDate
+	}
+	return ""
+}
+
+func jfEntryCommunityRating(e jfEntry) float64 {
+	if e.kind == "Episode" {
+		row := e.b.episodes[[2]int{e.season, e.episode}]
+		if row.VoteAverage != nil {
+			return *row.VoteAverage
+		}
+		return 0
+	}
+	if e.b.li.metadata.VoteAverage != nil {
+		return *e.b.li.metadata.VoteAverage
+	}
+	return 0
+}
+
+func jfEntryUnits(e jfEntry) [][2]int {
+	if e.kind == "Movie" || e.kind == "Video" || e.kind == "Episode" {
+		return [][2]int{{e.season, e.episode}}
+	}
+	return jfUnits(e.b.li)
+}
+
+func jfEntryDateCreated(e jfEntry) string {
+	best := ""
+	for _, u := range jfEntryUnits(e) {
+		for i := range e.b.li.files {
+			f := &e.b.li.files[i]
+			if f.SeasonNumber == u[0] && f.EpisodeNumber == u[1] {
+				if f.CreatedAtRaw > best {
+					best = f.CreatedAtRaw
+				}
+			}
+		}
+	}
+	return best
+}
+
+func jfEntryDatePlayed(e jfEntry) string {
+	best := ""
+	for _, u := range jfEntryUnits(e) {
+		if st, ok := jfEntryState(e, u[0], u[1]); ok && st.LastPlayedAt != nil && *st.LastPlayedAt > best {
+			best = *st.LastPlayedAt
+		}
+	}
+	return best
+}
+
+func jfCompareInt(a, b int) int {
+	if a < b {
+		return -1
+	}
+	if a > b {
+		return 1
+	}
+	return 0
+}
+
+func jfCompareFloat(a, b float64) int {
+	if a < b {
+		return -1
+	}
+	if a > b {
+		return 1
+	}
+	return 0
+}
+
+func jfSortCompare(name string, a, b jfEntry) int {
+	switch name {
+	case "SortName", "Name":
+		return strings.Compare(jfEntrySortName(a), jfEntrySortName(b))
+	case "ProductionYear":
+		ya, yb := 0, 0
+		if a.b.li.view.Year != nil {
+			ya = *a.b.li.view.Year
+		}
+		if b.b.li.view.Year != nil {
+			yb = *b.b.li.view.Year
+		}
+		return jfCompareInt(ya, yb)
+	case "PremiereDate":
+		return strings.Compare(jfEntryPremiereDate(a), jfEntryPremiereDate(b))
+	case "CommunityRating":
+		return jfCompareFloat(jfEntryCommunityRating(a), jfEntryCommunityRating(b))
+	case "Runtime":
+		return jfCompareInt(int(jfUnitRuntimeMS(a.b, a.season, a.episode)), int(jfUnitRuntimeMS(b.b, b.season, b.episode)))
+	case "DateCreated":
+		return strings.Compare(jfEntryDateCreated(a), jfEntryDateCreated(b))
+	case "DatePlayed":
+		return strings.Compare(jfEntryDatePlayed(a), jfEntryDatePlayed(b))
+	case "ParentIndexNumber", "AiredEpisodeOrder", "IndexNumber":
+		if c := jfCompareInt(a.season, b.season); c != 0 {
+			return c
+		}
+		return jfCompareInt(a.episode, b.episode)
+	}
+	return 0
+}
+
+func jfSortEntries(entries []jfEntry, sortBy, sortOrders []string) []jfEntry {
+	if len(sortBy) == 0 {
+		return entries
+	}
+	if sortBy[0] == "Random" {
+		return entries
+	}
+	sortable := map[string]bool{
+		"SortName": true, "Name": true, "ProductionYear": true, "PremiereDate": true,
+		"CommunityRating": true, "Runtime": true, "DateCreated": true, "DatePlayed": true,
+		"ParentIndexNumber": true, "AiredEpisodeOrder": true, "IndexNumber": true,
+	}
+	result := entries
+	for pos := len(sortBy) - 1; pos >= 0; pos-- {
+		name := sortBy[pos]
+		if !sortable[name] {
+			continue
+		}
+		order := "Ascending"
+		if pos < len(sortOrders) {
+			order = sortOrders[pos]
+		} else if len(sortOrders) > 0 {
+			order = sortOrders[len(sortOrders)-1]
+		}
+		desc := strings.HasPrefix(strings.ToLower(order), "desc")
+		sort.SliceStable(result, func(i, j int) bool {
+			cmp := jfSortCompare(name, result[i], result[j])
+			if desc {
+				return cmp > 0
+			}
+			return cmp < 0
+		})
+	}
+	return result
+}
+
+func jfPaginateEntries(entries []jfEntry, start, limit int) []jfEntry {
+	if start < 0 {
+		start = 0
+	}
+	if start > len(entries) {
+		start = len(entries)
+	}
+	page := entries[start:]
+	if limit >= 0 && limit < len(page) {
+		page = page[:limit]
+	}
+	return page
 }
 
 func (a *App) jfUserViews(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ownerID := a.jfCurrentOwner(r)
-	if uid := chi.URLParam(r, "user_id"); uid != "" {
-		kind, id, _, _, ok := jfParseGUID(uid)
-		if !ok {
-			jfEmpty(w, 404)
-			return
-		}
-		if kind == jfKindFixed && id == jfFixedUserID {
-			ownerID = 0
-		} else if kind == jfKindMemberUser {
-			ownerID = id
-		} else {
-			jfEmpty(w, 404)
-			return
-		}
-	}
-	compat, err := a.jfServer(ctx)
+	cat, err := a.newJfCatalog(ctx, ownerID)
 	if err != nil {
 		jfEmpty(w, 500)
 		return
 	}
-	libs, err := a.jfVisibleLibraries(ctx, ownerID)
+	items := make([]any, 0, len(cat.libs)+1)
+	for _, l := range cat.libs {
+		items = append(items, jfLibraryViewDTO(l, cat.serverID))
+	}
+	hasCollections, err := cat.collectionsExist()
 	if err != nil {
 		jfEmpty(w, 500)
 		return
 	}
-	items := make([]any, 0, len(libs)+1)
-	for _, l := range libs {
-		items = append(items, a.jfLibraryFolderDTO(ctx, l, compat.ServerID, ownerID))
+	if hasCollections {
+		items = append(items, jfCollectionsViewDTO(cat.serverID))
 	}
-	items = append(items, a.jfCollectionsFolderDTO(compat.ServerID))
 	writeJSON(w, http.StatusOK, a.jfQueryResult(items, len(items), 0))
+}
+
+func jfItemsRootMap(serverID string) map[string]any {
+	return map[string]any{
+		"Name": "Media Folders", "ServerId": serverID, "Id": jfRootGUID(),
+		"Type": "UserRootFolder", "MediaType": "Unknown", "IsFolder": true,
+	}
 }
 
 func (a *App) jfItemsRoot(w http.ResponseWriter, r *http.Request) {
@@ -1086,397 +1666,1114 @@ func (a *App) jfItemsRoot(w http.ResponseWriter, r *http.Request) {
 		jfEmpty(w, 500)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"Name": "Media Folders", "ServerId": compat.ServerID, "Id": jfRootGUID(),
-		"Type": "UserRootFolder", "MediaType": "Unknown", "IsFolder": true,
-	})
+	writeJSON(w, http.StatusOK, jfItemsRootMap(compat.ServerID))
+}
+
+func jfBoxsetScope(parentRaw string, includeTypes map[string]bool) (bool, *int64) {
+	var kind byte
+	var id int64
+	var hasRef bool
+	if parentRaw != "" && !jfIsEmptyGUID(parentRaw) {
+		if k, i, _, _, ok := jfParseGUID(parentRaw); ok {
+			kind, id, hasRef = k, i, true
+		}
+	}
+	if hasRef && kind == jfKindFixed && id == jfFixedCollectionsID {
+		return true, nil
+	}
+	if len(includeTypes) != 1 || !includeTypes["BoxSet"] {
+		return false, nil
+	}
+	if !hasRef {
+		return true, nil
+	}
+	if kind == jfKindLibrary {
+		return true, &id
+	}
+	return false, nil
 }
 
 func (a *App) jfItems(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ownerID := a.jfCurrentOwner(r)
-	if uid := chi.URLParam(r, "user_id"); uid != "" {
-		kind, id, _, _, ok := jfParseGUID(uid)
-		if !ok {
-			jfEmpty(w, 404)
-			return
-		}
-		if kind == jfKindFixed && id == jfFixedUserID {
-			ownerID = 0
-		} else if kind == jfKindMemberUser {
-			ownerID = id
-		} else {
-			jfEmpty(w, 404)
-			return
-		}
-	}
-	compat, err := a.jfServer(ctx)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	libs, err := a.jfVisibleLibraries(ctx, ownerID)
+	cat, err := a.newJfCatalog(ctx, ownerID)
 	if err != nil {
 		jfEmpty(w, 500)
 		return
 	}
 	q := r.URL.Query()
-	parent := strings.TrimSpace(q.Get("ParentId"))
-	start := 0
-	if v, err := strconv.Atoi(q.Get("StartIndex")); err == nil && v > 0 {
-		start = v
+	opts := jfParseDtoOptions(r)
+	includeTypes := jfStringSet(jfParseComma(q.Get("includeItemTypes")))
+	excludeTypes := jfStringSet(jfParseComma(q.Get("excludeItemTypes")))
+	recursive := jfQueryBoolPtr(q, "recursive")
+	parentRaw := q.Get("parentId")
+	idsRaw := jfParseComma(q.Get("ids"))
+	searchTerm := jfParseTerm(q.Get("searchTerm"))
+	personIDs := jfParseComma(q.Get("personIds"))
+	startIndex := jfParseIntDefault(q.Get("startIndex"), 0)
+	limit := jfParseIntDefault(q.Get("limit"), -1)
+	sortBy := jfParseComma(q.Get("sortBy"))
+	sortOrders := jfParseComma(q.Get("sortOrder"))
+
+	boxset, _ := jfBoxsetScope(parentRaw, includeTypes)
+	if boxset {
+		writeJSON(w, http.StatusOK, a.jfQueryResult([]any{}, 0, startIndex))
+		return
 	}
-	limit := 0
-	if v, err := strconv.Atoi(q.Get("Limit")); err == nil && v > 0 {
-		limit = v
-	}
-	includeTypes := map[string]bool{}
-	for _, t := range strings.Split(q.Get("IncludeItemTypes"), ",") {
-		t = strings.TrimSpace(t)
-		if t != "" {
-			includeTypes[strings.ToLower(t)] = true
+
+	var entries []jfEntry
+	rootViews := false
+	if len(idsRaw) > 0 {
+		seenBundles := map[int64]*jfBundle{}
+		var refs []struct {
+			kind    byte
+			id      int64
+			season  int
+			episode int
 		}
-	}
-	search := strings.ToLower(strings.TrimSpace(q.Get("SearchTerm")))
-	filterDTO := func(items []any, itemTypes []string) []any {
-		if search == "" && len(includeTypes) == 0 {
-			return items
-		}
-		out := make([]any, 0, len(items))
-		for i, it := range items {
-			m, _ := it.(map[string]any)
-			name, _ := m["Name"].(string)
-			if search != "" && !strings.Contains(strings.ToLower(name), search) {
+		for _, raw := range idsRaw {
+			k, id, s, ep, ok := jfParseGUID(raw)
+			if !ok {
 				continue
 			}
-			if len(includeTypes) > 0 && i < len(itemTypes) && !includeTypes[strings.ToLower(itemTypes[i])] {
+			refs = append(refs, struct {
+				kind    byte
+				id      int64
+				season  int
+				episode int
+			}{k, id, s, ep})
+		}
+		// Preload only visible items with in-place files.
+		for _, ref := range refs {
+			if ref.kind == jfKindLibrary {
 				continue
 			}
-			out = append(out, it)
+			if _, ok := seenBundles[ref.id]; ok {
+				continue
+			}
+			b, err := cat.bundle(ref.id)
+			if err != nil {
+				jfEmpty(w, 500)
+				return
+			}
+			seenBundles[ref.id] = b
 		}
-		return out
-	}
-	_ = filterDTO
-	var items []any
-	var types []string
-	paginate := func() {
-		total := len(items)
-		_slice := items
-		if start > total {
-			start = total
-		}
-		_slice = _slice[start:]
-		if limit > 0 && limit < len(_slice) {
-			_slice = _slice[:limit]
-		}
-		if _slice == nil {
-			_slice = []any{}
-		}
-		writeJSON(w, http.StatusOK, a.jfQueryResult(_slice, total, start))
-	}
-	if parent == "" || parent == jfRootGUID() {
-		for _, l := range libs {
-			items = append(items, a.jfLibraryFolderDTO(ctx, l, compat.ServerID, ownerID))
-			types = append(types, "CollectionFolder")
-		}
-		paginate()
-		return
-	}
-	if parent == jfCollectionsGUID() {
-		paginate()
-		return
-	}
-	kind, id, season, episode, ok := jfParseGUID(parent)
-	if !ok {
-		jfEmpty(w, 404)
-		return
-	}
-	switch kind {
-	case jfKindLibrary:
-		var target *jfLibrary
-		for i := range libs {
-			if libs[i].ID == id {
-				target = &libs[i]
+		for _, ref := range refs {
+			b := seenBundles[ref.id]
+			if b == nil {
+				continue
+			}
+			switch ref.kind {
+			case jfKindItem:
+				entries = append(entries, jfEntry{kind: jfItemTypeOf(b.li.view.Kind), b: b})
+			case jfKindSeason:
+				entries = append(entries, jfEntry{kind: "Season", b: b, season: ref.season})
+			case jfKindEpisode:
+				entries = append(entries, jfEntry{kind: "Episode", b: b, season: ref.season, episode: ref.episode})
 			}
 		}
-		if target == nil {
+	} else {
+		entries, rootViews, err = cat.entriesForParent(parentRaw, includeTypes, recursive, searchTerm)
+		if errors.Is(err, errJfNotFound) {
 			jfEmpty(w, 404)
 			return
 		}
-		loaded, err := a.loadLibraryItems(ctx, id, ownerID)
 		if err != nil {
 			jfEmpty(w, 500)
 			return
 		}
-		for i := range loaded {
-			li := &loaded[i]
-			if li.view.Kind == "tv" {
-				// episodes for tv libraries are shown when requested; series by default
-				dto := a.jfItemSummaryDTO(ctx, li, compat.ServerID, ownerID)
-				items = append(items, dto)
-				types = append(types, "Series")
-			} else {
-				items = append(items, a.jfItemSummaryDTO(ctx, li, compat.ServerID, ownerID))
-				types = append(types, "Movie")
-			}
+	}
+	if rootViews {
+		items := make([]any, 0, len(cat.libs))
+		for _, l := range cat.libs {
+			items = append(items, jfLibraryViewDTO(l, cat.serverID))
 		}
-		items, _ = filterByTypesAndSearch(items, types, includeTypes, search)
-		paginate()
+		writeJSON(w, http.StatusOK, a.jfQueryResult(items, len(items), 0))
 		return
-	case jfKindItem:
-		// Find item in visible libraries.
-		var li *loadedItem
-		for _, l := range libs {
-			loaded, err := a.loadItem(ctx, l.ID, id, ownerID)
-			if err == nil && loaded != nil {
-				li = loaded
-				break
+	}
+
+	if len(personIDs) > 0 {
+		ids := make([]int64, 0)
+		for _, raw := range personIDs {
+			if k, id, _, _, ok := jfParseGUID(raw); ok && k == jfKindPerson {
+				ids = append(ids, id)
 			}
 		}
-		if li == nil {
-			jfEmpty(w, 404)
-			return
-		}
-		if li.view.Kind == "tv" {
-			for _, s := range li.view.Seasons {
-				items = append(items, a.jfSeasonDTO(ctx, li, s, compat.ServerID, ownerID))
-				types = append(types, "Season")
-			}
-		} else {
-			items = append(items, a.jfItemSummaryDTO(ctx, li, compat.ServerID, ownerID))
-			types = append(types, "Movie")
-		}
-		items, _ = filterByTypesAndSearch(items, types, includeTypes, search)
-		paginate()
-		return
-	case jfKindSeason:
-		var li *loadedItem
-		for _, l := range libs {
-			loaded, err := a.loadItem(ctx, l.ID, id, ownerID)
-			if err == nil && loaded != nil {
-				li = loaded
-				break
+		if len(ids) > 0 {
+			ph, args := jfInClause(ids)
+			rows, qerr := a.DB.SQL.QueryContext(ctx,
+				"SELECT DISTINCT media_item_id FROM media_item_person WHERE person_id IN ("+ph+")", args...)
+			if qerr == nil {
+				allowed := map[int64]bool{}
+				for rows.Next() {
+					var mid int64
+					if rows.Scan(&mid) == nil {
+						allowed[mid] = true
+					}
+				}
+				_ = rows.Close()
+				filtered := entries[:0]
+				for _, e := range entries {
+					if allowed[e.b.li.view.MediaItemID] {
+						filtered = append(filtered, e)
+					}
+				}
+				entries = filtered
 			}
 		}
-		if li == nil {
-			jfEmpty(w, 404)
-			return
+	}
+
+	if len(excludeTypes) > 0 {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if !excludeTypes[e.kind] {
+				filtered = append(filtered, e)
+			}
 		}
-		epSet := map[int]bool{}
-		rows, err := a.DB.SQL.QueryContext(ctx, "SELECT episode_number FROM media_episode WHERE media_item_id = ? AND season_number = ? ORDER BY episode_number", id, season)
-		if err == nil {
-			for rows.Next() {
-				var e int
-				if rows.Scan(&e) == nil {
-					epSet[e] = true
+		entries = filtered
+	}
+	if searchTerm != nil {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if jfEntrySearchMatch(e, searchTerm) {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	years := map[int]bool{}
+	for _, y := range jfParseComma(q.Get("years")) {
+		if n, err := strconv.Atoi(y); err == nil {
+			years[n] = true
+		}
+	}
+	if len(years) > 0 {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if e.b.li.view.Year != nil && years[*e.b.li.view.Year] {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	genres := jfStringSet(jfParsePipe(q.Get("genres")))
+	if len(genres) > 0 {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if !e.b.li.hasMetadata {
+				continue
+			}
+			matched := false
+			for _, g := range jfMetaGenres(e.b.li.metadata.GenresRaw) {
+				if genres[g] {
+					matched = true
+					break
 				}
 			}
-			_ = rows.Close()
-		}
-		if len(epSet) == 0 {
-			for i := range li.files {
-				if li.files[i].SeasonNumber == season && li.files[i].EpisodeNumber > 0 {
-					epSet[li.files[i].EpisodeNumber] = true
-				}
+			if matched {
+				filtered = append(filtered, e)
 			}
 		}
-		var eps []int
-		for e := range epSet {
-			eps = append(eps, e)
-		}
-		sortInts(eps)
-		for _, e := range eps {
-			items = append(items, a.jfEpisodeDTO(ctx, li, season, e, compat.ServerID, ownerID))
-			types = append(types, "Episode")
-		}
-		items, _ = filterByTypesAndSearch(items, types, includeTypes, search)
-		paginate()
-		return
-	case jfKindEpisode:
-		_ = episode
-		jfEmpty(w, 404)
-		return
+		entries = filtered
 	}
-	jfEmpty(w, 404)
-}
+	ratings := jfStringSet(jfParsePipe(q.Get("officialRatings")))
+	if len(ratings) > 0 {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if !e.b.li.hasMetadata || e.b.li.metadata.ContentRating == nil {
+				continue
+			}
+			if ratings[*e.b.li.metadata.ContentRating] {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	filters := jfStringSet(jfParseComma(q.Get("filters")))
+	isPlayed := jfQueryBoolPtr(q, "isPlayed")
+	isFavorite := jfQueryBoolPtr(q, "isFavorite")
+	if filters["IsPlayed"] || (isPlayed != nil && *isPlayed) {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if jfEntryPlayed(e) {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	if filters["IsUnplayed"] || (isPlayed != nil && !*isPlayed) {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if !jfEntryPlayed(e) {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	if filters["IsResumable"] {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if jfEntryResumable(e) {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+	if filters["IsFavorite"] || (isFavorite != nil && *isFavorite) {
+		filtered := entries[:0]
+		for _, e := range entries {
+			if jfEntryFavorite(e) {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
 
-func sortInts(v []int) {
-	for i := 1; i < len(v); i++ {
-		for j := i; j > 0 && v[j] < v[j-1]; j-- {
-			v[j], v[j-1] = v[j-1], v[j]
-		}
+	entries = jfSortEntries(entries, sortBy, sortOrders)
+	total := len(entries)
+	page := jfPaginateEntries(entries, startIndex, limit)
+	items := make([]any, 0, len(page))
+	for _, e := range page {
+		items = append(items, jfEntryDTO(cat.serverID, e, opts))
 	}
-}
-
-func filterByTypesAndSearch(items []any, types []string, includeTypes map[string]bool, search string) ([]any, []string) {
-	if search == "" && len(includeTypes) == 0 {
-		return items, types
-	}
-	out := make([]any, 0, len(items))
-	outTypes := make([]string, 0, len(types))
-	for i, it := range items {
-		m, _ := it.(map[string]any)
-		name, _ := m["Name"].(string)
-		if search != "" && !strings.Contains(strings.ToLower(name), search) {
-			continue
-		}
-		if len(includeTypes) > 0 && i < len(types) && !includeTypes[strings.ToLower(types[i])] {
-			continue
-		}
-		out = append(out, it)
-		if i < len(types) {
-			outTypes = append(outTypes, types[i])
-		}
-	}
-	return out, outTypes
+	writeJSON(w, http.StatusOK, a.jfQueryResult(items, total, startIndex))
 }
 
 func (a *App) jfItemsCounts(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ownerID := a.jfCurrentOwner(r)
-	libs, err := a.jfVisibleLibraries(ctx, ownerID)
+	cat, err := a.newJfCatalog(ctx, ownerID)
 	if err != nil {
 		jfEmpty(w, 500)
 		return
 	}
-	movies, series, episodes := 0, 0, 0
-	for _, l := range libs {
-		loaded, err := a.loadLibraryItems(ctx, l.ID, ownerID)
-		if err != nil {
-			jfEmpty(w, 500)
-			return
-		}
-		for i := range loaded {
-			switch loaded[i].view.Kind {
-			case "movie":
-				movies++
-			case "tv":
-				series++
-				var cnt int
-				_ = a.DB.SQL.QueryRowContext(ctx, "SELECT COUNT(*) FROM media_episode WHERE media_item_id = ?", loaded[i].view.MediaItemID).Scan(&cnt)
-				if cnt == 0 {
-					cnt = loaded[i].view.EpisodeCount
-				}
-				episodes += cnt
+	var movieLibs, tvLibs []int64
+	movieCount, seriesCount, episodeCount, videoCount := 0, 0, 0, 0
+	for _, l := range cat.libs {
+		switch l.Kind {
+		case "movie":
+			if l.StatsItemCount > 0 {
+				movieLibs = append(movieLibs, l.ID)
+				movieCount += l.StatsItemCount
+			}
+		case "tv":
+			if l.StatsItemCount > 0 {
+				tvLibs = append(tvLibs, l.ID)
+				seriesCount += l.StatsItemCount
+				episodeCount += l.StatsEpisodeCount
+			}
+		case "video":
+			if l.StatsItemCount > 0 {
+				videoCount += l.StatsItemCount
 			}
 		}
 	}
+	distinctItems := func(libIDs []int64) (int, error) {
+		ph, args := jfInClause(libIDs)
+		var n int
+		err := a.DB.SQL.QueryRowContext(ctx, `
+SELECT COUNT(*) FROM (
+  SELECT DISTINCT media_item_id FROM library_file
+  WHERE library_id IN (`+ph+`) AND media_item_id IS NOT NULL AND state = 'in_place'
+)`, args...).Scan(&n)
+		return n, err
+	}
+	if len(movieLibs) > 1 {
+		if movieCount, err = distinctItems(movieLibs); err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+	}
+	if len(tvLibs) > 1 {
+		if seriesCount, err = distinctItems(tvLibs); err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		ph, args := jfInClause(tvLibs)
+		var n int
+		if err := a.DB.SQL.QueryRowContext(ctx, `
+SELECT COUNT(*) FROM (
+  SELECT DISTINCT media_item_id, season_number, episode_number FROM library_file
+  WHERE library_id IN (`+ph+`) AND media_item_id IS NOT NULL AND state = 'in_place'
+)`, args...).Scan(&n); err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		episodeCount = n
+	}
+	movieCount += videoCount
 	writeJSON(w, http.StatusOK, map[string]any{
-		"MovieCount": movies, "SeriesCount": series, "EpisodeCount": episodes,
+		"MovieCount": movieCount, "SeriesCount": seriesCount, "EpisodeCount": episodeCount,
 		"ArtistCount": 0, "ProgramCount": 0, "TrailerCount": 0, "SongCount": 0,
 		"AlbumCount": 0, "MusicVideoCount": 0, "BoxSetCount": 0, "BookCount": 0,
-		"ItemCount": movies + series + episodes,
+		"ItemCount": movieCount + seriesCount + episodeCount,
+	})
+}
+
+func (a *App) jfItemsFilters(w http.ResponseWriter, r *http.Request) {
+	if strings.HasSuffix(r.URL.Path, "Filters2") {
+		writeJSON(w, http.StatusOK, map[string]any{"Genres": []any{}, "Tags": []any{}})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"Genres": []any{}, "Tags": []any{}, "OfficialRatings": []any{}, "Years": []any{},
 	})
 }
 
 func (a *App) jfItemsLatest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ownerID := a.jfCurrentOwner(r)
-	compat, err := a.jfServer(ctx)
+	cat, err := a.newJfCatalog(ctx, ownerID)
 	if err != nil {
 		jfEmpty(w, 500)
 		return
 	}
-	libs, err := a.jfVisibleLibraries(ctx, ownerID)
+	q := r.URL.Query()
+	opts := jfParseDtoOptions(r)
+	limit := jfParseIntDefault(q.Get("limit"), 20)
+	groupItems := true
+	if vals, ok := q["groupItems"]; ok && len(vals) > 0 {
+		groupItems = strings.ToLower(strings.TrimSpace(vals[0])) == "true"
+	}
+	parentRaw := q.Get("parentId")
+	var libraryID *int64
+	var memberIDs []int64
+	hasMemberIDs := false
+	if parentRaw != "" {
+		kind, id, _, _, ok := jfParseGUID(parentRaw)
+		if ok {
+			switch kind {
+			case jfKindLibrary:
+				if !cat.visible[id] {
+					jfEmpty(w, 404)
+					return
+				}
+				libraryID = &id
+			case jfKindCollectionView:
+				exists, err := cat.collectionExists(id)
+				if err != nil {
+					jfEmpty(w, 500)
+					return
+				}
+				if !exists {
+					jfEmpty(w, 404)
+					return
+				}
+				memberIDs = []int64{}
+				hasMemberIDs = true
+			}
+		}
+	}
+	isPlayed := jfQueryBoolPtr(q, "isPlayed")
+	playedFilter := false
+	if isPlayed == nil {
+		playedFilter = false
+	} else {
+		playedFilter = *isPlayed
+	}
+	vis := cat.visibleIDs()
+	if len(vis) == 0 || (hasMemberIDs && len(memberIDs) == 0) {
+		writeJSON(w, http.StatusOK, []any{})
+		return
+	}
+	ph, args := jfInClause(vis)
+	query := `
+SELECT lf.media_item_id, lf.season_number, lf.episode_number, mi.kind,
+       MAX(lf.created_at) AS latest_created, MIN(lf.id) AS min_id
+FROM library_file lf
+JOIN media_item mi ON mi.id = lf.media_item_id`
+	if libraryID == nil && !hasMemberIDs {
+		query += ` JOIN library lib ON lib.id = lf.library_id`
+	}
+	if isPlayed != nil {
+		query += ` LEFT JOIN playback_state ps ON ps.media_item_id = lf.media_item_id
+  AND ps.season_number = lf.season_number AND ps.episode_number = lf.episode_number
+  AND ps.member_id = ?`
+		args = append([]any{ownerID}, args...)
+	}
+	query += `
+WHERE lf.media_item_id IS NOT NULL AND lf.state = 'in_place' AND lf.ignored_at IS NULL
+  AND lf.unidentified_code IS NULL AND mi.kind != 'photo'
+  AND lf.library_id IN (` + ph + `)`
+	if libraryID != nil {
+		query += ` AND lf.library_id = ?`
+		args = append(args, *libraryID)
+	} else if hasMemberIDs {
+		mph, margs := jfInClause(memberIDs)
+		query += ` AND lf.media_item_id IN (` + mph + `)`
+		args = append(args, margs...)
+	} else {
+		query += ` AND lib.exclude_from_home = 0`
+	}
+	if isPlayed != nil {
+		if playedFilter {
+			query += ` AND ps.played = 1`
+		} else {
+			query += ` AND (ps.id IS NULL OR ps.played = 0)`
+		}
+	}
+	query += `
+GROUP BY lf.media_item_id, lf.season_number, lf.episode_number, mi.kind
+ORDER BY latest_created DESC, min_id ASC, lf.media_item_id ASC, lf.season_number ASC, lf.episode_number ASC`
+	rows, err := a.DB.SQL.QueryContext(ctx, query, args...)
 	if err != nil {
 		jfEmpty(w, 500)
 		return
 	}
-	limit := 20
-	if v, err := strconv.Atoi(r.URL.Query().Get("Limit")); err == nil && v > 0 {
-		limit = v
+	type latestCand struct {
+		itemID          int64
+		season, episode int
+		kind            string
 	}
-	parent := strings.TrimSpace(r.URL.Query().Get("ParentId"))
-	if parent != "" && parent != jfRootGUID() {
-		pk, pid, _, _, pok := jfParseGUID(parent)
-		if !pok {
-			jfEmpty(w, 404)
+	var candidates []latestCand
+	for rows.Next() {
+		var c latestCand
+		var created string
+		var minID int64
+		if err := rows.Scan(&c.itemID, &c.season, &c.episode, &c.kind, &created, &minID); err != nil {
+			_ = rows.Close()
+			jfEmpty(w, 500)
 			return
 		}
-		switch pk {
-		case jfKindLibrary:
-			filtered := libs[:0]
-			for _, l := range libs {
-				if l.ID == pid {
-					filtered = append(filtered, l)
-				}
-			}
-			if len(filtered) == 0 {
-				jfEmpty(w, 404)
-				return
-			}
-			libs = filtered
-		case jfKindItem:
-			// Latest scoped to a series: its episodes.
-			li, _, lerr := a.findVisibleLoadedItem(ctx, ownerID, pid)
-			if lerr != nil {
-				jfEmpty(w, 500)
-				return
-			}
-			if li == nil {
-				jfEmpty(w, 404)
-				return
-			}
-			out := []any{}
-			rows, qerr := a.DB.SQL.QueryContext(ctx, `SELECT season_number, episode_number FROM media_episode WHERE media_item_id = ? ORDER BY season_number, episode_number`, pid)
-			if qerr == nil {
-				for rows.Next() {
-					var sn, en int
-					if rows.Scan(&sn, &en) == nil && len(out) < limit {
-						out = append(out, a.jfEpisodeDTO(ctx, li, sn, en, compat.ServerID, ownerID))
-					}
-				}
-				_ = rows.Close()
-			}
-			writeJSON(w, http.StatusOK, out)
-			return
-		default:
-			jfEmpty(w, 404)
-			return
+		candidates = append(candidates, c)
+	}
+	_ = rows.Close()
+	selected := make([]latestCand, 0)
+	grouped := map[int64]int{}
+	for _, c := range candidates {
+		if len(selected) >= limit {
+			break
+		}
+		if jfIsLeafKind(c.kind) {
+			selected = append(selected, c)
+			continue
+		}
+		if !groupItems {
+			selected = append(selected, c)
+			continue
+		}
+		if grouped[c.itemID] > 0 {
+			grouped[c.itemID]++
+			continue
+		}
+		grouped[c.itemID] = 1
+		selected = append(selected, c)
+	}
+	ids := make([]int64, 0)
+	seen := map[int64]bool{}
+	for _, c := range selected {
+		if !seen[c.itemID] {
+			seen[c.itemID] = true
+			ids = append(ids, c.itemID)
 		}
 	}
-	items := []any{}
-	for _, l := range libs {
-		loaded, err := a.loadLibraryItems(ctx, l.ID, ownerID)
+	bundles := map[int64]*jfBundle{}
+	for _, id := range ids {
+		b, err := cat.bundle(id)
 		if err != nil {
 			jfEmpty(w, 500)
 			return
 		}
-		for i := range loaded {
-			li := &loaded[i]
-			if li.view.Kind == "tv" {
-				for _, s := range li.view.Seasons {
-					var eps []int
-					rows, err := a.DB.SQL.QueryContext(ctx, "SELECT episode_number FROM media_episode WHERE media_item_id = ? AND season_number = ? ORDER BY episode_number", li.view.MediaItemID, s)
-					if err == nil {
-						for rows.Next() {
-							var e int
-							if rows.Scan(&e) == nil {
-								eps = append(eps, e)
-							}
-						}
-						_ = rows.Close()
-					}
-					for _, e := range eps {
-						if len(items) >= limit {
-							break
-						}
-						items = append(items, a.jfEpisodeDTO(ctx, li, s, e, compat.ServerID, ownerID))
-					}
-				}
-			} else {
-				if len(items) >= limit {
-					break
-				}
-				items = append(items, a.jfItemSummaryDTO(ctx, li, compat.ServerID, ownerID))
+		bundles[id] = b
+	}
+	dtos := make([]any, 0, len(selected))
+	dtoCands := make([]latestCand, 0, len(selected))
+	for _, c := range selected {
+		b := bundles[c.itemID]
+		if b == nil {
+			continue
+		}
+		if jfIsLeafKind(c.kind) {
+			dtos = append(dtos, jfMovieDTO(cat.serverID, b, opts))
+		} else {
+			dtos = append(dtos, jfEpisodeDTO(cat.serverID, b, c.season, c.episode, opts))
+		}
+		dtoCands = append(dtoCands, c)
+	}
+	if groupItems {
+		for i, c := range dtoCands {
+			dto, _ := dtos[i].(map[string]any)
+			if dto == nil || dto["Type"] != "Episode" {
+				continue
+			}
+			count := grouped[c.itemID]
+			if count > 1 {
+				series := jfSeriesDTO(cat.serverID, bundles[c.itemID], opts)
+				series["ChildCount"] = count
+				dtos[i] = series
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, items)
+	writeJSON(w, http.StatusOK, dtos)
 }
 
-func (a *App) jfItemsFilters(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"Genres": []any{}, "Tags": []any{}, "OfficialRatings": []any{}, "Years": []any{}})
+func (a *App) jfResumeItems(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ownerID := a.jfCurrentOwner(r)
+	cat, err := a.newJfCatalog(ctx, ownerID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	q := r.URL.Query()
+	opts := jfParseDtoOptions(r)
+	mediaTypes := jfStringSet(jfParseComma(q.Get("mediaTypes")))
+	startIndex := jfParseIntDefault(q.Get("startIndex"), 0)
+	limit := jfParseIntDefault(q.Get("limit"), -1)
+	if len(mediaTypes) > 0 && !mediaTypes["Video"] {
+		writeJSON(w, http.StatusOK, a.jfQueryResult([]any{}, 0, startIndex))
+		return
+	}
+	vis := cat.visibleIDs()
+	type cand struct {
+		itemID          int64
+		season, episode int
+	}
+	var candidates []cand
+	if len(vis) > 0 {
+		ph, args := jfInClause(vis)
+		query := `
+SELECT ps.media_item_id, ps.season_number, ps.episode_number
+FROM playback_state ps
+JOIN media_item mi ON mi.id = ps.media_item_id
+WHERE ps.member_id = ? AND ps.position_ms > 0
+  AND EXISTS (
+    SELECT 1 FROM library_file lf
+    WHERE lf.media_item_id = ps.media_item_id
+      AND lf.season_number = ps.season_number
+      AND lf.episode_number = ps.episode_number
+      AND lf.state = 'in_place' AND lf.ignored_at IS NULL
+      AND lf.library_id IN (` + ph + `)
+  )
+  AND ((mi.kind = 'movie' AND ps.season_number = 0 AND ps.episode_number = 0) OR mi.kind = 'tv')
+ORDER BY COALESCE(ps.last_played_at, mi.created_at) DESC, ps.media_item_id ASC,
+         ps.season_number ASC, ps.episode_number ASC`
+		args = append([]any{ownerID}, args...)
+		rows, qerr := a.DB.SQL.QueryContext(ctx, query, args...)
+		if qerr != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		for rows.Next() {
+			var c cand
+			if err := rows.Scan(&c.itemID, &c.season, &c.episode); err != nil {
+				_ = rows.Close()
+				jfEmpty(w, 500)
+				return
+			}
+			candidates = append(candidates, c)
+		}
+		_ = rows.Close()
+	}
+	total := len(candidates)
+	if startIndex < 0 {
+		startIndex = 0
+	}
+	if startIndex > total {
+		startIndex = total
+	}
+	page := candidates[startIndex:]
+	if limit >= 0 && limit < len(page) {
+		page = page[:limit]
+	}
+	bundles := map[int64]*jfBundle{}
+	for _, c := range page {
+		if _, ok := bundles[c.itemID]; ok {
+			continue
+		}
+		b, err := cat.bundle(c.itemID)
+		if err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		bundles[c.itemID] = b
+	}
+	items := make([]any, 0, len(page))
+	for _, c := range page {
+		b := bundles[c.itemID]
+		if b == nil {
+			continue
+		}
+		if jfIsLeafKind(b.li.view.Kind) {
+			has := false
+			for _, f := range b.li.files {
+				if f.SeasonNumber == 0 && f.EpisodeNumber == 0 {
+					has = true
+					break
+				}
+			}
+			if !has {
+				continue
+			}
+			items = append(items, jfMovieDTO(cat.serverID, b, opts))
+			continue
+		}
+		has := false
+		for _, f := range b.li.files {
+			if f.SeasonNumber == c.season && f.EpisodeNumber == c.episode {
+				has = true
+				break
+			}
+		}
+		if !has {
+			continue
+		}
+		items = append(items, jfEpisodeDTO(cat.serverID, b, c.season, c.episode, opts))
+	}
+	writeJSON(w, http.StatusOK, a.jfQueryResult(items, total, startIndex))
+}
+
+func (a *App) jfItemDetail(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ownerID := a.jfCurrentOwner(r)
+	rawID := chi.URLParam(r, "item_id")
+	if jfIsEmptyGUID(rawID) {
+		compat, err := a.jfServer(ctx)
+		if err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		writeJSON(w, http.StatusOK, jfItemsRootMap(compat.ServerID))
+		return
+	}
+	kind, itemID, season, episode, ok := jfParseGUID(rawID)
+	if !ok {
+		jfEmpty(w, 404)
+		return
+	}
+	cat, err := a.newJfCatalog(ctx, ownerID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	opts := jfAllFieldsOptions()
+	switch kind {
+	case jfKindLibrary:
+		lib := cat.lib(itemID)
+		if lib == nil || !cat.visible[itemID] {
+			jfEmpty(w, 404)
+			return
+		}
+		writeJSON(w, http.StatusOK, jfLibraryViewDTO(*lib, cat.serverID))
+		return
+	case jfKindFixed:
+		if itemID == jfFixedCollectionsID {
+			writeJSON(w, http.StatusOK, jfCollectionsViewDTO(cat.serverID))
+			return
+		}
+		jfEmpty(w, 404)
+		return
+	case jfKindCollection:
+		exists, err := cat.collectionExists(itemID)
+		if err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		if !exists {
+			jfEmpty(w, 404)
+			return
+		}
+		// M1 collections are not exposed through the Jellyfin DTO surface yet.
+		jfEmpty(w, 404)
+		return
+	case jfKindCollectionView:
+		exists, err := cat.collectionExists(itemID)
+		if err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		if !exists {
+			jfEmpty(w, 404)
+			return
+		}
+		jfEmpty(w, 404)
+		return
+	case jfKindPerson:
+		jfEmpty(w, 404)
+		return
+	}
+	b, err := cat.bundle(itemID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	if b == nil {
+		jfEmpty(w, 404)
+		return
+	}
+	var dto map[string]any
+	switch kind {
+	case jfKindItem:
+		if jfIsLeafKind(b.li.view.Kind) {
+			dto = jfMovieDTO(cat.serverID, b, opts)
+		} else {
+			dto = jfSeriesDTO(cat.serverID, b, opts)
+		}
+	case jfKindSeason:
+		dto = jfSeasonDTO(cat.serverID, b, season, opts)
+	case jfKindEpisode:
+		has := false
+		for _, f := range b.li.files {
+			if f.SeasonNumber == season && f.EpisodeNumber == episode {
+				has = true
+				break
+			}
+		}
+		if !has {
+			jfEmpty(w, 404)
+			return
+		}
+		dto = jfEpisodeDTO(cat.serverID, b, season, episode, opts)
+	default:
+		jfEmpty(w, 404)
+		return
+	}
+	writeJSON(w, http.StatusOK, dto)
+}
+
+func jfSelectSource(files []fileRecord, mediaSourceID, itemRaw string) []fileRecord {
+	if mediaSourceID == "" {
+		return files
+	}
+	normalized := strings.ToLower(strings.ReplaceAll(mediaSourceID, "-", ""))
+	for i := range files {
+		if jfGUID(jfKindMediaSource, files[i].ID, 0, 0) == normalized {
+			return []fileRecord{files[i]}
+		}
+	}
+	itemNorm := strings.ToLower(strings.ReplaceAll(itemRaw, "-", ""))
+	if normalized == itemNorm && len(files) > 0 {
+		return []fileRecord{files[0]}
+	}
+	return nil
+}
+
+func jfApplySubtitleDelivery(source map[string]any, f *fileRecord, itemGUID, token string) {
+	streams, _ := source["MediaStreams"].([]any)
+	msGUID := jfGUID(jfKindMediaSource, f.ID, 0, 0)
+	for _, raw := range streams {
+		m, _ := raw.(map[string]any)
+		if m == nil {
+			continue
+		}
+		if t, _ := m["Type"].(string); t != "Subtitle" {
+			continue
+		}
+		if ext, _ := m["IsExternal"].(bool); !ext {
+			continue
+		}
+		codec, _ := m["Codec"].(string)
+		fmtName := codec
+		switch fmtName {
+		case "subrip":
+			fmtName = "srt"
+		case "webvtt":
+			fmtName = "vtt"
+		}
+		if fmtName == "" {
+			fmtName = "srt"
+		}
+		idx, _ := m["Index"].(int)
+		m["DeliveryMethod"] = "External"
+		m["IsExternalUrl"] = false
+		m["DeliveryUrl"] = fmt.Sprintf("/Videos/%s/%s/Subtitles/%d/0/Stream.%s?ApiKey=%s",
+			itemGUID, msGUID, idx, fmtName, token)
+	}
+}
+
+func (a *App) jfPlaybackInfo(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ownerID := a.jfCurrentOwner(r)
+	rawID := chi.URLParam(r, "item_id")
+	kind, itemID, season, episode, ok := jfParseGUID(rawID)
+	if !ok || (kind != jfKindItem && kind != jfKindEpisode) {
+		jfEmpty(w, 404)
+		return
+	}
+	cat, err := a.newJfCatalog(ctx, ownerID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	exists, err := cat.mediaItemExists(itemID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	if !exists {
+		jfEmpty(w, 404)
+		return
+	}
+	q := r.URL.Query()
+	msVals, msPresent := q["mediaSourceId"]
+	mediaSourceID := ""
+	if msPresent && len(msVals) > 0 {
+		mediaSourceID = msVals[0]
+	}
+	if r.Method == http.MethodPost && !msPresent {
+		if body, rerr := readBody(r); rerr == nil {
+			if obj, ok := parseJSONObject(body); ok {
+				for k, v := range obj {
+					if !strings.EqualFold(k, "mediaSourceId") {
+						continue
+					}
+					switch x := v.(type) {
+					case string:
+						if x != "" {
+							mediaSourceID = x
+						}
+					case float64:
+						if x != 0 {
+							mediaSourceID = strconv.FormatFloat(x, 'f', -1, 64)
+						}
+					}
+				}
+			}
+		}
+	}
+	files, err := cat.filesForRef(itemID, kind, season, episode)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	selected := jfSelectSource(files, mediaSourceID, rawID)
+	if len(selected) == 0 {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"MediaSources": []any{}, "ErrorCode": "NoCompatibleStream",
+		})
+		return
+	}
+	token := ""
+	if ident := jfIdentityFromContext(ctx); ident != nil {
+		token = ident.Token
+	}
+	itemGUID := jfGUID(jfKindItem, itemID, 0, 0)
+	if kind == jfKindEpisode {
+		itemGUID = jfGUID(jfKindEpisode, itemID, season, episode)
+	}
+	sources := make([]any, 0, len(selected))
+	for i := range selected {
+		f := &selected[i]
+		source := jfMediaSourceDTO(f, true, true)
+		if source == nil {
+			continue
+		}
+		jfApplySubtitleDelivery(source, f, itemGUID, token)
+		sources = append(sources, source)
+	}
+	if len(sources) == 0 {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"MediaSources": []any{}, "ErrorCode": "NoCompatibleStream",
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"MediaSources": sources, "PlaySessionId": randomHex(16),
+	})
+}
+
+func (a *App) jfVideoStream(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ownerID := a.jfCurrentOwner(r)
+	rawID := chi.URLParam(r, "item_id")
+	kind, itemID, season, episode, ok := jfParseGUID(rawID)
+	if !ok || (kind != jfKindItem && kind != jfKindEpisode) {
+		jfEmpty(w, 404)
+		return
+	}
+	q := r.URL.Query()
+	if strings.ToLower(q.Get("static")) != "true" {
+		jfTextError(w, http.StatusBadRequest, "Error processing request.")
+		return
+	}
+	cat, err := a.newJfCatalog(ctx, ownerID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	files, err := cat.filesForRef(itemID, kind, season, episode)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	selected := jfSelectSource(files, q.Get("mediaSourceId"), rawID)
+	if len(selected) == 0 {
+		jfEmpty(w, 404)
+		return
+	}
+	f := &selected[0]
+	path := f.FilePath
+	fileContainer := derefStr(f.Container)
+	if jfIsStrm(f.FilePath) {
+		source, ok := parseStrmFile(f.FilePath)
+		if !ok {
+			jfEmpty(w, 404)
+			return
+		}
+		if source.remote != "" {
+			w.Header().Set("Location", source.remote)
+			w.WriteHeader(http.StatusFound)
+			return
+		}
+		if source.local == "" {
+			jfEmpty(w, 404)
+			return
+		}
+		path = source.local
+		if fileContainer == "" || fileContainer == "strm" {
+			fileContainer = strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
+		}
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		jfEmpty(w, 404)
+		return
+	}
+	chosen := chi.URLParam(r, "container")
+	if chosen == "" {
+		chosen = q.Get("container")
+	}
+	if chosen == "" {
+		chosen = fileContainer
+	}
+	if chosen == "" {
+		chosen = filepath.Ext(path)
+	}
+	serveFileWithRanges(w, r, path, info.Size(), mimeForContainer(chosen))
+}
+
+func (a *App) jfShowEpisodes(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ownerID := a.jfCurrentOwner(r)
+	cat, err := a.newJfCatalog(ctx, ownerID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	q := r.URL.Query()
+	opts := jfParseDtoOptions(r)
+	var targetItemID int64
+	var seasonScope *int
+	seasonIDRaw := q.Get("seasonId")
+	if seasonIDRaw != "" {
+		sk, sid, ss, _, sok := jfParseGUID(seasonIDRaw)
+		if !sok || sk != jfKindSeason {
+			writeJSON(w, http.StatusNotFound, "No season exists with Id "+seasonIDRaw)
+			return
+		}
+		targetItemID = sid
+		s := ss
+		seasonScope = &s
+	} else {
+		sk, sid, _, _, sok := jfParseGUID(chi.URLParam(r, "series_id"))
+		if !sok || sk != jfKindItem {
+			writeJSON(w, http.StatusNotFound, "Series not found")
+			return
+		}
+		targetItemID = sid
+		if sp := q.Get("season"); sp != "" {
+			trimmed := strings.TrimPrefix(sp, "-")
+			allDigits := trimmed != ""
+			for _, c := range trimmed {
+				if c < '0' || c > '9' {
+					allDigits = false
+					break
+				}
+			}
+			if allDigits {
+				if n, err := strconv.Atoi(sp); err == nil {
+					seasonScope = &n
+				}
+			}
+		}
+	}
+	b, err := cat.bundle(targetItemID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	if b == nil || b.li.view.Kind != "tv" {
+		writeJSON(w, http.StatusNotFound, "Series not found")
+		return
+	}
+	units := jfUnits(b.li)
+	if seasonIDRaw != "" && seasonScope != nil {
+		found := false
+		for _, u := range units {
+			if u[0] == *seasonScope {
+				found = true
+				break
+			}
+		}
+		if !found {
+			writeJSON(w, http.StatusNotFound, "No season exists with Id "+seasonIDRaw)
+			return
+		}
+	}
+	filtered := make([][2]int, 0, len(units))
+	for _, u := range units {
+		if seasonScope == nil || u[0] == *seasonScope {
+			filtered = append(filtered, u)
+		}
+	}
+	startIndex := jfParseIntDefault(q.Get("startIndex"), 0)
+	limit := jfParseIntDefault(q.Get("limit"), -1)
+	total := len(filtered)
+	if startIndex < 0 {
+		startIndex = 0
+	}
+	if startIndex > total {
+		startIndex = total
+	}
+	page := filtered[startIndex:]
+	if limit >= 0 && limit < len(page) {
+		page = page[:limit]
+	}
+	items := make([]any, 0, len(page))
+	for _, u := range page {
+		items = append(items, jfEpisodeDTO(cat.serverID, b, u[0], u[1], opts))
+	}
+	writeJSON(w, http.StatusOK, a.jfQueryResult(items, total, startIndex))
+}
+
+func (a *App) jfShowSeasons(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ownerID := a.jfCurrentOwner(r)
+	kind, itemID, _, _, ok := jfParseGUID(chi.URLParam(r, "series_id"))
+	if !ok || kind != jfKindItem {
+		jfEmpty(w, 404)
+		return
+	}
+	cat, err := a.newJfCatalog(ctx, ownerID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	b, err := cat.bundle(itemID)
+	if err != nil {
+		jfEmpty(w, 500)
+		return
+	}
+	if b == nil || b.li.view.Kind != "tv" {
+		jfEmpty(w, 404)
+		return
+	}
+	opts := jfParseDtoOptions(r)
+	seasons := jfBundleSeasons(b)
+	if isSpecial := jfQueryBoolPtr(r.URL.Query(), "isSpecialSeason"); isSpecial != nil && !*isSpecial {
+		filtered := seasons[:0]
+		for _, s := range seasons {
+			if s != 0 {
+				filtered = append(filtered, s)
+			}
+		}
+		seasons = filtered
+	}
+	items := make([]any, 0, len(seasons))
+	for _, s := range seasons {
+		items = append(items, jfSeasonDTO(cat.serverID, b, s, opts))
+	}
+	writeJSON(w, http.StatusOK, a.jfQueryResult(items, len(items), 0))
 }
 
 func (a *App) jfEmptyArray(w http.ResponseWriter, r *http.Request) {
@@ -1488,105 +2785,6 @@ func (a *App) jfUnsupportedMedia(w http.ResponseWriter, r *http.Request) {
 }
 func (a *App) jfResumeEmpty(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"Items": []any{}, "TotalRecordCount": 0, "StartIndex": 0})
-}
-
-func (a *App) jfResumeItems(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ownerID := a.jfCurrentOwner(r)
-	if uid := chi.URLParam(r, "user_id"); uid != "" {
-		kind, id, _, _, ok := jfParseGUID(uid)
-		if !ok {
-			jfEmpty(w, 404)
-			return
-		}
-		if kind == jfKindFixed && id == jfFixedUserID {
-			ownerID = 0
-		} else if kind == jfKindMemberUser {
-			ownerID = id
-		} else {
-			jfEmpty(w, 404)
-			return
-		}
-	}
-	compat, err := a.jfServer(ctx)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	visible, err := a.Library.VisibleIDsForOwner(ctx, ownerID)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	start := 0
-	if v, err := strconv.Atoi(r.URL.Query().Get("startIndex")); err == nil && v > 0 {
-		start = v
-	}
-	limit := -1
-	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && v >= 0 {
-		limit = v
-	}
-	rows, err := a.DB.SQL.QueryContext(ctx, `
-SELECT ps.media_item_id, ps.season_number, ps.episode_number, mi.kind
-FROM playback_state ps
-JOIN media_item mi ON mi.id = ps.media_item_id
-WHERE ps.member_id = ? AND ps.position_ms > 0
-  AND EXISTS (
-    SELECT 1 FROM library_file lf
-    WHERE lf.media_item_id = ps.media_item_id
-      AND lf.season_number = ps.season_number
-      AND lf.episode_number = ps.episode_number
-      AND lf.ignored_at IS NULL
-      AND lf.state IN ('in_place','kept')
-  )
-  AND ((mi.kind = 'movie' AND ps.season_number = 0 AND ps.episode_number = 0) OR mi.kind = 'tv')
-ORDER BY COALESCE(ps.last_played_at, mi.created_at) DESC, ps.media_item_id ASC,
-         ps.season_number ASC, ps.episode_number ASC`, ownerID)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	type resumeRow struct {
-		itemID  int64
-		season  int
-		episode int
-		kind    string
-	}
-	var all []resumeRow
-	for rows.Next() {
-		var rr resumeRow
-		if rows.Scan(&rr.itemID, &rr.season, &rr.episode, &rr.kind) == nil {
-			// Filter to visible libraries using a representative file.
-			var libID int64
-			if err := a.DB.SQL.QueryRowContext(ctx, `SELECT library_id FROM library_file
-WHERE media_item_id = ? AND season_number = ? AND episode_number = ? AND ignored_at IS NULL LIMIT 1`,
-				rr.itemID, rr.season, rr.episode).Scan(&libID); err == nil && visible[libID] {
-				all = append(all, rr)
-			}
-		}
-	}
-	_ = rows.Close()
-	total := len(all)
-	if start > total {
-		start = total
-	}
-	page := all[start:]
-	if limit >= 0 && limit < len(page) {
-		page = page[:limit]
-	}
-	out := []any{}
-	for _, rr := range page {
-		li, _, err := a.findVisibleLoadedItem(ctx, ownerID, rr.itemID)
-		if err != nil || li == nil {
-			continue
-		}
-		if rr.kind == "tv" {
-			out = append(out, a.jfEpisodeDTO(ctx, li, rr.season, rr.episode, compat.ServerID, ownerID))
-		} else {
-			out = append(out, a.jfItemSummaryDTO(ctx, li, compat.ServerID, ownerID))
-		}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"Items": out, "TotalRecordCount": total, "StartIndex": start})
 }
 func (a *App) jfPersons(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"Items": []any{}, "TotalRecordCount": 0, "StartIndex": 0})
@@ -1638,463 +2836,5 @@ func (a *App) jfDisplayPreferencesUpdate(w http.ResponseWriter, r *http.Request)
 	jfEmpty(w, http.StatusNoContent)
 }
 
-// --- item detail / playback info / stream ---
-
-func (a *App) jfStreamsAndSource(file *fileRecord, serverID string, playbackInfo bool) ([]any, map[string]any) {
-	streams := []any{}
-	index := 0
-	if file.VideoCodec != nil || file.Resolution != nil {
-		res := derefStr(file.Resolution)
-		codec := derefStr(file.VideoCodec)
-		codecUpper := strings.ToUpper(codec)
-		title := strings.TrimSpace(res + " " + codecUpper + " SDR")
-		streams = append(streams, map[string]any{
-			"IsInterlaced": false, "IsHearingImpaired": false, "IsOriginal": false,
-			"IsTextSubtitleStream": false, "SupportsExternalStream": false,
-			"Type": "Video", "Index": index, "IsDefault": true, "IsForced": false, "IsExternal": false,
-			"VideoRange": "SDR", "VideoRangeType": "SDR", "DisplayTitle": title,
-			"Codec": strings.ToLower(codec), "Width": 1920, "Height": 1080,
-		})
-		index++
-	}
-	audioStreams := parseAudioStreams(file.AudioStreamsRaw)
-	defaultAudio := -1
-	for i, au := range audioStreams {
-		lang := ""
-		if au.Language != nil {
-			lang = languageLabel(*au.Language)
-		}
-		disp := strings.TrimSpace(strings.ToUpper(au.Codec))
-		if lang != "" {
-			disp = lang + " - " + strings.ToUpper(au.Codec)
-			if au.Default {
-				disp += " - Default"
-			}
-		} else if au.Default {
-			disp += " - Default"
-		}
-		m := map[string]any{
-			"IsInterlaced": false, "IsHearingImpaired": false, "IsOriginal": false,
-			"IsTextSubtitleStream": false, "SupportsExternalStream": false,
-			"Type": "Audio", "Index": index, "IsDefault": au.Default, "IsForced": false,
-			"IsExternal": false, "DisplayTitle": disp, "Codec": au.Codec,
-		}
-		if au.Language != nil {
-			m["Language"] = *au.Language
-		}
-		if au.Channels != nil {
-			m["Channels"] = *au.Channels
-		}
-		if au.Default && defaultAudio < 0 {
-			defaultAudio = index
-		}
-		streams = append(streams, m)
-		index++
-		if i == 0 && defaultAudio < 0 {
-			defaultAudio = index - 1
-		}
-	}
-	subs := parseSubtitleStreams(file.SubtitleStreams)
-	defaultSub := -1
-	for _, su := range subs {
-		lang := ""
-		if su.Language != nil {
-			lang = languageLabel(*su.Language)
-		}
-		disp := strings.ToUpper(su.Codec)
-		if lang != "" {
-			disp = lang + " - " + strings.ToUpper(su.Codec)
-			if su.Default {
-				disp = lang + " - Default - " + strings.ToUpper(su.Codec)
-			}
-		}
-		m := map[string]any{
-			"IsInterlaced": false, "IsHearingImpaired": false, "IsOriginal": false,
-			"IsTextSubtitleStream": true, "SupportsExternalStream": true,
-			"Type": "Subtitle", "Index": index, "IsDefault": su.Default, "IsForced": su.Forced,
-			"IsExternal": su.External, "DisplayTitle": disp, "Codec": su.Codec,
-		}
-		if su.Language != nil {
-			m["Language"] = *su.Language
-		}
-		if su.Default && defaultSub < 0 {
-			defaultSub = index
-		}
-		streams = append(streams, m)
-		index++
-	}
-	if defaultSub < 0 && len(subs) > 0 {
-		defaultSub = index - len(subs)
-	}
-	var runTicks int64
-	if file.DurationSeconds != nil {
-		runTicks = int64(*file.DurationSeconds) * 10000000
-	}
-	container := derefStr(file.Container)
-	name := strings.TrimSpace(derefStr(file.Resolution) + " " + strings.ToUpper(derefStr(file.VideoCodec)))
-	source := map[string]any{
-		"Protocol": "File", "Id": jfGUID(jfKindMediaSource, file.ID, 0, 0), "Path": file.FilePath,
-		"Type": "Default", "Size": file.SizeBytes, "Name": name, "IsRemote": false,
-		"RunTimeTicks": runTicks, "ReadAtNativeFramerate": false, "IgnoreDts": false,
-		"IgnoreIndex": false, "GenPtsInput": false, "SupportsTranscoding": playbackInfo,
-		"SupportsDirectStream": true, "SupportsDirectPlay": true, "IsInfiniteStream": false,
-		"UseMostCompatibleTranscodingProfile": false, "RequiresOpening": false,
-		"RequiresClosing": false, "RequiresLooping": false, "SupportsProbing": false,
-		"VideoType": "VideoFile", "MediaStreams": streams, "MediaAttachments": []any{},
-		"Formats": []any{}, "RequiredHttpHeaders": map[string]any{},
-		"TranscodingSubProtocol": "http", "HasSegments": false, "Container": container,
-		"DefaultAudioStreamIndex": defaultAudio,
-	}
-	if playbackInfo && defaultSub >= 0 {
-		source["DefaultSubtitleStreamIndex"] = defaultSub
-	}
-	return streams, source
-}
-
-func languageLabel(code string) string {
-	switch strings.ToLower(code) {
-	case "zho", "chi", "zh":
-		return "Chinese"
-	case "eng", "en":
-		return "English"
-	case "jpn", "ja":
-		return "Japanese"
-	case "kor", "ko":
-		return "Korean"
-	case "fra", "fre", "fr":
-		return "French"
-	case "deu", "ger", "de":
-		return "German"
-	case "spa", "es":
-		return "Spanish"
-	default:
-		return code
-	}
-}
-
-func (a *App) findVisibleLoadedItem(ctx context.Context, ownerID, itemID int64) (*loadedItem, *jfLibrary, error) {
-	libs, err := a.jfVisibleLibraries(ctx, ownerID)
-	if err != nil {
-		return nil, nil, err
-	}
-	for i := range libs {
-		li, err := a.loadItem(ctx, libs[i].ID, itemID, ownerID)
-		if err != nil {
-			return nil, nil, err
-		}
-		if li != nil {
-			return li, &libs[i], nil
-		}
-	}
-	return nil, nil, nil
-}
-
-func (a *App) jfItemDetail(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ownerID := a.jfCurrentOwner(r)
-	if uid := chi.URLParam(r, "user_id"); uid != "" {
-		kind, id, _, _, ok := jfParseGUID(uid)
-		if ok && kind == jfKindMemberUser {
-			ownerID = id
-		}
-	}
-	kind, itemID, season, episode, ok := jfParseGUID(chi.URLParam(r, "item_id"))
-	if !ok {
-		jfEmpty(w, 404)
-		return
-	}
-	if kind != jfKindItem && kind != jfKindEpisode {
-		jfEmpty(w, 404)
-		return
-	}
-	li, lib, err := a.findVisibleLoadedItem(ctx, ownerID, itemID)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	if li == nil || lib == nil {
-		jfEmpty(w, 404)
-		return
-	}
-	compat, err := a.jfServer(ctx)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	guid := jfGUID(jfKindItem, itemID, 0, 0)
-	if kind == jfKindEpisode {
-		guid = jfGUID(jfKindEpisode, itemID, season, episode)
-	}
-	dto := map[string]any{
-		"Name": li.view.Title, "ServerId": compat.ServerID, "Id": guid,
-		"Type": "Movie", "MediaType": "Video", "IsFolder": false, "CanDownload": true,
-		"CanDelete": false, "LocationType": "FileSystem", "VideoType": "VideoFile",
-		"PrimaryImageAspectRatio": li.view.PrimaryAspect,
-		"BackdropImageTags":       []any{},
-	}
-	if li.view.Kind == "tv" {
-		dto["Type"] = "Series"
-		dto["MediaType"] = "Unknown"
-		dto["IsFolder"] = true
-		if li.view.Year != nil {
-			dto["ProductionYear"] = *li.view.Year
-		}
-	} else if len(li.files) > 0 {
-		f := &li.files[0]
-		dto["Container"] = derefStr(f.Container)
-		dto["Width"] = 1920
-		dto["Height"] = 1080
-		dto["IsHD"] = true
-		if li.view.Year != nil {
-			dto["ProductionYear"] = *li.view.Year
-		}
-		if li.view.ReleaseDate != nil {
-			dto["PremiereDate"] = jfDateZ(*li.view.ReleaseDate)
-		}
-		dto["OriginalTitle"] = li.originalTitle
-		if li.metadata.Overview != nil {
-			dto["Overview"] = *li.metadata.Overview
-		}
-		var runTicks int64
-		if f.DurationSeconds != nil {
-			runTicks = int64(*f.DurationSeconds) * 10000000
-		}
-		if runTicks > 0 {
-			dto["RunTimeTicks"] = runTicks
-		}
-		genres := []any{}
-		var gs []map[string]any
-		if json.Unmarshal([]byte(li.metadata.GenresRaw), &gs) == nil {
-			for _, g := range gs {
-				genres = append(genres, map[string]any{"id": g["id"], "name": g["name"]})
-			}
-		}
-		dto["Genres"] = genres
-		studios := []any{}
-		for _, st := range li.metadata.Studios {
-			if strings.TrimSpace(st) != "" {
-				studios = append(studios, map[string]any{"Name": st, "Id": jfStudioGUID(st)})
-			}
-		}
-		dto["Studios"] = studios
-		providers := map[string]any{}
-		if li.view.TMDBID != nil {
-			providers["Tmdb"] = strconv.FormatInt(*li.view.TMDBID, 10)
-		} else if li.view.Source != "" {
-			if ext := strconv.FormatInt(itemID, 10); ext != "" {
-				providers[jfUpperFirstASCII(li.view.Source)] = ext
-			}
-		}
-		dto["ProviderIds"] = providers
-		tags := map[string]any{}
-		if tag := posterTag(li.view.Source, li.posterPath); tag != "" {
-			tags["Primary"] = tag
-		}
-		dto["ImageTags"] = tags
-		dto["ParentId"] = jfGUID(jfKindLibrary, lib.ID, 0, 0)
-		dto["Path"] = f.FilePath
-		created := li.itemCreatedAt
-		if created != "" {
-			dto["DateCreated"] = jfTimestampFromDB(created)
-		}
-		streams, source := a.jfStreamsAndSource(f, compat.ServerID, false)
-		dto["MediaSources"] = []any{source}
-		dto["MediaStreams"] = streams
-		dto["Chapters"] = jfEffectiveChapters(f.ChaptersRaw, f.DurationSeconds, li.chapterImages)
-		dto["Trickplay"] = map[string]any{}
-	}
-	ud := a.jfUserData(ctx, itemID, 0, 0, ownerID, compat.ServerID)
-	ud["Key"] = guid
-	ud["ItemId"] = guid
-	var lastPlayed sql.NullString
-	if err := a.DB.SQL.QueryRowContext(ctx, `SELECT last_played_at FROM playback_state
-WHERE member_id = ? AND media_item_id = ? AND season_number = 0 AND episode_number = 0`, ownerID, itemID).Scan(&lastPlayed); err == nil && lastPlayed.Valid {
-		ud["LastPlayedDate"] = jfTimestampFromDB(lastPlayed.String)
-	}
-	if pos, _ := ud["PlaybackPositionTicks"].(int64); pos > 0 && len(li.files) > 0 && li.files[0].DurationSeconds != nil {
-		ud["PlayedPercentage"] = float64(pos) / float64(int64(*li.files[0].DurationSeconds)*10000000) * 100
-	}
-	dto["UserData"] = ud
-	writeJSON(w, http.StatusOK, dto)
-}
-
-func (a *App) jfPlaybackInfo(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ownerID := a.jfCurrentOwner(r)
-	kind, itemID, season, episode, ok := jfParseGUID(chi.URLParam(r, "item_id"))
-	if !ok || (kind != jfKindItem && kind != jfKindEpisode) {
-		jfEmpty(w, 404)
-		return
-	}
-	li, _, err := a.findVisibleLoadedItem(ctx, ownerID, itemID)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	if li == nil || len(li.files) == 0 {
-		jfEmpty(w, 404)
-		return
-	}
-	var file *fileRecord
-	for i := range li.files {
-		f := &li.files[i]
-		if kind == jfKindEpisode && f.SeasonNumber == season && f.EpisodeNumber == episode {
-			file = f
-			break
-		}
-	}
-	if file == nil {
-		file = &li.files[0]
-	}
-	_, source := a.jfStreamsAndSource(file, "", true)
-	writeJSON(w, http.StatusOK, map[string]any{
-		"MediaSources": []any{source}, "PlaySessionId": randomHex(16),
-	})
-}
-
-func (a *App) jfVideoStream(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ownerID := a.jfCurrentOwner(r)
-	if strings.TrimSpace(r.URL.Query().Get("static")) != "true" {
-		jfTextError(w, http.StatusBadRequest, "Error processing request.")
-		return
-	}
-	rawID := chi.URLParam(r, "item_id")
-	kind, itemID, season, episode, ok := jfParseGUID(rawID)
-	if !ok {
-		jfEmpty(w, 404)
-		return
-	}
-	var file *streamFile
-	var err error
-	if kind == jfKindMediaSource {
-		file, err = a.loadStreamFile(ctx, itemID)
-	} else {
-		var li *loadedItem
-		li, _, err = a.findVisibleLoadedItem(ctx, ownerID, itemID)
-		if err == nil && li == nil {
-			jfEmpty(w, 404)
-			return
-		}
-		if err == nil && li != nil {
-			if kind == jfKindEpisode {
-				file, err = a.findFileForItem(ctx, itemID, int64(season), int64(episode), true)
-			} else {
-				file, err = a.findFileForItem(ctx, itemID, 0, 0, false)
-			}
-		}
-	}
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	if file == nil {
-		jfEmpty(w, 404)
-		return
-	}
-	visible, err := a.Library.VisibleIDsForOwner(ctx, ownerID)
-	if err != nil || !visible[file.LibraryID] {
-		jfEmpty(w, 404)
-		return
-	}
-	path := file.FilePath
-	container := derefStr(file.Container)
-	if strings.EqualFold(filepath.Ext(file.FilePath), ".strm") {
-		source, ok := parseStrmFile(file.FilePath)
-		if !ok {
-			jfEmpty(w, 404)
-			return
-		}
-		if source.remote != "" {
-			http.Redirect(w, r, source.remote, http.StatusFound)
-			return
-		}
-		path = source.local
-		if container == "" || strings.EqualFold(container, "strm") {
-			container = strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
-		}
-	}
-	info, err := os.Stat(path)
-	if err != nil || info.IsDir() {
-		jfEmpty(w, 404)
-		return
-	}
-	serveFileWithRanges(w, r, path, info.Size(), mimeForContainer(container))
-}
-
-func (a *App) jfShowEpisodes(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ownerID := a.jfCurrentOwner(r)
-	kind, itemID, season, _, ok := jfParseGUID(chi.URLParam(r, "series_id"))
-	if !ok || kind != jfKindItem {
-		jfEmpty(w, 404)
-		return
-	}
-	li, _, err := a.findVisibleLoadedItem(ctx, ownerID, itemID)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	if li == nil {
-		jfEmpty(w, 404)
-		return
-	}
-	compat, err := a.jfServer(ctx)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	var items []any
-	if r.URL.Query().Get("SeasonId") != "" {
-		if sk, sid, ss, _, sok := jfParseGUID(r.URL.Query().Get("SeasonId")); sok && sk == jfKindSeason && sid == itemID {
-			season = ss
-		}
-	}
-	rows, err := a.DB.SQL.QueryContext(ctx, `SELECT season_number, episode_number FROM media_episode
-WHERE media_item_id = ? ORDER BY season_number, episode_number`, itemID)
-	if err == nil {
-		for rows.Next() {
-			var s, e int
-			if rows.Scan(&s, &e) == nil {
-				if season > 0 && s != season {
-					continue
-				}
-				items = append(items, a.jfEpisodeDTO(ctx, li, s, e, compat.ServerID, ownerID))
-			}
-		}
-		_ = rows.Close()
-	}
-	if items == nil {
-		items = []any{}
-	}
-	writeJSON(w, http.StatusOK, a.jfQueryResult(items, len(items), 0))
-}
-
-func (a *App) jfShowSeasons(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ownerID := a.jfCurrentOwner(r)
-	kind, itemID, _, _, ok := jfParseGUID(chi.URLParam(r, "series_id"))
-	if !ok || kind != jfKindItem {
-		jfEmpty(w, 404)
-		return
-	}
-	li, _, err := a.findVisibleLoadedItem(ctx, ownerID, itemID)
-	if err != nil {
-		jfEmpty(w, 500)
-		return
-	}
-	if li == nil {
-		jfEmpty(w, 404)
-		return
-	}
-	compat, _ := a.jfServer(ctx)
-	items := []any{}
-	for _, s := range li.view.Seasons {
-		items = append(items, a.jfSeasonDTO(ctx, li, s, compat.ServerID, ownerID))
-	}
-	writeJSON(w, http.StatusOK, a.jfQueryResult(items, len(items), 0))
-}
-
 // Keep imported packages referenced where only some builds use them.
-var _ = auth.Member{}
 var _ = net.IP{}

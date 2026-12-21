@@ -10,6 +10,162 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
+// jellyfinRouteTemplates lists the Jellyfin routes registered by this server in
+// canonical casing; it drives the ASP.NET-style case normalization middleware.
+var jellyfinRouteTemplates = []string{
+	"/System/Info/Public", "/System/Ping", "/QuickConnect/Enabled",
+	"/Branding/Configuration", "/Branding/Css", "/Branding/Css.css",
+	"/Users/Public", "/Users/AuthenticateByName",
+	"/Items/{item_id}/Images/{image_type}", "/Items/{item_id}/Images/{image_type}/{image_index}",
+	"/Items/Counts", "/Items/Latest", "/Items/Root", "/Items/Filters", "/Items/Filters2",
+	"/Items", "/Items/{item_id}", "/Items/{item_id}/PlaybackInfo",
+	"/Users/Me", "/Users/{user_id}/Views", "/Users/{user_id}/Items",
+	"/Users/{user_id}/Items/Latest", "/Users/{user_id}/Items/Root",
+	"/Users/{user_id}/Items/Resume", "/Users/{user_id}/Items/{item_id}", "/Users/{user_id}",
+	"/UserViews", "/UserViews/GroupingOptions", "/UserItems/Resume",
+	"/Shows/NextUp", "/Shows/{series_id}/Episodes", "/Shows/{series_id}/Seasons",
+	"/DisplayPreferences/{display_preferences_id}", "/Sessions", "/Plugins", "/Packages",
+	"/System/Info", "/System/Endpoint", "/Library/VirtualFolders", "/Persons", "/Search/Hints",
+	"/MediaSegments/{item_id}", "/Sessions/Playing", "/Sessions/Playing/Progress",
+	"/Sessions/Playing/Ping", "/Sessions/Playing/Stopped", "/Sessions/Capabilities",
+	"/Sessions/Capabilities/Full", "/PlayingItems/{item_id}", "/PlayingItems/{item_id}/Progress",
+	"/Users/{user_id}/PlayingItems/{item_id}", "/Users/{user_id}/PlayingItems/{item_id}/Progress",
+	"/UserFavoriteItems/{item_id}", "/UserPlayedItems/{item_id}",
+	"/Users/{user_id}/FavoriteItems/{item_id}", "/Users/{user_id}/PlayedItems/{item_id}",
+	"/Videos/{item_id}/stream", "/Videos/{item_id}/stream.{container}",
+	"/Videos/{item_id}/main.m3u8", "/Videos/{item_id}/master.m3u8",
+	"/Videos/{item_id}/hls1/main/{name}",
+}
+
+var (
+	jellyfinLiteralSegments map[string]string
+	jellyfinSegmentPrefixes map[string]string
+	jellyfinQueryKeyMap     map[string]string
+)
+
+func init() {
+	jellyfinLiteralSegments = map[string]string{"emby": "emby"}
+	jellyfinSegmentPrefixes = map[string]string{}
+	for _, tmpl := range jellyfinRouteTemplates {
+		for _, seg := range strings.Split(strings.TrimPrefix(tmpl, "/"), "/") {
+			if seg == "" {
+				continue
+			}
+			if i := strings.IndexByte(seg, '{'); i >= 0 {
+				if i > 0 {
+					prefix := seg[:i]
+					jellyfinSegmentPrefixes[strings.ToLower(prefix)] = prefix
+				}
+				continue
+			}
+			jellyfinLiteralSegments[strings.ToLower(seg)] = seg
+		}
+	}
+	keys := []string{
+		"parentId", "includeItemTypes", "excludeItemTypes", "recursive", "startIndex", "limit",
+		"sortBy", "sortOrder", "fields", "filters", "searchTerm", "genres", "years",
+		"officialRatings", "ids", "isPlayed", "isFavorite", "enableUserData", "enableImages",
+		"imageTypeLimit", "enableImageTypes", "enableTotalRecordCount", "mediaTypes", "seasonId",
+		"season", "isSpecialSeason", "seriesId", "personIds", "groupItems", "static", "container",
+		"mediaSourceId", "includeSegmentTypes", "maxStreamingBitrate", "enableDirectPlay",
+		"enableDirectStream", "enableTranscoding", "allowVideoStreamCopy", "allowAudioStreamCopy",
+		"startTimeTicks", "audioStreamIndex", "subtitleStreamIndex", "videoBitrate", "maxHeight",
+		"maxWidth", "width", "height", "fillWidth", "fillHeight", "deviceId", "itemId", "index",
+		"startPositionTicks", "ApiKey", "api_key", "playSessionId", "tag", "imageIndex",
+		"datePlayed", "positionTicks", "userId", "format", "client", "nameStartsWith",
+		"nameLessThan", "nameStartsWithOrGreater", "personTypes", "excludePersonTypes",
+		"appearsInItemId", "includePeople", "includeMedia", "includeGenres", "includeStudios",
+		"includeArtists", "isMovie", "isSeries", "isNews", "isKids", "isSports",
+	}
+	jellyfinQueryKeyMap = make(map[string]string, len(keys))
+	for _, k := range keys {
+		jellyfinQueryKeyMap[strings.ToLower(k)] = k
+	}
+}
+
+func jellyfinNamespacePath(path string) bool {
+	trimmed := strings.TrimPrefix(path, "/")
+	if trimmed == "" {
+		return false
+	}
+	first := trimmed
+	if i := strings.IndexByte(first, '/'); i >= 0 {
+		first = first[:i]
+	}
+	lower := strings.ToLower(first)
+	if lower == "emby" {
+		return true
+	}
+	return jellyfinNamespaces[lower]
+}
+
+func normalizeJellyfinSegment(seg string) string {
+	if seg == "" {
+		return seg
+	}
+	lower := strings.ToLower(seg)
+	if canon, ok := jellyfinLiteralSegments[lower]; ok {
+		return canon
+	}
+	for pfxLower, pfx := range jellyfinSegmentPrefixes {
+		if strings.HasPrefix(lower, pfxLower) {
+			return pfx + seg[len(pfx):]
+		}
+	}
+	return seg
+}
+
+func normalizeJellyfinPath(path string) string {
+	parts := strings.Split(path, "/")
+	for i := range parts {
+		if i == 0 && parts[i] == "" {
+			continue
+		}
+		parts[i] = normalizeJellyfinSegment(parts[i])
+	}
+	return strings.Join(parts, "/")
+}
+
+func normalizeJellyfinQuery(raw string) string {
+	if raw == "" {
+		return raw
+	}
+	parts := strings.Split(raw, "&")
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		key, val, hasEq := strings.Cut(part, "=")
+		decoded, err := url.QueryUnescape(key)
+		if err != nil {
+			decoded = key
+		}
+		canon, ok := jellyfinQueryKeyMap[strings.ToLower(decoded)]
+		if !ok {
+			continue
+		}
+		if hasEq {
+			parts[i] = canon + "=" + val
+		} else {
+			parts[i] = canon
+		}
+	}
+	return strings.Join(parts, "&")
+}
+
+// normalizeJellyfinRequest mirrors the Python JellyfinCaseNormalizer ASGI
+// middleware: static path segments and known query keys are canonicalized.
+func normalizeJellyfinRequest(r *http.Request) {
+	if !jellyfinNamespacePath(r.URL.Path) {
+		return
+	}
+	r.URL.Path = normalizeJellyfinPath(r.URL.Path)
+	r.URL.RawPath = ""
+	if r.URL.RawQuery != "" {
+		r.URL.RawQuery = normalizeJellyfinQuery(r.URL.RawQuery)
+	}
+}
+
 // jfIdentity is the authenticated Jellyfin device snapshot stored in the
 // request context by guardJellyfin.
 type jfIdentity struct {

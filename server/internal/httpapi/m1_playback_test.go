@@ -61,13 +61,19 @@ func TestM1PlaybackDecideUnsupportedAndValidation(t *testing.T) {
 		rec := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
 			"media_item_id": 1, "file_id": 1, "capability": capability,
 		}, admin...)
-		if rec.Code != http.StatusNotImplemented {
+		if rec.Code != http.StatusOK {
 			t.Errorf("case %d status=%d body=%s", i, rec.Code, rec.Body.String())
 			continue
 		}
-		code, _, key := errorFields(t, rec)
-		if code != "NOT_IMPLEMENTED" || key != "errors.playback.transcodeUnsupported" {
-			t.Errorf("case %d code=%q key=%q", i, code, key)
+		plan := dataMap(t, rec)
+		if plan["outcome"] != "plan" || plan["tier"].(float64) != 3 || plan["container"] != "hls-fmp4" || plan["file_id"].(float64) != 1 {
+			t.Errorf("case %d plan = %#v", i, plan)
+		}
+		if video, ok := plan["video"].(map[string]any); !ok || video["action"] != "transcode" || video["codec"] != "h264" || video["height"].(float64) != 1080 {
+			t.Errorf("case %d video = %#v", i, plan["video"])
+		}
+		if audio, ok := plan["audio"].(map[string]any); !ok || audio["action"] != "copy" || audio["codec"] != "aac" {
+			t.Errorf("case %d audio = %#v", i, plan["audio"])
 		}
 	}
 
@@ -78,8 +84,15 @@ func TestM1PlaybackDecideUnsupportedAndValidation(t *testing.T) {
 			"audio": []any{map[string]any{"codec": "aac"}},
 		},
 	}, admin...)
-	if top.Code != http.StatusNotImplemented {
-		t.Errorf("top max_height status=%d body=%s", top.Code, top.Body.String())
+	if top.Code != http.StatusOK {
+		t.Fatalf("top max_height status=%d body=%s", top.Code, top.Body.String())
+	}
+	topPlan := dataMap(t, top)
+	if topPlan["tier"].(float64) != 3 || topPlan["container"] != "hls-fmp4" {
+		t.Errorf("top max_height plan = %#v", topPlan)
+	}
+	if video, ok := topPlan["video"].(map[string]any); !ok || video["action"] != "transcode" || video["height"].(float64) != 720 {
+		t.Errorf("top max_height video = %#v", topPlan["video"])
 	}
 }
 

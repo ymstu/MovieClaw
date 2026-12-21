@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -57,19 +58,101 @@ func int64Param(s string) (int64, bool) {
 	return n, true
 }
 
+// normalizeHTTPOrigin mirrors the Python API server-address normalization:
+// only http/https, a non-empty hostname, no credentials, valid port; strips
+// path, default port and lowercases the host.
+func normalizeHTTPOrigin(raw string) (string, bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.ContainsAny(raw, "\r\n\t ") {
+		return "", false
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", false
+	}
+	if u.User != nil {
+		return "", false
+	}
+	host := u.Hostname()
+	if host == "" {
+		return "", false
+	}
+	host = strings.ToLower(host)
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	port := u.Port()
+	if port == "" {
+		return scheme + "://" + host, true
+	}
+	if port == "80" && scheme == "http" || port == "443" && scheme == "https" {
+		return scheme + "://" + host, true
+	}
+	return scheme + "://" + host + ":" + port, true
+}
+
 func httpBaseURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil {
 		scheme = "https"
 	}
-	if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
-		scheme = strings.Split(proto, ",")[0]
-	}
 	host := r.Host
 	if host == "" {
 		host = "127.0.0.1"
 	}
+	fallback := scheme + "://" + host
+	fwdHost := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
+	fwdProto := strings.TrimSpace(strings.ToLower(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]))
+	if fwdHost == "" {
+		fwdHost = host
+	}
+	if fwdProto == "" {
+		fwdProto = scheme
+	}
+	if origin, ok := normalizeHTTPOrigin(fwdProto + "://" + fwdHost); ok {
+		return origin
+	}
+	return fallback
+}
+
+// jellyfinLocalAddress mirrors movieclaw_jellyfin _local_address: the
+// published URL wins, otherwise echo the first forwarded scheme/host without
+// extra validation (matching the reference compatibility layer).
+func jellyfinLocalAddress(r *http.Request, published string) string {
+	if strings.TrimSpace(published) != "" {
+		return strings.TrimRight(published, "/")
+	}
+	fwdHost := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
+	fwdProto := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0])
+	host := fwdHost
+	if host == "" {
+		host = r.Host
+	}
+	scheme := fwdProto
+	if scheme == "" {
+		scheme = "http"
+		if r.TLS != nil {
+			scheme = "https"
+		}
+	}
 	return scheme + "://" + host
+}
+
+// jellyfinReportedVersion mirrors movieclaw_jellyfin.identity.reported_version.
+func jellyfinReportedVersion(r *http.Request) string {
+	client, _, _, _, _ := parseJFAuthorization(r.Header.Get("Authorization"))
+	if client == "" {
+		client, _, _, _, _ = parseJFAuthorization(r.Header.Get("X-Emby-Authorization"))
+	}
+	fp := strings.ToLower(r.Header.Get("User-Agent") + " " + client)
+	if strings.Contains(fp, "infuse") || strings.Contains(fp, "vidhub") {
+		return "10.10.7"
+	}
+	return "12.1.0"
 }
 
 const tmdbImageBase = "https://image.tmdb.org/t/p/original"

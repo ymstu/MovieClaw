@@ -156,7 +156,7 @@ func TestM1StreamErrorsTokensAndSubtitles(t *testing.T) {
 		t.Errorf("unsatisfiable Content-Range = %q", cr)
 	}
 	invalidRange := doRequest(t, app, http.MethodGet, "/api/v1/playback/files/1/stream?token="+token, "", map[string]string{"Range": "bytes=9-3"})
-	if invalidRange.Code != http.StatusRequestedRangeNotSatisfiable {
+	if invalidRange.Code != http.StatusBadRequest {
 		t.Errorf("invalid range status=%d", invalidRange.Code)
 	}
 

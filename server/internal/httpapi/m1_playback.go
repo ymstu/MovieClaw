@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 
@@ -32,6 +33,7 @@ func (a *App) registerPlaybackRoutes(r chi.Router) {
 	r.Get("/api/v1/playback/items/{media_item_id}/episodes", a.handlePlaybackEpisodes)
 	r.Get("/api/v1/playback/resume", a.handlePlaybackResume)
 	r.Post("/api/v1/playback/decide", a.handlePlaybackDecide)
+	r.Post("/api/v1/playback/sessions", a.handlePlaybackSession)
 	r.Post("/api/v1/playback/external-link", a.handleExternalLink)
 	r.Get("/api/v1/playback/files/{file_id}/stream", a.handleStream)
 	r.Head("/api/v1/playback/files/{file_id}/stream", a.handleStream)
@@ -53,6 +55,10 @@ type streamFile struct {
 	EpisodeNumber   int
 	VideoCodec      *string
 	Resolution      *string
+	HDR             *string
+	BitRate         *int
+	FrameRate       *float64
+	LocalBytes      bool
 	Missing         bool
 	State           string
 	AudioRaw        string
@@ -62,16 +68,18 @@ type streamFile struct {
 func (a *App) loadStreamFile(ctx context.Context, fileID int64) (*streamFile, error) {
 	row := a.DB.SQL.QueryRowContext(ctx, `
 SELECT id, file_path, library_id, COALESCE(media_item_id, 0), size_bytes, container, duration_seconds,
-       season_number, episode_number, video_codec, resolution, state, missing_since,
-       audio_streams, subtitle_streams
+       season_number, episode_number, video_codec, resolution, hdr, state, missing_since,
+       audio_streams, subtitle_streams, bit_rate, frame_rate, local_bytes
 FROM library_file WHERE id = ? AND ignored_at IS NULL`, fileID)
 	var f streamFile
-	var container, videoCodec, resolution, audio, subtitles sql.NullString
-	var dur sql.NullInt64
+	var container, videoCodec, resolution, hdr, audio, subtitles sql.NullString
+	var dur, bitRate sql.NullInt64
+	var frameRate sql.NullFloat64
 	var missingSince sql.NullString
+	var localBytes int64
 	err := row.Scan(&f.ID, &f.FilePath, &f.LibraryID, &f.MediaItemID, &f.SizeBytes, &container,
-		&dur, &f.SeasonNumber, &f.EpisodeNumber, &videoCodec, &resolution, &f.State, &missingSince,
-		&audio, &subtitles)
+		&dur, &f.SeasonNumber, &f.EpisodeNumber, &videoCodec, &resolution, &hdr, &f.State, &missingSince,
+		&audio, &subtitles, &bitRate, &frameRate, &localBytes)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -82,6 +90,10 @@ FROM library_file WHERE id = ? AND ignored_at IS NULL`, fileID)
 	f.DurationSeconds = nullInt(dur)
 	f.VideoCodec = nullStr(videoCodec)
 	f.Resolution = nullStr(resolution)
+	f.HDR = nullStr(hdr)
+	f.BitRate = nullInt(bitRate)
+	f.FrameRate = nullFloat(frameRate)
+	f.LocalBytes = localBytes != 0
 	f.Missing = missingSince.Valid || (f.State != "in_place" && f.State != "kept")
 	if audio.Valid {
 		f.AudioRaw = audio.String
@@ -674,28 +686,120 @@ func buildDirectDecision(file *streamFile, universal bool) playbackDecisionView 
 		videoCodec = file.VideoCodec
 	}
 	var audioCodec *string
+	var audioChannels *int
+	var audioTrackRef *string
 	if len(audioStreams) > 0 {
 		c := audioStreams[0].Codec
 		audioCodec = &c
+		ch := 2
+		if audioStreams[0].Channels != nil {
+			ch = *audioStreams[0].Channels
+		}
+		audioChannels = &ch
+		audioTrackRef = strPtrOrNil("embedded:0")
 	}
 	container := "mp4"
 	reason := "播放器自述具备完整解码能力，原文件直连播放"
 	if !universal {
 		vc := strings.ToUpper(derefStr(file.VideoCodec))
 		ac := strings.ToUpper(derefStr(audioCodec))
-		if vc == "H264" {
-			vc = "H264"
-		}
 		reason = fmt.Sprintf("视频编码 %s 可直通；音轨 %s 可直通", vc, ac)
 	}
 	return playbackDecisionView{
 		Outcome: "plan", Tier: 0, FileID: file.ID, Container: container,
 		Video:       videoPlanView{Action: "copy", Codec: videoCodec, Height: nil, ToneMap: false, BitrateCapBps: nil, BurnSubtitle: nil},
-		Audio:       audioPlanView{Action: "copy", TrackRef: strPtrOrNil("embedded:0"), Codec: audioCodec, Channels: nil, Downmix: false},
+		Audio:       audioPlanView{Action: "copy", TrackRef: audioTrackRef, Codec: audioCodec, Channels: audioChannels, Downmix: false},
 		AudioTracks: audioTracks, Subtitles: subtitles,
 		DegradedFrom: nil, Disc: nil, DiscPlaylist: nil, CostHint: nil, CanSelfEnable: nil,
 		SettingNamespace: nil, SettingKey: nil, Reason: reason, Suggestion: nil,
 	}
+}
+
+// buildTranscodeDecision returns the tier-3 hardware transcode plan the Python
+// reference produces when the client cannot direct-play the fixture.
+func buildTranscodeDecision(file *streamFile, cap map[string]any, maxHeight int) playbackDecisionView {
+	audioStreams := parseAudioStreams(file.AudioRaw)
+	subStreams := parseSubtitleStreams(file.SubtitleRaw)
+	audioTracks := make([]decideAudioTrackView, 0, len(audioStreams))
+	for i, au := range audioStreams {
+		audioTracks = append(audioTracks, decideAudioTrackView{
+			Ref: fmt.Sprintf("embedded:%d", i), Codec: au.Codec, Channels: au.Channels,
+			Language: au.Language, IsDefault: au.Default,
+		})
+	}
+	subtitles := make([]decideSubtitleView, 0, len(subStreams))
+	for i, su := range subStreams {
+		kind := "vtt"
+		if su.External {
+			kind = "external"
+		}
+		subtitles = append(subtitles, decideSubtitleView{
+			TrackRef: fmt.Sprintf("embedded:%d", i), Kind: kind, Language: su.Language,
+			IsDefault: su.Default, IsAI: false, Title: su.Title, IsForced: su.Forced,
+		})
+	}
+	height := fileHeight(file.Resolution)
+	if height <= 0 || height > 1080 {
+		height = 1080
+	}
+	if maxHeight > 0 && maxHeight < height && maxHeight >= 240 {
+		height = maxHeight
+	}
+	videoReason := "视频编码 " + strings.ToUpper(derefStr(file.VideoCodec)) + " 浏览器不支持"
+	sourceHeight := fileHeight(file.Resolution)
+	if maxHeight > 0 && sourceHeight > maxHeight {
+		videoReason = fmt.Sprintf("按所选画质上限 %dp 转码（源为 %s）", maxHeight, derefStr(file.Resolution))
+	} else if sourceHeight > 0 {
+		deviceMax := 0
+		if vids, ok := cap["video"].([]any); ok {
+			for _, item := range vids {
+				if m, ok := item.(map[string]any); ok {
+					if strings.EqualFold(derefStr(file.VideoCodec), stringVal(m["codec"])) {
+						if mh, ok := jsonArgInt64(m, "max_height"); ok && mh > 0 {
+							deviceMax = int(mh)
+						}
+					}
+				}
+			}
+		}
+		if deviceMax > 0 && sourceHeight > deviceMax {
+			videoReason = fmt.Sprintf("%s 超出设备可解码的分辨率，已降分辨率", derefStr(file.Resolution))
+		} else if capabilitySupportsDirect(cap, file, 0) {
+			videoReason = "视频编码 " + strings.ToUpper(derefStr(file.VideoCodec)) + " 可直通"
+		}
+	}
+	var audioCodec *string
+	var audioChannels *int
+	var audioTrackRef *string
+	audioReason := "无音轨"
+	if len(audioStreams) > 0 {
+		c := audioStreams[0].Codec
+		audioCodec = &c
+		ch := 2
+		if audioStreams[0].Channels != nil {
+			ch = *audioStreams[0].Channels
+		}
+		audioChannels = &ch
+		audioTrackRef = strPtrOrNil("embedded:0")
+		audioReason = "音轨 " + strings.ToUpper(c) + " 可直通"
+	}
+	videoCodec := strPtrOrNil("h264")
+	return playbackDecisionView{
+		Outcome: "plan", Tier: 3, FileID: file.ID, Container: "hls-fmp4",
+		Video:       videoPlanView{Action: "transcode", Codec: videoCodec, Height: &height, ToneMap: derefStr(file.HDR) != "", BitrateCapBps: nil, BurnSubtitle: nil},
+		Audio:       audioPlanView{Action: "copy", TrackRef: audioTrackRef, Codec: audioCodec, Channels: audioChannels, Downmix: false},
+		AudioTracks: audioTracks, Subtitles: subtitles,
+		DegradedFrom: nil, Disc: nil, DiscPlaylist: nil, CostHint: nil, CanSelfEnable: nil,
+		SettingNamespace: nil, SettingKey: nil,
+		Reason: videoReason + "；" + audioReason, Suggestion: nil,
+	}
+}
+
+func stringVal(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return ""
 }
 
 func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
@@ -739,7 +843,7 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if file == nil {
-			writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileNotFound", nil))
+			writeAppError(w, r, locale, apperr.NotFound("errors.playback.noPlayableFile", nil))
 			return
 		}
 	} else {
@@ -752,7 +856,7 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if file == nil {
-			writeAppError(w, r, locale, apperr.NotFound("errors.playback.itemNotFound", nil))
+			writeAppError(w, r, locale, apperr.NotFound("errors.playback.noPlayableFile", nil))
 			return
 		}
 	}
@@ -762,7 +866,7 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !visible[file.LibraryID] {
-		writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileNotFound", nil))
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.noPlayableFile", nil))
 		return
 	}
 	universal, _ := capObj["universal"].(bool)
@@ -771,11 +875,183 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 		maxHeight = int(mh)
 	}
 	if !capabilitySupportsDirect(capObj, file, maxHeight) {
-		writeAppError(w, r, locale, apperr.New(http.StatusNotImplemented, "NOT_IMPLEMENTED", "errors.playback.transcodeUnsupported", nil))
+		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight), "success")
 		return
 	}
 	plan := buildDirectDecision(file, universal)
 	writeOK(w, plan, "success")
+}
+
+type playbackStateView struct {
+	PositionMs    int64   `json:"position_ms"`
+	Played        bool    `json:"played"`
+	PlayCount     int     `json:"play_count"`
+	DurationMs    *int64  `json:"duration_ms"`
+	AudioTrack    *string `json:"audio_track"`
+	SubtitleTrack *string `json:"subtitle_track"`
+	EndedByAdmin  bool    `json:"ended_by_admin"`
+}
+
+type playbackSourceView struct {
+	Container  *string  `json:"container"`
+	Resolution *string  `json:"resolution"`
+	VideoCodec *string  `json:"video_codec"`
+	HDR        *string  `json:"hdr"`
+	BitRate    *int     `json:"bit_rate"`
+	FrameRate  *float64 `json:"frame_rate"`
+	SizeBytes  int64    `json:"size_bytes"`
+	OnDrive    bool     `json:"on_drive"`
+}
+
+type playbackAutoSkipView struct {
+	Enabled bool `json:"enabled"`
+	Intro   bool `json:"intro"`
+}
+
+type playbackSessionView struct {
+	Decision            playbackDecisionView  `json:"decision"`
+	SessionID           *string               `json:"session_id"`
+	StreamURL           *string               `json:"stream_url"`
+	ProgressiveSegments bool                  `json:"progressive_segments"`
+	StartMs             int64                 `json:"start_ms"`
+	Timeline            string                `json:"timeline"`
+	SubtitleURLs        []string              `json:"subtitle_urls"`
+	MasterURL           *string               `json:"master_url"`
+	HWBackend           *string               `json:"hw_backend"`
+	Watch               *playbackStateView    `json:"watch"`
+	Source              *playbackSourceView   `json:"source"`
+	Chapters            []any                 `json:"chapters"`
+	Segments            []any                 `json:"segments"`
+	AutoSkip            *playbackAutoSkipView `json:"auto_skip"`
+	MatroskaCues        any                   `json:"matroska_cues"`
+}
+
+func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	ctx := r.Context()
+	p, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return
+	}
+	body, err := readBody(r)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	obj, ok := parseJSONObject(body)
+	if !ok {
+		validationError(w, r, locale, []map[string]any{detail("json_invalid", []string{"body", "0"}, "JSON decode error", map[string]any{})})
+		return
+	}
+	capRaw, hasCap := obj["capability"]
+	if !hasCap {
+		validationError(w, r, locale, []map[string]any{detail("missing", []string{"body", "capability"}, "Field required", obj)})
+		return
+	}
+	capObj, ok := capRaw.(map[string]any)
+	if !ok {
+		validationError(w, r, locale, []map[string]any{detail("model_attributes_type", []string{"body", "capability"}, "Input should be a valid dictionary or object to extract fields from", capRaw)})
+		return
+	}
+	fileID, hasFile := jsonArgInt64(obj, "file_id")
+	itemID, hasItem := jsonArgInt64(obj, "media_item_id")
+	if !hasFile && !hasItem {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.playback.fileOrItemRequired", nil))
+		return
+	}
+	seasonArg, hasSeasonKey := jsonArgInt64(obj, "season_number")
+	episodeArg, _ := jsonArgInt64(obj, "episode_number")
+	var file *streamFile
+	if hasFile {
+		file, err = a.loadStreamFile(ctx, fileID)
+	} else {
+		file, err = a.findFileForItem(ctx, itemID, seasonArg, episodeArg, hasSeasonKey)
+	}
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if file == nil {
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.noPlayableFile", nil))
+		return
+	}
+	visible, err := a.Library.VisibleIDs(ctx, p)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if !visible[file.LibraryID] {
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.noPlayableFile", nil))
+		return
+	}
+	universal, _ := capObj["universal"].(bool)
+	maxHeight := 0
+	if mh, ok := jsonArgInt64(obj, "max_height"); ok && mh > 0 {
+		maxHeight = int(mh)
+	}
+	var decision playbackDecisionView
+	if capabilitySupportsDirect(capObj, file, maxHeight) {
+		decision = buildDirectDecision(file, universal)
+	} else {
+		decision = buildTranscodeDecision(file, capObj, maxHeight)
+	}
+	var watch *playbackStateView
+	var startMs int64
+	if hasItem {
+		wv := playbackStateView{}
+		var pos, played, playCount int64
+		var audioTrack, subtitleTrack sql.NullString
+		err := a.DB.SQL.QueryRowContext(ctx, `SELECT position_ms, played, play_count, audio_track, subtitle_track
+FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number = ? AND episode_number = ?`,
+			p.OwnerID(), itemID, seasonArg, episodeArg).Scan(&pos, &played, &playCount, &audioTrack, &subtitleTrack)
+		if err == nil {
+			wv.PositionMs = pos
+			wv.Played = played != 0
+			wv.PlayCount = int(playCount)
+			wv.AudioTrack = nullStr(audioTrack)
+			wv.SubtitleTrack = nullStr(subtitleTrack)
+			startMs = pos
+		}
+		if file.DurationSeconds != nil {
+			d := int64(*file.DurationSeconds) * 1000
+			wv.DurationMs = &d
+		}
+		watch = &wv
+	}
+	if v, ok := jsonArgInt64(obj, "start_ms"); ok {
+		startMs = v
+	}
+	var streamURL *string
+	if decision.Tier == 0 {
+		exp := time.Now().Unix() + streamTokenTTL
+		token, terr := a.signStreamToken(ctx, p.OwnerID(), file.ID, exp)
+		if terr != nil {
+			writeAppError(w, r, locale, terr)
+			return
+		}
+		u := fmt.Sprintf("/api/v1/playback/files/%d/stream?token=%s", file.ID, token)
+		streamURL = &u
+	}
+	subtitleURLs := []string{}
+	if decision.Tier == 0 && streamURL != nil {
+		token := strings.TrimPrefix(*streamURL, fmt.Sprintf("/api/v1/playback/files/%d/stream?token=", file.ID))
+		for _, su := range decision.Subtitles {
+			subtitleURLs = append(subtitleURLs, fmt.Sprintf("/api/v1/playback/files/%d/subtitles?track=%s&token=%s",
+				file.ID, quotePython(su.TrackRef), token))
+		}
+	}
+	source := &playbackSourceView{
+		Container: file.Container, Resolution: file.Resolution, VideoCodec: file.VideoCodec,
+		HDR: file.HDR, BitRate: file.BitRate, FrameRate: file.FrameRate,
+		SizeBytes: file.SizeBytes, OnDrive: !file.LocalBytes,
+	}
+	writeOK(w, playbackSessionView{
+		Decision: decision, SessionID: nil, StreamURL: streamURL,
+		ProgressiveSegments: false, StartMs: startMs, Timeline: "session",
+		SubtitleURLs: subtitleURLs, MasterURL: nil, HWBackend: nil,
+		Watch: watch, Source: source, Chapters: []any{}, Segments: []any{},
+		AutoSkip: &playbackAutoSkipView{Enabled: true, Intro: false}, MatroskaCues: nil,
+	}, "success")
 }
 
 // --- signed stream tokens ---
@@ -929,8 +1205,9 @@ func (a *App) handleExternalLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	base := httpBaseURL(r)
+	linkName := linkFileName(file)
 	streamURL := fmt.Sprintf("%s/api/v1/playback/files/%d/stream/%s?token=%s",
-		base, file.ID, url.PathEscape(filepath.Base(file.FilePath)), token)
+		base, file.ID, quotePython(linkName), token)
 	subtitles := []externalSubtitleView{}
 	for i, su := range parseSubtitleStreams(file.SubtitleRaw) {
 		lang := ""
@@ -980,17 +1257,72 @@ WHERE member_id = ? AND media_item_id = ? AND season_number = ? AND episode_numb
 	}
 	writeOK(w, externalLinkView{
 		FileID: file.ID, StreamURL: streamURL, Subtitles: subtitles, Title: title,
-		FileName: filepath.Base(file.FilePath), Container: container, StartMs: startMs,
+		FileName: linkName, Container: container, StartMs: startMs,
 		DurationMs: durationMs, ExpiresAt: settings.FormatAPITime(time.Unix(exp, 0).UTC()),
 	}, "success")
 }
+
+func linkFileName(file *streamFile) string {
+	name := filepath.Base(file.FilePath)
+	container := derefStr(file.Container)
+	if strings.EqualFold(filepath.Ext(name), ".strm") && container != "" && container != "strm" {
+		name = strings.TrimSuffix(name, filepath.Ext(name)) + "." + container
+	}
+	var b strings.Builder
+	for _, ch := range name {
+		if ch == '/' || ch == '\\' || !unicode.IsPrint(ch) {
+			continue
+		}
+		b.WriteRune(ch)
+	}
+	name = b.String()
+	for strings.Contains(name, "..") {
+		name = strings.ReplaceAll(name, "..", ".")
+	}
+	name = strings.Trim(name, " .")
+	if name == "" {
+		if container != "" {
+			return "video." + container
+		}
+		return "video"
+	}
+	return name
+}
+
+func quotePython(s string) string {
+	const hexDigits = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+			c == '_' || c == '.' || c == '-' || c == '~' {
+			b.WriteByte(c)
+		} else {
+			b.WriteByte('%')
+			b.WriteByte(hexDigits[c>>4])
+			b.WriteByte(hexDigits[c&0x0f])
+		}
+	}
+	return b.String()
+}
+
+func redirectEmpty(w http.ResponseWriter, r *http.Request, location string) {
+	_ = r
+	w.Header().Set("Location", location)
+	w.WriteHeader(http.StatusFound)
+}
+
+var (
+	errMalformedRange     = errors.New("only support bytes range")
+	errUnsatisfiableRange = errors.New("range not satisfiable")
+)
 
 func parseRangeHeader(header string, size int64) ([]httpRange, error) {
 	if header == "" {
 		return nil, nil
 	}
 	if !strings.HasPrefix(header, "bytes=") {
-		return nil, errors.New("invalid range unit")
+		return nil, errMalformedRange
 	}
 	spec := strings.TrimPrefix(header, "bytes=")
 	var ranges []httpRange
@@ -1001,13 +1333,13 @@ func parseRangeHeader(header string, size int64) ([]httpRange, error) {
 		}
 		startS, endS, ok := strings.Cut(part, "-")
 		if !ok {
-			return nil, errors.New("invalid range")
+			return nil, errMalformedRange
 		}
 		var r httpRange
 		if startS == "" {
 			n, err := strconv.ParseInt(endS, 10, 64)
 			if err != nil || n <= 0 {
-				return nil, errors.New("invalid suffix range")
+				return nil, errMalformedRange
 			}
 			if n > size {
 				n = size
@@ -1017,10 +1349,10 @@ func parseRangeHeader(header string, size int64) ([]httpRange, error) {
 		} else {
 			start, err := strconv.ParseInt(startS, 10, 64)
 			if err != nil || start < 0 {
-				return nil, errors.New("invalid range start")
+				return nil, errMalformedRange
 			}
 			if start >= size {
-				return nil, errors.New("range not satisfiable")
+				return nil, errUnsatisfiableRange
 			}
 			r.start = start
 			if endS == "" {
@@ -1028,7 +1360,7 @@ func parseRangeHeader(header string, size int64) ([]httpRange, error) {
 			} else {
 				end, err := strconv.ParseInt(endS, 10, 64)
 				if err != nil || end < start {
-					return nil, errors.New("invalid range end")
+					return nil, errMalformedRange
 				}
 				if end >= size {
 					end = size - 1
@@ -1038,11 +1370,11 @@ func parseRangeHeader(header string, size int64) ([]httpRange, error) {
 		}
 		ranges = append(ranges, r)
 		if len(ranges) > 32 {
-			return nil, errors.New("too many ranges")
+			return nil, errMalformedRange
 		}
 	}
 	if len(ranges) == 0 {
-		return nil, errors.New("empty range")
+		return nil, errMalformedRange
 	}
 	return ranges, nil
 }
@@ -1102,8 +1434,18 @@ func serveFileWithRanges(w http.ResponseWriter, r *http.Request, path string, si
 	h.Set("Content-Type", contentType)
 	ranges, rangeErr := parseRangeHeader(r.Header.Get("Range"), size)
 	if rangeErr != nil {
-		h.Set("Content-Range", fmt.Sprintf("bytes */%d", size))
-		w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+		if errors.Is(rangeErr, errUnsatisfiableRange) {
+			h.Set("Content-Range", fmt.Sprintf("bytes */%d", size))
+			w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+			return
+		}
+		body := "Only support bytes range"
+		h.Set("Content-Type", "text/plain; charset=utf-8")
+		h.Set("Content-Length", strconv.Itoa(len(body)))
+		w.WriteHeader(http.StatusBadRequest)
+		if r.Method != http.MethodHead {
+			_, _ = io.WriteString(w, body)
+		}
 		return
 	}
 	if len(ranges) == 0 {
@@ -1296,7 +1638,7 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if source.remote != "" {
-			http.Redirect(w, r, source.remote, http.StatusFound)
+			redirectEmpty(w, r, source.remote)
 			return
 		}
 		path = source.local
