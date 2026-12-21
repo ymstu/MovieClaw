@@ -1,0 +1,12 @@
+{
+  "auth": {
+    "accountDisabled": "Your account is disabled. Contact your administrator.",
+    "rateLimited": "Too many incorrect password attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "sessionExpired": "Your session has expired. Sign in again.",
+    "sessionInvalid": "Your session is invalid. Sign in again.",
+    "sessionRevoked": "Your session is no longer valid. Sign in again.",
+    "setupRequired": "Complete setup to create an administrator account first",
+    "signInRequired": "Please sign in to continue",
+    "wrongPassword": "Incorrect username or password"
+  }
+}

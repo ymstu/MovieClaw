@@ -1,0 +1,16 @@
+# Contract-first skeleton: generates Go types and chi server interfaces for the
+# M0 compatibility probe operations from the frozen OpenAPI document.
+package: oapi
+output: internal/oapi/generated.go
+generate:
+  models: true
+  chi-server: true
+  embedded-spec: false
+output-options:
+  skip-prune: false
+  include-operation-ids:
+    - health.check
+    - auth.login
+    - auth.logout
+    - auth.me
+    - library.list

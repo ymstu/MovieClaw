@@ -1,0 +1,722 @@
+// Package httpapi implements the M0 compatibility probe HTTP surface.
+package httpapi
+
+import (
+	"context"
+	"crypto/ed25519"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/movieclaw/movieclaw/server/contracts"
+	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/movieclaw/movieclaw/server/internal/config"
+	"github.com/movieclaw/movieclaw/server/internal/cryptox"
+	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/pyjson"
+	"github.com/movieclaw/movieclaw/server/internal/settings"
+)
+
+// App bundles the M0 dependencies.
+type App struct {
+	Cfg     config.Config
+	DB      *db.DB
+	Box     *cryptox.SecretBox
+	Store   *settings.Store
+	Auth    *auth.Service
+	Library *library.Service
+	Router  chi.Router
+}
+
+// New opens the database and builds the router.
+func New(ctx context.Context, cfg config.Config) (*App, error) {
+	if err := cfg.EnsureDataLayout(); err != nil {
+		return nil, err
+	}
+	box, err := cryptox.OpenSecretBox(cfg.MasterKey, cfg.SecretKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	database, err := db.Open(ctx, cfg.DatabasePath, cfg.DBCacheMB)
+	if err != nil {
+		return nil, err
+	}
+	store := settings.New(database, box)
+	authSvc := auth.NewService(database, store)
+	libSvc := library.NewService(database, authSvc, cfg.MediaDir)
+	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc}
+	app.Router = app.routes()
+	return app, nil
+}
+
+// Close releases resources.
+func (a *App) Close() error {
+	if a == nil || a.DB == nil {
+		return nil
+	}
+	return a.DB.Close()
+}
+
+type localeKey struct{}
+
+func localeFrom(r *http.Request) string {
+	if v, ok := r.Context().Value(localeKey{}).(string); ok {
+		return v
+	}
+	return "zh-Hans"
+}
+
+func (a *App) routes() chi.Router {
+	r := chi.NewRouter()
+	r.Use(a.middleware)
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"detail": "Not Found"})
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"detail": "Method Not Allowed"})
+	})
+	r.Get("/api/v1/health", a.handleHealth)
+	r.Post("/api/v1/auth/login", a.handleLogin)
+	r.Post("/api/v1/auth/logout", a.handleLogout)
+	r.Get("/api/v1/auth/me", a.handleMe)
+	r.Get("/api/v1/libraries", a.handleLibraries)
+	return r
+}
+
+func (a *App) middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Security headers (only fill missing values).
+		sec := map[string]string{
+			"X-Content-Type-Options":  "nosniff",
+			"X-Frame-Options":         "DENY",
+			"Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+			"Referrer-Policy":         "no-referrer",
+		}
+		for k, v := range sec {
+			if w.Header().Get(k) == "" {
+				w.Header().Set(k, v)
+			}
+		}
+		locale := negotiateRequestLocale(r)
+		w.Header().Set("Content-Language", locale)
+		w.Header().Set("Vary", "Accept-Language, Cookie")
+		if strings.HasPrefix(r.URL.Path, a.Cfg.APIV1Prefix) {
+			w.Header().Set("X-Movieclaw-Spec-Hash", contracts.SpecHash)
+		}
+		ctx := context.WithValue(r.Context(), localeKey{}, locale)
+		r = r.WithContext(ctx)
+		defer func() {
+			if rec := recover(); rec != nil {
+				writeAppError(w, r, locale, errors.New("panic"))
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+func negotiateRequestLocale(r *http.Request) string {
+	if c, err := r.Cookie("mc_locale"); err == nil {
+		if loc, ok := i18n.NormalizeLocale(c.Value); ok {
+			return loc
+		}
+	}
+	return i18n.Negotiate(r.Header.Get("Accept-Language"))
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	body, err := pyjson.Compact(v)
+	if err != nil {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
+
+type successEnvelope struct {
+	Success bool   `json:"success"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Data    any    `json:"data"`
+}
+
+type errorEnvelope struct {
+	Success    bool            `json:"success"`
+	Code       string          `json:"code"`
+	Message    string          `json:"message"`
+	Details    any             `json:"details,omitempty"`
+	MessageKey *string         `json:"message_key,omitempty"`
+	Params     *map[string]any `json:"params,omitempty"`
+}
+
+func writeOK(w http.ResponseWriter, data any, message string) {
+	if message == "" {
+		message = "success"
+	}
+	writeJSON(w, http.StatusOK, successEnvelope{Success: true, Code: "OK", Message: message, Data: data})
+}
+
+func writeAppError(w http.ResponseWriter, r *http.Request, locale string, err error) {
+	var appErr *apperr.Error
+	if !errors.As(err, &appErr) {
+		appErr = &apperr.Error{Status: 500, Code: "INTERNAL_SERVER_ERROR", Message: "internal server error"}
+	}
+	message := appErr.Message
+	var msgKey *string
+	var params *map[string]any
+	if appErr.MessageKey != "" {
+		if appErr.Params == nil {
+			appErr.Params = map[string]any{}
+		}
+		message = i18n.T(locale, appErr.MessageKey, appErr.Params)
+		key := appErr.MessageKey
+		msgKey = &key
+		p := appErr.Params
+		params = &p
+	}
+	if message == "" {
+		message = "request failed"
+	}
+	env := errorEnvelope{
+		Success:    false,
+		Code:       appErr.Code,
+		Message:    message,
+		Details:    appErr.Details,
+		MessageKey: msgKey,
+		Params:     params,
+	}
+	writeJSON(w, appErr.Status, env)
+}
+
+func validationError(w http.ResponseWriter, r *http.Request, locale string, details []map[string]any) {
+	env := errorEnvelope{
+		Success: false,
+		Code:    "VALIDATION_ERROR",
+		Message: "request validation failed",
+		Details: details,
+	}
+	writeJSON(w, http.StatusUnprocessableEntity, env)
+}
+
+func detail(typ string, loc []string, msg string, input any) map[string]any {
+	return map[string]any{"type": typ, "location": loc, "message": msg, "input": input}
+}
+
+func readBody(r *http.Request) ([]byte, error) {
+	if r.Body == nil {
+		return nil, nil
+	}
+	defer func() { _ = r.Body.Close() }()
+	return io.ReadAll(io.LimitReader(r.Body, 4<<20))
+}
+
+func clientAddress(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	host = strings.TrimSpace(host)
+	ip := net.ParseIP(host)
+	if ip == nil || ip.IsLoopback() || ip.IsUnspecified() {
+		return ""
+	}
+	return host
+}
+
+var nonceRe = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
+
+type healthResponse struct {
+	Status      string  `json:"status"`
+	Service     string  `json:"service"`
+	Environment string  `json:"environment"`
+	SpecHash    string  `json:"spec_hash"`
+	Version     string  `json:"version"`
+	InstanceID  *string `json:"instance_id"`
+	Proof       *string `json:"proof"`
+}
+
+func (a *App) handleHealth(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	var instanceID *string
+	if compat, err := a.Store.GetJellyfinCompat(ctx); err == nil && compat.ServerID != "" {
+		id := compat.ServerID
+		instanceID = &id
+	}
+	var proof *string
+	nonce := r.URL.Query().Get("nonce")
+	if nonce != "" && instanceID != nil && nonceRe.MatchString(nonce) {
+		if priv, err := a.Store.GetHostPrivateKey(ctx); err == nil {
+			sig := ed25519.Sign(priv, []byte("movieclaw-health\n"+*instanceID+"\n"+nonce))
+			encoded := base64.RawURLEncoding.EncodeToString(sig)
+			proof = &encoded
+		}
+	}
+	writeJSON(w, http.StatusOK, healthResponse{
+		Status:      "ok",
+		Service:     a.Cfg.AppName,
+		Environment: a.Cfg.AppEnv,
+		SpecHash:    contracts.SpecHash,
+		Version:     contracts.Version,
+		InstanceID:  instanceID,
+		Proof:       proof,
+	})
+}
+
+type sessionCapabilities struct {
+	AllowSubscribe      bool `json:"allow_subscribe"`
+	AllowSearch         bool `json:"allow_search"`
+	AllowDirectDownload bool `json:"allow_direct_download"`
+	AllowVideoDownload  bool `json:"allow_video_download"`
+}
+
+type deviceBrief struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+}
+
+type sessionView struct {
+	Username     string              `json:"username"`
+	Nickname     string              `json:"nickname"`
+	AvatarURL    *string             `json:"avatar_url"`
+	Role         string              `json:"role"`
+	Capabilities sessionCapabilities `json:"capabilities"`
+	Device       *deviceBrief        `json:"device"`
+}
+
+func (a *App) avatarURL(stem string) *string {
+	exts := []string{".jpg", ".png", ".webp", ".avif", ".gif"}
+	for _, ext := range exts {
+		path := filepath.Join(a.Cfg.MediaDir, stem+ext)
+		info, err := os.Stat(path)
+		if err == nil && !info.IsDir() {
+			u := a.Cfg.APIV1Prefix + "/auth/avatar?v=" + strconv.FormatInt(info.ModTime().UnixNano(), 10)
+			return &u
+		}
+	}
+	return nil
+}
+
+func (a *App) adminSessionView(ctx context.Context) (sessionView, error) {
+	account, err := a.Store.GetAdmin(ctx)
+	if err != nil {
+		return sessionView{}, err
+	}
+	nickname := account.Nickname
+	if nickname == "" {
+		nickname = account.Username
+	}
+	return sessionView{
+		Username:  account.Username,
+		Nickname:  nickname,
+		AvatarURL: a.avatarURL("avatar"),
+		Role:      "admin",
+		Capabilities: sessionCapabilities{
+			AllowSubscribe: true, AllowSearch: true, AllowDirectDownload: true, AllowVideoDownload: true,
+		},
+	}, nil
+}
+
+func (a *App) memberSessionView(m *auth.Member) sessionView {
+	nickname := m.Nickname
+	if nickname == "" {
+		nickname = m.Username
+	}
+	stem := "avatar-member-" + strconv.FormatInt(m.ID, 10)
+	return sessionView{
+		Username:  m.Username,
+		Nickname:  nickname,
+		AvatarURL: a.avatarURL(stem),
+		Role:      "member",
+		Capabilities: sessionCapabilities{
+			AllowSubscribe:      m.AllowSubscribe,
+			AllowSearch:         m.AllowSearch,
+			AllowDirectDownload: m.AllowDirectDownload,
+			AllowVideoDownload:  m.AllowVideoDownload,
+		},
+	}
+}
+
+func (a *App) principalSessionView(ctx context.Context, p *auth.Principal) (sessionView, error) {
+	var view sessionView
+	var err error
+	if p.Kind == "member" && p.Member != nil {
+		view = a.memberSessionView(p.Member)
+	} else {
+		view, err = a.adminSessionView(ctx)
+		if err != nil {
+			return sessionView{}, err
+		}
+	}
+	if p.Device != nil {
+		view.Device = &deviceBrief{
+			ID:   "ld-" + strconv.FormatInt(p.Device.ID, 10),
+			Kind: p.Device.Kind,
+			Name: p.Device.Name,
+		}
+	}
+	return view, nil
+}
+
+// Cookie helpers reproduce Starlette's exact Set-Cookie formatting.
+
+func cookieAttrs(maxAge *int, expires string, secure bool) string {
+	var parts []string
+	if expires != "" {
+		parts = append(parts, "expires="+expires)
+	}
+	parts = append(parts, "HttpOnly")
+	if maxAge != nil {
+		parts = append(parts, "Max-Age="+strconv.Itoa(*maxAge))
+	}
+	parts = append(parts, "Path=/")
+	parts = append(parts, "SameSite=lax")
+	if secure {
+		parts = append(parts, "Secure")
+	}
+	return strings.Join(parts, "; ")
+}
+
+func appendSetCookie(w http.ResponseWriter, key, value string, maxAge int, secure bool) {
+	ma := maxAge
+	w.Header().Add("Set-Cookie", key+"="+value+"; "+cookieAttrs(&ma, "", secure))
+}
+
+func appendDeleteCookie(w http.ResponseWriter, key string) {
+	// Starlette's delete_cookie emits no HttpOnly/Secure attributes.
+	expires := time.Now().UTC().Format(http.TimeFormat)
+	w.Header().Add("Set-Cookie", key+"=\"\"; expires="+expires+"; Max-Age=0; Path=/; SameSite=lax")
+}
+
+func (a *App) setSessionCookie(w http.ResponseWriter, token string, maxAge int) {
+	appendSetCookie(w, auth.SessionCookieName, token, maxAge, a.Cfg.SessionCookieSecure)
+}
+
+func (a *App) setAccountsCookie(ctx context.Context, w http.ResponseWriter, accounts []auth.SavedAccount) error {
+	if len(accounts) == 0 {
+		appendDeleteCookie(w, auth.AccountsCookieName)
+		return nil
+	}
+	value, err := a.Auth.AccountsToken(ctx, accounts)
+	if err != nil {
+		return err
+	}
+	appendSetCookie(w, auth.AccountsCookieName, value, auth.SessionTTLRememberSeconds, a.Cfg.SessionCookieSecure)
+	return nil
+}
+
+func requestCookie(r *http.Request, name string) string {
+	c, err := r.Cookie(name)
+	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+func (a *App) rememberLogin(ctx context.Context, w http.ResponseWriter, r *http.Request, token string, maxAge int, p *auth.Principal) error {
+	a.setSessionCookie(w, token, maxAge)
+	before, err := a.Auth.ResolveSavedAccounts(ctx,
+		requestCookie(r, auth.AccountsCookieName),
+		requestCookie(r, auth.SessionCookieName),
+		clientAddress(r), r.UserAgent())
+	if err != nil {
+		return err
+	}
+	accounts := auth.MergeSavedAccount(before, token, p)
+	kept := map[string]bool{}
+	for _, a := range accounts {
+		kept[a.Token] = true
+	}
+	for _, saved := range before {
+		if !kept[saved.Token] {
+			if err := a.Auth.RevokeToken(ctx, saved.Token); err != nil {
+				return err
+			}
+		}
+	}
+	return a.setAccountsCookie(ctx, w, accounts)
+}
+
+type loginRequest struct {
+	Username string
+	Password string
+	Remember bool
+}
+
+func parseLoginRequest(body []byte) (loginRequest, []map[string]any) {
+	var raw any
+	dec := json.NewDecoder(strings.NewReader(string(body)))
+	dec.UseNumber()
+	if err := dec.Decode(&raw); err != nil {
+		return loginRequest{}, []map[string]any{detail("json_invalid", []string{"body", "0"}, "JSON decode error", map[string]any{})}
+	}
+	obj, ok := raw.(map[string]any)
+	if !ok {
+		return loginRequest{}, []map[string]any{detail("model_attributes_type", []string{"body"}, "Input should be a valid dictionary or object to extract fields from", raw)}
+	}
+	var req loginRequest
+	var details []map[string]any
+	validateString := func(field string, minLen, maxLen int) (string, bool) {
+		v, present := obj[field]
+		if !present {
+			details = append(details, detail("missing", []string{"body", field}, "Field required", raw))
+			return "", false
+		}
+		s, ok := v.(string)
+		if !ok {
+			details = append(details, detail("string_type", []string{"body", field}, "Input should be a valid string", v))
+			return "", false
+		}
+		n := utf8.RuneCountInString(s)
+		if n < minLen {
+			msg := "String should have at least 1 character"
+			if minLen != 1 {
+				msg = "String should have at least " + strconv.Itoa(minLen) + " characters"
+			}
+			details = append(details, detail("string_too_short", []string{"body", field}, msg, v))
+			return "", false
+		}
+		if n > maxLen {
+			msg := "String should have at most " + strconv.Itoa(maxLen) + " characters"
+			details = append(details, detail("string_too_long", []string{"body", field}, msg, v))
+			return "", false
+		}
+		return s, true
+	}
+	req.Username, _ = validateString("username", 1, 32)
+	req.Password, _ = validateString("password", 1, 128)
+	if v, present := obj["remember"]; present {
+		b, ok := v.(bool)
+		if !ok {
+			details = append(details, detail("bool_type", []string{"body", "remember"}, "Input should be a valid boolean", v))
+		} else {
+			req.Remember = b
+		}
+	}
+	return req, details
+}
+
+func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	ctx := r.Context()
+	body, err := readBody(r)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	req, details := parseLoginRequest(body)
+	if len(details) > 0 {
+		validationError(w, r, locale, details)
+		return
+	}
+	admin, member, err := a.Auth.Authenticate(ctx, req.Username, req.Password)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	ttl := auth.SessionTTLSeconds
+	if req.Remember {
+		ttl = auth.SessionTTLRememberSeconds
+	}
+	var ownerID int64
+	var principal *auth.Principal
+	var view sessionView
+	if member != nil {
+		ownerID = member.ID
+		principal = &auth.Principal{Kind: "member", Name: member.Username, MemberID: member.ID, Member: member}
+		view = a.memberSessionView(member)
+	} else {
+		principal = &auth.Principal{Kind: "admin", Name: admin.Username, IsAdmin: true}
+		view, err = a.adminSessionView(ctx)
+		if err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+	}
+	token, err := a.Auth.IssueWebSession(ctx, ownerID, ttl, r.UserAgent(), clientAddress(r), locale)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if err := a.rememberLogin(ctx, w, r, token, ttl, principal); err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	writeOK(w, view, i18n.T(locale, "auth.status.signedIn", nil))
+}
+
+func (a *App) handleMe(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	ctx := r.Context()
+	p, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return
+	}
+	view, err := a.principalSessionView(ctx, p)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	writeOK(w, view, "success")
+}
+
+func (a *App) requireLogin(w http.ResponseWriter, r *http.Request, locale string) (*auth.Principal, bool) {
+	ctx := r.Context()
+	token := requestCookie(r, auth.SessionCookieName)
+	p, err := a.Auth.VerifyCookieToken(ctx, token, clientAddress(r), r.UserAgent(), true)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return nil, false
+	}
+	tz := r.Header.Get("x-movieclaw-timezone")
+	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, tz); err != nil {
+		writeAppError(w, r, locale, err)
+		return nil, false
+	}
+	return p, true
+}
+
+func (a *App) handleLogout(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	ctx := r.Context()
+	body, err := readBody(r)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	all := false
+	trimmed := strings.TrimSpace(string(body))
+	if trimmed != "" && trimmed != "null" {
+		var raw any
+		dec := json.NewDecoder(strings.NewReader(trimmed))
+		dec.UseNumber()
+		if err := dec.Decode(&raw); err != nil {
+			validationError(w, r, locale, []map[string]any{detail("json_invalid", []string{"body", "0"}, "JSON decode error", map[string]any{})})
+			return
+		}
+		obj, ok := raw.(map[string]any)
+		if !ok {
+			validationError(w, r, locale, []map[string]any{detail("model_attributes_type", []string{"body"}, "Input should be a valid dictionary or object to extract fields from", raw)})
+			return
+		}
+		if v, present := obj["all"]; present {
+			b, ok := v.(bool)
+			if !ok {
+				validationError(w, r, locale, []map[string]any{detail("bool_type", []string{"body", "all"}, "Input should be a valid boolean", v)})
+				return
+			}
+			all = b
+		}
+	}
+	active := requestCookie(r, auth.SessionCookieName)
+	accountsCookie := requestCookie(r, auth.AccountsCookieName)
+	if all {
+		saved, err := a.Auth.ResolveSavedAccounts(ctx, accountsCookie, active, clientAddress(r), r.UserAgent())
+		if err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+		for _, s := range saved {
+			if err := a.Auth.RevokeToken(ctx, s.Token); err != nil {
+				writeAppError(w, r, locale, err)
+				return
+			}
+		}
+		if active != "" {
+			if err := a.Auth.RevokeToken(ctx, active); err != nil {
+				writeAppError(w, r, locale, err)
+				return
+			}
+		}
+		appendDeleteCookie(w, auth.SessionCookieName)
+		appendDeleteCookie(w, auth.AccountsCookieName)
+		writeOK(w, nil, i18n.T(locale, "auth.status.allSignedOut", nil))
+		return
+	}
+	if active != "" {
+		if err := a.Auth.RevokeToken(ctx, active); err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+	}
+	saved, err := a.Auth.ResolveSavedAccounts(ctx, accountsCookie, active, clientAddress(r), r.UserAgent())
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	var remaining []auth.SavedAccount
+	for _, s := range saved {
+		if s.Token != active {
+			remaining = append(remaining, s)
+		}
+	}
+	if len(remaining) == 0 {
+		appendDeleteCookie(w, auth.SessionCookieName)
+		appendDeleteCookie(w, auth.AccountsCookieName)
+		writeOK(w, nil, i18n.T(locale, "auth.status.signedOut", nil))
+		return
+	}
+	target := remaining[0]
+	a.setSessionCookie(w, target.Token, auth.SessionTTLRememberSeconds)
+	ordered := []auth.SavedAccount{target}
+	for _, s := range remaining {
+		if s.Token != target.Token {
+			ordered = append(ordered, s)
+		}
+	}
+	if err := a.setAccountsCookie(ctx, w, ordered); err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	view, err := a.principalSessionView(ctx, target.Principal)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	writeOK(w, view, i18n.T(locale, "auth.status.signedOutSwitched", map[string]any{"name": view.Nickname}))
+}
+
+func (a *App) handleLibraries(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	ctx := r.Context()
+	p, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return
+	}
+	kind := r.URL.Query().Get("kind")
+	scope := r.URL.Query().Get("scope")
+	if scope == "" {
+		scope = "visible"
+	}
+	if scope != "visible" && scope != "all" {
+		validationError(w, r, locale, []map[string]any{
+			detail("literal_error", []string{"query", "scope"}, "Input should be 'visible' or 'all'", scope),
+		})
+		return
+	}
+	views, err := a.Library.List(ctx, p, kind, scope)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if views == nil {
+		views = []library.View{}
+	}
+	writeOK(w, views, "success")
+}

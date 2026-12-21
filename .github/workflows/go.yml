@@ -1,0 +1,126 @@
+name: go-server-ci
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - "docs/rewrite-go/**"
+      - ".github/workflows/go.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "server/**"
+      - "docs/rewrite-go/**"
+      - ".github/workflows/go.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-server-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  fmt-vet:
+    name: go fmt + vet
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: gofmt check
+        run: test -z "$(gofmt -l .)"
+      - name: go vet
+        run: go vet ./...
+
+  lint:
+    name: go lint (golangci-lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.1.6
+          working-directory: server
+          args: ./...
+
+  unit:
+    name: go unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: go test ./... -count=1
+
+  contract:
+    name: contracts (export check + Go guards)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: install Python reference dependencies (dev oracle only)
+        run: pip install -e .
+      - name: deterministic OpenAPI export check
+        run: python server/scripts/export_openapi.py --check
+      - name: deterministic schema baseline export check
+        run: python server/scripts/export_schema_baseline.py --check
+      - name: Go contract and probe guards
+        working-directory: server
+        run: go test ./contracts ./internal/httpapi -count=1
+
+  perf-smoke:
+    name: sqlite perf smoke
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: seed small fixture and benchmark
+        run: make bench-smoke
+
+  cross-compile:
+    name: CGO_ENABLED=0 cross-compile
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: make cross
+      - run: file dist/movieclaw-linux-amd64 dist/movieclaw-linux-arm64

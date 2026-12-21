@@ -1,0 +1,12 @@
+{
+  "auth": {
+    "accountDisabled": "Dein Konto ist deaktiviert. Wende dich an deinen Administrator.",
+    "rateLimited": "Zu viele fehlgeschlagene Anmeldeversuche. Versuche es in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut.",
+    "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+    "sessionInvalid": "Deine Sitzung ist ungültig. Melde dich erneut an.",
+    "sessionRevoked": "Deine Sitzung ist nicht mehr gültig. Melde dich erneut an.",
+    "setupRequired": "Schließe zuerst die Einrichtung ab, um ein Administratorkonto zu erstellen",
+    "signInRequired": "Bitte melde dich an, um fortzufahren",
+    "wrongPassword": "Benutzername oder Passwort ist falsch"
+  }
+}
