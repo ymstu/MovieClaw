@@ -50,6 +50,7 @@ func TestM2RouteAuthMatrixAndSpecCoverage(t *testing.T) {
 		{"DELETE", "/api/v1/libraries/999999", "/api/v1/libraries/{library_id}", false, false},
 		{"POST", "/api/v1/libraries/999999/default-selection", "/api/v1/libraries/{library_id}/default-selection", false, false},
 		{"GET", "/api/v1/libraries/1/cover", "/api/v1/libraries/{library_id}/cover", true, false},
+		{"GET", "/api/v1/libraries/showcase?ids=1", "/api/v1/libraries/showcase", true, false},
 		{"POST", "/api/v1/libraries/999999/cover", "/api/v1/libraries/{library_id}/cover", false, false},
 		{"DELETE", "/api/v1/libraries/999999/cover", "/api/v1/libraries/{library_id}/cover", false, false},
 		{"POST", "/api/v1/libraries/999999/scan", "/api/v1/libraries/{library_id}/scan", false, false},
