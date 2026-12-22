@@ -205,7 +205,7 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2' -benchtime=100ms
 
 说明：
 - 这些是本地进程内 HTTP 基准（单请求顺序执行、短时），不是 4C8G NAS 实机结果，也不含大规模扫描/整理的真实磁盘 I/O；**不声称 4C8G 或真实数据集达标**。
-- M2 的功能正确性由 `m2_jobs_test.go`（任务状态机/去重/冲突/取消/恢复/SSE 心跳与 `Last-Event-ID`）、`m2_library_writes_test.go`（库 CRUD/扫描/取消/缺失清理/刮削配置）、`m2_library_more_test.go`（整理/删除/回收/STRM）、`m2_import_watch_test.go`（监听规则 CRUD/校验/条目过滤/ignore-restore/认领）、`m2_accounts_test.go`、`m2_members_test.go` 与 `m2_auth_matrix_test.go`（86 条 M2 路由 spec 模板 + 匿名/成员/管理员分区）覆盖；扫描并发稳定性由 `_txlock=immediate` 修正并重复运行验证。
+- M2 的功能正确性由 `m2_jobs_test.go`（任务状态机/去重/冲突/取消/恢复/SSE 心跳与 `Last-Event-ID`）、`m2_library_writes_test.go`（库 CRUD/扫描/取消/缺失清理/刮削配置）、`m2_library_more_test.go`（整理/删除/回收/STRM）、`m2_import_watch_test.go`（监听规则 CRUD/校验/条目过滤/ignore-restore/认领）、`m2_missing_test.go`（缺失清单聚合/排序/订阅提示/空结果与 404/清理只删台账）、`m2_accounts_test.go`、`m2_members_test.go` 与 `m2_auth_matrix_test.go`（88 条 M2 路由 spec 模板 + 匿名/成员/管理员分区）覆盖；扫描并发稳定性由 `_txlock=immediate` 修正并重复运行验证。
 - 4C8G 实机基准、真实媒体库规模扫描/整理耗时与长稳仍留待 M6/独立性能验证；CI `bench-smoke` 仅做 SQLite 驱动/查询计划快速冒烟。
 
 ## 8. M2 识别/刮削/刷新链路基准（本地对照，非 4C8G 验收）

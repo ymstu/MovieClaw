@@ -88,6 +88,9 @@ func TestM2RouteAuthMatrixAndSpecCoverage(t *testing.T) {
 		// STRM pending/probe.
 		{"GET", "/api/v1/library-strm/pending", "/api/v1/library-strm/pending", false, false},
 		{"POST", "/api/v1/library-strm/files/999999/probe", "/api/v1/library-strm/files/{file_id}/probe", false, false},
+		// Missing inventory.
+		{"GET", "/api/v1/libraries/999999/missing", "/api/v1/libraries/{library_id}/missing", false, false},
+		{"POST", "/api/v1/libraries/missing-record-clearances", "/api/v1/libraries/missing-record-clearances", false, false},
 		// Import watch rules and ledger.
 		{"GET", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
 		{"POST", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
