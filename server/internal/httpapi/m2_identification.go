@@ -472,6 +472,7 @@ func (a *App) registerMetadataRoutes(r chi.Router) {
 	r.Post("/api/v1/libraries/{library_id}/items/{media_item_id}/metadata/refresh", a.handleItemMetadataRefresh)
 	r.Post("/api/v1/libraries/{library_id}/items/{media_item_id}/reidentification-preview", a.handleReidentifyPreview)
 	r.Post("/api/v1/libraries/{library_id}/items/{media_item_id}/reidentifications", a.handleReidentifyItem)
+	r.Get("/api/v1/libraries/{library_id}/items/{media_item_id}/artwork", a.handleItemArtwork)
 	r.Get("/api/v1/libraries/{library_id}/items/{media_item_id}/artwork/candidates", a.handleArtworkCandidates)
 	r.Post("/api/v1/libraries/{library_id}/items/{media_item_id}/artwork/select", a.handleArtworkSelect)
 }
