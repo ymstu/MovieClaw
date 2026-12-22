@@ -609,6 +609,13 @@ func (a *App) registerJobHandlers() {
 		},
 	})
 	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: "library.duplicate-scan",
+		Title:   i18n.T("zh-Hans", "library.duplicateScan.subject", nil),
+		Handler: func(jctx *jobs.Context, _ map[string]any) (map[string]any, error) {
+			return a.Library.RunDuplicateScanJob(context.Background(), jctx)
+		},
+	})
+	jobs.RegisterHandler(jobs.HandlerDef{
 		JobType: "library.metadata.refresh",
 		Title:   i18n.T("zh-Hans", "activity.library.metadataAction", nil),
 		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {

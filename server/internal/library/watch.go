@@ -1037,7 +1037,9 @@ var legacyMessageKeysOnce sync.Once
 var legacyMessageKeys map[string]string
 
 // legacyMessageKey reverse-looks-up the Chinese source text of a catalog key,
-// the Go port of i18n.stored.legacy_keys.
+// the Go port of i18n.stored.legacy_keys. A source text is only mapped back to
+// a key when every candidate key sharing it renders identically in each other
+// catalog, so the guess can never pick the wrong translation.
 func legacyMessageKey(text string) (string, bool) {
 	legacyMessageKeysOnce.Do(func() {
 		legacyMessageKeys = map[string]string{}
@@ -1052,13 +1054,16 @@ func legacyMessageKey(text string) (string, bool) {
 			stable := true
 			for _, locale := range []string{"en", "de", "es"} {
 				catalog := i18n.Messages(locale)
+				rendered := map[string]struct{}{}
 				for _, key := range keys {
-					if text, ok := catalog[key]; ok && text != source {
-						stable = false
-						break
+					value, ok := catalog[key]
+					if !ok {
+						value = source
 					}
+					rendered[value] = struct{}{}
 				}
-				if !stable {
+				if len(rendered) != 1 {
+					stable = false
 					break
 				}
 			}
