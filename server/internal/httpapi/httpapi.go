@@ -150,6 +150,7 @@ func (a *App) routes() chi.Router {
 	a.registerImportWatchRoutes(r)
 	a.registerIdentificationRoutes(r)
 	a.registerMetadataRoutes(r)
+	a.registerSimilarRoutes(r)
 	a.registerScrapeRoutes(r)
 	a.registerLibraryRoutes(r)
 	a.registerAccountRoutes(r)

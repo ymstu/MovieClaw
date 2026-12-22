@@ -86,6 +86,7 @@ func TestM2RouteAuthMatrixAndSpecCoverage(t *testing.T) {
 		{"GET", "/api/v1/libraries/999999/items/999999/artwork", "/api/v1/libraries/{library_id}/items/{media_item_id}/artwork", true, false},
 		{"GET", "/api/v1/libraries/999999/items/999999/artwork/candidates", "/api/v1/libraries/{library_id}/items/{media_item_id}/artwork/candidates", false, false},
 		{"POST", "/api/v1/libraries/999999/items/999999/artwork/select", "/api/v1/libraries/{library_id}/items/{media_item_id}/artwork/select", false, false},
+		{"GET", "/api/v1/libraries/999999/items/999999/similar", "/api/v1/libraries/{library_id}/items/{media_item_id}/similar", true, false},
 		// STRM pending/probe.
 		{"GET", "/api/v1/library-strm/pending", "/api/v1/library-strm/pending", false, false},
 		{"POST", "/api/v1/library-strm/files/999999/probe", "/api/v1/library-strm/files/{file_id}/probe", false, false},
