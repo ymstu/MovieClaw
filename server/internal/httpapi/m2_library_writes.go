@@ -36,6 +36,7 @@ func (a *App) registerLibraryWriteRoutes(r chi.Router) {
 	// Static segments before the {library_id} templates (see registerMissingRoutes).
 	a.registerDuplicateRoutes(r)
 	a.registerMissingRoutes(r)
+	a.registerSourceAnnotationRoutes(r)
 	r.Put("/api/v1/libraries/display-order", a.handleLibraryReorder)
 	r.Get("/api/v1/libraries/routing-options", a.handleLibraryRoutingOptions)
 	r.Get("/api/v1/libraries/source-providers", a.handleLibrarySourceProviders)

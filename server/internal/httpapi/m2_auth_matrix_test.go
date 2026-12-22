@@ -96,6 +96,9 @@ func TestM2RouteAuthMatrixAndSpecCoverage(t *testing.T) {
 		{"POST", "/api/v1/libraries/duplicate-files/scan", "/api/v1/libraries/duplicate-files/scan", false, false},
 		{"POST", "/api/v1/libraries/duplicate-files/resolve", "/api/v1/libraries/duplicate-files/resolve", false, false},
 		{"POST", "/api/v1/libraries/duplicate-files/resolve-all", "/api/v1/libraries/duplicate-files/resolve-all", false, false},
+		// Media source annotations.
+		{"GET", "/api/v1/libraries/media-source-annotations/candidates?media_item_id=1&season_number=0", "/api/v1/libraries/media-source-annotations/candidates", false, false},
+		{"POST", "/api/v1/libraries/media-source-annotations", "/api/v1/libraries/media-source-annotations", false, false},
 		// Import watch rules and ledger.
 		{"GET", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
 		{"POST", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
