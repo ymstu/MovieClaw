@@ -88,6 +88,15 @@ func TestM2RouteAuthMatrixAndSpecCoverage(t *testing.T) {
 		// STRM pending/probe.
 		{"GET", "/api/v1/library-strm/pending", "/api/v1/library-strm/pending", false, false},
 		{"POST", "/api/v1/library-strm/files/999999/probe", "/api/v1/library-strm/files/{file_id}/probe", false, false},
+		// Import watch rules and ledger.
+		{"GET", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
+		{"POST", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
+		{"PUT", "/api/v1/import-watch/999999", "/api/v1/import-watch/{rule_id}", false, false},
+		{"DELETE", "/api/v1/import-watch/999999", "/api/v1/import-watch/{rule_id}", false, false},
+		{"GET", "/api/v1/import-watch/999999/entries", "/api/v1/import-watch/{rule_id}/entries", false, false},
+		{"POST", "/api/v1/import-watch/entries/999999/claim", "/api/v1/import-watch/entries/{entry_id}/claim", false, false},
+		{"POST", "/api/v1/import-watch/entries/999999/ignore", "/api/v1/import-watch/entries/{entry_id}/ignore", false, false},
+		{"POST", "/api/v1/import-watch/entries/999999/restore", "/api/v1/import-watch/entries/{entry_id}/restore", false, false},
 		// Member writes.
 		{"POST", "/api/v1/members", "/api/v1/members", false, false},
 		{"PUT", "/api/v1/members/999999", "/api/v1/members/{member_id}", false, false},

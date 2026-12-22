@@ -14,6 +14,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -91,6 +92,9 @@ type Service struct {
 	MediaDir    string
 	MetadataDir string
 	Store       *settings.Store
+	// Jobs is the job ledger, used by import-watch entry actions to cancel or
+	// resume the ingest job bound to a ledger row.
+	Jobs *jobs.Store
 }
 
 // NewService creates the library service.
