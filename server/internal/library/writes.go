@@ -480,20 +480,24 @@ func (s *Service) Update(ctx context.Context, id int64, in WriteInput) (*View, e
 }
 
 type rawLibrary struct {
-	id        int64
-	name      string
-	kind      string
-	source    string
-	roots     []string
-	isDefault bool
+	id           int64
+	name         string
+	kind         string
+	source       string
+	roots        []string
+	isDefault    bool
+	writeAssets  bool
+	genThumbs    bool
+	overridesRaw sql.NullString
 }
 
 func (s *Service) rawLibrary(ctx context.Context, id int64) (*rawLibrary, error) {
 	var r rawLibrary
 	var rootsRaw string
 	var isDef int
-	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, is_default FROM library WHERE id = ?", id).
-		Scan(&r.id, &r.name, &r.kind, &r.source, &rootsRaw, &isDef)
+	var writeAssets, genThumbs sql.NullInt64
+	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, is_default, write_media_assets, generate_thumbnails, scrape_overrides FROM library WHERE id = ?", id).
+		Scan(&r.id, &r.name, &r.kind, &r.source, &rootsRaw, &isDef, &writeAssets, &genThumbs, &r.overridesRaw)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -501,18 +505,23 @@ func (s *Service) rawLibrary(ctx context.Context, id int64) (*rawLibrary, error)
 		return nil, err
 	}
 	r.isDefault = isDef != 0
+	r.writeAssets = !writeAssets.Valid || writeAssets.Int64 != 0
+	r.genThumbs = !genThumbs.Valid || genThumbs.Int64 != 0
 	_ = json.Unmarshal([]byte(rootsRaw), &r.roots)
 	return &r, nil
 }
 
 // LibraryRoots is exported root metadata used by scanners and organize jobs.
 type LibraryRoots struct {
-	ID        int64
-	Name      string
-	Kind      string
-	Source    string
-	RootPaths []string
-	AutoClear bool
+	ID               int64
+	Name             string
+	Kind             string
+	Source           string
+	RootPaths        []string
+	AutoClear        bool
+	WriteMediaAssets bool
+	GenerateThumbs   bool
+	ScrapeOverrides  map[string]any
 }
 
 // Meta loads the scan-relevant library configuration.
@@ -520,8 +529,10 @@ func (s *Service) Meta(ctx context.Context, id int64) (*LibraryRoots, error) {
 	var m LibraryRoots
 	var rootsRaw string
 	var autoClear int
-	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, auto_clear_missing FROM library WHERE id = ?", id).
-		Scan(&m.ID, &m.Name, &m.Kind, &m.Source, &rootsRaw, &autoClear)
+	var writeAssets, genThumbs int
+	var overridesRaw sql.NullString
+	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, auto_clear_missing, write_media_assets, generate_thumbnails, scrape_overrides FROM library WHERE id = ?", id).
+		Scan(&m.ID, &m.Name, &m.Kind, &m.Source, &rootsRaw, &autoClear, &writeAssets, &genThumbs, &overridesRaw)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -529,7 +540,12 @@ func (s *Service) Meta(ctx context.Context, id int64) (*LibraryRoots, error) {
 		return nil, err
 	}
 	m.AutoClear = autoClear != 0
+	m.WriteMediaAssets = writeAssets != 0
+	m.GenerateThumbs = genThumbs != 0
 	_ = json.Unmarshal([]byte(rootsRaw), &m.RootPaths)
+	if overridesRaw.Valid && strings.TrimSpace(overridesRaw.String) != "" {
+		_ = json.Unmarshal([]byte(overridesRaw.String), &m.ScrapeOverrides)
+	}
 	return &m, nil
 }
 

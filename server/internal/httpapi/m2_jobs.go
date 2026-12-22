@@ -608,6 +608,96 @@ func (a *App) registerJobHandlers() {
 			return out, nil
 		},
 	})
+	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: "library.metadata.refresh",
+		Title:   i18n.T("zh-Hans", "activity.library.metadataAction", nil),
+		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
+			ctx := context.Background()
+			libID := inputInt64(input, "library_id")
+			if libID <= 0 {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.scan.libraryMissingJob"}
+			}
+			if name, ok := a.libraryName(ctx, libID); !ok {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.scan.libraryMissingJob", MessageParams: map[string]any{"name": name}}
+			}
+			targets, err := a.Library.LibraryRefreshTargets(ctx, libID)
+			if err != nil {
+				return nil, err
+			}
+			cancelled := func() bool { return jctx.CancelRequested(ctx) }
+			failed, err := a.Library.RefreshLibraryMetadata(ctx, cancelled, targets, func(rep library.RefreshReport) {
+				if jctx == nil || !jctx.ProgressDue(120*time.Millisecond) {
+					return
+				}
+				details := map[string]any{"failed": rep.Failed}
+				if rep.Active {
+					details["active_item_id"] = rep.ItemID
+					details["active_title"] = rep.Title
+					phase := rep.Phase
+					if phase == "" {
+						phase = "library.scrape.phase.queued"
+					}
+					details["active_phase"] = phase
+				}
+				current, total := rep.Done, rep.Total
+				key := "library.scrape.progressDone"
+				params := map[string]any{"done": rep.Done, "total": rep.Total}
+				if rep.Active {
+					key = "library.scrape.progressItem"
+					params = map[string]any{"title": rep.Title, "phase": i18n.T("zh-Hans", details["active_phase"].(string), nil), "others": 0}
+				}
+				_ = jctx.UpdateProgress(ctx, jobs.ProgressUpdate{
+					Mode: "determinate", Phase: "scraping", MessageKey: key, MessageParams: params,
+					Current: &current, Total: &total, Details: details,
+				})
+			})
+			if err != nil {
+				return nil, err
+			}
+			params := map[string]any{"total": len(targets), "failed": failed}
+			return map[string]any{
+				"total": len(targets), "failed": failed,
+				"message_key":    "library.scrape.finished",
+				"message":        i18n.T("zh-Hans", "library.scrape.finished", params),
+				"message_params": params,
+			}, nil
+		},
+	})
+	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: "media.metadata.refresh",
+		Title:   i18n.T("zh-Hans", "activity.library.metadataAction", nil),
+		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
+			ctx := context.Background()
+			itemID := inputInt64(input, "media_item_id")
+			if itemID <= 0 {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "ITEM_NOT_FOUND", MessageKey: "errors.library.itemMissing"}
+			}
+			title := ""
+			_ = a.DB.SQL.QueryRowContext(ctx, `SELECT title FROM media_item WHERE id = ?`, itemID).Scan(&title)
+			ok, err := a.Library.RefreshItemMetadata(ctx, itemID)
+			if err != nil {
+				params := map[string]any{"title": title}
+				return nil, &jobs.ControlError{
+					Kind: "failed", Code: "ITEM_REFRESH_FAILED", MessageKey: "library.scrape.itemFailed",
+					MessageParams: params,
+				}
+			}
+			if !ok {
+				params := map[string]any{"title": title}
+				return nil, &jobs.ControlError{
+					Kind: "failed", Code: "ITEM_NOT_FOUND", MessageKey: "library.scrape.itemFailed",
+					MessageParams: params,
+				}
+			}
+			params := map[string]any{"title": title}
+			return map[string]any{
+				"media_item_id":  itemID,
+				"message_key":    "library.scrape.itemFinished",
+				"message":        i18n.T("zh-Hans", "library.scrape.itemFinished", params),
+				"message_params": params,
+			}, nil
+		},
+	})
 }
 
 func inputInt64(input map[string]any, key string) int64 {

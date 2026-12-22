@@ -81,7 +81,7 @@ func errorFields(t *testing.T, rec *httptest.ResponseRecorder) (string, string, 
 	return code, msg, key
 }
 
-func writeMediaFile(t *testing.T, dir, name string, content []byte) string {
+func writeMediaFile(t testing.TB, dir, name string, content []byte) string {
 	t.Helper()
 	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, content, 0o644); err != nil {

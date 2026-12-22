@@ -205,10 +205,33 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2' -benchtime=100ms
 
 说明：
 - 这些是本地进程内 HTTP 基准（单请求顺序执行、短时），不是 4C8G NAS 实机结果，也不含大规模扫描/整理的真实磁盘 I/O；**不声称 4C8G 或真实数据集达标**。
-- M2 的功能正确性由 `m2_jobs_test.go`（任务状态机/去重/冲突/取消/恢复/SSE 心跳与 `Last-Event-ID`）、`m2_library_writes_test.go`（库 CRUD/扫描/取消/缺失清理/刮削配置）、`m2_library_more_test.go`（整理/删除/回收/STRM）、`m2_accounts_test.go`、`m2_members_test.go` 与 `m2_auth_matrix_test.go`（60 条 M2 路由 spec 模板 + 匿名/成员/管理员分区）覆盖；扫描并发稳定性由 `_txlock=immediate` 修正并重复运行验证。
+- M2 的功能正确性由 `m2_jobs_test.go`（任务状态机/去重/冲突/取消/恢复/SSE 心跳与 `Last-Event-ID`）、`m2_library_writes_test.go`（库 CRUD/扫描/取消/缺失清理/刮削配置）、`m2_library_more_test.go`（整理/删除/回收/STRM）、`m2_accounts_test.go`、`m2_members_test.go` 与 `m2_auth_matrix_test.go`（78 条 M2 路由 spec 模板 + 匿名/成员/管理员分区）覆盖；扫描并发稳定性由 `_txlock=immediate` 修正并重复运行验证。
 - 4C8G 实机基准、真实媒体库规模扫描/整理耗时与长稳仍留待 M6/独立性能验证；CI `bench-smoke` 仅做 SQLite 驱动/查询计划快速冒烟。
 
-## 8. 未决与后续
+## 8. M2 识别/刮削/刷新链路基准（本地对照，非 4C8G 验收）
+
+M2 的识别 + 刮削 + 刷新链路用自建 fake TMDB 上游（`internal/httpapi/m2_fake_tmdb_test.go`：`httptest` 服务器 + 固定 JSON/JPEG 响应）测量，不依赖外网，因此数字只反映 Go 侧开销（走真实 HTTP、真实 SQLite、真实磁盘写入临时目录），可重复且不含上游延迟。
+
+```bash
+cd server
+go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2ScanOnly|BenchmarkM2ScrapeRefreshOnly|BenchmarkM2ScanScrapeRefresh' -benchtime=5x
+```
+
+数据：验收种子库（库 1）指向临时目录，20 个「Title (Year) [tmdbid=N]」条目目录、每个 1 个视频文件，fake TMDB 提供 20 部电影的详情/图片；先跑一轮扫描把文件识别入库，再计时。本机 Apple M4（同第 1 节），`darwin/arm64`：
+
+| 基准 | 覆盖范围 | ns/op | ms/文件 | B/op | allocs/op |
+|------|----------|------:|--------:|-----:|----------:|
+| `BenchmarkM2ScanOnly` | 已识别库重扫：遍历 + 台账 upsert + 身份复核，不刮削 | 902,725 | 0.04 | 88,108 | 1,124 |
+| `BenchmarkM2ScrapeRefreshOnly` | 20 条目元数据刷新：拉 profile + 写展示列 + 吸收/镜像 NFO + 下载图片 | 466,739,267 | 23.33 | 2,145,353 | 41,082 |
+| `BenchmarkM2ScanScrapeRefresh` | 完整链路：扫描后立刻整库刷新 | 467,963,783 | 23.39 | 2,110,832 | 40,991 |
+
+读法：
+- 重扫本身极轻（0.04 ms/文件，与第 6 节的只读热路径同量级）；**刷新才是成本主体**（23.3 ms/文件），其中大部分是每个条目 4–6 次 TMDB 请求（profile、images、季、图片下载）叠加 20 req/s 客户端限速与临时目录磁盘写入。这符合预期：刷新是网络 + 磁盘密集型，不是 CPU 密集型。
+- `ScanScrapeRefresh` 与 `ScrapeRefreshOnly` 之差约 1.2 ms/轮，说明「先扫描再刷新」相比「只刷新」几乎没有额外成本，扫描不必为刷新让路。
+- 这些是本机进程内数字，fake 上游无网络延迟、无真实图床带宽限制、无大文件 ffprobe；**不声称 4C8G 或真实媒体库规模达标**。真实规模（数万文件）的扫描/刷新耗时、TMDB 真实配额下的吞吐与长稳留待 M6/独立性能验证。
+- 功能正确性由 `m2_identification_test.go` 的 11 个行为/端到端测试覆盖：`TestScanIdentifiesThroughTMDB`（扫描真调 TMDB）、`TestIdentificationQueueClaimAndIgnore`（队列认领/忽略/恢复）、`TestIdentificationBatchClaimIgnoreAllAndExtras`（批量认领/全部忽略/标记 extras）、`TestMetadataRefreshJobAndProgress`（刷新任务 + 进度 + SSE 事件 + 磁盘产物）、`TestArtworkCandidatesAndSelect`（候选列表 + 选择/解锁）、`TestReidentifyPreviewAndItem`（预览不写台账 + 重识别改锚）、`TestRefreshStopAndItemRefresh`（停止冲突 + 单条目刷新）、`TestScanWritesNFOAndAbsorbsSidecar`（NFO 吸收 + 镜像写回 + 指纹）、`TestScanSurvivesTMDBOutageAndRetries`（上游故障降级 + 下一轮晋升）、`TestLibraryM2EndToEndChain`（scan→identify→scrape→NFO→refresh→re-identify 单条链路串起来）、`TestLibraryListShowsRefreshState`（库列表暴露刷新状态）。
+
+## 9. 未决与后续
 
 - 4C8G NAS 实机基准（含 HTTP 端到端、真实磁盘、冷/热缓存）**尚未测量**，在 M6/独立性能验证中完成；在此之前不将 4C8G 标记为通过。若 modernc 在目标机仍不达标，优先改写 SQL/索引/缓存（如 `stats_item_count` 快照、标题排序缓存），不默认切 cgo。
 - 真实 Python 性能数据集规模（37,363 条目 / 69,798 文件 / 79 个库）与 M0 种子库（37,000 / 70,000 / 2 个库）略有差异；真实数据集复测同样留待 M6/独立性能验证。

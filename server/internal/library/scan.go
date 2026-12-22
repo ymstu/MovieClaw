@@ -15,7 +15,9 @@ import (
 	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/movieclaw/movieclaw/server/internal/tmdb"
 )
 
 // ScanSummary mirrors the Python scan summary payload persisted on the job.
@@ -238,30 +240,6 @@ func seasonFromPath(relDir string) int {
 	return -1
 }
 
-// entryDirRel returns the library-relative entry directory for a file, or ""
-// if the file is directly under the root (or only under a Season dir).
-func entryDirRel(root, path, kind string) string {
-	dir := filepath.Dir(path)
-	rel, err := filepath.Rel(root, dir)
-	if err != nil || rel == "." || rel == "" {
-		return ""
-	}
-	rel = filepath.ToSlash(rel)
-	if kind == "tv" {
-		parts := strings.Split(rel, "/")
-		if len(parts) > 0 {
-			if m := scanSeasonDir.FindStringSubmatch(parts[len(parts)-1]); m != nil {
-				parts = parts[:len(parts)-1]
-			}
-		}
-		if len(parts) == 0 {
-			return ""
-		}
-		rel = strings.Join(parts, "/")
-	}
-	return rel
-}
-
 func inScope(path string, scopes []string) bool {
 	for _, root := range scopes {
 		root = filepath.Clean(root)
@@ -399,17 +377,20 @@ func (s *Service) RunScan(ctx context.Context, jctx *jobs.Context, libID int64) 
 	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
 
 	type existingRow struct {
-		id          int64
-		mediaItemID sql.NullInt64
-		state       string
-		ignoredAt   sql.NullString
-		unidentCode sql.NullString
-		season      int
-		episode     int
+		id             int64
+		mediaItemID    sql.NullInt64
+		state          string
+		ignoredAt      sql.NullString
+		unidentCode    sql.NullString
+		identitySource sql.NullString
+		resolvedVer    sql.NullInt64
+		season         int
+		episode        int
 	}
 	existing := map[string]*existingRow{}
 	rows, err := s.DB.SQL.QueryContext(ctx, `
-SELECT id, media_item_id, state, file_path, ignored_at, unidentified_code, season_number, episode_number
+SELECT id, media_item_id, state, file_path, ignored_at, unidentified_code, identity_source, resolved_version,
+       season_number, episode_number
 FROM library_file WHERE library_id = ? AND state != 'trashed'`, libID)
 	if err != nil {
 		return nil, err
@@ -417,7 +398,8 @@ FROM library_file WHERE library_id = ? AND state != 'trashed'`, libID)
 	for rows.Next() {
 		var r existingRow
 		var path string
-		if err := rows.Scan(&r.id, &r.mediaItemID, &r.state, &path, &r.ignoredAt, &r.unidentCode, &r.season, &r.episode); err != nil {
+		if err := rows.Scan(&r.id, &r.mediaItemID, &r.state, &path, &r.ignoredAt, &r.unidentCode,
+			&r.identitySource, &r.resolvedVer, &r.season, &r.episode); err != nil {
 			_ = rows.Close()
 			return nil, err
 		}
@@ -454,13 +436,28 @@ WHERE id = ?`, f.info.Size(), f.info.ModTime().UnixNano(), now, row.id); err != 
 				summary.SkippedKnown++
 				continue
 			}
-			if row.unidentCode.Valid {
-				summary.Retried++
-			} else {
-				summary.SkippedKnown++
+			// Already identified and in place: skip the chain. Rows carrying a
+			// provisional local identity are retried instead — "scan again" is
+			// the natural retry entry point after a TMDB outage.
+			if !row.unidentCode.Valid {
+				if reviewDue(row.identitySource, row.resolvedVer) {
+					if err := s.reviewIdentity(ctx, meta, f, row.id, row.mediaItemID, now, nowYear, summary); err != nil {
+						summary.addError("library.scan.verifyFailed", map[string]any{"name": filepath.Base(f.path), "detail": err.Error()})
+					}
+				} else {
+					summary.SkippedKnown++
+				}
+				_, _ = s.DB.SQL.ExecContext(ctx, `UPDATE library_file SET size_bytes = ?, file_mtime_ns = ?, updated_at = ? WHERE id = ?`,
+					f.info.Size(), f.info.ModTime().UnixNano(), now, row.id)
+				continue
 			}
-			_, _ = s.DB.SQL.ExecContext(ctx, `UPDATE library_file SET size_bytes = ?, file_mtime_ns = ?, updated_at = ? WHERE id = ?`,
-				f.info.Size(), f.info.ModTime().UnixNano(), now, row.id)
+			if err := s.retryIdentified(ctx, meta, f, row.id, now, nowYear, summary); err != nil {
+				summary.addError("library.scan.fileFailed", map[string]any{"name": filepath.Base(f.path), "detail": err.Error()})
+			}
+			summary.Retried++
+			if jctx == nil || jctx.ProgressDue(150*time.Millisecond) || idx == len(files)-1 {
+				progress("ingesting", idx+1, len(files), "library.scan.progress", map[string]any{"phase": "ingesting", "processed": idx + 1, "total": len(files)})
+			}
 			continue
 		}
 		if err := s.ingestScannedFile(ctx, meta, f, now, nowYear, summary); err != nil {
@@ -574,77 +571,45 @@ func (s *Service) jobInput(ctx context.Context, jobID string) (map[string]any, e
 	return out, nil
 }
 
+// scanIdentified is the identity verdict a scan writes for one file.
+type scanIdentified struct {
+	ItemID        int64
+	Provisional   bool
+	Code          string
+	Reason        string
+	ReasonMessage map[string]any
+	Candidates    []ResolveCandidate
+	IdentitySrc   string
+	Season        int
+	Episode       int
+}
+
+// ingestScannedFile identifies one new file and writes its ledger row. A
+// scraped library runs the full TMDB chain; when that cannot settle an
+// identity the file still becomes visible through a provisional local item,
+// with the failure code/reason/candidates kept for the unidentified list and
+// retried on every scan.
 func (s *Service) ingestScannedFile(ctx context.Context, meta *LibraryRoots, f scanFile, now string, nowYear int, sum *ScanSummary) error {
 	ext := strings.ToLower(filepath.Ext(f.path))
 	container := strings.TrimPrefix(ext, ".")
-	scraped := meta.Kind == "movie" || meta.Kind == "tv"
-	var title string
-	var year *int
-	var season, episode int
-	var externalID string
-	var releaseDate *string
-	if scraped {
-		parsed := parseMediaFilename(filepath.Base(f.path), nowYear)
-		entryRel := entryDirRel(f.root, f.path, meta.Kind)
-		season, episode = parsed.Season, parsed.Episode
-		if season == 0 && episode > 0 {
-			if sdir := seasonFromPath(filepath.ToSlash(filepath.Dir(f.rel))); sdir > 0 {
-				season = sdir
-			} else {
-				season = 1
-			}
-		}
-		if sdir := seasonFromPath(filepath.ToSlash(filepath.Dir(f.rel))); sdir > 0 && !parsed.HasUnit {
-			season = sdir
-		}
-		year = parsed.Year
-		if entryRel != "" {
-			dirParsed := parseMediaText(filepath.Base(entryRel), nowYear)
-			title = filepath.Base(entryRel)
-			if dirParsed.Year != nil {
-				year = dirParsed.Year
-			}
-			externalID = fmt.Sprintf("%d:dir:%s", meta.ID, sha1Short(entryRel))
-		} else {
-			title = parsed.Title
-			if parsed.NormKey != "" {
-				externalID = fmt.Sprintf("%d:title:%s", meta.ID, sha1Short(parsed.NormKey))
-			} else {
-				externalID = fmt.Sprintf("%d:path:%s", meta.ID, sha1Short(f.rel))
-			}
-		}
-		if strings.TrimSpace(title) == "" {
-			title = parsed.Title
-		}
-		// Provisional local identity: TMDB identification is not available in the
-		// Go scanner, so the row carries unidentified_code while still rendering.
-		seasonSet := season
-		episodeSet := episode
-		if meta.Kind == "movie" {
-			seasonSet, episodeSet = 0, 0
-		}
-		if err := s.writeScannedFile(ctx, meta, f, container, title, year, releaseDate, externalID, seasonSet, episodeSet, true, now); err != nil {
-			return err
-		}
-		sum.Scanned++
-		sum.Unidentified++
-		return nil
+	if meta.Kind == "movie" || meta.Kind == "tv" {
+		return s.ingestScrapedFile(ctx, meta, f, container, now, nowYear, sum)
 	}
 	// Local content libraries: one item per file, title is the file stem.
-	title = strings.TrimSuffix(filepath.Base(f.path), ext)
-	title = strings.TrimSpace(title)
+	title := strings.TrimSpace(strings.TrimSuffix(filepath.Base(f.path), ext))
 	if title == "" {
 		title = filepath.Base(f.path)
 	}
-	y := f.info.ModTime().UTC().Year()
-	if y > 0 {
+	var year *int
+	var releaseDate *string
+	if y := f.info.ModTime().UTC().Year(); y > 0 {
 		yy := y
 		year = &yy
 		rd := f.info.ModTime().UTC().Format("2006-01-02")
 		releaseDate = &rd
 	}
-	externalID = fmt.Sprintf("%d:path:%s", meta.ID, sha1Short(f.rel))
-	if err := s.writeScannedFile(ctx, meta, f, container, title, year, releaseDate, externalID, 0, 0, false, now); err != nil {
+	externalID := fmt.Sprintf("%d:path:%s", meta.ID, sha1Short(f.rel))
+	if err := s.writeLocalFile(ctx, meta, f, container, title, year, releaseDate, externalID, scanIdentified{IdentitySrc: identityLocal}, now); err != nil {
 		return err
 	}
 	sum.Scanned++
@@ -652,7 +617,215 @@ func (s *Service) ingestScannedFile(ctx context.Context, meta *LibraryRoots, f s
 	return nil
 }
 
-func (s *Service) writeScannedFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, title string, year *int, releaseDate *string, externalID string, season, episode int, provisional bool, now string) error {
+// ingestScrapedFile runs the identification chain for a movie/tv library file.
+func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, now string, nowYear int, sum *ScanSummary) error {
+	identified, result, err := s.identifyScanned(ctx, meta, f, container, nowYear)
+	if err != nil {
+		return err
+	}
+	if result != nil && result.TMDBID > 0 && !identified.Provisional {
+		itemID, err := s.storeIdentifiedItem(ctx, meta, *result)
+		if err != nil {
+			return err
+		}
+		identified.ItemID = itemID
+		if err := s.writeScannedFile(ctx, meta, f, container, identified, now); err != nil {
+			return err
+		}
+		sum.Scanned++
+		sum.Identified++
+		return nil
+	}
+
+	// Provisional local identity: the file is visible and playable, but stays
+	// in the unidentified queue until TMDB recognises it.
+	evidence := (*LocalEvidence)(nil)
+	if result != nil {
+		evidence = result.Evidence
+	}
+	identity := localIdentityFor(meta, f, evidence)
+	identified.Provisional = true
+	identified.IdentitySrc = identity.IdentitySource
+	if err := s.writeLocalFile(ctx, meta, f, container, identity.Title, identity.Year, identity.ReleaseDate, identity.ExternalID, identified, now); err != nil {
+		return err
+	}
+	sum.Scanned++
+	sum.Unidentified++
+	if identified.Code == codeKindMismatch {
+		sum.KindMismatched++
+	}
+	return nil
+}
+
+// identifyScanned runs the identification chain and decides the ledger unit.
+func (s *Service) identifyScanned(ctx context.Context, meta *LibraryRoots, f scanFile, container string, nowYear int) (scanIdentified, *chainResult, error) {
+	setting, err := s.libraryScrapeSetting(ctx, meta)
+	if err != nil {
+		return scanIdentified{}, nil, err
+	}
+	isDisc := container == "bluray" || container == "dvd"
+	result := identifyFile(ctx, tmdb.New(), meta.Kind, f.root, f.path, isDisc, setting, nowYear, nil)
+	identified := scanIdentified{
+		Code: result.Code, Reason: result.Reason, ReasonMessage: result.ReasonMessage,
+		Candidates: result.Candidates, IdentitySrc: result.Source,
+	}
+	evidence := result.Evidence
+	if evidence == nil {
+		evidence = guessEvidence(meta.Kind, f.root, f.path, isDisc, nowYear)
+	}
+	if result.TMDBID == 0 {
+		return identified, &result, nil
+	}
+	knownSeasons, _ := s.knownSeasons(ctx, meta.Kind, result.TMDBID)
+	season, episode, ok := resolveUnit(meta.Kind, f.path, isDisc, evidence, knownSeasons)
+	if ok {
+		identified.Season, identified.Episode = season, episode
+		return identified, &result, nil
+	}
+	// Recognized the show but the season is undecidable: filing it under season
+	// 0 would silently turn regular episodes into specials.
+	recognized := storedFields("library.identification.recognized", nil)
+	regular := 0
+	for _, number := range knownSeasons {
+		if number > 0 {
+			regular++
+		}
+	}
+	title := ""
+	var year *int
+	if result.Profile != nil {
+		title, year = result.Profile.Title, result.Profile.Year
+	}
+	message := storedFields("library.identification.unknownSeason", map[string]any{
+		"title": title, "known": yesNo(regular > 0), "count": regular,
+	})
+	identified.Code = codeUnitUnresolved
+	identified.Reason = textOf(message)
+	identified.ReasonMessage = message
+	identified.Candidates = []ResolveCandidate{{
+		TMDBID: result.TMDBID, Title: title, Year: year, Reasons: []string{textOf(recognized)},
+	}}
+	identified.Provisional = true
+	identified.IdentitySrc = identityLocal
+	identified.Season, identified.Episode = 0, episode
+	return identified, &result, nil
+}
+
+// localIdentity is the provisional identity of a file TMDB could not place.
+type localIdentity struct {
+	ExternalID     string
+	Title          string
+	Year           *int
+	ReleaseDate    *string
+	IdentitySource string
+}
+
+// localIdentityFor mirrors library/local_identity.build_local_identity for the
+// scraped case: group by entry directory, else by parsed (title, year), and use
+// the entry directory name as the display title.
+func localIdentityFor(meta *LibraryRoots, f scanFile, evidence *LocalEvidence) localIdentity {
+	out := localIdentity{IdentitySource: identityLocal}
+	if entry := entryDir(f.root, f.path); entry != "" {
+		rel, err := filepath.Rel(f.root, entry)
+		if err != nil {
+			rel = entry
+		}
+		out.ExternalID = fmt.Sprintf("%d:dir:%s", meta.ID, sha1Short(filepath.ToSlash(rel)))
+		out.Title = filepath.Base(entry)
+	}
+	if out.ExternalID == "" && evidence != nil && strings.TrimSpace(evidence.Title) != "" {
+		group := normalizeTitle(evidence.Title) + "|" + strconv.Itoa(intOrZero(evidence.Year))
+		out.ExternalID = fmt.Sprintf("%d:title:%s", meta.ID, sha1Short(group))
+		out.Title = evidence.Title
+	}
+	if out.ExternalID == "" {
+		out.ExternalID = fmt.Sprintf("%d:path:%s", meta.ID, sha1Short(f.rel))
+		out.Title = strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path))
+	}
+	if evidence != nil && evidence.Year != nil {
+		year := *evidence.Year
+		out.Year = &year
+	}
+	return out
+}
+
+// knownSeasons lists the season numbers TMDB holds for a show.
+func (s *Service) knownSeasons(ctx context.Context, kind string, tmdbID int64) ([]int, error) {
+	if kind != "tv" {
+		return nil, nil
+	}
+	rows, err := s.DB.SQL.QueryContext(ctx, `
+SELECT season_number FROM media_season WHERE media_item_id IN
+  (SELECT id FROM media_item WHERE source='tmdb' AND kind='tv' AND external_id = ?)
+ORDER BY season_number`, strconv.FormatInt(tmdbID, 10))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []int
+	for rows.Next() {
+		var number int
+		if err := rows.Scan(&number); err == nil {
+			out = append(out, number)
+		}
+	}
+	return out, rows.Err()
+}
+
+// storeIdentifiedItem persists a TMDB identity and its display tables.
+func (s *Service) storeIdentifiedItem(ctx context.Context, meta *LibraryRoots, result chainResult) (int64, error) {
+	profile := result.Profile
+	if profile == nil {
+		setting, err := s.libraryScrapeSetting(ctx, meta)
+		if err != nil {
+			return 0, err
+		}
+		profile, err = FetchProfile(ctx, tmdb.New(), meta.Kind, result.TMDBID, profileFetchOptions(setting))
+		if err != nil {
+			return 0, err
+		}
+	}
+	setting, err := s.libraryScrapeSetting(ctx, meta)
+	if err != nil {
+		return 0, err
+	}
+	now := settings.FormatDBTime(time.Now().UTC())
+	tx, err := s.DB.SQL.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	itemID, _, err := ensureTMDBItem(ctx, tx, profile, meta.ID, now)
+	if err != nil {
+		return 0, err
+	}
+	if err := applyDisplayProfile(ctx, tx, itemID, profile, scrapeconf.EffectiveLanguage(setting), now); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return itemID, nil
+}
+
+// writeScannedFile writes one ledger row for an already identified file.
+func (s *Service) writeScannedFile(ctx context.Context, meta *LibraryRoots, f scanFile, container string, in scanIdentified, now string) error {
+	if _, err := s.DB.SQL.ExecContext(ctx, `
+INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, season_number, episode_number,
+  file_path, size_bytes, container, source, state, release_name, identity_source, local_bytes,
+  file_mtime_ns, external_subtitles, resolved_version)
+VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,'[]',?)`,
+		now, now, meta.ID, in.ItemID, in.Season, in.Episode, f.path, f.info.Size(), container,
+		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), in.IdentitySrc,
+		f.info.ModTime().UnixNano(), resolverVersion); err != nil {
+		return err
+	}
+	return nil
+}
+
+// writeLocalFile writes a provisional (or local-library) ledger row together
+// with its local media_item anchor.
+func (s *Service) writeLocalFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, title string, year *int, releaseDate *string, externalID string, in scanIdentified, now string) error {
 	tx, err := s.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -662,33 +835,53 @@ func (s *Service) writeScannedFile(ctx context.Context, meta *LibraryRoots, f sc
 	if err != nil {
 		return err
 	}
-	if meta.Kind == "tv" && episode > 0 {
+	if meta.Kind == "tv" && in.Episode > 0 {
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_season (created_at, updated_at, media_item_id, season_number, name) VALUES (?,?,?,?,?)`,
-			now, now, itemID, season, fmt.Sprintf("Season %d", season)); err != nil {
+			now, now, itemID, in.Season, fmt.Sprintf("Season %d", in.Season)); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_episode (created_at, updated_at, media_item_id, season_number, episode_number, name) VALUES (?,?,?,?,?,?)`,
-			now, now, itemID, season, episode, fmt.Sprintf("Episode %d", episode)); err != nil {
+			now, now, itemID, in.Season, in.Episode, fmt.Sprintf("Episode %d", in.Episode)); err != nil {
 			return err
 		}
 	}
-	var unidentCode any
-	if provisional {
-		unidentCode = "tmdb_unreachable"
+	var code, reason, message, candidates any
+	if in.Provisional {
+		if in.Code != "" {
+			code = in.Code
+		}
+		if in.Reason != "" {
+			reason = in.Reason
+		}
+		if in.ReasonMessage != nil {
+			message = jsonText(in.ReasonMessage)
+		}
+		if len(in.Candidates) > 0 {
+			candidates = jsonText(in.Candidates)
+		}
+	}
+	var identitySource any
+	if in.IdentitySrc != "" {
+		identitySource = in.IdentitySrc
+	}
+	var resolved any
+	if in.Provisional {
+		resolved = nil
+	} else if in.ItemID > 0 || in.IdentitySrc != "" {
+		resolved = resolverVersion
 	}
 	if _, err := tx.ExecContext(ctx, `
 INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, season_number, episode_number,
   file_path, size_bytes, container, source, state, release_name, identity_source, local_bytes,
-  file_mtime_ns, unidentified_code, external_subtitles)
-VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,'local',1,?,?,'[]')`,
-		now, now, meta.ID, itemID, season, episode, f.path, f.info.Size(), container,
-		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), f.info.ModTime().UnixNano(), unidentCode); err != nil {
+  file_mtime_ns, unidentified_code, unidentified_reason, unidentified_message,
+  unidentified_candidates, resolved_version, external_subtitles)
+VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,?,?,?,?,?,'[]')`,
+		now, now, meta.ID, itemID, in.Season, in.Episode, f.path, f.info.Size(), container,
+		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), identitySource,
+		f.info.ModTime().UnixNano(), code, reason, message, candidates, resolved); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	return nil
+	return tx.Commit()
 }
 
 func ensureLocalItemTx(ctx context.Context, tx *sql.Tx, meta *LibraryRoots, title string, year *int, releaseDate *string, externalID, now string) (int64, bool, error) {

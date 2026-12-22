@@ -86,15 +86,16 @@ type View struct {
 
 // Service serves library reads.
 type Service struct {
-	DB       *db.DB
-	Auth     *auth.Service
-	MediaDir string
-	Store    *settings.Store
+	DB          *db.DB
+	Auth        *auth.Service
+	MediaDir    string
+	MetadataDir string
+	Store       *settings.Store
 }
 
 // NewService creates the library service.
-func NewService(database *db.DB, authSvc *auth.Service, mediaDir string, store *settings.Store) *Service {
-	return &Service{DB: database, Auth: authSvc, MediaDir: mediaDir, Store: store}
+func NewService(database *db.DB, authSvc *auth.Service, mediaDir, metadataDir string, store *settings.Store) *Service {
+	return &Service{DB: database, Auth: authSvc, MediaDir: mediaDir, MetadataDir: metadataDir, Store: store}
 }
 
 // List returns libraries visible to the principal (or all manageable libraries

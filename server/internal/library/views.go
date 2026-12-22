@@ -70,6 +70,23 @@ func (s *Service) attachJobStates(ctx context.Context, v *View) {
 			}
 		}
 	}
+	// The library list carries the refresh state so the home cards can show
+	// progress without a second request (Python: _persistent_metadata_refresh_view).
+	if rows, err := s.jobsForResource(ctx, v.ID, "library.metadata.refresh", 1); err == nil && len(rows) > 0 {
+		latest := rows[0]
+		if isActiveJobStatus(latest.status) {
+			cur, total := progressNumbers(latest.progress)
+			details, _ := latest.progress["details"].(map[string]any)
+			v.MetadataRefresh = map[string]any{
+				"refreshing": true,
+				"processed":  cur,
+				"total":      total,
+				"failed":     intOf(details["failed"]),
+				"stopping":   latest.status == "cancelling",
+				"active":     []any{},
+			}
+		}
+	}
 }
 
 func isActiveJobStatus(status string) bool {

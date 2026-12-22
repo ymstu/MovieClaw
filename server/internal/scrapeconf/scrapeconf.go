@@ -626,3 +626,206 @@ func Status(f FanartSetting) FanartStatus {
 	}
 	return FanartStatus{Configured: f.APIKey != "", KeyInvalid: f.KeyInvalid && f.APIKey != "", KeyHint: hint}
 }
+
+// ImagePrefs mirrors the domain image selection preferences.
+type ImagePrefs struct {
+	PosterMode       string
+	PosterLangs      []string
+	BackdropLangs    []string
+	PosterMinWidth   int
+	BackdropMinWidth int
+	LogoLangs        []string
+	PosterSources    []string
+	BackdropSources  []string
+	LogoSources      []string
+	SeasonSources    []string
+}
+
+// Override field groups.
+func ItemScopedOverridable() map[string]bool {
+	return map[string]bool{
+		"language_priority": true, "cert_country_priority": true, "poster_mode": true,
+		"poster_language_priority": true, "backdrop_language_priority": true,
+		"poster_min_width": true, "backdrop_min_width": true, "poster_size": true,
+		"backdrop_size": true, "still_size": true, "profile_size": true,
+		"image_quality": true, "logo_language_priority": true, "fanart_enabled": true,
+		"poster_source_order": true, "backdrop_source_order": true, "logo_source_order": true,
+		"season_poster_source_order": true,
+	}
+}
+
+func DirScopedOverridable() map[string]bool {
+	return map[string]bool{
+		"naming_entry_dir": true, "naming_movie_file": true, "naming_season_dir": true,
+		"naming_episode_file": true, "mirror_images": true, "mirror_nfo": true,
+		"mirror_episode_thumbs": true,
+	}
+}
+
+func LibraryOverridable() map[string]bool {
+	m := ItemScopedOverridable()
+	for k := range DirScopedOverridable() {
+		m[k] = true
+	}
+	return m
+}
+
+func isEmptyOverride(v any) bool {
+	switch x := v.(type) {
+	case string:
+		return strings.TrimSpace(x) == ""
+	case []any:
+		return len(x) == 0
+	case []string:
+		return len(x) == 0
+	}
+	return false
+}
+
+// SanitizeOverrides keeps only allowed fields with non-empty values.
+func SanitizeOverrides(raw map[string]any, fields map[string]bool) map[string]any {
+	out := map[string]any{}
+	if raw == nil {
+		return out
+	}
+	if fields == nil {
+		fields = LibraryOverridable()
+	}
+	for k, v := range raw {
+		if fields[k] && !isEmptyOverride(v) {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// MergeForLibrary applies sanitized overrides to global; invalid overrides fall back to global.
+func MergeForLibrary(global ScrapeSetting, overrides map[string]any, fields map[string]bool) ScrapeSetting {
+	clean := SanitizeOverrides(overrides, fields)
+	if len(clean) == 0 {
+		return global
+	}
+	merged, errs := ApplyPatch("zh-Hans", global, clean)
+	if len(errs) > 0 {
+		return global
+	}
+	return merged
+}
+
+// EffectiveLanguages resolves metadata language fallbacks.
+func EffectiveLanguages(s ScrapeSetting) []string {
+	if len(s.LanguagePriority) > 0 {
+		return append([]string{}, s.LanguagePriority...)
+	}
+	primary := envOr("TMDB_LANGUAGE", "zh-CN")
+	if strings.HasPrefix(strings.ToLower(primary), "en") {
+		return []string{primary}
+	}
+	return []string{primary, "en-US"}
+}
+
+func EffectiveLanguage(s ScrapeSetting) string {
+	l := EffectiveLanguages(s)
+	if len(l) == 0 {
+		return "zh-CN"
+	}
+	return l[0]
+}
+
+func EffectiveCertCountries(s ScrapeSetting) []string {
+	return append([]string{}, s.CertCountryPriority...)
+}
+
+func EffectiveProfileSize(s ScrapeSetting) string {
+	_, _, _, p := EffectiveSizes(s)
+	return p
+}
+
+func EffectiveAssetSizes(s ScrapeSetting) (string, string, string) {
+	p, b, st, _ := EffectiveSizes(s)
+	return p, b, st
+}
+
+func EffectiveImagePrefs(s ScrapeSetting) ImagePrefs {
+	return ImagePrefs{
+		PosterMode: s.PosterMode, PosterLangs: append([]string{}, s.PosterLanguagePriority...),
+		BackdropLangs:  append([]string{}, s.BackdropLanguagePriority...),
+		PosterMinWidth: s.PosterMinWidth, BackdropMinWidth: s.BackdropMinWidth,
+		LogoLangs:       append([]string{}, s.LogoLanguagePriority...),
+		PosterSources:   append([]string{}, s.PosterSourceOrder...),
+		BackdropSources: append([]string{}, s.BackdropSourceOrder...),
+		LogoSources:     append([]string{}, s.LogoSourceOrder...),
+		SeasonSources:   append([]string{}, s.SeasonPosterSourceOrder...),
+	}
+}
+
+// ResolveImageLanguages maps tokens to TMDB language values ("" = no language/null).
+func ResolveImageLanguages(tokens []string, primaryLanguage string, originalLanguage string) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	primary := strings.Split(primaryLanguage, "-")[0]
+	for _, tok := range tokens {
+		val := ""
+		switch tok {
+		case "meta":
+			val = primary
+		case "orig":
+			val = strings.TrimSpace(originalLanguage)
+			if val == "" {
+				continue
+			}
+		case "null":
+			val = ""
+		default:
+			val = tok
+		}
+		if !seen[val] {
+			seen[val] = true
+			out = append(out, val)
+		}
+	}
+	return out
+}
+
+// ImageLanguageParam builds include_image_language for detail/image requests.
+func ImageLanguageParam(prefs ImagePrefs, primaryLanguage string) string {
+	primary := strings.Split(primaryLanguage, "-")[0]
+	codes := []string{"null", primary, "en"}
+	seen := map[string]bool{}
+	for _, c := range codes {
+		seen[c] = true
+	}
+	for _, group := range [][]string{prefs.PosterLangs, prefs.BackdropLangs, prefs.LogoLangs} {
+		for _, tok := range group {
+			if tok != "meta" && tok != "orig" && tok != "null" && !seen[tok] {
+				seen[tok] = true
+				codes = append(codes, tok)
+			}
+		}
+	}
+	return strings.Join(codes, ",")
+}
+
+// EffectiveMirrorFlags returns (images, nfo, episode_thumbs).
+func EffectiveMirrorFlags(libWriteAssets *bool, overrides map[string]any) (bool, bool, bool) {
+	if libWriteAssets != nil && !*libWriteAssets {
+		return false, false, false
+	}
+	s := MergeForLibrary(DefaultScrapeSetting(), overrides, DirScopedOverridable())
+	return s.MirrorImages, s.MirrorNFO, s.MirrorEpisodeThumbs
+}
+
+// ProfileFetchSettings bundles profile fetch preferences.
+type ProfileFetchSettings struct {
+	Languages     []string
+	ImagePrefs    ImagePrefs
+	CertCountries []string
+	FanartEnabled bool
+}
+
+func ProfileFetchSettingsFor(s ScrapeSetting) ProfileFetchSettings {
+	return ProfileFetchSettings{
+		Languages: EffectiveLanguages(s), ImagePrefs: EffectiveImagePrefs(s),
+		CertCountries: EffectiveCertCountries(s), FanartEnabled: s.FanartEnabled,
+	}
+}
