@@ -78,18 +78,24 @@ var (
 )
 
 func (sum *ScanSummary) addError(key string, params map[string]any) {
-	if params == nil {
-		params = map[string]any{}
-	}
-	msg := map[string]any{"message": keyText(key, params), "message_key": key, "message_params": params}
+	msg := storedFields(key, params)
 	sum.Errors = append(sum.Errors, fmt.Sprint(msg["message"]))
 	sum.ErrorMessageList = append(sum.ErrorMessageList, msg)
 }
 
-// keyText is a tiny indirection kept local so scan.go doesn't need to import
-// i18n for error rendering in tests; job handler/local strings are rendered by
-// the stored message fields.
-func keyText(key string, _ map[string]any) string { return key }
+func anyStringSlice(v any) []string {
+	raw, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	var out []string
+	for _, item := range raw {
+		if str, ok := item.(string); ok && strings.TrimSpace(str) != "" {
+			out = append(out, str)
+		}
+	}
+	return out
+}
 
 func (sum *ScanSummary) payload() map[string]any {
 	if sum.Errors == nil {
@@ -273,6 +279,8 @@ func (s *Service) RunScan(ctx context.Context, jctx *jobs.Context, libID int64) 
 	}
 	summary := &ScanSummary{LibraryID: libID, Errors: []string{}, ErrorMessageList: []any{}}
 	var scopePaths []string
+	var reconcileRootChange bool
+	var previousRootPaths, reconcileNewRootPaths []string
 	if jctx != nil {
 		if job, err := s.jobInput(ctx, jctx.JobID); err == nil && job != nil {
 			if raw, ok := job["scope_paths"].([]any); ok {
@@ -282,6 +290,11 @@ func (s *Service) RunScan(ctx context.Context, jctx *jobs.Context, libID int64) 
 					}
 				}
 			}
+			if v, ok := job["reconcile_root_change"].(bool); ok {
+				reconcileRootChange = v
+			}
+			previousRootPaths = anyStringSlice(job["previous_root_paths"])
+			reconcileNewRootPaths = anyStringSlice(job["reconcile_new_root_paths"])
 		}
 	}
 	progress := func(phase string, current, total int, key string, params map[string]any) {
@@ -317,7 +330,7 @@ func (s *Service) RunScan(ctx context.Context, jctx *jobs.Context, libID int64) 
 	nowYear := time.Now().UTC().Year()
 	var files []scanFile
 	var existingRoots []string
-	rootMissing := map[string]bool{}
+	var unreadableDirs []string
 	for _, root := range meta.RootPaths {
 		if err := checkCancel(); err != nil {
 			return s.finishScan(ctx, libID, summary, progress)
@@ -325,95 +338,85 @@ func (s *Service) RunScan(ctx context.Context, jctx *jobs.Context, libID int64) 
 		rootClean := filepath.Clean(root)
 		fi, err := os.Stat(rootClean)
 		if err != nil || !fi.IsDir() {
-			rootMissing[rootClean] = true
 			summary.addError("library.scan.rootMissing", map[string]any{"path": root})
 			continue
 		}
 		existingRoots = append(existingRoots, rootClean)
-		_ = filepath.WalkDir(rootClean, func(path string, d fs.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return nil
-			}
+		var walkDir func(dir string)
+		walkDir = func(dir string) {
 			if ctx.Err() != nil || (jctx != nil && jctx.CancelRequested(ctx)) {
-				return filepath.SkipAll
+				return
 			}
-			if d.IsDir() {
-				if path != rootClean && scanSkipDir(d.Name(), meta.Kind) {
-					return filepath.SkipDir
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				unreadableDirs = append(unreadableDirs, dir)
+				return
+			}
+			for _, d := range entries {
+				if ctx.Err() != nil || (jctx != nil && jctx.CancelRequested(ctx)) {
+					return
 				}
-				summary.DirsListed++
-				return nil
-			}
-			if d.Type()&os.ModeSymlink != 0 {
-				return nil
-			}
-			name := d.Name()
-			if strings.HasPrefix(name, ".") {
-				return nil
-			}
-			lower := strings.ToLower(name)
-			if meta.Kind == "movie" || meta.Kind == "tv" {
-				if strings.Contains(lower, "sample") {
-					return nil
+				path := filepath.Join(dir, d.Name())
+				if d.IsDir() {
+					if path != rootClean && scanSkipDir(d.Name(), meta.Kind) {
+						continue
+					}
+					summary.DirsListed++
+					walkDir(path)
+					continue
 				}
+				if d.Type()&os.ModeSymlink != 0 {
+					continue
+				}
+				name := d.Name()
+				if strings.HasPrefix(name, ".") {
+					continue
+				}
+				lower := strings.ToLower(name)
+				if meta.Kind == "movie" || meta.Kind == "tv" {
+					if strings.Contains(lower, "sample") {
+						continue
+					}
+				}
+				ext := strings.ToLower(filepath.Ext(name))
+				if !scanExtAllowed(meta.Kind, ext) {
+					continue
+				}
+				cleanPath := filepath.Clean(path)
+				if len(scopePaths) > 0 && !inScope(cleanPath, scopePaths) {
+					continue
+				}
+				info, err := d.Info()
+				if err != nil || info.IsDir() {
+					continue
+				}
+				rel, _ := filepath.Rel(rootClean, cleanPath)
+				files = append(files, scanFile{path: cleanPath, root: rootClean, rel: filepath.ToSlash(rel), info: info})
 			}
-			ext := strings.ToLower(filepath.Ext(name))
-			if !scanExtAllowed(meta.Kind, ext) {
-				return nil
-			}
-			cleanPath := filepath.Clean(path)
-			if len(scopePaths) > 0 && !inScope(cleanPath, scopePaths) {
-				return nil
-			}
-			info, err := d.Info()
-			if err != nil || info.IsDir() {
-				return nil
-			}
-			rel, _ := filepath.Rel(rootClean, cleanPath)
-			files = append(files, scanFile{path: cleanPath, root: rootClean, rel: filepath.ToSlash(rel), info: info})
-			return nil
-		})
+		}
+		walkDir(rootClean)
+	}
+	if err := checkCancel(); err != nil {
+		return s.finishScan(ctx, libID, summary, progress)
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
 
-	type existingRow struct {
-		id             int64
-		mediaItemID    sql.NullInt64
-		state          string
-		ignoredAt      sql.NullString
-		unidentCode    sql.NullString
-		identitySource sql.NullString
-		resolvedVer    sql.NullInt64
-		season         int
-		episode        int
-	}
-	existing := map[string]*existingRow{}
-	rows, err := s.DB.SQL.QueryContext(ctx, `
-SELECT id, media_item_id, state, file_path, ignored_at, unidentified_code, identity_source, resolved_version,
-       season_number, episode_number
-FROM library_file WHERE library_id = ? AND state != 'trashed'`, libID)
+	ledgerRows, err := loadLedgerRows(ctx, s.DB.SQL, libID)
 	if err != nil {
 		return nil, err
 	}
-	for rows.Next() {
-		var r existingRow
-		var path string
-		if err := rows.Scan(&r.id, &r.mediaItemID, &r.state, &path, &r.ignoredAt, &r.unidentCode,
-			&r.identitySource, &r.resolvedVer, &r.season, &r.episode); err != nil {
-			_ = rows.Close()
+	existing := map[string]*ledgerRow{}
+	for _, r := range ledgerRows {
+		existing[filepath.Clean(r.FilePath)] = r
+	}
+	now := settings.FormatDBTime(time.Now().UTC())
+	if reconcileRootChange {
+		if err := s.relinkLegacyRootPaths(ctx, meta, existing, files, summary, previousRootPaths, reconcileNewRootPaths, now); err != nil {
 			return nil, err
 		}
-		rr := r
-		existing[filepath.Clean(path)] = &rr
 	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return nil, err
-	}
-	_ = rows.Close()
 
 	seen := map[string]bool{}
-	now := settings.FormatDBTime(time.Now().UTC())
 	progress("ingesting", 0, len(files), "library.scan.progress", map[string]any{"phase": "ingesting", "processed": 0, "total": len(files)})
 	for idx, f := range files {
 		if err := checkCancel(); err != nil {
@@ -421,17 +424,18 @@ FROM library_file WHERE library_id = ? AND state != 'trashed'`, libID)
 		}
 		seen[f.path] = true
 		if row, ok := existing[f.path]; ok {
-			if row.ignoredAt.Valid {
+			if row.IgnoredAt.Valid {
 				summary.SkippedIgnored++
 				continue
 			}
-			if row.state == "missing" {
+			if row.State == "missing" {
 				if _, err := s.DB.SQL.ExecContext(ctx, `
 UPDATE library_file SET state = 'in_place', missing_since = NULL, size_bytes = ?, file_mtime_ns = ?, updated_at = ?
-WHERE id = ?`, f.info.Size(), f.info.ModTime().UnixNano(), now, row.id); err != nil {
+WHERE id = ?`, f.info.Size(), f.info.ModTime().UnixNano(), now, row.ID); err != nil {
 					summary.addError("library.scan.fileFailed", map[string]any{"name": filepath.Base(f.path), "detail": err.Error()})
 				} else {
-					row.state = "in_place"
+					row.State = "in_place"
+					row.MissingSince = sql.NullString{}
 				}
 				summary.SkippedKnown++
 				continue
@@ -439,19 +443,19 @@ WHERE id = ?`, f.info.Size(), f.info.ModTime().UnixNano(), now, row.id); err != 
 			// Already identified and in place: skip the chain. Rows carrying a
 			// provisional local identity are retried instead — "scan again" is
 			// the natural retry entry point after a TMDB outage.
-			if !row.unidentCode.Valid {
-				if reviewDue(row.identitySource, row.resolvedVer) {
-					if err := s.reviewIdentity(ctx, meta, f, row.id, row.mediaItemID, now, nowYear, summary); err != nil {
+			if !row.UnidentifiedCode.Valid {
+				if reviewDue(row.IdentitySource, row.ResolvedVersion) {
+					if err := s.reviewIdentity(ctx, meta, f, row.ID, row.MediaItemID, now, nowYear, summary); err != nil {
 						summary.addError("library.scan.verifyFailed", map[string]any{"name": filepath.Base(f.path), "detail": err.Error()})
 					}
 				} else {
 					summary.SkippedKnown++
 				}
 				_, _ = s.DB.SQL.ExecContext(ctx, `UPDATE library_file SET size_bytes = ?, file_mtime_ns = ?, updated_at = ? WHERE id = ?`,
-					f.info.Size(), f.info.ModTime().UnixNano(), now, row.id)
+					f.info.Size(), f.info.ModTime().UnixNano(), now, row.ID)
 				continue
 			}
-			if err := s.retryIdentified(ctx, meta, f, row.id, now, nowYear, summary); err != nil {
+			if err := s.retryIdentified(ctx, meta, f, row.ID, now, nowYear, summary); err != nil {
 				summary.addError("library.scan.fileFailed", map[string]any{"name": filepath.Base(f.path), "detail": err.Error()})
 			}
 			summary.Retried++
@@ -468,44 +472,67 @@ WHERE id = ?`, f.info.Size(), f.info.ModTime().UnixNano(), now, row.id); err != 
 		}
 	}
 
-	// Reconcile missing rows: ledger paths not seen this run.
+	// Reload the live ledger after ingestion so root reconciliation and missing
+	// detection see newly inserted rows and merged paths.
+	liveRows, err := loadLedgerRows(ctx, s.DB.SQL, libID)
+	if err != nil {
+		return nil, err
+	}
+	live := map[string]*ledgerRow{}
+	for _, r := range liveRows {
+		live[filepath.Clean(r.FilePath)] = r
+	}
+	rootsWithFiles := map[string]bool{}
+	for _, f := range files {
+		rootsWithFiles[f.root] = true
+	}
+	var removedRootClearable []int64
+	if reconcileRootChange && !summary.Cancelled {
+		effectiveNewRoots := reconcileNewRootPaths
+		if len(effectiveNewRoots) == 0 {
+			effectiveNewRoots = meta.RootPaths
+		}
+		clearable, err := s.reconcileRemovedRootLedgerRows(ctx, meta, live, summary, previousRootPaths, effectiveNewRoots, seen, rootsWithFiles, now)
+		if err != nil {
+			return nil, err
+		}
+		removedRootClearable = clearable
+	}
+
+	// Reconcile missing rows: ledger paths under an accessible configured root
+	// that were not seen this run. Rows outside current roots are handled only
+	// by the explicit root-change reconciliation above.
 	existingRootSet := map[string]bool{}
 	for _, r := range existingRoots {
 		existingRootSet[r] = true
 	}
-	for path, row := range existing {
-		if seen[filepath.Clean(path)] || row.state != "in_place" || row.ignoredAt.Valid {
+	for path, row := range live {
+		if seen[filepath.Clean(path)] || row.State != "in_place" || row.IgnoredAt.Valid || !row.LocalBytes {
 			continue
 		}
 		ownerRoot := ""
-		underAnyCurrent := false
 		for _, r := range meta.RootPaths {
 			rc := filepath.Clean(r)
 			if pathUnderRoot(path, rc) {
-				underAnyCurrent = true
 				if existingRootSet[rc] {
 					ownerRoot = rc
 				}
 				break
 			}
 		}
-		if !underAnyCurrent {
-			if _, err := s.DB.SQL.ExecContext(ctx, `UPDATE library_file SET state='missing', missing_since=COALESCE(missing_since, ?), updated_at=? WHERE id=? AND state='in_place'`, now, now, row.id); err == nil {
-				summary.RemovedRootMarkedMiss++
-			}
-			continue
-		}
-		if ownerRoot == "" || rootMissing[ownerRoot] {
+		if ownerRoot == "" {
 			continue
 		}
 		if len(scopePaths) > 0 && !inScope(path, scopePaths) {
 			continue
 		}
-		if _, err := s.DB.SQL.ExecContext(ctx, `UPDATE library_file SET state='missing', missing_since=COALESCE(missing_since, ?), updated_at=? WHERE id=? AND state='in_place'`, now, now, row.id); err == nil {
+		if _, err := s.DB.SQL.ExecContext(ctx, `UPDATE library_file SET state='missing', missing_since=COALESCE(missing_since, ?), updated_at=? WHERE id=? AND state='in_place'`, now, now, row.ID); err == nil {
+			row.State = "missing"
+			row.MissingSince = sql.NullString{String: now, Valid: true}
 			summary.MarkedMissing++
 		}
 	}
-	if meta.AutoClear && len(scopePaths) == 0 {
+	if meta.AutoClear && len(scopePaths) == 0 && !summary.Cancelled && len(unreadableDirs) == 0 {
 		var paths []string
 		q, err := s.DB.SQL.QueryContext(ctx, `SELECT id, file_path FROM library_file WHERE library_id=? AND state='missing'`, libID)
 		if err == nil {
@@ -544,6 +571,11 @@ WHERE id = ?`, f.info.Size(), f.info.ModTime().UnixNano(), now, row.id); err != 
 			_, _ = s.DB.SQL.ExecContext(ctx, `
 DELETE FROM media_item WHERE source='local' AND scrape_library_id=?
   AND NOT EXISTS (SELECT 1 FROM library_file lf WHERE lf.media_item_id = media_item.id)`, libID)
+		}
+	}
+	if len(removedRootClearable) > 0 {
+		if _, err := autoClearRemovedRootLedger(ctx, s.DB.SQL, meta, summary, removedRootClearable, unreadableDirs); err != nil {
+			return nil, err
 		}
 	}
 	progress("assets", len(files), len(files), "library.scan.progress", map[string]any{"phase": "assets", "processed": len(files), "total": len(files)})

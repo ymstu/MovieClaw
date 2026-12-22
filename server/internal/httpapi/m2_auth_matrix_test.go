@@ -54,6 +54,8 @@ func TestM2RouteAuthMatrixAndSpecCoverage(t *testing.T) {
 		{"DELETE", "/api/v1/libraries/999999/cover", "/api/v1/libraries/{library_id}/cover", false, false},
 		{"POST", "/api/v1/libraries/999999/scan", "/api/v1/libraries/{library_id}/scan", false, false},
 		{"POST", "/api/v1/libraries/999999/scan/stop", "/api/v1/libraries/{library_id}/scan/stop", false, false},
+		{"POST", "/api/v1/libraries/999999/path-reconciliation-preview", "/api/v1/libraries/{library_id}/path-reconciliation-preview", false, false},
+		{"POST", "/api/v1/libraries/999999/path-reconciliations", "/api/v1/libraries/{library_id}/path-reconciliations", false, false},
 		{"POST", "/api/v1/libraries/999999/file-organization-preview", "/api/v1/libraries/{library_id}/file-organization-preview", false, false},
 		{"POST", "/api/v1/libraries/999999/file-organizations", "/api/v1/libraries/{library_id}/file-organizations", false, false},
 		// Recycle and delete.

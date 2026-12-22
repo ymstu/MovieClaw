@@ -48,6 +48,8 @@ func (a *App) registerLibraryWriteRoutes(r chi.Router) {
 	r.Delete("/api/v1/libraries/{library_id}/cover", a.handleLibraryCoverClear)
 	r.Post("/api/v1/libraries/{library_id}/scan", a.handleLibraryScanStart)
 	r.Post("/api/v1/libraries/{library_id}/scan/stop", a.handleLibraryScanStop)
+	r.Post("/api/v1/libraries/{library_id}/path-reconciliation-preview", a.handlePathReconcilePreview)
+	r.Post("/api/v1/libraries/{library_id}/path-reconciliations", a.handlePathReconcileStart)
 	r.Post("/api/v1/libraries/{library_id}/file-organization-preview", a.handleOrganizePreview)
 	r.Post("/api/v1/libraries/{library_id}/file-organizations", a.handleOrganizeStart)
 }

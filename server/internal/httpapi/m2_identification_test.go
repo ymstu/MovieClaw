@@ -180,7 +180,7 @@ func TestIdentificationBatchClaimIgnoreAllAndExtras(t *testing.T) {
 	// Ignore all unidentified: move both rows back into the queue first.
 	if _, err := app.DB.SQL.Exec(`
 UPDATE library_file SET media_item_id = NULL, identity_source = 'local', unidentified_code = 'no_match'
-WHERE library_id = 2`); err != nil {
+WHERE library_id = 2 AND file_path IN (?, ?)`, first, second); err != nil {
 		t.Fatal(err)
 	}
 	rec := doRequest(t, app, http.MethodPost, "/api/v1/libraries/identification/unidentified-file-ignores",
