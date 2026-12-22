@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -765,5 +766,440 @@ func TestDuplicateListAuth(t *testing.T) {
 	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/scan", "", nil, member...)
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("member scan status=%d", rec.Code)
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", `{"media_item_id":1,"keep_all":true}`, nil, member...)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("member resolve status=%d", rec.Code)
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{"tier":"safe"}`, nil, member...)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("member resolve-all status=%d", rec.Code)
+	}
+}
+
+// dupFileState reads the recycle/kept columns of one library_file row.
+func dupFileState(t *testing.T, app *App, fileID int64) (state, path string, keptAt *string, trashContext *string) {
+	t.Helper()
+	var kept, ctxRaw sql.NullString
+	if err := app.DB.SQL.QueryRow(`SELECT state, file_path, kept_at, trash_context FROM library_file WHERE id = ?`, fileID).
+		Scan(&state, &path, &kept, &ctxRaw); err != nil {
+		t.Fatalf("read library_file %d: %v", fileID, err)
+	}
+	if kept.Valid {
+		v := kept.String
+		keptAt = &v
+	}
+	if ctxRaw.Valid {
+		v := ctxRaw.String
+		trashContext = &v
+	}
+	return state, path, keptAt, trashContext
+}
+
+func TestDuplicateResolveKeepFile(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	root := t.TempDir()
+
+	itemID := insertTmdbItem(t, app, 1, "Resolve Movie", 2020)
+	paths := writeDupTree(t, root, "Resolve/1080.mkv", "Resolve/720.mkv")
+	keepID := insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: itemID, path: paths[1], size: 500, resolution: "720p", mediaSource: "WEB-DL"})
+	removeID := insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: itemID, path: paths[0], size: 1000, resolution: "1080p", mediaSource: "WEB-DL"})
+	runDuplicateScan(t, app, admin)
+	if rows := readDuplicateRows(t, app); len(rows) != 1 {
+		t.Fatalf("conclusion rows=%+v", rows)
+	}
+
+	// The user explicitly keeps the lower-quality copy, even though it was not
+	// the machine's suggestion.
+	body := fmt.Sprintf(`{"media_item_id":%d,"keep_file_id":%d}`, itemID, keepID)
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("resolve status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	if data["done"].(float64) != 1 || data["remaining"].(float64) != 0 {
+		t.Fatalf("resolve data=%v", data)
+	}
+	if failed := data["failed"].([]any); len(failed) != 0 {
+		t.Fatalf("resolve failed=%v", failed)
+	}
+	if msg, _ := decodeJSON(t, rec)["message"].(string); msg != "已移入回收站 1 个文件" {
+		t.Fatalf("resolve message=%q", msg)
+	}
+
+	state, keepPath, keptAt, _ := dupFileState(t, app, keepID)
+	if state != "in_place" || keepPath != paths[1] || keptAt != nil {
+		t.Fatalf("kept row state=%q path=%q kept=%v", state, keepPath, keptAt)
+	}
+	if _, err := os.Stat(paths[1]); err != nil {
+		t.Fatalf("kept file missing: %v", err)
+	}
+	state, trashPath, _, ctxRaw := dupFileState(t, app, removeID)
+	if state != "trashed" || trashPath == paths[0] {
+		t.Fatalf("removed row state=%q path=%q", state, trashPath)
+	}
+	if _, err := os.Stat(paths[0]); !os.IsNotExist(err) {
+		t.Fatalf("removed file still at original path: %v", err)
+	}
+	if _, err := os.Stat(trashPath); err != nil {
+		t.Fatalf("trashed file missing at %q: %v", trashPath, err)
+	}
+	if ctxRaw == nil || !strings.Contains(*ctxRaw, "duplicate_cleanup") || !strings.Contains(*ctxRaw, "重复清理") {
+		t.Fatalf("trash context=%v", ctxRaw)
+	}
+	if rows := readDuplicateRows(t, app); len(rows) != 0 {
+		t.Fatalf("conclusion row must be forgotten after decision: %+v", rows)
+	}
+}
+
+func TestDuplicateResolveKeepAll(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	root := t.TempDir()
+
+	itemID := insertTmdbItem(t, app, 1, "Keep All Movie", 2021)
+	paths := writeDupTree(t, root, "KeepAll/A.mkv", "KeepAll/B.mkv")
+	dur := int64(1200)
+	aID := insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: itemID, path: paths[0], size: 100, duration: &dur, resolution: "1080p", mediaSource: "WEB-DL"})
+	bID := insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: itemID, path: paths[1], size: 100, duration: &dur, resolution: "1080p", mediaSource: "WEB-DL"})
+	runDuplicateScan(t, app, admin)
+
+	body := fmt.Sprintf(`{"media_item_id":%d,"keep_all":true}`, itemID)
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("resolve keep_all status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	if data["done"].(float64) != 2 {
+		t.Fatalf("keep_all data=%v", data)
+	}
+	if msg, _ := decodeJSON(t, rec)["message"].(string); msg != "已标记「都留着」：2 个文件不再列为重复" {
+		t.Fatalf("keep_all message=%q", msg)
+	}
+	for _, id := range []int64{aID, bID} {
+		state, _, keptAt, _ := dupFileState(t, app, id)
+		if state != "in_place" || keptAt == nil {
+			t.Fatalf("file %d state=%q kept=%v", id, state, keptAt)
+		}
+	}
+	for _, p := range paths {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("keep_all touched disk: %v", err)
+		}
+	}
+	if rows := readDuplicateRows(t, app); len(rows) != 0 {
+		t.Fatalf("conclusion row must be forgotten: %+v", rows)
+	}
+	// A fresh scan skips fully kept units.
+	runDuplicateScan(t, app, admin)
+	if rows := readDuplicateRows(t, app); len(rows) != 0 {
+		t.Fatalf("kept unit reappeared: %+v", rows)
+	}
+}
+
+func TestDuplicateResolveTVSeasonVersion(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	root := t.TempDir()
+
+	tvID := insertTmdbItem(t, app, 2, "Resolve Show", 2022)
+	if _, err := app.DB.SQL.Exec(`UPDATE media_item SET kind = 'tv' WHERE id = ?`, tvID); err != nil {
+		t.Fatal(err)
+	}
+	ep1 := writeDupTree(t, root, "Show/S01E01.1080.mkv", "Show/S01E01.720.mkv")
+	ep2 := writeDupTree(t, root, "Show/S01E02.1080.mkv", "Show/S01E02.720.mkv")
+	ep1Keep := insertDupFile(t, app, dupFileSpec{libraryID: 2, itemID: tvID, season: 1, episode: 1, path: ep1[1], size: 500, resolution: "720p", mediaSource: "WEB-DL"})
+	ep1Remove := insertDupFile(t, app, dupFileSpec{libraryID: 2, itemID: tvID, season: 1, episode: 1, path: ep1[0], size: 1000, resolution: "1080p", mediaSource: "WEB-DL"})
+	ep2Keep := insertDupFile(t, app, dupFileSpec{libraryID: 2, itemID: tvID, season: 1, episode: 2, path: ep2[0], size: 1000, resolution: "1080p", mediaSource: "WEB-DL"})
+	ep2Remove := insertDupFile(t, app, dupFileSpec{libraryID: 2, itemID: tvID, season: 1, episode: 2, path: ep2[1], size: 500, resolution: "720p", mediaSource: "WEB-DL"})
+	runDuplicateScan(t, app, admin)
+
+	// Read the version_key from the list endpoint before any decision; a
+	// season exposes version keys only while it has at least two episodes.
+	rec := doRequest(t, app, http.MethodGet, fmt.Sprintf("/api/v1/libraries/duplicate-files?media_item_id=%d", tvID), "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	items := dataMap(t, rec)["items"].([]any)
+	if len(items) != 1 {
+		t.Fatalf("list items=%v", items)
+	}
+	seasons := items[0].(map[string]any)["seasons"].([]any)
+	versions := seasons[0].(map[string]any)["versions"].([]any)
+	versionKey := ""
+	for _, raw := range versions {
+		v := raw.(map[string]any)
+		if v["key"].(string) == "1080p WEB-DL|存量扫描发现（非本系统入库）" {
+			versionKey = v["key"].(string)
+			break
+		}
+	}
+	if versionKey == "" {
+		t.Fatalf("1080p version key not found in %v", versions)
+	}
+
+	// Keeping one file without saying which episode is ambiguous when the
+	// season has more than one unit.
+	body := fmt.Sprintf(`{"media_item_id":%d,"season_number":1,"keep_file_id":%d}`, tvID, ep1Keep)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("episode required status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "library.duplicates.episodeRequired" {
+		t.Fatalf("episode required key=%q", key)
+	}
+
+	// A file that is not in the unit is rejected instead of deleting from a
+	// stale conclusion.
+	body = fmt.Sprintf(`{"media_item_id":%d,"season_number":1,"episode_number":1,"keep_file_id":999999}`, tvID)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("file changed status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "library.duplicates.fileChanged" {
+		t.Fatalf("file changed key=%q", key)
+	}
+
+	// Decide episode 1 only.
+	body = fmt.Sprintf(`{"media_item_id":%d,"season_number":1,"episode_number":1,"keep_file_id":%d}`, tvID, ep1Keep)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("ep1 resolve status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if state, _, _, _ := dupFileState(t, app, ep1Remove); state != "trashed" {
+		t.Fatalf("ep1 removed state=%q", state)
+	}
+	if state, _, _, _ := dupFileState(t, app, ep2Keep); state != "in_place" {
+		t.Fatalf("ep2 must be untouched state=%q", state)
+	}
+	if rows := readDuplicateRows(t, app); len(rows) != 1 || rows[0].EpisodeNumber != 2 {
+		t.Fatalf("rows after ep1=%+v", rows)
+	}
+
+	// Keep that version for the rest of the season.
+	body = fmt.Sprintf(`{"media_item_id":%d,"season_number":1,"keep_version":%q}`, tvID, versionKey)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("version resolve status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if state, _, _, _ := dupFileState(t, app, ep2Remove); state != "trashed" {
+		t.Fatalf("ep2 removed state=%q", state)
+	}
+	if state, _, _, _ := dupFileState(t, app, ep2Keep); state != "in_place" {
+		t.Fatalf("ep2 kept state=%q", state)
+	}
+	if rows := readDuplicateRows(t, app); len(rows) != 0 {
+		t.Fatalf("rows after version resolve=%+v", rows)
+	}
+
+	// The unit is gone: deciding again reports that the unit changed.
+	body = fmt.Sprintf(`{"media_item_id":%d,"season_number":1,"keep_all":true}`, tvID)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("unit changed status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "library.duplicates.unitChanged" {
+		t.Fatalf("unit changed key=%q", key)
+	}
+
+	// A version key that is not present in the season is rejected.
+	otherID := insertTmdbItem(t, app, 2, "Other Show", 2023)
+	if _, err := app.DB.SQL.Exec(`UPDATE media_item SET kind = 'tv' WHERE id = ?`, otherID); err != nil {
+		t.Fatal(err)
+	}
+	other := writeDupTree(t, root, "Other/E01a.mkv", "Other/E01b.mkv")
+	insertDupFile(t, app, dupFileSpec{libraryID: 2, itemID: otherID, season: 1, episode: 1, path: other[0], size: 100, resolution: "1080p", mediaSource: "WEB-DL"})
+	insertDupFile(t, app, dupFileSpec{libraryID: 2, itemID: otherID, season: 1, episode: 1, path: other[1], size: 200, resolution: "720p", mediaSource: "WEB-DL"})
+	body = fmt.Sprintf(`{"media_item_id":%d,"season_number":1,"keep_version":"2160p WEB-DL|存量扫描发现（非本系统入库）"}`, otherID)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("version changed status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "library.duplicates.versionChanged" {
+		t.Fatalf("version changed key=%q", key)
+	}
+}
+
+func TestDuplicateResolveValidation(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	root := t.TempDir()
+	itemID := insertTmdbItem(t, app, 1, "Validate Movie", 2020)
+	paths := writeDupTree(t, root, "Validate/A.mkv", "Validate/B.mkv")
+	fileA := insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: itemID, path: paths[0], size: 100, resolution: "1080p", mediaSource: "WEB-DL"})
+	insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: itemID, path: paths[1], size: 200, resolution: "720p", mediaSource: "WEB-DL"})
+	runDuplicateScan(t, app, admin)
+
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", `{}`, nil, admin...)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("missing media_item_id status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", fmt.Sprintf(`{"media_item_id":%d}`, itemID), nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("no keep choice status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "errors.duplicates.keepChoiceRequired" {
+		t.Fatalf("no keep choice key=%q", key)
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve",
+		fmt.Sprintf(`{"media_item_id":%d,"keep_file_id":%d,"keep_all":true}`, itemID, fileA), nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("two choices status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve",
+		fmt.Sprintf(`{"media_item_id":%d,"keep_version":"1080p"}`, itemID), nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad version key status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "errors.duplicates.versionKeyRequired" {
+		t.Fatalf("bad version key key=%q", key)
+	}
+	for _, body := range []string{
+		fmt.Sprintf(`{"media_item_id":%d,"season_number":null,"keep_all":true}`, itemID),
+		fmt.Sprintf(`{"media_item_id":%d,"keep_all":null}`, itemID),
+		fmt.Sprintf(`{"media_item_id":%d,"keep_all":true,"season_number":"x"}`, itemID),
+	} {
+		rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve", body, nil, admin...)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("invalid payload %s status=%d body=%s", body, rec.Code, rec.Body.String())
+		}
+	}
+
+	// resolve-all validation.
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{}`, nil, admin...)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("resolve-all missing tier status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{"tier":"nope"}`, nil, admin...)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("resolve-all bad tier status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{"tier":"safe","review_kind":"hdr"}`, nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("review_kind scope status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "errors.duplicates.reviewKindScope" {
+		t.Fatalf("review_kind scope key=%q", key)
+	}
+	for _, body := range []string{
+		`{"tier":"review","review_kind":"nope"}`,
+		`{"tier":"safe","keep_all":null}`,
+		`{"tier":"safe","library_id":"x"}`,
+	} {
+		rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", body, nil, admin...)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("resolve-all invalid %s status=%d body=%s", body, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestDuplicateResolveAllTiersAndStale(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	root := t.TempDir()
+	dur := int64(1200)
+
+	// Two identical (safe) movies.
+	safeItem1 := insertTmdbItem(t, app, 1, "Safe One", 2020)
+	safe1 := writeDupTree(t, root, "Safe1/A.mkv", "Safe1/B.mkv")
+	insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: safeItem1, path: safe1[0], size: 100, duration: &dur, resolution: "1080p", mediaSource: "WEB-DL"})
+	insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: safeItem1, path: safe1[1], size: 100, duration: &dur, resolution: "1080p", mediaSource: "WEB-DL"})
+	safeItem2 := insertTmdbItem(t, app, 1, "Safe Two", 2021)
+	safe2 := writeDupTree(t, root, "Safe2/A.mkv", "Safe2/B.mkv")
+	insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: safeItem2, path: safe2[0], size: 100, duration: &dur, resolution: "1080p", mediaSource: "WEB-DL"})
+	insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: safeItem2, path: safe2[1], size: 100, duration: &dur, resolution: "1080p", mediaSource: "WEB-DL"})
+
+	// One ladder-suggested movie.
+	suggestItem := insertTmdbItem(t, app, 1, "Suggested One", 2022)
+	suggest := writeDupTree(t, root, "Suggest/1080.mkv", "Suggest/720.mkv")
+	insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: suggestItem, path: suggest[0], size: 1000, resolution: "1080p", mediaSource: "WEB-DL"})
+	insertDupFile(t, app, dupFileSpec{libraryID: 1, itemID: suggestItem, path: suggest[1], size: 500, resolution: "720p", mediaSource: "WEB-DL"})
+	runDuplicateScan(t, app, admin)
+
+	// Resolve the whole safe tier in one batch.
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{"tier":"safe"}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("resolve-all safe status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	if data["done"].(float64) != 2 || data["remaining"].(float64) != 0 {
+		t.Fatalf("resolve-all safe data=%v", data)
+	}
+	if msg, _ := decodeJSON(t, rec)["message"].(string); msg != "已移入回收站 2 个文件" {
+		t.Fatalf("resolve-all safe message=%q", msg)
+	}
+	rows := readDuplicateRows(t, app)
+	if len(rows) != 1 || rows[0].Tier != "suggested" {
+		t.Fatalf("rows after safe cleanup=%+v", rows)
+	}
+	// One file of each safe movie survives on disk.
+	for _, pair := range [][]string{safe1, safe2} {
+		remaining := 0
+		for _, p := range pair {
+			if _, err := os.Stat(p); err == nil {
+				remaining++
+			}
+		}
+		if remaining != 1 {
+			t.Fatalf("safe pair %v remaining=%d", pair, remaining)
+		}
+	}
+
+	// Keep the whole suggested tier: mark kept and touch no files.
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{"tier":"suggested","keep_all":true}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("resolve-all suggested keep_all status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data = dataMap(t, rec)
+	if data["done"].(float64) != 2 {
+		t.Fatalf("resolve-all suggested data=%v", data)
+	}
+	for _, p := range suggest {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("keep_all touched disk: %v", err)
+		}
+	}
+	if rows := readDuplicateRows(t, app); len(rows) != 0 {
+		t.Fatalf("rows after keep_all=%+v", rows)
+	}
+
+	// A stale conclusion is never acted on; the response says to rescan.
+	now := testDBNow()
+	if _, err := app.DB.SQL.Exec(`INSERT INTO library_duplicate_unit (created_at, updated_at, library_id,
+  media_item_id, season_number, episode_number, bucket, tier, file_ids, suggested_file_id,
+  extra_files, extra_bytes, scanned_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		now, now, 1, suggestItem, 0, 0, "versions", "review", "[999999]", 1, 1, 50, now); err != nil {
+		t.Fatal(err)
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{"tier":"review"}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("stale resolve-all status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if msg, _ := decodeJSON(t, rec)["message"].(string); msg != "这一组的结果已经过期（库里有过改动），请重新扫描" {
+		t.Fatalf("stale message=%q", msg)
+	}
+
+	// An oversized single unit cannot fit any batch; the response explains the
+	// per-item path instead of saying zero files were moved.
+	if _, err := app.DB.SQL.Exec(`DELETE FROM library_duplicate_unit WHERE file_ids = '[999999]'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.SQL.Exec(`INSERT INTO library_duplicate_unit (created_at, updated_at, library_id,
+  media_item_id, season_number, episode_number, bucket, tier, file_ids, suggested_file_id,
+  extra_files, extra_bytes, scanned_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		now, now, 1, safeItem1, 0, 0, "versions", "review", "[1,2]", 1, 501, 50, now); err != nil {
+		t.Fatal(err)
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/libraries/duplicate-files/resolve-all", `{"tier":"review","keep_all":false}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("oversized resolve-all status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data = dataMap(t, rec)
+	if data["done"].(float64) != 0 || data["remaining"].(float64) != 501 {
+		t.Fatalf("oversized data=%v", data)
+	}
+	if msg, _ := decodeJSON(t, rec)["message"].(string); !strings.Contains(msg, "超过单次上限") {
+		t.Fatalf("oversized message=%q", msg)
 	}
 }

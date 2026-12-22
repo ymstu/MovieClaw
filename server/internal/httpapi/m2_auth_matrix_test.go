@@ -91,9 +91,11 @@ func TestM2RouteAuthMatrixAndSpecCoverage(t *testing.T) {
 		// Missing inventory.
 		{"GET", "/api/v1/libraries/999999/missing", "/api/v1/libraries/{library_id}/missing", false, false},
 		{"POST", "/api/v1/libraries/missing-record-clearances", "/api/v1/libraries/missing-record-clearances", false, false},
-		// Duplicate files (list + scan; resolve is a later batch).
+		// Duplicate files (list, scan, resolve, resolve-all).
 		{"GET", "/api/v1/libraries/duplicate-files", "/api/v1/libraries/duplicate-files", false, false},
 		{"POST", "/api/v1/libraries/duplicate-files/scan", "/api/v1/libraries/duplicate-files/scan", false, false},
+		{"POST", "/api/v1/libraries/duplicate-files/resolve", "/api/v1/libraries/duplicate-files/resolve", false, false},
+		{"POST", "/api/v1/libraries/duplicate-files/resolve-all", "/api/v1/libraries/duplicate-files/resolve-all", false, false},
 		// Import watch rules and ledger.
 		{"GET", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
 		{"POST", "/api/v1/import-watch", "/api/v1/import-watch", false, false},
