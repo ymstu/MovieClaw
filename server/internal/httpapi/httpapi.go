@@ -85,6 +85,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
 		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc}
 	app.registerJobHandlers()
+	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()
 	dispatcher.Start(context.Background())
 	if err := schedSvc.Start(context.Background()); err != nil {
@@ -162,6 +163,11 @@ func (a *App) routes() chi.Router {
 	a.registerSchedulerRoutes(r)
 	a.registerSiteRoutes(r)
 	a.registerDownloaderRoutes(r)
+	a.registerRuleSetRoutes(r)
+	a.registerSubscriptionRoutes(r)
+	a.registerExtensionRoutes(r)
+	a.registerSearchRoutes(r)
+	a.registerPushRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r

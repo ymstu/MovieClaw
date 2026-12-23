@@ -202,10 +202,27 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 	if g.public[key] {
 		return true
 	}
+	if strings.HasPrefix(path, "/api/v1/extension/") && path != "/api/v1/extension/token" {
+		if !a.requireSyncToken(w, r) {
+			return false
+		}
+		return true
+	}
 	locale := localeFrom(r)
 	ctx := r.Context()
 	token := requestCookie(r, auth.SessionCookieName)
-	p, err := a.Auth.VerifyCookieToken(ctx, token, clientAddress(r), r.UserAgent(), true)
+	var p *auth.Principal
+	var err error
+	if token != "" {
+		p, err = a.Auth.VerifyCookieToken(ctx, token, clientAddress(r), r.UserAgent(), true)
+	} else if bearer := bearerToken(r); bearer != "" {
+		p, err = a.Auth.VerifyBearerDeviceToken(ctx, bearer, clientAddress(r), r.UserAgent(), true)
+		if err == nil && p.Device != nil && p.Device.Scope == "transcode" {
+			err = apperr.Forbidden("errors.auth.workerScope", nil)
+		}
+	} else {
+		p, err = a.Auth.VerifyCookieToken(ctx, "", clientAddress(r), r.UserAgent(), true)
+	}
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return false

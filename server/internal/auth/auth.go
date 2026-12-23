@@ -467,6 +467,34 @@ WHERE id = ?`, now, ipVal, uaVal, device.ID)
 	return err
 }
 
+// VerifyBearerDeviceToken resolves a login-device token presented as a Bearer
+// credential on business routes (App, CLI, paired devices).
+func (s *Service) VerifyBearerDeviceToken(ctx context.Context, token, ip, userAgent string, touch bool) (*Principal, error) {
+	if token == "" {
+		return nil, apperr.Unauthorized("errors.auth.deviceTokenInvalid", nil)
+	}
+	device, member, ok, err := s.ResolveDevice(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, apperr.Unauthorized("errors.auth.deviceTokenInvalid", nil)
+	}
+	if touch {
+		if err := s.Touch(ctx, device, ip, userAgent); err != nil {
+			return nil, err
+		}
+	}
+	if member == nil {
+		admin, err := s.Store.GetAdmin(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &Principal{Kind: "admin", Name: admin.Username, IsAdmin: true, Device: device}, nil
+	}
+	return &Principal{Kind: "member", Name: member.Username, MemberID: member.ID, Member: member, Device: device}, nil
+}
+
 // VerifyLegacySession verifies a pre-device itsdangerous session cookie.
 func (s *Service) VerifyLegacySession(ctx context.Context, token string) (*Principal, error) {
 	secret, err := s.GetSessionSecret(ctx)

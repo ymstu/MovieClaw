@@ -88,6 +88,10 @@ func ensureTMDBItem(ctx context.Context, ex dbExecutor, profile *MediaProfile, l
 		var aliases []string
 		_ = json.Unmarshal([]byte(aliasesRaw), &aliases)
 		aliases = mergeStrings(aliases, profile.Aliases)
+		var libraryArg any
+		if libraryID > 0 {
+			libraryArg = libraryID
+		}
 		_, err = ex.ExecContext(ctx, `
 UPDATE media_item SET updated_at=?, title=?, original_title=?, year=?, imdb_id=?, aliases=?, status=?,
   poster_path=?, backdrop_path=?, logo_path=?, english_title=?, title_translations=?,
@@ -96,7 +100,7 @@ WHERE id=?`,
 			now, profile.Title, profile.OriginalTitle, nilIfZeroInt(profile.Year), nilIfEmpty(profile.IMDBID),
 			jsonText(aliases), nilIfEmpty(profile.Status), nilIfEmpty(profile.PosterPath),
 			nilIfEmpty(profile.BackdropPath), nilIfEmpty(profile.LogoPath), nilIfEmpty(profile.EnglishTitle),
-			jsonText(profile.TitleTranslations), libraryID, id)
+			jsonText(profile.TitleTranslations), libraryArg, id)
 		if err != nil {
 			return 0, false, err
 		}
