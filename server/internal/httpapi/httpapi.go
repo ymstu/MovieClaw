@@ -51,9 +51,13 @@ type App struct {
 	Scheduler  *scheduler.Service
 	Router     chi.Router
 
-	scrapeMu     sync.Mutex
-	langCache    []languageOption
-	countryCache []countryOption
+	scrapeMu      sync.Mutex
+	langCache     []languageOption
+	countryCache  []countryOption
+	playActivity  *playbackActivity
+	hwProbeMu     sync.Mutex
+	hwProbeCache  []hwBackendStatus
+	hwProbeCached bool
 }
 
 // New opens the database and builds the router.
@@ -83,7 +87,8 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	}
 	schedSvc := scheduler.NewService(scheduler.NewStore(database))
 	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
-		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc}
+		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc,
+		playActivity: newPlaybackActivity()}
 	app.registerJobHandlers()
 	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()
@@ -169,6 +174,7 @@ func (a *App) routes() chi.Router {
 	a.registerSearchRoutes(r)
 	a.registerPushRoutes(r)
 	a.registerPlaybackRoutes(r)
+	a.registerM4PlaybackRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
 }
