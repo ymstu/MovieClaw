@@ -275,7 +275,7 @@ def _create_running_scan(admin, base: str, state: dict, label: str, count: int, 
             encoding="utf-8",
         )
         (subdir / f"Restart {label} Movie {index:03d} (2020).mkv").write_bytes(b"restart-scan-fixture" * 256)
-    scan, _, status, _ = unwrap(admin, "POST", f"/api/v1/libraries/{lib_id}/scan")
+    scan, _, status, _ = unwrap(admin, "POST", f"/api/v1/libraries/{lib_id}/scan", expect=(202,))
     job_id = str(scan.get("job_id")) if isinstance(scan, dict) else ""
     if status != 202 or not job_id:
         raise AssertionError(f"scan start failed status={status} data={scan}")

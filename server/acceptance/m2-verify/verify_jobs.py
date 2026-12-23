@@ -440,7 +440,7 @@ def main() -> int:
     # 6. Scan dedupe against seeded queued job, then cancel queued job
     # ------------------------------------------------------------------
     try:
-        dedupe, _, status, _ = unwrap(admin, "POST", f"/api/v1/libraries/{tv_id}/scan")
+        dedupe, _, status, _ = unwrap(admin, "POST", f"/api/v1/libraries/{tv_id}/scan", expect=(202,))
         rec.check(
             "jobs.scan_dedupe_reuses_queued_job",
             status == 202 and isinstance(dedupe, dict) and dedupe.get("started") is True
@@ -512,7 +512,7 @@ def main() -> int:
             (subdir / f"Cancel Movie {index:03d} (2020).mkv").write_bytes(b"cancel-scan-fixture" * 256)
 
         if temp_lib_id is not None:
-            scan_data, _, scan_status, _ = unwrap(admin, "POST", f"/api/v1/libraries/{temp_lib_id}/scan")
+            scan_data, _, scan_status, _ = unwrap(admin, "POST", f"/api/v1/libraries/{temp_lib_id}/scan", expect=(202,))
             scan_job_id = str(scan_data.get("job_id")) if isinstance(scan_data, dict) else ""
             rec.check(
                 "jobs.cancel_scan_started",

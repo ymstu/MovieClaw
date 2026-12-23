@@ -369,7 +369,10 @@ def main() -> int:
             got = False
             deadline = time.monotonic() + 40.0
             while time.monotonic() < deadline:
-                item = hb.read_event(timeout=min(5.0, max(0.05, deadline - time.monotonic())))
+                # A short socket timeout would close http.client's response
+                # stream before the ~30s idle heartbeat arrives, so wait for
+                # the remaining budget in one read.
+                item = hb.read_event(timeout=max(0.05, deadline - time.monotonic()))
                 if item.get("kind") == "comment" and "heartbeat" in str(item.get("text") or "").lower():
                     got = True
                     break

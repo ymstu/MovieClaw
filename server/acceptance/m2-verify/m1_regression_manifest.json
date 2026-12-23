@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "description": "M1 live regression manifest for M2 (G10). Pass this file to M1 verify_auth/verify_library/verify_playback/verify_jellyfin with --declared. It contains every M1 template required endpoint (API + Jellyfin minimal surface) plus the two M2 endpoints that M1 treated as out-of-M1/unimplemented (GET /api/v1/jobs, GET /api/v1/jobs/stream), so M1 auth and 404 probes do not expect them to be absent while M1 functionality is still verified against the M2 candidate.",
+  "description": "M1 live regression manifest for M2 (G10). Pass this file to M1 verify_auth/verify_library/verify_playback/verify_jellyfin with --declared. It contains every M1 template required endpoint (API + Jellyfin minimal surface), every declared_optional Jellyfin template implemented and declared by M1 PR #3 (74 registered matrix templates), plus the two M2 endpoints that M1 treated as out-of-M1/unimplemented (GET /api/v1/jobs, GET /api/v1/jobs/stream), so M1 auth and 404 probes do not expect them to be absent while M1 functionality is still verified against the M2 candidate.",
   "milestone": "M1 regression on M2",
-  "source": "server/acceptance/m1-verify/declared_endpoints.json#required + GET /api/v1/jobs + GET /api/v1/jobs/stream",
+  "source": "server/acceptance/m1-verify/declared_endpoints.json#required + M1 PR #3 declared Jellyfin templates (74) + GET /api/v1/jobs + GET /api/v1/jobs/stream",
   "declared": [
     {
       "kind": "api",
@@ -127,6 +127,206 @@
     {
       "kind": "jellyfin",
       "method": "GET",
+      "path": "/Branding/Configuration"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Branding/Css"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Branding/Css.css"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/DisplayPreferences/{display_preferences_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/DisplayPreferences/{display_preferences_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/Counts"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/Filters"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/Filters2"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/Latest"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/Root"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/{item_id}/Images/{image_type}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "HEAD",
+      "path": "/Items/{item_id}/Images/{image_type}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/{item_id}/Images/{image_type}/{image_index}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "HEAD",
+      "path": "/Items/{item_id}/Images/{image_type}/{image_index}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Items/{item_id}/PlaybackInfo"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Items/{item_id}/PlaybackInfo"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Library/VirtualFolders"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/MediaSegments/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Packages"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Persons"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "DELETE",
+      "path": "/PlayingItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/PlayingItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/PlayingItems/{item_id}/Progress"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Plugins"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/QuickConnect/Enabled"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Search/Hints"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Sessions"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Sessions/Capabilities"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Sessions/Capabilities/Full"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Sessions/Playing"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Sessions/Playing/Ping"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Sessions/Playing/Progress"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Sessions/Playing/Stopped"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Shows/NextUp"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Shows/{series_id}/Episodes"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Shows/{series_id}/Seasons"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/System/Endpoint"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/System/Info"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
       "path": "/System/Info/Public"
     },
     {
@@ -141,23 +341,38 @@
     },
     {
       "kind": "jellyfin",
-      "method": "GET",
-      "path": "/Users/Public"
+      "method": "DELETE",
+      "path": "/UserFavoriteItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/UserFavoriteItems/{item_id}"
     },
     {
       "kind": "jellyfin",
       "method": "GET",
-      "path": "/Branding/Configuration"
+      "path": "/UserItems/Resume"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "DELETE",
+      "path": "/UserPlayedItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/UserPlayedItems/{item_id}"
     },
     {
       "kind": "jellyfin",
       "method": "GET",
-      "path": "/Branding/Css"
+      "path": "/UserViews"
     },
     {
       "kind": "jellyfin",
       "method": "GET",
-      "path": "/QuickConnect/Enabled"
+      "path": "/UserViews/GroupingOptions"
     },
     {
       "kind": "jellyfin",
@@ -172,32 +387,92 @@
     {
       "kind": "jellyfin",
       "method": "GET",
-      "path": "/UserViews"
+      "path": "/Users/Public"
     },
     {
       "kind": "jellyfin",
       "method": "GET",
-      "path": "/Items"
+      "path": "/Users/{user_id}"
     },
     {
       "kind": "jellyfin",
-      "method": "GET",
-      "path": "/Items/{item_id}"
-    },
-    {
-      "kind": "jellyfin",
-      "method": "GET",
-      "path": "/Items/Counts"
-    },
-    {
-      "kind": "jellyfin",
-      "method": "GET",
-      "path": "/Items/{item_id}/PlaybackInfo"
+      "method": "DELETE",
+      "path": "/Users/{user_id}/FavoriteItems/{item_id}"
     },
     {
       "kind": "jellyfin",
       "method": "POST",
-      "path": "/Items/{item_id}/PlaybackInfo"
+      "path": "/Users/{user_id}/FavoriteItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/{user_id}/Items"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/Latest"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/Resume"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/Root"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/{user_id}/Items/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "DELETE",
+      "path": "/Users/{user_id}/PlayedItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Users/{user_id}/PlayedItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "DELETE",
+      "path": "/Users/{user_id}/PlayingItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Users/{user_id}/PlayingItems/{item_id}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "POST",
+      "path": "/Users/{user_id}/PlayingItems/{item_id}/Progress"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Users/{user_id}/Views"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/hls1/main/{name}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/main.m3u8"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/master.m3u8"
     },
     {
       "kind": "jellyfin",
@@ -208,6 +483,16 @@
       "kind": "jellyfin",
       "method": "HEAD",
       "path": "/Videos/{item_id}/stream"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "GET",
+      "path": "/Videos/{item_id}/stream.{container}"
+    },
+    {
+      "kind": "jellyfin",
+      "method": "HEAD",
+      "path": "/Videos/{item_id}/stream.{container}"
     },
     {
       "kind": "api",

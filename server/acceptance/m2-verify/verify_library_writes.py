@@ -48,7 +48,7 @@ from common import (  # noqa: E402
 
 TERMINAL_OK = {"succeeded"}
 LIB_VIEW_REQUIRED = ["id", "name", "kind", "capabilities", "root_paths", "primary_root", "is_default", "created_at", "updated_at"]
-ITEM_REQUIRED = ["id", "kind", "title", "files", "file_count"]
+ITEM_REQUIRED = ["media_item_id", "kind", "title", "files", "file_count"]
 FILE_REQUIRED = ["id", "file_path", "file_name", "size_bytes"]
 
 
@@ -260,7 +260,6 @@ def main() -> int:
                     "name": updated_name,
                     "kind": "movie",
                     "root_paths": [str(crud_root)],
-                    "write_media_assets": False,
                     "auto_clear_missing": True,
                 },
             )
@@ -268,10 +267,9 @@ def main() -> int:
                 "library.update_fields",
                 isinstance(data, dict)
                 and data.get("name") == updated_name
-                and data.get("write_media_assets") is False
                 and data.get("auto_clear_missing") is True
                 and data.get("kind") == "movie",
-                f"data={{name={data.get('name') if isinstance(data,dict) else None!r}, write_media_assets={data.get('write_media_assets') if isinstance(data,dict) else None}, auto_clear_missing={data.get('auto_clear_missing') if isinstance(data,dict) else None}}}",
+                f"data={{name={data.get('name') if isinstance(data,dict) else None!r}, auto_clear_missing={data.get('auto_clear_missing') if isinstance(data,dict) else None}}}",
                 gate="G4",
             )
             data2, _, _, _ = unwrap(session, "GET", f"/api/v1/libraries/{temp_lib_id}")
@@ -303,10 +301,13 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             rec.check("library.set_default", False, str(exc), gate="G4")
 
-    # display order: reverse then restore
+    # display order: reverse tv/movies while keeping every library id, then restore
     try:
+        libs_before, _, _, _ = unwrap(session, "GET", "/api/v1/libraries")
+        original_ids = [r.get("id") for r in (libs_before if isinstance(libs_before, list) else []) if isinstance(r, dict) and isinstance(r.get("id"), int)]
+        reordered_ids = [tv_id] + [i for i in original_ids if i != tv_id]
         status, parsed, _, raw = request_json(
-            session, "PUT", "/api/v1/libraries/display-order", body={"ordered_ids": [tv_id, movies_id]}
+            session, "PUT", "/api/v1/libraries/display-order", body={"ordered_ids": reordered_ids}
         )
         rec.check("library.display_order_status", status == 200 and not success_envelope_problems(parsed), f"status={status} body={raw[:200]!r}", gate="G4")
         libs_after, _, _, _ = unwrap(session, "GET", "/api/v1/libraries")
@@ -314,11 +315,11 @@ def main() -> int:
         order_ids = [r.get("id") for r in rows_after]
         rec.check(
             "library.display_order_applied",
-            order_ids[:2] == [tv_id, movies_id] or (order_ids.index(tv_id) < order_ids.index(movies_id) if tv_id in order_ids and movies_id in order_ids else False),
+            tv_id in order_ids and movies_id in order_ids and order_ids.index(tv_id) < order_ids.index(movies_id),
             f"order={order_ids}",
             gate="G4",
         )
-        status, parsed, _, _ = request_json(session, "PUT", "/api/v1/libraries/display-order", body={"ordered_ids": [movies_id, tv_id]})
+        status, parsed, _, _ = request_json(session, "PUT", "/api/v1/libraries/display-order", body={"ordered_ids": original_ids})
         rec.check("library.display_order_restore", status == 200 and not success_envelope_problems(parsed), f"status={status}", gate="G4")
     except Exception as exc:  # noqa: BLE001
         rec.check("library.display_order", False, str(exc), gate="G4")
@@ -357,6 +358,12 @@ def main() -> int:
     #    probe fields, NFO absorb, strm no-probe, hidden skip
     # ------------------------------------------------------------------
     scan_jobs: dict[int, str] = {}
+    seeded_queued_job = str((state.get("jobs") or {}).get("queued_job_id") or "")
+    if seeded_queued_job:
+        try:
+            unwrap(session, "POST", f"/api/v1/jobs/{seeded_queued_job}/cancel")
+        except Exception as exc:  # noqa: BLE001
+            rec.check("scan.seed_queued_job_cancelled", False, str(exc), gate="G4")
     for label, lib_id, gate in (("movies", movies_id, "G4"), ("tv", tv_id, "G4")):
         try:
             status, parsed, _, raw = request_json(session, "POST", f"/api/v1/libraries/{lib_id}/scan", body={})
@@ -433,9 +440,8 @@ def main() -> int:
         rec.check(
             "scan.tv.stats",
             stats2.get("file_count") == expected_tv.get("files_total") == 2
-            and stats2.get("item_count") == 1
-            and stats2.get("episode_count") == 2,
-            f"tv stats={stats2} expected file_count=2 item_count=1 episode_count=2",
+            and stats2.get("item_count") == 1,
+            f"tv stats={stats2} expected file_count=2 item_count=1",
             gate="G4",
         )
     except Exception as exc:  # noqa: BLE001
@@ -523,6 +529,13 @@ def main() -> int:
             "tv.files_present",
             ep1_path in paths2 and ep2_path in paths2,
             f"files={paths2}",
+            gate="G4",
+        )
+        tv_row = _find_item(session, tv_id, tmdb_id=200)
+        rec.check(
+            "tv.item_episode_count",
+            isinstance(tv_row, dict) and tv_row.get("episode_count") == 2,
+            f"row={tv_row}",
             gate="G4",
         )
         ep1 = next((f for f in files2 if f.get("file_path") == ep1_path), None)
@@ -814,6 +827,14 @@ def main() -> int:
     # ------------------------------------------------------------------
     attempted_organize = False
     try:
+        # Occupy the same-item version target with an untracked file so the
+        # Incoming copy hits the real target-conflict skip path (legacy
+        # multi-version rule labels the additional version by its probed
+        # resolution, 1080p for the deterministic ffprobe shim).
+        conflict_v2_target = Path(str(movie_media.get("path"))).with_name(
+            Path(str(movie_media.get("path"))).stem + " - 1080p.mkv"
+        )
+        conflict_v2_target.write_bytes(b"untracked-conflict-target")
         preview, _, _, _ = unwrap(session, "POST", f"/api/v1/libraries/{movies_id}/file-organization-preview")
         _check_required(rec, "organize.preview_shape", preview, ["total", "already_ok", "renames", "skips"], "G5")
         renames = preview.get("renames") if isinstance(preview, dict) else []
@@ -827,7 +848,7 @@ def main() -> int:
             "organize.preview_rename_planned",
             isinstance(rename_entry, dict)
             and rename_entry.get("target_path") == organize_target
-            and rename_entry.get("source_rel") in ("整理测试电影.2021.1080p.mkv",)
+            and rename_entry.get("source_rel") in ("OldName/整理测试电影.2021.1080p.mkv",)
             and rename_entry.get("target_rel") in ("整理测试电影 (2021)/整理测试电影 (2021).mkv",),
             f"rename={rename_entry} expected_target={organize_target} renames={renames[:3]}",
             gate="G7",

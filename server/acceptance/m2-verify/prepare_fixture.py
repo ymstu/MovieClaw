@@ -52,6 +52,7 @@ TRASHED_BATCH_PURGE_ID = 103
 SEED_FAILED_JOB_ID = "m2-failed-job"
 SEED_QUEUED_JOB_ID = "m2-queued-job"
 SEED_TS = "2026-01-01 00:00:00.000000"
+SEED_MTIME_NS = 1767225600000000000
 TRASH_RESTORE_NAME = "restore-me.mkv"
 TRASH_PURGE_NAME = "purge-me.mkv"
 TRASH_BATCH_PURGE_NAME = "batch-purge-me.mkv"
@@ -138,7 +139,7 @@ INSERT INTO library_file (
             str(trash_path),
             size,
             json.dumps([{"codec": "aac", "channels": 2, "default": True}], ensure_ascii=False),
-            _now(),
+            SEED_MTIME_NS,
             trashed_at,
             str(original_path),
             purge_after,
@@ -236,8 +237,11 @@ def main() -> int:
     conflict_file = movies_root / "Incoming" / "某电影.2020.mkv"
     _write_deterministic(conflict_file, FILE_SIZE, 2)
 
-    organize_file = movies_root / "整理测试电影.2021.1080p.mkv"
+    organize_dir = movies_root / "OldName"
+    organize_file = organize_dir / "整理测试电影.2021.1080p.mkv"
+    organize_nfo = organize_dir / "movie.nfo"
     _write_deterministic(organize_file, FILE_SIZE, 3)
+    organize_nfo.write_text(_movie_nfo(301, "整理测试电影", 2021), encoding="utf-8")
 
     unidentified_files = {
         "junk": movies_root / "Unidentified" / "junk-video.mkv",
@@ -472,6 +476,8 @@ UPDATE library SET root_paths=?, stats_item_count=0, stats_episode_count=0,
             "conflict_file": {**path_info(conflict_file), "dir": str(conflict_file.parent)},
             "organize_file": {
                 **path_info(organize_file),
+                "entry_dir": str(organize_dir),
+                "entry_nfo_path": str(organize_nfo),
                 "expected_target_path": str(movies_root / "整理测试电影 (2021)" / "整理测试电影 (2021).mkv"),
             },
             "unidentified": {key: path_info(path) for key, path in unidentified_files.items()},
