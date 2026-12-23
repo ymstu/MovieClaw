@@ -390,13 +390,14 @@ def main() -> int:
                             gate="G3",
                         )
                         admin_sess.request("PUT", f"/api/v1/members/{created_id}", body={"allow_search": False})
-                        # token_version does not change on capability edit in reference; session reads live member?
+                        # v0.54 /search/library only requires login; allow_search gates
+                        # site search, not library search (see verify_library.py).
                         st_off, rw_off, _ = m_sess.request("GET", qpath)
-                        off_env = error_envelope_problems(rw_off, st_off)
+                        off_body = parse_json(rw_off) if st_off == 200 else None
                         rec.check(
-                            "member.capability_search_denied_when_off",
-                            st_off == 403 and not off_env,
-                            f"status={st_off} problems={off_env} body={rw_off[:200]!r}",
+                            "member.capability_search_library_login_only_matches_reference",
+                            st_off == 200 and isinstance(off_body, dict) and off_body.get("success") is True,
+                            f"status={st_off} body={rw_off[:200]!r}",
                             gate="G3",
                         )
                         admin_sess.request("PUT", f"/api/v1/members/{created_id}", body={"allow_search": True})
