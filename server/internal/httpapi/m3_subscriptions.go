@@ -76,8 +76,6 @@ func jsonInvalid(w http.ResponseWriter, r *http.Request, locale string) {
 	validationError(w, r, locale, []map[string]any{detail("json_invalid", []string{"body", "0"}, "JSON decode error", map[string]any{})})
 }
 
-func valueInt(v any) (int64, bool) { return decodeJSONNumberInt(v) }
-
 func parseSeasonsField(v any) ([]int, bool) {
 	if v == nil {
 		return nil, true
@@ -235,10 +233,6 @@ func (a *App) moviePlan(ctx context.Context, item *mediaItemRow) (*movieSchedule
 	}
 	next, priority := movieSchedule(release, status, time.Now().UTC())
 	return &movieScheduleResult{Next: next, Priority: priority}, nil
-}
-
-func (a *App) recordSimpleActivity(ctx context.Context, subID int64, activityType, key string, params, payload map[string]any) {
-	_ = a.addActivity(ctx, subID, nil, activityType, key, params, payload)
 }
 
 func seasonReference(selected []int) map[string]any {
@@ -583,7 +577,6 @@ func (a *App) createSubscription(ctx context.Context, kind string, tmdbID int64,
 	var ruleArg, libArg, memberArg any
 	if in.SelectionMode == "smart" {
 		ruleArg = nil
-		ruleSetID = nil
 	} else if ruleSetID != nil {
 		ruleArg = *ruleSetID
 	}
@@ -884,7 +877,7 @@ func (a *App) updateSubscription(ctx context.Context, sub *subRow, in subscripti
 	nowStr := m3Now()
 	reactivated, deactivated := 0, 0
 	for _, w := range existing {
-		target := true
+		var target bool
 		k := [2]int{w.SeasonNumber, w.EpisodeNumber}
 		if cap, ok := caps[w.SeasonNumber]; ok && !cap.Covers(w.EpisodeNumber) {
 			target = false
@@ -1380,7 +1373,7 @@ func (a *App) handleSubscriptionsList(w http.ResponseWriter, r *http.Request) {
 	var entries []entry
 	for idx, sub := range rows {
 		if memberID != nil {
-			if !(sub.CreatedByMemberID.Valid && sub.CreatedByMemberID.Int64 == *memberID) && !followed[sub.ID] {
+			if (!sub.CreatedByMemberID.Valid || sub.CreatedByMemberID.Int64 != *memberID) && !followed[sub.ID] {
 				continue
 			}
 		}
@@ -1977,9 +1970,8 @@ func (a *App) handleSubscriptionEpisodeHintDismiss(w http.ResponseWriter, r *htt
 	if ev == nil {
 		ev = map[string]any{}
 	}
-	knownMax := map[int]int{}
 	episodes, _ := a.loadEpisodes(ctx, sub.MediaItemID)
-	knownMax = episodeMaxBySeason(episodes)
+	knownMax := episodeMaxBySeason(episodes)
 	hints := pickEpisodeHints(sub, knownMax)
 	found := false
 	for _, h := range hints {
@@ -2086,7 +2078,7 @@ func (a *App) handleSubscriptionUnsubscribe(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	memberID := p.MemberID
-	if !(sub.CreatedByMemberID.Valid && sub.CreatedByMemberID.Int64 == memberID) {
+	if !sub.CreatedByMemberID.Valid || sub.CreatedByMemberID.Int64 != memberID {
 		res, err := a.DB.SQL.ExecContext(ctx, "DELETE FROM subscription_follower WHERE subscription_id=? AND member_id=?", sub.ID, memberID)
 		if err != nil {
 			writeAppError(w, r, locale, err)
@@ -2182,7 +2174,6 @@ func (a *App) handleSubscriptionActiveDownloads(w http.ResponseWriter, r *http.R
 		writeAppError(w, r, locale, err)
 		return
 	}
-	type unitKey = [2]int
 	byHash := map[string][]*wantedRow{}
 	order := []string{}
 	for _, w := range wanted {
@@ -2349,7 +2340,7 @@ func (a *App) buildCleanupPlan(ctx context.Context, sub *subRow, seasons map[int
 	if err != nil {
 		return nil, err
 	}
-	title := "订阅"
+	var title string
 	if item != nil {
 		title = item.Title
 	} else {
@@ -2903,7 +2894,7 @@ func (a *App) handleTodayArrivals(w http.ResponseWriter, r *http.Request) {
 	}
 	var cands []candidate
 	for _, sub := range rows {
-		if memberID != nil && !(sub.CreatedByMemberID.Valid && sub.CreatedByMemberID.Int64 == *memberID) && !followed[sub.ID] {
+		if memberID != nil && (!sub.CreatedByMemberID.Valid || sub.CreatedByMemberID.Int64 != *memberID) && !followed[sub.ID] {
 			continue
 		}
 		item, err := a.getMediaItemRow(ctx, sub.MediaItemID)
@@ -3121,7 +3112,7 @@ func (a *App) handleRecentArrivals(w http.ResponseWriter, r *http.Request) {
 	}
 	var picks []pick
 	for _, sub := range rows {
-		if memberID != nil && !(sub.CreatedByMemberID.Valid && sub.CreatedByMemberID.Int64 == *memberID) && !followed[sub.ID] {
+		if memberID != nil && (!sub.CreatedByMemberID.Valid || sub.CreatedByMemberID.Int64 != *memberID) && !followed[sub.ID] {
 			continue
 		}
 		wanted, err := a.loadWanted(ctx, sub.ID, true)

@@ -193,7 +193,7 @@ func qbLogin(ctx context.Context, c Config) (*qbSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("%w: forbidden", ErrAuth)
@@ -233,7 +233,7 @@ func (s *qbSession) get(ctx context.Context, path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusUnauthorized {
 		return nil, fmt.Errorf("%w: HTTP %d", ErrAuth, resp.StatusCode)
@@ -249,7 +249,7 @@ func (s *qbSession) postForm(ctx context.Context, path string, form url.Values) 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusUnauthorized {
 		return nil, fmt.Errorf("%w: HTTP %d", ErrAuth, resp.StatusCode)
@@ -276,7 +276,7 @@ func (s *qbSession) qbJSON(ctx context.Context, method, path string, payload any
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusUnauthorized {
 		return fmt.Errorf("%w: HTTP %d", ErrAuth, resp.StatusCode)
@@ -346,7 +346,7 @@ func (s *trSession) call(ctx context.Context, method string, args any, out any) 
 			return fmt.Errorf("%w: HTTP %d", ErrAuth, resp.StatusCode)
 		}
 		if resp.StatusCode >= 400 {
-			return fmt.Errorf("Transmission HTTP %d", resp.StatusCode)
+			return fmt.Errorf("transmission HTTP %d", resp.StatusCode)
 		}
 		var tr trResponse
 		if err := json.Unmarshal(body, &tr); err != nil {
@@ -356,7 +356,7 @@ func (s *trSession) call(ctx context.Context, method string, args any, out any) 
 			if strings.Contains(strings.ToLower(tr.Result), "auth") {
 				return fmt.Errorf("%w: %s", ErrAuth, tr.Result)
 			}
-			return fmt.Errorf("Transmission error: %s", tr.Result)
+			return fmt.Errorf("transmission error: %s", tr.Result)
 		}
 		if out != nil && len(tr.Args) > 0 {
 			if err := json.Unmarshal(tr.Args, out); err != nil {
@@ -365,7 +365,7 @@ func (s *trSession) call(ctx context.Context, method string, args any, out any) 
 		}
 		return nil
 	}
-	return errors.New("Transmission RPC session negotiation failed")
+	return errors.New("transmission RPC session negotiation failed")
 }
 
 // TestConnection verifies connectivity and returns the adapter version.
@@ -604,7 +604,7 @@ func qbAdd(ctx context.Context, c Config, req AddRequest) (SubmitResult, error) 
 	if err != nil {
 		return SubmitResult{}, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusUnauthorized {
 		return SubmitResult{}, fmt.Errorf("%w: HTTP %d", ErrAuth, resp.StatusCode)

@@ -302,13 +302,6 @@ func parseSitePayload(w http.ResponseWriter, r *http.Request, locale string, nee
 	return p, true
 }
 
-func strVal(p *string) string {
-	if p == nil {
-		return ""
-	}
-	return *p
-}
-
 func (a *App) configureSite(ctx context.Context, siteID string, p *sitePayload) (*siteView, error) {
 	existing, err := a.siteViewFromRow(ctx, siteID)
 	if err != nil {
@@ -424,8 +417,7 @@ func (a *App) handleSiteAdd(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	v, err := a.configureSite(ctx, p.SiteID, p)
-	if err != nil {
+	if _, err := a.configureSite(ctx, p.SiteID, p); err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
@@ -433,7 +425,7 @@ func (a *App) handleSiteAdd(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	v, _ = a.siteViewFromRow(ctx, p.SiteID)
+	v, _ := a.siteViewFromRow(ctx, p.SiteID)
 	a.verifySiteAsync(p.SiteID)
 	writeOK(w, v, i18n.T(locale, "settings.sites.created", nil))
 }
@@ -446,8 +438,7 @@ func (a *App) handleSiteUpdate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	v, err := a.configureSite(ctx, siteID, p)
-	if err != nil {
+	if _, err := a.configureSite(ctx, siteID, p); err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
@@ -455,7 +446,7 @@ func (a *App) handleSiteUpdate(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	v, _ = a.siteViewFromRow(ctx, siteID)
+	v, _ := a.siteViewFromRow(ctx, siteID)
 	a.verifySiteAsync(siteID)
 	writeOK(w, v, i18n.T(locale, "settings.sites.updated", nil))
 }
@@ -1129,7 +1120,7 @@ func (a *App) handleSiteProxy(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024+1))
 	truncated := len(raw) > 512*1024
 	if truncated {
@@ -1149,7 +1140,7 @@ func (a *App) handleSiteProxy(w http.ResponseWriter, r *http.Request) {
 	}
 	var text *string
 	var parsed any
-	if !(strings.HasPrefix(lowered, "application/octet-stream") || strings.HasPrefix(lowered, "image/") || strings.HasPrefix(lowered, "application/x-bittorrent")) {
+	if !strings.HasPrefix(lowered, "application/octet-stream") && !strings.HasPrefix(lowered, "image/") && !strings.HasPrefix(lowered, "application/x-bittorrent") {
 		s := string(raw)
 		text = &s
 		if strings.Contains(lowered, "json") && !truncated {
@@ -1210,7 +1201,7 @@ func (a *App) verifySiteAsync(siteID string) {
 			client := &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}}
 			resp, reqErr := client.Do(req)
 			if reqErr == nil {
-				defer resp.Body.Close()
+				defer func() { _ = resp.Body.Close() }()
 				_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
 				if resp.StatusCode >= 200 && resp.StatusCode < 400 {
 					status = "active"

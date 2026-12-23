@@ -980,7 +980,7 @@ func pushB64URLDecode(text string) ([]byte, error) {
 		return nil, fmt.Errorf("not base64url")
 	}
 	for _, r := range text {
-		if !(r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+		if (r < 'A' || r > 'Z') && (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' && r != '_' {
 			return nil, fmt.Errorf("not base64url")
 		}
 	}
@@ -1161,22 +1161,4 @@ func pushRelayIncompatibility(info *pushRelayInfo) (string, map[string]any) {
 		return "push.relay.issuerAdd", nil
 	}
 	return "", nil
-}
-
-func pushInfoForJSON(info *pushRelayInfo) map[string]any {
-	if info == nil {
-		return nil
-	}
-	topics := info.Topics
-	if topics == nil {
-		topics = []string{}
-	}
-	types := info.Types
-	if types == nil {
-		types = []string{}
-	}
-	out := map[string]any{}
-	b, _ := json.Marshal(info)
-	_ = json.Unmarshal(b, &out)
-	return out
 }

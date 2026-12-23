@@ -982,7 +982,7 @@ func (a *App) handleTargetPrefsList(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, localeFrom(r), err)
 		return
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := []map[string]any{}
 	for rows.Next() {
 		var category, kind string
@@ -1799,7 +1799,7 @@ func (a *App) fetchSiteTorrent(ctx context.Context, siteID, rawURL string) ([]by
 	if err != nil {
 		return nil, apperr.New(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "errors.sites.connectionFailed", map[string]any{"error": err.Error()})
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if err != nil {
 		return nil, err

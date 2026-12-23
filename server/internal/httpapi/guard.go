@@ -203,10 +203,7 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	if strings.HasPrefix(path, "/api/v1/extension/") && path != "/api/v1/extension/token" {
-		if !a.requireSyncToken(w, r) {
-			return false
-		}
-		return true
+		return a.requireSyncToken(w, r)
 	}
 	locale := localeFrom(r)
 	ctx := r.Context()

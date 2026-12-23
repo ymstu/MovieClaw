@@ -382,6 +382,7 @@ func TestPushRegistrationStreamAckAndTest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pushWakeOutbox(deviceID)
 	rec.waitFor(t, "event: notification")
 	rec.waitFor(t, "Hello")
 	streamText := rec.String()
@@ -482,8 +483,6 @@ func TestPushRegistrationStreamAckAndTest(t *testing.T) {
 		t.Fatalf("stream after clear status=%d body=%s", missingStream.Code, missingStream.Body.String())
 	}
 }
-
-type fakeImageUpstream struct{}
 
 func TestPushImageSignatureAndFetch(t *testing.T) {
 	img := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -1026,11 +1026,12 @@ func (a *App) handlePushTest(w http.ResponseWriter, r *http.Request) {
 				if code == "ok" && msg == "" {
 					msg = i18n.T(locale, "push.outcome.delivered", nil)
 				}
-				if code == "unregistered" {
+				switch code {
+				case "unregistered":
 					_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE login_device SET push_token = NULL, push_topic = NULL,
 						push_environment = NULL, push_types = NULL, push_key_id = NULL, push_key = NULL, push_problem = NULL
 						WHERE id = ? AND push_token = ?`, it.device.ID, it.device.token())
-				} else if code == "bad_token" {
+				case "bad_token":
 					_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE login_device SET push_problem = 'bad_token' WHERE id = ? AND push_token = ?`,
 						it.device.ID, it.device.token())
 				}

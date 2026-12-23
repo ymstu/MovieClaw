@@ -235,15 +235,6 @@ func (a *App) redownloadMissingUnits(ctx context.Context, item *mediaItemRow, un
 	return sub, requeued, nil
 }
 
-func unitsMapHas(units [][2]int, u [2]int) bool {
-	for _, x := range units {
-		if x == u {
-			return true
-		}
-	}
-	return false
-}
-
 func intsEqual(a, b []int) bool {
 	if len(a) != len(b) {
 		return false

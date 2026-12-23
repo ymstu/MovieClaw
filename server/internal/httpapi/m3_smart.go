@@ -76,19 +76,6 @@ func parseSmartPreferencesRaw(raw string) (smartPreferences, bool) {
 	return p, true
 }
 
-func (p smartPreferences) valid() bool {
-	if p.Resolution != "1080p" && p.Resolution != "2160p" {
-		return false
-	}
-	if p.Source != "web-dl" && p.Source != "blu-ray" && p.Source != "remux" {
-		return false
-	}
-	if p.WaitSeconds < 0 || p.WaitSeconds > 604800 {
-		return false
-	}
-	return true
-}
-
 func (p smartPreferences) toMap() map[string]any {
 	return map[string]any{
 		"resolution":        p.Resolution,
@@ -1197,8 +1184,6 @@ func (a *App) decorateSmartDetail(ctx context.Context, locale string, sub *subRo
 // ---------------------------------------------------------------------------
 // Smart defaults / profile / memory handlers
 // ---------------------------------------------------------------------------
-
-func validationDetails(body any) []map[string]any { return nil }
 
 func (a *App) smartDefaultsView(ctx context.Context, locale string) (map[string]any, error) {
 	movie, err := a.getSmartProfile(ctx, "movie")
@@ -2382,9 +2367,10 @@ func (a *App) handleAutomationReadiness(w http.ResponseWriter, r *http.Request) 
 	for _, p := range pipelines {
 		st := p["status"].(string)
 		overallStatuses = append(overallStatuses, st)
-		if st == "error" {
+		switch st {
+		case "error":
 			errorCount++
-		} else if st == "warn" {
+		case "warn":
 			warnCount++
 		}
 	}
@@ -2826,7 +2812,6 @@ func (a *App) handleSubscriptionUpgradeRun(w http.ResponseWriter, r *http.Reques
 			writeAppError(w, r, locale, apperr.BadRequest("errors.subscription.smartRuleRebindShort", nil))
 			return
 		}
-		requestedRuleSetID = nil
 		pol, valid := a.readSmartPolicy(sub)
 		if !valid {
 			writeAppError(w, r, locale, apperr.BadRequest("errors.subscription.ruleInvalid", nil))
@@ -2907,7 +2892,7 @@ func (a *App) handleSubscriptionUpgradeRun(w http.ResponseWriter, r *http.Reques
 		state := "missing"
 		var currentLabel any
 		if w.Status == "imported" {
-			if q := parseJSONObjectRaw(w.Quality.String); q == nil || len(q) == 0 {
+			if q := parseJSONObjectRaw(w.Quality.String); len(q) == 0 {
 				state = "not_comparable"
 			} else {
 				currentRes, _ := q["resolution"].(string)

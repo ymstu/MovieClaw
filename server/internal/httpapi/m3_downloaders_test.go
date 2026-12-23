@@ -95,7 +95,7 @@ func newFakeQB(t *testing.T) (*fakeQB, *httptest.Server) {
 		}
 		if r.Method == http.MethodPost {
 			_ = r.ParseForm()
-			fmt.Sscanf(r.Form.Get("limit"), "%d", &f.dlLimit)
+			_, _ = fmt.Sscanf(r.Form.Get("limit"), "%d", &f.dlLimit)
 		}
 		_ = json.NewEncoder(w).Encode(f.dlLimit)
 	})
@@ -105,7 +105,7 @@ func newFakeQB(t *testing.T) (*fakeQB, *httptest.Server) {
 		}
 		if r.Method == http.MethodPost {
 			_ = r.ParseForm()
-			fmt.Sscanf(r.Form.Get("limit"), "%d", &f.ulLimit)
+			_, _ = fmt.Sscanf(r.Form.Get("limit"), "%d", &f.ulLimit)
 		}
 		_ = json.NewEncoder(w).Encode(f.ulLimit)
 	})

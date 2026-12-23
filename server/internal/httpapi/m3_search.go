@@ -323,7 +323,6 @@ func (a *App) handleSearchPresetsPut(w http.ResponseWriter, r *http.Request) {
 	catSeen := map[string]bool{}
 	presetCount := 0
 	presetIDs := map[string]bool{}
-	names := []string{}
 	nameSet := map[string]bool{}
 	presets := []map[string]any{}
 	for _, tab := range tabs {
@@ -343,7 +342,6 @@ func (a *App) handleSearchPresetsPut(w http.ResponseWriter, r *http.Request) {
 			}
 			presetIDs[id] = true
 			name := tab["name"].(string)
-			names = append(names, name)
 			if nameSet[name] {
 				writeAppError(w, r, locale, apperr.BadRequest("errors.search.duplicatePresetName", map[string]any{"name": name}))
 				return
@@ -632,7 +630,7 @@ func (a *App) handleSearchHistoryList(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	items := []map[string]any{}
 	for rows.Next() {
 		row, err := scanSearchHistoryRow(rows)
@@ -816,7 +814,7 @@ func (a *App) activeSiteCreds(ctx context.Context) (map[string]siteSearchCred, e
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := map[string]siteSearchCred{}
 	for rows.Next() {
 		var c siteSearchCred
@@ -843,7 +841,7 @@ func (a *App) usableSiteIDs(ctx context.Context, p *auth.Principal) (map[string]
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := map[string]bool{}
 	for rows.Next() {
 		var sid string
@@ -919,7 +917,7 @@ func (a *App) siteHTTPDo(ctx context.Context, cred siteSearchCred, method, rawUR
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
 		return nil, err
@@ -2091,7 +2089,7 @@ func (a *App) searchDoubanTitles(ctx context.Context, query string) ([]map[strin
 	if err != nil {
 		return nil, nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
 		return nil, nil, err

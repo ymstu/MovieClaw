@@ -1110,7 +1110,7 @@ func expectedUnits(kind string, episodes []episodeRow, selected []int, followFut
 	for _, season := range seasons {
 		floor := floors[season]
 		inSelected := selectedSet[season]
-		if !inSelected && !(followFuture && season != 0) {
+		if !inSelected && (!followFuture || season == 0) {
 			continue
 		}
 		for number := knownMax[season] + 1; number <= floor; number++ {
