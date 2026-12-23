@@ -160,6 +160,8 @@ func (a *App) routes() chi.Router {
 	a.registerMemberWriteRoutes(r)
 	a.registerJobRoutes(r)
 	a.registerSchedulerRoutes(r)
+	a.registerSiteRoutes(r)
+	a.registerDownloaderRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
