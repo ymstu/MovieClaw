@@ -34,6 +34,16 @@ type Config struct {
 	TrickplayCacheDir    string
 	ReelsCacheDir        string
 	ReelsClipsDir        string
+	ImageCacheDir        string
+	OfflineExportsDir    string
+	PlaybackCuesCacheDir string
+	AudioFingerprintDir  string
+	SiteConfigsDir       string
+	AgentWorkspaceDir    string
+	AgentSessionsDir     string
+	AgentSkillsDir       string
+	UpdatesDir           string
+	WebPortFile          string
 
 	// External base URLs are configurable so tests and self-hosted deployments
 	// can point at fake or reverse-proxied upstreams (AMB-008).
@@ -89,6 +99,16 @@ func Load() (Config, error) {
 	cfg.TrickplayCacheDir = envOr("MOVIECLAW_TRICKPLAY_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-trickplay"))
 	cfg.ReelsCacheDir = envOr("MOVIECLAW_REELS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "reels"))
 	cfg.ReelsClipsDir = envOr("MOVIECLAW_REELS_CLIPS_DIR", filepath.Join(cfg.DataDir, "cache", "reels-clips"))
+	cfg.ImageCacheDir = envOr("IMAGE_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "images"))
+	cfg.OfflineExportsDir = envOr("MOVIECLAW_OFFLINE_EXPORTS_DIR", filepath.Join(cfg.DataDir, "cache", "offline-exports"))
+	cfg.PlaybackCuesCacheDir = envOr("MOVIECLAW_PLAYBACK_CUES_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback_cues"))
+	cfg.AudioFingerprintDir = envOr("MOVIECLAW_AUDIO_FINGERPRINT_DIR", filepath.Join(cfg.DataDir, "cache", "audio-fingerprints"))
+	cfg.SiteConfigsDir = envOr("SITE_CONFIGS_DIR", filepath.Join(cfg.DataDir, "site-configs"))
+	cfg.AgentWorkspaceDir = envOr("AGENT_WORKSPACE_DIR", filepath.Join(cfg.DataDir, "agent-workspace"))
+	cfg.AgentSessionsDir = envOr("AGENT_SESSIONS_DIR", filepath.Join(cfg.DataDir, "agent-sessions"))
+	cfg.AgentSkillsDir = envOr("AGENT_SKILLS_DIR", filepath.Join(cfg.DataDir, "agent-skills"))
+	cfg.UpdatesDir = envOr("MOVIECLAW_UPDATES_DIR", filepath.Join(cfg.DataDir, "updates"))
+	cfg.WebPortFile = envOr("MOVIECLAW_WEB_PORT_FILE", filepath.Join(cfg.DataDir, "config", "web-port"))
 
 	if raw := os.Getenv("DATABASE_URL"); raw != "" {
 		cfg.DatabaseURL = raw

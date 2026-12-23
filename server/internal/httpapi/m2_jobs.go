@@ -578,6 +578,17 @@ func (a *App) registerJobHandlers() {
 			res["message_key"] = "library.scan.done"
 			res["message"] = i18n.T("zh-Hans", "library.scan.done", params)
 			res["message_params"] = params
+			// Chapters are a playable-content concern: image libraries have none.
+			if a.Library.Jobs != nil {
+				if meta, err := a.Library.Meta(jctx.Context(), libID); err == nil && meta != nil && meta.ExtractChapterImages && meta.Playable() {
+					if _, _, err := a.Library.EnqueueLibraryChapterImagesJob(jctx.Context(), libID, meta.Name, false, "system"); err != nil {
+						return nil, err
+					}
+					if a.Dispatcher != nil {
+						a.Dispatcher.Wake()
+					}
+				}
+			}
 			return res, nil
 		},
 	})

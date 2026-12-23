@@ -59,7 +59,7 @@
 ### M4.7 reels 与 drives
 - [x] `reels` 8 条：feed/facets/preview/clip 流/策略/统计/事件/清理
 - [x] `drives` 14 条：账号/登录/目录/设置/状态/刷新（休眠语义，未接入网盘插件运行时）
-- [ ] `libraries` M4 扩展：章节图/片段/关系与缓存产物
+- [x] `libraries` M4 扩展：章节图/片段/关系与缓存产物
 
 ### M4.8 收尾
 - [ ] 冻结契约测试：M4 路由全部挂载、无移除路由回归
@@ -184,3 +184,14 @@
 - 语义：Go 无 Python 插件运行时与网盘适配器，按休眠状态提供稳定契约：`GET /drives/backends` 返回空列表；`GET /drives/status` 返回 `{active:false, accounts:<drive_account 行数>}`；`GET/PUT /drives/settings` 读写 `drives.release` 设置（默认 `remove_download_tasks=true`，缺省/null 不改，错误类型 422，保存消息 `settings.drives.saved`）；`GET /drives/accounts` 由 `drive_account` 投影视图（`backend_title=backend`、`backend_available=false`、`accent_color=""`、缺省 `qps=1.0`/`daily_budget=5000`/`read_slots=2`、`*_custom` 标记非空列、`used_today=0`、cookie 登录详情本地化为 `settings.driveLogin.webLogin`、时间按 API UTC 格式、`credentials` 永不返回）；`PATCH /drives/accounts/{id}` 校验缺失账号 404 → 名称去空白非空并截断 60 字符（`nameRequired`）→ qps 0.1..20（`invalidRate`）→ daily_budget 100..1000000（`invalidBudget`）→ read_slots 1..10（`invalidSlots`），`reset` 在字段更新后清空对应列为 NULL，保存消息 `settings.drives.saved`；`DELETE /drives/accounts/{id}` 先查 `library_cloud_folder` 引用，被库使用返回 409 `errors.driveLogin.inUse`（库名去重消息列表 + `errors.driveLogin.librarySeparator`），缺失 404 `errors.drives.accountMissing`，成功 `{removed:true}` + `settings.drives.removed`；cookie/form/logins 登录入口校验载荷（必填字符串、`values` 字典、`options` 字典字符串值、`relogin` 整数）后因无后端返回 409 `errors.driveLogin.backendUnavailable`（参数 `type`）；已有账号 `refresh`/`dirs` 先判账号存在 404 再因无后端返回同一 409；`GET /drives/logins/{id}` 返回 404 `errors.drives.loginExpired`，`DELETE` 返回 `{cancelled:true}`；创建类登录路由按 Python 约定使用 201 状态辅助（休眠时实际返回 409）。库视图 `cloud_upload`/`cloud_folders` 保持 null。
 - 测试：`m4_drives_test.go` 覆盖休眠状态/空后端/设置默认与持久化/类型校验、成员 403 与匿名 401、种子账号视图（默认与自定义值、cookie 详情、时间戳、凭据隐藏）、PATCH 字段/重置/截断/校验/404、DELETE 缺失/被引用/成功、refresh/dirs/登录入口 409 与缺失 404、登录查询 404/取消、载荷 422、英文文案与库云字段 null。
 - 已知差异/待后续：不包含网盘插件运行时、真实后端探测/登录（扫码/表单/刷新/目录浏览/配额用量与状态刷新）、库云目录挂载/上传/下载/STRM 与取流适配器、下载任务清理钩子等生态；`/drives/logins` 无会话存储，登录查询恒为过期、取消恒成功；账号视图 `used_today` 恒为 0，`backend_available` 恒为 false；测试用伪工具注入避免依赖测试机 ffmpeg/ffprobe。
+
+## 当前实现备注（M4.7 第五批：缓存管理与扫描章节钩子）
+
+- 路由/实现：`server/internal/httpapi/m4_storage.go`（`GET /api/v1/app/storage`、`POST /api/v1/app/storage/{key}/clean`，均仅管理员可访问）；`internal/config/config.go` 补齐存储登记表所需的缓存/数据目录配置（`ImageCacheDir`、`OfflineExportsDir`、`PlaybackCuesCacheDir`、`AudioFingerprintDir`、`SiteConfigsDir`、`AgentWorkspaceDir`、`AgentSessionsDir`、`AgentSkillsDir`、`UpdatesDir`、`WebPortFile`）及 Python 同名环境变量默认值；`internal/httpapi/m2_jobs.go` 在 `library.scan` 成功后按库配置入队 `library.chapter_images`；`internal/library/writes.go` 的 `Meta` 读取 `extract_chapter_images`。
+- 存储登记表：按 Python `services/storage/registry.py` 保留 22 个登记项（12 个缓存 + 10 个数据/状态），移除项 `models`、`cache.subtitle_gen`、`plugins.patch`、`plugins.local`、`plugins.boot`、`plugins.features`、`plugins.safe_mode` 不注册、不创建、不清理；旧目录原样留在磁盘上，Go 不把它们当作登记目录项输出。目录标题/摘要/说明按读者语言从 `settings.storage.directories.*` 读取（源默认值与 zh-Hans 文案一致，未登记键回落源默认值）。
+- 统计语义：`usage` 从不阻塞，首次/`refresh=true`/清理标脏时在后台重算并立即返回旧快照与 `computing=true`；快照无 TTL，失败保留旧快照并保存原始错误，下次读取按读者语言渲染 `settings.storage.computeFailed`。体积按 lstat 统计且不跟随符号链接，数据库计入 `-wal`/`-shm`，`data_bytes` 含未登记条目；未登记扫描沿登记路径祖先容器下钻，数据库伴生文件视作已登记；磁盘总量/已用/可用由 `statfs` 计算。
+- 清理语义：只删登记目录的直接子项、不删目录本身；`all` 与 `orphans` 前置校验顺序与错误键同 Python（未知键 404 `errors.storage.directoryUnknown`，禁止整体清空 400 `errors.storage.clearForbidden`，不支持孤儿清理 400 `errors.storage.orphanCleanupUnsupported`，请求体 `mode` 枚举由 422 校验拦截），错误参数按读者语言本地化；清理前探测 busy（活跃转码会话目录、`.part` staging、`fonts/` 下 `.part`）并计入 `skipped_busy`；孤儿判定按 `library_file.id`/`media_item.id` 前缀整数或演职员头像档位（全局 + 各库 `scrape_overrides` 合并后的 `profile_size`）；清理串行执行并在成功后标脏快照，返回 `removed`/`skipped_busy`/`freed_bytes` 与 `settings.storage.cleaned`。
+- 扫描章节钩子：`library.scan` 成功后，若库 `extract_chapter_images=true` 且 `kind/source` 可播放（图片库不触发），以 `force=false`、`origin=system` 入队/复用 `library.chapter_images` 作业并唤醒调度器；扫描取消/失败不触发。入库监视（watch ingest）执行管线尚未实现，因此对应的入库后条目章节钩子暂不适用。
+- 测试：`server/internal/httpapi/m4_storage_test.go`（登记表 22 项与中文/英文目录文案一致性及策略守卫；真实 acceptance SQLite seed + 临时目录：未登记发现与数据库伴生排除、统计字节/条目/数据合计、首次与刷新后台快照、无 TTL、清理标脏重算、读者语言切换不改变快照；清理 all/orphans、活跃转码/字体 staging busy 跳过、library_file/media_item/people 档位孤儿、禁止模式/未知键/移除键/校验错误与本地化；旧移除路径不被创建/清理；后台失败保留快照与错误按语言渲染；`library.scan` 触发章节作业并真实抽取章节图，关闭开关与图片库不触发；`make -C server fmt-check vet lint test` 通过）。
+- 已知差异/待后续：Python 扫描任务结束后的跳过片头/片尾（skip-segments）与重复扫描自动入队钩子尚未接入 Go 扫描处理器；Python 存储面板的 `models` 等移除目录项按契约不注册、不输出；升级前遗留的移除特性路径（`data/models`、`data/cache/subtitle_gen`、旧插件文件/目录）被 Go 忽略，既不计入登记目录也不作为未登记条目上报，且不创建、不读取、不清理；`settings.storage.directories.models*` / `cacheSubtitleGen*` 等已移除文案键仍保留在冻结 locale 文件中但 Go 不读取；Go 未实现启动期未登记目录告警日志；测试使用临时目录与伪 ffmpeg/ffprobe，不依赖系统媒体工具。
+

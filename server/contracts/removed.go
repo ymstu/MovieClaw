@@ -69,3 +69,17 @@ var RemovedEnvVars = []string{
 // RemovedTables are legacy plugin tables retained in the v0.54.0 baseline for
 // upgrade compatibility but never used by the Go implementation.
 var RemovedTables = []string{"plugin_callback", "plugin_data"}
+
+// RemovedStoragePaths are data/-relative paths owned by removed features.
+// Upgrades keep them on disk for rollback, but Go ignores them: they are not
+// registered in the storage panel, not reported as unregistered strays, and
+// never created or cleaned.
+var RemovedStoragePaths = []string{
+	"models",
+	"cache/subtitle_gen",
+	"plugins",
+	"plugins.yaml",
+	"plugins-boot.json",
+	"plugins-features.json",
+	"SAFE_MODE",
+}

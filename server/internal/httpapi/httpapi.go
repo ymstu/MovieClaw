@@ -83,6 +83,7 @@ type App struct {
 	reelClipNoWorker   bool
 	reelClipPoll       time.Duration
 	clips              *reelClipManager
+	storage            *storageManager
 	reaperStop         chan struct{}
 	closeCtx           context.Context
 	closeCancel        context.CancelFunc
@@ -123,6 +124,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		subExtractFailed: map[string]int64{}, chapterInFlight: map[int64]bool{}, warnedAt: map[string]time.Time{},
 		reelInFlight: map[int64]*reelSegmentCall{}, reelComputeGate: make(chan struct{}, 3),
 		reelFillStarted: map[bool]bool{},
+		storage:         newStorageManager(),
 		reaperStop:      make(chan struct{})}
 	app.clips = newReelClipManager(app)
 	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
@@ -236,6 +238,7 @@ func (a *App) routes() chi.Router {
 	a.registerM4PlaybackRoutes(r)
 	a.registerM4ReelsRoutes(r)
 	a.registerM4DrivesRoutes(r)
+	a.registerM4StorageRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
 }
