@@ -1165,7 +1165,7 @@ is_fix=0
 for a in "$@"; do
   last="$a"
   case "$a" in
-    *ebur128*) is_probe=1 ;;
+    *ebur128*|*-encoders*) is_probe=1 ;;
     volume=*) is_fix=1 ;;
   esac
 done
@@ -1267,7 +1267,7 @@ is_probe=0
 for a in "$@"; do
   last="$a"
   case "$a" in
-    *ebur128*) is_probe=1 ;;
+    *ebur128*|*-encoders*) is_probe=1 ;;
   esac
 done
 if [ "$is_probe" = 1 ]; then
