@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/fanart"
 	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
@@ -127,6 +129,56 @@ func (s *Service) storeItemProfile(ctx context.Context, kind string, tmdbID int6
 		return 0, nil, err
 	}
 	return itemID, profile, nil
+}
+
+// EnsureTMDBItem returns the media_item id for a TMDB identity, creating it
+// from TMDB when absent (and backfilling a Douban id/aliases when supplied).
+// Subscriptions call it before a library anchor exists.
+func (s *Service) EnsureTMDBItem(ctx context.Context, kind string, tmdbID int64, libraryID int64, doubanID string) (int64, error) {
+	externalID := strconv.FormatInt(tmdbID, 10)
+	var existing int64
+	var existingDouban sql.NullString
+	err := s.DB.SQL.QueryRowContext(ctx, `SELECT id, douban_id FROM media_item WHERE source='tmdb' AND kind=? AND external_id=?`, kind, externalID).Scan(&existing, &existingDouban)
+	if err == nil {
+		if doubanID != "" && (!existingDouban.Valid || existingDouban.String == "") {
+			_, _ = s.DB.SQL.ExecContext(ctx, `UPDATE media_item SET douban_id=?, updated_at=? WHERE id=?`,
+				doubanID, settings.FormatDBTime(time.Now().UTC()), existing)
+		}
+		return existing, nil
+	}
+	if err != sql.ErrNoRows {
+		return 0, err
+	}
+	if !tmdb.Configured() {
+		return 0, &apperr.Error{Status: 502, Code: "UPSTREAM_ERROR", Message: "尚未配置 TMDB API Key", MessageKey: "errors.tmdb.notConfiguredDiscover"}
+	}
+	setting, err := s.libraryScrapeSetting(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	id, _, err := s.storeItemProfile(ctx, kind, tmdbID, libraryID, setting)
+	if err != nil {
+		return 0, mapTMDBError(err)
+	}
+	if doubanID != "" {
+		_, _ = s.DB.SQL.ExecContext(ctx, `UPDATE media_item SET douban_id=? WHERE id=?`, doubanID, id)
+	}
+	return id, nil
+}
+
+func mapTMDBError(err error) error {
+	var te *tmdb.Error
+	if !errors.As(err, &te) {
+		return err
+	}
+	switch te.Kind {
+	case "not_found":
+		return apperr.NotFound("errors.subscription.tmdbMissing", nil)
+	case "not_configured":
+		return &apperr.Error{Status: 502, Code: "UPSTREAM_ERROR", Message: te.Message, MessageKey: "errors.tmdb.notConfiguredDiscover"}
+	default:
+		return &apperr.Error{Status: 502, Code: "UPSTREAM_ERROR", Message: te.Message}
+	}
 }
 
 // ScrapeItem runs the full scrape for one item: TMDB text, local NFO absorb,
