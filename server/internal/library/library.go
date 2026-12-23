@@ -14,6 +14,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -86,14 +87,19 @@ type View struct {
 
 // Service serves library reads.
 type Service struct {
-	DB       *db.DB
-	Auth     *auth.Service
-	MediaDir string
+	DB          *db.DB
+	Auth        *auth.Service
+	MediaDir    string
+	MetadataDir string
+	Store       *settings.Store
+	// Jobs is the job ledger, used by import-watch entry actions to cancel or
+	// resume the ingest job bound to a ledger row.
+	Jobs *jobs.Store
 }
 
 // NewService creates the library service.
-func NewService(database *db.DB, authSvc *auth.Service, mediaDir string) *Service {
-	return &Service{DB: database, Auth: authSvc, MediaDir: mediaDir}
+func NewService(database *db.DB, authSvc *auth.Service, mediaDir, metadataDir string, store *settings.Store) *Service {
+	return &Service{DB: database, Auth: authSvc, MediaDir: mediaDir, MetadataDir: metadataDir, Store: store}
 }
 
 // List returns libraries visible to the principal (or all manageable libraries
@@ -208,6 +214,7 @@ FROM library`
 			v.RootPaths = []string{}
 			v.PrimaryRoot = nil
 		}
+		s.attachJobStates(ctx, &v)
 		result = append(result, v)
 	}
 	return result, nil

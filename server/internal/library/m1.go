@@ -29,7 +29,11 @@ func (s *Service) VisibleIDsForOwner(ctx context.Context, ownerID int64) (map[in
 
 // Get returns one visible library view.
 func (s *Service) Get(ctx context.Context, p *auth.Principal, id int64) (*View, error) {
-	views, err := s.List(ctx, p, "", "visible")
+	scope := "visible"
+	if p != nil && p.IsAdmin {
+		scope = "all"
+	}
+	views, err := s.List(ctx, p, "", scope)
 	if err != nil {
 		return nil, err
 	}

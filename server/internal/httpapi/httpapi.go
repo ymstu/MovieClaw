@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -26,21 +27,33 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/config"
 	"github.com/movieclaw/movieclaw/server/internal/cryptox"
 	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/movieclaw/movieclaw/server/internal/events"
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
+	"github.com/movieclaw/movieclaw/server/internal/scheduler"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
 // App bundles the M0 dependencies.
 type App struct {
-	Cfg     config.Config
-	DB      *db.DB
-	Box     *cryptox.SecretBox
-	Store   *settings.Store
-	Auth    *auth.Service
-	Library *library.Service
-	Router  chi.Router
+	Cfg        config.Config
+	DB         *db.DB
+	Box        *cryptox.SecretBox
+	Store      *settings.Store
+	Auth       *auth.Service
+	Library    *library.Service
+	Events     *events.Store
+	Jobs       *jobs.Store
+	JobHub     *jobs.Hub
+	Dispatcher *jobs.Dispatcher
+	Scheduler  *scheduler.Service
+	Router     chi.Router
+
+	scrapeMu     sync.Mutex
+	langCache    []languageOption
+	countryCache []countryOption
 }
 
 // New opens the database and builds the router.
@@ -58,8 +71,26 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	}
 	store := settings.New(database, box)
 	authSvc := auth.NewService(database, store)
-	libSvc := library.NewService(database, authSvc, cfg.MediaDir)
-	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc}
+	libSvc := library.NewService(database, authSvc, cfg.MediaDir, cfg.MetadataDir, store)
+	eventStore := events.NewStore(database)
+	jobStore := jobs.NewStore(database)
+	libSvc.Jobs = jobStore
+	hub := jobs.NewHub()
+	dispatcher := jobs.NewDispatcher(jobStore, jobs.DefaultParallel)
+	jobStore.OnChange = func() {
+		hub.Notify()
+		dispatcher.Wake()
+	}
+	schedSvc := scheduler.NewService(scheduler.NewStore(database))
+	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
+		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc}
+	app.registerJobHandlers()
+	app.registerSchedulerTasks()
+	dispatcher.Start(context.Background())
+	if err := schedSvc.Start(context.Background()); err != nil {
+		dispatcher.Close(context.Background())
+		return nil, err
+	}
 	app.Router = app.routes()
 	return app, nil
 }
@@ -68,6 +99,14 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 func (a *App) Close() error {
 	if a == nil || a.DB == nil {
 		return nil
+	}
+	if a.Dispatcher != nil {
+		a.Dispatcher.Close(context.Background())
+	}
+	if a.Scheduler != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		_ = a.Scheduler.Stop(ctx)
+		cancel()
 	}
 	return a.DB.Close()
 }
@@ -105,7 +144,22 @@ func (a *App) routes() chi.Router {
 	r.Get("/api/v1/members", a.handleMembersList)
 	r.Get("/api/v1/members/{member_id}", a.handleMemberGet)
 	r.Get("/api/v1/libraries", a.handleLibraries)
+	a.registerRecycleRoutes(r)
+	a.registerStrmRoutes(r)
+	a.registerLibraryWriteRoutes(r)
+	a.registerImportWatchRoutes(r)
+	a.registerIdentificationRoutes(r)
+	a.registerMetadataRoutes(r)
+	a.registerSimilarRoutes(r)
+	a.registerShareRoutes(r)
+	a.registerScrapeRoutes(r)
+	a.registerShowcaseRoutes(r)
 	a.registerLibraryRoutes(r)
+	a.registerAccountRoutes(r)
+	a.registerDeviceRoutes(r)
+	a.registerMemberWriteRoutes(r)
+	a.registerJobRoutes(r)
+	a.registerSchedulerRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r

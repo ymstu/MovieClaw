@@ -21,6 +21,7 @@ func buildDSN(path string, cacheMB int) string {
 		"_pragma=busy_timeout(5000)",
 		"_pragma=foreign_keys(ON)",
 		"_pragma=synchronous(NORMAL)",
+		"_txlock=immediate",
 		fmt.Sprintf("_pragma=cache_size(%d)", -cacheMB*1024),
 	}
 	_ = url.PathEscape

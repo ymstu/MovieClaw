@@ -17,6 +17,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -275,7 +276,7 @@ SELECT id, file_path, size_bytes, container, resolution, video_codec, hdr, bit_d
        duration_seconds, bit_rate, frame_rate, color_space, media_source, media_source_manual,
        release_group, source, season_number, episode_number, state, missing_since,
        purge_after, origin, kept_at, audio_streams, subtitle_streams, chapters, chapter_images,
-       external_subtitles, file_mtime_ns, created_at, local_bytes, disc_playlist
+       external_subtitles, file_mtime_ns, created_at, local_bytes, disc_playlist, trash_context
 FROM library_file
 WHERE library_id = ? AND media_item_id = ? AND ignored_at IS NULL
 ORDER BY id`, libID, itemID)
@@ -292,12 +293,12 @@ ORDER BY id`, libID, itemID)
 		var mediaMan, local int64
 		var missingSince, purgeAfter, origin, keptAt, audio, subtitles, chapters, chapterImages, externalSubs sql.NullString
 		var state, created string
-		var disc sql.NullString
+		var disc, trashContext sql.NullString
 		var mtimeNS sql.NullInt64
 		if err := rows.Scan(&f.ID, &f.FilePath, &f.SizeBytes, &container, &resolution, &videoCodec, &hdr,
 			&bitDepth, &dur, &bitRate, &frameRate, &colorSpace, &mediaSource, &mediaMan, &releaseGroup,
 			&source, &f.SeasonNumber, &f.EpisodeNumber, &state, &missingSince, &purgeAfter, &origin,
-			&keptAt, &audio, &subtitles, &chapters, &chapterImages, &externalSubs, &mtimeNS, &created, &local, &disc); err != nil {
+			&keptAt, &audio, &subtitles, &chapters, &chapterImages, &externalSubs, &mtimeNS, &created, &local, &disc, &trashContext); err != nil {
 			return nil, err
 		}
 		f.Container = nullStr(container)
@@ -314,7 +315,8 @@ ORDER BY id`, libID, itemID)
 		f.ReleaseGroup = nullStr(releaseGroup)
 		f.Source = nullStr(source)
 		f.State = state
-		f.Missing = missingSince.Valid || (state != "in_place" && state != "kept")
+		f.Missing = state == "missing"
+		f.TrashNote = library.TrashNoteForFile(state, trashContext)
 		f.PurgeAfter = nullStr(purgeAfter)
 		if origin.Valid && strings.TrimSpace(origin.String) != "" && origin.String != "null" {
 			f.Origin = json.RawMessage(origin.String)
@@ -377,11 +379,8 @@ func parseStringArray(raw string) []string {
 func (a *App) libraryItemIDs(ctx context.Context, libID int64) ([]int64, error) {
 	rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT DISTINCT media_item_id FROM library_file
-WHERE library_id = ? AND media_item_id IS NOT NULL AND ignored_at IS NULL
-UNION
-SELECT id FROM media_item WHERE scrape_library_id = ?
-  AND id NOT IN (SELECT media_item_id FROM library_file WHERE media_item_id IS NOT NULL)
-ORDER BY 1`, libID, libID)
+WHERE library_id = ? AND media_item_id IS NOT NULL AND ignored_at IS NULL AND state != 'trashed'
+ORDER BY 1`, libID)
 	if err != nil {
 		return nil, err
 	}
@@ -410,8 +409,7 @@ FROM media_item mi
 LEFT JOIN media_metadata mm ON mm.media_item_id = mi.id
 WHERE mi.id = ? AND (
   EXISTS (SELECT 1 FROM library_file lf WHERE lf.library_id = ? AND lf.media_item_id = mi.id AND lf.ignored_at IS NULL)
-  OR (mi.scrape_library_id = ? AND NOT EXISTS (SELECT 1 FROM library_file lf2 WHERE lf2.media_item_id = mi.id))
-)`, itemID, libID, libID)
+)`, itemID, libID)
 	var li loadedItem
 	var kind, source, title, originalTitle, createdAt string
 	var tmdbID, year sql.NullInt64
@@ -419,13 +417,13 @@ WHERE mi.id = ? AND (
 	var overview, releaseDate, genres, originalLang, countries, studios sql.NullString
 	var runtime sql.NullInt64
 	var vote sql.NullFloat64
-	var hasMeta bool
+	var hasMetaInt int64
 	var posterFile, backdropFile, logoFile, posterBlur sql.NullString
 	var contentRating, tagline, metadataUpdatedAt sql.NullString
 	var posterWidth, posterHeight sql.NullInt64
 	err := row.Scan(&li.view.MediaItemID, &kind, &source, &tmdbID, &title, &originalTitle, &englishTitle,
 		&imdbID, &doubanID, &year, &poster, &backdrop, &logo, &status, &createdAt,
-		&overview, &runtime, &releaseDate, &genres, &originalLang, &countries, &studios, &vote, &hasMeta,
+		&overview, &runtime, &releaseDate, &genres, &originalLang, &countries, &studios, &vote, &hasMetaInt,
 		&posterFile, &backdropFile, &logoFile, &posterBlur,
 		&contentRating, &tagline, &posterWidth, &posterHeight, &metadataUpdatedAt)
 	if err == sql.ErrNoRows {
@@ -457,7 +455,7 @@ WHERE mi.id = ? AND (
 	li.view.RecentAddition = nil
 	li.view.ProbePendingCount = 0
 	li.itemCreatedAt = createdAt
-	li.hasMetadata = hasMeta
+	li.hasMetadata = hasMetaInt != 0
 	li.posterPath = nullStringVal(poster)
 	li.backdropPath = nullStr(backdrop)
 	li.logoPath = nullStr(logo)
@@ -1166,10 +1164,33 @@ func (a *App) handleLibraryItemDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if li == nil {
-		writeAppError(w, r, locale, apperr.NotFound("errors.library.itemNotFound", nil))
+		var title string
+		if err := a.DB.SQL.QueryRowContext(ctx, `SELECT title FROM media_item WHERE id = ?`, itemID).Scan(&title); err == nil {
+			writeAppError(w, r, locale, apperr.NotFound("errors.library.itemHasNoFiles", map[string]any{"title": title}))
+		} else {
+			writeAppError(w, r, locale, apperr.NotFound("errors.library.itemRemoved", nil))
+		}
 		return
 	}
-	writeOK(w, buildItemDetail(li, libID), "success")
+	detail := buildItemDetail(li, libID)
+	if p.IsAdmin {
+		if meta, err := a.Library.Meta(ctx, libID); err == nil && meta != nil {
+			seen := map[string]bool{}
+			dirs := make([]any, 0)
+			for _, f := range li.files {
+				entry := library.EntryDirOf(meta.RootPaths, f.FilePath)
+				if entry == "" && f.Container != nil && (*f.Container == "bluray" || *f.Container == "dvd") {
+					entry = f.FilePath
+				}
+				if entry != "" && !seen[entry] {
+					seen[entry] = true
+					dirs = append(dirs, entry)
+				}
+			}
+			detail.EntryDirs = dirs
+		}
+	}
+	writeOK(w, detail, "success")
 }
 
 type fileDetailView struct {
@@ -1327,7 +1348,7 @@ func buildFileDetail(f *fileRecord) fileDetailView {
 	var defaults *playbackDefaults
 	container := strings.ToLower(derefStr(f.Container))
 	isDisc := container == "bluray" || container == "dvd" || container == "iso"
-	if f.AudioValid && f.SubtitleValid && !isDisc {
+	if f.State == "in_place" && f.AudioValid && f.SubtitleValid && !isDisc {
 		d := playbackDefaults{}
 		if len(audio) > 0 {
 			t, r, n := "embedded:0", "original_language", "影片原声"

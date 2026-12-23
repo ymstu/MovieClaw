@@ -23,5 +23,6 @@ func buildDSN(path string, cacheMB int) string {
 	q.Set("_foreign_keys", "on")
 	q.Set("_synchronous", "NORMAL")
 	q.Set("_cache_size", fmt.Sprintf("%d", -cacheMB*1024))
+	q.Set("_txlock", "immediate")
 	return "file:" + escaped + "?" + q.Encode()
 }
