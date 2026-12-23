@@ -58,7 +58,7 @@
 
 ### M4.7 reels 与 drives
 - [x] `reels` 8 条：feed/facets/preview/clip 流/策略/统计/事件/清理
-- [ ] `drives` 14 条：账号/登录/目录/设置/状态/刷新，接入网盘适配器
+- [x] `drives` 14 条：账号/登录/目录/设置/状态/刷新（休眠语义，未接入网盘插件运行时）
 - [ ] `libraries` M4 扩展：章节图/片段/关系与缓存产物
 
 ### M4.8 收尾
@@ -177,3 +177,10 @@
 - 语义：管理员开关（`playback.policy.reel_clips_enabled`）与成员偏好（`ui_prefs` / 全局 `ui.preferences` 的 `reels.use_clips`）两级生效，只有客户端声明 `modes` 含 `clip` 且两级都开才进入 clip 模式；旧客户端 `modes=seek` 始终原片且 `clips=null`。开关打开即创建 `reels.clips` 作业（按池去重 `reels.clips:film|video`、`origin=user`）并排整库（近期观看/最近入库优先档 1，其余电影/剧集档 2，其他库档 3）；任务中心取消只停本轮并记 `user_cancelled`，重新执行恢复；关闭开关以 `system:reel-clips-disabled` 取消活跃作业并清队列（已切文件保留，删除由 DELETE 接口负责）；作业重启退回队列后从 `details.ready_at_start` 续算“新切”数并跳过已切条目。切段规格：宽不超过 1920、Lanczos 缩放、帧率 >31 折半、H.264 High/yuv420p/CRF 23/5000k/2 秒 GOP、bt709 标签、AAC 128k 48k 立体声、`loudnorm` + 首尾淡入淡出，带音轨时二次 `ebur128` 测量并补增益限峰；侧车原子写入、失败侧车 500 字原因、同文件重切清旧文件、换文件 id 清旧目录；流路由只验签名令牌+文件绑定，不登记播放活动。
 - 测试：`server/internal/httpapi/m4_reels_clips_test.go`（真实 acceptance SQLite seed + 临时媒体/片段目录/伪容器索引/伪 ffmpeg：默认关闭与旧客户端、开启建作业与进度、作业进度/完成文案、取消/重试/不自动重排、调度器重启续跑、无剩余时不建空作业、clip feed 分页按抽样顺序不重不漏、空页进度、换源后重切、预告切好直出/未切排档 0/`source=resume` 走 highlight、clip 路由令牌/起点/跨文件 404、统计/关闭保留/删除清空、磁盘登记表重建与清理、队列四档/帧率/命令规格、两级开关成员隔离与旧偏好容错、伪 ffmpeg 真实切段安装/重切/失败与端到端预告排队后切出取流）；`make -C server fmt-check vet lint test` 通过。
 - 已知差异/待后续：`/tips/*` 与“开启片段预切”建议未挂载（clip_tip 事件/失效逻辑不在 Go 范围）；入库后自动 `on_file_changed` 排档 1 的钩子尚未接入 Go 入库管线（扫描/入库后首次 feed/作业仍会补排）；DVD 光盘切段不支持（`discSourceForFile` 仅处理 bluray/iso，DVD 记为不可切）；`reelClipFeedPage` 未做 Python 的 `_warm_stills` 预热；`ui/preferences` 路由未挂载，偏好从成员表/全局设置行读取；测试用伪 ffmpeg 注入替代系统 ffmpeg/ffprobe，避免依赖测试机环境。
+
+## 当前实现备注（M4.7 第四批：drives 休眠路由）
+
+- 路由/实现：`server/internal/httpapi/m4_drives.go`（14 条 drives 路由全部挂载，均仅管理员可访问，成员 403 `errors.auth.adminRequired`）；`httpapi.go` 注册路由；`m4_drives_test.go` 以真实 acceptance SQLite seed 覆盖。
+- 语义：Go 无 Python 插件运行时与网盘适配器，按休眠状态提供稳定契约：`GET /drives/backends` 返回空列表；`GET /drives/status` 返回 `{active:false, accounts:<drive_account 行数>}`；`GET/PUT /drives/settings` 读写 `drives.release` 设置（默认 `remove_download_tasks=true`，缺省/null 不改，错误类型 422，保存消息 `settings.drives.saved`）；`GET /drives/accounts` 由 `drive_account` 投影视图（`backend_title=backend`、`backend_available=false`、`accent_color=""`、缺省 `qps=1.0`/`daily_budget=5000`/`read_slots=2`、`*_custom` 标记非空列、`used_today=0`、cookie 登录详情本地化为 `settings.driveLogin.webLogin`、时间按 API UTC 格式、`credentials` 永不返回）；`PATCH /drives/accounts/{id}` 校验缺失账号 404 → 名称去空白非空并截断 60 字符（`nameRequired`）→ qps 0.1..20（`invalidRate`）→ daily_budget 100..1000000（`invalidBudget`）→ read_slots 1..10（`invalidSlots`），`reset` 在字段更新后清空对应列为 NULL，保存消息 `settings.drives.saved`；`DELETE /drives/accounts/{id}` 先查 `library_cloud_folder` 引用，被库使用返回 409 `errors.driveLogin.inUse`（库名去重消息列表 + `errors.driveLogin.librarySeparator`），缺失 404 `errors.drives.accountMissing`，成功 `{removed:true}` + `settings.drives.removed`；cookie/form/logins 登录入口校验载荷（必填字符串、`values` 字典、`options` 字典字符串值、`relogin` 整数）后因无后端返回 409 `errors.driveLogin.backendUnavailable`（参数 `type`）；已有账号 `refresh`/`dirs` 先判账号存在 404 再因无后端返回同一 409；`GET /drives/logins/{id}` 返回 404 `errors.drives.loginExpired`，`DELETE` 返回 `{cancelled:true}`；创建类登录路由按 Python 约定使用 201 状态辅助（休眠时实际返回 409）。库视图 `cloud_upload`/`cloud_folders` 保持 null。
+- 测试：`m4_drives_test.go` 覆盖休眠状态/空后端/设置默认与持久化/类型校验、成员 403 与匿名 401、种子账号视图（默认与自定义值、cookie 详情、时间戳、凭据隐藏）、PATCH 字段/重置/截断/校验/404、DELETE 缺失/被引用/成功、refresh/dirs/登录入口 409 与缺失 404、登录查询 404/取消、载荷 422、英文文案与库云字段 null。
+- 已知差异/待后续：不包含网盘插件运行时、真实后端探测/登录（扫码/表单/刷新/目录浏览/配额用量与状态刷新）、库云目录挂载/上传/下载/STRM 与取流适配器、下载任务清理钩子等生态；`/drives/logins` 无会话存储，登录查询恒为过期、取消恒成功；账号视图 `used_today` 恒为 0，`backend_available` 恒为 false；测试用伪工具注入避免依赖测试机 ffmpeg/ffprobe。

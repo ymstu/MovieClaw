@@ -31,6 +31,9 @@ esac
 `
 	ffmpeg := `#!/bin/sh
 for last; do :; done
+case "$last" in
+  -*) exit 0 ;;
+esac
 mkdir -p "$(dirname "$last")"
 printf '%s' 'fake-jpeg' > "$last"
 printf 'pts_time:0.250\n' >&2

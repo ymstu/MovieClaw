@@ -235,6 +235,7 @@ func (a *App) routes() chi.Router {
 	a.registerPlaybackRoutes(r)
 	a.registerM4PlaybackRoutes(r)
 	a.registerM4ReelsRoutes(r)
+	a.registerM4DrivesRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
 }
