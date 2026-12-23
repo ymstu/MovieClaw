@@ -218,6 +218,53 @@ M2 仍保持 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖，新增/�
 - 已移除的 ASR 字幕生成/预览路由（`library.subtitles.preview-generation`/`generate`）与旧 plugin 路由按契约保持 404。
 - `_txlock=immediate` 是对冻结 DSN 行为的最小修正：解决并发扫描 + 任务状态写入时 SQLite 延迟事务升级失败；不改变 PRAGMA 语义或 schema。
 
+### 3.10 M3 实现：站点、下载器、规则组、订阅（含智能）、搜索、扩展同步、推送
+
+M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配器包 `internal/sites` 与 `internal/downloaders`；入口仍为 `cmd/movieclaw`，不引入循环依赖。`httpapi.go` 注册 `registerSiteRoutes` / `registerDownloaderRoutes` / `registerRuleSetRoutes` / `registerSubscriptionRoutes` / `registerExtensionRoutes` / `registerSearchRoutes` / `registerPushRoutes`，并调用 `registerSubscriptionJobHandlers` 接入清理任务。
+
+- `internal/sites/catalog.go` + `internal/sites/catalog/*.yaml`：嵌入 26 个内置站点配置（`site_id`/`display_name`/`base_url`/`web_base_url`/`framework`/`supported_auth_types`），使用无 YAML 依赖的轻量解析；按 framework 提供默认认证类型（`api` → `apikey`，`nexusphp` → `cookie`/`credential`）。
+- `internal/httpapi/m3_sites.go`：`sites` 16 条路由（catalog/list/add/show/update/delete/status/protection/ratio-boost/pause/sync-stats/boost-pool/cleanup/boost-stats/verify/proxy）。站点配置与凭据落 `site_credential`，敏感字段用 `App.Box` 加解密；`verify` 异步执行并回写状态；`proxy` 校验目标路径/域名与响应类型后代理下载或图片；ratio boost 维护 `ratio_boost_task` 并在统计/清理接口中处理保护期与强制清理。
+- `internal/downloaders/client.go`：内置 qBittorrent v2 API 与 Transmission RPC 客户端（登录 cookie / X-Transmission-Session-Id 协商、连接测试、任务列表/添加/删除/替换、传输限速读写、远程路径映射辅助）。
+- `internal/httpapi/m3_downloaders.go`：`downloaders` 20 条路由（types/list/add/show/update/delete/default/status/verify/limits/tasks/file-sources/resolve-target/submit/submit-url/target-prefs/torrent delete/replace）。下载器密码用 `App.Box` 加密落库；提交与替换会调用 `rememberPushWatch` 记录推送关注项。
+- `internal/httpapi/m3_rules.go`：`rule-sets` 5 条路由（list/create/update/delete/default）。校验 spec 字段白名单（resolutions/media_sources/video_codecs/hdr_levels/platforms/upgrade_ladder/upload 目标/free/min_seeders 等）与 match_rules 范围条件（`kind` 去重/双类型折叠）；提供默认规则组种子与默认组删除保护，被订阅引用时删除返回 409 `errors.ruleSets.inUse`。
+- `internal/httpapi/m3_sub_types.go`：订阅域共享类型与查询辅助（订阅/wanted/activity/progress/季集合/媒体摘要、TMDB 季集与时间解析、期望单元与 wanted 工单生成、cleanup plan 数据结构和视图渲染）。
+- `internal/httpapi/m3_subscriptions.go`：`subscriptions` 28 条路由（列表/创建/详情/更新/删除、follow-future、tracking-state、episode-hints、activities、active-downloads、missing-resource-searches、unsubscribe、removal-preview、season-cleanup、selected-torrent-downloads、upgrade-runs、smart-wait、title-preview、download-routing-preview、automation-readiness、today/recent-arrivals、smart-defaults/profiles/memory）。支持 `rules` / `smart` 两种 selection_mode、非创建者关注只读、季集上下限、缺失单元工单与 `subscription.cleanup` 任务（`registerSubscriptionJobHandlers` 经 jobs dispatcher 清理 torrent/回收站文件并写活动）；创建订阅时用 `Library.EnsureTMDBItem` 补建/刷新 TMDB 条目与季集。
+- `internal/httpapi/m3_smart.go`：智能订阅默认值/档案/记忆、策略读写、候选筛选与评分、体检/预览/洗版/wait、最近到达与今日到达、自动化就绪检查；`smartPreferences`、`readSmartPolicy` 及 matcher 相关纯规则计算集中在此文件与 `m3_sub_types.go`。
+- `internal/httpapi/m3_search.go`：`search` 路由（torrents + SSE stream、presets GET/PUT、titles TMDB+豆瓣、history CRUD/results）。内置站点搜索包含 M-Team 适配与 NexusPHP HTML 解析；M-Team 兼容字符串/数字 `id` 与 category，`status.mallSingleFree` 覆盖免费标记，站点时间按 `Asia/Shanghai` 解析后转 UTC；history 保存结果快照并按配额清理；presets 含默认 7 项、20 项上限与重名校验；`/api/v1/search/library` 沿用 M1 实现。
+- `internal/httpapi/m3_missing.go`：`POST /api/v1/libraries/missing-redownloads`（OpenAPI tag `libraries`）。按库/条目把缺失单元重置或补建 `wanted_item` 工单并入队搜索，写活动 `activity.subscription.missingFilesRequeued`；新订阅路径按缺失单元显式 `insertWanted`。
+- `internal/httpapi/m3_extension.go` + `guard.go`：`extension` 6 条路由（token GET/POST/DELETE、ping、sites、cookies）。`/api/v1/extension/token` 走 admin 会话；其余 `/api/v1/extension/*` 校验独立 Bearer sync token（未启用 `errors.auth.syncDisabled`，无效 `errors.auth.syncTokenInvalid`），token 用 `App.Box` 加密存 `app_setting` 并支持轮换/吊销；cookies 仅接受内置站点域名并加密落库，未知域名 404 `errors.extension.siteUnsupported`。
+- `internal/httpapi/m3_push_types.go`：push 设置/设备/偏好读写、`push_outbox` 排队与保留清理、SSE waiter 注册与唤醒、relay 协议校验与 token 加密、设备密钥 sealed payload（`pushSeal`）、图片 token HMAC 签名等共享逻辑。
+- `internal/httpapi/m3_push.go` + `m3_push_me.go`：`push` 17 条路由全部注册。管理面：`/push/channels`、`/push/channels/official`、`/push/relays` probe/create/update/delete/refresh、`GET /push/images/{token}`（salt `movieclaw.push.image.v1`，7 天 TTL）。个人/设备面：`/push/me`、preferences、muted-items、test（10s 节流）、registration PUT/DELETE、stream SSE、ack；stream 心跳 25s、poll 5s、上限 1h、支持 `Last-Event-ID`，发送 `status` 与 `notification` 事件；App 设备登记/流/ack 通过 `auth.VerifyBearerDeviceToken` / `ResolveDevice` 鉴权，`scope=transcode` 返回 403 `errors.auth.workerScope`。
+- 其他：`internal/library/scrape.go` 导出 `EnsureTMDBItem`；`internal/library/items.go` 修复订阅创建时 `scrape_library_id` 被写成 0 的问题。
+
+#### M3 已实现路由概览（按 OpenAPI tag）
+
+- `sites` 16：`/api/v1/sites/catalog`、`/api/v1/sites`、`/api/v1/sites/sync-stats`、`/api/v1/sites/boost-pool`、`/api/v1/sites/boost-pool/cleanup`、`/api/v1/sites/boost-stats`、`/api/v1/sites/{site_id}`（show/update/delete）、`/api/v1/sites/{site_id}/{status,protection,ratio-boost,ratio-boost/pause,verify,proxy}`。
+- `downloaders` 20：`/api/v1/downloaders/{types,tasks,file-sources,resolve-target,submit,submit-url,target-prefs}`、`/api/v1/downloaders/target-prefs/{category}`、`/api/v1/downloaders`（list/add）、`/api/v1/downloaders/{downloader_id}`（show/update/delete）、`/api/v1/downloaders/{downloader_id}/{default,status,verify,limits}`、`/api/v1/downloaders/{downloader_id}/limits`（PUT）、`/api/v1/downloaders/{downloader_id}/torrents/{info_hash}`（DELETE）、`/api/v1/downloaders/{downloader_id}/torrents/{info_hash}/replace`。
+- `rule-sets` 5：`/api/v1/rule-sets`（list/create）、`/api/v1/rule-sets/{rule_set_id}`（update/delete）、`/api/v1/rule-sets/{rule_set_id}/default`。
+- `subscriptions` 28：`/api/v1/subscriptions`（list/create）、`/api/v1/subscriptions/smart-defaults`、`/api/v1/subscriptions/smart-profiles/{kind}`、`/api/v1/subscriptions/smart-memory`、`/api/v1/subscriptions/title-preview`、`/api/v1/subscriptions/download-routing-preview`、`/api/v1/subscriptions/automation-readiness`、`/api/v1/subscriptions/today-arrivals`、`/api/v1/subscriptions/recent-arrivals`、`/api/v1/subscriptions/{subscription_id}`（get/patch/delete）、`/api/v1/subscriptions/{subscription_id}/{activities,active-downloads,tracking-state,follow-future,episode-hints/dismiss,missing-resource-searches,following,removal-preview,season-cleanup,selected-torrent-downloads,upgrade-runs}`、`/api/v1/subscriptions/{subscription_id}/wanted/{wanted_id}/smart-wait`。
+- `search` 10：`/api/v1/search/torrents`、`/api/v1/search/torrents/stream`、`/api/v1/search/presets`（GET/PUT）、`/api/v1/search/titles`、`/api/v1/search/history`（GET/DELETE）、`/api/v1/search/history/{history_id}`、`/api/v1/search/history/{history_id}/results`、`/api/v1/search/library`（M1 实现）。
+- `extension` 6：`/api/v1/extension/token`（GET/POST/DELETE）、`/api/v1/extension/ping`、`/api/v1/extension/sites`、`/api/v1/extension/cookies`。
+- `push` 17：`/api/v1/push/channels`、`/api/v1/push/channels/official`、`/api/v1/push/relays`、`/api/v1/push/relays/probe`、`/api/v1/push/relays/{relay_id}`（PATCH/DELETE）、`/api/v1/push/relays/{relay_id}/refresh`、`/api/v1/push/images/{token}`、`/api/v1/push/me`、`/api/v1/push/me/preferences`、`/api/v1/push/me/muted-items/{item_id}`（PUT/DELETE）、`/api/v1/push/me/test`、`/api/v1/push/me/registration`（PUT/DELETE）、`/api/v1/push/me/stream`、`/api/v1/push/me/ack`。
+- 另有 `POST /api/v1/libraries/missing-redownloads`（tag `libraries`）。
+
+#### M3 与 Python 参考映射、已知差异与未完成项
+
+- Python 参考路径：
+  - 站点：`src/movieclaw_api/api/routes/sites.py`、`schemas/site.py`、`services/site_*.py`、`services/ratio_boost.py`、`src/movieclaw_tracker/**`（含 `frameworks/nexusphp.py`、`sites/custom/*.py`、`auth.py`、`datetime_utils.py`、`ratelimit.py`）。
+  - 下载器：`src/movieclaw_api/api/routes/downloaders.py`、`schemas/downloader.py`、`services/downloader_config.py`、`services/downloader_paths.py`、`src/movieclaw_plugins/{qbittorrent,transmission}/**`。
+  - 规则组/匹配：`src/movieclaw_api/api/routes/rule_sets.py`、`services/rule_sets.py`、`src/movieclaw_matcher/**`。
+  - 订阅/智能：`src/movieclaw_api/api/routes/subscriptions.py`、`schemas/subscription.py`、`services/subscription/*`、`src/movieclaw_matcher/smart*.py`、`services/channel_push.py`。
+  - 搜索：`src/movieclaw_api/api/routes/{search,web_search}.py`、`schemas/{search,library_search}.py`、`services/search_runs.py`、`services/site_search.py`、`services/library/search*.py`。
+  - 扩展：`src/movieclaw_api/api/routes/extension.py`、`schemas/extension.py`、`services/site_access.py`。
+  - 推送：`src/movieclaw_api/api/routes/push.py`、`services/push/*`（`admin`, `alerts`, `channels`, `dispatcher`, `engine`, `hub`, `images`, `me`, `notify`, `outbox`, `preferences`, `registration`, `relay`, `rules`, `status`, `arrivals`, `downloads`, `card_content`, `cards`, `core_rules`, `audience`, `im`, `labels`, `plugin_rules`）。
+- 站点/刷流：验证通过异步 goroutine 回写状态；ratio boost 目前维护任务与统计/清理接口，未新增常驻刷流调度器或自动下载策略 worker。
+- 下载器：仅内置 qBittorrent/Transmission 适配器，不接 Python 插件下载器扩展；远程路径映射与限速读写已实现。
+- 搜索：站点搜索为内置站点（含 M-Team 特殊适配与 NexusPHP 解析），不接 Python 插件站点；标题搜索调用 TMDB 与豆瓣；Go 未引入 Python `search_runs` 后台任务，搜索按请求同步/SSE 返回。
+- 扩展：实现 sync token 与 cookies 同步及站点列表，不包含浏览器扩展前端。
+- 推送：管理面、个人偏好、设备登记、SSE outbox、ack、test 与 relay 调用已实现；未实现完整 APNs 中继常驻 dispatcher/重试调度，`test` 仅按规则封装并 POST 中继，Android stream 走 `push_outbox` SSE。`channels` tag 的 `/api/v1/channels/im/push-config`（GET/PUT）与 `/api/v1/channels/im/push-test`（POST）属 M5，保持未注册走正常 404。
+- 订阅/智能：清理任务已接入 jobs dispatcher；周期自动搜索/选种后台调度与 `ratio` 刷流常驻 worker 不在 M3 范围内，接口与工单数据已准备。
+
 ## 4. 后续阶段包拆分规划（M1–M6）
 
 在 M0 实际目录基础上按域扩展，保持 `cmd/movieclaw` 单入口与 `internal/` 内部实现，不引入循环依赖：
@@ -235,7 +282,7 @@ M2 仍保持 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖，新增/�
 
 ## 5. 已知限制与后续验证
 
-- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；M2 已交付媒体库写入（库 CRUD/封面/扫描/整理/回收删除/STRM 探测）、刮削配置、任务台账/调度/领域事件/SSE、延后的成员/账号/设备写操作，以及识别/复核队列、在线刮削 + NFO 读写、元数据刷新/重识别、美术图候选/选择、自动入库监听规则与台账、缺失清单与清理、重复文件检测/扫描/处置。其余保留的主 API（转移对账/分享、订阅、下载、Agent、插件等）尚未注册，走正常 404，具体路线见 3.9 未完成项。Jellyfin 全量播放会话/写入与 M4 转码/HLS 仍待后续里程碑；Go 已注册 Jellyfin 路由模板为冻结矩阵 85 条中的 74 条（13 public + 61 protected），其余 11 条 protected 模板未注册留待 M4，由 `m1_jellyfin_test.go` 与冻结矩阵守护（见 AMB-006）。
+- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；M2 已交付媒体库写入（库 CRUD/封面/扫描/整理/回收删除/STRM 探测）、刮削配置、任务台账/调度/领域事件/SSE、延后的成员/账号/设备写操作，以及识别/复核队列、在线刮削 + NFO 读写、元数据刷新/重识别、美术图候选/选择、自动入库监听规则与台账、缺失清单与清理、重复文件检测/扫描/处置；M3 已交付站点/刷流接口、qBittorrent/Transmission 下载器、规则组、订阅（含智能订阅）、搜索（含 SSE/历史）、浏览器扩展同步、缺失重下与推送（详情见 3.10）。其余保留的主 API（转移对账/分享、Agent、插件、IM 推送配置等）尚未注册，走正常 404。Jellyfin 全量播放会话/写入与 M4 转码/HLS 仍待后续里程碑；Go 已注册 Jellyfin 路由模板为冻结矩阵 85 条中的 74 条（13 public + 61 protected），其余 11 条 protected 模板未注册留待 M4，由 `m1_jellyfin_test.go` 与冻结矩阵守护（见 AMB-006）。
 - SSE `/api/v1/jobs/stream` 已在 M2 实现（admin 权限、Last-Event-ID 续传、心跳、1 小时上限），不计入未完成项。
 - 基准在本地 Apple M4 上测得（含 M1 HTTP 端到端对照），4C8G NAS 实测留待 M6/独立性能验证；CI 只做 perf smoke（小数据量、短时）防止明显退化。
 - 安全基线与 Python v0.54.0 对照已在 M0/M1 覆盖 `.secret_key`、Fernet/Argon2、Ed25519、Cookie 属性、错误信封/i18n/安全头、Jellyfin token 与匿名/成员移除路由；后续每阶段继续差分/回归。

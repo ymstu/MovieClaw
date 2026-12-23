@@ -1,3 +1,11 @@
+## 项目导航
+
+- Go 服务端代码在 `server/`；架构与已知差异见 `docs/rewrite-go/architecture.md`，测试基线见 `docs/rewrite-go/testing.md`；契约/移除清单在 `server/contracts/`，静态验收资产在 `server/acceptance/`。
+- Go 改动提交前至少运行 `make -C server fmt-check vet lint test`（完整门禁 `make -C server ci`，与 `.github/workflows/go.yml` 对齐；命令定义见 `server/Makefile`）。
+- 查冻结 OpenAPI 或 i18n 用轻量脚本，避免整文件 dump：`python3 server/scripts/oapi_inspect.py --tag <tag>`、`python3 server/scripts/i18n_keys.py --namespace <ns> --match <text>`。
+- 工具使用：优先用 `read`/`grep` 工具并限制输出范围，避免整文件 `cat`/`sed` 或全量 JSON 输出。
+- 评审规范见 `CODING_STANDARDS.md`。
+
 ### 1. 编码前思考
 
 **不要假设。不要隐藏困惑。呈现权衡。**
