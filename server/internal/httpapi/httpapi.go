@@ -58,6 +58,11 @@ type App struct {
 	hwProbeMu     sync.Mutex
 	hwProbeCache  []hwBackendStatus
 	hwProbeCached bool
+
+	sessionMu         sync.Mutex
+	sessions          map[string]*transcodeSession
+	trickplayMu       sync.Mutex
+	trickplayInFlight map[int64]bool
 }
 
 // New opens the database and builds the router.
@@ -88,7 +93,8 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	schedSvc := scheduler.NewService(scheduler.NewStore(database))
 	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
 		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc,
-		playActivity: newPlaybackActivity()}
+		playActivity: newPlaybackActivity(), sessions: map[string]*transcodeSession{},
+		trickplayInFlight: map[int64]bool{}}
 	app.registerJobHandlers()
 	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()

@@ -41,6 +41,7 @@ func (a *App) registerM4PlaybackRoutes(r chi.Router) {
 	r.Get("/api/v1/playback/stats", a.handlePlaybackStats)
 	a.registerM4PlaybackExtraRoutes(r)
 	a.registerM4PlaybackSyncRoutes(r)
+	a.registerM4PlaybackExtrasRoutes(r)
 }
 
 // --- policy ---

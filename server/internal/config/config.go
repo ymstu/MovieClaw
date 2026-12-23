@@ -12,22 +12,25 @@ import (
 
 // Config is the M0 runtime configuration.
 type Config struct {
-	AppName             string
-	AppEnv              string
-	Host                string
-	Port                int
-	DataDir             string
-	DatabaseURL         string
-	DatabasePath        string
-	DBCacheMB           int
-	MasterKey           string
-	HasMasterKey        bool
-	SecretKeyFile       string
-	MediaDir            string
-	MetadataDir         string
-	LogDir              string
-	SessionCookieSecure bool
-	APIV1Prefix         string
+	AppName              string
+	AppEnv               string
+	Host                 string
+	Port                 int
+	DataDir              string
+	DatabaseURL          string
+	DatabasePath         string
+	DBCacheMB            int
+	MasterKey            string
+	HasMasterKey         bool
+	SecretKeyFile        string
+	MediaDir             string
+	MetadataDir          string
+	LogDir               string
+	SessionCookieSecure  bool
+	APIV1Prefix          string
+	TranscodeDir         string
+	PlaybackSubsCacheDir string
+	TrickplayCacheDir    string
 
 	// External base URLs are configurable so tests and self-hosted deployments
 	// can point at fake or reverse-proxied upstreams (AMB-008).
@@ -77,6 +80,9 @@ func Load() (Config, error) {
 	cfg.MediaDir = envOr("MEDIA_DIR", filepath.Join(cfg.DataDir, "uploads"))
 	cfg.MetadataDir = envOr("METADATA_DIR", filepath.Join(cfg.DataDir, "metadata"))
 	cfg.SecretKeyFile = envOr("SECRET_KEY_FILE", filepath.Join(cfg.DataDir, ".secret_key"))
+	cfg.TranscodeDir = envOr("MOVIECLAW_TRANSCODE_DIR", filepath.Join(cfg.DataDir, "transcodes"))
+	cfg.PlaybackSubsCacheDir = envOr("MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-subs"))
+	cfg.TrickplayCacheDir = envOr("MOVIECLAW_TRICKPLAY_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-trickplay"))
 
 	if raw := os.Getenv("DATABASE_URL"); raw != "" {
 		cfg.DatabaseURL = raw

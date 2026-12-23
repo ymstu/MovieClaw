@@ -25,11 +25,11 @@
 - [x] `playback.hardware.probe`、`playback.policy` 接入真实硬件探测
 
 ### M4.2 播放文件附加能力
-- [ ] `playback.files/{file_id}/fonts` 与字体下载（ASS 内嵌字体，签名 URL）
-- [ ] `playback.files/{file_id}/disc` 目录树与文件读取（ISO/原盘）
-- [ ] `playback.files/{file_id}/bluray` 与 clip 读取
-- [ ] `playback.files/{file_id}/trickplay` 索引与雪碧图（禁用 OCR 部分）
-- [ ] `playback.sessions/{session_id}` HLS/诊断/分段/停止（与转码 Worker 对接）
+- [x] `playback.files/{file_id}/fonts` 与字体下载（ASS 内嵌字体，签名 URL）
+- [x] `playback.files/{file_id}/disc` 目录树与文件读取（ISO/原盘）
+- [x] `playback.files/{file_id}/bluray` 与 clip 读取
+- [x] `playback.files/{file_id}/trickplay` 索引与雪碧图（禁用 OCR 部分）
+- [x] `playback.sessions/{session_id}` HLS/诊断/分段/停止（会话骨架；真实转码 Worker 在 M4.3 接入）
 
 ### M4.3 转码会话与 Worker
 - [ ] `transcode-worker/config` GET/PUT、`status`、`devices/{device_id}/config`
@@ -86,3 +86,14 @@
 - 硬件探测：按 `hwprobe.py` 本地后端顺序 `vaapi,qsv,nvenc,videotoolbox`，检查 ffmpeg encoders 与设备节点，进程内缓存且 `refresh=true` 强制重测；未接入真实转码/编码基准。
 - 活动注册表：`SESSION_TTL_SECONDS=300`、`END_GRACE_SECONDS=60`、8 秒速率窗口、会话身份保留/结转语义已对照 `movieclaw_playback/activity.py` 并有独立单测。
 - 已知差异：无转码/导出管理器，活动记录 delivery 仅按 direct/null 推断，`activity.end` 只清会话与进入拒绝窗口，无法中断真实取流/转码，下载导出分支缺失；`unregister_stream`/`restore_session` 已实现并测试但尚未接入实际文件服务；gallery 标题排序无拼音服务（仅小写比较）；`playback.viewings` 尚未接活动会话；sync 路由当前仅管理员可调用（插件 host-op 独立授权模型未移植），导入 source 固定 `api`，`expected_member_created_at` 不校验未来时间（与 Python `AwareDatetime` 一致）。
+
+## 当前实现备注（M4.2）
+
+- 路由文件：`m4_playback_files.go`（fonts/disc/bluray/trickplay）、`m4_playback_sessions.go`（会话/HLS/诊断/心跳/停止），原盘解析在 `m4_playback_disc.go`（MPLS 主片选择、CLPI EP_map、目录树、UDF ISO 只读读取与按窗口 Range 供字节）。
+- 配置：`server/internal/config/config.go` 新增 `TranscodeDir`、`PlaybackSubsCacheDir`、`TrickplayCacheDir`，环境变量 `MOVIECLAW_TRANSCODE_DIR`、`MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR`、`MOVIECLAW_TRICKPLAY_CACHE_DIR`，默认落在数据目录的 `transcodes/`、`cache/playback-subs/`、`cache/playback-trickplay/`。
+- 字体：`fonts` 列表/下载沿用播放流 token，缓存目录存在时直接命中；抽取按 `ffprobe` 附件流序号 + `ffmpeg -dump_attachment:t:<k>` 一次性抽到临时目录后原子替换，文件名走 `safe_font_name` 白名单（只从缓存目录取文件，拒绝路径穿越）。
+- 原盘：`disc` 与 `bluray` 仅接受对应容器类型，目录树与白名单路径校验、剪辑清单入口点空则 `clipInfoUnreadable`、ISO 蓝光按 UDF 逻辑扇区读取并以窗口 Range 合并输出；错误键沿用既有 i18n。
+- 缩略图：`trickplay` 读 `index.json`，无索引返回全字段默认 `ready=false` 并在后台按策略生成（`-skip_frame nokey -readrate 4`、`fps=1/10,scale=320:-2,tile=10x10`），单飞去重、原盘跳过；雪碧图文件名 `sprite_%03d.jpg` 白名单。
+- 会话：`POST /playback/sessions` 在 tier>0 且 `outcome=plan` 时创建会话并签发绑定 `session_id` 的 token，返回 `index.m3u8`/`master.m3u8` 与字幕 URL；HLS 为 VOD/fMP4，支持 `?from=start`、字幕组 `sub{i}.m3u8`、诊断视图（错误文本脱敏 secret）、心跳、停止与归属校验。
+- 测试：`m4_playback_files_test.go`（字体缓存/路径校验、原盘目录与 MPLS/CLPI manifest、UDF ISO 有无元数据分区两种布局、trickplay 索引与雪碧图）、`m4_playback_sessions_test.go`（真实 SQLite seed 会话全链路、HLS/sub/diagnostics/ping/stop、跨会话 token 隔离、诊断脱敏）；`make -C server fmt-check vet lint test` 通过。
+- 已知差异：M4.2 的会话分片/init 在请求时按需写入占位文件，真实 ffmpeg 进程组、关键帧/均匀分片规划与远程 Worker 下发在 M4.3 接入；`verify_stream_token` 暂未携带设备标识，因此 `activity.device_ended` 的拒绝窗口尚未在这些取流端点生效；`progressive` 边产出边送、QoE 字节计量与远程 Worker 诊断字段待 M4.3；已知当前环境的 `make -C server ci` 中 `contract` 步骤因缺少 `../.venv/bin/python` 无法运行，非代码问题。

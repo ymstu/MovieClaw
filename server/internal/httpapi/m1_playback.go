@@ -1022,6 +1022,10 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 		startMs = v
 	}
 	var streamURL *string
+	var masterURL *string
+	var sessionID *string
+	var timeline = "session"
+	subtitleURLs := []string{}
 	if decision.Tier == 0 {
 		exp := time.Now().Unix() + streamTokenTTL
 		token, terr := a.signStreamToken(ctx, p.OwnerID(), file.ID, exp)
@@ -1031,10 +1035,31 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 		}
 		u := fmt.Sprintf("/api/v1/playback/files/%d/stream?token=%s", file.ID, token)
 		streamURL = &u
-	}
-	subtitleURLs := []string{}
-	if decision.Tier == 0 && streamURL != nil {
-		token := strings.TrimPrefix(*streamURL, fmt.Sprintf("/api/v1/playback/files/%d/stream?token=", file.ID))
+		for _, su := range decision.Subtitles {
+			subtitleURLs = append(subtitleURLs, fmt.Sprintf("/api/v1/playback/files/%d/subtitles?track=%s&token=%s",
+				file.ID, quotePython(su.TrackRef), token))
+		}
+	} else if decision.Outcome == "plan" {
+		sess, terr := a.startTranscodeSession(ctx, p.OwnerID(), file, decision, startMs)
+		if terr != nil {
+			writeAppError(w, r, locale, terr)
+			return
+		}
+		sid := sess.ID
+		sessionID = &sid
+		exp := time.Now().Unix() + streamTokenTTL
+		token, terr := a.signSessionToken(ctx, p.OwnerID(), file.ID, sess.ID, exp)
+		if terr != nil {
+			writeAppError(w, r, locale, terr)
+			return
+		}
+		u := fmt.Sprintf("/api/v1/playback/sessions/%s/index.m3u8?token=%s", sess.ID, token)
+		streamURL = &u
+		if sess.plan != nil {
+			m := fmt.Sprintf("/api/v1/playback/sessions/%s/master.m3u8?token=%s", sess.ID, token)
+			masterURL = &m
+			timeline = "file"
+		}
 		for _, su := range decision.Subtitles {
 			subtitleURLs = append(subtitleURLs, fmt.Sprintf("/api/v1/playback/files/%d/subtitles?track=%s&token=%s",
 				file.ID, quotePython(su.TrackRef), token))
@@ -1046,9 +1071,9 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 		SizeBytes: file.SizeBytes, OnDrive: !file.LocalBytes,
 	}
 	writeOK(w, playbackSessionView{
-		Decision: decision, SessionID: nil, StreamURL: streamURL,
-		ProgressiveSegments: false, StartMs: startMs, Timeline: "session",
-		SubtitleURLs: subtitleURLs, MasterURL: nil, HWBackend: nil,
+		Decision: decision, SessionID: sessionID, StreamURL: streamURL,
+		ProgressiveSegments: false, StartMs: startMs, Timeline: timeline,
+		SubtitleURLs: subtitleURLs, MasterURL: masterURL, HWBackend: nil,
 		Watch: watch, Source: source, Chapters: []any{}, Segments: []any{},
 		AutoSkip: &playbackAutoSkipView{Enabled: true, Intro: false}, MatroskaCues: nil,
 	}, "success")
@@ -1073,17 +1098,29 @@ func streamTokenMAC(secret, payload string) string {
 }
 
 func (a *App) signStreamToken(ctx context.Context, ownerID, fileID int64, exp int64) (string, error) {
+	return a.signTokenPayload(ctx, streamTokenPayload{M: ownerID, F: fileID, S: nil, Exp: exp, X: 1})
+}
+
+func (a *App) signSessionToken(ctx context.Context, ownerID, fileID int64, sessionID string, exp int64) (string, error) {
+	return a.signTokenPayload(ctx, streamTokenPayload{M: ownerID, F: fileID, S: sessionID, Exp: exp, X: 1})
+}
+
+func (a *App) signTokenPayload(ctx context.Context, payload streamTokenPayload) (string, error) {
 	secret, err := a.Auth.GetSessionSecret(ctx)
 	if err != nil {
 		return "", err
 	}
-	payload := streamTokenPayload{M: ownerID, F: fileID, S: nil, Exp: exp, X: 1}
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return "", err
 	}
 	encoded := base64.RawURLEncoding.EncodeToString(raw)
 	return encoded + "." + streamTokenMAC(secret, encoded), nil
+}
+
+func (p *streamTokenPayload) sessionID() string {
+	s, _ := p.S.(string)
+	return s
 }
 
 func (a *App) verifyStreamToken(ctx context.Context, token string) (*streamTokenPayload, bool) {
