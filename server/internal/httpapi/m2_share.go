@@ -26,6 +26,7 @@ func (a *App) registerShareRoutes(r chi.Router) {
 	r.Delete("/api/v1/collections/{collection_id}/share", a.handleCollectionShareRevoke)
 	r.Get("/api/v1/shares", a.handleSharesList)
 	r.Delete("/api/v1/shares/{share_id}", a.handleSharesRevoke)
+	a.registerSharePublicRoutes(r)
 }
 
 // shareView mirrors ShareView (item share: collection fields are null).

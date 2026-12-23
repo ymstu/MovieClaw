@@ -508,6 +508,10 @@ func (a *App) principalSessionView(ctx context.Context, p *auth.Principal) (sess
 // Cookie helpers reproduce Starlette's exact Set-Cookie formatting.
 
 func cookieAttrs(maxAge *int, expires string, secure bool) string {
+	return cookieAttrsPath(maxAge, expires, "/", secure)
+}
+
+func cookieAttrsPath(maxAge *int, expires, path string, secure bool) string {
 	var parts []string
 	if expires != "" {
 		parts = append(parts, "expires="+expires)
@@ -516,7 +520,7 @@ func cookieAttrs(maxAge *int, expires string, secure bool) string {
 	if maxAge != nil {
 		parts = append(parts, "Max-Age="+strconv.Itoa(*maxAge))
 	}
-	parts = append(parts, "Path=/")
+	parts = append(parts, "Path="+path)
 	parts = append(parts, "SameSite=lax")
 	if secure {
 		parts = append(parts, "Secure")
@@ -527,6 +531,11 @@ func cookieAttrs(maxAge *int, expires string, secure bool) string {
 func appendSetCookie(w http.ResponseWriter, key, value string, maxAge int, secure bool) {
 	ma := maxAge
 	w.Header().Add("Set-Cookie", key+"="+value+"; "+cookieAttrs(&ma, "", secure))
+}
+
+func appendSetCookiePath(w http.ResponseWriter, key, value, path string, maxAge int, secure bool) {
+	ma := maxAge
+	w.Header().Add("Set-Cookie", key+"="+value+"; "+cookieAttrsPath(&ma, "", path, secure))
 }
 
 func appendDeleteCookie(w http.ResponseWriter, key string) {

@@ -259,6 +259,26 @@ func (s *Service) ShareByID(ctx context.Context, id int64) (*MediaShare, error) 
 	return share, err
 }
 
+// ShareBySlug returns a share row by slug, or nil when missing.
+func (s *Service) ShareBySlug(ctx context.Context, slug string) (*MediaShare, error) {
+	row := s.DB.SQL.QueryRowContext(ctx, `SELECT `+mediaShareColumns+` FROM media_share WHERE slug = ?`, slug)
+	share, err := scanMediaShare(row)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	return share, err
+}
+
+// TouchShareView increments view_count and records the last access time.
+func (s *Service) TouchShareView(ctx context.Context, id int64) error {
+	now := settings.FormatDBTime(time.Now().UTC())
+	_, err := s.DB.SQL.ExecContext(ctx, `
+UPDATE media_share
+SET view_count = view_count + 1, last_accessed_at = ?, updated_at = ?
+WHERE id = ?`, now, now, id)
+	return err
+}
+
 // RevokeShare marks a share revoked and bumps the password version. It is
 // idempotent: an already revoked share is left untouched.
 func (s *Service) RevokeShare(ctx context.Context, id int64) error {

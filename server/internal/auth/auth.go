@@ -207,6 +207,16 @@ func (s *Service) resetThrottle(username string) {
 	}
 }
 
+// EnsureThrottleAllowed exposes the login throttle check to share password
+// attempts, which use a separate key namespace (share:<slug>).
+func (s *Service) EnsureThrottleAllowed(key string) error { return s.ensureAllowed(key) }
+
+// RecordThrottleFailure records one failed attempt for key.
+func (s *Service) RecordThrottleFailure(key string) { s.recordFailure(key) }
+
+// ResetThrottle clears failed attempts for key.
+func (s *Service) ResetThrottle(key string) { s.resetThrottle(key) }
+
 // GetMember loads a member by id.
 func (s *Service) GetMember(ctx context.Context, id int64) (*Member, error) {
 	row := s.DB.SQL.QueryRowContext(ctx, `
