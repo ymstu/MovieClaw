@@ -127,3 +127,11 @@
 - 语义对齐：私有/不可见库 404、默认省略空合集、`include_empty`/`include_hidden`、创建校验（`nameRequired`/`ruleLibraryRequired`/`libraryMissing`）、`snapshot` 固化并清空规则、内置合集禁改规则/名单与删除落隐藏墓碑、手动成员幂等增删与拖拽排序（未给成员留末尾）、权限（超管全管；私有仅归属人；全家仅创建者；成员不能把他人合集改私有）、规则维度（genres 走 `genre_ids`、countries、decades 优先 `release_date` 年份、watch、rating_gte、runtimes、languages、resolutions、hdr、stock、series_key，未知字段忽略）、内容型合集缓存 `member_count_cache`/`cover_head_cache` 且分级受限观看者实时求值、封面素材取前 3 张（本地海报优先，TMDB 兜底且不继承 blur）、规则驱动成员按 confirmed/在架口径（排除回收站、待识别、忽略文件）。
 - 测试：`server/internal/httpapi/m4_collections_test.go` 以真实 acceptance SQLite seed 覆盖手动 CRUD/幂等增删/排序分页、规则维度与 `genre_ids`/`release_date` 口径、snapshot、内置收藏与隐藏墓碑、权限/私有可见性/不可见库、内容分级绕过缓存；`make -C server fmt-check vet lint test` 通过。
 - 待后续：`collection.cover`/`gallery`/`series`、合集分享与 `shares.*`、公开 `/api/v1/share/{slug}/*`（含播放）尚未实现，继续按小步闭环补齐。
+
+## 当前实现备注（M4.6 第二批：合集封面/图廊/系列）
+
+- 路由/实现：`server/internal/httpapi/m4_collections_media.go`（`collection.cover`、`collection.gallery`、`collection.series.get`）。封面按观看者权限解析前 4 个成员（指定封面不在前 4 时单独反查并前置），本地海报资产校验在 `metadata/images` 根下，素材指纹（路径+mtime）决定缓存文件 `library-covers/collection-{id}-{md5}.jpg` 与 ETag；支持 `If-None-Match` 304、`Cache-Control: private, no-cache` 与 `w` 宽度参数（按 Python 宽度阶梯 160..3840 向上取档，输出 JPEG）。
+- 图廊复用 `buildFavoriteGalleryGroups`，按作品分页（默认 24、上限 100）、排序与合集成员一致，单库合集落点固定本库、跨库合集按可见库顺序选落点，成员收藏态按当前观看者计算。
+- 系列合集懒加载 TMDB `collection/{id}`（语言取库级 `ITEM_SCOPED_OVERRIDABLE` 合并后的有效刮削语言），按 `release_date`（缺失排末）与 `tmdb_id` 排序后写入 `series_parts`/`series_image` 快照，后续请求不再访问上游；`owned_count` 按本库在架电影条目（`kind=movie`、`state != trashed`）匹配 TMDB id，`subscribed` 取现有 `subscription` 行，已入库部分优先本地海报否则 TMDB `w500`；非系列/非 `tmdb:` 系列/上游失败均返回 `available=false` 且不写快照。
+- 测试：`server/internal/httpapi/m4_collections_media_test.go`（真实 SQLite seed + 临时 JPEG 素材：封面拼贴尺寸/ETag/304/w 变体/指定封面重排/不可用/私有/内容分级；图廊成员、收藏态、分页、排序与校验；系列 TMDB 假上游懒加载/快照复用/已入库与订阅标记/本地系列/上游失败/私有可见性）；`make -C server fmt-check vet lint test` 通过。
+- 已知差异：Go 拼贴图为简化构图（纯色深底 + 居中最多 4 张 cover 裁剪海报，未实现 Python Pillow 的氛围模糊底/灯箱/圆角/倒影）；Go 无 WebP 编码，`w` 派生图以 JPEG 返回（Python 为 WebP），且未做磁盘派生缓存；拼贴只解码 JPEG/PNG/GIF，WebP 本地海报会被跳过；`collection.cover` 仍只支持 GET（封面选择由数据行 `cover_item_id` 驱动，无独立写接口）。

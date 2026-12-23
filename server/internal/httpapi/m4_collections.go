@@ -31,6 +31,7 @@ func (a *App) registerCollectionRoutes(r chi.Router) {
 	r.Post("/api/v1/collections/{collection_id}/items", a.handleCollectionItemsAdd)
 	r.Delete("/api/v1/collections/{collection_id}/items/{media_item_id}", a.handleCollectionItemsRemove)
 	r.Put("/api/v1/collections/{collection_id}/order", a.handleCollectionItemsReorder)
+	a.registerCollectionMediaRoutes(r)
 }
 
 type collectionRow struct {
