@@ -199,6 +199,7 @@ func (a *App) routes() chi.Router {
 	a.registerMetadataRoutes(r)
 	a.registerSimilarRoutes(r)
 	a.registerShareRoutes(r)
+	a.registerCollectionRoutes(r)
 	a.registerScrapeRoutes(r)
 	a.registerShowcaseRoutes(r)
 	a.registerM4MediaRoutes(r)

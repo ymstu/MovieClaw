@@ -150,6 +150,7 @@ type metaRecord struct {
 	RuntimeMinutes  *int
 	ReleaseDate     *string
 	GenresRaw       string
+	GenreIDsRaw     string
 	OriginalLang    *string
 	OriginCountries []string
 	Studios         []string
@@ -158,6 +159,8 @@ type metaRecord struct {
 	VoteAverage     *float64
 	ContentRating   *string
 	Tagline         *string
+	SeriesKey       *string
+	ScrapedAt       *string
 }
 
 type fileRecord struct {
@@ -401,10 +404,11 @@ func (a *App) loadItem(ctx context.Context, libID, itemID int64, ownerID int64) 
 SELECT mi.id, mi.kind, mi.source, mi.tmdb_id, mi.title, mi.original_title, mi.english_title,
        mi.imdb_id, mi.douban_id, mi.year, mi.poster_path, mi.backdrop_path, mi.logo_path,
        mi.status, mi.created_at,
-       mm.overview, mm.runtime_minutes, mm.release_date, mm.genres, mm.original_language,
+       mm.overview, mm.runtime_minutes, mm.release_date, mm.genres, mm.genre_ids, mm.original_language,
        mm.origin_countries, mm.studios, mm.vote_average, mm.media_item_id IS NOT NULL,
        mm.poster_file, mm.backdrop_file, mm.logo_file, mm.poster_blur,
-       mm.content_rating, mm.tagline, mm.poster_width, mm.poster_height, mm.updated_at
+       mm.content_rating, mm.tagline, mm.poster_width, mm.poster_height, mm.updated_at,
+       mm.series_key, mm.scraped_at
 FROM media_item mi
 LEFT JOIN media_metadata mm ON mm.media_item_id = mi.id
 WHERE mi.id = ? AND (
@@ -414,18 +418,19 @@ WHERE mi.id = ? AND (
 	var kind, source, title, originalTitle, createdAt string
 	var tmdbID, year sql.NullInt64
 	var englishTitle, imdbID, doubanID, poster, backdrop, logo, status sql.NullString
-	var overview, releaseDate, genres, originalLang, countries, studios sql.NullString
+	var overview, releaseDate, genres, genreIDs, originalLang, countries, studios sql.NullString
 	var runtime sql.NullInt64
 	var vote sql.NullFloat64
 	var hasMetaInt int64
 	var posterFile, backdropFile, logoFile, posterBlur sql.NullString
-	var contentRating, tagline, metadataUpdatedAt sql.NullString
+	var contentRating, tagline, metadataUpdatedAt, seriesKey, scrapedAt sql.NullString
 	var posterWidth, posterHeight sql.NullInt64
 	err := row.Scan(&li.view.MediaItemID, &kind, &source, &tmdbID, &title, &originalTitle, &englishTitle,
 		&imdbID, &doubanID, &year, &poster, &backdrop, &logo, &status, &createdAt,
-		&overview, &runtime, &releaseDate, &genres, &originalLang, &countries, &studios, &vote, &hasMetaInt,
+		&overview, &runtime, &releaseDate, &genres, &genreIDs, &originalLang, &countries, &studios, &vote, &hasMetaInt,
 		&posterFile, &backdropFile, &logoFile, &posterBlur,
-		&contentRating, &tagline, &posterWidth, &posterHeight, &metadataUpdatedAt)
+		&contentRating, &tagline, &posterWidth, &posterHeight, &metadataUpdatedAt,
+		&seriesKey, &scrapedAt)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -477,6 +482,7 @@ WHERE mi.id = ? AND (
 		RuntimeMinutes:  nullInt(runtime),
 		ReleaseDate:     strPtrOrNil(apiDate(nullStringVal(releaseDate))),
 		GenresRaw:       nullStringVal(genres),
+		GenreIDsRaw:     nullStringVal(genreIDs),
 		OriginalLang:    nullStr(originalLang),
 		OriginCountries: parseStringArray(nullStringVal(countries)),
 		Studios:         parseStringArray(nullStringVal(studios)),
@@ -484,6 +490,8 @@ WHERE mi.id = ? AND (
 		CastRaw:         "[]",
 		ContentRating:   nullStr(contentRating),
 		Tagline:         nullStr(tagline),
+		SeriesKey:       nullStr(seriesKey),
+		ScrapedAt:       nullStr(scrapedAt),
 	}
 	if strings.TrimSpace(li.metadata.GenresRaw) == "" {
 		li.metadata.GenresRaw = "[]"
