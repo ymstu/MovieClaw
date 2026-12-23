@@ -25,6 +25,7 @@ type Config struct {
 	SecretKeyFile        string
 	MediaDir             string
 	MetadataDir          string
+	PeopleImagesDir      string
 	LogDir               string
 	SessionCookieSecure  bool
 	APIV1Prefix          string
@@ -79,6 +80,7 @@ func Load() (Config, error) {
 	cfg.LogDir = envOr("LOG_DIR", filepath.Join(cfg.DataDir, "logs"))
 	cfg.MediaDir = envOr("MEDIA_DIR", filepath.Join(cfg.DataDir, "uploads"))
 	cfg.MetadataDir = envOr("METADATA_DIR", filepath.Join(cfg.DataDir, "metadata"))
+	cfg.PeopleImagesDir = envOr("PEOPLE_IMAGES_DIR", filepath.Join(cfg.MetadataDir, "people"))
 	cfg.SecretKeyFile = envOr("SECRET_KEY_FILE", filepath.Join(cfg.DataDir, ".secret_key"))
 	cfg.TranscodeDir = envOr("MOVIECLAW_TRANSCODE_DIR", filepath.Join(cfg.DataDir, "transcodes"))
 	cfg.PlaybackSubsCacheDir = envOr("MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-subs"))

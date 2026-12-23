@@ -1282,7 +1282,7 @@ VALUES ('2026-01-01 00:00:00.000000', '2026-01-01 00:00:00.000000', 2, 'ok', 104
 		t.Fatalf("segments=%v", segs)
 	}
 	segItems := segs["Items"].([]any)
-	if segItems[0].(map[string]any)["Type"] != "Intro" || segItems[0].(map[string]any)["StartTicks"] != float64(10000000) || segItems[1].(map[string]any)["Type"] != "Outro" {
+	if segItems[0].(map[string]any)["Type"] != "Intro" || segItems[0].(map[string]any)["StartTicks"] != float64(0) || segItems[1].(map[string]any)["Type"] != "Outro" {
 		t.Fatalf("segment items=%v", segItems)
 	}
 	filtered := decodeJSON(t, doRequest(t, app, http.MethodGet, "/MediaSegments/"+episodeGUID+"?ApiKey="+token+"&includeSegmentTypes=Intro", "", nil))

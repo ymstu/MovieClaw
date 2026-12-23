@@ -293,6 +293,8 @@ func (a *App) handleLibraryUpdate(w http.ResponseWriter, r *http.Request) {
 		libraryConflictNotFound(w, r, locale, id)
 		return
 	}
+	var chaptersWereEnabled int
+	_ = a.DB.SQL.QueryRowContext(ctx, `SELECT COALESCE(extract_chapter_images, 0) FROM library WHERE id = ?`, id).Scan(&chaptersWereEnabled)
 	rootsChanged := rootsDifferent(before.RootPaths, in.RootPaths)
 	if rootsChanged {
 		if err := a.quiesceScanForMutation(ctx, locale, before.Name, id); err != nil {
@@ -308,6 +310,15 @@ func (a *App) handleLibraryUpdate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
+	}
+	if err := a.Library.ApplyLibrarySwitch(ctx, id, view.Name, view.Kind, view.Source,
+		chaptersWereEnabled != 0, view.ExtractChapterImages, rootsChanged,
+		clientOrigin(r, principalFromContext(ctx))); err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if a.Dispatcher != nil {
+		a.Dispatcher.Wake()
 	}
 	if rootsChanged {
 		prev := append([]string{}, before.RootPaths...)

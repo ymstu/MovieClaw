@@ -1172,7 +1172,8 @@ func (a *App) handleLibraryItemDetail(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	detail := buildItemDetail(li, libID)
+	pending := a.itemChaptersPending(ctx, li, itemID)
+	detail := a.buildItemDetail(li, libID, pending)
 	if p.IsAdmin {
 		if meta, err := a.Library.Meta(ctx, libID); err == nil && meta != nil {
 			seen := map[string]bool{}
@@ -1339,7 +1340,7 @@ var defaultOrigin = map[string]any{
 	"kind": "watch_import", "label": "监听目录导入", "detail": "来源种子未记录",
 }
 
-func buildFileDetail(f *fileRecord) fileDetailView {
+func buildFileDetail(f *fileRecord, chapters any) fileDetailView {
 	var audio []audioStreamView
 	if f.AudioValid {
 		audio = parseAudioStreams(f.AudioStreamsRaw)
@@ -1375,15 +1376,6 @@ func buildFileDetail(f *fileRecord) fileDetailView {
 	} else if f.Source != nil && *f.Source == "scanned" {
 		origin = map[string]any{"kind": "scan", "label": "存量扫描发现（非本系统入库）", "detail": nil}
 	}
-	var chapters any
-	if f.ChaptersRaw != nil && strings.TrimSpace(*f.ChaptersRaw) != "" && *f.ChaptersRaw != "null" {
-		var parsed any
-		dec := json.NewDecoder(strings.NewReader(*f.ChaptersRaw))
-		dec.UseNumber()
-		if dec.Decode(&parsed) == nil {
-			chapters = parsed
-		}
-	}
 	return fileDetailView{
 		ID: f.ID, FilePath: f.FilePath, FileName: filepath.Base(f.FilePath), SizeBytes: f.SizeBytes,
 		Container: f.Container, Resolution: f.Resolution, VideoCodec: f.VideoCodec, HDR: f.HDR,
@@ -1395,29 +1387,6 @@ func buildFileDetail(f *fileRecord) fileDetailView {
 		KeptAt: f.KeptAt, AudioStreams: audio, SubtitleStreams: subs, PlaybackDefaults: defaults,
 		Chapters: chapters, Cloud: nil, AddedAt: f.AddedAt,
 	}
-}
-
-func itemChaptersPending(li *loadedItem) bool {
-	if !li.chapterImages {
-		return false
-	}
-	for i := range li.files {
-		f := &li.files[i]
-		if f.State != "in_place" {
-			continue
-		}
-		switch strings.ToLower(derefStr(f.Container)) {
-		case "bluray", "dvd", "iso":
-			continue
-		}
-		if strings.HasSuffix(strings.ToLower(f.FilePath), ".strm") {
-			continue
-		}
-		if f.ChaptersRaw == nil || f.ChapterImagesRaw == nil {
-			return true
-		}
-	}
-	return false
 }
 
 type itemMetaView struct {
@@ -1463,10 +1432,14 @@ type itemDetailView struct {
 	AirStatus          *string          `json:"air_status"`
 }
 
-func buildItemDetail(li *loadedItem, libID int64) itemDetailView {
+func (a *App) buildItemDetail(li *loadedItem, libID int64, chaptersPending bool) itemDetailView {
 	files := make([]fileDetailView, 0, len(li.files))
 	for i := range li.files {
-		files = append(files, buildFileDetail(&li.files[i]))
+		var chapters any
+		if li.chapterImages {
+			chapters = a.chapterViewsForFile(&li.files[i])
+		}
+		files = append(files, buildFileDetail(&li.files[i], chapters))
 	}
 	genres := pythonGenres(li.metadata.GenresRaw)
 	if genres == nil {
@@ -1485,7 +1458,7 @@ func buildItemDetail(li *loadedItem, libID int64) itemDetailView {
 		LocalMeta: nil,
 		EntryDirs: []any{}, Files: files, FileCount: li.view.FileCount,
 		TotalSizeBytes: li.view.TotalSizeBytes, Seasons: li.view.Seasons,
-		Scraping: false, ScrapingPhase: nil, ChaptersPending: itemChaptersPending(li),
+		Scraping: false, ScrapingPhase: nil, ChaptersPending: chaptersPending,
 		SeriesName: nil, SeriesCollectionID: nil, Collections: []any{},
 		AirStatus: li.view.AirStatus,
 	}

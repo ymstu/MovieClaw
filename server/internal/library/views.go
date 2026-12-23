@@ -12,19 +12,25 @@ import (
 )
 
 type jobRow struct {
-	status     string
-	progress   map[string]any
-	result     map[string]any
-	finishedAt sql.NullString
+	jobID             string
+	status            string
+	progress          map[string]any
+	result            map[string]any
+	finishedAt        sql.NullString
+	cancelRequestedAt sql.NullString
 }
 
 func (s *Service) jobsForResource(ctx context.Context, libID int64, jobType string, limit int) ([]jobRow, error) {
+	return s.jobsForResourceRelation(ctx, libID, jobType, "target", limit)
+}
+
+func (s *Service) jobsForResourceRelation(ctx context.Context, libID int64, jobType, relation string, limit int) ([]jobRow, error) {
 	rows, err := s.DB.SQL.QueryContext(ctx, `
-SELECT j.status, j.progress, j.result, j.finished_at
+SELECT j.id, j.status, j.progress, j.result, j.finished_at, j.cancel_requested_at
 FROM job j
 JOIN job_resource r ON r.job_id = j.id
-WHERE r.resource_type = 'library' AND r.resource_id = ? AND r.relation = 'target' AND j.job_type = ?
-ORDER BY j.created_at DESC, j.id DESC LIMIT ?`, strconv.FormatInt(libID, 10), jobType, limit)
+WHERE r.resource_type = 'library' AND r.resource_id = ? AND r.relation = ? AND j.job_type = ?
+ORDER BY j.created_at DESC, j.id DESC LIMIT ?`, strconv.FormatInt(libID, 10), relation, jobType, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +39,7 @@ ORDER BY j.created_at DESC, j.id DESC LIMIT ?`, strconv.FormatInt(libID, 10), jo
 	for rows.Next() {
 		var jr jobRow
 		var progress, result sql.NullString
-		if err := rows.Scan(&jr.status, &progress, &result, &jr.finishedAt); err != nil {
+		if err := rows.Scan(&jr.jobID, &jr.status, &progress, &result, &jr.finishedAt, &jr.cancelRequestedAt); err != nil {
 			return nil, err
 		}
 		if progress.Valid {
@@ -70,6 +76,22 @@ func (s *Service) attachJobStates(ctx context.Context, v *View) {
 			}
 		}
 	}
+	if rows, err := s.jobsForResourceRelation(ctx, v.ID, ChapterJobType, "context", 1); err == nil && len(rows) > 0 {
+		latest := rows[0]
+		if isActiveJobStatus(latest.status) {
+			cur, total := progressNumbers(latest.progress)
+			details, _ := latest.progress["details"].(map[string]any)
+			v.ChapterJob = ChapterJobView{
+				JobID:     latest.jobID,
+				Status:    latest.status,
+				Processed: cur,
+				Total:     total,
+				Failed:    intOf(details["failed"]),
+				Percent:   floatPtrOf(latest.progress["percent"]),
+				Stopping:  latest.cancelRequestedAt.Valid || latest.status == "cancelling",
+			}
+		}
+	}
 	// The library list carries the refresh state so the home cards can show
 	// progress without a second request (Python: _persistent_metadata_refresh_view).
 	if rows, err := s.jobsForResource(ctx, v.ID, "library.metadata.refresh", 1); err == nil && len(rows) > 0 {
@@ -91,7 +113,7 @@ func (s *Service) attachJobStates(ctx context.Context, v *View) {
 
 func isActiveJobStatus(status string) bool {
 	switch status {
-	case "queued", "running", "retry_wait", "cancelling", "waiting":
+	case "queued", "running", "retry_wait", "cancelling", "waiting", "blocked":
 		return true
 	}
 	return false
@@ -133,6 +155,24 @@ func progressNumbers(progress map[string]any) (int, int) {
 		return 0, 0
 	}
 	return intOf(progress["current"]), intOf(progress["total"])
+}
+
+func floatPtrOf(v any) *float64 {
+	switch n := v.(type) {
+	case float64:
+		return &n
+	case int:
+		f := float64(n)
+		return &f
+	case int64:
+		f := float64(n)
+		return &f
+	case json.Number:
+		if f, err := n.Float64(); err == nil {
+			return &f
+		}
+	}
+	return nil
 }
 
 func intOf(v any) int {

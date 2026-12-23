@@ -607,6 +607,31 @@ func (a *App) registerJobHandlers() {
 		},
 	})
 	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: library.ChapterJobType,
+		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
+			libID := inputInt64(input, "library_id")
+			if libID <= 0 {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.chapters.libraryMissing"}
+			}
+			force, _ := input["force"].(bool)
+			return a.Library.RunLibraryChapterImagesJob(jctx.Context(), jctx, libID, force)
+		},
+	})
+	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: library.ItemChapterJobType,
+		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
+			itemID := inputInt64(input, "media_item_id")
+			if itemID <= 0 {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "MEDIA_ITEM_NOT_FOUND", MessageKey: "library.chapters.itemMissing"}
+			}
+			force := true
+			if v, ok := input["force"].(bool); ok {
+				force = v
+			}
+			return a.Library.RunItemChapterImagesJob(jctx.Context(), jctx, itemID, force)
+		},
+	})
+	jobs.RegisterHandler(jobs.HandlerDef{
 		JobType: "library.duplicate-scan",
 		Title:   i18n.T("zh-Hans", "library.duplicateScan.subject", nil),
 		Handler: func(jctx *jobs.Context, _ map[string]any) (map[string]any, error) {

@@ -878,6 +878,11 @@ INSERT INTO job_event (job_id, revision, event_type, payload, created_at) VALUES
 
 // RequestCancel mirrors jobs.request_cancel.
 func (s *Store) RequestCancel(ctx context.Context, jobID, requestedBy, reason string) (*Job, bool, error) {
+	return s.RequestCancelReason(ctx, jobID, requestedBy, reason, "", nil)
+}
+
+// RequestCancelReason mirrors jobs.request_cancel with an i18n reason key.
+func (s *Store) RequestCancelReason(ctx context.Context, jobID, requestedBy, reason, reasonKey string, reasonParams map[string]any) (*Job, bool, error) {
 	tx, err := s.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, false, err
@@ -902,16 +907,22 @@ func (s *Store) RequestCancel(ctx context.Context, jobID, requestedBy, reason st
 	if j.Status == Queued || j.Status == RetryWait || j.Status == Waiting || j.Status == Blocked {
 		progress["mode"] = "paused"
 		progress["phase"] = "cancelled"
-		msg := reason
-		if msg == "" {
-			msg = i18n.T("zh-Hans", "activity.jobs.cancelled", nil)
+		if reasonKey != "" {
+			if reasonParams == nil {
+				reasonParams = map[string]any{}
+			}
+			progress["message"] = i18n.T("zh-Hans", reasonKey, reasonParams)
+			progress["message_key"] = reasonKey
+			progress["message_params"] = reasonParams
+		} else if reason == "" {
+			progress["message"] = i18n.T("zh-Hans", "activity.jobs.cancelled", nil)
 			progress["message_key"] = "activity.jobs.cancelled"
 			progress["message_params"] = map[string]any{}
 		} else {
+			progress["message"] = reason
 			progress["message_key"] = nil
 			progress["message_params"] = map[string]any{}
 		}
-		progress["message"] = msg
 		retention := settings.FormatDBTime(now.Add(90 * 24 * time.Hour))
 		if _, err := tx.ExecContext(ctx, `
 UPDATE job SET cancel_requested_at = ?, cancel_requested_by = ?, status = 'cancelled',

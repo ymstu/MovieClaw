@@ -59,20 +59,25 @@ type App struct {
 	hwProbeCache  []hwBackendStatus
 	hwProbeCached bool
 
-	sessionMu         sync.Mutex
-	sessions          map[string]*transcodeSession
-	playSessionsMu    sync.Mutex
-	playSessions      map[string]string
-	workers           *workerRegistry
-	workerLimitsMu    sync.Mutex
-	warnMu            sync.Mutex
-	warnedAt          map[string]time.Time
-	trickplayMu       sync.Mutex
-	trickplayInFlight map[int64]bool
-	reaperStop        chan struct{}
-	closeCtx          context.Context
-	closeCancel       context.CancelFunc
-	bgWG              sync.WaitGroup
+	sessionMu          sync.Mutex
+	sessions           map[string]*transcodeSession
+	playSessionsMu     sync.Mutex
+	playSessions       map[string]string
+	workers            *workerRegistry
+	workerLimitsMu     sync.Mutex
+	warnMu             sync.Mutex
+	warnedAt           map[string]time.Time
+	trickplayMu        sync.Mutex
+	trickplayInFlight  map[int64]bool
+	subExtractMu       sync.Mutex
+	subExtractInFlight map[string]bool
+	subExtractFailed   map[string]int64
+	chapterMu          sync.Mutex
+	chapterInFlight    map[int64]bool
+	reaperStop         chan struct{}
+	closeCtx           context.Context
+	closeCancel        context.CancelFunc
+	bgWG               sync.WaitGroup
 }
 
 // New opens the database and builds the router.
@@ -105,7 +110,8 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc,
 		playActivity: newPlaybackActivity(), sessions: map[string]*transcodeSession{},
 		playSessions:      map[string]string{},
-		trickplayInFlight: map[int64]bool{}, warnedAt: map[string]time.Time{},
+		trickplayInFlight: map[int64]bool{}, subExtractInFlight: map[string]bool{},
+		subExtractFailed: map[string]int64{}, chapterInFlight: map[int64]bool{}, warnedAt: map[string]time.Time{},
 		reaperStop: make(chan struct{})}
 	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
 	app.workers = newWorkerRegistry()
@@ -195,6 +201,7 @@ func (a *App) routes() chi.Router {
 	a.registerShareRoutes(r)
 	a.registerScrapeRoutes(r)
 	a.registerShowcaseRoutes(r)
+	a.registerM4MediaRoutes(r)
 	a.registerLibraryRoutes(r)
 	a.registerAccountRoutes(r)
 	a.registerDeviceRoutes(r)

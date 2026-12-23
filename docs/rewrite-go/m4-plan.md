@@ -44,12 +44,12 @@
 - [x] 播放会话/进度写入、收藏写入、HLS 端点
 
 ### M4.5 字幕与媒体文件
-- [ ] `DELETE libraries/files/{file_id}/subtitles`
-- [ ] `GET libraries/files/{file_id}/subtitles/preview`
-- [ ] `POST libraries/files/{file_id}/subtitles/timing-calibration`
-- [ ] `GET libraries/files/{file_id}/original`、`/thumb`
-- [ ] `GET items/{id}/segments`、`/relations`、`POST chapter-images`（整库/条目）
-- [ ] PGS 转换（seconv + Tesseract）与内嵌字幕提取（无 ASR）
+- [x] `DELETE libraries/files/{file_id}/subtitles`
+- [x] `GET libraries/files/{file_id}/subtitles/preview`
+- [x] `POST libraries/files/{file_id}/subtitles/timing-calibration`
+- [x] `GET libraries/files/{file_id}/original`、`/thumb`
+- [x] `GET items/{id}/segments`、`/relations`、`POST chapter-images`（整库/条目）
+- [x] 内嵌文本字幕提取（无 ASR）；PGS 转换（seconv + Tesseract）随已移除的预览/生成路由不再提供（见备注）
 
 ### M4.6 分享与集合
 - [ ] `shares.list` / `shares.revoke`、集合分享 `collection.share.*`
@@ -113,3 +113,10 @@
 - 路由/实现：`m4_jellyfin.go`（Persons/Search Hints/Similar/MediaSegments/合集与 BoxSet/虚拟媒体库/Download/ActiveEncodings/Trickplay 图片）、`m4_jellyfin_playstate.go`（Playing/Progress/Stopped/PlayingItems/收藏/已看与 playback_log）、`m4_jellyfin_hls.go`（master/main/init/分段与转码会话停止）、`m4_subtitles.go`（外挂字幕读取、GBK→UTF-8 与 srt/vtt/ass 转换）、`m4_track_policy.go`（默认轨策略、轨记忆与默认轨上报过滤）、`m4_transcode.go`（协商解析、TranscodingUrl、码率/TS 档位、原盘转码 URL、内封字幕投递、Trickplay manifest）、`m1_jellyfin*.go`（双前缀鉴权门控、详情/列表 DTO、取流与活动恢复、下载/播放状态接线）。
 - 测试：`m4_jellyfin_test.go` 以真实 acceptance SQLite seed + 临时媒体文件覆盖 PlaybackInfo 码率协商与 HLS 全链路（master/main/init/segment/停止）、Infuse TS profile、强制转码音轨 copy、无软件转码回退、直连位率适配与 ISO 不转码、外挂字幕 GBK/VTT/别名/无 ticks/内嵌 404/鉴权/成员可见性/轨记忆与默认轨过滤、Trickplay 字段门控与图片路由、Stream 预缓存不建会话/停止不复活/重启恢复 300 秒窗口/管理员结束拒绝、播放进度与坏位置值/收藏与已看落库/不可见库丢弃、Persons 与 Search Hints、合集/BoxSet/虚拟媒体库/钉选排序分页、内置「我的收藏」BoxSet、MediaSegments、Download/File Range 与 ActiveEncodings、原盘单剪辑 m2ts 直出与多剪辑 concat HLS；`go build ./...` 与 `make -C server fmt-check vet lint test` 通过。
 - 已知差异/待后续：内嵌字幕不做真实抽取（`/Subtitles/{embedded}` 返回 404 空 body，外挂字幕为真实读取与转换）；无 Python 的 `ensure_strm_spec`、`direct_play_byte_patches` 与精确关键帧索引，统一走现有 Go 决策/会话运行时的均匀分段与占位/Worker 分片；受缺少网盘 `sources.stream_target`/`mounted_redirect` 适配器影响，非 `local_bytes` 源下载/取流返回不可用/404；硬件策略按本地探测 + 远程 Worker 分段能力判定，TS 仅在本机硬件或远程 mpegts Worker 可用时计为硬件；DVD 目录/ISO 原盘解析仍沿用 M4.2/M4.3 的蓝光范围；测试环境 `make -C server ci` 的 `contract` 步骤因缺少 `../.venv/bin/python` 仍不可运行。
+
+## 当前实现备注（M4.5）
+
+- 路由/实现：`m4_media.go`（媒体文件 original/thumb、`/images/assets/*`、`/images/people/*`、9 条 M4.5 路由注册）、`m4_media_subtitles.go`（外挂/内嵌文本字幕预览、删除、时间轴校准、内嵌抽取缓存与失败记忆）、`m4_media_relations.go`（片段与下载关系）、`m4_media_chapters.go`（章节详情投影、懒触发、整库/条目章节图任务入口）、`internal/library/chapters.go`（章节合成/有效章节、抓图计划与完整性、ffprobe/ffmpeg 抓帧、HDR/DV 滤镜链、章节图任务、开关收放、孤儿目录清理）、`internal/library/views.go`（库视图 `chapter_job` 投影与 `blocked` 活跃状态）、`internal/jobs/jobs.go`（`RequestCancelReason` 带 i18n 原因取消）、`m2_library_writes.go`（库更新开关联动）。
+- 测试：`m4_media_test.go`（original/thumb/资产/头像）、`m4_media_subtitles_test.go`（预览/删除/内嵌抽取调度与失败记忆/校准/解析器）、`m4_media_relations_test.go`（片段与关系）、`m4_media_chapters_test.go`（真实 SQLite seed + 临时媒体/伪 ffprobe/ffmpeg：详情章节投影与开关隐藏、合成章节、懒触发补探与抓图、整库/条目任务入口去重与执行、`chapter_job` 投影、开关取消/补排、错误码）、`internal/library/chapters_test.go`（合成/有效章节、抓图计划/墓碑完整性、滤镜链、缺失 ffmpeg 保持 NULL）。`make -C server fmt-check vet lint test` 通过。
+- 已实现：外挂字幕读取与 GBK→UTF-8、SRT/VTT/ASS 转换、内嵌文本字幕 ffmpeg 抽取缓存、删除与时间轴校准；original/thumb 可见性与 Kodi 缩略图发现；`/images/assets/*` 路径包含与条目可见性、`/images/people/*`；片段输出与中文片头吸附；下载关系聚合；章节内嵌探测（`ffprobe -show_chapters`）、合成章节、HDR/DV 色调映射滤镜链、抓图墓碑与单文件预算、详情 `file.chapters`（`index/start_ms/end_ms/frame_ms/title/synthetic/image_url`）与 `chapters_pending` 懒触发、整库/条目 `chapter_images` 持久化任务与进度/断点续跑、`chapter_job` 库列表/详情投影（含 `blocked` 与 `stopping`）、库「生成章节」开关开→关取消整库任务/关→开补排（改根路径待重扫或不可播库不排）。
+- 已知差异/待后续：冻结 OpenAPI 中 `library.subtitles.preview-generation` 与 `library.subtitles.generate` 保持移除（404），因此 PGS 的 seconv/Tesseract 转换与字幕生成不在 Go 提供；网页端 `handleSubtitles` 仍为占位，Jellyfin 外挂字幕读取/编码规范化/格式转换为真实实现，内嵌文本抽取已接入但无 ASR；original/thumb 的 `variants`/`w`/`size=screen` 变体忽略，`/images/proxy` 仍 404；章节图懒触发为进程内单飞去重（与 Python 一致，重启后靠台账未完成状态再次触发），扫描结束自动排整库章节作业与监听入库后的条目补图钩子尚未接入（当前 Go 扫描/入库管线未挂该背景作业钩子，留给 M4.7 库扩展）；整库章节任务与整理/转移的互斥通过查询活跃 `library.organize`/`library.transfer` 任务实现，未占用库 `target` 租约；测试环境 `make -C server ci` 的 `contract` 步骤仍因缺少 `../.venv/bin/python` 无法运行。

@@ -589,28 +589,15 @@ func (a *App) jfMediaSegments(w http.ResponseWriter, r *http.Request) {
 		jfEmpty(w, 500)
 		return
 	}
-	var rawSegments string
+	var parsed []m4PlaybackSegment
 	for i := range files {
 		f := &files[i]
-		var segJSON sql.NullString
-		err := a.DB.SQL.QueryRowContext(ctx, `
-SELECT ms.segments FROM media_segment ms
-JOIN library_file lf ON lf.id = ms.library_file_id
-JOIN library lib ON lib.id = lf.library_id
-WHERE ms.library_file_id = ? AND ms.fingerprint_status = 'ok'
-  AND ms.source_size = lf.size_bytes AND ms.algo_version = 10
-  AND lib.detect_media_segments = 1`, f.ID).Scan(&segJSON)
-		if err == nil && segJSON.Valid && strings.TrimSpace(segJSON.String) != "" && segJSON.String != "null" {
-			rawSegments = segJSON.String
+		segments, err := a.m4SegmentsForFile(ctx, f.ID)
+		if err == nil && len(segments) > 0 {
+			parsed = segments
 			break
 		}
 	}
-	var parsed []struct {
-		Type    string  `json:"type"`
-		StartMs float64 `json:"start_ms"`
-		EndMs   float64 `json:"end_ms"`
-	}
-	_ = json.Unmarshal([]byte(rawSegments), &parsed)
 	segTypeMap := map[string]string{
 		"intro": "Intro", "outro": "Outro", "other": "Commercial", "ad": "Commercial", "preview": "Preview",
 	}
