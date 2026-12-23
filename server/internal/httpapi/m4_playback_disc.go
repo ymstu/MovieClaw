@@ -24,6 +24,7 @@ type discClip struct {
 	Path       string
 	InTime     int64
 	OutTime    int64
+	Timed      bool
 	ByteRanges [][2]int64
 }
 
@@ -282,7 +283,7 @@ func readBlurayFolder(discDir string) *discSource {
 			return nil
 		}
 		clips = append(clips, discClip{
-			ClipID: item.ClipID, Path: sf.path, InTime: item.InTime, OutTime: item.OutTime,
+			ClipID: item.ClipID, Path: sf.path, InTime: item.InTime, OutTime: item.OutTime, Timed: true,
 		})
 	}
 	return &discSource{
@@ -1154,7 +1155,7 @@ func readBlurayISO(imagePath string) *discSource {
 		}
 		clips = append(clips, discClip{
 			ClipID: item.ClipID, Path: imagePath, InTime: item.InTime, OutTime: item.OutTime,
-			ByteRanges: ranges,
+			Timed: true, ByteRanges: ranges,
 		})
 	}
 	return &discSource{
@@ -1175,6 +1176,44 @@ func (s *discSource) clipEntryPoints(clip discClip) [][2]int64 {
 		return points
 	}
 	return readCLPIEntryPointsForStream(clip.Path)
+}
+
+func (s *discSource) clipDuration(clip discClip) float64 {
+	d := float64(clip.OutTime-clip.InTime) / mplsClockHz
+	if d < 0 {
+		return 0
+	}
+	return d
+}
+
+func (s *discSource) durationSeconds() float64 {
+	total := 0.0
+	for _, clip := range s.Clips {
+		if clip.Timed {
+			total += s.clipDuration(clip)
+		} else if clip.OutTime > clip.InTime {
+			total += s.clipDuration(clip)
+		}
+	}
+	return total
+}
+
+func (s *discSource) clipReadURL(clip discClip) string {
+	if len(clip.ByteRanges) == 0 {
+		return clip.Path
+	}
+	parts := make([]string, 0, len(clip.ByteRanges))
+	for _, rng := range clip.ByteRanges {
+		parts = append(parts, fmt.Sprintf("subfile,,start,%d,end,%d,,:%s", rng[0], rng[1], clip.Path))
+	}
+	if len(parts) == 1 {
+		return parts[0]
+	}
+	return "concat:" + strings.Join(parts, "|")
+}
+
+func (s *discSource) concatList() string {
+	return discConcatList(s, func(_ int, clip discClip) string { return s.clipReadURL(clip) }, nil)
 }
 
 func discSourceForFile(file *streamFile) *discSource {

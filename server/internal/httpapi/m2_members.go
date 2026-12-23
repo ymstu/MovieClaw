@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/base64"
@@ -354,6 +355,10 @@ func (a *App) handleMemberStatus(w http.ResponseWriter, r *http.Request) {
 	if !enabled {
 		status = "disabled"
 	}
+	var removedDevices []int64
+	if !enabled {
+		removedDevices = a.loginDeviceIDsForMember(ctx, id)
+	}
 	tx, err := a.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		writeAppError(w, r, locale, err)
@@ -373,6 +378,7 @@ func (a *App) handleMemberStatus(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	a.disconnectLoginDevices(removedDevices)
 	v, ok := a.loadMemberView(w, r, id)
 	if !ok {
 		return
@@ -442,6 +448,31 @@ func (a *App) handleMemberResetPassword(w http.ResponseWriter, r *http.Request) 
 	writeOK(w, map[string]any{"id": m.ID, "username": m.Username, "password": plaintext}, i18n.T(locale, "settings.members.passwordReset", nil))
 }
 
+func (a *App) loginDeviceIDsForMember(ctx context.Context, memberID int64) []int64 {
+	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT id FROM login_device WHERE member_id = ?", memberID)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = rows.Close() }()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+func (a *App) disconnectLoginDevices(ids []int64) {
+	if a.workers == nil {
+		return
+	}
+	for _, id := range ids {
+		a.workers.disconnectDevice(id, "errors.workers.deviceRevoked")
+	}
+}
+
 func placeholdersFor(in []string) string {
 	parts := make([]string, len(in))
 	for i := range in {
@@ -466,6 +497,7 @@ func (a *App) handleMemberSignOut(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	removedDevices := a.loginDeviceIDsForMember(ctx, id)
 	tx, err := a.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		writeAppError(w, r, locale, err)
@@ -485,6 +517,7 @@ func (a *App) handleMemberSignOut(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	a.disconnectLoginDevices(removedDevices)
 	count := int(jf + ld)
 	nickname := m.Nickname
 	if nickname == "" {
@@ -521,6 +554,7 @@ func (a *App) handleMemberDelete(w http.ResponseWriter, r *http.Request) {
 			_ = os.Remove(p)
 		}
 	}
+	removedDevices := a.loginDeviceIDsForMember(ctx, id)
 	tx, err := a.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		writeAppError(w, r, locale, err)
@@ -540,6 +574,7 @@ func (a *App) handleMemberDelete(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	a.disconnectLoginDevices(removedDevices)
 	writeOK(w, nil, i18n.T(locale, "settings.members.deleted", nil))
 }
 

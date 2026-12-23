@@ -42,6 +42,7 @@ func (a *App) registerM4PlaybackRoutes(r chi.Router) {
 	a.registerM4PlaybackExtraRoutes(r)
 	a.registerM4PlaybackSyncRoutes(r)
 	a.registerM4PlaybackExtrasRoutes(r)
+	a.registerM4TranscodeWorkerRoutes(r)
 }
 
 // --- policy ---

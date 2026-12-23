@@ -32,10 +32,10 @@
 - [x] `playback.sessions/{session_id}` HLS/诊断/分段/停止（会话骨架；真实转码 Worker 在 M4.3 接入）
 
 ### M4.3 转码会话与 Worker
-- [ ] `transcode-worker/config` GET/PUT、`status`、`devices/{device_id}/config`
-- [ ] `transcode-worker/sessions/{id}/source|source.ffconcat|poster|clips/{index}|artifacts/{name}`
-- [ ] 本地转码会话管理：ffmpeg/ffprobe 进程组回收、并发上限、缓存保留策略
-- [ ] `playback` 五档决策接入真实 HLS 会话生成；远程 Worker 注册与心跳
+- [x] `transcode-worker/config` GET/PUT、`status`、`devices/{device_id}/config`
+- [x] `transcode-worker/sessions/{id}/source|source.ffconcat|poster|clips/{index}|artifacts/{name}`
+- [x] 本地转码会话管理：ffmpeg/ffprobe 进程组回收、并发上限、缓存保留策略
+- [x] `playback` 五档决策接入真实 HLS 会话生成；远程 Worker 注册与心跳
 
 ### M4.4 Jellyfin 全量
 - [ ] 11 条未注册 protected 模板（双前缀）：ActiveEncodings、Download/File、Similar、Persons、GroupingOptions、Trickplay、字幕流
@@ -97,3 +97,13 @@
 - 会话：`POST /playback/sessions` 在 tier>0 且 `outcome=plan` 时创建会话并签发绑定 `session_id` 的 token，返回 `index.m3u8`/`master.m3u8` 与字幕 URL；HLS 为 VOD/fMP4，支持 `?from=start`、字幕组 `sub{i}.m3u8`、诊断视图（错误文本脱敏 secret）、心跳、停止与归属校验。
 - 测试：`m4_playback_files_test.go`（字体缓存/路径校验、原盘目录与 MPLS/CLPI manifest、UDF ISO 有无元数据分区两种布局、trickplay 索引与雪碧图）、`m4_playback_sessions_test.go`（真实 SQLite seed 会话全链路、HLS/sub/diagnostics/ping/stop、跨会话 token 隔离、诊断脱敏）；`make -C server fmt-check vet lint test` 通过。
 - 已知差异：M4.2 的会话分片/init 在请求时按需写入占位文件，真实 ffmpeg 进程组、关键帧/均匀分片规划与远程 Worker 下发在 M4.3 接入；`verify_stream_token` 暂未携带设备标识，因此 `activity.device_ended` 的拒绝窗口尚未在这些取流端点生效；`progressive` 边产出边送、QoE 字节计量与远程 Worker 诊断字段待 M4.3；已知当前环境的 `make -C server ci` 中 `contract` 步骤因缺少 `../.venv/bin/python` 无法运行，非代码问题。
+
+
+## 当前实现备注（M4.3）
+
+- 路由/实现：`m4_transcode_worker.go`（远程转码配置、设备并发上限、数据面 source/ffconcat/clip/poster/artifact、grant、上传台账与诊断失败补片）、`m4_transcode_ws.go`（最小 RFC6455、Worker 注册表、选择/排序/限流/速度 EWMA、能力与任务消息处理）、`m4_transcode_command.go`（本地/远程 ffmpeg HLS 与渐进 fMP4 命令装配）、`m4_session_runtime.go`（本地进程组、并发/磁盘配额、远程派单/等待/seek 重启/分段等待、回收节流与断连统计）、`m4_transcode_cache.go`（计划指纹目录复用、manifest 台账、冷缓存保留期与配额淘汰）、`m4_playback_exec.go`（本地/远程执行后端选择、HEVC 输出、P5 Dolby Vision caveat、下行带宽降档）、`m4_playback_sessions.go`（会话资产/渐进分片流式响应、主/子播放列表、诊断字段、心跳/停止）。
+- 远程协议：Bearer `scope=transcode` 设备令牌握手；先判凭证再判远程转码开关，固定中文 1008 理由；hello 10 秒超时、协议版本 1 严格校验、能力声明解析与限流；`worker.configure` 与 HTTP 并发上限落库 `playback.worker_limits`，`server_config` Worker 推送 `worker.config`（3 秒超时/失败注销并 1012）；同 ID 重连替换旧连接并标记任务失败，断线与配置变更按 1012/1008 关闭。
+- 数据面：source 本地 Range/MIME/no-store、STRM 解析失败 404、内网/带 headers 时服务端转发（透传 Range 与指定 headers，上游不可达映射 503 JSON + `Retry-After: 2`，115 403 映射 503，上游 4xx 不声明未发送长度）、原盘 ffconcat/按窗口 clips（蓝光 `video/MP2T`、DVD `video/MP2P`）、poster 本地刮削资产优先否则 TMDB w500 302；artifact 整段与渐进 part 上传均走白名单/grant/attempt/任务终态/会话目录校验，临时文件原子替换、Content-Length 校验、413/499/507/503 语义、24 条上传台账、成功清理同段旧 partial、`job.artifact_failed` 失败补片与 `job.timeline` 合并（`w_` 前缀、最多 64 条）。
+- 会话：VOD 均匀分段计划、起播吸附、并发上限（硬件 3/软件按核数 1–4、remux 4）、最低磁盘与自动配额、进程组 SIGTERM→3 秒 SIGKILL、stderr 尾 40 行、VOD 0.3 秒快速失败、远程 8 秒接单/30 秒播放列表等待、seek 强制重启与补片次数限制、渐进分片流式响应（no-store / `X-MovieClaw-Partial-Segment: 1`，作废与断连不发正常结束）、诊断包含远程 Worker/任务状态/时间线与脱敏。
+- 测试：`m4_transcode_worker_test.go` 以真实 SQLite seed + 临时媒体文件覆盖配置 GET/PUT/校验/issue 渲染、设备并发上限与状态、WS 握手拒绝/hello/心跳/改名/限制推送/配置变更断开、远程派单 `job.start` 参数与 grant 隔离、source Range、artifact 正常/超限/渐进上传/任务结束拒绝、诊断与停会话清理、缓存 manifest 认领/保留/错误删除/冷目录淘汰；`m4_playback_sessions_test.go` 保留并验证本地占位会话全链路。
+- 已知差异/待后续：Go 无 WebP 编码依赖，poster 当前直接返回原图或 TMDB w500 302，未生成 328px `poster-card` webp 变体；未移植 DVD 目录/ISO 解析与 copy 档关键帧索引/`probe_keyframe_before`，统一分段计划覆盖当前转码会话；`decide` 接口仍走简化决策视图（未接与 session 完全一致的执行后端/带宽降档/HEVC 输出选择）；受 Go 侧缺少网盘 `sources.stream_target` 与 `mounted_redirect` 适配器影响，非 local_bytes 源仍返回 `sourceOffDisk`；测试环境 `make -C server ci` 的 `contract` 步骤因缺少 `../.venv/bin/python` 仍不可运行。

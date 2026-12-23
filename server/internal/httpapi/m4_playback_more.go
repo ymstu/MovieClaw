@@ -2271,6 +2271,9 @@ func (a *App) handlePlaybackDeviceRevoke(w http.ResponseWriter, r *http.Request)
 					writeAppError(w, r, locale, err)
 					return
 				}
+				if a.workers != nil {
+					a.workers.disconnectDevice(id, "errors.workers.deviceRevoked")
+				}
 				writeOK(w, nil, i18n.T(locale, "auth.devices.revoked", map[string]any{"name": label}))
 				return
 			}

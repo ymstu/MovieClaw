@@ -194,6 +194,9 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 		writePlainNotFound(w)
 		return false
 	}
+	if strings.HasPrefix(path, "/api/v1/transcode-worker/sessions/") {
+		return true
+	}
 	template, ok := g.matchOp(r.Method, path)
 	if !ok {
 		return true

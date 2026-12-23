@@ -137,6 +137,10 @@ func (a *App) appendLoginDevices(ctx context.Context, views []loginDeviceView, p
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
+	connected := map[int64]bool{}
+	if a.workers != nil {
+		connected = a.workers.connectedLoginDeviceIDs()
+	}
 	now := time.Now().UTC()
 	for rows.Next() {
 		var id, memberID int64
@@ -173,7 +177,7 @@ func (a *App) appendLoginDevices(ctx context.Context, views []loginDeviceView, p
 			LastSeenIP:    nullableString(lastSeenIP),
 			ExpiresAt:     nullableTime(expiresAt),
 			Current:       principal.Device != nil && principal.Device.ID == id,
-			Connected:     false,
+			Connected:     connected[id],
 			Renamable:     true,
 			OwnerID:       memberID,
 			OwnerUsername: username,
@@ -445,6 +449,9 @@ func (a *App) handleDeviceCurrentDelete(w http.ResponseWriter, r *http.Request) 
 		writeAppError(w, r, locale, err)
 		return
 	}
+	if a.workers != nil {
+		a.workers.disconnectDevice(p.Device.ID, "errors.workers.deviceRevoked")
+	}
 	writeOK(w, nil, i18n.T(locale, "auth.sessions.revoked", map[string]any{"name": name}))
 }
 
@@ -524,9 +531,15 @@ func (a *App) handleDeviceRevoke(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		if _, err := a.DB.SQL.ExecContext(ctx, "DELETE FROM login_device WHERE id = ?", strings.TrimPrefix(id, "ld-")); err != nil {
+		rawID := strings.TrimPrefix(id, "ld-")
+		if _, err := a.DB.SQL.ExecContext(ctx, "DELETE FROM login_device WHERE id = ?", rawID); err != nil {
 			writeAppError(w, r, locale, err)
 			return
+		}
+		if a.workers != nil {
+			if n, err := strconv.ParseInt(rawID, 10, 64); err == nil {
+				a.workers.disconnectDevice(n, "errors.workers.deviceRevoked")
+			}
 		}
 	}
 	writeOK(w, nil, i18n.T(locale, "auth.status.deviceRevoked", map[string]any{"name": name}))
@@ -694,6 +707,9 @@ func (a *App) handleDevicesCleanup(w http.ResponseWriter, r *http.Request) {
 			if _, err := a.DB.SQL.ExecContext(ctx, "DELETE FROM login_device WHERE id = ?", id); err != nil {
 				writeAppError(w, r, locale, err)
 				return
+			}
+			if a.workers != nil {
+				a.workers.disconnectDevice(id, "errors.workers.deviceRevoked")
 			}
 		}
 		for _, id := range removeJellyfin {

@@ -61,8 +61,13 @@ type App struct {
 
 	sessionMu         sync.Mutex
 	sessions          map[string]*transcodeSession
+	workers           *workerRegistry
+	workerLimitsMu    sync.Mutex
+	warnMu            sync.Mutex
+	warnedAt          map[string]time.Time
 	trickplayMu       sync.Mutex
 	trickplayInFlight map[int64]bool
+	reaperStop        chan struct{}
 }
 
 // New opens the database and builds the router.
@@ -94,7 +99,13 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
 		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc,
 		playActivity: newPlaybackActivity(), sessions: map[string]*transcodeSession{},
-		trickplayInFlight: map[int64]bool{}}
+		trickplayInFlight: map[int64]bool{}, warnedAt: map[string]time.Time{},
+		reaperStop: make(chan struct{})}
+	app.workers = newWorkerRegistry()
+	app.workers.enabled = func() bool {
+		cfg, err := app.loadRemoteTranscodeConfig(context.Background())
+		return err == nil && cfg.enabled && len(cfg.issueRefs()) == 0
+	}
 	app.registerJobHandlers()
 	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()
@@ -104,6 +115,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		return nil, err
 	}
 	app.Router = app.routes()
+	go app.sessionReaperLoop()
 	return app, nil
 }
 
@@ -119,6 +131,11 @@ func (a *App) Close() error {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		_ = a.Scheduler.Stop(ctx)
 		cancel()
+	}
+	close(a.reaperStop)
+	a.stopAllSessions()
+	if a.workers != nil {
+		a.workers.shutdown()
 	}
 	return a.DB.Close()
 }
@@ -278,7 +295,7 @@ func writeAppError(w http.ResponseWriter, r *http.Request, locale string, err er
 		if appErr.Params == nil {
 			appErr.Params = map[string]any{}
 		}
-		message = i18n.T(locale, appErr.MessageKey, appErr.Params)
+		message = i18n.T(locale, appErr.MessageKey, resolveStoredParams(locale, appErr.Params))
 		key := appErr.MessageKey
 		msgKey = &key
 		p := appErr.Params

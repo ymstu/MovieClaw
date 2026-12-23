@@ -10,10 +10,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -23,6 +25,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -63,23 +66,26 @@ type streamFile struct {
 	State           string
 	AudioRaw        string
 	SubtitleRaw     string
+	BitDepth        *int
+	ColorSpace      *string
+	DVProfile       *int
 }
 
 func (a *App) loadStreamFile(ctx context.Context, fileID int64) (*streamFile, error) {
 	row := a.DB.SQL.QueryRowContext(ctx, `
 SELECT id, file_path, library_id, COALESCE(media_item_id, 0), size_bytes, container, duration_seconds,
        season_number, episode_number, video_codec, resolution, hdr, state, missing_since,
-       audio_streams, subtitle_streams, bit_rate, frame_rate, local_bytes
+       audio_streams, subtitle_streams, bit_rate, frame_rate, local_bytes, bit_depth, color_space, dv_profile
 FROM library_file WHERE id = ? AND ignored_at IS NULL`, fileID)
 	var f streamFile
-	var container, videoCodec, resolution, hdr, audio, subtitles sql.NullString
-	var dur, bitRate sql.NullInt64
+	var container, videoCodec, resolution, hdr, audio, subtitles, colorSpace sql.NullString
+	var dur, bitRate, bitDepth, dvProfile sql.NullInt64
 	var frameRate sql.NullFloat64
 	var missingSince sql.NullString
 	var localBytes int64
 	err := row.Scan(&f.ID, &f.FilePath, &f.LibraryID, &f.MediaItemID, &f.SizeBytes, &container,
 		&dur, &f.SeasonNumber, &f.EpisodeNumber, &videoCodec, &resolution, &hdr, &f.State, &missingSince,
-		&audio, &subtitles, &bitRate, &frameRate, &localBytes)
+		&audio, &subtitles, &bitRate, &frameRate, &localBytes, &bitDepth, &colorSpace, &dvProfile)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -93,6 +99,9 @@ FROM library_file WHERE id = ? AND ignored_at IS NULL`, fileID)
 	f.HDR = nullStr(hdr)
 	f.BitRate = nullInt(bitRate)
 	f.FrameRate = nullFloat(frameRate)
+	f.BitDepth = nullInt(bitDepth)
+	f.ColorSpace = nullStr(colorSpace)
+	f.DVProfile = nullInt(dvProfile)
 	f.LocalBytes = localBytes != 0
 	f.Missing = missingSince.Valid || (f.State != "in_place" && f.State != "kept")
 	if audio.Valid {
@@ -989,6 +998,28 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 	if mh, ok := jsonArgInt64(obj, "max_height"); ok && mh > 0 {
 		maxHeight = int(mh)
 	}
+	_, hasMaxHeightKey := obj["max_height"]
+	var downlinkBps *int64
+	if v, ok := jsonArgInt64(obj, "downlink_bps"); ok {
+		downlinkBps = &v
+	}
+	attemptID := ""
+	if s, ok := obj["attempt_id"].(string); ok {
+		attemptID = s
+	}
+	var rawDeviceID *string
+	if s, ok := obj["device_id"].(string); ok {
+		rawDeviceID = &s
+	}
+	webDeviceID := playbackWebDeviceID(p, rawDeviceID)
+	failedTiers := map[int64]bool{}
+	if arr, ok := obj["failed_tiers"].([]any); ok {
+		for _, v := range arr {
+			if n, ok := jsonArgInt64(map[string]any{"v": v}, "v"); ok {
+				failedTiers[n] = true
+			}
+		}
+	}
 	var decision playbackDecisionView
 	if capabilitySupportsDirect(capObj, file, maxHeight) {
 		decision = buildDirectDecision(file, universal)
@@ -1021,11 +1052,44 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 	if v, ok := jsonArgInt64(obj, "start_ms"); ok {
 		startMs = v
 	}
+	resolvedStartMs := startMs
 	var streamURL *string
 	var masterURL *string
 	var sessionID *string
+	var hwBackend *string
+	var progressive bool
 	var timeline = "session"
 	subtitleURLs := []string{}
+	source := &playbackSourceView{
+		Container: file.Container, Resolution: file.Resolution, VideoCodec: file.VideoCodec,
+		HDR: file.HDR, BitRate: file.BitRate, FrameRate: file.FrameRate,
+		SizeBytes: file.SizeBytes, OnDrive: !file.LocalBytes,
+	}
+	writeRejected := func() {
+		writeOK(w, playbackSessionView{
+			Decision: decision, SessionID: nil, StreamURL: nil,
+			ProgressiveSegments: false, StartMs: resolvedStartMs, Timeline: timeline,
+			SubtitleURLs: []string{}, MasterURL: nil, HWBackend: nil,
+			Watch: watch, Source: nil, Chapters: []any{}, Segments: []any{},
+			AutoSkip: &playbackAutoSkipView{Enabled: true, Intro: false}, MatroskaCues: nil,
+		}, "success")
+	}
+	if decision.Tier > 0 && failedTiers[3] {
+		policy, perr := a.loadPlaybackPolicy(ctx)
+		if perr != nil {
+			writeAppError(w, r, locale, perr)
+			return
+		}
+		if !policy.SoftwareTranscodeEnabled {
+			decision.Outcome = "rejected"
+			decision.Reason = "硬件转码不可用，且未启用软件转码"
+			decision.CanSelfEnable = true
+			decision.SettingNamespace = playbackPolicyNamespace
+			decision.SettingKey = "software_transcode_enabled"
+			writeRejected()
+			return
+		}
+	}
 	if decision.Tier == 0 {
 		exp := time.Now().Unix() + streamTokenTTL
 		token, terr := a.signStreamToken(ctx, p.OwnerID(), file.ID, exp)
@@ -1040,9 +1104,160 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 				file.ID, quotePython(su.TrackRef), token))
 		}
 	} else if decision.Outcome == "plan" {
-		sess, terr := a.startTranscodeSession(ctx, p.OwnerID(), file, decision, startMs)
+		// Release same-file / same-device stale sessions before final backend selection.
+		replaced := a.stopForFile(file.ID, p.OwnerID())
+		if p.Device != nil && p.Device.Kind != "" {
+			switch p.Device.Kind {
+			case "ios", "tvos", "android", "androidtv":
+				replaced += a.stopStaleForDevice(webDeviceID, file.ID)
+			}
+		}
+		_ = replaced
+		var disc *discSource
+		if isDiscContainer(derefStr(file.Container)) {
+			disc = discSourceForFile(file)
+			if disc == nil {
+				key := "errors.playback.playlistUnreadable"
+				if strings.EqualFold(derefStr(file.Container), "iso") {
+					key = "errors.playback.isoUnreadable"
+				}
+				writeAppError(w, r, locale, apperr.NotFound(key, nil))
+				return
+			}
+		}
+		duration := 0.0
+		if disc != nil && disc.Image != "" {
+			duration = disc.durationSeconds()
+		} else if file.DurationSeconds != nil && *file.DurationSeconds > 0 {
+			duration = float64(*file.DurationSeconds)
+		}
+		var keyframes []float64
+		basePlan := buildSessionPlanWithDuration(decision, file, duration, keyframes)
+		localBackends := a.availableLocalBackends()
+		remoteAvailable := false
+		available := append([]string{}, localBackends...)
+		if a.workers != nil {
+			discFlag := disc != nil
+			segmentType := segmentTypeForPlan(basePlan)
+			strictRemote := a.workers.remoteBackendsAvailable(segmentType, discFlag, true)
+			if len(strictRemote) > 0 {
+				remoteAvailable = true
+				for _, b := range remoteBackendsPriority {
+					if !containsStr(available, b) && containsStr(strictRemote, b) {
+						available = append(available, b)
+					}
+				}
+			}
+			if localShouldUsePlaceholder(file) && !remoteAvailable {
+				localBackends = nil
+				available = nil
+			}
+			// The decision stage takes an optimistic view: any online worker with the
+			// backend counts, matching Python's remote_backends_available(strict=False).
+			if !remoteAvailable {
+				nonStrict := a.workers.remoteBackendsAvailable(segmentType, discFlag, false)
+				if len(nonStrict) > 0 {
+					remoteAvailable = true
+					for _, b := range remoteBackendsPriority {
+						if !containsStr(available, b) && containsStr(nonStrict, b) {
+							available = append(available, b)
+						}
+					}
+				}
+			}
+		}
+		selection := a.selectExecutionBackend(basePlan, localBackends, available, remoteAvailable, disc != nil)
+		if localShouldUsePlaceholder(file) && !selection.UseRemote {
+			selection.Backend = ""
+		}
+		h264Decision := decision
+		hevcChosen := false
+		if selection.Backend != "" {
+			preferred := a.preferHevcOutput(decision, capObj, selection.Backend, selection.UseRemote)
+			if derefStr(preferred.Video.Codec) != derefStr(decision.Video.Codec) {
+				decision = preferred
+				hevcChosen = true
+			}
+		}
+		if !hasMaxHeightKey {
+			decision = adaptToDownlink(decision, downlinkBps, locale)
+		}
+		if hevcChosen && !strings.EqualFold(derefStr(decision.Video.Codec), "hevc") {
+			hevcChosen = false
+		}
+		if decision.Outcome != "plan" {
+			writeRejected()
+			return
+		}
+		hwUsed := ""
+		if selection.Backend != "" && decision.Video.Action == "transcode" {
+			planForHW := buildSessionPlanWithDuration(decision, file, duration, keyframes)
+			hwUsed = effectiveHWBackend(planForHW, selection.Backend, nil)
+			if hwUsed == "" && selection.UseRemote {
+				hwUsed = selection.Backend
+			}
+		}
+		if caveat := dolbyVisionCaveatFor(decision, file, hwUsed, selection.UseRemote, locale); caveat != "" {
+			separator := i18n.T(locale, "common.list.issueSeparator", nil)
+			if separator == "" || separator == "common.list.issueSeparator" {
+				separator = "；"
+			}
+			if strings.TrimSpace(decision.Reason) == "" {
+				decision.Reason = caveat
+			} else {
+				decision.Reason = decision.Reason + separator + caveat
+			}
+		}
+		remoteBaseURL := ""
+		if selection.UseRemote {
+			if cfg, cerr := a.loadRemoteTranscodeConfig(ctx); cerr == nil {
+				remoteBaseURL = cfg.baseURL
+			}
+		}
+		policy, perr := a.loadPlaybackPolicy(ctx)
+		if perr != nil {
+			writeAppError(w, r, locale, perr)
+			return
+		}
+		maxTranscode := 3
+		if selection.Backend == "" {
+			maxTranscode = max(1, min(4, runtimeNumCPU()/4))
+		}
+		var sourceConcat *string
+		if disc != nil {
+			cl := disc.concatList()
+			sourceConcat = &cl
+		}
+		makePlan := func(dec playbackDecisionView) *sessionPlan {
+			if duration > 0 {
+				return buildSessionPlanWithDuration(dec, file, duration, keyframes)
+			}
+			return nil
+		}
+		startWith := func(dec playbackDecisionView) (*transcodeSession, error) {
+			opts := sessionStartOptions{
+				SegmentPlan: makePlan(dec), HWBackend: selection.Backend,
+				UseRemote: selection.UseRemote, RemoteBaseURL: remoteBaseURL,
+				DisplayName: filepath.Base(file.FilePath), DeviceID: webDeviceID,
+				AttemptID: attemptID, SourceConcat: sourceConcat,
+				MaxTranscode: maxTranscode, MaxRemux: 4,
+				Cache: policy.TranscodeCacheEnabled,
+			}
+			return a.startTranscodeSession(ctx, p.OwnerID(), file, dec, resolvedStartMs, opts)
+		}
+		sess, terr := startWith(decision)
+		if terr != nil && hevcChosen {
+			var startErr *sessionStartError
+			if errors.As(terr, &startErr) {
+				decision = h264Decision
+				if !hasMaxHeightKey {
+					decision = adaptToDownlink(decision, downlinkBps, locale)
+				}
+				sess, terr = startWith(decision)
+			}
+		}
 		if terr != nil {
-			writeAppError(w, r, locale, terr)
+			writeAppError(w, r, locale, sessionErrorToAppError(terr))
 			return
 		}
 		sid := sess.ID
@@ -1055,25 +1270,48 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 		}
 		u := fmt.Sprintf("/api/v1/playback/sessions/%s/index.m3u8?token=%s", sess.ID, token)
 		streamURL = &u
-		if sess.plan != nil {
+		hasPlan := sess.plan != nil && sess.plan.hasSegmentPlan()
+		hasSegmentPlan := sess.plan != nil && sess.plan.hasSegmentPlan()
+		if hasSegmentPlan {
 			m := fmt.Sprintf("/api/v1/playback/sessions/%s/master.m3u8?token=%s", sess.ID, token)
 			masterURL = &m
 			timeline = "file"
 		}
+		progressive = sess.Progressive
+		responseStartMs := startMs
+		if hasPlan {
+			responseStartMs = resolvedStartMs
+		}
+		if hasSegmentPlan && sess.Progressive && resolvedStartMs > 0 {
+			nativeHLS, _ := capObj["native_hls"].(bool)
+			mse := stringVal(capObj["mse"])
+			if mse == "" {
+				mse = "full"
+			}
+			if nativeHLS && mse == "none" {
+				idx := sess.plan.segmentFor(float64(resolvedStartMs) / 1000)
+				responseStartMs = int64(sess.plan.Boundaries[idx] * 1000)
+			}
+		}
+		startMs = responseStartMs
+		if hwUsed != "" {
+			hw := hwUsed
+			hwBackend = &hw
+		}
+		fileToken, ferr := a.signStreamToken(ctx, p.OwnerID(), file.ID, exp)
+		if ferr != nil {
+			writeAppError(w, r, locale, ferr)
+			return
+		}
 		for _, su := range decision.Subtitles {
 			subtitleURLs = append(subtitleURLs, fmt.Sprintf("/api/v1/playback/files/%d/subtitles?track=%s&token=%s",
-				file.ID, quotePython(su.TrackRef), token))
+				file.ID, quotePython(su.TrackRef), fileToken))
 		}
-	}
-	source := &playbackSourceView{
-		Container: file.Container, Resolution: file.Resolution, VideoCodec: file.VideoCodec,
-		HDR: file.HDR, BitRate: file.BitRate, FrameRate: file.FrameRate,
-		SizeBytes: file.SizeBytes, OnDrive: !file.LocalBytes,
 	}
 	writeOK(w, playbackSessionView{
 		Decision: decision, SessionID: sessionID, StreamURL: streamURL,
-		ProgressiveSegments: false, StartMs: startMs, Timeline: timeline,
-		SubtitleURLs: subtitleURLs, MasterURL: masterURL, HWBackend: nil,
+		ProgressiveSegments: progressive, StartMs: startMs, Timeline: timeline,
+		SubtitleURLs: subtitleURLs, MasterURL: masterURL, HWBackend: hwBackend,
 		Watch: watch, Source: source, Chapters: []any{}, Segments: []any{},
 		AutoSkip: &playbackAutoSkipView{Enabled: true, Intro: false}, MatroskaCues: nil,
 	}, "success")
@@ -1534,9 +1772,10 @@ func serveFileWithRanges(w http.ResponseWriter, r *http.Request, path string, si
 }
 
 type strmSource struct {
-	remote string
-	local  string
-	reason string
+	remote  string
+	local   string
+	reason  string
+	headers map[string]string
 }
 
 var strmVideoExts = map[string]bool{
@@ -1578,15 +1817,64 @@ func resolveStrmLocal(written, strmPath string) (strmSource, bool) {
 	return strmSource{reason: "找不到 strm 指向的本地文件：" + candidates[0]}, false
 }
 
+var strmHeaderNameRe = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+
+func parseStrmHeaders(raw string) (map[string]string, bool) {
+	if raw == "" {
+		return nil, true
+	}
+	out := map[string]string{}
+	for _, part := range strings.Split(raw, "&") {
+		if part == "" {
+			continue
+		}
+		i := strings.Index(part, "=")
+		if i <= 0 {
+			continue
+		}
+		name := part[:i]
+		if !strmHeaderNameRe.MatchString(name) {
+			return nil, false
+		}
+		value, err := url.QueryUnescape(part[i+1:])
+		if err != nil || strings.ContainsAny(value, "\r\n") {
+			return nil, false
+		}
+		out[name] = value
+	}
+	if len(out) == 0 {
+		return nil, true
+	}
+	return out, true
+}
+
 func parseStrmFile(path string) (strmSource, bool) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return strmSource{reason: "strm 文件读取失败"}, false
 	}
 	text := strings.TrimPrefix(string(raw), "\ufeff")
+	pending := map[string]string{}
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "#") {
+			lower := strings.ToLower(line)
+			if strings.HasPrefix(lower, "#extvlcopt:") {
+				opt := line[len("#EXTVLCOPT:"):]
+				if i := strings.Index(opt, "="); i > 0 {
+					name := strings.ToLower(strings.TrimSpace(opt[:i]))
+					value := strings.TrimSpace(opt[i+1:])
+					switch name {
+					case "http-user-agent":
+						pending["User-Agent"] = value
+					case "http-referrer", "http-referer":
+						pending["Referer"] = value
+					}
+				}
+			}
 			continue
 		}
 		lower := strings.ToLower(line)
@@ -1594,13 +1882,27 @@ func parseStrmFile(path string) (strmSource, bool) {
 		case strings.HasPrefix(lower, "http://"), strings.HasPrefix(lower, "https://"),
 			strings.HasPrefix(lower, "rtsp://"), strings.HasPrefix(lower, "rtp://"):
 			target := line
+			headers := map[string]string{}
+			for k, v := range pending {
+				headers[k] = v
+			}
 			if i := strings.Index(target, "|"); i >= 0 {
+				suffixHeaders, ok := parseStrmHeaders(target[i+1:])
+				if !ok {
+					return strmSource{reason: "strm 请求头无效"}, false
+				}
+				for k, v := range suffixHeaders {
+					headers[k] = v
+				}
 				target = target[:i]
 			}
 			if _, err := url.Parse(target); err != nil {
 				return strmSource{reason: "strm 地址无效"}, false
 			}
-			return strmSource{remote: target}, true
+			if len(headers) == 0 {
+				headers = nil
+			}
+			return strmSource{remote: target, headers: headers}, true
 		case strings.HasPrefix(lower, "file://"):
 			u, err := url.Parse(line)
 			if err != nil || (u.Host != "" && u.Host != "localhost") {
@@ -1675,6 +1977,19 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if source.remote != "" {
+			if strmNeedsRelay(source.remote, source.headers) {
+				if len(source.headers) == 0 {
+					u, perr := url.Parse(source.remote)
+					if perr == nil && (u.Scheme == "http" || u.Scheme == "https") {
+						if target, ok := strmProbeReachable(r.Context(), source.remote, r.UserAgent()); ok {
+							redirectEmpty(w, r, target)
+							return
+						}
+					}
+				}
+				relaySTRMHTTP(w, r, source.remote, source.headers)
+				return
+			}
 			redirectEmpty(w, r, source.remote)
 			return
 		}
@@ -1738,4 +2053,168 @@ func (a *App) handleSubtitles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = io.WriteString(w, "1\n00:00:00,000 --> 00:00:01,000\n\n")
+}
+
+// --- STRM relay helpers ---
+
+func strmNeedsRelay(raw string, headers map[string]string) bool {
+	if len(headers) > 0 {
+		return true
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return false
+	}
+	if strings.Contains(u.Host, "@") {
+		return true
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if host == "" {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+			return true
+		}
+		if v4 := ip.To4(); v4 != nil && v4[0] == 100 && v4[1] >= 64 && v4[1] <= 127 {
+			return true
+		}
+		return false
+	}
+	if !strings.Contains(host, ".") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".lan") || strings.HasSuffix(host, ".home.arpa") {
+		return true
+	}
+	return false
+}
+
+func strmProbeReachable(ctx context.Context, raw, userAgent string) (string, bool) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", false
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return "", false
+	}
+	client := &http.Client{
+		Timeout:       10 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	target := raw
+	for hop := 0; hop < 5; hop++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+		if err != nil {
+			return "", false
+		}
+		req.Header.Set("Range", "bytes=0-0")
+		if userAgent != "" {
+			req.Header.Set("User-Agent", userAgent)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return "", false
+		}
+		location := resp.Header.Get("Location")
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64))
+		_ = resp.Body.Close()
+		if resp.StatusCode >= 300 && resp.StatusCode < 400 && location != "" {
+			next, err := req.URL.Parse(location)
+			if err != nil || (next.Scheme != "http" && next.Scheme != "https") {
+				return "", false
+			}
+			target = next.String()
+			if !strmNeedsRelay(target, nil) {
+				return target, true
+			}
+			continue
+		}
+		return "", false
+	}
+	return "", false
+}
+
+// relaySTRMHTTP forwards an upstream media request. Returns false if it wrote an
+// unavailable response itself or the response was handled; callers treat false as done.
+func strmRelayHost(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+}
+
+func strmMappedStatus(status int, host string) int {
+	if status == 403 {
+		for _, suffix := range []string{"115.com", "115cdn.net", "115cdn.com"} {
+			if host == suffix || strings.HasSuffix(host, "."+suffix) {
+				return 503
+			}
+		}
+	}
+	return status
+}
+
+func strmUnavailableJSON(w http.ResponseWriter, r *http.Request, head bool) {
+	body := []byte(`{"success":false,"code":"UPSTREAM_UNAVAILABLE","message":"网盘直链暂时打不开（连接或跳转超时），请稍后重试"}`)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Retry-After", "2")
+	if !head {
+		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	}
+	w.WriteHeader(http.StatusServiceUnavailable)
+	if !head {
+		_, _ = w.Write(body)
+	}
+}
+
+func relaySTRMHTTP(w http.ResponseWriter, r *http.Request, raw string, headers map[string]string) bool {
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, raw, nil)
+	if err != nil {
+		strmUnavailableJSON(w, r, r.Method == http.MethodHead)
+		return false
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	if rng := r.Header.Get("Range"); rng != "" {
+		req.Header.Set("Range", rng)
+	}
+	if req.Header.Get("User-Agent") == "" {
+		if ua := r.UserAgent(); ua != "" {
+			req.Header.Set("User-Agent", ua)
+		}
+	}
+	client := &http.Client{Transport: &http.Transport{ResponseHeaderTimeout: 10 * time.Second}}
+	resp, err := client.Do(req)
+	if err != nil {
+		strmUnavailableJSON(w, r, r.Method == http.MethodHead)
+		return true
+	}
+	defer func() { _ = resp.Body.Close() }()
+	status := strmMappedStatus(resp.StatusCode, strmRelayHost(raw))
+	if status != resp.StatusCode {
+		strmUnavailableJSON(w, r, r.Method == http.MethodHead)
+		return true
+	}
+	upstreamError := resp.StatusCode >= 400
+	for _, name := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag", "Content-Encoding"} {
+		if upstreamError && (name == "Content-Length" || name == "Content-Encoding") {
+			continue
+		}
+		if v := resp.Header.Get(name); v != "" {
+			w.Header().Set(name, v)
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if r.Method != http.MethodHead && !upstreamError {
+		_, _ = io.Copy(w, resp.Body)
+	}
+	return true
 }
