@@ -840,6 +840,12 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 	}
 	fileID, hasFile := jsonArgInt64(obj, "file_id")
 	itemID, hasItem := jsonArgInt64(obj, "media_item_id")
+	if p.Share != nil {
+		if err := a.assertSharePlaybackPayload(ctx, p.Share, fileID, hasFile, itemID, hasItem); err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+	}
 	if !hasFile && !hasItem {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.playback.fileOrItemRequired", nil))
 		return
@@ -964,6 +970,12 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 	}
 	fileID, hasFile := jsonArgInt64(obj, "file_id")
 	itemID, hasItem := jsonArgInt64(obj, "media_item_id")
+	if p.Share != nil {
+		if err := a.assertSharePlaybackPayload(ctx, p.Share, fileID, hasFile, itemID, hasItem); err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+	}
 	if !hasFile && !hasItem {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.playback.fileOrItemRequired", nil))
 		return
@@ -1092,7 +1104,7 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 	}
 	if decision.Tier == 0 {
 		exp := time.Now().Unix() + streamTokenTTL
-		token, terr := a.signStreamToken(ctx, p.OwnerID(), file.ID, exp)
+		token, terr := a.signPlaybackStreamToken(ctx, p, file.ID, exp)
 		if terr != nil {
 			writeAppError(w, r, locale, terr)
 			return
@@ -1263,7 +1275,7 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 		sid := sess.ID
 		sessionID = &sid
 		exp := time.Now().Unix() + streamTokenTTL
-		token, terr := a.signSessionToken(ctx, p.OwnerID(), file.ID, sess.ID, exp)
+		token, terr := a.signPlaybackSessionToken(ctx, p, file.ID, sess.ID, exp)
 		if terr != nil {
 			writeAppError(w, r, locale, terr)
 			return
@@ -1298,7 +1310,7 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 			hw := hwUsed
 			hwBackend = &hw
 		}
-		fileToken, ferr := a.signStreamToken(ctx, p.OwnerID(), file.ID, exp)
+		fileToken, ferr := a.signPlaybackStreamToken(ctx, p, file.ID, exp)
 		if ferr != nil {
 			writeAppError(w, r, locale, ferr)
 			return
@@ -1326,6 +1338,7 @@ type streamTokenPayload struct {
 	Exp int64  `json:"exp"`
 	X   int    `json:"x"`
 	D   string `json:"d,omitempty"`
+	Sh  *int64 `json:"sh,omitempty"`
 }
 
 const streamTokenTTL = 12 * 3600
@@ -1337,11 +1350,51 @@ func streamTokenMAC(secret, payload string) string {
 }
 
 func (a *App) signStreamToken(ctx context.Context, ownerID, fileID int64, exp int64) (string, error) {
-	return a.signTokenPayload(ctx, streamTokenPayload{M: ownerID, F: fileID, S: nil, Exp: exp, X: 1})
+	return a.signStreamTokenGrant(ctx, ownerID, nil, fileID, exp)
+}
+
+func (a *App) signStreamTokenGrant(ctx context.Context, ownerID int64, shareID *int64, fileID int64, exp int64) (string, error) {
+	return a.signTokenPayload(ctx, streamTokenPayload{M: ownerID, F: fileID, S: nil, Exp: exp, X: 1, Sh: shareID})
 }
 
 func (a *App) signSessionToken(ctx context.Context, ownerID, fileID int64, sessionID string, exp int64) (string, error) {
-	return a.signTokenPayload(ctx, streamTokenPayload{M: ownerID, F: fileID, S: sessionID, Exp: exp, X: 1})
+	return a.signSessionTokenGrant(ctx, ownerID, nil, fileID, sessionID, exp)
+}
+
+func (a *App) signSessionTokenGrant(ctx context.Context, ownerID int64, shareID *int64, fileID int64, sessionID string, exp int64) (string, error) {
+	return a.signTokenPayload(ctx, streamTokenPayload{M: ownerID, F: fileID, S: sessionID, Exp: exp, X: 1, Sh: shareID})
+}
+
+func shareTokenExpiry(p *auth.Principal, exp int64) int64 {
+	if p == nil || p.Share == nil {
+		return exp
+	}
+	shareExp := p.Share.ExpiresAt.Unix()
+	if min := time.Now().Unix() + 1; shareExp < min {
+		shareExp = min
+	}
+	if shareExp < exp {
+		return shareExp
+	}
+	return exp
+}
+
+func (a *App) signPlaybackStreamToken(ctx context.Context, p *auth.Principal, fileID int64, exp int64) (string, error) {
+	var shareID *int64
+	if p != nil && p.Share != nil {
+		id := p.Share.ID
+		shareID = &id
+	}
+	return a.signStreamTokenGrant(ctx, p.OwnerID(), shareID, fileID, shareTokenExpiry(p, exp))
+}
+
+func (a *App) signPlaybackSessionToken(ctx context.Context, p *auth.Principal, fileID int64, sessionID string, exp int64) (string, error) {
+	var shareID *int64
+	if p != nil && p.Share != nil {
+		id := p.Share.ID
+		shareID = &id
+	}
+	return a.signSessionTokenGrant(ctx, p.OwnerID(), shareID, fileID, sessionID, shareTokenExpiry(p, exp))
 }
 
 func (a *App) signTokenPayload(ctx context.Context, payload streamTokenPayload) (string, error) {
@@ -1389,6 +1442,12 @@ func (a *App) verifyStreamToken(ctx context.Context, token string) (*streamToken
 	}
 	if payload.Exp <= time.Now().Unix() {
 		return nil, false
+	}
+	if payload.Sh != nil {
+		row, err := a.Library.ShareByID(ctx, *payload.Sh)
+		if err != nil || row == nil || row.RevokedAt != nil || !row.ExpiresAt.After(time.Now()) {
+			return nil, false
+		}
 	}
 	return &payload, true
 }
@@ -1964,14 +2023,16 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileMissing", nil))
 		return
 	}
-	visible, err := a.Library.VisibleIDsForOwner(ctx, payload.M)
-	if err != nil {
-		writeAppError(w, r, locale, err)
-		return
-	}
-	if !visible[file.LibraryID] {
-		writeAppError(w, r, locale, apperr.NotFound("errors.playback.urlExpired", nil))
-		return
+	if payload.Sh == nil {
+		visible, err := a.Library.VisibleIDsForOwner(ctx, payload.M)
+		if err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+		if !visible[file.LibraryID] {
+			writeAppError(w, r, locale, apperr.NotFound("errors.playback.urlExpired", nil))
+			return
+		}
 	}
 	path := file.FilePath
 	container := derefStr(file.Container)
@@ -2035,10 +2096,12 @@ func (a *App) handleSubtitles(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, apperr.NotFound("errors.playback.urlExpired", nil))
 		return
 	}
-	visible, err := a.Library.VisibleIDsForOwner(ctx, payload.M)
-	if err != nil || !visible[file.LibraryID] {
-		writeAppError(w, r, locale, apperr.NotFound("errors.playback.urlExpired", nil))
-		return
+	if payload.Sh == nil {
+		visible, err := a.Library.VisibleIDsForOwner(ctx, payload.M)
+		if err != nil || !visible[file.LibraryID] {
+			writeAppError(w, r, locale, apperr.NotFound("errors.playback.urlExpired", nil))
+			return
+		}
 	}
 	subs := parseSubtitleStreams(file.SubtitleRaw)
 	track := r.URL.Query().Get("track")

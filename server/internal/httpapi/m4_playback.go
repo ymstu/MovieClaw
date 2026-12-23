@@ -892,6 +892,10 @@ func playbackWebDeviceID(p *auth.Principal, raw *string) string {
 	if p.Device != nil {
 		return fmt.Sprintf("ld-%d", p.Device.ID)
 	}
+	return playbackWebDeviceIDFor(p.OwnerID(), raw)
+}
+
+func playbackWebDeviceIDFor(memberID int64, raw *string) string {
 	var b strings.Builder
 	if raw != nil {
 		for _, r := range *raw {
@@ -907,7 +911,7 @@ func playbackWebDeviceID(p *auth.Principal, raw *string) string {
 	if id == "" {
 		id = "browser"
 	}
-	return fmt.Sprintf("web-%d-%s", p.OwnerID(), id)
+	return fmt.Sprintf("web-%d-%s", memberID, id)
 }
 
 func describePlaybackUserAgent(ua string) (client, device string) {

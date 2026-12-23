@@ -52,9 +52,9 @@
 - [x] 内嵌文本字幕提取（无 ASR）；PGS 转换（seconv + Tesseract）随已移除的预览/生成路由不再提供（见备注）
 
 ### M4.6 分享与集合
-- [ ] `shares.list` / `shares.revoke`、集合分享 `collection.share.*`
-- [ ] 公开访问 `/api/v1/share/{slug}/*`：探测/解锁、条目/合集/分集/图片/播放决策/进度/会话
-- [ ] `collections` 12 条 CRUD/条目/封面/图廊/系列/排序
+- [x] `shares.list` / `shares.revoke`、集合分享 `collection.share.*`
+- [x] 公开访问 `/api/v1/share/{slug}/*`：探测/解锁、条目/合集/分集/图片/播放决策/进度/会话
+- [x] `collections` 12 条 CRUD/条目/封面/图廊/系列/排序
 
 ### M4.7 reels 与 drives
 - [ ] `reels` 8 条：feed/facets/preview/clip 流/策略/统计/事件/清理
@@ -149,3 +149,10 @@
 - 语义对齐：不存在/已撤销分享 404 `SHARE_NOT_FOUND`，已过期 404 `SHARE_EXPIRED`；有密码时除探针/解锁外全部先做解锁校验（401 `SHARE_LOCKED`），解锁请求体校验、错误密码计数与 429 `TOO_MANY_ATTEMPTS` 映射 `errors.share.rateLimited`、成功后签发仅限 `/api/v1/share/{slug}` 的 HttpOnly SameSite=Lax `movieclaw_share` Cookie（有效期取分享剩余时间且封顶 7 天，Secure 跟随 `session_cookie_secure`）；条目分享忽略 `item`、合集分享必须给 `item` 且实时按合集当前成员校验，移出成员/规则变化立即失效；`share.item` 投影剥离路径/库/管理字段并改写海报、背景、头像、章节图与缩略图地址；`share.collection` 返回实时成员与改写后的海报；`share.episodes` 校验季号并改写剧照地址；`share.artwork`/`share.asset`/`share.person-avatar`/`share.thumb` 按分享范围、库可见性与本地素材真实读取；`share.image-proxy` 仅允许 http/https 标准端口、拒绝 IP 字面量与内网/私有解析结果（放行 fake-IP `198.18.0.0/15`，逐跳重校验最多 3 跳），校验 `image/*` 与 15MB 上限，按域名注入豆瓣 Referer 与浏览器 UA。
 - 测试：`server/internal/httpapi/m4_share_public_test.go` 以真实 acceptance SQLite seed + 临时媒体/素材文件覆盖探针/解锁 Cookie 路径与属性/错误密码限流/过期撤销失效/分享 Cookie 不能访问业务路由；条目投影字段白名单、内部 URL 与路径剥离、章节图与 TMDB 代理地址改写、合集与条目视图计数、分集校验与改写；合集实时成员与规则变化；本地美术图/资产/头像/缩略图范围与错误码；图片代理参数校验、SSRF/重定向/类型/体积/上游错误映射；`make -C server fmt-check vet lint test` 通过。
 - 已知差异/待后续：分享详情复用 M1 条目详情投影，`local_meta.director_credits`/`actors` 仍为空（头像接口本身可用）、外挂字幕文件未合并进 `subtitle_streams`、`buildEpisodes` 的 `still_url` 恒为空（改写逻辑已接入）；`share.image-proxy` 不实现 `w`/`variant` 派生图（参数仅校验），返回原图；`share.artwork`/`share.asset`/`share.thumb` 忽略 `w` 派生宽度；`share.collection` 复用合集成员解析，规则/成员解析仍沿用本批第一批的在架口径（排除回收站、待识别、忽略文件）；公开分享播放路由（`share.playback.*`、进度与会话）待下一批。
+
+## 当前实现备注（M4.6 第五批：公开分享播放）
+
+- 路由/实现：`server/internal/httpapi/m4_share_playback.go` 注册并实现 8 条公开播放路由（`share.playback.decide`、`share.playback.session.start/ping/stop/diagnostics`、`share.playback.progress`、`share.playback.item/episodes`）；`sharePlaybackHandler` 统一做分享有效性与解锁 Cookie 校验后把分享主体注入请求上下文并转调既有播放处理器；`internal/auth/auth.go` 增加 `ShareGrant` 与分享主体（成员 id `-1`，`OwnerID=-1`）；`internal/library/library.go` 的可见库集合支持分享主体（条目分享仅授权库，合集分享沿用管理员可浏览库）；`m1_playback.go`/`m4_playback_sessions.go` 的取流 token 增加可选 `sh` 分享 id，签发时有效期收窄到分享剩余时间（至少 1 秒），验签时回查分享仍有效，分享 token 的 stream/subtitles 不再走成员库可见性检查，字幕播放列表重签 token 继续携带 `sh` 并保留分享到期上限；`m4_playback.go` 抽出 `playbackWebDeviceIDFor` 供访客设备标识 `web--1-<browser>` 复用。
+- 语义对齐：`share.playback.decide/session.start` 先按 `_assert_decide_payload` 校验目标（`file_id` 缺失/媒体条目为空/条目分享跨库 → 404 `errors.share.fileMissing`，未给目标 → 404 `errors.share.noPlayableFile`，条目不在分享范围 → 404 `errors.library.itemMissing`），随后复用既有决策/起播逻辑，分享访客会话按成员 `-1` 隔离；`ping`/`stop` 只允许操作访客自己的会话（成员会话对访客不可见，反之亦然）；`diagnostics` 先过分享访问门控再验会话 token；`share.playback.progress` 仅维护活动页实时会话，不写 `playback_state`/`playback_log`，响应 `ended_by_admin` 反映管理员结束窗口，`stop` 清理会话；`share.playback.item` 校验分享范围、解析可见库归属、海报地址改写为分享通道并强制 `seasons=null`；`share.playback.item.episodes` 校验季号 `>=0`、按分享范围与可见库解析并改写 `still_url`；锁定分享除探针/解锁外一律 401 `SHARE_LOCKED`，过期/撤销分别返回 `SHARE_EXPIRED`/`SHARE_NOT_FOUND`，撤销后已签发的取流 token 立即失效。
+- 测试：`server/internal/httpapi/m4_share_playback_test.go` 以真实 acceptance SQLite seed + 临时媒体文件覆盖条目/合集分享的播放条目与分集作用域、季号校验与投影；决策/起播的文件与条目作用域错误、跨库文件拒绝、直出 token 携带 `sh`/`m=-1`、取流与字体下载、撤销/过期后 token 失效、转码会话起播/心跳/诊断/停止及与成员会话隔离；访客进度只进活动页、活动页显示「分享访客」、管理员结束后的 `ended_by_admin` 与 `stop` 清理；密码锁定门控、过期/撤销访问与临期分享 token 有效期收窄；`make -C server fmt-check vet lint test` 通过。
+- 已知差异：`share.playback.item.episodes` 复用 `buildEpisodes`，`still_url` 仍恒为空（改写逻辑已接入）且分集查询沿用按条目聚合口径；`share.playback.progress` 的 `stop` 只结束实时会话，不主动中断仍在读取的字节流（与既有成员进度 `stop` 的 Go 实现一致）；分享会话起播未额外接管理员结束拒绝窗口（沿用既有 Go `handlePlaybackSession` 行为）；`share.playback.item` 复用 `loadItem` 投影，条目缺失错误沿用 Go 既有键；网页端 `handleSubtitles` 仍为占位，分享取流 token 仅完成验签/分享存活/文件绑定检查。

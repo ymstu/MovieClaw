@@ -278,6 +278,18 @@ func (s *Service) visibleLibraryIDs(ctx context.Context, p *auth.Principal) (map
 		return nil, err
 	}
 	visible := map[int64]bool{}
+	if p.Share != nil {
+		if p.Share.LibraryID == nil {
+			for _, f := range flags {
+				if f.adminVisible {
+					visible[f.id] = true
+				}
+			}
+			return visible, nil
+		}
+		visible[*p.Share.LibraryID] = true
+		return visible, nil
+	}
 	if p.Kind == "admin" {
 		for _, f := range flags {
 			if f.adminVisible {

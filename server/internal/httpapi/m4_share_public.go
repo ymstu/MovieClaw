@@ -118,6 +118,7 @@ func (a *App) registerSharePublicRoutes(r chi.Router) {
 	r.Get("/api/v1/share/{slug}/images/people/*", a.handleSharePersonAvatar)
 	r.Get("/api/v1/share/{slug}/images/proxy", a.handleShareImageProxy)
 	r.Get("/api/v1/share/{slug}/files/{file_id}/thumb", a.handleShareThumb)
+	a.registerSharePlaybackRoutes(r)
 }
 
 func shareSlugParam(w http.ResponseWriter, r *http.Request, locale string) (string, bool) {

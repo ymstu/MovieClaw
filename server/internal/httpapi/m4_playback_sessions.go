@@ -914,7 +914,10 @@ func (a *App) handlePlaybackSessionSubtitlePlaylist(w http.ResponseWriter, r *ht
 	}
 	sess.touch()
 	exp := time.Now().Unix() + streamTokenTTL
-	fileToken, err := a.signStreamToken(r.Context(), sess.MemberID, sess.FileID, exp)
+	if payload.Sh != nil && payload.Exp < exp {
+		exp = payload.Exp
+	}
+	fileToken, err := a.signStreamTokenGrant(r.Context(), sess.MemberID, payload.Sh, sess.FileID, exp)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return

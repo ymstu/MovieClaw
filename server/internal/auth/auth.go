@@ -76,15 +76,26 @@ func (d *DeviceRef) Interactive() bool {
 	return spec.Interactive
 }
 
+// ShareGrant is the visitor grant attached to a public-share request.
+type ShareGrant struct {
+	ID           int64
+	Slug         string
+	LibraryID    *int64
+	MediaItemID  *int64
+	CollectionID *int64
+	ExpiresAt    time.Time
+}
+
 // Principal is the authenticated request subject.
 type Principal struct {
-	Kind     string // admin / member
+	Kind     string // admin / member / share
 	Name     string
 	MemberID int64
 	IsAdmin  bool
 	Member   *Member
 	Device   *DeviceRef
 	Legacy   bool
+	Share    *ShareGrant
 }
 
 // Interactive mirrors Principal.interactive.
@@ -99,6 +110,9 @@ func (p *Principal) Interactive() bool {
 func (p *Principal) OwnerID() int64 {
 	if p.Kind == "member" {
 		return p.MemberID
+	}
+	if p.Kind == "share" {
+		return -1
 	}
 	return 0
 }
