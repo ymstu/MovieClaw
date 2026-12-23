@@ -24,6 +24,10 @@ func (a *App) registerM4ReelsRoutes(r chi.Router) {
 	r.Get("/api/v1/reels/facets", a.handleReelFacets)
 	r.Get("/api/v1/reels/preview/{media_item_id}", a.handleReelPreview)
 	r.Post("/api/v1/reels/events", a.handleReelEvents)
+	r.Get("/api/v1/reels/clips/policy", a.handleReelClipPolicy)
+	r.Get("/api/v1/reels/clips/stats", a.handleReelClipStats)
+	r.Delete("/api/v1/reels/clips", a.handleReelClipDelete)
+	r.Get("/api/v1/reels/clips/{file_id}/{start_ms}.mp4", a.handleReelClipStream)
 }
 
 type reelFeedResponse struct {
@@ -88,7 +92,12 @@ func (a *App) handleReelFeed(w http.ResponseWriter, r *http.Request) {
 			modes[m] = true
 		}
 	}
-	if !modes["seek"] {
+	clipMode, err := a.reelClipActiveFor(ctx, p, modes)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if !modes["seek"] && !clipMode {
 		writeOK(w, reelEmptyFeed(seed, offset), "success")
 		return
 	}
@@ -122,6 +131,15 @@ func (a *App) handleReelFeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ordered := weightedReelOrder(titlePool, ratings, seed)
+	if clipMode {
+		resp, err := a.reelClipFeedPage(ctx, p, pool, ordered, offset, limit, seed, memberID, locale)
+		if err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+		writeOK(w, resp, "success")
+		return
+	}
 
 	windowStart := offset
 	windowEnd := offset + limit*reelScanFactor

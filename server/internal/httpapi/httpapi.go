@@ -80,6 +80,9 @@ type App struct {
 	reelFillMu         sync.Mutex
 	reelFillStarted    map[bool]bool
 	reelNoBackground   bool
+	reelClipNoWorker   bool
+	reelClipPoll       time.Duration
+	clips              *reelClipManager
 	reaperStop         chan struct{}
 	closeCtx           context.Context
 	closeCancel        context.CancelFunc
@@ -121,6 +124,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		reelInFlight: map[int64]*reelSegmentCall{}, reelComputeGate: make(chan struct{}, 3),
 		reelFillStarted: map[bool]bool{},
 		reaperStop:      make(chan struct{})}
+	app.clips = newReelClipManager(app)
 	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
 	app.workers = newWorkerRegistry()
 	app.workers.enabled = func() bool {
@@ -128,6 +132,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		return err == nil && cfg.enabled && len(cfg.issueRefs()) == 0
 	}
 	app.registerJobHandlers()
+	app.registerReelClipJobHandler()
 	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()
 	dispatcher.Start(context.Background())
@@ -145,6 +150,9 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 func (a *App) Close() error {
 	if a == nil || a.DB == nil {
 		return nil
+	}
+	if a.clips != nil {
+		a.clips.shutdown()
 	}
 	if a.Dispatcher != nil {
 		a.Dispatcher.Close(context.Background())

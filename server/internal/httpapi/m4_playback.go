@@ -104,6 +104,14 @@ func (a *App) playbackPolicyView(ctx context.Context) (playbackPolicyView, error
 	}
 	statuses := a.probePlaybackHardware(false)
 	names := hwAvailableNames(statuses)
+	var progress any
+	if p.ReelClipsEnabled {
+		prog, err := a.reelClipLibraryProgress(ctx)
+		if err != nil {
+			return playbackPolicyView{}, err
+		}
+		progress = prog
+	}
 	return playbackPolicyView{
 		SoftwareTranscodeEnabled: p.SoftwareTranscodeEnabled,
 		PlayedThresholdPercent:   p.PlayedThresholdPercent,
@@ -111,7 +119,7 @@ func (a *App) playbackPolicyView(ctx context.Context) (playbackPolicyView, error
 		TrickplayEnabled:         p.TrickplayEnabled,
 		TranscodeCacheEnabled:    p.TranscodeCacheEnabled,
 		ReelClipsEnabled:         p.ReelClipsEnabled,
-		ReelClipsProgress:        nil,
+		ReelClipsProgress:        progress,
 		CloudStreamMode:          p.CloudStreamMode,
 		HardwareAvailable:        len(names) > 0,
 		HwBackends:               names,
@@ -160,6 +168,7 @@ func (a *App) handlePlaybackPolicySet(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	before := cur
 	var details []map[string]any
 	boolField := func(key string, target *bool) {
 		v, present := obj[key]
@@ -210,6 +219,16 @@ func (a *App) handlePlaybackPolicySet(w http.ResponseWriter, r *http.Request) {
 	if err := a.Store.SetRaw(ctx, playbackPolicyNamespace, string(raw)); err != nil {
 		writeAppError(w, r, locale, err)
 		return
+	}
+	if cur.ReelClipsEnabled != before.ReelClipsEnabled {
+		if cur.ReelClipsEnabled {
+			if err := a.reelClipStart(ctx); err != nil {
+				writeAppError(w, r, locale, err)
+				return
+			}
+		} else {
+			a.reelClipStop(ctx)
+		}
 	}
 	view, err := a.playbackPolicyView(ctx)
 	if err != nil {

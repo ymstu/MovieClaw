@@ -57,7 +57,7 @@
 - [x] `collections` 12 条 CRUD/条目/封面/图廊/系列/排序
 
 ### M4.7 reels 与 drives
-- [ ] `reels` 8 条：feed/facets/preview/clip 流/策略/统计/事件/清理
+- [x] `reels` 8 条：feed/facets/preview/clip 流/策略/统计/事件/清理
 - [ ] `drives` 14 条：账号/登录/目录/设置/状态/刷新，接入网盘适配器
 - [ ] `libraries` M4 扩展：章节图/片段/关系与缓存产物
 
@@ -168,4 +168,12 @@
 - 路由/实现：`server/internal/httpapi/m4_reels_preview.go`（`GET /api/v1/reels/preview/{media_item_id}`），`m4_reels_picker.go` 恢复 `reelPrefetchFor` 供预告续播回忆复用预取范围。
 - 语义：`assert_item_visible`（含库可见范围、`scrape_library_id` 回退、内容分级 404）→ 可播放库文件 → `source=resume` 从续播点往前 30 秒（少于 10 秒/已看完/无续播点回退 highlight，起点按关键帧 6 秒内对齐，剧集按 `season/episode` 定位单元）→ 否则与刷片同一挑点/缓存；预告强制 `play.subtitle=null`；无片源/无片长返回 `data=null`；参数 `source`/`season`/`episode` 校验与 Python 一致。
 - 测试：`m4_reels_test.go` 增加 `TestReelsPreview*`（highlight 与 feed 片段一致与预取三段、resume 回忆/近开头/回退、剧集续播与下一集回退、原盘/坏片/无片长 null、成员库可见性 404、参数 422）。
-- 已知差异/待后续：`modes` 含 `clip` 且片段预切开启时的 `_clip_preview` 分支待 clips 批次接入；容器索引缓存暂未做 Python 的 8 项 LRU（每次调用解析，测试通过注入索引覆盖）。
+- 已知差异/待后续：容器索引缓存暂未做 Python 的 8 项 LRU（每次调用解析，测试通过注入索引覆盖）；`modes` 含 `clip` 的片段预切分支已在第三批接入。
+
+
+## 当前实现备注（M4.7 第三批：reels 片段预切）
+
+- 路由/实现：`server/internal/httpapi/m4_reels_clips.go`（片段登记表与 sidecar 重建、ffmpeg 命令规格、切段/安装/响度补偿、四档队列与单路工作协程、整库计划/`reels.clips` 作业与断点续跑、两级开关 UI 偏好校验、`GET /api/v1/reels/clips/policy`、`GET /api/v1/reels/clips/stats`、`DELETE /api/v1/reels/clips`、公开令牌 `GET /api/v1/reels/clips/{file_id}/{start_ms}.mp4`、feed/preview 的 clip 分支）；`m4_reels.go` 挂载路由并把 `modes=clip` 接入 feed；`m4_reels_preview.go` 把 `modes` 传入并接入 clip 预告；`m4_playback.go` 返回 `reel_clips_progress` 并在开关切换时启动/停止预切；`m4_reels_helpers.go` 读取 `frame_rate`、`reelAssemble` 支持按文件输出 `mode=clip`/`clip_url`/`clip_size_bytes`/空 `prefetch`；`library/chapters.go` 导出 `FilterChainsForHDR` 供光盘切段使用；`httpapi.go` 初始化/关闭 clip 管理器并注册作业处理器；`internal/jobs/dispatcher.go` 支持 `ProgressUpdate.Message` 覆盖已渲染进度文案。
+- 语义：管理员开关（`playback.policy.reel_clips_enabled`）与成员偏好（`ui_prefs` / 全局 `ui.preferences` 的 `reels.use_clips`）两级生效，只有客户端声明 `modes` 含 `clip` 且两级都开才进入 clip 模式；旧客户端 `modes=seek` 始终原片且 `clips=null`。开关打开即创建 `reels.clips` 作业（按池去重 `reels.clips:film|video`、`origin=user`）并排整库（近期观看/最近入库优先档 1，其余电影/剧集档 2，其他库档 3）；任务中心取消只停本轮并记 `user_cancelled`，重新执行恢复；关闭开关以 `system:reel-clips-disabled` 取消活跃作业并清队列（已切文件保留，删除由 DELETE 接口负责）；作业重启退回队列后从 `details.ready_at_start` 续算“新切”数并跳过已切条目。切段规格：宽不超过 1920、Lanczos 缩放、帧率 >31 折半、H.264 High/yuv420p/CRF 23/5000k/2 秒 GOP、bt709 标签、AAC 128k 48k 立体声、`loudnorm` + 首尾淡入淡出，带音轨时二次 `ebur128` 测量并补增益限峰；侧车原子写入、失败侧车 500 字原因、同文件重切清旧文件、换文件 id 清旧目录；流路由只验签名令牌+文件绑定，不登记播放活动。
+- 测试：`server/internal/httpapi/m4_reels_clips_test.go`（真实 acceptance SQLite seed + 临时媒体/片段目录/伪容器索引/伪 ffmpeg：默认关闭与旧客户端、开启建作业与进度、作业进度/完成文案、取消/重试/不自动重排、调度器重启续跑、无剩余时不建空作业、clip feed 分页按抽样顺序不重不漏、空页进度、换源后重切、预告切好直出/未切排档 0/`source=resume` 走 highlight、clip 路由令牌/起点/跨文件 404、统计/关闭保留/删除清空、磁盘登记表重建与清理、队列四档/帧率/命令规格、两级开关成员隔离与旧偏好容错、伪 ffmpeg 真实切段安装/重切/失败与端到端预告排队后切出取流）；`make -C server fmt-check vet lint test` 通过。
+- 已知差异/待后续：`/tips/*` 与“开启片段预切”建议未挂载（clip_tip 事件/失效逻辑不在 Go 范围）；入库后自动 `on_file_changed` 排档 1 的钩子尚未接入 Go 入库管线（扫描/入库后首次 feed/作业仍会补排）；DVD 光盘切段不支持（`discSourceForFile` 仅处理 bluray/iso，DVD 记为不可切）；`reelClipFeedPage` 未做 Python 的 `_warm_stills` 预热；`ui/preferences` 路由未挂载，偏好从成员表/全局设置行读取；测试用伪 ffmpeg 注入替代系统 ffmpeg/ffprobe，避免依赖测试机环境。

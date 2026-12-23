@@ -542,6 +542,12 @@ func FilterChainsForVideo(ctx context.Context, path string, fallbackHDR *string,
 	return buildFilterChains(videoColorFor(ctx, path, fallbackHDR), scale, thumbnail, tail...)
 }
 
+// FilterChainsForHDR builds the same color-aware chains from a known HDR label
+// without probing the source (used by disc clip generation).
+func FilterChainsForHDR(hdr *string, scale, thumbnail string, tail ...string) [][]string {
+	return buildFilterChains(videoColor{hdr: derefString(hdr)}, scale, thumbnail, tail...)
+}
+
 func grabChapterStill(ctx context.Context, video, dest string, seekSeconds float64, color videoColor) (int64, bool) {
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return 0, false

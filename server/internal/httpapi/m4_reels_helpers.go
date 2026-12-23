@@ -772,6 +772,7 @@ type reelLibraryFile struct {
 	Resolution      *string
 	HDR             *string
 	DurationSeconds *int
+	FrameRate       *float64
 	MtimeNS         *int64
 	AudioStreams    []map[string]any
 	SubtitleStreams []map[string]any
@@ -915,7 +916,7 @@ func (a *App) reelFilesOf(ctx context.Context, itemIDs []int64, libraryIDs []int
 	args := append(int64Args(itemIDs), int64Args(libraryIDs)...)
 	rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT id, library_id, COALESCE(media_item_id, 0), season_number, episode_number,
-       file_path, size_bytes, container, resolution, hdr, duration_seconds, file_mtime_ns,
+       file_path, size_bytes, container, resolution, hdr, duration_seconds, frame_rate, file_mtime_ns,
        audio_streams, subtitle_streams, chapters, disc_playlist
 FROM library_file
 WHERE media_item_id IN (`+playlistPlaceholders(len(itemIDs))+`)
@@ -930,8 +931,9 @@ ORDER BY id`, args...)
 		var f reelLibraryFile
 		var container, resolution, hdr, audio, subtitles, chapters, disc sql.NullString
 		var duration, mtime sql.NullInt64
+		var frameRate sql.NullFloat64
 		if err := rows.Scan(&f.ID, &f.LibraryID, &f.MediaItemID, &f.SeasonNumber, &f.EpisodeNumber,
-			&f.FilePath, &f.SizeBytes, &container, &resolution, &hdr, &duration, &mtime,
+			&f.FilePath, &f.SizeBytes, &container, &resolution, &hdr, &duration, &frameRate, &mtime,
 			&audio, &subtitles, &chapters, &disc); err != nil {
 			return nil, err
 		}
@@ -939,6 +941,10 @@ ORDER BY id`, args...)
 		f.Resolution = nullStr(resolution)
 		f.HDR = nullStr(hdr)
 		f.DurationSeconds = nullInt(duration)
+		if frameRate.Valid {
+			v := frameRate.Float64
+			f.FrameRate = &v
+		}
 		f.MtimeNS = nullInt64Ptr(mtime)
 		f.AudioStreams = parseReelMapArray(audio)
 		f.SubtitleStreams = parseReelMapArray(subtitles)
@@ -1388,9 +1394,13 @@ type reelItemView struct {
 	Play     reelPlayView    `json:"play"`
 }
 
-func (a *App) reelAssemble(ctx context.Context, p *auth.Principal, candidates []reelCandidate, memberID int64, locale string) ([]reelItemView, error) {
+func (a *App) reelAssemble(ctx context.Context, p *auth.Principal, candidates []reelCandidate, memberID int64, locale string, clipMaps ...map[int64]reelClipInfo) ([]reelItemView, error) {
 	if len(candidates) == 0 {
 		return []reelItemView{}, nil
+	}
+	var clipsByFile map[int64]reelClipInfo
+	if len(clipMaps) > 0 {
+		clipsByFile = clipMaps[0]
 	}
 	itemIDSet := map[int64]bool{}
 	for _, c := range candidates {
@@ -1756,6 +1766,17 @@ ORDER BY mip.credit_order, mip.id`, int64Args(itemIDs)...)
 		prefetch := make([]reelByteRangeView, 0, len(seg.Prefetch))
 		prefetch = append(prefetch, seg.Prefetch...)
 		streamURL := fmt.Sprintf("/api/v1/playback/files/%d/stream?token=%s", file.ID, token)
+		mode := "seek"
+		var clipURL *string
+		var clipSize *int64
+		if clip, ok := clipsByFile[file.ID]; ok {
+			mode = "clip"
+			u := fmt.Sprintf("%s?token=%s", clip.urlPath(), token)
+			clipURL = &u
+			sz := clip.SizeBytes
+			clipSize = &sz
+			prefetch = []reelByteRangeView{}
+		}
 		out = append(out, reelItemView{
 			ID: fmt.Sprintf("rl_%d_%d", seg.FileID, seg.StartMS),
 			Title: reelTitleView{
@@ -1772,8 +1793,9 @@ ORDER BY mip.credit_order, mip.id`, int64Args(itemIDs)...)
 				DurationMS: durationMS, Method: seg.Method,
 			},
 			Play: reelPlayView{
-				Mode: "seek", StreamURL: &streamURL, SizeBytes: file.SizeBytes,
-				Disc: disc, AudioOrdinal: audioOrd, Subtitle: subtitle, Prefetch: prefetch,
+				Mode: mode, StreamURL: &streamURL, ClipURL: clipURL, ClipSizeBytes: clipSize,
+				SizeBytes: file.SizeBytes, Disc: disc, AudioOrdinal: audioOrd, Subtitle: subtitle,
+				Prefetch: prefetch,
 			},
 		})
 	}

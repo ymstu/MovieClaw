@@ -68,10 +68,7 @@ func (a *App) handleReelPreview(w http.ResponseWriter, r *http.Request) {
 			modes[m] = true
 		}
 	}
-	// Clip preview (modes containing clip with clips enabled) is wired in the
-	// clips loop; until then preview always uses the seek segment.
-	_ = modes
-	item, err := a.buildReelPreview(r.Context(), p, itemID, source, int(season), int(episode), locale)
+	item, err := a.buildReelPreview(r.Context(), p, itemID, source, int(season), int(episode), locale, modes)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
@@ -144,7 +141,7 @@ func (a *App) reelAssertItemVisible(ctx context.Context, p *auth.Principal, item
 	return nil
 }
 
-func (a *App) buildReelPreview(ctx context.Context, p *auth.Principal, itemID int64, source string, season, episode int, locale string) (*reelItemView, error) {
+func (a *App) buildReelPreview(ctx context.Context, p *auth.Principal, itemID int64, source string, season, episode int, locale string, modes map[string]bool) (*reelItemView, error) {
 	if err := a.reelAssertItemVisible(ctx, p, itemID); err != nil {
 		return nil, err
 	}
@@ -162,6 +159,13 @@ func (a *App) buildReelPreview(ctx context.Context, p *auth.Principal, itemID in
 	}
 	kind := reelUnitKind(libraries[files[0].LibraryID])
 	memberID := p.OwnerID()
+	clipActive, err := a.reelClipActiveFor(ctx, p, modes)
+	if err != nil {
+		return nil, err
+	}
+	if clipActive {
+		return a.reelClipPreview(ctx, p, itemID, kind, files, memberID, locale)
+	}
 	var candidate *reelCandidate
 	if source == "resume" {
 		candidate, err = a.reelRecapCandidate(ctx, memberID, itemID, kind, files, season, episode)

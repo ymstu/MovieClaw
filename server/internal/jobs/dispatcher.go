@@ -197,6 +197,9 @@ func (c *Context) UpdateProgress(ctx context.Context, u ProgressUpdate) error {
 		for k, v := range storedFields(u.MessageKey, u.MessageParams) {
 			progress[k] = v
 		}
+		if u.Message != "" {
+			progress["message"] = u.Message
+		}
 	} else {
 		progress["message"] = u.Message
 	}
