@@ -553,13 +553,12 @@ func (a *App) handleJobsDismissAll(w http.ResponseWriter, r *http.Request) {
 func (a *App) registerJobHandlers() {
 	jobs.RegisterHandler(jobs.HandlerDef{
 		JobType: "library.scan",
-		Title:   i18n.T("zh-Hans", "activity.library.scanAction", nil),
 		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
 			libID := inputInt64(input, "library_id")
 			if libID <= 0 {
 				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.scan.libraryMissingJob"}
 			}
-			res, err := a.Library.RunScan(context.Background(), jctx, libID)
+			res, err := a.Library.RunScan(jctx.Context(), jctx, libID)
 			if err != nil {
 				return nil, err
 			}
@@ -584,17 +583,16 @@ func (a *App) registerJobHandlers() {
 	})
 	jobs.RegisterHandler(jobs.HandlerDef{
 		JobType: "library.organize",
-		Title:   i18n.T("zh-Hans", "activity.library.organizeAction", nil),
 		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
 			libID := inputInt64(input, "library_id")
 			if libID <= 0 {
 				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.organize.libraryMissing"}
 			}
-			if a.Library.ActiveScanJobID(context.Background(), libID) != "" {
+			if a.Library.ActiveScanJobID(jctx.Context(), libID) != "" {
 				return nil, &jobs.ControlError{Kind: "retry", Code: "LIBRARY_SCANNING", MessageKey: "library.organize.scanRetry", DelaySeconds: 10}
 			}
 			plan := library.PlanFromJobInput(input, libID)
-			res, err := a.Library.RunOrganize(context.Background(), jctx, libID, plan)
+			res, err := a.Library.RunOrganize(jctx.Context(), jctx, libID, plan)
 			if err != nil {
 				return nil, err
 			}
@@ -612,14 +610,13 @@ func (a *App) registerJobHandlers() {
 		JobType: "library.duplicate-scan",
 		Title:   i18n.T("zh-Hans", "library.duplicateScan.subject", nil),
 		Handler: func(jctx *jobs.Context, _ map[string]any) (map[string]any, error) {
-			return a.Library.RunDuplicateScanJob(context.Background(), jctx)
+			return a.Library.RunDuplicateScanJob(jctx.Context(), jctx)
 		},
 	})
 	jobs.RegisterHandler(jobs.HandlerDef{
 		JobType: "library.metadata.refresh",
-		Title:   i18n.T("zh-Hans", "activity.library.metadataAction", nil),
 		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
-			ctx := context.Background()
+			ctx := jctx.Context()
 			libID := inputInt64(input, "library_id")
 			if libID <= 0 {
 				return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.scan.libraryMissingJob"}
@@ -631,7 +628,7 @@ func (a *App) registerJobHandlers() {
 			if err != nil {
 				return nil, err
 			}
-			cancelled := func() bool { return jctx.CancelRequested(ctx) }
+			cancelled := func() bool { return ctx.Err() != nil || jctx.CancelRequested(ctx) }
 			failed, err := a.Library.RefreshLibraryMetadata(ctx, cancelled, targets, func(rep library.RefreshReport) {
 				if jctx == nil || !jctx.ProgressDue(120*time.Millisecond) {
 					return
@@ -672,9 +669,8 @@ func (a *App) registerJobHandlers() {
 	})
 	jobs.RegisterHandler(jobs.HandlerDef{
 		JobType: "media.metadata.refresh",
-		Title:   i18n.T("zh-Hans", "activity.library.metadataAction", nil),
 		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
-			ctx := context.Background()
+			ctx := jctx.Context()
 			itemID := inputInt64(input, "media_item_id")
 			if itemID <= 0 {
 				return nil, &jobs.ControlError{Kind: "failed", Code: "ITEM_NOT_FOUND", MessageKey: "errors.library.itemMissing"}

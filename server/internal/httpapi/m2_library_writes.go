@@ -251,6 +251,9 @@ func (a *App) handleLibraryCreate(w http.ResponseWriter, r *http.Request) {
 		if refreshed, err := a.Library.Get(ctx, principalFromContext(ctx), view.ID); err == nil && refreshed != nil {
 			view = refreshed
 		}
+		view.Scanning = true
+		view.ScanProgress = map[string]any{"phase": "walking", "processed": 0, "total": 0}
+		view.LastScan = nil
 	}
 	writeOK(w, view, i18n.T(locale, "library.operations.created", map[string]any{"name": view.Name}))
 }
@@ -319,10 +322,29 @@ func (a *App) handleLibraryUpdate(w http.ResponseWriter, r *http.Request) {
 		if refreshed, err := a.Library.Get(ctx, principalFromContext(ctx), id); err == nil && refreshed != nil {
 			view = refreshed
 		}
+		clearLibraryJobState(view)
+		view.Scanning = true
+		view.ScanProgress = map[string]any{"phase": "walking", "processed": 0, "total": 0}
 		writeOK(w, view, i18n.T(locale, "library.operations.rootRescanning", nil))
 		return
 	}
+	clearLibraryJobState(view)
 	writeOK(w, view, i18n.T(locale, "library.operations.updated", nil))
+}
+
+func clearLibraryJobState(v *library.View) {
+	if v == nil {
+		return
+	}
+	v.Scanning = false
+	v.ScanProgress = nil
+	v.LastScan = nil
+	v.Organizing = false
+	v.OrganizeProgress = nil
+	v.LastOrganize = nil
+	v.MetadataRefresh = nil
+	v.ChapterJob = nil
+	v.CloudUpload = nil
 }
 
 func dataNullSafeSlice(in []string) []string {
@@ -354,9 +376,15 @@ func rootsDifferent(a, b []string) bool {
 	return false
 }
 
-func (a *App) activeLibraryJobs(ctx context.Context, libID int64) ([]string, error) {
+type activeLibraryJob struct {
+	Type     string
+	Progress string
+	Status   string
+}
+
+func (a *App) activeLibraryJobs(ctx context.Context, libID int64) ([]activeLibraryJob, error) {
 	rows, err := a.DB.SQL.QueryContext(ctx, `
-SELECT j.job_type, COALESCE(j.progress, '') FROM job j JOIN job_resource r ON r.job_id = j.id
+SELECT j.job_type, COALESCE(j.progress, ''), j.status FROM job j JOIN job_resource r ON r.job_id = j.id
 WHERE r.resource_type='library' AND r.resource_id=? AND r.relation='target'
   AND j.status IN ('queued','running','retry_wait','cancelling','waiting')
   AND j.job_type IN ('library.scan','library.organize','library.transfer','library.metadata.refresh')
@@ -365,13 +393,13 @@ ORDER BY j.created_at DESC, j.id DESC`, strconv.FormatInt(libID, 10))
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	var out []string
+	var out []activeLibraryJob
 	for rows.Next() {
-		var t, prog string
-		if err := rows.Scan(&t, &prog); err != nil {
+		var j activeLibraryJob
+		if err := rows.Scan(&j.Type, &j.Progress, &j.Status); err != nil {
 			return nil, err
 		}
-		out = append(out, t+"|"+prog)
+		out = append(out, j)
 	}
 	return out, rows.Err()
 }
@@ -391,11 +419,10 @@ func (a *App) assertLibraryNotBusy(ctx context.Context, locale, name string, lib
 	if err != nil {
 		return err
 	}
-	for _, item := range active {
-		typ, prog, _ := strings.Cut(item, "|")
-		switch typ {
+	for _, job := range active {
+		switch job.Type {
 		case "library.scan":
-			return apperr.Conflict("errors.library.busyPhase", map[string]any{"name": name, "phase": scanPhaseLabel(locale, prog)})
+			return apperr.Conflict("errors.library.busyPhase", map[string]any{"name": name, "phase": scanPhaseLabel(locale, job.Progress)})
 		case "library.organize":
 			return apperr.Conflict("errors.library.organizingBusy", map[string]any{"name": name})
 		case "library.transfer":
@@ -413,9 +440,8 @@ func (a *App) quiesceScanForMutation(ctx context.Context, locale, name string, l
 		return err
 	}
 	hasScan := false
-	for _, item := range active {
-		typ, _, _ := strings.Cut(item, "|")
-		if typ == "library.scan" {
+	for _, job := range active {
+		if job.Type == "library.scan" {
 			hasScan = true
 		}
 	}
@@ -450,9 +476,8 @@ WHERE r.resource_type='library' AND r.resource_id=? AND r.relation='target'
 			return err
 		}
 		scanStill := false
-		for _, item := range active {
-			typ, _, _ := strings.Cut(item, "|")
-			if typ == "library.scan" {
+		for _, job := range active {
+			if job.Type == "library.scan" {
 				scanStill = true
 			}
 		}
@@ -554,6 +579,7 @@ func (a *App) handleLibrarySetDefault(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	clearLibraryJobState(view)
 	writeOK(w, view, i18n.T(locale, "library.operations.defaultSaved", map[string]any{"name": view.Name}))
 }
 
@@ -955,12 +981,13 @@ func (a *App) handleLibraryScanStart(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	for _, item := range active {
-		typ, prog, _ := strings.Cut(item, "|")
-		switch typ {
+	for _, job := range active {
+		switch job.Type {
 		case "library.scan":
-			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBusy", map[string]any{"name": name, "phase": scanPhaseLabel(locale, prog)}))
-			return
+			if job.Status == "running" || job.Status == "cancelling" {
+				writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBusy", map[string]any{"name": name, "phase": scanPhaseLabel(locale, job.Progress)}))
+				return
+			}
 		case "library.organize":
 			writeAppError(w, r, locale, apperr.Conflict("errors.library.organizeBeforeScan", map[string]any{"name": name}))
 			return
@@ -1009,10 +1036,9 @@ func (a *App) handleLibraryScanStop(w http.ResponseWriter, r *http.Request) {
 	}
 	scanProg := ""
 	scanActive := false
-	for _, item := range active {
-		typ, prog, _ := strings.Cut(item, "|")
-		if typ == "library.scan" {
-			scanProg = prog
+	for _, job := range active {
+		if job.Type == "library.scan" {
+			scanProg = job.Progress
 			scanActive = true
 		}
 	}
@@ -1035,18 +1061,12 @@ func (a *App) handleLibraryScanStop(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	for _, item := range active {
-		typ, prog, _ := strings.Cut(item, "|")
-		if typ == "library.scan" {
-			_ = prog
-		}
-	}
 	if len(active) > 0 {
 		// Another library job is running; surface a phase-not-stoppable error
 		// rather than pretending there is no scan.
-		typ, prog, _ := strings.Cut(active[0], "|")
-		if typ == "library.scan" {
-			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseNotStoppable", map[string]any{"name": name, "phase": scanPhaseLabel(locale, prog)}))
+		job := active[0]
+		if job.Type == "library.scan" {
+			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseNotStoppable", map[string]any{"name": name, "phase": scanPhaseLabel(locale, job.Progress)}))
 			return
 		}
 	}
@@ -1178,17 +1198,16 @@ func (a *App) handleOrganizeStart(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	for _, item := range active {
-		typ, prog, _ := strings.Cut(item, "|")
-		switch typ {
+	for _, job := range active {
+		switch job.Type {
 		case "library.organize":
 			writeAppError(w, r, locale, apperr.Conflict("errors.library.organizeRunning", map[string]any{"name": name}))
 			return
 		case "library.scan":
-			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBeforeOrganize", map[string]any{"name": name, "phase": scanPhaseLabel(locale, prog)}))
+			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBeforeOrganize", map[string]any{"name": name, "phase": scanPhaseLabel(locale, job.Progress)}))
 			return
 		case "library.transfer", "library.metadata.refresh":
-			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBeforeOrganize", map[string]any{"name": name, "phase": scanPhaseLabel(locale, prog)}))
+			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBeforeOrganize", map[string]any{"name": name, "phase": scanPhaseLabel(locale, job.Progress)}))
 			return
 		}
 	}

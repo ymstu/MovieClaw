@@ -128,6 +128,11 @@ ORDER BY season_number, episode_number, id`, libraryID, itemID)
 	return "", nil
 }
 
+// EntryDirOf exposes entry directory resolution to API detail views.
+func EntryDirOf(roots []string, filePath string) string {
+	return localEntryDirOf(roots, filePath)
+}
+
 // localEntryDirOf returns the entry directory of a file for the first root
 // containing it, or "" when it has none / is outside every root.
 func localEntryDirOf(roots []string, filePath string) string {

@@ -867,8 +867,12 @@ func FetchProfile(ctx context.Context, client *tmdb.Client, kind string, tmdbID 
 	designatedPoster := nonEmptyPtr(jsonString(data, "poster_path"))
 	designatedBackdrop := nonEmptyPtr(jsonString(data, "backdrop_path"))
 	if prefs.PosterMode == "language" {
+		// Explicit language priority wins, but an empty candidate pool still
+		// falls back to TMDB's designated poster (movieclaw_media/library.py).
 		if picked := pickPoster(data, posterLangs, prefs.PosterMinWidth, prefs.PosterSources); picked != nil {
 			profile.PosterPath = picked
+		} else {
+			profile.PosterPath = designatedPoster
 		}
 	} else {
 		if designatedPoster != nil {

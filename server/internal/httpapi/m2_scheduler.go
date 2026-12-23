@@ -38,6 +38,65 @@ func (a *App) registerSchedulerTasks() {
 			return err
 		},
 	})
+	scheduler.Register(scheduler.TaskDefinition{
+		Key: "library_reconcile", Title: "媒体库对账",
+		TitleKey:               "settings.scheduledTasks.catalog.libraryReconcileTitle",
+		Description:            "定期把媒体库台账与磁盘对齐：新文件增量入账，消失的文件标记 missing",
+		DescriptionKey:         "settings.scheduledTasks.catalog.libraryReconcileDescription",
+		DefaultTriggerType:     scheduler.Interval,
+		DefaultIntervalSeconds: 21600,
+		DefaultEnabled:         true,
+		Handler: func(ctx context.Context) error {
+			return a.reconcileAllLibraries(ctx)
+		},
+	})
+	scheduler.Register(scheduler.TaskDefinition{
+		Key: "library_recycle_purge", Title: "回收站到期清理",
+		TitleKey:               "settings.scheduledTasks.catalog.libraryRecyclePurgeTitle",
+		Description:            "删除超过保留期的待回收文件；待回收期间已消失的行顺带收敛",
+		DescriptionKey:         "settings.scheduledTasks.catalog.libraryRecyclePurgeDescription",
+		DefaultTriggerType:     scheduler.Interval,
+		DefaultIntervalSeconds: 3600,
+		DefaultEnabled:         true,
+		Handler: func(ctx context.Context) error {
+			_, err := a.Library.PurgeDueTrashed(ctx, time.Now().UTC())
+			return err
+		},
+	})
+}
+
+func (a *App) reconcileAllLibraries(ctx context.Context) error {
+	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT id FROM library ORDER BY sort_order, id")
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	_ = rows.Close()
+	for _, id := range ids {
+		active, err := a.activeLibraryJobs(ctx, id)
+		if err != nil {
+			return err
+		}
+		if len(active) > 0 {
+			continue
+		}
+		if _, err := a.Library.RunScan(ctx, nil, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func scheduledTaskView(ctx context.Context, locale string, row *scheduler.ScheduledTask, def scheduler.TaskDefinition) map[string]any {

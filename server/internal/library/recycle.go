@@ -13,6 +13,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/movieclaw/movieclaw/server/internal/tmdb"
 )
 
 const trashDirName = ".movieclaw-trash"
@@ -251,6 +252,35 @@ func trashContextString(raw sql.NullString, field string) *string {
 		return &v
 	}
 	return nil
+}
+
+// TrashNoteForFile mirrors legacy _trash_note: audit note + trigger label for
+// a trashed row; nil unless the row is trashed and has a non-empty context.
+func TrashNoteForFile(state string, raw sql.NullString) *string {
+	if state != "trashed" || !raw.Valid || strings.TrimSpace(raw.String) == "" {
+		return nil
+	}
+	var ctx map[string]any
+	if err := json.Unmarshal([]byte(raw.String), &ctx); err != nil {
+		return nil
+	}
+	note, _ := ctx["note"].(string)
+	label := ""
+	if trig, ok := ctx["trigger"].(map[string]any); ok {
+		label, _ = trig["label"].(string)
+	}
+	var out string
+	if note != "" && label != "" {
+		out = fmt.Sprintf("%s（%s）", note, label)
+	} else if note != "" {
+		out = note
+	} else {
+		out = label
+	}
+	if out == "" {
+		return nil
+	}
+	return &out
 }
 
 func trashTriggerLabel(raw sql.NullString) *string {
@@ -525,7 +555,9 @@ WHERE `+where+` AND `+keyCond, args...)
 		var title string
 		var year sql.NullInt64
 		var kind string
-		if err := s.DB.SQL.QueryRowContext(ctx, "SELECT title, year, kind, poster_path, original_title FROM media_item WHERE id = ?", key).Scan(&title, &year, &kind, &posterPath, &itemOrig); err == nil {
+		var posterFile sql.NullString
+		if err := s.DB.SQL.QueryRowContext(ctx, `SELECT i.title, i.year, i.kind, i.poster_path, i.original_title, mm.poster_file
+FROM media_item i LEFT JOIN media_metadata mm ON mm.media_item_id = i.id WHERE i.id = ?`, key).Scan(&title, &year, &kind, &posterPath, &itemOrig, &posterFile); err == nil {
 			itemKind = kind
 			itemTitle = sql.NullString{String: title, Valid: true}
 			itemYear = year
@@ -535,8 +567,15 @@ WHERE `+where+` AND `+keyCond, args...)
 				yearPtr = &y
 			}
 			var posterURL *string
-			if posterPath.Valid && posterPath.String != "" {
-				u := posterPath.String
+			if posterFile.Valid && strings.TrimSpace(posterFile.String) != "" {
+				version := int64(0)
+				if info, err := os.Stat(filepath.Join(s.MetadataDir, "images", posterFile.String)); err == nil {
+					version = info.ModTime().Unix()
+				}
+				u := fmt.Sprintf("/images/assets/%s?v=%d", posterFile.String, version)
+				posterURL = &u
+			} else if posterPath.Valid && posterPath.String != "" {
+				u := tmdb.RemoteImageURL(tmdb.ImageBaseURL(), "original", posterPath.String)
 				posterURL = &u
 			}
 			itemRef = &TrashedItemRef{ID: key, Title: title, Year: yearPtr, Kind: kind, PosterURL: posterURL}
@@ -733,6 +772,63 @@ func (s *Service) setTrashLastError(ctx context.Context, fileID int64, errKey st
 	raw, _ := json.Marshal(ctxMap)
 	now := settings.FormatDBTime(time.Now().UTC())
 	_, _ = s.DB.SQL.ExecContext(ctx, "UPDATE library_file SET trash_context = ?, updated_at = ? WHERE id = ?", string(raw), now, fileID)
+}
+
+// PurgeDueTrashed removes trashed ledger rows whose retention period has
+// elapsed. Rows whose physical file is already gone are removed as well.
+func (s *Service) PurgeDueTrashed(ctx context.Context, now time.Time) (int, error) {
+	nowStr := settings.FormatDBTime(now.UTC())
+	rows, err := s.DB.SQL.QueryContext(ctx, `
+SELECT id, file_path, purge_after, local_bytes FROM library_file WHERE state = 'trashed' ORDER BY id`)
+	if err != nil {
+		return 0, err
+	}
+	type dueRow struct {
+		id         int64
+		filePath   string
+		purgeAfter sql.NullString
+		localBytes int64
+	}
+	var due []dueRow
+	var vanished []int64
+	for rows.Next() {
+		var r dueRow
+		if err := rows.Scan(&r.id, &r.filePath, &r.purgeAfter, &r.localBytes); err != nil {
+			_ = rows.Close()
+			return 0, err
+		}
+		if r.localBytes != 0 {
+			if _, statErr := os.Stat(r.filePath); os.IsNotExist(statErr) {
+				vanished = append(vanished, r.id)
+				continue
+			}
+		}
+		if r.purgeAfter.Valid && r.purgeAfter.String <= nowStr {
+			due = append(due, r)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return 0, err
+	}
+	_ = rows.Close()
+	purged := 0
+	for _, id := range vanished {
+		if _, err := s.DB.SQL.ExecContext(ctx, "DELETE FROM library_file WHERE id = ? AND state = 'trashed'", id); err != nil {
+			return purged, err
+		}
+		purged++
+	}
+	for _, r := range due {
+		ok, err := s.PurgeTrashedFile(ctx, r.id)
+		if err != nil {
+			return purged, err
+		}
+		if ok {
+			purged++
+		}
+	}
+	return purged, nil
 }
 
 // BatchTrashed restores or purges up to len(ids) trashed files.

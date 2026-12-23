@@ -91,11 +91,19 @@ func (a *App) handleItemDeletePreview(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	options := []map[string]any{{
+		"key":       "downloads:remove-source",
+		"label":     i18n.T(locale, "download.removal.optionLabel", nil),
+		"help":      i18n.T(locale, "download.removal.optionHelp", nil),
+		"available": false,
+		"reason":    i18n.T(locale, "download.removal.noTask", nil),
+		"lines":     []any{},
+	}}
 	data := map[string]any{
 		"whole_item":   whole,
 		"plan":         plan,
 		"linked_bytes": 0,
-		"options":      []any{},
+		"options":      options,
 		"cloud":        nil,
 	}
 	writeOK(w, data, "success")

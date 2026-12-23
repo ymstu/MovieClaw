@@ -209,8 +209,13 @@ func (s *Service) DeleteItemFiles(ctx context.Context, meta *LibraryRoots, itemI
 				}
 			}
 		}
-		for id, path := range filesToRemove {
-			res.RemovedPaths = append(res.RemovedPaths, path)
+		fileIDs := make([]int64, 0, len(filesToRemove))
+		for id := range filesToRemove {
+			fileIDs = append(fileIDs, id)
+		}
+		sortInt64(fileIDs)
+		for _, id := range fileIDs {
+			res.RemovedPaths = append(res.RemovedPaths, filesToRemove[id])
 			if !deletedIDs[id] {
 				deletedIDs[id] = true
 				res.FreedBytes += byID[id].SizeBytes
@@ -222,7 +227,6 @@ func (s *Service) DeleteItemFiles(ctx context.Context, meta *LibraryRoots, itemI
 			}
 		}
 		res.RowsDeleted = len(deletedIDs)
-		sortDeletePaths(res.RemovedPaths)
 		return res, nil
 	}
 	for _, dir := range dirsToRemove {
@@ -267,7 +271,6 @@ func (s *Service) DeleteItemFiles(ctx context.Context, meta *LibraryRoots, itemI
 	if err := deleteRowsAndRefresh(ctx, s, meta.ID, ids); err != nil {
 		return nil, err
 	}
-	sortDeletePaths(res.RemovedPaths)
 	return res, nil
 }
 
@@ -322,15 +325,6 @@ func (s *Service) DeleteSingleFile(ctx context.Context, meta *LibraryRoots, item
 		return nil, err
 	}
 	return res, nil
-}
-
-func sortDeletePaths(paths []string) {
-	// stable lexicographic order keeps responses deterministic
-	for i := 1; i < len(paths); i++ {
-		for j := i; j > 0 && paths[j] < paths[j-1]; j-- {
-			paths[j], paths[j-1] = paths[j-1], paths[j]
-		}
-	}
 }
 
 func sortInt64(v []int64) {

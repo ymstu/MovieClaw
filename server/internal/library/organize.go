@@ -58,7 +58,7 @@ type OrganizeEntryAsset struct {
 
 // OrganizePlan is the full computed organize plan.
 type OrganizePlan struct {
-	LibraryID   int64                `json:"library_id"`
+	LibraryID   int64                `json:"-"`
 	Total       int                  `json:"total"`
 	AlreadyOK   int                  `json:"already_ok"`
 	Renames     []OrganizeRename     `json:"renames"`
@@ -540,7 +540,7 @@ func planEntryAssets(renames []OrganizeRename, roots []string) []OrganizeEntryAs
 		oldDirs = append(oldDirs, d)
 	}
 	sort.Strings(oldDirs)
-	var moves []OrganizeEntryAsset
+	moves := make([]OrganizeEntryAsset, 0)
 	for _, oldDir := range oldDirs {
 		if ambiguous[oldDir] {
 			continue

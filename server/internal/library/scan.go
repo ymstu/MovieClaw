@@ -641,8 +641,12 @@ func (s *Service) ingestScannedFile(ctx context.Context, meta *LibraryRoots, f s
 		releaseDate = &rd
 	}
 	externalID := fmt.Sprintf("%d:path:%s", meta.ID, sha1Short(f.rel))
-	if err := s.writeLocalFile(ctx, meta, f, container, title, year, releaseDate, externalID, scanIdentified{IdentitySrc: identityLocal}, now); err != nil {
+	fileID, err := s.writeLocalFile(ctx, meta, f, container, title, year, releaseDate, externalID, scanIdentified{IdentitySrc: identityLocal}, now)
+	if err != nil {
 		return err
+	}
+	if s.probeScannedFile(ctx, fileID, f.path, now) {
+		sum.Probed++
 	}
 	sum.Scanned++
 	sum.Identified++
@@ -661,8 +665,12 @@ func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f s
 			return err
 		}
 		identified.ItemID = itemID
-		if err := s.writeScannedFile(ctx, meta, f, container, identified, now); err != nil {
+		fileID, err := s.writeScannedFile(ctx, meta, f, container, identified, now)
+		if err != nil {
 			return err
+		}
+		if s.probeScannedFile(ctx, fileID, f.path, now) {
+			sum.Probed++
 		}
 		sum.Scanned++
 		sum.Identified++
@@ -678,8 +686,12 @@ func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f s
 	identity := localIdentityFor(meta, f, evidence)
 	identified.Provisional = true
 	identified.IdentitySrc = identity.IdentitySource
-	if err := s.writeLocalFile(ctx, meta, f, container, identity.Title, identity.Year, identity.ReleaseDate, identity.ExternalID, identified, now); err != nil {
+	fileID, err := s.writeLocalFile(ctx, meta, f, container, identity.Title, identity.Year, identity.ReleaseDate, identity.ExternalID, identified, now)
+	if err != nil {
 		return err
+	}
+	if s.probeScannedFile(ctx, fileID, f.path, now) {
+		sum.Probed++
 	}
 	sum.Scanned++
 	sum.Unidentified++
@@ -841,40 +853,42 @@ func (s *Service) storeIdentifiedItem(ctx context.Context, meta *LibraryRoots, r
 }
 
 // writeScannedFile writes one ledger row for an already identified file.
-func (s *Service) writeScannedFile(ctx context.Context, meta *LibraryRoots, f scanFile, container string, in scanIdentified, now string) error {
-	if _, err := s.DB.SQL.ExecContext(ctx, `
+func (s *Service) writeScannedFile(ctx context.Context, meta *LibraryRoots, f scanFile, container string, in scanIdentified, now string) (int64, error) {
+	res, err := s.DB.SQL.ExecContext(ctx, `
 INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, season_number, episode_number,
   file_path, size_bytes, container, source, state, release_name, identity_source, local_bytes,
   file_mtime_ns, external_subtitles, resolved_version)
 VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,'[]',?)`,
 		now, now, meta.ID, in.ItemID, in.Season, in.Episode, f.path, f.info.Size(), container,
 		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), in.IdentitySrc,
-		f.info.ModTime().UnixNano(), resolverVersion); err != nil {
-		return err
+		f.info.ModTime().UnixNano(), resolverVersion)
+	if err != nil {
+		return 0, err
 	}
-	return nil
+	id, _ := res.LastInsertId()
+	return id, nil
 }
 
 // writeLocalFile writes a provisional (or local-library) ledger row together
 // with its local media_item anchor.
-func (s *Service) writeLocalFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, title string, year *int, releaseDate *string, externalID string, in scanIdentified, now string) error {
+func (s *Service) writeLocalFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, title string, year *int, releaseDate *string, externalID string, in scanIdentified, now string) (int64, error) {
 	tx, err := s.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
 	itemID, _, err := ensureLocalItemTx(ctx, tx, meta, title, year, releaseDate, externalID, now)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if meta.Kind == "tv" && in.Episode > 0 {
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_season (created_at, updated_at, media_item_id, season_number, name) VALUES (?,?,?,?,?)`,
 			now, now, itemID, in.Season, fmt.Sprintf("Season %d", in.Season)); err != nil {
-			return err
+			return 0, err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_episode (created_at, updated_at, media_item_id, season_number, episode_number, name) VALUES (?,?,?,?,?,?)`,
 			now, now, itemID, in.Season, in.Episode, fmt.Sprintf("Episode %d", in.Episode)); err != nil {
-			return err
+			return 0, err
 		}
 	}
 	var code, reason, message, candidates any
@@ -902,7 +916,7 @@ func (s *Service) writeLocalFile(ctx context.Context, meta *LibraryRoots, f scan
 	} else if in.ItemID > 0 || in.IdentitySrc != "" {
 		resolved = resolverVersion
 	}
-	if _, err := tx.ExecContext(ctx, `
+	res, err := tx.ExecContext(ctx, `
 INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, season_number, episode_number,
   file_path, size_bytes, container, source, state, release_name, identity_source, local_bytes,
   file_mtime_ns, unidentified_code, unidentified_reason, unidentified_message,
@@ -910,10 +924,42 @@ INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, sea
 VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,?,?,?,?,?,'[]')`,
 		now, now, meta.ID, itemID, in.Season, in.Episode, f.path, f.info.Size(), container,
 		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), identitySource,
-		f.info.ModTime().UnixNano(), code, reason, message, candidates, resolved); err != nil {
-		return err
+		f.info.ModTime().UnixNano(), code, reason, message, candidates, resolved)
+	if err != nil {
+		return 0, err
 	}
-	return tx.Commit()
+	id, _ := res.LastInsertId()
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+// probeScannedFile runs ffprobe on a freshly ingested local video and stores
+// the media specs on its ledger row. .strm placeholders are probed through the
+// dedicated STRM probe path instead; failures leave the spec columns NULL.
+func (s *Service) probeScannedFile(ctx context.Context, fileID int64, path, now string) bool {
+	ext := strings.ToLower(filepath.Ext(path))
+	if ext == ".strm" || !scanVideoExts[ext] {
+		return false
+	}
+	spec, ok := runFFProbe(ctx, path, nil)
+	if !ok || spec == nil || spec.VideoCodec == "" {
+		return false
+	}
+	audioRaw, _ := json.Marshal(spec.AudioStreams)
+	subRaw, _ := json.Marshal(spec.SubtitleStreams)
+	chapterRaw, _ := json.Marshal(spec.Chapters)
+	_, err := s.DB.SQL.ExecContext(ctx, `
+UPDATE library_file SET resolution = ?, video_codec = ?, hdr = ?, dv_profile = ?, dv_bl_compatible = ?,
+  bit_depth = ?, duration_seconds = ?, bit_rate = ?, frame_rate = ?, color_space = ?,
+  audio_streams = ?, subtitle_streams = ?, chapters = ?, probe_version = 2, updated_at = ?
+WHERE id = ?`,
+		nullableStr(spec.Resolution), nullableStr(spec.VideoCodec), nullableStr(spec.HDR),
+		nullableIntPtr(spec.DVProfile), nullableBoolPtr(spec.DVBLCompatible), nullableIntPtr(spec.BitDepth),
+		nullableIntPtr(spec.DurationSeconds), nullableIntPtr(spec.BitRate), nullableFloatPtr(spec.FrameRate),
+		nullableStr(spec.ColorSpace), string(audioRaw), string(subRaw), string(chapterRaw), now, fileID)
+	return err == nil
 }
 
 func ensureLocalItemTx(ctx context.Context, tx *sql.Tx, meta *LibraryRoots, title string, year *int, releaseDate *string, externalID, now string) (int64, bool, error) {

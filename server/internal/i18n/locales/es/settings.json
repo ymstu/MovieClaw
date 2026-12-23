@@ -20,7 +20,6 @@
   },
   "updates": {
     "applicationScope": "actualizaciones de la aplicación",
-    "modelScope": "actualizaciones de modelos",
     "clientScope": "actualizaciones de clientes"
   },
   "scrape": {

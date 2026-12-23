@@ -130,8 +130,18 @@ type Context struct {
 	lease     string
 	leaseLost chan struct{}
 	lostOnce  *sync.Once
+	ctx       context.Context
 	mu        sync.Mutex
 	lastWrite time.Time
+}
+
+// Context returns the execution context, which is canceled on graceful
+// shutdown so long-running handlers can stop at a safe boundary.
+func (c *Context) Context() context.Context {
+	if c != nil && c.ctx != nil {
+		return c.ctx
+	}
+	return context.Background()
 }
 
 func (c *Context) leaseLostNow() bool {
@@ -420,14 +430,12 @@ func (d *Dispatcher) Close(ctx context.Context) {
 }
 
 func (d *Dispatcher) pauseOrphan(ctx context.Context, jobID string) {
-	nowStr := settings.FormatDBTime(time.Now().UTC())
 	var lease sql.NullString
 	if err := d.store.DB.SQL.QueryRowContext(ctx, `SELECT lease_owner FROM job WHERE id = ? AND status = 'running'`, jobID).Scan(&lease); err != nil || !lease.Valid {
 		return
 	}
 	if strings.HasPrefix(lease.String, d.Owner+":") {
-		_, _ = d.store.DB.SQL.ExecContext(ctx, `UPDATE job SET status = 'queued', available_at = ?, attempt = MAX(0, attempt - 1), lease_owner = NULL, lease_expires_at = NULL WHERE id = ? AND lease_owner = ?`, nowStr, jobID, lease.String)
-		_, _ = d.store.DB.SQL.ExecContext(ctx, `DELETE FROM job_lock WHERE job_id = ?`, jobID)
+		d.pauseForShutdown(ctx, jobID, lease.String)
 	}
 }
 
@@ -710,7 +718,7 @@ func (d *Dispatcher) execute(execCtx context.Context, jobID, lease, jobType stri
 		return
 	}
 	input := job.InputData
-	hc := &Context{JobID: jobID, attempt: job.Attempt, store: d.store, lease: lease, leaseLost: leaseLost, lostOnce: &hbLostOnce}
+	hc := &Context{JobID: jobID, attempt: job.Attempt, store: d.store, lease: lease, leaseLost: leaseLost, lostOnce: &hbLostOnce, ctx: jobCtx}
 	def, ok := resolveHandler(jobType)
 	if !ok {
 		blockedErr := &ControlError{
@@ -746,7 +754,13 @@ func (d *Dispatcher) execute(execCtx context.Context, jobID, lease, jobType stri
 		var ce *ControlError
 		switch {
 		case errors.Is(err, ErrCancelled) || errors.Is(err, context.Canceled):
-			d.finishCancelled(context.Background(), jobID, lease)
+			// A context canceled by shutdown pauses the job back to the queue;
+			// a user cancellation is recorded as cancelled.
+			if d.isClosing() || execCtx.Err() != nil {
+				d.pauseForShutdown(context.Background(), jobID, lease)
+			} else {
+				d.finishCancelled(context.Background(), jobID, lease)
+			}
 		case errors.As(err, &ce):
 			switch ce.Kind {
 			case "blocked":

@@ -20,7 +20,6 @@
   },
   "updates": {
     "applicationScope": "应用更新",
-    "modelScope": "模型更新",
     "clientScope": "客户端更新"
   },
   "scrape": {

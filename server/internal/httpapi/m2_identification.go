@@ -765,10 +765,9 @@ func (a *App) handleReidentifyItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, _ := a.libraryName(ctx, libID)
-	for _, item := range active {
-		typ, prog, _ := strings.Cut(item, "|")
-		if typ == "library.scan" || typ == "library.organize" || typ == "library.transfer" {
-			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBusy", map[string]any{"name": name, "phase": scanPhaseLabel(locale, prog)}))
+	for _, job := range active {
+		if job.Type == "library.scan" || job.Type == "library.organize" || job.Type == "library.transfer" {
+			writeAppError(w, r, locale, apperr.Conflict("errors.library.phaseBusy", map[string]any{"name": name, "phase": scanPhaseLabel(locale, job.Progress)}))
 			return
 		}
 	}
