@@ -74,6 +74,12 @@ type App struct {
 	subExtractFailed   map[string]int64
 	chapterMu          sync.Mutex
 	chapterInFlight    map[int64]bool
+	reelMu             sync.Mutex
+	reelInFlight       map[int64]*reelSegmentCall
+	reelComputeGate    chan struct{}
+	reelFillMu         sync.Mutex
+	reelFillStarted    map[bool]bool
+	reelNoBackground   bool
 	reaperStop         chan struct{}
 	closeCtx           context.Context
 	closeCancel        context.CancelFunc
@@ -112,7 +118,9 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		playSessions:      map[string]string{},
 		trickplayInFlight: map[int64]bool{}, subExtractInFlight: map[string]bool{},
 		subExtractFailed: map[string]int64{}, chapterInFlight: map[int64]bool{}, warnedAt: map[string]time.Time{},
-		reaperStop: make(chan struct{})}
+		reelInFlight: map[int64]*reelSegmentCall{}, reelComputeGate: make(chan struct{}, 3),
+		reelFillStarted: map[bool]bool{},
+		reaperStop:      make(chan struct{})}
 	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
 	app.workers = newWorkerRegistry()
 	app.workers.enabled = func() bool {
@@ -218,6 +226,7 @@ func (a *App) routes() chi.Router {
 	a.registerPushRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerM4PlaybackRoutes(r)
+	a.registerM4ReelsRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
 }

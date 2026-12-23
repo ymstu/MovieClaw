@@ -32,6 +32,8 @@ type Config struct {
 	TranscodeDir         string
 	PlaybackSubsCacheDir string
 	TrickplayCacheDir    string
+	ReelsCacheDir        string
+	ReelsClipsDir        string
 
 	// External base URLs are configurable so tests and self-hosted deployments
 	// can point at fake or reverse-proxied upstreams (AMB-008).
@@ -85,6 +87,8 @@ func Load() (Config, error) {
 	cfg.TranscodeDir = envOr("MOVIECLAW_TRANSCODE_DIR", filepath.Join(cfg.DataDir, "transcodes"))
 	cfg.PlaybackSubsCacheDir = envOr("MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-subs"))
 	cfg.TrickplayCacheDir = envOr("MOVIECLAW_TRICKPLAY_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-trickplay"))
+	cfg.ReelsCacheDir = envOr("MOVIECLAW_REELS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "reels"))
+	cfg.ReelsClipsDir = envOr("MOVIECLAW_REELS_CLIPS_DIR", filepath.Join(cfg.DataDir, "cache", "reels-clips"))
 
 	if raw := os.Getenv("DATABASE_URL"); raw != "" {
 		cfg.DatabaseURL = raw

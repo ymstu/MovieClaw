@@ -536,6 +536,12 @@ func chapterFilterChains(color videoColor) [][]string {
 	return buildFilterChains(color, "scale='min(960,iw)':-2", "thumbnail=n=5", "showinfo")
 }
 
+// FilterChainsForVideo exposes the color-aware ffmpeg filter chains used by
+// chapter stills so reels cover grabs share the same HDR / Dolby Vision rules.
+func FilterChainsForVideo(ctx context.Context, path string, fallbackHDR *string, scale, thumbnail string, tail ...string) [][]string {
+	return buildFilterChains(videoColorFor(ctx, path, fallbackHDR), scale, thumbnail, tail...)
+}
+
 func grabChapterStill(ctx context.Context, video, dest string, seekSeconds float64, color videoColor) (int64, bool) {
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return 0, false
