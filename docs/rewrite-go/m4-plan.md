@@ -135,3 +135,10 @@
 - 系列合集懒加载 TMDB `collection/{id}`（语言取库级 `ITEM_SCOPED_OVERRIDABLE` 合并后的有效刮削语言），按 `release_date`（缺失排末）与 `tmdb_id` 排序后写入 `series_parts`/`series_image` 快照，后续请求不再访问上游；`owned_count` 按本库在架电影条目（`kind=movie`、`state != trashed`）匹配 TMDB id，`subscribed` 取现有 `subscription` 行，已入库部分优先本地海报否则 TMDB `w500`；非系列/非 `tmdb:` 系列/上游失败均返回 `available=false` 且不写快照。
 - 测试：`server/internal/httpapi/m4_collections_media_test.go`（真实 SQLite seed + 临时 JPEG 素材：封面拼贴尺寸/ETag/304/w 变体/指定封面重排/不可用/私有/内容分级；图廊成员、收藏态、分页、排序与校验；系列 TMDB 假上游懒加载/快照复用/已入库与订阅标记/本地系列/上游失败/私有可见性）；`make -C server fmt-check vet lint test` 通过。
 - 已知差异：Go 拼贴图为简化构图（纯色深底 + 居中最多 4 张 cover 裁剪海报，未实现 Python Pillow 的氛围模糊底/灯箱/圆角/倒影）；Go 无 WebP 编码，`w` 派生图以 JPEG 返回（Python 为 WebP），且未做磁盘派生缓存；拼贴只解码 JPEG/PNG/GIF，WebP 本地海报会被跳过；`collection.cover` 仍只支持 GET（封面选择由数据行 `cover_item_id` 驱动，无独立写接口）。
+
+## 当前实现备注（M4.6 第三批：合集分享与分享列表/撤销）
+
+- 路由/实现：`server/internal/library/share.go` 增加合集有效分享查询/创建、全部有效分享列表（未撤销且未过期、id 倒序）与按 id 查询；`server/internal/httpapi/m2_share.go` 的 `shareView` 支持合集分享视图（标题取合集名、`item_count` 实时解析成员、条目字段为 null）；`server/internal/httpapi/m4_share_collections.go` 实现 `collection.share.get/create/revoke`、`shares.list`、`shares.revoke`。
+- 语义对齐：合集分享前置校验合集存在且所属库可见（不存在 `errors.collections.missing`、库不可见 `errors.library.configMissing`）；同一合集已有有效分享时返回 `SHARE_EXISTS` 与 `library.shares.collectionAlreadyShared`，否则生成 16 字符 slug 并按 `library.shares.created` 返回；撤销幂等并递增 `password_version`；`shares.list` 跳过已删除目标（404）并按 id 倒序返回条目/合集两类分享；`shares.revoke` 按 id 撤销，缺失返回 404 `errors.share.missing`，存在时恒返回 `{revoked:true}`；路由按冻结 OpenAPI 的管理区权限由全局 guard 强制管理员访问。
+- 测试：`server/internal/httpapi/m4_share_collections_test.go`（真实 SQLite seed：合集分享生命周期/重复创建/幂等撤销/规则合集成员数实时变化/校验与路径 422/缺失合集/成员访问 403；分享列表含条目与合集视图、过期过滤、按 id 撤销、重复撤销、缺失与非法 id）；`make -C server fmt-check vet lint test` 通过。
+- 待后续：公开 `/api/v1/share/{slug}/*` 访客通道（探针/解锁 Cookie/合集与条目详情/分集/图片与资产/播放会话与进度）尚未实现。

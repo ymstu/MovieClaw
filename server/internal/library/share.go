@@ -131,18 +131,67 @@ ORDER BY id DESC`, mediaItemID)
 	return nil, nil
 }
 
-// CreateItemShare creates a share for a media item unless an active one exists.
-func (s *Service) CreateItemShare(ctx context.Context, libraryID, mediaItemID int64, expiresInDays int, passwordEncrypted *string, createdByMemberID int64) (*MediaShare, bool, error) {
-	existing, err := s.ActiveItemShare(ctx, mediaItemID)
+// ActiveCollectionShare returns the active share for a collection, if any.
+func (s *Service) ActiveCollectionShare(ctx context.Context, collectionID int64) (*MediaShare, error) {
+	rows, err := s.DB.SQL.QueryContext(ctx, `
+SELECT `+mediaShareColumns+`
+FROM media_share
+WHERE collection_id = ? AND revoked_at IS NULL
+ORDER BY id DESC`, collectionID)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	if existing != nil {
-		return existing, false, nil
+	defer func() { _ = rows.Close() }()
+	now := time.Now().UTC()
+	for rows.Next() {
+		row, err := scanMediaShare(rows)
+		if err != nil {
+			return nil, err
+		}
+		if mediaShareActive(row, now) {
+			return row, nil
+		}
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return nil, nil
+}
+
+// ListActiveShares returns every active share, newest first.
+func (s *Service) ListActiveShares(ctx context.Context) ([]*MediaShare, error) {
+	now := settings.FormatDBTime(time.Now().UTC())
+	rows, err := s.DB.SQL.QueryContext(ctx, `
+SELECT `+mediaShareColumns+`
+FROM media_share
+WHERE revoked_at IS NULL AND expires_at > ?
+ORDER BY id DESC`, now)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []*MediaShare
+	for rows.Next() {
+		row, err := scanMediaShare(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+func shareArg(v *int64) any {
+	if v == nil {
+		return nil
+	}
+	return *v
+}
+
+func (s *Service) insertShare(ctx context.Context, mediaItemID, collectionID, libraryID *int64, expiresInDays int, passwordEncrypted *string, createdByMemberID int64) (*MediaShare, error) {
 	slug, err := newShareSlug()
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	now := time.Now().UTC()
 	expires := now.Add(time.Duration(expiresInDays) * 24 * time.Hour)
@@ -153,26 +202,55 @@ func (s *Service) CreateItemShare(ctx context.Context, libraryID, mediaItemID in
 	}
 	res, err := s.DB.SQL.ExecContext(ctx, `
 INSERT INTO media_share (
-  slug, media_item_id, library_id, created_by_member_id, password_encrypted,
+  slug, media_item_id, collection_id, library_id, created_by_member_id, password_encrypted,
   password_version, expires_at, view_count, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, 1, ?, 0, ?, ?)`,
-		slug, mediaItemID, libraryID, createdByMemberID, password,
+) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 0, ?, ?)`,
+		slug, shareArg(mediaItemID), shareArg(collectionID), shareArg(libraryID), createdByMemberID, password,
 		settings.FormatDBTime(expires), nowStr, nowStr)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	id, err := res.LastInsertId()
 	if err != nil {
+		return nil, err
+	}
+	return s.ShareByID(ctx, id)
+}
+
+// CreateItemShare creates a share for a media item unless an active one exists.
+func (s *Service) CreateItemShare(ctx context.Context, libraryID, mediaItemID int64, expiresInDays int, passwordEncrypted *string, createdByMemberID int64) (*MediaShare, bool, error) {
+	existing, err := s.ActiveItemShare(ctx, mediaItemID)
+	if err != nil {
 		return nil, false, err
 	}
-	row, err := s.mediaShareByID(ctx, id)
+	if existing != nil {
+		return existing, false, nil
+	}
+	row, err := s.insertShare(ctx, &mediaItemID, nil, &libraryID, expiresInDays, passwordEncrypted, createdByMemberID)
 	if err != nil {
 		return nil, false, err
 	}
 	return row, true, nil
 }
 
-func (s *Service) mediaShareByID(ctx context.Context, id int64) (*MediaShare, error) {
+// CreateCollectionShare creates a share for a collection unless an active one exists.
+func (s *Service) CreateCollectionShare(ctx context.Context, collectionID int64, libraryID *int64, expiresInDays int, passwordEncrypted *string, createdByMemberID int64) (*MediaShare, bool, error) {
+	existing, err := s.ActiveCollectionShare(ctx, collectionID)
+	if err != nil {
+		return nil, false, err
+	}
+	if existing != nil {
+		return existing, false, nil
+	}
+	row, err := s.insertShare(ctx, nil, &collectionID, libraryID, expiresInDays, passwordEncrypted, createdByMemberID)
+	if err != nil {
+		return nil, false, err
+	}
+	return row, true, nil
+}
+
+// ShareByID returns a share row by primary key, or nil when missing.
+func (s *Service) ShareByID(ctx context.Context, id int64) (*MediaShare, error) {
 	row := s.DB.SQL.QueryRowContext(ctx, `SELECT `+mediaShareColumns+` FROM media_share WHERE id = ?`, id)
 	share, err := scanMediaShare(row)
 	if err == sql.ErrNoRows {

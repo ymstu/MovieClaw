@@ -21,6 +21,11 @@ func (a *App) registerShareRoutes(r chi.Router) {
 	r.Get("/api/v1/libraries/{library_id}/items/{media_item_id}/share", a.handleItemShareGet)
 	r.Post("/api/v1/libraries/{library_id}/items/{media_item_id}/share", a.handleItemShareCreate)
 	r.Delete("/api/v1/libraries/{library_id}/items/{media_item_id}/share", a.handleItemShareRevoke)
+	r.Get("/api/v1/collections/{collection_id}/share", a.handleCollectionShareGet)
+	r.Post("/api/v1/collections/{collection_id}/share", a.handleCollectionShareCreate)
+	r.Delete("/api/v1/collections/{collection_id}/share", a.handleCollectionShareRevoke)
+	r.Get("/api/v1/shares", a.handleSharesList)
+	r.Delete("/api/v1/shares/{share_id}", a.handleSharesRevoke)
 }
 
 // shareView mirrors ShareView (item share: collection fields are null).
@@ -102,6 +107,39 @@ func (a *App) shareView(ctx context.Context, row *library.MediaShare) (*shareVie
 		}
 		password = &plain
 	}
+	var lastAccessed *string
+	if row.LastAccessedAt != nil {
+		v := settings.FormatAPITime(*row.LastAccessedAt)
+		lastAccessed = &v
+	}
+	if row.CollectionID != nil {
+		collection, err := a.loadCollectionRow(ctx, *row.CollectionID)
+		if err != nil {
+			return nil, err
+		}
+		if collection == nil {
+			return nil, apperr.NotFound("errors.collections.missing", nil)
+		}
+		items, err := a.collectionResolveItems(ctx, collection, &collectionScope{}, collectionQuery{})
+		if err != nil {
+			return nil, err
+		}
+		count := len(items)
+		return &shareView{
+			ID:             row.ID,
+			Slug:           row.Slug,
+			URL:            a.shareExternalURL(ctx) + "/s/" + row.Slug,
+			CollectionID:   row.CollectionID,
+			LibraryID:      row.LibraryID,
+			Title:          collection.Name,
+			ItemCount:      &count,
+			Password:       password,
+			ExpiresAt:      settings.FormatAPITime(row.ExpiresAt),
+			CreatedAt:      settings.FormatAPITime(row.CreatedAt),
+			ViewCount:      row.ViewCount,
+			LastAccessedAt: lastAccessed,
+		}, nil
+	}
 	var title, kind string
 	var year sql.NullInt64
 	var posterPath, posterFile sql.NullString
@@ -117,11 +155,6 @@ WHERE mi.id = ?`, *row.MediaItemID).Scan(&title, &kind, &year, &posterPath, &pos
 		return nil, err
 	}
 	kindPtr := kind
-	var lastAccessed *string
-	if row.LastAccessedAt != nil {
-		v := settings.FormatAPITime(*row.LastAccessedAt)
-		lastAccessed = &v
-	}
 	return &shareView{
 		ID:             row.ID,
 		Slug:           row.Slug,
