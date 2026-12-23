@@ -3,7 +3,6 @@ package httpapi
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/movieclaw/movieclaw/server/contracts"
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/cryptox"
@@ -98,7 +98,7 @@ func pushFetchRelayInfo(ctx context.Context, rawURL, bearer, locale string) (*pu
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
-	req.Header.Set("User-Agent", "MovieClaw/"+aVersionFallback)
+	req.Header.Set("User-Agent", "MovieClaw/"+contracts.Version)
 	resp, err := pushRelayHTTPClient.Do(req)
 	if err != nil {
 		return nil, pushNetworkError(locale, err)
@@ -124,8 +124,6 @@ func pushFetchRelayInfo(ctx context.Context, rawURL, bearer, locale string) (*pu
 	return info, nil
 }
 
-const aVersionFallback = "0.54.0"
-
 type pushRelayResponse struct {
 	Results []map[string]any
 	Quota   map[string]any
@@ -138,7 +136,7 @@ func pushPostRelay(ctx context.Context, rawURL, bearer string, messages []map[st
 		return nil, &pushRelayCallError{Key: "push.relay.scheme"}
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "MovieClaw/"+aVersionFallback)
+	req.Header.Set("User-Agent", "MovieClaw/"+contracts.Version)
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
@@ -982,5 +980,3 @@ func (a *App) handlePushImageGet(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
 }
-
-var _ = sql.ErrNoRows

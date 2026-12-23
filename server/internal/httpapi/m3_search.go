@@ -996,7 +996,17 @@ func (a *App) fetchMTeamSearch(ctx context.Context, cred siteSearchCred, cfg sit
 		if discount == "_2X" || discount == "_2X_FREE" || discount == "_2X_PERCENT_50" {
 			ul = 2.0
 		}
-		tid := fmt.Sprint(intValue(t["id"]))
+		var freeDeadline any
+		if s, ok := status["discountEndTime"].(string); ok && s != "" && dl < 1 {
+			freeDeadline = parseSiteTime(s)
+		}
+		if mall, ok := status["mallSingleFree"].(map[string]any); ok && stringOf(mall["status"]) == "ONGOING" {
+			dl = 0
+			if s, ok := mall["endDate"].(string); ok && s != "" {
+				freeDeadline = parseSiteTime(s)
+			}
+		}
+		tid := mteamStringID(t["id"])
 		sizeBytes := int64Value(t["size"])
 		images := asStringSlice(t["imageList"])
 		if images == nil {
@@ -1010,13 +1020,9 @@ func (a *App) fetchMTeamSearch(ctx context.Context, cred siteSearchCred, cfg sit
 		if s, ok := t["createdDate"].(string); ok && s != "" {
 			uploadTime = parseSiteTime(s)
 		}
-		var freeDeadline any
-		if s, ok := status["discountEndTime"].(string); ok && s != "" && dl < 1 {
-			freeDeadline = parseSiteTime(s)
-		}
 		var siteCat any
 		if t["category"] != nil {
-			siteCat = fmt.Sprint(intValue(t["category"]))
+			siteCat = mteamStringID(t["category"])
 		}
 		items = append(items, map[string]any{
 			"torrent_id": tid, "title": stringOf(t["name"]), "subtitle": stringOf(t["smallDescr"]),
@@ -1067,11 +1073,40 @@ func int64Value(v any) int64 {
 	return 0
 }
 
+func mteamStringID(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return ""
+	case string:
+		return strings.TrimSpace(x)
+	case json.Number:
+		return x.String()
+	case float64:
+		if x == float64(int64(x)) {
+			return strconv.FormatInt(int64(x), 10)
+		}
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case int:
+		return strconv.Itoa(x)
+	case int64:
+		return strconv.FormatInt(x, 10)
+	default:
+		return strings.TrimSpace(fmt.Sprint(x))
+	}
+}
+
 func parseSiteTime(s string) any {
 	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil
+	}
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		loc = time.UTC
+	}
 	for _, layout := range []string{"2006-01-02 15:04:05", time.RFC3339, "2006-01-02T15:04:05"} {
-		if t, err := time.ParseInLocation(layout, s, time.UTC); err == nil {
-			return settings.FormatAPITime(t)
+		if t, err := time.ParseInLocation(layout, s, loc); err == nil {
+			return settings.FormatAPITime(t.UTC())
 		}
 	}
 	return nil

@@ -1180,5 +1180,3 @@ func pushInfoForJSON(info *pushRelayInfo) map[string]any {
 	_ = json.Unmarshal(b, &out)
 	return out
 }
-
-var _ = context.Background

@@ -135,17 +135,31 @@ func (a *App) redownloadMissingUnits(ctx context.Context, item *mediaItemRow, un
 		if err != nil {
 			return nil, 0, err
 		}
-		forced := 0
 		rows, err := a.loadWanted(ctx, sub.ID, false)
 		if err != nil {
 			return nil, 0, err
 		}
+		byKey := map[[2]int]*wantedRow{}
 		for _, w := range rows {
-			u := [2]int{w.SeasonNumber, w.EpisodeNumber}
-			if !unitsMapHas(units, u) || w.Status != "wanted" {
+			byKey[[2]int{w.SeasonNumber, w.EpisodeNumber}] = w
+		}
+		forced := 0
+		for _, u := range units {
+			w := byKey[u]
+			if w == nil {
+				// The subscription's expected-unit list does not always cover a
+				// missing file (e.g. an episode absent from media_episode), so
+				// create the ticket explicitly and queue it immediately.
+				if _, err := a.insertWanted(ctx, sub, expectedUnit{SeasonNumber: u[0], EpisodeNumber: u[1]}, &now, 1); err != nil {
+					return nil, 0, err
+				}
+				forced++
 				continue
 			}
-			if !w.NextSearchAt.Valid || stringsTrim(w.NextSearchAt.String) == "" || w.NextSearchAt.String > settings.FormatDBTime(now) {
+			if w.Status != "wanted" {
+				continue
+			}
+			if !w.NextSearchAt.Valid || stringsTrim(w.NextSearchAt.String) == "" || m3DBTimeAfter(w.NextSearchAt.String, now) {
 				_, _ = a.DB.SQL.ExecContext(ctx, "UPDATE wanted_item SET next_search_at=?, updated_at=? WHERE id=?", nowStr, nowStr, w.ID)
 				forced++
 			}
@@ -197,7 +211,7 @@ func (a *App) redownloadMissingUnits(ctx context.Context, item *mediaItemRow, un
 			continue
 		}
 		if row.Status == "wanted" {
-			if !row.NextSearchAt.Valid || stringsTrim(row.NextSearchAt.String) == "" || row.NextSearchAt.String > nowStr {
+			if !row.NextSearchAt.Valid || stringsTrim(row.NextSearchAt.String) == "" || m3DBTimeAfter(row.NextSearchAt.String, now) {
 				_, _ = a.DB.SQL.ExecContext(ctx, "UPDATE wanted_item SET next_search_at=?, updated_at=? WHERE id=?", nowStr, nowStr, row.ID)
 				requeued++
 			}
@@ -240,6 +254,14 @@ func intsEqual(a, b []int) bool {
 		}
 	}
 	return true
+}
+
+func m3DBTimeAfter(raw string, ref time.Time) bool {
+	t, err := settings.ParseDBTime(raw)
+	if err != nil {
+		return false
+	}
+	return t.After(ref)
 }
 
 func stringsTrim(s string) string {

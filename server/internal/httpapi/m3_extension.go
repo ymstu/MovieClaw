@@ -4,10 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
-	"database/sql"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -292,6 +290,3 @@ func (a *App) handleExtensionTokenRevoke(w http.ResponseWriter, r *http.Request)
 	}
 	writeOK(w, view, i18n.T(locale, "settings.extension.disabled", nil))
 }
-
-var _ = sql.ErrNoRows
-var _ = errors.Is
