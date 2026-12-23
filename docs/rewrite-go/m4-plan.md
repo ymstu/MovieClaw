@@ -162,3 +162,10 @@
 - 路由/实现：`server/internal/httpapi/m4_reels.go`（`reels.feed`、`reels.facets`、`reels.events` 3 条路由与事件校验落库）、`m4_reels_helpers.go`（筛选 SQL `_narrow`/`_filter_subquery`、观看状态、池与候选文件选择、Python 兼容 MT19937 加权顺序、音轨/字幕选择、条目装配与本地化、director/进度/收藏/已看口径、分段预算与后台补算/预热）、`m4_reels_segments.go`（分段缓存/unsupported 版本、台账时长回退、封面抓帧与黑场挪位）、`m4_reels_picker.go`（挑点规则移植）、`m4_reels_container.go`（Matroska/MP4 容器索引解析）、`internal/config/config.go` 增加 `ReelsCacheDir`/`ReelsClipsDir`、`internal/library/chapters.go` 导出 `FilterChainsForVideo` 供封面抓帧复用 HDR/DV 滤镜链。
 - 测试：`m4_reels_test.go`（真实 acceptance SQLite seed + 临时媒体/缓存目录：feed 条目与片段字段、筛选与 facets 排除自身维度、其他库独立池/回退、事件落库与校验、字幕窗口与图形字幕、成员库可见性、本地化/导演/进度/收藏/已看、原盘与台账回退、unsupported 缓存记忆与旧记录重算、黑场挪位与封面清理、分页稳定、Python MT19937 输出对照）、`m4_reels_picker_test.go`（挑点规则、预取范围与 MP4 回看）、`m4_reels_container_test.go`（人造 Matroska/MP4 字节结构、截断/伪造/无索引情形）；`make -C server fmt-check vet lint test` 通过。
 - 已知差异/待后续：reels 其余 5 条路由（preview、clips policy/stats/clear/stream）尚未挂载，将在后续批次补齐；光盘（bluray/dvd/iso）结构索引尚未移植，当前统一按台账片长回退；`reels.facets` 的 `stock`/`series_keys`/`actor` 等库筛选维度与 Python 同口径实现但未单独补 E2E；刷片字幕窗口 URL 指向 `/api/v1/playback/files/{id}/subtitles`，该路由当前仍为占位实现（见 M4.5 备注），真实内嵌字幕窗口抽取待后续补齐。
+
+## 当前实现备注（M4.7 第二批：reels 大图预告）
+
+- 路由/实现：`server/internal/httpapi/m4_reels_preview.go`（`GET /api/v1/reels/preview/{media_item_id}`），`m4_reels_picker.go` 恢复 `reelPrefetchFor` 供预告续播回忆复用预取范围。
+- 语义：`assert_item_visible`（含库可见范围、`scrape_library_id` 回退、内容分级 404）→ 可播放库文件 → `source=resume` 从续播点往前 30 秒（少于 10 秒/已看完/无续播点回退 highlight，起点按关键帧 6 秒内对齐，剧集按 `season/episode` 定位单元）→ 否则与刷片同一挑点/缓存；预告强制 `play.subtitle=null`；无片源/无片长返回 `data=null`；参数 `source`/`season`/`episode` 校验与 Python 一致。
+- 测试：`m4_reels_test.go` 增加 `TestReelsPreview*`（highlight 与 feed 片段一致与预取三段、resume 回忆/近开头/回退、剧集续播与下一集回退、原盘/坏片/无片长 null、成员库可见性 404、参数 422）。
+- 已知差异/待后续：`modes` 含 `clip` 且片段预切开启时的 `_clip_preview` 分支待 clips 批次接入；容器索引缓存暂未做 Python 的 8 项 LRU（每次调用解析，测试通过注入索引覆盖）。

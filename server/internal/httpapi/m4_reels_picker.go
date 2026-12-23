@@ -126,6 +126,14 @@ func reanchorReelPick(index *reelContainerIndex, pick *reelSegmentPick, startS f
 	}
 }
 
+func reelPrefetchFor(index *reelContainerIndex, startS float64) []reelByteRange {
+	times := make([]float64, 0, len(index.Keyframes))
+	for _, k := range index.Keyframes {
+		times = append(times, k.TimeS)
+	}
+	return reelPrefetchRanges(index, times, startS)
+}
+
 func reelWindowRate(index *reelContainerIndex, times []float64, start, length float64) float64 {
 	i := reelBisectLeft(times, start)
 	j := reelBisectLeft(times, start+length)

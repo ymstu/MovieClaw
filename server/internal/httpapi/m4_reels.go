@@ -22,6 +22,7 @@ import (
 func (a *App) registerM4ReelsRoutes(r chi.Router) {
 	r.Get("/api/v1/reels", a.handleReelFeed)
 	r.Get("/api/v1/reels/facets", a.handleReelFacets)
+	r.Get("/api/v1/reels/preview/{media_item_id}", a.handleReelPreview)
 	r.Post("/api/v1/reels/events", a.handleReelEvents)
 }
 

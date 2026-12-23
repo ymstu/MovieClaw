@@ -675,3 +675,281 @@ func TestPyMT19937MatchesPython(t *testing.T) {
 		}
 	}
 }
+
+func reelTestPreview(t *testing.T, app *App, cookies []*http.Cookie, itemID int64, query string) map[string]any {
+	t.Helper()
+	target := fmt.Sprintf("/api/v1/reels/preview/%d", itemID)
+	if query != "" {
+		target += "?" + query
+	}
+	rec := doRequest(t, app, http.MethodGet, target, "", nil, cookies...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("preview %s status=%d body=%s", query, rec.Code, rec.Body.String())
+	}
+	body := decodeJSON(t, rec)
+	data, _ := body["data"].(map[string]any)
+	return data
+}
+
+func reelTestPreviewIndex(duration float64) *reelContainerIndex {
+	idx := &reelContainerIndex{
+		Container:  "matroska",
+		FileSize:   10_000_000_000,
+		DurationS:  duration,
+		HeadEnd:    4096,
+		IndexRange: &[2]int64{9_000_000_000, 9_000_050_000},
+	}
+	for tsec := 0.0; tsec < duration; tsec += 2 {
+		idx.Keyframes = append(idx.Keyframes, reelKeyframe{TimeS: tsec, Offset: int64(4096 + tsec*1_000_000)})
+	}
+	return idx
+}
+
+func TestReelsPreviewHighlightMatchesFeed(t *testing.T) {
+	app := newReelTestApp(t)
+	admin := adminCookies(t, app)
+	mediaDir := t.TempDir()
+	path := writeMediaFile(t, mediaDir, "movie.mkv", []byte("FAKE"))
+	setFileRow(t, app, 1, path, "mkv")
+	idx := reelTestPreviewIndex(3600)
+	prevIndex := reelReadContainerIndex
+	reelReadContainerIndex = func(p string) *reelContainerIndex {
+		if p == path {
+			return idx
+		}
+		return nil
+	}
+	t.Cleanup(func() { reelReadContainerIndex = prevIndex })
+
+	item := reelTestPreview(t, app, admin, 1, "")
+	if item == nil {
+		t.Fatal("preview nil")
+	}
+	seg := item["segment"].(map[string]any)
+	if seg["method"] != "position" {
+		t.Fatalf("segment=%v", seg)
+	}
+	play := item["play"].(map[string]any)
+	if play["subtitle"] != nil {
+		t.Fatalf("preview subtitle should be nil: %v", play)
+	}
+	if !strings.HasPrefix(play["stream_url"].(string), "/api/v1/playback/files/1/stream?token=") {
+		t.Fatalf("stream_url=%v", play["stream_url"])
+	}
+	prefetch := play["prefetch"].([]any)
+	if len(prefetch) != 3 {
+		t.Fatalf("prefetch=%v", prefetch)
+	}
+	purposes := []string{}
+	for _, r := range prefetch {
+		purposes = append(purposes, r.(map[string]any)["purpose"].(string))
+	}
+	if purposes[0] != "head" || purposes[1] != "index" || purposes[2] != "start" {
+		t.Fatalf("prefetch purposes=%v", purposes)
+	}
+	feed := reelTestFeed(t, app, admin, "seed=1")
+	feedMovie := reelTestItemsByMedia(t, feed)[1]
+	if fmt.Sprint(feedMovie["segment"]) != fmt.Sprint(item["segment"]) {
+		t.Fatalf("preview segment=%v feed segment=%v", item["segment"], feedMovie["segment"])
+	}
+}
+
+func TestReelsPreviewResumeRecap(t *testing.T) {
+	app := newReelTestApp(t)
+	admin := adminCookies(t, app)
+	mediaDir := t.TempDir()
+	path := writeMediaFile(t, mediaDir, "movie.mkv", []byte("FAKE"))
+	setFileRow(t, app, 1, path, "mkv")
+	idx := reelTestPreviewIndex(3600)
+	prevIndex := reelReadContainerIndex
+	reelReadContainerIndex = func(p string) *reelContainerIndex {
+		if p == path {
+			return idx
+		}
+		return nil
+	}
+	t.Cleanup(func() { reelReadContainerIndex = prevIndex })
+
+	if _, err := app.DB.SQL.Exec(`UPDATE playback_state SET position_ms=1441000, played=0 WHERE id=1`); err != nil {
+		t.Fatal(err)
+	}
+	item := reelTestPreview(t, app, admin, 1, "source=resume")
+	if item == nil {
+		t.Fatal("resume preview nil")
+	}
+	seg := item["segment"].(map[string]any)
+	if seg["method"] != "resume" || seg["start_ms"].(float64) != 1410000 || seg["end_ms"].(float64) != 1441000 {
+		t.Fatalf("resume segment=%v", seg)
+	}
+	if item["id"] != "rl_1_1410000" {
+		t.Fatalf("id=%v", item["id"])
+	}
+	play := item["play"].(map[string]any)
+	if play["subtitle"] != nil {
+		t.Fatalf("resume subtitle=%v", play["subtitle"])
+	}
+	prefetch := play["prefetch"].([]any)
+	if len(prefetch) != 3 {
+		t.Fatalf("resume prefetch=%v", prefetch)
+	}
+
+	// Near the start: recap begins at 0 and ends at the resume point.
+	if _, err := app.DB.SQL.Exec(`UPDATE playback_state SET position_ms=20000 WHERE id=1`); err != nil {
+		t.Fatal(err)
+	}
+	item = reelTestPreview(t, app, admin, 1, "source=resume")
+	seg = item["segment"].(map[string]any)
+	if seg["method"] != "resume" || seg["start_ms"].(float64) != 0 || seg["end_ms"].(float64) != 20000 {
+		t.Fatalf("near-start resume segment=%v", seg)
+	}
+}
+
+func TestReelsPreviewResumeFallsBackToHighlight(t *testing.T) {
+	app := newReelTestApp(t)
+	admin := adminCookies(t, app)
+	cases := []struct {
+		name  string
+		state string
+	}{
+		{"no-state", "DELETE FROM playback_state WHERE id=1"},
+		{"too-short", "UPDATE playback_state SET position_ms=5000, played=0 WHERE id=1"},
+		{"played", "UPDATE playback_state SET position_ms=1441000, played=1 WHERE id=1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			app := newReelTestApp(t)
+			admin := adminCookies(t, app)
+			if _, err := app.DB.SQL.Exec(tc.state); err != nil {
+				t.Fatal(err)
+			}
+			item := reelTestPreview(t, app, admin, 1, "source=resume")
+			if item == nil {
+				t.Fatal("preview nil")
+			}
+			if item["segment"].(map[string]any)["method"] == "resume" {
+				t.Fatalf("expected highlight fallback: %v", item["segment"])
+			}
+		})
+	}
+	_ = app
+	_ = admin
+}
+
+func TestReelsPreviewSeriesResumeEpisode(t *testing.T) {
+	app := newReelTestApp(t)
+	admin := adminCookies(t, app)
+	mediaDir := t.TempDir()
+	now := testDBNow()
+	for ep := 2; ep <= 3; ep++ {
+		path := writeMediaFile(t, mediaDir, fmt.Sprintf("S01E%02d.mkv", ep), []byte("FAKE"))
+		if _, err := app.DB.SQL.Exec(`INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, season_number, episode_number, file_path, size_bytes, container, resolution, video_codec, duration_seconds, source, state, audio_streams, subtitle_streams, external_subtitles, local_bytes)
+VALUES (?, ?, 2, 2, 1, ?, ?, 4, 'mkv', '1080p', 'h264', 3600, 'scan', 'in_place', '[]', '[]', '[]', 1)`, now, now, ep, path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := app.DB.SQL.Exec(`INSERT INTO playback_state (created_at, updated_at, member_id, media_item_id, season_number, episode_number, position_ms, played, play_count, is_favorite)
+VALUES (?, ?, 0, 2, 1, 3, 600000, 0, 0, 0)`, now, now); err != nil {
+		t.Fatal(err)
+	}
+	recap := reelTestPreview(t, app, admin, 2, "source=resume&season=1&episode=3")
+	if recap == nil {
+		t.Fatal("recap nil")
+	}
+	seg := recap["segment"].(map[string]any)
+	if seg["method"] != "resume" || seg["start_ms"].(float64) != 570000 || seg["end_ms"].(float64) != 600000 {
+		t.Fatalf("recap segment=%v", seg)
+	}
+	episode := recap["title"].(map[string]any)["episode"].(map[string]any)
+	if episode["season"].(float64) != 1 || episode["episode"].(float64) != 3 {
+		t.Fatalf("recap episode=%v", episode)
+	}
+	// Episode 1 has no resume point: fall back to the feed highlight, fixed episode 2.
+	upcoming := reelTestPreview(t, app, admin, 2, "source=resume&season=1&episode=1")
+	if upcoming["segment"].(map[string]any)["method"] == "resume" {
+		t.Fatalf("upcoming should not be resume: %v", upcoming["segment"])
+	}
+	if upcoming["title"].(map[string]any)["episode"].(map[string]any)["episode"].(float64) != 2 {
+		t.Fatalf("upcoming episode=%v", upcoming["title"])
+	}
+	plain := reelTestPreview(t, app, admin, 2, "")
+	if plain["title"].(map[string]any)["episode"].(map[string]any)["episode"].(float64) != 2 {
+		t.Fatalf("plain preview episode=%v", plain["title"])
+	}
+}
+
+func TestReelsPreviewAnySourceAndNull(t *testing.T) {
+	app := newReelTestApp(t)
+	admin := adminCookies(t, app)
+	mediaDir := t.TempDir()
+	// movie 1 is a bluray folder; preview still plays it via ledger duration.
+	if _, err := app.DB.SQL.Exec(`UPDATE library_file SET container='bluray', file_path=? WHERE id=1`, mediaDir); err != nil {
+		t.Fatal(err)
+	}
+	disc := reelTestPreview(t, app, admin, 1, "")
+	if disc == nil || disc["play"].(map[string]any)["disc"] != "folder" || disc["play"].(map[string]any)["subtitle"] != nil {
+		t.Fatalf("disc preview=%v", disc)
+	}
+
+	// Broken movie: no index and no ledger duration -> preview null for highlight,
+	// but resume still works from the playback position.
+	itemID := insertTmdbItem(t, app, 1, "坏片", 2021)
+	path := writeMediaFile(t, mediaDir, "broken.mkv", []byte("FAKE"))
+	fileID := insertLibraryFile(t, app, 1, &itemID, path, 4, "mkv", nil)
+	if _, err := app.DB.SQL.Exec(`UPDATE library_file SET duration_seconds=NULL, audio_streams='[]', subtitle_streams='[]' WHERE id=?`, fileID); err != nil {
+		t.Fatal(err)
+	}
+	if got := reelTestPreview(t, app, admin, itemID, ""); got != nil {
+		t.Fatalf("broken highlight should be null: %v", got)
+	}
+	now := testDBNow()
+	if _, err := app.DB.SQL.Exec(`INSERT INTO playback_state (created_at, updated_at, member_id, media_item_id, season_number, episode_number, position_ms, played, play_count, is_favorite)
+VALUES (?, ?, 0, ?, 0, 0, 600000, 0, 0, 0)`, now, now, itemID); err != nil {
+		t.Fatal(err)
+	}
+	recap := reelTestPreview(t, app, admin, itemID, "source=resume")
+	if recap == nil {
+		t.Fatal("broken resume nil")
+	}
+	seg := recap["segment"].(map[string]any)
+	if seg["method"] != "resume" || seg["start_ms"].(float64) != 570000 || seg["end_ms"].(float64) != 600000 {
+		t.Fatalf("broken recap segment=%v", seg)
+	}
+	if len(recap["play"].(map[string]any)["prefetch"].([]any)) != 0 {
+		t.Fatalf("broken recap prefetch=%v", recap["play"])
+	}
+}
+
+func TestReelsPreviewVisibilityAndValidation(t *testing.T) {
+	app := newReelTestApp(t)
+	admin := adminCookies(t, app)
+	now := testDBNow()
+	if _, err := app.DB.SQL.Exec(`UPDATE member SET all_libraries=0 WHERE id=1`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.SQL.Exec(`INSERT INTO member_library_access (created_at, updated_at, member_id, library_id) VALUES (?, ?, 1, 2)`, now, now); err != nil {
+		t.Fatal(err)
+	}
+	member := memberCookies(t, app)
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/reels/preview/1", "", nil, member...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("invisible movie preview status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if got := reelTestPreview(t, app, member, 2, ""); got == nil {
+		t.Fatal("visible show preview nil")
+	}
+	for _, target := range []string{
+		"/api/v1/reels/preview/1?source=bad",
+		"/api/v1/reels/preview/1?season=-1",
+		"/api/v1/reels/preview/1?episode=x",
+		"/api/v1/reels/preview/abc",
+	} {
+		rec := doRequest(t, app, http.MethodGet, target, "", nil, admin...)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("%s status=%d body=%s", target, rec.Code, rec.Body.String())
+		}
+	}
+	// Missing item with no library rows: visibility passes, preview is null.
+	if got := reelTestPreview(t, app, admin, 9999, ""); got != nil {
+		t.Fatalf("missing item preview=%v", got)
+	}
+}
