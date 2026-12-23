@@ -590,7 +590,11 @@ func (a *App) generateTrickplay(fileID int64, filePath string, durationSeconds i
 		return nil
 	}
 	defer func() { _ = os.RemoveAll(staging) }()
-	ctx, cancel := context.WithTimeout(context.Background(), 7200*time.Second)
+	parent := a.closeCtx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parent, 7200*time.Second)
 	defer cancel()
 	args := []string{
 		"-v", "error", "-y", "-nostdin", "-skip_frame", "nokey", "-readrate", "4",
@@ -667,7 +671,9 @@ func (a *App) scheduleTrickplay(fileID int64, filePath string, durationSeconds i
 	}
 	a.trickplayInFlight[fileID] = true
 	a.trickplayMu.Unlock()
+	a.bgWG.Add(1)
 	go func() {
+		defer a.bgWG.Done()
 		defer func() {
 			a.trickplayMu.Lock()
 			delete(a.trickplayInFlight, fileID)
@@ -678,7 +684,16 @@ func (a *App) scheduleTrickplay(fileID int64, filePath string, durationSeconds i
 			return
 		}
 		if delay > 0 {
-			time.Sleep(delay)
+			timer := time.NewTimer(delay)
+			select {
+			case <-timer.C:
+			case <-a.reaperStop:
+				timer.Stop()
+				return
+			case <-a.closeCtx.Done():
+				timer.Stop()
+				return
+			}
 		}
 		_ = a.generateTrickplay(fileID, filePath, durationSeconds, container)
 	}()

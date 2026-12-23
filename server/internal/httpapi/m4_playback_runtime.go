@@ -211,6 +211,15 @@ func (a *playbackActivity) endDevice(deviceID string) {
 	a.endedUntil[deviceID] = time.Now().Add(activityEndGrace)
 }
 
+func (a *playbackActivity) deviceEnded(deviceID string) bool {
+	if a == nil || deviceID == "" {
+		return false
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.deviceEndedLocked(deviceID, time.Now())
+}
+
 func (a *playbackActivity) deviceEndedLocked(deviceID string, now time.Time) bool {
 	until, ok := a.endedUntil[deviceID]
 	if !ok {

@@ -1126,6 +1126,76 @@ func (a *App) noteStreamDisconnect(sessionID string) {
 	sess.mu.Unlock()
 }
 
+func (a *App) registerPlaySession(playSessionID, sessionID string) {
+	if playSessionID == "" || sessionID == "" {
+		return
+	}
+	playSessionID = strings.ToLower(playSessionID)
+	a.playSessionsMu.Lock()
+	if a.playSessions == nil {
+		a.playSessions = map[string]string{}
+	}
+	a.playSessions[playSessionID] = sessionID
+	a.playSessionsMu.Unlock()
+}
+
+func (a *App) takePlaySession(playSessionID string) string {
+	if playSessionID == "" {
+		return ""
+	}
+	playSessionID = strings.ToLower(playSessionID)
+	a.playSessionsMu.Lock()
+	defer a.playSessionsMu.Unlock()
+	sid := a.playSessions[playSessionID]
+	delete(a.playSessions, playSessionID)
+	return sid
+}
+
+func (a *App) touchForDevice(deviceID string) {
+	if deviceID == "" {
+		return
+	}
+	a.sessionMu.Lock()
+	sessions := make([]*transcodeSession, 0)
+	for _, s := range a.sessions {
+		if s.DeviceID == deviceID {
+			sessions = append(sessions, s)
+		}
+	}
+	a.sessionMu.Unlock()
+	for _, s := range sessions {
+		s.touch()
+	}
+}
+
+func (a *App) stopForDevice(deviceID, reason string) int {
+	if deviceID == "" {
+		return 0
+	}
+	a.sessionMu.Lock()
+	sessions := make([]*transcodeSession, 0)
+	for id, s := range a.sessions {
+		if s.DeviceID == deviceID {
+			sessions = append(sessions, s)
+			delete(a.sessions, id)
+		}
+	}
+	a.sessionMu.Unlock()
+	for _, s := range sessions {
+		_ = a.stopSessionInternal(s, true)
+	}
+	return len(sessions)
+}
+
+func (a *App) stopSessionInternalByID(sessionID, reason string) bool {
+	sess := a.removeSessionFromMap(sessionID)
+	if sess == nil {
+		return false
+	}
+	_ = a.stopSessionInternal(sess, true)
+	return true
+}
+
 func (a *App) reapSessions() int {
 	a.enforceDiskWatermark()
 	now := time.Now()
@@ -1152,6 +1222,7 @@ func (a *App) reapSessions() int {
 }
 
 func (a *App) sessionReaperLoop() {
+	defer a.bgWG.Done()
 	ticker := time.NewTicker(sessionReapInterval)
 	defer ticker.Stop()
 	for {

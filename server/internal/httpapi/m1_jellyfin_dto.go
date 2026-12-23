@@ -273,6 +273,7 @@ type jfSeasonRow struct {
 
 type jfBundle struct {
 	li       *loadedItem
+	a        *App
 	states   map[[2]int]jfState
 	seasons  map[int]jfSeasonRow
 	episodes map[[2]int]jfEpisodeRow
@@ -281,6 +282,7 @@ type jfBundle struct {
 func (a *App) jfLoadBundle(ctx context.Context, ownerID int64, li *loadedItem) *jfBundle {
 	b := &jfBundle{
 		li:       li,
+		a:        a,
 		states:   a.jfLoadStates(ctx, ownerID, li.view.MediaItemID),
 		seasons:  map[int]jfSeasonRow{},
 		episodes: map[[2]int]jfEpisodeRow{},
@@ -881,6 +883,13 @@ func jfMediaSourceDTO(f *fileRecord, resolveStrm bool, supportsTranscoding bool)
 		sum := md5.Sum([]byte(strconv.FormatInt(*f.FileMtimeNS, 10)))
 		source["ETag"] = hex.EncodeToString(sum[:])
 	}
+	if jfRecordIsDisc(f) && !strings.EqualFold(derefStr(f.Container), "iso") && (resolveStrm || f.DiscPlaylist != nil) {
+		if !jfApplyDiscSource(source, f, true) {
+			if resolveStrm {
+				return nil
+			}
+		}
+	}
 	return source
 }
 
@@ -906,10 +915,17 @@ func jfApplyLeafMediaFields(dto map[string]any, files []fileRecord, opts jfDtoOp
 		if f.Container != nil && *f.Container != "" && !jfIsStrm(f.FilePath) {
 			dto["Container"] = *f.Container
 		}
-		if jfIsDisc(f) {
-			// M1 has no disc-playlist ledger support; keep Container omitted for
-			// multi-clip discs and only advertise m2ts when a single clip exists.
-			dto["Container"] = "m2ts"
+		if jfIsDisc(f) && !strings.EqualFold(derefStr(f.Container), "iso") {
+			// With a disc-playlist ledger entry, advertise m2ts only for a single
+			// clip and omit Container for multi-clip discs; legacy rows without a
+			// ledger stay as their stored container until playback reads the disc.
+			if disc := jfDiscSourceFor(f, false); disc != nil {
+				if len(disc.Clips) == 1 {
+					dto["Container"] = "m2ts"
+				} else {
+					delete(dto, "Container")
+				}
+			}
 		}
 		if w, h, ok := jfResolutionWH(derefStr(f.Resolution)); ok {
 			if opts.has("Width") {
@@ -933,10 +949,15 @@ func jfApplyChapters(dto map[string]any, b *jfBundle, files []fileRecord, opts j
 	dto["Chapters"] = jfEffectiveChapters(f.ChaptersRaw, f.DurationSeconds, b.li.chapterImages)
 }
 
-func jfApplyTrickplay(dto map[string]any, opts jfDtoOptions) {
-	if opts.has("Trickplay") {
-		dto["Trickplay"] = map[string]any{}
+func jfApplyTrickplay(a *App, dto map[string]any, files []fileRecord, opts jfDtoOptions) {
+	if !opts.has("Trickplay") {
+		return
 	}
+	if a == nil {
+		dto["Trickplay"] = map[string]any{}
+		return
+	}
+	dto["Trickplay"] = jfTrickplayManifest(a, files)
 }
 
 func jfApplyMediaSources(dto map[string]any, files []fileRecord, opts jfDtoOptions) {
@@ -1008,7 +1029,7 @@ func jfMovieDTO(serverID string, b *jfBundle, opts jfDtoOptions) map[string]any 
 	}
 	jfApplyMediaSources(dto, files, opts)
 	jfApplyChapters(dto, b, files, opts)
-	jfApplyTrickplay(dto, opts)
+	jfApplyTrickplay(b.a, dto, files, opts)
 	if opts.enableUserData {
 		dto["UserData"] = jfLeafUserData(b, 0, 0, guid)
 	}
@@ -1249,7 +1270,7 @@ func jfEpisodeDTO(serverID string, b *jfBundle, season, episode int, opts jfDtoO
 	}
 	jfApplyMediaSources(dto, files, opts)
 	jfApplyChapters(dto, b, files, opts)
-	jfApplyTrickplay(dto, opts)
+	jfApplyTrickplay(b.a, dto, files, opts)
 	if opts.enableUserData {
 		dto["UserData"] = jfLeafUserData(b, season, episode, guid)
 	}

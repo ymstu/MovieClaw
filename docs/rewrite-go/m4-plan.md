@@ -38,10 +38,10 @@
 - [x] `playback` 五档决策接入真实 HLS 会话生成；远程 Worker 注册与心跳
 
 ### M4.4 Jellyfin 全量
-- [ ] 11 条未注册 protected 模板（双前缀）：ActiveEncodings、Download/File、Similar、Persons、GroupingOptions、Trickplay、字幕流
-- [ ] UserPlayedItems/UserFavoriteItems 与网页 marks 共用落库逻辑
-- [ ] Playing/Progress/Stopped 与 playback progress 共用落库逻辑
-- [ ] 播放会话/进度写入、收藏写入、HLS 端点
+- [x] 11 条未注册 protected 模板（双前缀）：ActiveEncodings、Download/File、Similar、Persons、GroupingOptions、Trickplay、字幕流
+- [x] UserPlayedItems/UserFavoriteItems 与网页 marks 共用落库逻辑
+- [x] Playing/Progress/Stopped 与 playback progress 共用落库逻辑
+- [x] 播放会话/进度写入、收藏写入、HLS 端点
 
 ### M4.5 字幕与媒体文件
 - [ ] `DELETE libraries/files/{file_id}/subtitles`
@@ -107,3 +107,9 @@
 - 会话：VOD 均匀分段计划、起播吸附、并发上限（硬件 3/软件按核数 1–4、remux 4）、最低磁盘与自动配额、进程组 SIGTERM→3 秒 SIGKILL、stderr 尾 40 行、VOD 0.3 秒快速失败、远程 8 秒接单/30 秒播放列表等待、seek 强制重启与补片次数限制、渐进分片流式响应（no-store / `X-MovieClaw-Partial-Segment: 1`，作废与断连不发正常结束）、诊断包含远程 Worker/任务状态/时间线与脱敏。
 - 测试：`m4_transcode_worker_test.go` 以真实 SQLite seed + 临时媒体文件覆盖配置 GET/PUT/校验/issue 渲染、设备并发上限与状态、WS 握手拒绝/hello/心跳/改名/限制推送/配置变更断开、远程派单 `job.start` 参数与 grant 隔离、source Range、artifact 正常/超限/渐进上传/任务结束拒绝、诊断与停会话清理、缓存 manifest 认领/保留/错误删除/冷目录淘汰；`m4_playback_sessions_test.go` 保留并验证本地占位会话全链路。
 - 已知差异/待后续：Go 无 WebP 编码依赖，poster 当前直接返回原图或 TMDB w500 302，未生成 328px `poster-card` webp 变体；未移植 DVD 目录/ISO 解析与 copy 档关键帧索引/`probe_keyframe_before`，统一分段计划覆盖当前转码会话；`decide` 接口仍走简化决策视图（未接与 session 完全一致的执行后端/带宽降档/HEVC 输出选择）；受 Go 侧缺少网盘 `sources.stream_target` 与 `mounted_redirect` 适配器影响，非 local_bytes 源仍返回 `sourceOffDisk`；测试环境 `make -C server ci` 的 `contract` 步骤因缺少 `../.venv/bin/python` 仍不可运行。
+
+## 当前实现备注（M4.4）
+
+- 路由/实现：`m4_jellyfin.go`（Persons/Search Hints/Similar/MediaSegments/合集与 BoxSet/虚拟媒体库/Download/ActiveEncodings/Trickplay 图片）、`m4_jellyfin_playstate.go`（Playing/Progress/Stopped/PlayingItems/收藏/已看与 playback_log）、`m4_jellyfin_hls.go`（master/main/init/分段与转码会话停止）、`m4_subtitles.go`（外挂字幕读取、GBK→UTF-8 与 srt/vtt/ass 转换）、`m4_track_policy.go`（默认轨策略、轨记忆与默认轨上报过滤）、`m4_transcode.go`（协商解析、TranscodingUrl、码率/TS 档位、原盘转码 URL、内封字幕投递、Trickplay manifest）、`m1_jellyfin*.go`（双前缀鉴权门控、详情/列表 DTO、取流与活动恢复、下载/播放状态接线）。
+- 测试：`m4_jellyfin_test.go` 以真实 acceptance SQLite seed + 临时媒体文件覆盖 PlaybackInfo 码率协商与 HLS 全链路（master/main/init/segment/停止）、Infuse TS profile、强制转码音轨 copy、无软件转码回退、直连位率适配与 ISO 不转码、外挂字幕 GBK/VTT/别名/无 ticks/内嵌 404/鉴权/成员可见性/轨记忆与默认轨过滤、Trickplay 字段门控与图片路由、Stream 预缓存不建会话/停止不复活/重启恢复 300 秒窗口/管理员结束拒绝、播放进度与坏位置值/收藏与已看落库/不可见库丢弃、Persons 与 Search Hints、合集/BoxSet/虚拟媒体库/钉选排序分页、内置「我的收藏」BoxSet、MediaSegments、Download/File Range 与 ActiveEncodings、原盘单剪辑 m2ts 直出与多剪辑 concat HLS；`go build ./...` 与 `make -C server fmt-check vet lint test` 通过。
+- 已知差异/待后续：内嵌字幕不做真实抽取（`/Subtitles/{embedded}` 返回 404 空 body，外挂字幕为真实读取与转换）；无 Python 的 `ensure_strm_spec`、`direct_play_byte_patches` 与精确关键帧索引，统一走现有 Go 决策/会话运行时的均匀分段与占位/Worker 分片；受缺少网盘 `sources.stream_target`/`mounted_redirect` 适配器影响，非 `local_bytes` 源下载/取流返回不可用/404；硬件策略按本地探测 + 远程 Worker 分段能力判定，TS 仅在本机硬件或远程 mpegts Worker 可用时计为硬件；DVD 目录/ISO 原盘解析仍沿用 M4.2/M4.3 的蓝光范围；测试环境 `make -C server ci` 的 `contract` 步骤因缺少 `../.venv/bin/python` 仍不可运行。

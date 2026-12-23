@@ -397,6 +397,10 @@ func (s *transcodeSession) waitChanged() chan struct{} {
 // --- HLS builders (mirrors movieclaw_playback.hls_vod) ---
 
 func buildMediaPlaylist(plan *sessionPlan, initName string, query string, startS float64, fromIndex int) string {
+	return buildMediaPlaylistNamed(plan, initName, plan.segmentPattern(), query, startS, fromIndex)
+}
+
+func buildMediaPlaylistNamed(plan *sessionPlan, initName, segmentFormat, query string, startS float64, fromIndex int) string {
 	if fromIndex < 0 {
 		fromIndex = 0
 	}
@@ -423,10 +427,9 @@ func buildMediaPlaylist(plan *sessionPlan, initName string, query string, startS
 	if initName != "" {
 		lines = append(lines, fmt.Sprintf(`#EXT-X-MAP:URI="%s%s"`, initName, query))
 	}
-	pattern := plan.segmentPattern()
 	for i := fromIndex; i < plan.count(); i++ {
 		lines = append(lines, fmt.Sprintf("#EXTINF:%.6f,", plan.durationOf(i)))
-		lines = append(lines, fmt.Sprintf(pattern, i)+query)
+		lines = append(lines, fmt.Sprintf(segmentFormat, i)+query)
 	}
 	lines = append(lines, "#EXT-X-ENDLIST")
 	return strings.Join(lines, "\n") + "\n"

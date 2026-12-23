@@ -1320,11 +1320,12 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 // --- signed stream tokens ---
 
 type streamTokenPayload struct {
-	M   int64 `json:"m"`
-	F   int64 `json:"f"`
-	S   any   `json:"s"`
-	Exp int64 `json:"exp"`
-	X   int   `json:"x"`
+	M   int64  `json:"m"`
+	F   int64  `json:"f"`
+	S   any    `json:"s"`
+	Exp int64  `json:"exp"`
+	X   int    `json:"x"`
+	D   string `json:"d,omitempty"`
 }
 
 const streamTokenTTL = 12 * 3600
@@ -1354,6 +1355,10 @@ func (a *App) signTokenPayload(ctx context.Context, payload streamTokenPayload) 
 	}
 	encoded := base64.RawURLEncoding.EncodeToString(raw)
 	return encoded + "." + streamTokenMAC(secret, encoded), nil
+}
+
+func (a *App) signJfSessionToken(ctx context.Context, ownerID, fileID int64, sessionID, deviceID string, exp int64) (string, error) {
+	return a.signTokenPayload(ctx, streamTokenPayload{M: ownerID, F: fileID, S: sessionID, Exp: exp, X: 1, D: deviceID})
 }
 
 func (p *streamTokenPayload) sessionID() string {

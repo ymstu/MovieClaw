@@ -61,6 +61,8 @@ type App struct {
 
 	sessionMu         sync.Mutex
 	sessions          map[string]*transcodeSession
+	playSessionsMu    sync.Mutex
+	playSessions      map[string]string
 	workers           *workerRegistry
 	workerLimitsMu    sync.Mutex
 	warnMu            sync.Mutex
@@ -68,6 +70,9 @@ type App struct {
 	trickplayMu       sync.Mutex
 	trickplayInFlight map[int64]bool
 	reaperStop        chan struct{}
+	closeCtx          context.Context
+	closeCancel       context.CancelFunc
+	bgWG              sync.WaitGroup
 }
 
 // New opens the database and builds the router.
@@ -99,8 +104,10 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
 		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc,
 		playActivity: newPlaybackActivity(), sessions: map[string]*transcodeSession{},
+		playSessions:      map[string]string{},
 		trickplayInFlight: map[int64]bool{}, warnedAt: map[string]time.Time{},
 		reaperStop: make(chan struct{})}
+	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
 	app.workers = newWorkerRegistry()
 	app.workers.enabled = func() bool {
 		cfg, err := app.loadRemoteTranscodeConfig(context.Background())
@@ -115,6 +122,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		return nil, err
 	}
 	app.Router = app.routes()
+	app.bgWG.Add(1)
 	go app.sessionReaperLoop()
 	return app, nil
 }
@@ -133,7 +141,11 @@ func (a *App) Close() error {
 		cancel()
 	}
 	close(a.reaperStop)
+	if a.closeCancel != nil {
+		a.closeCancel()
+	}
 	a.stopAllSessions()
+	a.bgWG.Wait()
 	if a.workers != nil {
 		a.workers.shutdown()
 	}
