@@ -220,10 +220,12 @@ func (s *Service) applyDownloaded(ctx context.Context, manifest *Manifest, downl
 		_ = os.RemoveAll(partialDir)
 		return err
 	}
+	_ = os.Chmod(filepath.Join(partialDir, manifestName), 0o644)
 	if err := validateLayout(partialDir); err != nil {
 		_ = os.RemoveAll(partialDir)
 		return err
 	}
+	_ = os.Chmod(partialDir, 0o755)
 	_ = os.Chmod(filepath.Join(partialDir, "movieclaw"), 0o755)
 	if err := s.ensureDatabaseKnown(manifest); err != nil {
 		_ = os.RemoveAll(partialDir)
@@ -249,6 +251,7 @@ func (s *Service) applyDownloaded(ctx context.Context, manifest *Manifest, downl
 		_ = os.RemoveAll(partialDir)
 		return err
 	}
+	_ = os.Chmod(filepath.Join(partialDir, releaseInfo), 0o644)
 
 	marker := sanitizeVersion(version)
 	_ = os.Remove(filepath.Join(s.stateDir(), "bad-"+marker))

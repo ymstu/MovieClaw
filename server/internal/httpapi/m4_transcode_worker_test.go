@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/rand"
+	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
@@ -63,6 +64,13 @@ func dialTestWS(t *testing.T, serverURL, path, bearer string) (*testWSClient, *h
 	resp, err := http.ReadResponse(rw, &http.Request{Method: http.MethodGet})
 	if err != nil {
 		t.Fatalf("read handshake: %v", err)
+	}
+	if resp.StatusCode == http.StatusSwitchingProtocols {
+		sum := sha1.Sum([]byte(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
+		want := base64.StdEncoding.EncodeToString(sum[:])
+		if got := resp.Header.Get("Sec-WebSocket-Accept"); got != want {
+			t.Fatalf("Sec-WebSocket-Accept = %q, want %q", got, want)
+		}
 	}
 	return &testWSClient{conn: conn, rw: rw}, resp
 }
@@ -733,5 +741,127 @@ func TestM4TranscodeCacheManifestAndRetention(t *testing.T) {
 	}
 	if _, err := os.Stat(active.Dir); err != nil {
 		t.Fatalf("active dir removed: %v", err)
+	}
+}
+
+func TestM4RemoteTranscodeWorkerDisconnectFailsSession(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	_, token := m4TranscodeDevice(t, app, "worker", "worker-disconnect")
+	rec := putTranscodeConfig(t, app, admin, map[string]any{"enabled": true, "base_url": "https://mc.example.com"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("enable config status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	server := httptest.NewServer(app.Router)
+	defer server.Close()
+	client, resp := dialTestWS(t, server.URL, "/api/v1/transcode-worker/ws", token)
+	if resp.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("handshake status=%d", resp.StatusCode)
+	}
+	_ = client.sendJSON(map[string]any{
+		"type": "worker.hello", "protocol_version": 1, "worker_id": "worker-disconnect",
+		"capabilities": map[string]any{
+			"backends": []string{"videotoolbox"}, "encoders": []string{"h264_videotoolbox", "hevc_videotoolbox"},
+			"max_jobs": 1, "segment_types": []string{"fmp4"}, "progressive_segments": true,
+		},
+	})
+	if accepted := client.readJSON(t, 3*time.Second); accepted["type"] != "worker.accepted" {
+		t.Fatalf("accepted=%v", accepted)
+	}
+
+	fileID, _ := m4PrepareSessionFile(t, app)
+	file, err := app.loadStreamFile(t.Context(), fileID)
+	if err != nil || file == nil {
+		t.Fatalf("load file err=%v", err)
+	}
+	capObj := map[string]any{
+		"video": []any{map[string]any{"codec": "h264", "max_height": 1080}},
+		"audio": []any{map[string]any{"codec": "aac"}},
+	}
+	decision := buildTranscodeDecision(file, capObj, 0)
+	plan := buildSessionPlan(decision, file)
+	type startResult struct {
+		sess *transcodeSession
+		err  error
+	}
+	startCh := make(chan startResult, 1)
+	go func() {
+		s, err := app.startTranscodeSession(t.Context(), 0, file, decision, 0, sessionStartOptions{
+			SegmentPlan: plan, HWBackend: "videotoolbox", UseRemote: true,
+			RemoteBaseURL: "https://mc.example.com", DisplayName: "movie.mkv", MaxTranscode: 3, MaxRemux: 4, QuotaBytes: 1 << 30,
+		})
+		startCh <- startResult{sess: s, err: err}
+	}()
+	start := client.readJSON(t, 3*time.Second)
+	if start["type"] != "job.start" {
+		t.Fatalf("job.start=%v", start)
+	}
+	jobID, _ := start["job_id"].(string)
+	if err := client.sendJSON(map[string]any{"type": "job.accepted", "job_id": jobID, "attempt_id": jobID}); err != nil {
+		t.Fatal(err)
+	}
+	var sess *transcodeSession
+	select {
+	case res := <-startCh:
+		if res.err != nil {
+			t.Fatalf("start remote session: %v", res.err)
+		}
+		sess = res.sess
+	case <-time.After(5 * time.Second):
+		t.Fatal("start remote session timed out")
+	}
+	if sess.getState() != "ready" {
+		t.Fatalf("session state=%q err=%s", sess.getState(), sess.Error)
+	}
+
+	// Drop the worker connection while the job is active.
+	_ = client.conn.Close()
+	waitUntil := time.Now().Add(3 * time.Second)
+	for time.Now().Before(waitUntil) {
+		st := app.workers.jobState(jobID)
+		if st != nil && st["type"] == "job.failed" {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	st := app.workers.jobState(jobID)
+	if st == nil || st["type"] != "job.failed" {
+		t.Fatalf("job state after disconnect=%v", st)
+	}
+	app.workers.mu.Lock()
+	_, tracked := app.workers.jobWorkers[jobID]
+	_, connected := app.workers.workers["worker-disconnect"]
+	app.workers.mu.Unlock()
+	if tracked {
+		t.Fatal("jobWorkers still tracks disconnected job")
+	}
+	if connected {
+		t.Fatal("disconnected worker still registered")
+	}
+
+	// Requesting a segment observes the failed job and fails the session.
+	tok, terr := app.signSessionToken(t.Context(), 0, fileID, sess.ID, time.Now().Unix()+3600)
+	if terr != nil {
+		t.Fatal(terr)
+	}
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/playback/sessions/"+sess.ID+"/"+plan.segmentName(0)+"?token="+tok, "", nil)
+	if rec.Code == http.StatusOK {
+		t.Fatalf("segment request unexpectedly succeeded after disconnect: %s", rec.Body.String())
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) && sess.getState() != "failed" {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if sess.getState() != "failed" {
+		t.Fatalf("session state after disconnect=%q", sess.getState())
+	}
+	sess.mu.Lock()
+	errRef := sess.ErrorRef
+	sess.mu.Unlock()
+	if errRef == nil || errRef["message_key"] != "player.session.failure" {
+		t.Fatalf("session error_ref=%v", errRef)
+	}
+	if rec := doRequest(t, app, http.MethodDelete, "/api/v1/playback/sessions/"+sess.ID, "", nil, admin...); rec.Code != http.StatusOK {
+		t.Fatalf("stop failed session status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }

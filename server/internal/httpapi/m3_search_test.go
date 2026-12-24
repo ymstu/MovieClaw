@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
@@ -315,5 +316,51 @@ func TestSearchTorrentsStreamAndHistory(t *testing.T) {
 	clearRec := doRequest(t, app, http.MethodDelete, "/api/v1/search/history?vertical=torrents", "", nil, admin...)
 	if clearRec.Code != http.StatusOK {
 		t.Fatalf("clear history status=%d body=%s", clearRec.Code, clearRec.Body.String())
+	}
+}
+
+func TestSearchTorrentsStreamHeartbeatAndMaxDuration(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	release := make(chan struct{})
+	searchSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") != "secret-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	t.Cleanup(func() {
+		close(release)
+		searchSrv.Close()
+	})
+	setupActiveMTeam(t, app, admin, searchSrv.URL)
+
+	oldHeartbeat, oldMax := searchStreamHeartbeat, searchStreamMaxDuration
+	searchStreamHeartbeat = 50 * time.Millisecond
+	searchStreamMaxDuration = 250 * time.Millisecond
+	t.Cleanup(func() {
+		searchStreamHeartbeat = oldHeartbeat
+		searchStreamMaxDuration = oldMax
+	})
+
+	started := time.Now()
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents/stream?keyword=Heartbeat&sites=mteam&fresh=1", "", nil, admin...)
+	elapsed := time.Since(started)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("stream status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "event: start") || !strings.Contains(body, "event: site_start") {
+		t.Fatalf("stream missing initial events: %s", body)
+	}
+	if !strings.Contains(body, ": heartbeat") {
+		t.Fatalf("stream missing heartbeat: %s", body)
+	}
+	if elapsed < 200*time.Millisecond || elapsed > 3*time.Second {
+		t.Fatalf("stream duration=%v, want capped near 250ms", elapsed)
 	}
 }

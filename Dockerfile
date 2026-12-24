@@ -177,6 +177,9 @@ WORKDIR /app
 # data/updates/versions/v<ver>/ 下的 movieclaw 与 web/）。
 COPY --from=go-builder /out/movieclaw ./bin/movieclaw
 COPY --from=web-builder /out/web ./web
+# 基线版本号：应用内回滚据此找到「离开镜像基线时」的自动备份。
+ARG VERSION
+RUN printf '%s\n' "$VERSION" > /app/VERSION
 
 COPY docker/entrypoint.sh /entrypoint.sh
 # 对外端口的解析脚本：entrypoint 与下面的 HEALTHCHECK 共用同一份逻辑，

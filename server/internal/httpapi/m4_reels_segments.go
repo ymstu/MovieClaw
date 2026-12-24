@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 )
 
 // Reels segment cache, container index selection and cover grabbing mirror
@@ -499,8 +500,8 @@ func grabReelFrame(ctx context.Context, videoPath, destPath string, seconds floa
 			"-q:v", "4",
 			destPath,
 		}
-		cmd := exec.CommandContext(runCtx, "ffmpeg", args...)
-		err := cmd.Run()
+		cmd := procgroup.CommandContext(runCtx, "ffmpeg", args...)
+		err := procgroup.Run(cmd)
 		timedOut := runCtx.Err() == context.DeadlineExceeded
 		cancel()
 		if err != nil {

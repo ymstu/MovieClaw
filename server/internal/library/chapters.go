@@ -18,6 +18,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -458,8 +459,8 @@ func (c videoColor) needsDVMetadata() bool {
 func probeChapters(ctx context.Context, path string) ([]map[string]any, bool) {
 	probeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(probeCtx, "ffprobe", "-v", "error", "-print_format", "json", "-show_chapters", path)
-	out, err := cmd.Output()
+	cmd := procgroup.CommandContext(probeCtx, "ffprobe", "-v", "error", "-print_format", "json", "-show_chapters", path)
+	out, err := procgroup.Output(cmd)
 	if err != nil {
 		return nil, false
 	}
@@ -475,9 +476,9 @@ func probeChapters(ctx context.Context, path string) ([]map[string]any, bool) {
 func probeVideoColor(ctx context.Context, path string) (videoColor, bool) {
 	probeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(probeCtx, "ffprobe", "-v", "error", "-print_format", "json",
+	cmd := procgroup.CommandContext(probeCtx, "ffprobe", "-v", "error", "-print_format", "json",
 		"-select_streams", "v:0", "-show_streams", path)
-	out, err := cmd.Output()
+	out, err := procgroup.Output(cmd)
 	if err != nil {
 		return videoColor{}, false
 	}
@@ -554,13 +555,13 @@ func grabChapterStill(ctx context.Context, video, dest string, seekSeconds float
 	}
 	for _, chain := range chapterFilterChains(color) {
 		runCtx, cancel := context.WithTimeout(ctx, chapterFFmpegTimeout)
-		cmd := exec.CommandContext(runCtx, "ffmpeg", "-v", "info", "-y",
+		cmd := procgroup.CommandContext(runCtx, "ffmpeg", "-v", "info", "-y",
 			"-skip_frame", "nokey", "-ss", fmt.Sprintf("%.3f", seekSeconds),
 			"-i", video, "-an", "-sn", "-vf", strings.Join(chain, ","),
 			"-frames:v", "1", "-q:v", chapterJPEGQuality, dest)
 		var stderr strings.Builder
 		cmd.Stderr = &stderr
-		err := cmd.Run()
+		err := procgroup.Run(cmd)
 		timedOut := runCtx.Err() == context.DeadlineExceeded
 		cancel()
 		if err != nil {

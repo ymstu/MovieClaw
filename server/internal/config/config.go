@@ -46,6 +46,9 @@ type Config struct {
 	UpdatesDir           string
 	WebPortFile          string
 	WasmDir              string
+	// PprofAddr enables the Go pprof HTTP listener when non-empty. Empty (the
+	// default) keeps profiling endpoints off.
+	PprofAddr string
 
 	// External base URLs are configurable so tests and self-hosted deployments
 	// can point at fake or reverse-proxied upstreams (AMB-008).
@@ -76,6 +79,7 @@ func Load() (Config, error) {
 		UpdateDownloadMirror: envOr("UPDATE_DOWNLOAD_MIRROR", ""),
 		UpdateManifestPubKey: envOr("UPDATE_MANIFEST_PUBKEY", ""),
 		UpdateRepo:           envOr("UPDATE_REPO", "movieclaw/movieclaw"),
+		PprofAddr:            envOr("MOVIECLAW_PPROF_ADDR", ""),
 	}
 	cfg.HasMasterKey = cfg.MasterKey != ""
 

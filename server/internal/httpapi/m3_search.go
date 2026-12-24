@@ -1863,6 +1863,11 @@ func searchNilString(s string) any {
 	return s
 }
 
+var (
+	searchStreamHeartbeat   = 15 * time.Second
+	searchStreamMaxDuration = time.Hour
+)
+
 func (a *App) handleSearchTorrentsStream(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	locale := localeFrom(r)
@@ -1923,14 +1928,38 @@ func (a *App) handleSearchTorrentsStream(w http.ResponseWriter, r *http.Request)
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 	flusher.Flush()
-	heartbeat := time.NewTicker(15 * time.Second)
-	defer heartbeat.Stop()
-	deadline := time.NewTimer(time.Hour)
-	defer deadline.Stop()
+	started := time.Now()
+	lastSent := started
 	for {
-		evs, done, err := run.waitEvents(ctx, cursor)
-		if err != nil {
+		if ctx.Err() != nil {
 			return
+		}
+		wait := searchStreamHeartbeat - time.Since(lastSent)
+		if remaining := searchStreamMaxDuration - time.Since(started); remaining < wait {
+			wait = remaining
+		}
+		if wait <= 0 {
+			if time.Since(started) >= searchStreamMaxDuration {
+				return
+			}
+			if _, err := w.Write([]byte(": heartbeat\n\n")); err != nil {
+				return
+			}
+			flusher.Flush()
+			lastSent = time.Now()
+			continue
+		}
+		waitCtx, cancel := context.WithTimeout(ctx, wait)
+		evs, done, err := run.waitEvents(waitCtx, cursor)
+		cancel()
+		if err != nil {
+			if ctx.Err() != nil {
+				return
+			}
+			if !errors.Is(err, context.DeadlineExceeded) {
+				return
+			}
+			continue
 		}
 		if len(evs) > 0 {
 			for _, ev := range evs {
@@ -1944,21 +1973,11 @@ func (a *App) handleSearchTorrentsStream(w http.ResponseWriter, r *http.Request)
 				}
 			}
 			flusher.Flush()
+			lastSent = time.Now()
 			continue
 		}
 		if done {
 			return
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-deadline.C:
-			return
-		case <-heartbeat.C:
-			if _, err := w.Write([]byte(": heartbeat\n\n")); err != nil {
-				return
-			}
-			flusher.Flush()
 		}
 	}
 }

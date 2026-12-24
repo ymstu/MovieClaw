@@ -20,6 +20,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 )
 
 const (
@@ -31,7 +32,6 @@ const (
 	segmentWaitTimeout     = 30 * time.Second
 	segmentPollInterval    = 50 * time.Millisecond
 	vodFastFailWindow      = 300 * time.Millisecond
-	playlistWaitTimeout    = 30 * time.Second
 	acceptWaitTimeout      = 8 * time.Second
 	restartAheadSegments   = 1
 	probeGrace             = 3 * time.Second
@@ -48,6 +48,8 @@ const (
 	pauseLead              = "lead"
 	concatListName         = "source.concat"
 )
+
+var playlistWaitTimeout = 30 * time.Second
 
 type sessionStartOptions struct {
 	SegmentPlan   *sessionPlan
@@ -547,8 +549,7 @@ func (a *App) spawnLocal(ctx context.Context, sess *transcodeSession, startNumbe
 	if len(argv) == 0 {
 		return newSessionStartText("empty ffmpeg command")
 	}
-	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd := procgroup.Command(argv[0], argv[1:]...)
 	cmd.Stdout = io.Discard
 	stderrPipe, err := cmd.StderrPipe()
 	if err != nil {
@@ -608,7 +609,7 @@ func (a *App) drainLocalStderr(sess *transcodeSession, pipe io.ReadCloser, done 
 // waitProcessStarted launches the waiter goroutine that records process exit.
 func startProcessWaiter(sess *transcodeSession, cmd *exec.Cmd, done chan struct{}) {
 	go func() {
-		err := cmd.Wait()
+		err := procgroup.Wait(cmd)
 		code := 0
 		if err != nil {
 			if exitErr, ok := err.(*exec.ExitError); ok {
@@ -1066,13 +1067,13 @@ func (a *App) terminateSession(sess *transcodeSession, graceful bool) error {
 		first = syscall.SIGKILL
 		waitDur = 2 * time.Second
 	}
-	_ = syscall.Kill(-pid, first)
+	_ = procgroup.SignalGroup(pid, first)
 	select {
 	case <-done:
 		return nil
 	case <-time.After(waitDur):
 	}
-	_ = syscall.Kill(-pid, syscall.SIGKILL)
+	_ = procgroup.SignalGroup(pid, syscall.SIGKILL)
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
@@ -1352,7 +1353,7 @@ func (a *App) pauseSession(sess *transcodeSession, reason string) bool {
 			ok = a.workers.pause(jobID)
 		}
 	} else if proc != nil && proc.Process != nil && !exited {
-		ok = syscall.Kill(-proc.Process.Pid, syscall.SIGSTOP) == nil
+		ok = procgroup.SignalGroup(proc.Process.Pid, syscall.SIGSTOP) == nil
 	}
 	if ok {
 		sess.mu.Lock()
@@ -1385,7 +1386,7 @@ func (a *App) resumeSession(sess *transcodeSession, reason string) bool {
 		return false
 	}
 	if proc != nil && proc.Process != nil && !exited {
-		return syscall.Kill(-proc.Process.Pid, syscall.SIGCONT) == nil
+		return procgroup.SignalGroup(proc.Process.Pid, syscall.SIGCONT) == nil
 	}
 	return true
 }
@@ -1409,7 +1410,7 @@ func (a *App) releaseSessionPause(sess *transcodeSession) {
 		return
 	}
 	if proc != nil && proc.Process != nil && !exited {
-		_ = syscall.Kill(-proc.Process.Pid, syscall.SIGCONT)
+		_ = procgroup.SignalGroup(proc.Process.Pid, syscall.SIGCONT)
 	}
 }
 

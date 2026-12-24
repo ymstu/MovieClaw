@@ -392,6 +392,31 @@ func TestUpgradeRollbackUninstallAndDataRetention(t *testing.T) {
 	}
 }
 
+func TestEventTimeoutDeadLetter(t *testing.T) {
+	ctx := context.Background()
+	h := newTestHost(t, func(o *Options) { o.Runtime.EventTimeout = 60 * time.Millisecond })
+	loop := readFixture(t, "loop")
+	perms := map[string]any{"push": map[string]any{"events": []string{"media.arrived"}}}
+	h.install(t, "com.example.loopdl", "1.0.0", loop, perms, nil)
+	if _, err := h.svc.events.Emit(ctx, events.EmitArg{Name: "media.arrived", Payload: map[string]any{"go": true}}); err != nil {
+		t.Fatal(err)
+	}
+	started := time.Now()
+	if err := h.svc.ProcessEventsOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(started); elapsed > 5*time.Second {
+		t.Fatalf("timeout delivery took %v", elapsed)
+	}
+	letters, err := h.svc.DeadLetters(ctx, "com.example.loopdl")
+	if err != nil || len(letters) != 1 {
+		t.Fatalf("dead letters = %+v err=%v", letters, err)
+	}
+	if letters[0].Attempts != 3 || letters[0].ResolvedAt != nil || !strings.Contains(letters[0].Error, "timeout") {
+		t.Fatalf("timeout dead letter = %+v", letters[0])
+	}
+}
+
 func TestDeadLetterAndReplay(t *testing.T) {
 	ctx := context.Background()
 	h := newTestHost(t, nil)

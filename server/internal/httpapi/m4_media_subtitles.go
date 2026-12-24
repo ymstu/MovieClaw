@@ -23,6 +23,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 )
 
 var m4SubtitleExts = map[string]bool{".srt": true, ".ass": true, ".ssa": true, ".vtt": true}
@@ -657,11 +658,11 @@ func (a *App) m4ExtractEmbedded(ctx context.Context, video string, index int, co
 	}
 	runCtx, cancel := context.WithTimeout(ctx, m4ExtractTimeout(video))
 	defer cancel()
-	cmd := exec.CommandContext(runCtx, ffmpeg, "-nostdin", "-v", "error", "-y",
+	cmd := procgroup.CommandContext(runCtx, ffmpeg, "-nostdin", "-v", "error", "-y",
 		"-i", video, "-map", fmt.Sprintf("0:s:%d", index), "-c:s", codecArg, tmpPath)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	err = cmd.Run()
+	err = procgroup.Run(cmd)
 	if err == nil {
 		info, statErr := os.Stat(tmpPath)
 		if statErr != nil || info.Size() <= 0 {
@@ -1116,14 +1117,14 @@ func m4ExtractPCM(ctx context.Context, video string, start, duration float64, au
 	}
 	runCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(runCtx, ffmpeg, "-nostdin", "-v", "error",
+	cmd := procgroup.CommandContext(runCtx, ffmpeg, "-nostdin", "-v", "error",
 		"-ss", strconv.FormatFloat(start, 'f', -1, 64),
 		"-t", strconv.FormatFloat(duration, 'f', -1, 64),
 		"-i", video, "-map", fmt.Sprintf("0:a:%d", audio),
 		"-ac", "1", "-ar", "16000", "-f", "s16le", "-")
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
-	if err := cmd.Run(); err != nil {
+	if err := procgroup.Run(cmd); err != nil {
 		return nil
 	}
 	if stdout.Len() < 16000 {

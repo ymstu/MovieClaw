@@ -284,8 +284,48 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2ScanOnly|BenchmarkM2Scra
 
 `make -C server fmt-check vet lint test` 全绿（`golangci-lint` 0 issues），并已在 NAS 上用真实 HTTP + 真实 SQLite 数据集完成端到端复测（上述交替 perf gate 与响应 JSON 对照）。
 
-## 10. 未决与后续
+## 10. M6.5 长稳 soak 验收（通过）
 
-- M6.4 的 4C8G 短压测（HTTP 端到端、真实 SQLite 数据集）已完成并通过，见第 9 节；**M6.5 长稳 soak**（持续扫描/刮削/下载/转码/插件调度下的 RSS、goroutine、fd、子进程与磁盘曲线）仍待实施，短压测不能替代长稳结论。
+### 10.1 窗口、环境与负载
+
+- **窗口**：2026-12-25 02:16:07–02:46:16 CST（UTC 2026-12-24 18:16:07–18:46:16），实际 `1801.16 s`（计划 1800 s），每 10 s 采样共 180 个样本（含最终样本），预热 120 s 后 168 个样本参与稳态门槛；`ok=true`、`failed_gates=[]`。
+- **主机与镜像**：UGREEN DXP4800 NAS（Intel N100 4 vCPU / 7,717 MB RAM，Debian 12，Docker 29.6.2），与 M6.4 同机共享宿主；一次性容器 `movieclaw-soak`（`ymstu/movieclaw:v1.0.0` 镜像 + 绑定挂载本次分支构建的 linux/amd64 二进制，`127.0.0.1:7303`，pprof `127.0.0.1:6063`），不触碰生产 `movieclaw-go`/`movieclaw`。
+- **数据与上游**：`/volume1/docker/movieclaw-go/perf/seed-ready.db` 一次性副本（79 库 / 69,798 文件 / 37,363 条目，约 207 MB）+ 匹配 `.secret_key`；扫描/整理/刮削/转码使用 `/media` 下生成的 tiny 真实 H.264/AAC 媒体；假 TMDB/qBittorrent 上游运行在 NAS 宿主 `18080`，上游请求日志 `/volume1/docker/movieclaw-soak/out/upstream.jsonl` 共 5,684 行（报告内 `fake_upstream_requests=0` 是 `--no-spawn-upstream` 下日志路径未显式传入的统计缺口，已给驱动补 `--upstream-log`）。
+- **配置**：`TZ=Asia/Shanghai`、`TMDB_API_BASE_URL`/`TMDB_IMAGE_BASE_URL` 指向假上游、`UPDATE_MANIFEST_PUBKEY` 为 soak-only 公钥、`MOVIECLAW_PPROF_ADDR=:6060`、`MOVIECLAW_WASM_EVENT_TIMEOUT_MS=1000`；调度器开启（`cleanup_task_runs` 60 s、`library_reconcile` 开启、`library_recycle_purge` 关闭）；3 个签名 WASM 插件（`soak.echo` 每分钟 cron + 事件、`soak.fail` 失败、`soak.loop` 超时）批准启用。
+- **负载**：并发循环共 65,605 次请求、0 错误（`error_rate=0`）：`reader_admin` 12,310、`reader_member` 12,081、`library`（扫描/整理/元数据刷新）10,664、`subscriptions` 8,689、`local_transcode` 4,778、`plugins` 4,554、`scheduler_probe` 1,350、`remote_worker` 660、`setup` 150、`sse_search` 114、`sse_jobs` 10、`sse_push` 9；SSE 事件/心跳计数 `sse_jobs_event=10,097`、`sse_jobs_heartbeat=59`、`sse_push_heartbeat=71`、`sse_push_status=9`。
+- **异常路径（17/17 通过）**：本地转码取消后 `ffmpeg` 子进程组回收（`child_seen=True`、`reaped=True`）；远程 Worker 连接/心跳/派单/停止（`stop_seen=True`、`location=remote_worker`）与断连后会话失败（`playlist=200 segment=404 diag_state=failed session_error=远程 Worker 已断开连接`）；插件失败重试 3 次进死信（`attempts=3`）、超时重试 3 次进死信（`timeout`）、重放失败返回 400 且 `attempts=4` 不重复建死信、停用 `fail`/`loop` 成功、插件设置 secret 回显 `********`、echo 插件 cron 调度执行（`last_run_at` 更新）与内置调度任务执行；jobs SSE 心跳（30 s 窗口内 `heartbeat` 注释 + `ready`/`message`）、push SSE 心跳（25 s 窗口内 `connected`/`heartbeat` + `status`/`message`）、search SSE 分帧（`start`/`done`）；`instance_id` 全程稳定。
+
+### 10.2 资源曲线与门槛
+
+| 指标 | 实测（预热后稳态窗口） | 门槛 | 结果 |
+|------|------------------------|------|------|
+| 主进程 RSS | baseline 100.74 MB，steady 72.35 MB，peak 240.91 MB；线性斜率 **-1.079 MB/min**，递增比例 0.491 | 斜率 ≤ 0.75 MB/min、稳态 ≤ baseline+max(20 MB,15%)、peak ≤ 512 MB | PASS |
+| 主进程 VmHWM | 342.85 MB（启动/并发登录期峰值） | 记录项（cgroup peak ≤ 800 MB） | PASS |
+| 容器 cgroup 内存 | `memory.current` 稳态 min/mean/max 69.83/128.34/277.48 MB；`memory.peak` 384.66 MB；最终 current 209.45 MB（含页缓存） | ≤ 800 MB | PASS |
+| goroutine | baseline 30.88，steady 30.27，peak 83 | steady ≤ baseline+max(30,50%)、peak ≤ 1000 | PASS |
+| fd | baseline 30.24，steady 29.64，peak 36 | steady ≤ baseline+max(16,30%)、peak ≤ 512 | PASS |
+| 子进程 | `children_total`/ffmpeg/ffprobe/seconv 全程 0；空闲孤儿样本 0；最终 0 | 空闲无孤儿、最终 0 | PASS |
+| SQLite WAL | max 10.648 MB，尾部中位数 10.648 MB；DB 208.6→222.4 MB（最终 222,490,624 B） | max ≤ 64 MB、尾部中位 ≤ 32 MB | PASS |
+| 缓存/转码目录 | transcode 3.716 MB（4 个目录，全程稳定）；cache 0 B（1 个目录）；data 目录 218.17→237.33 MB（最终 237.4 MB） | ≤ 64 MB 或首值 4×、目录数 ≤ 64 | PASS |
+| 健康/实例 | 所有样本健康、`instance_id=cffe4f2c780436c9398c4fe4b5e2f4a9` 稳定 | 无坏样本 | PASS |
+| 结束清理 | 最终活动会话 0、Worker 离线 | 会话/Worker 回收 | PASS |
+
+结论：30 分钟长稳窗口内 RSS 无单调增长（斜率为负，稳态低于基线），goroutine/fd 回到基线附近，无孤儿 ffmpeg/ffprobe/seconv 子进程，SQLite WAL、转码与缓存目录有界，异常路径全部通过；短压测不能替代长稳，但本次 4C8G 30 分钟 soak 达到 M6.5 验收门槛。
+
+### 10.3 发现与修复
+
+1. **启动/并发登录 RSS 瞬时冲高**：初版 soak 在并发登录时 cgroup 峰值接近 1 GB；pprof 堆采样显示每次 Argon2id 校验都会分配 `m=65536 KiB` 块，并发验证叠加导致堆/匿名页飙升。`internal/cryptox/argon2.go` 增加 `argonSlots = make(chan struct{}, max(1, GOMAXPROCS/4))` 包裹 `argon2.IDKey`（`HashPassword`/`VerifyPassword` 共用），并加 `TestArgon2ConcurrentVerify`；4 分钟 `short6` 与最终 30 分钟复测通过（最终 cgroup peak 384.66 MB、VmHWM 342.85 MB）。
+2. **转码 Worker WebSocket 握手 GUID 错误**：`m4_transcode_ws.go` 使用了错误的 RFC6455 GUID，导致真实 Worker 握手失败；已改为 `258EAFA5-E914-47DA-95CA-C5AB0DC85B11`，`m4_transcode_worker_test.go` 断言 `Sec-WebSocket-Accept`。
+3. **搜索 SSE 心跳被阻塞**：`handleSearchTorrentsStream` 原先在无事件时阻塞于 `waitEvents`，心跳/1 小时上限无法触发；改为带界等待并补充 Go 测试覆盖心跳/上限。
+4. **进程组回收**：所有生产 ffmpeg/ffprobe 调用迁移到 `internal/procgroup`（`Setpgid`、取消杀整组、`WaitDelay=5s` 及完成后回收后代），`m6_soak_test.go` 覆盖停止/启动超时回收。
+
+### 10.4 复现与产物
+
+- 复现：`server/acceptance/soak/README.md`（`prepare_soak.py` + `soak_driver.py`）；NAS 产物 `/volume1/docker/movieclaw-soak/out/final/{soak_report.json,samples.jsonl}` 与 `out/upstream.jsonl`，短跑报告 `out/short6/`。
+- 限制：默认种子库无真实媒体文件，扫描/整理/转码使用生成的 tiny 媒体；torrent-search 站点 SSE 心跳/1 小时上限、jobs/push SSE 1 小时上限、调度器同 key 重叠由 Go 单测覆盖（live 验证分帧/心跳/结束），不在 30 分钟窗口内强行等待 1 小时；live soak 未覆盖真实上游限速/失败重试与真实 GPU 转码。
+
+## 11. 未决与后续
+
+- M6.4 的 4C8G 短压测（HTTP 端到端、真实 SQLite 数据集）已完成并通过，见第 9 节；**M6.5 长稳 soak**（持续扫描/刮削/下载/转码/插件调度下的 RSS、goroutine、fd、子进程与磁盘曲线）已完成并通过，见第 10 节。
 - M1 起的热路径查询已落入实际服务层；`poster_wall` 标题排序（Python 拼音序）的排序键缓存/索引方案已在 M6.4 落地并通过真实 HTTP 对比（见第 9 节）。
 - 若后续必须使用 mattn，需要单独评审交叉编译工具链与镜像体积/许可证，并更新架构与构建矩阵。

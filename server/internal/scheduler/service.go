@@ -19,6 +19,9 @@ type Service struct {
 	cron    *cron.Cron
 	entries map[string]cron.EntryID
 	started bool
+
+	runMu   sync.Mutex
+	running map[string]bool
 }
 
 func NewService(store *Store) *Service {
@@ -143,6 +146,10 @@ func (s *Service) Reschedule(ctx context.Context, key string) (bool, error) {
 }
 
 func (s *Service) runTask(def TaskDefinition) {
+	if !s.beginRun(def.Key) {
+		return
+	}
+	defer s.endRun(def.Key)
 	started := time.Now().UTC()
 	id, err := s.Store.StartRun(context.Background(), def.Key, started)
 	if err != nil {
@@ -171,6 +178,25 @@ func (s *Service) runTask(def TaskDefinition) {
 	dur := finished.Sub(started).Milliseconds()
 	_ = s.Store.FinishRun(context.Background(), id, status, finished, dur, errMsg, errKey)
 	_ = s.Store.MarkRun(context.Background(), def.Key, finished)
+}
+
+func (s *Service) beginRun(key string) bool {
+	s.runMu.Lock()
+	defer s.runMu.Unlock()
+	if s.running == nil {
+		s.running = map[string]bool{}
+	}
+	if s.running[key] {
+		return false
+	}
+	s.running[key] = true
+	return true
+}
+
+func (s *Service) endRun(key string) {
+	s.runMu.Lock()
+	delete(s.running, key)
+	s.runMu.Unlock()
 }
 
 // SortedKeys returns registered keys sorted by definition title.

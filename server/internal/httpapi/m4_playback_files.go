@@ -18,6 +18,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 )
 
 func (a *App) registerM4PlaybackExtrasRoutes(r chi.Router) {
@@ -158,7 +159,7 @@ func (a *App) extractEmbeddedFonts(file *streamFile) []string {
 	args = append(args, "-i", file.FilePath, "-t", "0", "-f", "null", "-")
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
 	defer cancel()
-	_ = exec.CommandContext(ctx, "ffmpeg", args...).Run()
+	_ = procgroup.Run(procgroup.CommandContext(ctx, "ffmpeg", args...))
 	entries, err := os.ReadDir(staging)
 	if err != nil {
 		return nil
@@ -188,8 +189,8 @@ type fontAttachment struct {
 func listFontAttachments(path string) []fontAttachment {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-print_format", "json",
-		"-select_streams", "t", "-show_entries", "stream_tags=filename,mimetype", path).Output()
+	out, err := procgroup.Output(procgroup.CommandContext(ctx, "ffprobe", "-v", "error", "-print_format", "json",
+		"-select_streams", "t", "-show_entries", "stream_tags=filename,mimetype", path))
 	if err != nil {
 		return nil
 	}
@@ -602,7 +603,7 @@ func (a *App) generateTrickplay(fileID int64, filePath string, durationSeconds i
 		"-vf", fmt.Sprintf("fps=1/%d,scale=%d:-2,tile=%dx%d", trickplayIntervalS, trickplayThumbW, trickplayColumns, trickplayRows),
 		"-qscale:v", "5", filepath.Join(staging, "sprite_%03d.jpg"),
 	}
-	_ = exec.CommandContext(ctx, "ffmpeg", args...).Run()
+	_ = procgroup.Run(procgroup.CommandContext(ctx, "ffmpeg", args...))
 	entries, err := os.ReadDir(staging)
 	if err != nil {
 		return nil
@@ -643,8 +644,8 @@ func (a *App) generateTrickplay(fileID int64, filePath string, durationSeconds i
 func probeImageSize(path string) (int, int, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-select_streams", "v:0",
-		"-show_entries", "stream=width,height", "-of", "csv=p=0", path).Output()
+	out, err := procgroup.Output(procgroup.CommandContext(ctx, "ffprobe", "-v", "error", "-select_streams", "v:0",
+		"-show_entries", "stream=width,height", "-of", "csv=p=0", path))
 	if err != nil {
 		return 0, 0, false
 	}

@@ -189,23 +189,47 @@ func OpenSecretBox(masterKey, keyFile string) (*SecretBox, error) {
 			if err := os.MkdirAll(filepath.Dir(keyFile), 0o755); err != nil {
 				return nil, err
 			}
-			file, err := os.OpenFile(keyFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+			// Create exclusively (write a 0600 temp file, then hard-link it into
+			// place) so a concurrent starter or a pre-existing/symlinked path is
+			// never truncated and readers never observe a partial key.
+			tmp, err := os.CreateTemp(filepath.Dir(keyFile), ".secret_key-*")
 			if err != nil {
 				return nil, err
 			}
-			_ = file.Chmod(0o600)
-			if _, err := file.WriteString(encoded); err != nil {
-				_ = file.Close()
+			tmpPath := tmp.Name()
+			_ = tmp.Chmod(0o600)
+			if _, err := tmp.WriteString(encoded); err != nil {
+				_ = tmp.Close()
+				_ = os.Remove(tmpPath)
 				return nil, err
 			}
-			if err := file.Close(); err != nil {
+			if err := tmp.Close(); err != nil {
+				_ = os.Remove(tmpPath)
 				return nil, err
 			}
-			decoded, err := ParseFernetKey(encoded)
-			if err != nil {
-				return nil, err
+			if err := os.Link(tmpPath, keyFile); err != nil {
+				_ = os.Remove(tmpPath)
+				if os.IsExist(err) {
+					data, readErr := os.ReadFile(keyFile)
+					if readErr != nil {
+						return nil, fmt.Errorf("load secret key file %s: %w", keyFile, readErr)
+					}
+					decoded, parseErr := ParseFernetKey(string(data))
+					if parseErr != nil {
+						return nil, fmt.Errorf("load secret key file %s: %w", keyFile, parseErr)
+					}
+					raw = decoded
+				} else {
+					return nil, err
+				}
+			} else {
+				_ = os.Remove(tmpPath)
+				decoded, err := ParseFernetKey(encoded)
+				if err != nil {
+					return nil, err
+				}
+				raw = decoded
 			}
-			raw = decoded
 		} else {
 			return nil, fmt.Errorf("read secret key file %s: %w", keyFile, err)
 		}

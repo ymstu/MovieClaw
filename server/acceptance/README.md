@@ -20,6 +20,10 @@
 | `fixtures/` | `seed_manifest.json`、`secrets_fixtures.json`、`fake_upstream_fixtures.json` |
 | `differential/` | `diff_harness.py`、`smoke_requests.json`（m0/m1/m4 profile）、`normalize_rules.json`、`README.md` |
 | `m4_e2e_probe.py` | M4 端到端验收（对一次性 acceptance 种子后端实跑播放/合集/分享/存储/drives/reels/转码/媒体关系） |
+| `m6_ed25519.py` | M6.6 纯标准库 Ed25519 签名/验签（供更新/切换演练构造签名清单与验证健康 proof） |
+| `m6_switch_drill.py` | M6.6 真实 v0.54 数据卷 Python ↔ Go 切换/回滚演练（Docker 宿主机一次性容器） |
+| `m6_update_drill.py` | M6.6 应用内 overlay 更新/自动回滚/人工回滚/停机恢复/篡改签名演练 |
+| `soak/` | M6.5 长稳 soak 驱动、一次性数据准备与 WASM 插件夹具（见 `soak/README.md`） |
 | `perf/` | `perf_gate.py`、`thresholds.json`、`README.md` |
 | `selftest_acceptance.py` | 全部脚本的合成自测（不需要运行后端） |
 
@@ -81,6 +85,30 @@ python3 server/acceptance/m4_e2e_probe.py \
 ```
 
 默认账号来自 `fixtures/seed_manifest.json`：`admin / s3cret-pass`，成员 `family / family-pass-1`。Cookie 名默认 `movieclaw_session`，可用 `--cookie-name` 覆盖。Jellyfin 登录默认使用 `admin / s3cret-pass`。
+
+## M6.5 长稳 soak 与 M6.6 切换/更新演练
+
+M6.5 soak 的完整 NAS 一次性环境搭建、运行与门槛说明见 `soak/README.md`；脚本只对一次性容器/数据目录运行，禁止指向生产 `movieclaw-go` 或生产数据卷。M6.6 两个演练脚本同样只接受一次性容器名、端口与工作目录，并在结束时清理容器（`--keep` 可保留现场）：
+
+```bash
+# Python v0.54 -> Go -> Python 切换/回滚（需要 NAS 上已有一次性 seed-ready.db 与匹配 .secret_key）
+python3 server/acceptance/m6_switch_drill.py \
+  --work-dir /tmp/m6-switch-work \
+  --seed-db /path/to/seed-ready.db \
+  --secret-key /path/to/data/.secret_key \
+  --go-image ymstu/movieclaw:v1.0.0 \
+  --python-image movieclaw/movieclaw:latest \
+  --port 7310 --report /tmp/m6-switch.json
+
+# 基线 -> 签名 overlay -> 自动/人工回滚 -> 恢复备份（需要本机构建好的新版本 linux/amd64 二进制）
+python3 server/acceptance/m6_update_drill.py \
+  --work-dir /tmp/m6-update-work \
+  --go-image ymstu/movieclaw:v1.0.0 \
+  --good-binary /path/to/movieclaw-1.0.1 \
+  --port 7311 --report /tmp/m6-update.json
+```
+
+两个脚本在 Docker 宿主机上运行（宿主机需有 `docker`、`sqlite3` 与 Python 3 标准库）；退出码非 0 表示存在失败检查项，JSON 报告含逐项 `checks` 与上游请求路径。M6.6 实测结果与故障边界见 `docs/rewrite-go/upgrade-rollback.md`。
 
 ## 限制与未覆盖项
 

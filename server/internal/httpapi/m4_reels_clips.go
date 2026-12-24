@@ -29,6 +29,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -398,7 +399,7 @@ func reelClipRun(ctx context.Context, args []string, shouldStop func() bool) (in
 		return -1, "", err
 	}
 	full := reelClipNiced(args)
-	cmd := exec.Command(full[0], full[1:]...)
+	cmd := procgroup.Command(full[0], full[1:]...)
 	var stderr bytes.Buffer
 	cmd.Stdout = io.Discard
 	cmd.Stderr = &stderr
@@ -406,7 +407,7 @@ func reelClipRun(ctx context.Context, args []string, shouldStop func() bool) (in
 		return -1, "", err
 	}
 	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	go func() { done <- procgroup.Wait(cmd) }()
 	deadline := time.Now().Add(reelClipFFmpegTimeout)
 	ticker := time.NewTicker(reelClipRunPoll)
 	defer ticker.Stop()
@@ -421,17 +422,17 @@ func reelClipRun(ctx context.Context, args []string, shouldStop func() bool) (in
 			}
 			return -1, stderr.String(), waitErr
 		case <-ctx.Done():
-			_ = cmd.Process.Kill()
+			_ = procgroup.Kill(cmd)
 			<-done
 			return -1, stderr.String(), errReelClipStopped
 		case <-ticker.C:
 			if shouldStop != nil && shouldStop() {
-				_ = cmd.Process.Kill()
+				_ = procgroup.Kill(cmd)
 				<-done
 				return -1, stderr.String(), errReelClipStopped
 			}
 			if time.Now().After(deadline) {
-				_ = cmd.Process.Kill()
+				_ = procgroup.Kill(cmd)
 				<-done
 				return -1, stderr.String(), &reelClipError{msg: "ffmpeg 超时"}
 			}
@@ -547,11 +548,11 @@ func reelClipReadLoudness(stderr string) (float64, bool) {
 }
 
 func reelClipCorrectLoudness(ctx context.Context, part string) {
-	probe := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-i", part, "-map", "0:a:0", "-af", "ebur128", "-f", "null", "-")
+	probe := procgroup.CommandContext(ctx, "ffmpeg", "-nostdin", "-i", part, "-map", "0:a:0", "-af", "ebur128", "-f", "null", "-")
 	var probeErr bytes.Buffer
 	probe.Stdout = io.Discard
 	probe.Stderr = &probeErr
-	_ = probe.Run()
+	_ = procgroup.Run(probe)
 	loudness, ok := reelClipReadLoudness(probeErr.String())
 	if !ok {
 		return
@@ -568,11 +569,11 @@ func reelClipCorrectLoudness(ctx context.Context, part string) {
 		"-c:a", "aac", "-b:a", fmt.Sprintf("%dk", reelClipAudioKbps), "-ar", "48000",
 		"-movflags", "+faststart", "-f", "mp4", fixed,
 	}
-	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+	cmd := procgroup.CommandContext(ctx, args[0], args[1:]...)
 	var errBuf bytes.Buffer
 	cmd.Stdout = io.Discard
 	cmd.Stderr = &errBuf
-	err := cmd.Run()
+	err := procgroup.Run(cmd)
 	if err == nil {
 		if st, statErr := os.Stat(fixed); statErr == nil && st.Size() > 0 {
 			if os.Rename(fixed, part) == nil {

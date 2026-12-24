@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -22,13 +23,24 @@ const (
 	argonKeyLen         = 32
 )
 
+// Each Argon2id verification allocates the full m=65536 KiB memory block and
+// already uses p=4 threads. Bound concurrent derivations to roughly one per
+// four CPUs so a login burst cannot balloon the Go heap.
+var argonSlots = make(chan struct{}, max(1, runtime.GOMAXPROCS(0)/4))
+
+func argonIDKey(password, salt []byte, time, memory uint32, threads uint8, keyLen uint32) []byte {
+	argonSlots <- struct{}{}
+	defer func() { <-argonSlots }()
+	return argon2.IDKey(password, salt, time, memory, threads, keyLen)
+}
+
 // HashPassword creates a pwdlib-compatible $argon2id$ hash.
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	digest := argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+	digest := argonIDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
 	return fmt.Sprintf(
 		"$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
 		argon2.Version,
@@ -91,7 +103,7 @@ func VerifyPassword(password, encoded string) bool {
 	if err != nil || len(expected) == 0 {
 		return false
 	}
-	actual := argon2.IDKey([]byte(password), salt, iterations, memory, threads, uint32(len(expected)))
+	actual := argonIDKey([]byte(password), salt, iterations, memory, threads, uint32(len(expected)))
 	return subtle.ConstantTimeCompare(actual, expected) == 1
 }
 

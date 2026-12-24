@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 )
 
 type hwMessage struct {
@@ -162,11 +163,11 @@ func hwRunProbe(encoder string, filters, encoderArgs []string) *hwProbeResult {
 	args = append(args, "-c:v", encoder)
 	args = append(args, encoderArgs...)
 	args = append(args, "-f", "null", "-")
-	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
+	cmd := procgroup.CommandContext(ctx, "ffmpeg", args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	err := cmd.Run()
+	err := procgroup.Run(cmd)
 	if ctx.Err() == context.DeadlineExceeded {
 		return nil
 	}
@@ -204,10 +205,10 @@ func hwExplainProbeFailure(stderr string) hwMessage {
 func hwListEncoders() map[string]bool {
 	ctx, cancel := context.WithTimeout(context.Background(), hwProbeTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-encoders")
+	cmd := procgroup.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-encoders")
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
-	if err := cmd.Run(); err != nil {
+	if err := procgroup.Run(cmd); err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
 			return map[string]bool{}
 		}

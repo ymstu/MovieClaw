@@ -223,7 +223,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 - 方法：预热 2 轮、测量 30 轮；p50 与 p95（nearest-rank）；主门槛为候选 p95 ≤ 参考 p95 × 1.3，同时受绝对上限约束（NAS 首页 up-next 165/200、collections 130/155、favorites 77/95、libraries 61/78 ms 的 +30% 红线；搜索 274.8/500.2 ms 的 +30% 红线；海报墙/索引 p50 红线 + 暂定 p95）。
 - 资源：主进程稳态 RSS ≤ 500 MB、峰值 ≤ 586 MB；容器 cgroup ≤ 800 MB；Next ≤ 200 MB。`perf_gate.py --pid` 采主进程，cgroup/Next 用长稳外部采样；短压测不能替代长稳。
 - 报告必须记录环境、数据集、轮数、配置、原始 p50/p95/RSS；暂定 p95（海报墙/索引）需用参考实测值核定后冻结。
-- **M6.4 实测已通过**（2026-12-25，UGREEN DXP4800 / Intel N100 4 vCPU / 7,717 MB RAM）：两对交替 `perf_gate.py` 中 Go 候选 8/8 端点通过绝对与相对门槛（p95 为 Python 参考的 0.04×–0.48×），主进程稳态 RSS 110.5/111.4 MB、峰值 231.7/233.6 MB，容器 cgroup `memory.current` 约 112.1 MiB、`memory.peak` 约 234.1 MiB；静态前端由 Go 托管（无 Next 进程）。完整数值与环境说明见 `benchmarks.md` 第 9 节；长稳 soak 仍属 M6.5。
+- **M6.4 实测已通过**（2026-12-25，UGREEN DXP4800 / Intel N100 4 vCPU / 7,717 MB RAM）：两对交替 `perf_gate.py` 中 Go 候选 8/8 端点通过绝对与相对门槛（p95 为 Python 参考的 0.04×–0.48×），主进程稳态 RSS 110.5/111.4 MB、峰值 231.7/233.6 MB，容器 cgroup `memory.current` 约 112.1 MiB、`memory.peak` 约 234.1 MiB；静态前端由 Go 托管（无 Next 进程）。完整数值与环境说明见 `benchmarks.md` 第 9 节；M6.5 长稳 soak 结果见 `benchmarks.md` 第 10 节。
 
 ## 9. 风险、歧义与建议
 
@@ -258,3 +258,30 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 - 种子库生成器与差分请求集应版本化并支持“一键重置 + 固定随机种子/时钟”，避免写接口差分互相污染；扩域时优先增加 golden 语料而不是放宽归一化规则。
 - 使 auth/Jellyfin 矩阵从冻结 spec 与路由注册表自动校验（当前脚本已能发现漂移）；每次 spec 导出后清理 `path_dummies` 并更新矩阵，避免手工漏项。
 - M0 即冻结 `X-Movieclaw-Spec-Hash` 的计算方式与值，并把 `models` 存储键移除纳入 live 验收脚本。
+
+## 10. M6 验收、长稳 soak 与安全复核
+
+### 10.1 M6.5 长稳 soak（通过）
+
+- 工具：`server/acceptance/soak/`（`prepare_soak.py`、`soak_driver.py`、`fixtures/`，说明见 `soak/README.md`），纯标准库 Python，在 NAS 宿主对一次性容器 `movieclaw-soak`（`ymstu/movieclaw:v1.0.0` 镜像 + 挂载本次构建的 linux/amd64 二进制，端口 7303，pprof 6063）采样主进程 `/proc`、cgroup 与挂载的 DB/WAL/cache 目录。默认数据集为 `seed-ready.db` 副本（79 库 / 69,798 文件 / 37,363 条目），扫描/整理/刮削/转码使用 `/media` 下生成的 tiny 真实 H.264/AAC 媒体；假 TMDB/qBittorrent 上游运行在 NAS 宿主，经 `host.docker.internal` 访问。
+- 负载：并发循环覆盖默认数据集读写（管理员/成员）、soak 库扫描/整理/元数据刷新、条目元数据刷新、订阅创建/缺失搜索/删除、qBittorrent 验证与任务、本地软件转码（播放列表/心跳/停止/快速取消）、远程转码 Worker WebSocket 派单/心跳/停止/断连失败检测、签名 WASM 插件上传/批准/设置/事件/死信/重放/启停与周期调度、jobs/push/search SSE 探针。
+- 异常路径：转码会话取消后进程组回收、远程 Worker 断连失败、插件超时/失败重试 3 次进入死信并重放（重放失败不重复建死信）/停用后游标不前进、调度器同 key 重叠触发跳过（`internal/scheduler/service_test.go`）、jobs/push SSE 心跳与 1 小时上限（Go 测试覆盖 1 小时；live soak 验证心跳/分帧/结束）、torrent search SSE 心跳/上限（Go 测试覆盖；live 受内置 `mteam` 站点 URL 限制只验证分帧/初始事件/结束）。
+- 结果（2026-12-25，30 分钟窗口）：30 分钟窗口实际 1801.16 s、180 个样本、0 失败门槛：预热后 RSS baseline 100.74 MB / steady 72.35 MB / peak 240.91 MB、斜率 -1.079 MB/min、VmHWM 342.85 MB；cgroup `memory.current` 稳态均值 128.34 MB、`memory.peak` 384.66 MB；goroutine 30.88→30.27（peak 83）；fd 30.24→29.64（peak 36）；子进程（ffmpeg/ffprobe/seconv）全程 0、空闲孤儿 0；SQLite WAL max 10.648 MB；transcode 目录稳定 3.716 MB / cache 0 B；65,605 请求 0 错误；17/17 异常路径检查通过；假上游日志 5,684 请求。
+- 发现并修复：启动/并发登录时 RSS 瞬时冲高（cgroup 峰值约 1 GB），pprof 堆采样定位为 Argon2id 每次校验分配 64 MiB 块、并发登录叠加；`internal/cryptox/argon2.go` 增加按 `max(1, GOMAXPROCS/4)` 限制并发派生（`TestArgon2ConcurrentVerify`），4 分钟 `short6` 与最终 30 分钟复测通过。另修复 `m4_transcode_ws.go` 错误的 RFC6455 GUID（`Sec-WebSocket-Accept`），并补齐 `m6_soak_test.go` 进程组回收测试。
+- 产物：NAS `/volume1/docker/movieclaw-soak/out/final/{soak_report.json,samples.jsonl}`（另存 `short6` 短跑报告）；报告含窗口、环境、负载、逐样本曲线、门槛评估与结论。限制：默认种子库无真实媒体文件，扫描/整理/转码负载使用生成的 tiny 媒体；搜索站点 SSE 心跳与 1 小时上限、调度器同 key 重叠、转码超时/取消异常路径中的长时段部分由 Go 单测覆盖，live soak 覆盖其余异常路径与资源回收。
+
+### 10.2 M6.6 真实 v0.54 切换/回滚与更新/回滚演练（通过）
+
+- 脚本：`server/acceptance/m6_switch_drill.py`、`server/acceptance/m6_update_drill.py`、`server/acceptance/m6_ed25519.py`；用法与安全约束见 `server/acceptance/README.md`，详细结果见 `docs/rewrite-go/upgrade-rollback.md` §2.4/§3.1。`m6_ed25519.py` 已纳入 `selftest_acceptance.py`（RFC 8032 向量与篡改拒绝；当前 selftest 21 项通过）。
+- 切换/回滚（38/38 通过）：一次性副本 207,450,112 B（79 库 / 69,798 文件 / 37,363 条目）+ 匹配 `.secret_key`、WAL、Python 旧 Cookie、`enc::` token、旧插件文件/`plugin_data`/`data/models`。验证 Python → Go 健康 `spec_hash=dc322d18334ee750`、`instance_id` 一致、nonce proof 用 Python `host_key` 验签、旧 Cookie 可用、库/设置/登录/`enc::` 解密打码、旧插件路由 404 且文件与数据保留、WAL 行可见；Go → Python 直接回滚后旧 Cookie 与 Go 新 Cookie 均可用、旧插件路由恢复；模拟迁移 `m6future0001` 后 Go 拒绝启动，恢复 `pre-switch.db` 后 Python 正常并记录 `alembic_head_mismatch`。
+- 更新/回滚（52/52 通过，约 28.5 s）：一次性容器 + 本地假 GitHub/更新上游（1.0.1 正常、1.0.2 启动失败、1.0.3 篡改签名）。验证基线 1.0.0 → 签名 overlay 1.0.1 应用/退出码 43 重启/overlay 布局与权限/`current` 链接/备份边车；1.0.2 自动标坏 `bad-1.0.2` 并回落 1.0.1；人工 baseline switch 清除链接并保留 overlay 目录；重装后模拟迁移 `m6future0001` 触发 restore 确认、拒绝无确认回滚、停机恢复备份（revision 回到 `c4e8a1d7f293`、状态文件清理、迁移库归档保留 `m6future0001`）、管理员可登录；篡改签名在 check/apply 均拒绝且不安装。NAS 绑定卷 ACL 使容器 `stat` 显示 700，Go 单测断言目录/清单 0755/0644 精确权限与原子替换，演练断言无组/其他写且属主可读。
+
+### 10.3 M6.7 安全复核与供应链
+
+- **密钥**：`.secret_key` 默认 0600，首次创建通过 0600 临时文件 + `os.Link` 原子落位，已有/损坏文件绝不截断覆盖；损坏时启动失败并保留原字节与权限（`TestOpenSecretBoxCreates0600AndNeverOverwrites`、`TestM6AcceptanceSecuritySecretKeyAndUpdateNegatives`、`TestM6AcceptanceSecretKeyFreshCreate0600`）。
+- **`enc::` 敏感字段**：GitHub token 落库 `enc::`、API 仅返回 `****abcd`、日志不含明文（`m6_update_test.go`、`m6_acceptance_test.go`）；WASM 插件敏感设置落库 `enc::`、API 回显 `********`（`m5_wasm_plugins_test.go`）；Webhook secret 落库 `enc::`、视图 `secret=null` 且仅回显 `mcwh_...****`（`m5_webhook_test.go`）。
+- **更新负向测试**：`m6_acceptance_test.go` 覆盖篡改产物哈希（失败不安装、不创建 `current`、清理 tmp）、tar 符号链接/路径穿越、manifest 版本注入 `../evil`、overlay 权限与原子替换；`m6_update_test.go` 覆盖签名缺失/错误/篡改、runtime 不匹配、镜像前缀、权限、回滚三档、恢复中断与保留清理。
+- **路由与契约守护**：11 条 `app.update.*` 全部挂载并移出 allowlist；`/api/v1/app/update/model/check|apply` 与旧插件路由保持 404（`TestM6UpdatePermissionsRemovedModelRoutesAndDevMode`、`httpapi_test.go`）。
+- **依赖扫描**：`go run golang.org/x/vuln/cmd/govulncheck@latest ./...` 初扫发现调用链漏洞 **GO-2026-5970**（`golang.org/x/text@v0.34.0` 无限循环，调用点 `internal/httpapi/m1_jellyfin.go` 的 `norm.Form.String`），已升级 `golang.org/x/text@v0.39.0`；因该版本要求 Go ≥ 1.25，`server/go.mod` 提升为 `go 1.25.0`，CI `go-version-file` 与 Dockerfile `golang:1.25-bookworm` 一致，`golangci-lint` 从 v2.1.6 升到 v2.10.0（`.github/workflows/go.yml`）。复扫结果：`No vulnerabilities found`（0 个调用链漏洞；19 个仅模块级/未调用告警）。直接依赖版本固定（chi、modernc sqlite、mattn 仅 bench tag、oapi runtime、x/crypto、x/text、wazero、cron、ulid），seconv 下载 sha256 锁定。
+- **镜像最小化与非 root**：运行镜像为 Debian slim + jellyfin-ffmpeg7/seconv/Tesseract/nginx/curl，无 Python/Node/旧插件/模型运行时；当前未设置 `USER`，以 root 启动以写入任意宿主挂载的 `data/` 并访问 `/dev/dri`，记录为已知加固边界（建议宿主侧非特权容器、限制设备/挂载、不要挂载 docker socket），未发现高危项需要立即改变镜像权限模型。
+- **门禁**：`make -C server fmt-check vet lint test` 全绿（golangci-lint v2.10.0 0 issues；`internal/httpapi` 含 M6 测试、`internal/imagecontract`、`internal/update`、`internal/cryptox`、`internal/procgroup`、`internal/scheduler` 等全部通过）；`make -C server cross bench-smoke` 通过（linux/amd64+arm64 静态二进制、bench 查询计划正常）。本机无 `.venv`（`contract` 目标需要 Python 参考依赖）且无 Docker daemon（镜像构建/冒烟由 CI job 与 NAS 既有镜像/演练覆盖）；契约文件未改动。

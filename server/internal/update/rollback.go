@@ -113,6 +113,19 @@ func (s *Service) imageVersion() string {
 	return ""
 }
 
+// baselineVersion resolves the image baseline version from /app/VERSION when
+// present, falling back to the baseline version recorded in state for images
+// built before that file existed.
+func (s *Service) baselineVersion(ctx context.Context) string {
+	if v := s.imageVersion(); v != "" {
+		return v
+	}
+	if state, err := s.LoadState(ctx); err == nil {
+		return state.BaselineVersion
+	}
+	return ""
+}
+
 func (s *Service) baselineRevisions() []string {
 	raw, err := os.ReadFile(filepath.Join(s.ImageRoot, "alembic-revisions.json"))
 	if err == nil {
@@ -150,10 +163,6 @@ func readManifestHeads(vdir string) ([]string, error) {
 func (s *Service) RollbackOptions(ctx context.Context) (RollbackOptions, error) {
 	if s.RuntimeVersion == nil {
 		return RollbackOptions{}, apperr.BadRequest("errors.appUpdate.rollbackUnsupported", nil)
-	}
-	state, err := s.LoadState(ctx)
-	if err != nil {
-		return RollbackOptions{}, err
 	}
 	prefs, err := s.LoadPrefs(ctx)
 	if err != nil {
@@ -207,7 +216,7 @@ func (s *Service) RollbackOptions(ctx context.Context) (RollbackOptions, error) 
 		targets = append(targets, target)
 	}
 	if running != "" {
-		imageVersion := s.imageVersion()
+		imageVersion := s.baselineVersion(ctx)
 		action, taken := s.classifyTarget(imageVersion, liveRev)
 		target := RollbackTarget{
 			Kind:          "baseline",
@@ -216,8 +225,6 @@ func (s *Service) RollbackOptions(ctx context.Context) (RollbackOptions, error) 
 		}
 		if imageVersion != "" {
 			target.Version = strPtr(imageVersion)
-		} else if state.BaselineVersion != "" {
-			target.Version = strPtr(state.BaselineVersion)
 		}
 		targets = append(targets, target)
 	}
@@ -336,7 +343,7 @@ func (s *Service) rollbackTo(ctx context.Context, target string, restoreBackup b
 			return "", apperr.BadRequest("errors.appUpdate.builtinRunning", nil)
 		}
 		targetLabel = i18n.T(locale, "settings.update.builtinVersion", nil)
-		restoreVersion = s.imageVersion()
+		restoreVersion = s.baselineVersion(ctx)
 		revisions = s.baselineRevisions()
 	} else {
 		if target == running {

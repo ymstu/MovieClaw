@@ -1607,6 +1607,63 @@ func TestM6UpdateBaselineRollbackRestore(t *testing.T) {
 	}
 }
 
+func TestM6UpdateBaselineRestoreFallsBackToRecordedVersion(t *testing.T) {
+	// Images built before /app/VERSION existed must still resolve the baseline
+	// version from state so cross-migration baseline restore can find its backup.
+	imageRoot := t.TempDir()
+	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
+	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
+	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	app := newAcceptanceTestAppRaw(t)
+	admin := adminCookies(t, app)
+	restarts := m6CaptureRestart(app)
+	updatesDir := app.Cfg.UpdatesDir
+
+	state, err := app.Update.LoadState(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	state.BaselineVersion = "0.53.0"
+	if err := app.Update.SaveState(context.Background(), state); err != nil {
+		t.Fatal(err)
+	}
+	runningDir := m6WriteOverlay(t, updatesDir, contracts.Version, 1, nil, nil)
+	m6Symlink(t, runningDir, filepath.Join(updatesDir, "current"))
+	m6Symlink(t, runningDir, filepath.Join(updatesDir, "previous"))
+	m6WriteBackup(t, app, updatesDir, "0.53.0", contracts.AlembicHead, "2026-11-02T00:00:00+00:00", 1)
+	if _, err := app.DB.SQL.Exec("UPDATE alembic_version SET version_num = ?", "newrev"); err != nil {
+		t.Fatalf("advance alembic revision: %v", err)
+	}
+
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/app/update/rollback/options", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("options status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	found := false
+	for _, raw := range dataMap(t, rec)["targets"].([]any) {
+		target := raw.(map[string]any)
+		if target["kind"] == "baseline" && target["version"] == "0.53.0" && target["schema_action"] == "restore" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("baseline target missing recorded version: %v", targets(t, rec))
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/app/update/rollback", `{"target":"baseline","restore_backup":true}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("baseline restore status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	m6RequireRestart(t, restarts, 43)
+	if err := app.DB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	app.Update.ExecutePendingRestore()
+	if rev, ok := db.ReadAlembicRevision(app.Cfg.DatabasePath); !ok || rev != contracts.AlembicHead {
+		t.Fatalf("restored database revision=%q ok=%v, want %q", rev, ok, contracts.AlembicHead)
+	}
+}
+
 func targets(t *testing.T, rec *httptest.ResponseRecorder) []any {
 	t.Helper()
 	list, _ := dataMap(t, rec)["targets"].([]any)

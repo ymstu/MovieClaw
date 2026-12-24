@@ -1,7 +1,10 @@
 package cryptox
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -66,6 +69,80 @@ func TestFernetRoundTripAndTamperDetection(t *testing.T) {
 	}
 }
 
+func TestOpenSecretBoxCreates0600AndNeverOverwrites(t *testing.T) {
+	dir := t.TempDir()
+	keyFile := filepath.Join(dir, "nested", ".secret_key")
+	box, err := OpenSecretBox("", keyFile)
+	if err != nil {
+		t.Fatalf("OpenSecretBox create: %v", err)
+	}
+	info, err := os.Stat(keyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("secret key mode = %o, want 600", info.Mode().Perm())
+	}
+	cipher, err := box.Encrypt("secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := OpenSecretBox("", keyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain, err := reopened.Decrypt(cipher); err != nil || plain != "secret" {
+		t.Fatalf("reopened decrypt = %q, %v", plain, err)
+	}
+
+	// A corrupt existing key must fail closed and keep its bytes untouched.
+	badFile := filepath.Join(dir, "bad.secret_key")
+	if err := os.WriteFile(badFile, []byte("not-a-valid-fernet-key"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenSecretBox("", badFile); err == nil {
+		t.Fatal("corrupt secret key accepted")
+	}
+	raw, err := os.ReadFile(badFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != "not-a-valid-fernet-key" {
+		t.Fatalf("corrupt key file overwritten: %q", raw)
+	}
+
+	// Concurrent first starts must converge on one key and all succeed.
+	raceFile := filepath.Join(dir, "race", ".secret_key")
+	var wg sync.WaitGroup
+	boxes := make([]*SecretBox, 6)
+	errs := make([]error, 6)
+	for i := range boxes {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			boxes[i], errs[i] = OpenSecretBox("", raceFile)
+		}(i)
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent open %d: %v", i, err)
+		}
+	}
+	token, err := boxes[0].Encrypt("race")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < len(boxes); i++ {
+		if plain, err := boxes[i].Decrypt(token); err != nil || plain != "race" {
+			t.Fatalf("box %d decrypt = %q, %v", i, plain, err)
+		}
+	}
+	if info, err := os.Stat(raceFile); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("race key mode = %v, err=%v", info, err)
+	}
+}
+
 func TestArgon2VerifiesPythonHash(t *testing.T) {
 	hash := "$argon2id$v=19$m=65536,t=3,p=4$OkRSoAExUWg6fYIqZ9Ax7g$G+lLfr2um3ETFW5AYIBu3qdoCJQh7XoNpUF/SH+Q2Hk"
 	if !VerifyPassword("movieclaw-m0-pass", hash) {
@@ -83,6 +160,26 @@ func TestArgon2VerifiesPythonHash(t *testing.T) {
 	}
 	if !VerifyPassword("another-secret", generated) || VerifyPassword("nope", generated) {
 		t.Fatal("generated hash verification failed")
+	}
+}
+
+func TestArgon2ConcurrentVerify(t *testing.T) {
+	hash := "$argon2id$v=19$m=65536,t=3,p=4$OkRSoAExUWg6fYIqZ9Ax7g$G+lLfr2um3ETFW5AYIBu3qdoCJQh7XoNpUF/SH+Q2Hk"
+	var wg sync.WaitGroup
+	errs := make(chan string, 6)
+	for i := 0; i < 6; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if !VerifyPassword("movieclaw-m0-pass", hash) {
+				errs <- "valid password rejected"
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for msg := range errs {
+		t.Fatal(msg)
 	}
 }
 

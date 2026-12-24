@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -662,8 +662,8 @@ func runFFProbe(ctx context.Context, target string, inputArgs []string) (*strmMe
 	args := []string{"-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_chapters"}
 	args = append(args, inputArgs...)
 	args = append(args, target)
-	cmd := exec.CommandContext(probeCtx, "ffprobe", args...)
-	out, err := cmd.Output()
+	cmd := procgroup.CommandContext(probeCtx, "ffprobe", args...)
+	out, err := procgroup.Output(cmd)
 	if err != nil {
 		return nil, false
 	}

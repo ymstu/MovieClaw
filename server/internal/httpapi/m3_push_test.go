@@ -484,6 +484,55 @@ func TestPushRegistrationStreamAckAndTest(t *testing.T) {
 	}
 }
 
+func TestPushStreamHeartbeatAndMaxDuration(t *testing.T) {
+	pushResetTestThrottle()
+	app := newAcceptanceTestApp(t)
+	var memberID int64
+	if err := app.DB.SQL.QueryRow(`SELECT id FROM member WHERE username = 'family'`).Scan(&memberID); err != nil {
+		t.Fatal(err)
+	}
+	_, token := insertPushDevice(t, app, memberID, "android", "Pixel", "app-token-heartbeat", false)
+	headers := bearerHeader(token)
+	regRec := doRequest(t, app, http.MethodPut, "/api/v1/push/me/registration", `{"permission":"authorized","stream":true}`, headers)
+	if regRec.Code != http.StatusOK {
+		t.Fatalf("stream reg status=%d body=%s", regRec.Code, regRec.Body.String())
+	}
+
+	oldHeartbeat, oldMax := pushStreamHeartbeat, pushStreamMaxDuration
+	pushStreamHeartbeat = 60 * time.Millisecond
+	pushStreamMaxDuration = 250 * time.Millisecond
+	t.Cleanup(func() {
+		pushStreamHeartbeat = oldHeartbeat
+		pushStreamMaxDuration = oldMax
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/push/me/stream", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := newStreamingRecorder()
+	done := make(chan struct{})
+	started := time.Now()
+	go func() {
+		app.Router.ServeHTTP(rec, req)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("push stream did not close at max duration")
+	}
+	elapsed := time.Since(started)
+	streamText := rec.String()
+	if !strings.Contains(streamText, ": connected") || !strings.Contains(streamText, "event: status") {
+		t.Fatalf("push stream missing initial frames: %q", streamText)
+	}
+	if !strings.Contains(streamText, ": heartbeat") {
+		t.Fatalf("push stream missing heartbeat: %q", streamText)
+	}
+	if elapsed < 200*time.Millisecond || elapsed > 3*time.Second {
+		t.Fatalf("push stream duration=%v, want capped near 250ms", elapsed)
+	}
+}
+
 func TestPushImageSignatureAndFetch(t *testing.T) {
 	img := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/jpeg")
