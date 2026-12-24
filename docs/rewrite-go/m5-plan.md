@@ -1,6 +1,6 @@
 # MovieClaw Go M5 开发任务清单
 
-基线：M4.8 收尾后的 main（`6562de5f0`）。目标：补齐 Agent/LLM/MCP、通道与 IM 推送配置、Webhook、WASM 插件宿主与内置 7 插件 Go 化，并完成 M3 遗留的推送调度收尾。
+基线：M4.8 收尾后的 main（`f608c3b3b`）。目标：补齐 Agent/LLM/MCP、通道与 IM 推送配置、Webhook、WASM 插件宿主与内置 7 插件 Go 化，并完成 M3 遗留的推送调度收尾。
 
 ## 约束
 
@@ -11,10 +11,10 @@
 - 新路由按域放在 `m5_*.go`，保持 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖；不修改既有 Python/Web/客户端/CLI 源码。
 - 小步闭环：每批完成路由挂载 + 真实 SQLite seed 单测/端到端验证 + 更新本清单备注，再进入下一批。
 
-## 冻结 OpenAPI 中待实现的 M5 操作（67 条）
+## 冻结 OpenAPI 中待实现的 M5 操作（66 条）
 
 - `llm`（21）：`llm.catalog.providers`、`llm.presets`、`llm.models`、`llm.models.discover`、`llm.defaults.show|update`、`llm.providers.list|create|show|update|delete|verify`、`llm.providers.models|refresh|visibility`、`llm.chatgpt.authorize|complete`、`llm.web-search.show|update|test|clear`。
-- `session` / Agent（15）：`session.list|start|delete|get-transcript|rename|follow|stop|retry|fork|compact-context`、`session.attachments.upload|download`、`session.handoff.prompt`、`skills.list`。
+- `session` / Agent（14）：`session.list|start|delete|get-transcript|rename|follow|stop|retry|fork|compact-context`、`session.attachments.upload|download`、`session.handoff.prompt`、`skills.list`。
 - `mcp`（8）：`mcp.status`、`mcp.toggle`、`mcp.endpoints.create|preview|update|delete|check|rotate-token`。
 - `channels`（18）：`channels.list`、`channels.bindings.start|status|input`、`channels.accounts.unbind`、`channels.im.accounts.list|unbind`、`channels.im.bindings.start|status`、`channels.im.feishu.bind`、`channels.im.push.config.get|update`、`channels.im.push.test`、`channels.weixin.accounts.list|unbind`、`channels.weixin.bindings.start|status|verify`。
 - `webhook`（5）：`webhook.show|set`、`webhook.deliveries`、`webhook.rotate-secret`、`webhook.test`。
@@ -73,7 +73,7 @@
 
 ### M5.8 推送收尾与验收
 - [ ] 补齐 M3 遗留：APNs 中继常驻 dispatcher/重试调度、推送通道配置收尾
-- [ ] 冻结契约测试：67 条 M5 路由全部挂载、旧插件/移除路由保持 404、`/api/v1/wasm-plugins` 新契约守护
+- [ ] 冻结契约测试：66 条 M5 路由全部挂载、旧插件/移除路由保持 404、`/api/v1/wasm-plugins` 新契约守护
 - [ ] 端到端验收：fake upstream 覆盖 LLM/MCP/Webhook/IM/推送；插件宿主真实 wasm 测试包加载与隔离测试
 - [ ] 更新 `docs/rewrite-go/architecture.md` M5 状态与已知差异、`m5-plan.md` 备注；4C8G 性能验证仍留 M6
 
