@@ -326,6 +326,13 @@ func (a *App) routes() chi.Router {
 	a.registerM4ReelsRoutes(r)
 	a.registerM4DrivesRoutes(r)
 	a.registerM4StorageRoutes(r)
+	a.registerAppearanceRoutes(r)
+	a.registerThemeRoutes(r)
+	a.registerUIPreferenceRoutes(r)
+	a.registerSystemNoticeRoutes(r)
+	a.registerUIDiscoveryRoutes(r)
+	a.registerTipsRoutes(r)
+	a.registerDiscoverRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
 }

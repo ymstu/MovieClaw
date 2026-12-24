@@ -85,6 +85,7 @@ func (a *App) registerM4MediaRoutes(r chi.Router) {
 	r.Get("/api/v1/libraries/{library_id}/items/{media_item_id}/relations", a.handleItemRelations)
 	r.Post("/api/v1/libraries/{library_id}/chapter-images", a.handleLibraryChapterImages)
 	r.Post("/api/v1/libraries/{library_id}/items/{media_item_id}/chapter-images", a.handleItemChapterImages)
+	r.Get("/api/v1/images/proxy", a.handleImageProxy)
 	r.Get("/api/v1/images/assets/*", a.handleImageAsset)
 	r.Get("/api/v1/images/people/*", a.handleImagePerson)
 }

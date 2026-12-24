@@ -36,6 +36,7 @@ type Config struct {
 	ReelsCacheDir        string
 	ReelsClipsDir        string
 	ImageCacheDir        string
+	ImageCacheMaxMB      int
 	OfflineExportsDir    string
 	PlaybackCuesCacheDir string
 	AudioFingerprintDir  string
@@ -109,6 +110,14 @@ func Load() (Config, error) {
 	cfg.ReelsCacheDir = envOr("MOVIECLAW_REELS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "reels"))
 	cfg.ReelsClipsDir = envOr("MOVIECLAW_REELS_CLIPS_DIR", filepath.Join(cfg.DataDir, "cache", "reels-clips"))
 	cfg.ImageCacheDir = envOr("IMAGE_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "images"))
+	imageCacheMaxMB, err := parseIntDefault("IMAGE_CACHE_MAX_MB", 2048)
+	if err != nil {
+		return Config{}, err
+	}
+	if imageCacheMaxMB < 1 {
+		return Config{}, fmt.Errorf("IMAGE_CACHE_MAX_MB must be >= 1")
+	}
+	cfg.ImageCacheMaxMB = imageCacheMaxMB
 	cfg.OfflineExportsDir = envOr("MOVIECLAW_OFFLINE_EXPORTS_DIR", filepath.Join(cfg.DataDir, "cache", "offline-exports"))
 	cfg.PlaybackCuesCacheDir = envOr("MOVIECLAW_PLAYBACK_CUES_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback_cues"))
 	cfg.AudioFingerprintDir = envOr("MOVIECLAW_AUDIO_FINGERPRINT_DIR", filepath.Join(cfg.DataDir, "cache", "audio-fingerprints"))

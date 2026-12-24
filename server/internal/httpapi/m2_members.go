@@ -554,6 +554,7 @@ func (a *App) handleMemberDelete(w http.ResponseWriter, r *http.Request) {
 			_ = os.Remove(p)
 		}
 	}
+	a.removeMemberBackdropGallery(id)
 	removedDevices := a.loginDeviceIDsForMember(ctx, id)
 	tx, err := a.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
@@ -565,6 +566,8 @@ func (a *App) handleMemberDelete(w http.ResponseWriter, r *http.Request) {
 	_, _ = tx.ExecContext(ctx, "DELETE FROM jellyfin_device WHERE member_id = ?", id)
 	_, _ = tx.ExecContext(ctx, "DELETE FROM playback_state WHERE member_id = ?", id)
 	_, _ = tx.ExecContext(ctx, "DELETE FROM search_history WHERE member_id = ?", id)
+	_, _ = tx.ExecContext(ctx, "DELETE FROM tip_event WHERE member_id = ?", id)
+	_, _ = tx.ExecContext(ctx, "DELETE FROM tip_record WHERE member_id = ?", id)
 	_, _ = tx.ExecContext(ctx, "UPDATE collection SET created_by_member_id = 0 WHERE created_by_member_id = ?", id)
 	if _, err := tx.ExecContext(ctx, "DELETE FROM member WHERE id = ?", id); err != nil {
 		writeAppError(w, r, locale, err)

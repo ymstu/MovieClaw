@@ -685,6 +685,7 @@ func (a *App) handleDownloaderDelete(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	_ = a.resolveNotices(ctx, "downloader:"+strconv.FormatInt(id, 10))
 	// Reassign default if the deleted row was the default.
 	var remaining int
 	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT COUNT(*) FROM downloader_client WHERE is_default=1").Scan(&remaining)
@@ -742,18 +743,29 @@ func (a *App) verifyDownloaderAsync(id int64, token string) {
 				health = string(raw)
 			}
 		}
-		_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE downloader_client SET status='active', version=?, last_error=NULL, last_error_ref=NULL,
+		res, _ := a.DB.SQL.ExecContext(ctx, `UPDATE downloader_client SET status='active', version=?, last_error=NULL, last_error_ref=NULL,
 			last_checked_at=?, updated_at=?, verification_token=NULL, verification_expires_at=NULL, path_health=?
 			WHERE id=? AND status='verifying' AND verification_token=?`, version, now, now, health, id, token)
+		if res != nil {
+			if n, _ := res.RowsAffected(); n > 0 {
+				_ = a.resolveNotices(ctx, "downloader:"+strconv.FormatInt(id, 10))
+			}
+		}
 		return
 	}
 	msg := verr.Error()
 	if errors.Is(verr, downloaders.ErrAuth) {
 		msg = "Authentication failed: " + msg
 	}
-	_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE downloader_client SET status='failed', last_error=?, last_checked_at=?, updated_at=?,
+	res, _ := a.DB.SQL.ExecContext(ctx, `UPDATE downloader_client SET status='failed', last_error=?, last_checked_at=?, updated_at=?,
 		verification_token=NULL, verification_expires_at=NULL WHERE id=? AND status='verifying' AND verification_token=?`,
 		msg, now, now, id, token)
+	if res != nil {
+		if n, _ := res.RowsAffected(); n > 0 {
+			_ = a.upsertNotice(ctx, "downloader:"+strconv.FormatInt(id, 10), "error", "downloader", "", "", "notify.downloader.connectionTitle", "notify.downloader.connectionBody",
+				map[string]any{"name": row.Name, "reason": msg}, map[string]any{"downloader_id": id})
+		}
+	}
 }
 
 func (a *App) handleDownloaderLimitsGet(w http.ResponseWriter, r *http.Request) {

@@ -59,11 +59,6 @@ var expectedUnmountedOperations = map[string]bool{
 	"app.set":                                    true, // PUT /api/v1/app/config
 	"app.update.model-apply":                     true, // POST /api/v1/app/update/model/apply
 	"app.update.model-check":                     true, // POST /api/v1/app/update/model/check
-	"appearance.active.set":                      true, // PUT /api/v1/appearance/active
-	"appearance.backdrops.delete":                true, // DELETE /api/v1/appearance/backdrops/{backdrop_id}
-	"appearance.backdrops.download":              true, // GET /api/v1/appearance/backdrops/{backdrop_id}
-	"appearance.backdrops.upload":                true, // POST /api/v1/appearance/backdrops
-	"appearance.show":                            true, // GET /api/v1/appearance
 	"auth.avatar.download":                       true, // GET /api/v1/auth/avatar
 	"auth.avatar.upload":                         true, // POST /api/v1/auth/avatar
 	"auth.device.authorize":                      true, // POST /api/v1/auth/device/authorize
@@ -98,16 +93,7 @@ var expectedUnmountedOperations = map[string]bool{
 	"cloud.renew":                                true, // POST /api/v1/cloud/renew
 	"cloud.settings.set":                         true, // PUT /api/v1/cloud/settings
 	"cloud.status":                               true, // GET /api/v1/cloud
-	"discover.browse-collection":                 true, // GET /api/v1/discover/collections/{collection_ref}/titles
-	"discover.filter-options":                    true, // GET /api/v1/discover/filters
-	"discover.filter-titles":                     true, // GET /api/v1/discover/titles
-	"discover.get-person-details":                true, // GET /api/v1/discover/people/{tmdb_person_id}
-	"discover.get-title-details":                 true, // GET /api/v1/discover/titles/{title_ref}
-	"discover.list-collections":                  true, // GET /api/v1/discover/collections
-	"discover.region.set":                        true, // PUT /api/v1/discover/region
-	"discover.region.show":                       true, // GET /api/v1/discover/region
 	"fs.browse":                                  true, // GET /api/v1/fs/browse
-	"images.proxy":                               true, // GET /api/v1/images/proxy
 	"library.items.get-transfer-status":          true, // GET /api/v1/libraries/{library_id}/item-transfer-status
 	"library.items.preview-transfer":             true, // GET /api/v1/libraries/{library_id}/items/{media_item_id}/transfer-preview
 	"library.items.relax":                        true, // GET /api/v1/libraries/{library_id}/relax
@@ -148,8 +134,6 @@ var expectedUnmountedOperations = map[string]bool{
 	"net.set":                                    true, // PUT /api/v1/network/config
 	"net.show":                                   true, // GET /api/v1/network/config
 	"net.test":                                   true, // POST /api/v1/network/test
-	"notices.dismiss":                            true, // POST /api/v1/system/notices/{notice_id}/dismiss
-	"notices.list":                               true, // GET /api/v1/system/notices
 	"offline.exports.content":                    true, // GET /api/v1/offline/exports/{export_id}/content
 	"offline.exports.create":                     true, // POST /api/v1/offline/exports
 	"offline.exports.get":                        true, // GET /api/v1/offline/exports/{export_id}
@@ -173,22 +157,11 @@ var expectedUnmountedOperations = map[string]bool{
 	"session.stop":                               true, // POST /api/v1/sessions/{session_id}/stop；暂缓（LLM/Agent/MCP/通道）
 	"skills.list":                                true, // GET /api/v1/skills；暂缓（LLM/Agent/MCP/通道）
 	"system.spec":                                true, // GET /api/v1/spec
-	"tips.displays.record":                       true, // POST /api/v1/tips/{tip_id}/displays
-	"tips.events.donate":                         true, // POST /api/v1/tips/events/{event_id}
-	"tips.invalidate":                            true, // POST /api/v1/tips/{tip_id}/invalidate
-	"tips.state.reset":                           true, // DELETE /api/v1/tips/state
-	"tips.state.show":                            true, // GET /api/v1/tips/state
 	"ui.apps.errors.report":                      true, // POST /api/v1/ui/apps/{entry_id}/errors
 	"ui.apps.file":                               true, // GET /api/v1/plugins/{entry_id}/web/{path}
 	"ui.apps.list":                               true, // GET /api/v1/ui/apps
 	"ui.apps.root":                               true, // GET /api/v1/plugins/{entry_id}/web
-	"ui.discovery.get":                           true, // GET /api/v1/ui/discovery/{media_type}
 	"ui.library.gallery":                         true, // GET /api/v1/libraries/{library_id}/gallery
-	"ui.prefs.show":                              true, // GET /api/v1/ui/preferences
-	"ui.prefs.update":                            true, // PUT /api/v1/ui/preferences
-	"ui.themes.file":                             true, // GET /api/v1/ui/themes/{theme_id}/{path}
-	"ui.themes.list":                             true, // GET /api/v1/ui/themes
-	"ui.themes.stylesheet":                       true, // GET /api/v1/ui/themes.css
 	"workflow.library.consolidate-roots.preview": true, // POST /api/v1/libraries/{library_id}/root-consolidation-preview
 	"workflow.library.consolidate-roots.start":   true, // POST /api/v1/libraries/{library_id}/root-consolidations
 	"workflow.library.transfer-items.preview":    true, // POST /api/v1/libraries/{library_id}/item-transfer-preview
