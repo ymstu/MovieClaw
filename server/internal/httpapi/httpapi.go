@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -24,6 +25,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/contracts"
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/movieclaw/movieclaw/server/internal/buildinfo"
 	"github.com/movieclaw/movieclaw/server/internal/config"
 	"github.com/movieclaw/movieclaw/server/internal/cryptox"
 	"github.com/movieclaw/movieclaw/server/internal/db"
@@ -35,6 +37,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
 	"github.com/movieclaw/movieclaw/server/internal/scheduler"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/movieclaw/movieclaw/server/internal/update"
 )
 
 // App bundles the M0 dependencies.
@@ -51,7 +54,13 @@ type App struct {
 	Dispatcher *jobs.Dispatcher
 	Scheduler  *scheduler.Service
 	PluginHost *pluginhost.Service
+	Update     *update.Service
+	WebDir     string
 	Router     chi.Router
+	// Restart is invoked when an update or rollback needs a full restart
+	// (convention exit code 43). The command entrypoint wires it to graceful
+	// shutdown and process exit; tests intercept it.
+	Restart func(code int)
 
 	scrapeMu      sync.Mutex
 	langCache     []languageOption
@@ -103,6 +112,31 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	codeSource := os.Getenv("MOVIECLAW_CODE_SOURCE")
+	if codeSource == "" {
+		codeSource = "dev"
+	}
+	imageRoot := os.Getenv("MOVIECLAW_APP_ROOT")
+	if imageRoot == "" {
+		imageRoot = "/app"
+	}
+	updateSvc := update.New(update.Options{
+		UpdatesDir:     cfg.UpdatesDir,
+		CurrentVersion: buildinfo.Version,
+		CodeSource:     codeSource,
+		OverlayVersion: os.Getenv("MOVIECLAW_OVERLAY_VERSION"),
+		ImageRoot:      imageRoot,
+		RuntimeVersion: update.ParseRuntimeVersion(os.Getenv("MOVIECLAW_RUNTIME_VERSION")),
+		APIBaseURL:     cfg.UpdateAPIBaseURL,
+		DownloadMirror: cfg.UpdateDownloadMirror,
+		ManifestPubKey: cfg.UpdateManifestPubKey,
+		Repo:           cfg.UpdateRepo,
+		DBPath:         cfg.DatabasePath,
+		Now:            time.Now,
+	})
+	if err := updateSvc.RecoverInterruptedRestore(); err != nil {
+		return nil, err
+	}
 	database, err := db.Open(ctx, cfg.DatabasePath, cfg.DBCacheMB)
 	if err != nil {
 		return nil, err
@@ -123,6 +157,8 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	schedSvc := scheduler.NewService(scheduler.NewStore(database))
 	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
 		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc,
+		Update:       updateSvc,
+		WebDir:       staticWebDir(),
 		playActivity: newPlaybackActivity(), sessions: map[string]*transcodeSession{},
 		playSessions:      map[string]string{},
 		trickplayInFlight: map[int64]bool{}, subExtractInFlight: map[string]bool{},
@@ -134,6 +170,17 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		reaperStop:        make(chan struct{})}
 	app.clips = newReelClipManager(app)
 	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
+	updateSvc.Store = store
+	updateSvc.Box = box
+	updateSvc.Restart = func(code int) {
+		if app.Restart != nil {
+			app.Restart(code)
+			return
+		}
+		log.Printf("update: restart requested (exit code %d)", code)
+	}
+	updateSvc.RecordBaselineVersion(ctx)
+	updateSvc.PruneStaleOverlays()
 	app.pushDispatcher = newPushDispatcher(app)
 	app.pushDispatcher.start()
 	pluginHost, err := pluginhost.New(context.Background(), pluginhost.Options{
@@ -214,8 +261,11 @@ func (a *App) routes() chi.Router {
 	r := chi.NewRouter()
 	r.Use(a.middleware)
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := jellyfinRest(r.URL.Path); ok {
+		if _, ok := jellyfinRest(r.URL.Path); ok && backendJellyfinPath(r.URL.Path) {
 			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		if a.serveStatic(w, r) {
 			return
 		}
 		writeJSON(w, http.StatusNotFound, map[string]string{"detail": "Not Found"})
@@ -262,6 +312,7 @@ func (a *App) routes() chi.Router {
 	a.registerChannelPushRoutes(r)
 	a.registerWebhookRoutes(r)
 	a.registerWasmPluginRoutes(r)
+	a.registerUpdateRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerM4PlaybackRoutes(r)
 	a.registerM4ReelsRoutes(r)
@@ -300,6 +351,9 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		}()
 		normalizeJellyfinRequest(r)
 		if !a.guardBusiness(w, r) {
+			return
+		}
+		if a.staticFrontendRequest(r) && a.serveStatic(w, r) {
 			return
 		}
 		if !a.guardJellyfin(w, r) {
@@ -452,7 +506,7 @@ func (a *App) handleHealth(w http.ResponseWriter, r *http.Request) {
 		Service:     a.Cfg.AppName,
 		Environment: a.Cfg.AppEnv,
 		SpecHash:    contracts.SpecHash,
-		Version:     contracts.Version,
+		Version:     buildinfo.Version,
 		InstanceID:  instanceID,
 		Proof:       proof,
 	})

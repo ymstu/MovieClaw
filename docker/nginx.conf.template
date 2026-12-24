@@ -1,22 +1,19 @@
 # =============================================================================
 # movieclaw 容器内的统一前门（nginx）。entrypoint 启动时把 __WEB_PORT__ /
-# __NEXT_PORT__ / __ASSETS_DIR__ 替换成实际值后渲染到 /run/movieclaw/nginx.conf 再拉起。
+# __API_PORT__ / __ASSETS_DIR__ 替换成实际值后渲染到 /run/movieclaw/nginx.conf 再拉起。
 #
-# 为什么要有这一层（2026-08 NAS 实测）：此前对外端口由 Next 独占，播放器
-# 取流/整文件下载的每个字节都要 Node 反代再转给 uvicorn——每 GB 多烧约
-# 10 个 CPU 秒（是直连的 5 倍），并发下载时一个核被反代吃光。nginx 转发
-# 大文件的开销约为 Node 的 1/15，且 Jellyfin 命名空间与 /api/v1 在这里直达
-# 后端，Node 只负责页面与静态资源。
+# 进程模型（Go 单二进制）：Go 后端（movieclaw）监听 127.0.0.1:__API_PORT__，
+# 同时托管 API、Jellyfin/MCP 兼容层与静态前端（MOVIECLAW_WEB_DIR）；容器内
+# 不再有 Python/Next 进程。nginx 负责对外唯一端口、静态占位页与大文件反代。
 #
-# 路由规则必须与 apps/web/next.config.ts 的 rewrites 保持一致（那里仍然保留
-# 同样的规则：裸机开发不经 nginx，Next 直接反代）：
+# 路由规则（全部直达 Go 后端；保留 Jellyfin/MCP/WebSocket 精确 location 是为了
+# 启动窗口把 API 请求统一回 503，并保持与裸机开发 next.config.ts 的规则一致）：
 #   - /api/v1/*                       → 后端
 #   - /mcp/<slug>（MCP 协议端点）      → 后端
 #   - Jellyfin 命名空间（大小写不敏感）  → 后端
-#   - /Sessions 只放行根路径与 Capabilities/Playing 子树：控制台自己有
-#     /sessions/[id] 页面，整段通配会把页面劫持到后端
-#   - /Library 只放行真 Jellyfin 的字面子路径：控制台有 /library/[id] 页面
-#   - 其余                            → Next
+#   - /Sessions 只放行根路径与 Capabilities/Playing 子树
+#   - /Library 只放行真 Jellyfin 的字面子路径
+#   - 其余                            → 后端（静态前端或 SPA 回退由 Go 托管）
 #
 # 启动/重启窗口：上游连接不上（502/504）时，页面请求回「正在启动」占位页
 # （200 + X-Movieclaw-Starting 头，页面脚本据此轮询自动进入应用），
@@ -73,7 +70,7 @@ http {
     proxy_send_timeout 3600s;
     send_timeout 600s;
 
-    # 后端 JSON 由本层压缩（此前 Next 反代时顺手压了）；不含 text/event-stream，
+    # 后端 JSON 由本层压缩；不含 text/event-stream，
     # SSE 压缩会被缓冲毁掉流式
     gzip on;
     gzip_vary on;
@@ -99,12 +96,8 @@ http {
     }
 
     upstream movieclaw_api {
-        server 127.0.0.1:8000;
+        server 127.0.0.1:__API_PORT__;
         keepalive 32;
-    }
-    upstream movieclaw_web {
-        server 127.0.0.1:__NEXT_PORT__;
-        keepalive 16;
     }
 
     server {
@@ -115,8 +108,7 @@ http {
 
         # ---- 后端直达 --------------------------------------------------
         # macOS 外置转码 Worker 的控制面必须保持 WebSocket 升级头，否则
-        # FastAPI 会把它当普通 HTTP GET，而 WebSocketRoute 不会匹配该请求，
-        # 最终表现为 /api/v1/transcode-worker/ws 404。
+        # 后端会把它当普通 HTTP GET，最终表现为 /api/v1/transcode-worker/ws 404。
         location = /api/v1/transcode-worker/ws {
             error_page 502 503 504 @api_starting;
             proxy_pass http://movieclaw_api;
@@ -143,8 +135,7 @@ http {
             proxy_pass http://movieclaw_api;
         }
         # MCP 协议端点（POST /mcp/<slug>，Bearer 鉴权）：设置页给 AI 客户端
-        # 复制的地址就是本前门的 origin（routes/mcp.py 用 base_url 拼
-        # /mcp/<slug>），不转发的话落到 Next 404 HTML，AI 客户端整个连不上
+        # 复制的地址就是本前门的 origin；这里放行直达 Go 后端
         location ~* ^/mcp(/|$) {
             error_page 502 503 504 @api_starting;
             proxy_pass http://movieclaw_api;
@@ -153,10 +144,9 @@ http {
             error_page 502 503 504 @api_starting;
             proxy_pass http://movieclaw_api;
         }
-        # /Search 只放行 /Search/Hints 子路径：网页端自己有 /search 页面，
-        # 整段放行会把页面劫持到后端。Infuse 的搜索是 /Items?searchTerm= 与
-        # /Persons?searchTerm= 两路并发（部分版本再加 /Search/Hints），任何
-        # 一路拿到 Next 的 404 HTML，客户端就把整次搜索判为失败。
+        # /Search 只放行 /Search/Hints 子路径：网页端自己有 /search 页面。
+        # Infuse 的搜索是 /Items?searchTerm= 与 /Persons?searchTerm= 两路并发
+        # （部分版本再加 /Search/Hints），任何一路失败客户端都会判整次搜索失败。
         location ~* ^/search/hints(/|$) {
             error_page 502 503 504 @api_starting;
             proxy_pass http://movieclaw_api;
@@ -170,10 +160,10 @@ http {
             proxy_pass http://movieclaw_api;
         }
 
-        # ---- 其余交给 Next ----------------------------------------------
+        # ---- 其余交给 Go（静态前端 / SPA 回退） -------------------------
         location / {
             error_page 502 503 504 =200 @web_starting;
-            proxy_pass http://movieclaw_web;
+            proxy_pass http://movieclaw_api;
         }
 
         location @api_starting {

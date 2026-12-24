@@ -54,6 +54,7 @@ type Config struct {
 	UpdateAPIBaseURL     string
 	UpdateDownloadMirror string
 	UpdateManifestPubKey string
+	UpdateRepo           string
 }
 
 // Load reads configuration from environment variables.
@@ -72,6 +73,7 @@ func Load() (Config, error) {
 		UpdateAPIBaseURL:     envOr("UPDATE_API_BASE_URL", "https://api.github.com"),
 		UpdateDownloadMirror: envOr("UPDATE_DOWNLOAD_MIRROR", ""),
 		UpdateManifestPubKey: envOr("UPDATE_MANIFEST_PUBKEY", ""),
+		UpdateRepo:           envOr("UPDATE_REPO", "movieclaw/movieclaw"),
 	}
 	cfg.HasMasterKey = cfg.MasterKey != ""
 

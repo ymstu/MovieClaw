@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
+	"github.com/movieclaw/movieclaw/server/internal/buildinfo"
 	"github.com/movieclaw/movieclaw/server/internal/events"
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
@@ -153,7 +153,7 @@ func (a *App) webhookServerInfo(ctx context.Context) (webhookServerInfo, error) 
 	return webhookServerInfo{
 		ID:       compat.ServerID,
 		Name:     compat.ServerName,
-		Version:  contracts.Version,
+		Version:  buildinfo.Version,
 		URL:      compat.PublishedServerURL,
 		Username: admin.Username,
 	}, nil

@@ -18,15 +18,39 @@ import (
 )
 
 func main() {
+	if code := run(); code != 0 {
+		os.Exit(code)
+	}
+}
+
+func run() int {
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("config: %v", err)
+		log.Printf("config: %v", err)
+		return 1
 	}
 	app, err := httpapi.New(context.Background(), cfg)
 	if err != nil {
-		log.Fatalf("startup: %v", err)
+		log.Printf("startup: %v", err)
+		return 1
 	}
-	defer func() { _ = app.Close() }()
+	closed := false
+	closeApp := func() {
+		if closed {
+			return
+		}
+		closed = true
+		_ = app.Close()
+	}
+	defer closeApp()
+
+	restartCh := make(chan int, 1)
+	app.Restart = func(code int) {
+		select {
+		case restartCh <- code:
+		default:
+		}
+	}
 
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 	srv := &http.Server{
@@ -47,14 +71,25 @@ func main() {
 		close(errCh)
 	}()
 
+	exitCode := 0
+	restore := false
 	select {
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = srv.Shutdown(shutdownCtx)
+	case code := <-restartCh:
+		exitCode = code
+		restore = true
 	case err := <-errCh:
 		if err != nil {
-			log.Fatalf("listen: %v", err)
+			log.Printf("listen: %v", err)
+			return 1
 		}
 	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutdownCtx)
+	closeApp()
+	if restore && app.Update != nil {
+		app.Update.ExecutePendingRestore()
+	}
+	return exitCode
 }

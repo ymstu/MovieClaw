@@ -17,8 +17,12 @@ ml
 tests
 docs
 plans
-scripts
 .git
 .github
 .claude
 *.md
+# 镜像构建只读 scripts/ 下的静态前端构建脚本（其余脚本不进入构建上下文）
+scripts/*
+!scripts/build-web-static.mjs
+!scripts/web-static
+!scripts/web-static/**

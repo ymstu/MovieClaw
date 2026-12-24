@@ -2,7 +2,8 @@
 # 发版流水线（docs/design/in-app-update.md M1）
 #
 # 打 v* tag 时构建全部发版产物并发布 GitHub Release：
-#   - 应用更新三件套：app-web.tar.gz / app-backend.tar.gz / manifest.json
+#   - 应用更新产物：movieclaw-linux-{amd64,arm64}.tar.gz / manifest.json
+#     （配置签名密钥时附 manifest.json.sig）
 #   - mclaw CLI 六平台归档 + checksums.txt（goreleaser 构建）
 #   客户端全部独立发版，不在这里：Android / Android TV 见 android-release.yml，
 #   iPhone / Apple TV / Mac 版 App / Mac 转码器见 apple-release.yml，Windows 见 desktop-ci.yml。
@@ -59,19 +60,15 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-go@v5
         with:
-          python-version: "3.12"
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
 
       - name: 安装前端依赖
         run: pnpm install --frozen-lockfile
 
-      - name: 安装后端运行依赖（spec 导出需要拉起 FastAPI app）
-        run: |
-          python -c "import tomllib; deps = tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']; open('requirements.txt', 'w').write('\n'.join(deps))"
-          pip install --no-cache-dir -r requirements.txt
-
-      - name: 构建更新产物（版本取自 tag，与 pyproject/__version__ 三方校验）
+      - name: 构建更新产物（Go overlay + 静态前端 + manifest/签名）
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           # 配置了 RELEASE_SIGNING_KEY 机密（Ed25519 私钥 PEM）时自动生成
@@ -121,7 +118,11 @@ jobs:
                 --target "$GITHUB_SHA"
             fi
           fi
-          assets=(dist/release/app-web.tar.gz dist/release/app-backend.tar.gz dist/release/manifest.json)
+          assets=(
+            dist/release/movieclaw-linux-amd64.tar.gz
+            dist/release/movieclaw-linux-arm64.tar.gz
+            dist/release/manifest.json
+          )
           [ -f dist/release/manifest.json.sig ] && assets+=(dist/release/manifest.json.sig)
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
 
@@ -208,29 +209,12 @@ jobs:
       tag: ${{ inputs.tag || github.ref_name }}
     secrets: inherit
 
-  # 插件依赖的主程序约束清单（docs/design/plugin-dependencies.md §1）：从刚推送的镜像里导出
-  # 它自带的包与版本。插件打包工具按它解析依赖闭包，与主程序重名的包不进锁文件。
-  host-constraints:
-    needs: docker-image
-    runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-      IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/movieclaw
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - name: 导出 host-constraints.txt 并上传
-        run: |
-          docker run --rm --platform linux/amd64 --entrypoint /venv/bin/python \
-            "$IMAGE:$RELEASE_TAG" -m movieclaw_sdk.deps constraints > host-constraints.txt
-          grep -q '^httpx==' host-constraints.txt
-          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber host-constraints.txt
-
   # 终审：产物齐全 + 镜像发布成功后才把 draft Release 转正。
   # 这是发布原子性的落点——转正之前，应用内更新、install-cli.sh 的
   # latest/download、Release 页对用户都不可见，不存在「半成品 Release」。
   # cli 或镜像失败时 Release 停在 draft。修复后重跑本工作流即可，全链路可安全重入。
   publish:
-    needs: [cli, docker-image, host-constraints]
+    needs: [cli, docker-image]
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -264,11 +248,11 @@ jobs:
         run: |
           assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --json assets --jq '.assets[].name')"
-          required="app-web.tar.gz app-backend.tar.gz manifest.json release.json
+          required="movieclaw-linux-amd64.tar.gz movieclaw-linux-arm64.tar.gz manifest.json release.json
             mclaw_cli_linux_amd64.tar.gz mclaw_cli_linux_arm64.tar.gz
             mclaw_cli_darwin_amd64.tar.gz mclaw_cli_darwin_arm64.tar.gz
             mclaw_cli_windows_amd64.zip mclaw_cli_windows_arm64.zip
-            checksums.txt host-constraints.txt"
+            checksums.txt"
           if [ -n "$RELEASE_SIGNING_KEY" ]; then
             required="$required manifest.json.sig"
           fi

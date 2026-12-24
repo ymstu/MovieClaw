@@ -14,9 +14,9 @@
 # 预发布版（tag 含 "-"，如 v0.3.0-beta.1）只打 <tag>，不动 latest，
 # 避免 beta 被 docker pull 默认拉到。
 #
-# 为什么不用 QEMU 单机跨构建：Next.js 构建与 QEMU 模拟阶段并行时会间歇性
-# 挂死（详见 scripts/build-image.sh 头注释）。公开仓库的 arm64 原生 runner
-# 免费，两边都原生构建，又快又稳。
+# 镜像已切换为 Go 单二进制 + 静态前端（docs/rewrite-go/m6-plan.md M6.3）：
+# 两个架构在各自原生 runner 上构建，构建后跑 docker/image-smoke-test.sh
+# 验证字幕运行时、健康检查/spec_hash、登录与静态前端。
 #
 # 依赖的仓库配置（Settings → Secrets and variables → Actions）：
 #   变量  DOCKERHUB_USERNAME  Docker Hub 用户名（镜像命名空间）
@@ -68,24 +68,33 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: 计算应用版本
+        id: version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
       - name: 构建并按 digest 推送
         id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           platforms: ${{ matrix.platform }}
-          # Next.js 构建的并行 worker 靠 /dev/shm 通信，默认 64MB 会静默死锁
+          # 前端构建的并行 worker 靠 /dev/shm 通信，默认 64MB 可能静默死锁
           shm-size: 2g
           build-args: |
+            VERSION=${{ steps.version.outputs.version }}
             TMDB_API_KEY=${{ secrets.TMDB_API_KEY }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
 
       # Dockerfile 已在构建层跑过真实 PGS → SRT；这里再拉回“已经推送的 digest”
-      # 验证最终产物，避免导出/推送或架构标记错误后仍进入 manifest。
-      - name: 验证已推送镜像的字幕运行时
+      # 验证最终产物（字幕运行时、无 Python/Node、健康检查/spec_hash、登录、
+      # 静态前端），避免导出/推送或架构标记错误后仍进入 manifest。
+      - name: 验证已推送镜像
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
           EXPECTED_PLATFORM: ${{ matrix.platform }}
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
         run: |
           REF="$IMAGE@$DIGEST"
           docker pull "$REF"
@@ -94,29 +103,7 @@ jobs:
             echo "::error::镜像架构错误：期望 $EXPECTED_PLATFORM，实际 $ACTUAL_PLATFORM"
             exit 1
           fi
-          docker run --rm \
-            --entrypoint /usr/local/bin/movieclaw-subtitle-smoke-test \
-            "$REF"
-          docker run --rm -i \
-            --entrypoint /venv/bin/python \
-            "$REF" - <<'PY'
-          from movieclaw_api.services.subtitle_gen import pgs
-
-          failures = []
-          for code in pgs.OCR_LANGUAGE_LABELS:
-              capability = pgs.detect_capability(code)
-              expected_language = pgs._TESSERACT_LANGUAGES[code]
-              if not (
-                  capability.available
-                  and capability.platform == "Linux"
-                  and capability.engine == "tesseract"
-                  and capability.ocr_language == expected_language
-              ):
-                  failures.append(f"{code}: {capability}")
-          if failures:
-              raise SystemExit("MovieClaw PGS 能力预检失败：\n" + "\n".join(failures))
-          print(f"MovieClaw PGS 能力预检通过：{len(pgs.OCR_LANGUAGE_LABELS)} 种语言")
-          PY
+          ./docker/image-smoke-test.sh "$REF"
 
       - name: 导出 digest 供合并作业使用
         run: |

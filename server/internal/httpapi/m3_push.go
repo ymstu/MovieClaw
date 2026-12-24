@@ -14,9 +14,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/movieclaw/movieclaw/server/internal/buildinfo"
 	"github.com/movieclaw/movieclaw/server/internal/cryptox"
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/tmdb"
@@ -98,7 +98,7 @@ func pushFetchRelayInfo(ctx context.Context, rawURL, bearer, locale string) (*pu
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
-	req.Header.Set("User-Agent", "MovieClaw/"+contracts.Version)
+	req.Header.Set("User-Agent", "MovieClaw/"+buildinfo.Version)
 	resp, err := pushRelayHTTPClient.Do(req)
 	if err != nil {
 		return nil, pushNetworkError(locale, err)
@@ -136,7 +136,7 @@ func pushPostRelay(ctx context.Context, rawURL, bearer string, messages []map[st
 		return nil, &pushRelayCallError{Key: "push.relay.scheme"}
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "MovieClaw/"+contracts.Version)
+	req.Header.Set("User-Agent", "MovieClaw/"+buildinfo.Version)
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}

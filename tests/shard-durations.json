@@ -280,8 +280,6 @@
  "tests/channel/test_weixin_inbound_images.py": 0.0,
  "tests/channel/test_weixin_media.py": 0.0,
  "tests/channel/test_weixin_push.py": 0.0,
- "tests/docker/test_entrypoint_resolve.py": 5.4,
- "tests/docker/test_entrypoint_supervision.py": 55.1,
  "tests/docker/test_nginx_jellyfin_routes.py": 0.0,
  "tests/downloader/test_path_probe.py": 0.0,
  "tests/downloader/test_state_normalize.py": 0.0,

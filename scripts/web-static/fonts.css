@@ -1,0 +1,23 @@
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/InterVariable.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "WelcomeSerif";
+  src: url("/fonts/WelcomeSerif.otf") format("opentype");
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.static-font-inter {
+  --font-inter: "Inter";
+}
+
+.static-font-welcome-serif {
+  --font-welcome-serif: "WelcomeSerif";
+}

@@ -6,6 +6,19 @@ on:
       - "server/**"
       - "docs/rewrite-go/**"
       - ".github/workflows/go.yml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker/**"
+      - "scripts/build-image.sh"
+      - "scripts/build-release-artifacts.sh"
+      - "scripts/build-web-static.mjs"
+      - "scripts/web-static/**"
+      - "apps/web/**"
+      - "plugins/netflix/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "patches/**"
   push:
     branches:
       - main
@@ -13,6 +26,19 @@ on:
       - "server/**"
       - "docs/rewrite-go/**"
       - ".github/workflows/go.yml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker/**"
+      - "scripts/build-image.sh"
+      - "scripts/build-release-artifacts.sh"
+      - "scripts/build-web-static.mjs"
+      - "scripts/web-static/**"
+      - "apps/web/**"
+      - "plugins/netflix/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "patches/**"
 
 permissions:
   contents: read
@@ -124,3 +150,53 @@ jobs:
           cache-dependency-path: server/go.sum
       - run: make cross
       - run: file dist/movieclaw-linux-amd64 dist/movieclaw-linux-arm64
+
+  release-artifacts:
+    name: release artifacts (overlay manifest + signature)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: install frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: generate ephemeral signing key (CI only)
+        run: |
+          openssl genpkey -algorithm ED25519 -out /tmp/release-signing-key.pem
+          {
+            echo "RELEASE_SIGNING_KEY<<EOF"
+            cat /tmp/release-signing-key.pem
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+      - name: build and verify release artifacts
+        run: ./scripts/build-release-artifacts.sh dist/release
+      - name: validate manifest, artifacts and signature
+        run: |
+          cd server
+          go run ./cmd/release-artifacts verify \
+            -out ../dist/release \
+            -require-signature \
+            -signing-key-file /tmp/release-signing-key.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-release-artifacts
+          path: dist/release/*
+          if-no-files-found: error
+
+  image:
+    name: Go image build + smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: build image and run smoke tests
+        run: TAG=ci ./scripts/build-image.sh

@@ -188,9 +188,9 @@ jobs:
         run: ruff check .
 
       # -n auto 按 runner 核数并行（ubuntu-latest 4 核，串行 9 分半 → 3 分内）。
-      # --dist loadfile 让同一文件的用例固定在同一 worker 串行执行：
-      # tests/docker/test_entrypoint_supervision.py 会绑定固定端口（8000/3001），
-      # 跨 worker 并发跑同文件用例会端口冲突，loadfile 从分发层面杜绝。
+      # --dist loadfile 让同一文件的用例固定在同一 worker 串行执行，避免同文件
+      # 内共享临时/固定端口或全局状态的用例跨 worker 并发冲突，loadfile 从
+      # 分发层面杜绝。
       # --durations=30：列出最慢的用例供定位。
       # --timeout=180：单用例（含夹具收尾）上限。CI 上最慢的正常用例十几秒；
       # 超时即失败并打出全部线程栈，卡死不再拖住整个作业、也能直接看出是谁。

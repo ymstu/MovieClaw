@@ -3,13 +3,13 @@
   "baseline": "v0.54.0 main@eef01afc8",
   "source_root": "tests",
   "totals": {
-    "files": 759,
-    "lines": 270759,
-    "test_functions": 7399,
+    "files": 756,
+    "lines": 269563,
+    "test_functions": 7360,
     "by_classification": {
       "differential-oracle": 144,
-      "e2e-blackbox": 138,
-      "go-table-driven": 445,
+      "e2e-blackbox": 137,
+      "go-table-driven": 443,
       "retire": 32
     }
   },
@@ -50,12 +50,11 @@
       }
     },
     "docker": {
-      "files": 4,
-      "lines": 1320,
-      "tests": 43,
+      "files": 1,
+      "lines": 124,
+      "tests": 4,
       "classifications": {
-        "e2e-blackbox": 1,
-        "go-table-driven": 3
+        "go-table-driven": 1
       }
     },
     "downloader": {
@@ -3774,30 +3773,6 @@
       "lines": 162,
       "tests": 9,
       "notes": "Port to Go table-driven tests preserving behavior; no Python dependency."
-    },
-    {
-      "path": "tests/docker/test_entrypoint_port_e2e.py",
-      "domain": "docker",
-      "classification": "e2e-blackbox",
-      "lines": 132,
-      "tests": 1,
-      "notes": "Container E2E: keep port/health contract; remove Python process assumptions."
-    },
-    {
-      "path": "tests/docker/test_entrypoint_resolve.py",
-      "domain": "docker",
-      "classification": "go-table-driven",
-      "lines": 329,
-      "tests": 22,
-      "notes": "Keep container path/env contract; remove Python-specific resolution checks."
-    },
-    {
-      "path": "tests/docker/test_entrypoint_supervision.py",
-      "domain": "docker",
-      "classification": "go-table-driven",
-      "lines": 735,
-      "tests": 16,
-      "notes": "Keep container supervision; remove Python sidecar entrypoint expectations if present."
     },
     {
       "path": "tests/docker/test_nginx_jellyfin_routes.py",

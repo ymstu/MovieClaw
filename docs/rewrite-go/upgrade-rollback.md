@@ -71,7 +71,7 @@
 
 ## 6. M6 待办
 
-- 落地 overlay 目录布局、entrypoint/nginx 集成、签名更新 manifest 生成脚本与下载器。
+M6.2 已落地 overlay 布局与 Go 单二进制 entrypoint/supervisor：基线 `/app/bin/movieclaw` + `/app/web` + `/etc/movieclaw-runtime`，overlay `data/updates/versions/v<ver>/movieclaw` + `manifest.json`（保留 `current`/`previous` 指针）；`docker/entrypoint.sh` 负责解析/启动/监督，静态前端由 Go 经 `MOVIECLAW_WEB_DIR` 托管，nginx 统一反代内部 `__API_PORT__`。M6.3 已落地 Go 多阶段镜像与发布物：`Dockerfile` 在构建期打包纯静态 SPA 与 `CGO_ENABLED=0` 双架构二进制，运行镜像只保留 `jellyfin-ffmpeg7`、seconv、Tesseract 语言包等外部依赖；`docker/runtime-version` bump 到 `26` 并烧入 `/etc/movieclaw-runtime`；`scripts/build-release-artifacts.sh` + `server/cmd/release-artifacts` 产出 `movieclaw-linux-{amd64,arm64}.tar.gz`（解包为 `movieclaw` + `web/`）、`manifest.json`（`platforms`/`files` sha256+size+url/`requires_runtime`/`changelog`/`alembic_heads`）与可选 Ed25519 `manifest.json.sig`，`scripts/build-image.sh` 构建后跑 `docker/image-smoke-test.sh`。旧镜像升级到新 runtime 时需发布新镜像（runtime 版本不匹配的 overlay 会被 entrypoint 拒绝并回退基线）。
 - 4C8G 长时间 soak（RSS 无单调增长、无孤儿 ffmpeg/子进程）与切换/回滚演练。
 - 真实 v0.54 数据升级演练（含大库、WAL、旧 Cookie、旧插件残留）与自动化回归。
 - 安全复核：密钥权限、日志脱敏、更新验签负向测试、依赖漏洞扫描。

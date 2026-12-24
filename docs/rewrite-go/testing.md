@@ -14,13 +14,13 @@
 
 盘点的机器可读明细在 `server/acceptance/test_inventory.json`（由 `build_test_inventory.py` 从 `tests/` 生成，可 `--check` 校验漂移）。
 
-**总量：759 个测试文件，270,759 行，7,399 个静态 `def test_*` 函数**（pytest 参数化展开后的运行期用例数更高）。另有 62 个 `conftest.py`/测试夹具/launcher 辅助 `.py` 文件共 6,493 行，因此 `tests/` 下 Python 文件整体为 821 个、277,252 行（对应计划中“27.7 万行”口径；辅助文件不单独计入 759 文件分类表）。分类统计：
+**总量：756 个测试文件，269,563 行，7,360 个静态 `def test_*` 函数**（pytest 参数化展开后的运行期用例数更高）。另有 62 个 `conftest.py`/测试夹具/launcher 辅助 `.py` 文件共 6,493 行，因此 `tests/` 下 Python 文件整体为 818 个、276,056 行（对应计划中“27.7 万行”口径；辅助文件不单独计入 756 文件分类表）。分类统计：
 
 | 分类 | 文件数 | 含义 |
 |---|---:|---|
-| `go-table-driven` | 445 | 纯逻辑/API 契约用例，改写为 Go table-driven 单测/接口测试 |
+| `go-table-driven` | 443 | 纯逻辑/API 契约用例，改写为 Go table-driven 单测/接口测试 |
 | `differential-oracle` | 144 | 需要与 Python 参考实现按同输入归一化比对的行为（匹配/站点/Jellyfin/媒体解析/播放决策/迁移兼容） |
-| `e2e-blackbox` | 138 | 保留为对 Go 后端的真实浏览器/容器/API 端到端测试 |
+| `e2e-blackbox` | 137 | 保留为对 Go 后端的真实浏览器/容器/API 端到端测试 |
 | `retire` | 32 | 随 NER/ASR/PP-OCR/旧 Python 插件移除，无 Go 移植（仅按方案 2 以 WASM/内置插件测试替代） |
 
 按目录分布：
@@ -43,7 +43,7 @@
 | `tests/downloader` | 6 | 82 | 1,240 | 6 go-table-driven |
 | `tests/unit` | 6 | 38 | 853 | 5 go-table-driven / 1 retire |
 | `tests/windows_transcoder_app` | 5 | 42 | 1,056 | 5 go-table-driven |
-| `tests/docker` | 4 | 43 | 1,320 | 3 go-table-driven / 1 e2e |
+| `tests/docker` | 1 | 4 | 124 | 1 go-table-driven |
 | `tests/mcp_server` | 3 | 28 | 787 | 3 go-table-driven |
 | `tests/net` | 3 | 23 | 1,055 | 3 go-table-driven |
 | `tests/enrich` | 3 | 76 | 880 | 2 go-table-driven / 1 retire |
@@ -52,7 +52,7 @@
 
 ### 2.1 分类与转化规则
 
-1. **黑盒 E2E 保留（`e2e-blackbox`）**：`tests/e2e/**` 全部、`tests/api/*_e2e.py`、`tests/playback/*_e2e.py` + `test_windows_transcoder_browser.py`、`tests/docker/test_entrypoint_port_e2e.py`。继续驱动不变的真实 Web/客户端/CLI 对 Go 后端跑 Playwright/进程级黑盒；不 import Python 服务内部实现。需要把 Python 测试里的 monkeypatch 替换为明确的环境/假上游接缝（见 §9.1、AMB-008）。
+1. **黑盒 E2E 保留（`e2e-blackbox`）**：`tests/e2e/**` 全部、`tests/api/*_e2e.py`、`tests/playback/*_e2e.py` + `test_windows_transcoder_browser.py`。继续驱动不变的真实 Web/客户端/CLI 对 Go 后端跑 Playwright/进程级黑盒；不 import Python 服务内部实现。需要把 Python 测试里的 monkeypatch 替换为明确的环境/假上游接缝（见 §9.1、AMB-008）。
 2. **Go table-driven（`go-table-driven`）**：其余纯逻辑/API/迁移/单元用例。按 domain 映射到 `server/internal/...` 包内 Go 表驱动测试；测试数据来自既有 fixtures 或从 Python 输出冻结的 golden 文件。保留契约守护、鉴权、密码/加密、迁移、数据校验、通知/推送/下载器/Windows 转码器等行为。
 3. **差分 oracle（`differential-oracle`）**：`tests/matcher/**`、`tests/tracker/**`、`tests/jellyfin/**`、`tests/media/**`，以及播放决策/字幕解析/数据迁移/密钥兼容/API 播放状态类用例。开发期临时运行 v0.54 Python 参考服务（不进生产镜像），同种子库 + `fake_upstream.py` 回放请求，归一化时间/随机 ID/签名后比对；或把纯函数输出固化为 golden 语料供 Go 比对。
 4. **退役（`retire`）**：随移除功能删除的测试，不得以 `t.Skip` 或空壳保留；其中插件部分仅允许新增 WASM 宿主/7 个内置插件的 Go 测试作为替代。
@@ -73,7 +73,7 @@
 - `tests/api/test_subtitle_gen.py`、`test_subtitle_preview.py`：保留字幕翻译/外部字幕候选/PGS；移除 ASR provenance、`retranscribe` 字段和音频识别候选（AMB-003）。
 - `tests/api/test_app_update.py`、`tests/e2e/test_app_update_snapshot_process.py`：保留应用更新/回滚；移除 NER 模型更新路由/字段断言（AMB-001）。
 - 插件 API 契约类（`test_plugin_routes.py`、`test_plugin_files.py`、`test_plugin_new_ops.py`、`test_plugin_safe_mode.py`、`test_plugin_market.py`、`test_plugin_diagnostics.py`、`test_media_server_plugin.py` 等）：主机侧契约可保留，但插件夹具必须改写为 WASM，Python 进程/包/依赖细节删除（AMB-002）。
-- `tests/docker/test_entrypoint_*.py`：容器端口/监督契约保留，删除 Python sidecar/解释器假设。
+- `tests/docker/test_entrypoint_*.py`：已迁移为 Go 镜像契约测试 `server/internal/imagecontract`（容器端口/overlay 解析/监督/42/43/last-exit），不再保留 Python sidecar/解释器假设；`test_nginx_jellyfin_routes.py` 保留。M6.3 另在该包增加 `m63_packaging_test.go` 静态校验 Go 多阶段 Dockerfile、镜像/发布脚本与 CI 工作流契约；`server/internal/releaseartifact` 以临时 Ed25519 密钥覆盖确定性 tar.gz/manifest/签名/篡改拒绝，`server/internal/update` 校验发布 manifest 可被更新器解析。
 - `tests/i18n/test_python_scan.py`：扫描器适配 Go 源码，或限定为不变的 Web/客户端源。
 - `tests/api/test_storage.py`：保留其它存储目录与注册表行为，断言 `models` 目录键不存在（当前为文档/矩阵约束，尚无独立 live 脚本）。
 

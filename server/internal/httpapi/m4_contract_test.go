@@ -57,19 +57,8 @@ var expectedUnmountedOperations = map[string]bool{
 	"app.port.set":                               true, // PUT /api/v1/app/port
 	"app.restart":                                true, // POST /api/v1/app/restart
 	"app.set":                                    true, // PUT /api/v1/app/config
-	"app.update.apply":                           true, // POST /api/v1/app/update/apply
-	"app.update.check":                           true, // POST /api/v1/app/update/check
-	"app.update.github-token-get":                true, // GET /api/v1/app/update/github-token
-	"app.update.github-token-put":                true, // PUT /api/v1/app/update/github-token
-	"app.update.last-exit-dismiss":               true, // POST /api/v1/app/update/last-exit/dismiss
 	"app.update.model-apply":                     true, // POST /api/v1/app/update/model/apply
 	"app.update.model-check":                     true, // POST /api/v1/app/update/model/check
-	"app.update.pending":                         true, // GET /api/v1/app/update/pending
-	"app.update.progress":                        true, // GET /api/v1/app/update/progress
-	"app.update.retention":                       true, // PUT /api/v1/app/update/retention
-	"app.update.rollback":                        true, // POST /api/v1/app/update/rollback
-	"app.update.rollback-options":                true, // GET /api/v1/app/update/rollback/options
-	"app.update.status":                          true, // GET /api/v1/app/update/status
 	"appearance.active.set":                      true, // PUT /api/v1/appearance/active
 	"appearance.backdrops.delete":                true, // DELETE /api/v1/appearance/backdrops/{backdrop_id}
 	"appearance.backdrops.download":              true, // GET /api/v1/appearance/backdrops/{backdrop_id}
