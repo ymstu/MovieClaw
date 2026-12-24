@@ -65,6 +65,9 @@ func TestThemesCatalogAndAssets(t *testing.T) {
 	if !strings.HasPrefix(text, "/* MovieClaw 网页主题（docs/design/theme-plugins.md §4.3） */\n") {
 		t.Fatalf("stylesheet prefix=%q", text)
 	}
+	if !strings.Contains(text, `@layer properties, theme, base, utilities;`) {
+		t.Fatalf("stylesheet missing layer order: %s", text)
+	}
 	if !strings.Contains(text, `@import url("`+cssURL+`");`) {
 		t.Fatalf("stylesheet missing import: %s", text)
 	}

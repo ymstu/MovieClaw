@@ -30,6 +30,13 @@ const acceptLanguage = (navigator.languages?.join(",") ?? navigator.language) ||
 const browserLocale = negotiate(acceptLanguage);
 const initialLocale = resolveLocale(readCookie(LOCALE_COOKIE), acceptLanguage ?? null);
 
+// 聚合主题样式必须在主 CSS 之后加载：主题包 CSS 带 Tailwind v4 的 @layer
+// 声明，若先于主 CSS 出现会把 base 层排到 utilities 层之后，破坏全站工具类。
+const themeStylesheet = document.createElement("link");
+themeStylesheet.rel = "stylesheet";
+themeStylesheet.href = "/api/v1/ui/themes.css";
+document.head.appendChild(themeStylesheet);
+
 const container = document.getElementById("root");
 if (container) {
   createRoot(container).render(
