@@ -109,6 +109,13 @@ func (a *App) serveStatic(w http.ResponseWriter, r *http.Request) bool {
 		}
 		full = index
 	}
+	if filepath.Base(full) == "index.html" {
+		// The SPA shell references content-hashed bundles; always revalidate it
+		// so a fresh deploy cannot leave a browser holding stale asset names.
+		w.Header().Set("Cache-Control", "no-cache")
+	} else if strings.HasPrefix(rel, "assets/") {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	}
 	http.ServeFile(w, r, full)
 	return true
 }

@@ -28,13 +28,22 @@ func TestM6StaticFrontendHostedByGo(t *testing.T) {
 	if root.Code != http.StatusOK || root.Body.String() != "<html>movieclaw</html>" {
 		t.Fatalf("root status=%d body=%q", root.Code, root.Body.String())
 	}
+	if cc := root.Header().Get("Cache-Control"); cc != "no-cache" {
+		t.Fatalf("root cache-control=%q", cc)
+	}
 	spa := doRequest(t, app, http.MethodGet, "/library/1", "", nil)
 	if spa.Code != http.StatusOK || spa.Body.String() != "<html>movieclaw</html>" {
 		t.Fatalf("spa fallback status=%d body=%q", spa.Code, spa.Body.String())
 	}
+	if cc := spa.Header().Get("Cache-Control"); cc != "no-cache" {
+		t.Fatalf("spa cache-control=%q", cc)
+	}
 	asset := doRequest(t, app, http.MethodGet, "/assets/app.js", "", nil)
 	if asset.Code != http.StatusOK || asset.Body.String() != "console.log('ok')" {
 		t.Fatalf("asset status=%d body=%q", asset.Code, asset.Body.String())
+	}
+	if cc := asset.Header().Get("Cache-Control"); cc != "public, max-age=31536000, immutable" {
+		t.Fatalf("asset cache-control=%q", cc)
 	}
 	missingAsset := doRequest(t, app, http.MethodGet, "/assets/missing.js", "", nil)
 	if missingAsset.Code != http.StatusNotFound || !strings.Contains(missingAsset.Body.String(), `"detail":"Not Found"`) {
