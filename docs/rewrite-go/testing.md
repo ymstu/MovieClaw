@@ -223,6 +223,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 - 方法：预热 2 轮、测量 30 轮；p50 与 p95（nearest-rank）；主门槛为候选 p95 ≤ 参考 p95 × 1.3，同时受绝对上限约束（NAS 首页 up-next 165/200、collections 130/155、favorites 77/95、libraries 61/78 ms 的 +30% 红线；搜索 274.8/500.2 ms 的 +30% 红线；海报墙/索引 p50 红线 + 暂定 p95）。
 - 资源：主进程稳态 RSS ≤ 500 MB、峰值 ≤ 586 MB；容器 cgroup ≤ 800 MB；Next ≤ 200 MB。`perf_gate.py --pid` 采主进程，cgroup/Next 用长稳外部采样；短压测不能替代长稳。
 - 报告必须记录环境、数据集、轮数、配置、原始 p50/p95/RSS；暂定 p95（海报墙/索引）需用参考实测值核定后冻结。
+- **M6.4 实测已通过**（2026-12-25，UGREEN DXP4800 / Intel N100 4 vCPU / 7,717 MB RAM）：两对交替 `perf_gate.py` 中 Go 候选 8/8 端点通过绝对与相对门槛（p95 为 Python 参考的 0.04×–0.48×），主进程稳态 RSS 110.5/111.4 MB、峰值 231.7/233.6 MB，容器 cgroup `memory.current` 约 112.1 MiB、`memory.peak` 约 234.1 MiB；静态前端由 Go 托管（无 Next 进程）。完整数值与环境说明见 `benchmarks.md` 第 9 节；长稳 soak 仍属 M6.5。
 
 ## 9. 风险、歧义与建议
 

@@ -46,20 +46,24 @@ type Options struct {
 	LookupIP   func(ctx context.Context, host string) ([]net.IP, error)
 	Runtime    RuntimeOptions
 	Library    *library.Service
+	// DisableScheduler keeps event processing running but suppresses plugin
+	// scheduled tasks (SCHEDULER_ENABLED=false).
+	DisableScheduler bool
 }
 
 // Service owns the WASM plugin runtime, persistence and lifecycle.
 type Service struct {
-	db         *db.DB
-	box        *cryptox.SecretBox
-	events     *events.Store
-	dataDir    string
-	pubKey     string
-	httpClient *http.Client
-	lookupIP   func(ctx context.Context, host string) ([]net.IP, error)
-	opts       RuntimeOptions
-	runtime    *runtimeManager
-	library    *library.Service
+	db               *db.DB
+	box              *cryptox.SecretBox
+	events           *events.Store
+	dataDir          string
+	pubKey           string
+	httpClient       *http.Client
+	lookupIP         func(ctx context.Context, host string) ([]net.IP, error)
+	opts             RuntimeOptions
+	runtime          *runtimeManager
+	library          *library.Service
+	schedulerEnabled bool
 
 	mu           sync.Mutex
 	active       map[string]*pluginRuntime
@@ -95,17 +99,18 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 		opts.Runtime.MaxInstances = envInt("MOVIECLAW_WASM_MAX_INSTANCES", 4)
 	}
 	svc := &Service{
-		db:         opts.DB,
-		box:        opts.Box,
-		events:     events.NewStore(opts.DB),
-		dataDir:    opts.DataDir,
-		pubKey:     opts.PubKey,
-		httpClient: opts.HTTPClient,
-		lookupIP:   opts.LookupIP,
-		opts:       opts.Runtime,
-		library:    opts.Library,
-		active:     map[string]*pluginRuntime{},
-		stopCh:     make(chan struct{}),
+		db:               opts.DB,
+		box:              opts.Box,
+		events:           events.NewStore(opts.DB),
+		dataDir:          opts.DataDir,
+		pubKey:           opts.PubKey,
+		httpClient:       opts.HTTPClient,
+		lookupIP:         opts.LookupIP,
+		opts:             opts.Runtime,
+		library:          opts.Library,
+		schedulerEnabled: !opts.DisableScheduler,
+		active:           map[string]*pluginRuntime{},
+		stopCh:           make(chan struct{}),
 	}
 	rm, err := newRuntimeManager(ctx, svc, opts.Runtime)
 	if err != nil {
@@ -173,7 +178,9 @@ func (s *Service) loop(ctx context.Context) {
 			pctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			_ = s.ProcessEventsOnce(pctx)
 			cancel()
-			s.kickSchedules(ctx)
+			if s.schedulerEnabled {
+				s.kickSchedules(ctx)
+			}
 		}
 	}
 }

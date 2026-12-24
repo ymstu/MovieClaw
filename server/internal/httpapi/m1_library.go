@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -273,6 +275,74 @@ func (a *App) itemAssetURL(rel sql.NullString, path string) *string {
 	return tmdbImageURL(path)
 }
 
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanFileRecord(scanner rowScanner, f *fileRecord, extra ...any) error {
+	var container, resolution, videoCodec, hdr, colorSpace, mediaSource, releaseGroup, source sql.NullString
+	var bitDepth, dur, bitRate sql.NullInt64
+	var frameRate sql.NullFloat64
+	var mediaMan, local int64
+	var missingSince, purgeAfter, origin, keptAt, audio, subtitles, chapters, chapterImages, externalSubs sql.NullString
+	var state, created string
+	var disc, trashContext sql.NullString
+	var mtimeNS sql.NullInt64
+	dest := make([]any, 0, len(extra)+33)
+	dest = append(dest, extra...)
+	dest = append(dest, &f.ID, &f.FilePath, &f.SizeBytes, &container, &resolution, &videoCodec, &hdr,
+		&bitDepth, &dur, &bitRate, &frameRate, &colorSpace, &mediaSource, &mediaMan, &releaseGroup,
+		&source, &f.SeasonNumber, &f.EpisodeNumber, &state, &missingSince, &purgeAfter, &origin,
+		&keptAt, &audio, &subtitles, &chapters, &chapterImages, &externalSubs, &mtimeNS, &created, &local, &disc, &trashContext)
+	if err := scanner.Scan(dest...); err != nil {
+		return err
+	}
+	f.Container = nullStr(container)
+	f.Resolution = nullStr(resolution)
+	f.VideoCodec = nullStr(videoCodec)
+	f.HDR = nullStr(hdr)
+	f.BitDepth = nullInt(bitDepth)
+	f.DurationSeconds = nullInt(dur)
+	f.BitRate = nullInt(bitRate)
+	f.FrameRate = nullFloat(frameRate)
+	f.ColorSpace = nullStr(colorSpace)
+	f.MediaSource = nullStr(mediaSource)
+	f.MediaSourceMan = mediaMan != 0
+	f.ReleaseGroup = nullStr(releaseGroup)
+	f.Source = nullStr(source)
+	f.State = state
+	f.Missing = state == "missing"
+	f.TrashNote = library.TrashNoteForFile(state, trashContext)
+	f.PurgeAfter = nullStr(purgeAfter)
+	if origin.Valid && strings.TrimSpace(origin.String) != "" && origin.String != "null" {
+		f.Origin = json.RawMessage(origin.String)
+	}
+	f.KeptAt = nullStr(keptAt)
+	f.AudioValid = audio.Valid
+	if audio.Valid {
+		f.AudioStreamsRaw = audio.String
+	} else {
+		f.AudioStreamsRaw = ""
+	}
+	f.SubtitleValid = subtitles.Valid
+	if subtitles.Valid {
+		f.SubtitleStreams = subtitles.String
+	} else {
+		f.SubtitleStreams = ""
+	}
+	f.ChaptersRaw = nullStr(chapters)
+	f.ChapterImagesRaw = nullStr(chapterImages)
+	if externalSubs.Valid {
+		f.ExternalSubsRaw = externalSubs.String
+	}
+	f.FileMtimeNS = nullInt64Ptr(mtimeNS)
+	f.AddedAt = formatAPIRaw(created)
+	f.CreatedAtRaw = created
+	f.LocalBytes = local != 0
+	f.DiscPlaylist = nullStr(disc)
+	return nil
+}
+
 func (a *App) loadFileRecords(ctx context.Context, libID, itemID int64) ([]fileRecord, error) {
 	rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT id, file_path, size_bytes, container, resolution, video_codec, hdr, bit_depth,
@@ -290,68 +360,13 @@ ORDER BY id`, libID, itemID)
 	var out []fileRecord
 	for rows.Next() {
 		var f fileRecord
-		var container, resolution, videoCodec, hdr, colorSpace, mediaSource, releaseGroup, source sql.NullString
-		var bitDepth, dur, bitRate sql.NullInt64
-		var frameRate sql.NullFloat64
-		var mediaMan, local int64
-		var missingSince, purgeAfter, origin, keptAt, audio, subtitles, chapters, chapterImages, externalSubs sql.NullString
-		var state, created string
-		var disc, trashContext sql.NullString
-		var mtimeNS sql.NullInt64
-		if err := rows.Scan(&f.ID, &f.FilePath, &f.SizeBytes, &container, &resolution, &videoCodec, &hdr,
-			&bitDepth, &dur, &bitRate, &frameRate, &colorSpace, &mediaSource, &mediaMan, &releaseGroup,
-			&source, &f.SeasonNumber, &f.EpisodeNumber, &state, &missingSince, &purgeAfter, &origin,
-			&keptAt, &audio, &subtitles, &chapters, &chapterImages, &externalSubs, &mtimeNS, &created, &local, &disc, &trashContext); err != nil {
+		if err := scanFileRecord(rows, &f); err != nil {
 			return nil, err
 		}
-		f.Container = nullStr(container)
-		f.Resolution = nullStr(resolution)
-		f.VideoCodec = nullStr(videoCodec)
-		f.HDR = nullStr(hdr)
-		f.BitDepth = nullInt(bitDepth)
-		f.DurationSeconds = nullInt(dur)
-		f.BitRate = nullInt(bitRate)
-		f.FrameRate = nullFloat(frameRate)
-		f.ColorSpace = nullStr(colorSpace)
-		f.MediaSource = nullStr(mediaSource)
-		f.MediaSourceMan = mediaMan != 0
-		f.ReleaseGroup = nullStr(releaseGroup)
-		f.Source = nullStr(source)
-		f.State = state
-		f.Missing = state == "missing"
-		f.TrashNote = library.TrashNoteForFile(state, trashContext)
-		f.PurgeAfter = nullStr(purgeAfter)
-		if origin.Valid && strings.TrimSpace(origin.String) != "" && origin.String != "null" {
-			f.Origin = json.RawMessage(origin.String)
-		}
-		f.KeptAt = nullStr(keptAt)
-		f.AudioValid = audio.Valid
-		if audio.Valid {
-			f.AudioStreamsRaw = audio.String
-		} else {
-			f.AudioStreamsRaw = ""
-		}
-		f.SubtitleValid = subtitles.Valid
-		if subtitles.Valid {
-			f.SubtitleStreams = subtitles.String
-		} else {
-			f.SubtitleStreams = ""
-		}
-		f.ChaptersRaw = nullStr(chapters)
-		f.ChapterImagesRaw = nullStr(chapterImages)
-		if externalSubs.Valid {
-			f.ExternalSubsRaw = externalSubs.String
-		}
-		f.FileMtimeNS = nullInt64Ptr(mtimeNS)
-		f.AddedAt = formatAPIRaw(created)
-		f.CreatedAtRaw = created
-		f.LocalBytes = local != 0
-		f.DiscPlaylist = nullStr(disc)
 		out = append(out, f)
 	}
 	return out, rows.Err()
 }
-
 func parseStringArray(raw string) []string {
 	out := []string{}
 	raw = strings.TrimSpace(raw)
@@ -399,22 +414,144 @@ ORDER BY 1`, libID)
 	return ids, rows.Err()
 }
 
-func (a *App) loadItem(ctx context.Context, libID, itemID int64, ownerID int64) (*loadedItem, error) {
-	row := a.DB.SQL.QueryRowContext(ctx, `
-SELECT mi.id, mi.kind, mi.source, mi.tmdb_id, mi.title, mi.original_title, mi.english_title,
-       mi.imdb_id, mi.douban_id, mi.year, mi.poster_path, mi.backdrop_path, mi.logo_path,
-       mi.status, mi.created_at,
-       mm.overview, mm.runtime_minutes, mm.release_date, mm.genres, mm.genre_ids, mm.original_language,
-       mm.origin_countries, mm.studios, mm.vote_average, mm.media_item_id IS NOT NULL,
-       mm.poster_file, mm.backdrop_file, mm.logo_file, mm.poster_blur,
-       mm.content_rating, mm.tagline, mm.poster_width, mm.poster_height, mm.updated_at,
-       mm.series_key, mm.scraped_at
-FROM media_item mi
-LEFT JOIN media_metadata mm ON mm.media_item_id = mi.id
-WHERE mi.id = ? AND (
-  EXISTS (SELECT 1 FROM library_file lf WHERE lf.library_id = ? AND lf.media_item_id = mi.id AND lf.ignored_at IS NULL)
-)`, itemID, libID)
-	var li loadedItem
+type titleSortRow struct {
+	ID      int64
+	Title   string
+	SortKey string
+}
+
+// titleSortInitial mirrors Python's sort_key.title_initial: A-Z from the
+// leading pinyin letter, everything else folded into "#".
+func titleSortInitial(sortKey string) string {
+	cleaned := strings.TrimSpace(sortKey)
+	if cleaned == "" {
+		return "#"
+	}
+	r, _ := utf8.DecodeRuneInString(cleaned)
+	head := strings.ToUpper(string(r))
+	if head >= "A" && head <= "Z" {
+		return head
+	}
+	return "#"
+}
+
+func titleInitialRank(initial string) int {
+	if initial == "#" {
+		return 26
+	}
+	if len(initial) == 1 && initial[0] >= 'A' && initial[0] <= 'Z' {
+		return int(initial[0] - 'A')
+	}
+	return 26
+}
+
+func compareTitleSortRows(a, b titleSortRow) int {
+	ai, bi := titleInitialRank(titleSortInitial(a.SortKey)), titleInitialRank(titleSortInitial(b.SortKey))
+	if ai != bi {
+		if ai < bi {
+			return -1
+		}
+		return 1
+	}
+	if a.SortKey != b.SortKey {
+		if a.SortKey < b.SortKey {
+			return -1
+		}
+		return 1
+	}
+	if a.ID < b.ID {
+		return -1
+	}
+	if a.ID > b.ID {
+		return 1
+	}
+	return 0
+}
+
+func sortTitleRows(rows []titleSortRow, order string) {
+	asc := order != "desc"
+	sort.Slice(rows, func(i, j int) bool {
+		cmp := compareTitleSortRows(rows[i], rows[j])
+		if asc {
+			return cmp < 0
+		}
+		return cmp > 0
+	})
+}
+
+func (a *App) libraryTitleSortRows(ctx context.Context, libID int64) ([]titleSortRow, error) {
+	rows, err := a.DB.SQL.QueryContext(ctx, `
+SELECT DISTINCT mi.id, mi.title, COALESCE(c.payload, lower(trim(mi.title)))
+FROM library_file lf
+JOIN media_item mi ON mi.id = lf.media_item_id
+LEFT JOIN cache_entry c ON c.namespace = 'pinyin.sort' AND c.cache_key = trim(mi.title)
+WHERE lf.library_id = ? AND lf.media_item_id IS NOT NULL
+  AND lf.ignored_at IS NULL AND lf.state != 'trashed' AND lf.unidentified_code IS NULL
+ORDER BY mi.id`, libID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []titleSortRow
+	for rows.Next() {
+		var r titleSortRow
+		if err := rows.Scan(&r.ID, &r.Title, &r.SortKey); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+type titleSortCacheEntry struct {
+	rows    []titleSortRow
+	expires time.Time
+}
+
+func (a *App) sortedTitleRows(ctx context.Context, libID int64, order string) ([]titleSortRow, error) {
+	now := time.Now()
+	a.titleSortMu.Lock()
+	if entry, ok := a.titleSortCache[libID]; ok && now.Before(entry.expires) {
+		rows := entry.rows
+		a.titleSortMu.Unlock()
+		if order == "desc" {
+			out := make([]titleSortRow, len(rows))
+			for i := range rows {
+				out[i] = rows[len(rows)-1-i]
+			}
+			return out, nil
+		}
+		return rows, nil
+	}
+	a.titleSortMu.Unlock()
+	rows, err := a.libraryTitleSortRows(ctx, libID)
+	if err != nil {
+		return nil, err
+	}
+	sortTitleRows(rows, "asc")
+	a.titleSortMu.Lock()
+	if a.titleSortCache == nil {
+		a.titleSortCache = map[int64]titleSortCacheEntry{}
+	}
+	a.titleSortCache[libID] = titleSortCacheEntry{rows: rows, expires: time.Now().Add(10 * time.Second)}
+	a.titleSortMu.Unlock()
+	if order == "desc" {
+		out := make([]titleSortRow, len(rows))
+		for i := range rows {
+			out[i] = rows[len(rows)-1-i]
+		}
+		return out, nil
+	}
+	return rows, nil
+}
+
+func libraryFiltersEmpty(f libraryFilters) bool {
+	return len(f.genres) == 0 && len(f.countries) == 0 && len(f.decades) == 0 &&
+		f.watch == "" && f.ratingGTE == nil && len(f.runtimes) == 0 &&
+		len(f.languages) == 0 && len(f.resolution) == 0 && f.hdr == nil
+}
+
+func (a *App) scanItemRow(scanner rowScanner, libID int64, li *loadedItem) error {
 	var kind, source, title, originalTitle, createdAt string
 	var tmdbID, year sql.NullInt64
 	var englishTitle, imdbID, doubanID, poster, backdrop, logo, status sql.NullString
@@ -425,17 +562,13 @@ WHERE mi.id = ? AND (
 	var posterFile, backdropFile, logoFile, posterBlur sql.NullString
 	var contentRating, tagline, metadataUpdatedAt, seriesKey, scrapedAt sql.NullString
 	var posterWidth, posterHeight sql.NullInt64
-	err := row.Scan(&li.view.MediaItemID, &kind, &source, &tmdbID, &title, &originalTitle, &englishTitle,
+	if err := scanner.Scan(&li.view.MediaItemID, &kind, &source, &tmdbID, &title, &originalTitle, &englishTitle,
 		&imdbID, &doubanID, &year, &poster, &backdrop, &logo, &status, &createdAt,
 		&overview, &runtime, &releaseDate, &genres, &genreIDs, &originalLang, &countries, &studios, &vote, &hasMetaInt,
 		&posterFile, &backdropFile, &logoFile, &posterBlur,
 		&contentRating, &tagline, &posterWidth, &posterHeight, &metadataUpdatedAt,
-		&seriesKey, &scrapedAt)
-	if err == sql.ErrNoRows {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
+		&seriesKey, &scrapedAt); err != nil {
+		return err
 	}
 	li.view.Kind = kind
 	li.view.LibraryID = libID
@@ -496,15 +629,17 @@ WHERE mi.id = ? AND (
 	if strings.TrimSpace(li.metadata.GenresRaw) == "" {
 		li.metadata.GenresRaw = "[]"
 	}
-	var chapterFlag int
-	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT COALESCE(extract_chapter_images, 0) FROM library WHERE id = ?", libID).Scan(&chapterFlag)
+	return nil
+}
+
+func finalizeLoadedItem(li *loadedItem, files []fileRecord, chapterFlag int, isFavorite bool, totalEp int) {
 	li.chapterImages = chapterFlag != 0
-	files, err := a.loadFileRecords(ctx, libID, itemID)
-	if err != nil {
-		return nil, err
-	}
 	li.files = files
 	li.view.FileCount = len(files)
+	li.view.MissingCount = 0
+	li.view.EpisodeCount = 0
+	li.view.InventorySummary = nil
+	li.view.AirStatus = nil
 	var totalSize int64
 	seasonSet := map[int]bool{}
 	epSet := map[[2]int]bool{}
@@ -536,10 +671,12 @@ WHERE mi.id = ? AND (
 	}
 	li.view.PrimaryFileID = primaryFile
 	li.view.TotalSizeBytes = totalSize
+	li.view.Seasons = []int{}
 	for s := range seasonSet {
 		li.view.Seasons = append(li.view.Seasons, s)
 	}
 	sort.Ints(li.view.Seasons)
+	li.view.Resolutions = []string{}
 	for r := range resSet {
 		li.view.Resolutions = append(li.view.Resolutions, r)
 	}
@@ -552,7 +689,7 @@ WHERE mi.id = ? AND (
 		}
 	}
 	li.view.ProbePendingCount = probePending
-	if kind == "tv" {
+	if li.view.Kind == "tv" {
 		li.view.EpisodeCount = len(epSet)
 		var maxSeason, maxEp int
 		for k := range epSet {
@@ -563,10 +700,6 @@ WHERE mi.id = ? AND (
 				maxEp = k[1]
 			}
 		}
-		totalEp := 0
-		if err := a.DB.SQL.QueryRowContext(ctx, "SELECT COUNT(*) FROM media_episode WHERE media_item_id = ?", itemID).Scan(&totalEp); err != nil {
-			totalEp = maxEp
-		}
 		if totalEp < maxEp {
 			totalEp = maxEp
 		}
@@ -574,8 +707,8 @@ WHERE mi.id = ? AND (
 			SeasonCount: len(seasonSet), EpisodeCount: len(epSet), SeasonNumber: maxSeason,
 			TotalEpisodeCount: totalEp, AllSeasonsOwned: len(seasonSet) > 0, AllEpisodesOwned: li.view.MissingCount == 0,
 		}
-		if status.Valid {
-			switch status.String {
+		if li.status != nil {
+			switch *li.status {
 			case "Returning Series":
 				v := "airing"
 				li.view.AirStatus = &v
@@ -585,12 +718,168 @@ WHERE mi.id = ? AND (
 			}
 		}
 	}
+	li.view.IsFavorite = isFavorite
+}
+
+const itemSelectColumns = `SELECT mi.id, mi.kind, mi.source, mi.tmdb_id, mi.title, mi.original_title, mi.english_title,
+       mi.imdb_id, mi.douban_id, mi.year, mi.poster_path, mi.backdrop_path, mi.logo_path,
+       mi.status, mi.created_at,
+       mm.overview, mm.runtime_minutes, mm.release_date, mm.genres, mm.genre_ids, mm.original_language,
+       mm.origin_countries, mm.studios, mm.vote_average, mm.media_item_id IS NOT NULL,
+       mm.poster_file, mm.backdrop_file, mm.logo_file, mm.poster_blur,
+       mm.content_rating, mm.tagline, mm.poster_width, mm.poster_height, mm.updated_at,
+       mm.series_key, mm.scraped_at
+FROM media_item mi
+LEFT JOIN media_metadata mm ON mm.media_item_id = mi.id`
+
+func (a *App) loadItem(ctx context.Context, libID, itemID int64, ownerID int64) (*loadedItem, error) {
+	row := a.DB.SQL.QueryRowContext(ctx, itemSelectColumns+`
+WHERE mi.id = ? AND (
+  EXISTS (SELECT 1 FROM library_file lf WHERE lf.library_id = ? AND lf.media_item_id = mi.id AND lf.ignored_at IS NULL)
+)`, itemID, libID)
+	var li loadedItem
+	if err := a.scanItemRow(row, libID, &li); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var chapterFlag int
+	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT COALESCE(extract_chapter_images, 0) FROM library WHERE id = ?", libID).Scan(&chapterFlag)
+	files, err := a.loadFileRecords(ctx, libID, itemID)
+	if err != nil {
+		return nil, err
+	}
+	totalEp := 0
+	if li.view.Kind == "tv" {
+		if err := a.DB.SQL.QueryRowContext(ctx, "SELECT COUNT(*) FROM media_episode WHERE media_item_id = ?", itemID).Scan(&totalEp); err != nil {
+			totalEp = 0
+		}
+	}
 	var fav int
 	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT COUNT(*) FROM playback_state WHERE member_id = ? AND media_item_id = ? AND is_favorite = 1", ownerID, itemID).Scan(&fav)
-	li.view.IsFavorite = fav > 0
+	finalizeLoadedItem(&li, files, chapterFlag, fav > 0, totalEp)
 	return &li, nil
 }
 
+func (a *App) loadItemsPage(ctx context.Context, libID int64, ids []int64, ownerID int64) ([]loadedItem, error) {
+	if len(ids) == 0 {
+		return []loadedItem{}, nil
+	}
+	rows, err := a.DB.SQL.QueryContext(ctx, itemSelectColumns+`
+WHERE mi.id IN (`+playlistPlaceholders(len(ids))+`)`, int64Args(ids)...)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[int64]*loadedItem, len(ids))
+	for rows.Next() {
+		li := &loadedItem{}
+		if err := a.scanItemRow(rows, libID, li); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		byID[li.view.MediaItemID] = li
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, err
+	}
+	_ = rows.Close()
+	if len(byID) == 0 {
+		return []loadedItem{}, nil
+	}
+	fileArgs := append([]any{libID}, int64Args(ids)...)
+	fileRows, err := a.DB.SQL.QueryContext(ctx, `
+SELECT lf.media_item_id, lf.id, lf.file_path, lf.size_bytes, lf.container, lf.resolution, lf.video_codec, lf.hdr, lf.bit_depth,
+       lf.duration_seconds, lf.bit_rate, lf.frame_rate, lf.color_space, lf.media_source, lf.media_source_manual,
+       lf.release_group, lf.source, lf.season_number, lf.episode_number, lf.state, lf.missing_since,
+       lf.purge_after, lf.origin, lf.kept_at, lf.audio_streams, lf.subtitle_streams, lf.chapters, lf.chapter_images,
+       lf.external_subtitles, lf.file_mtime_ns, lf.created_at, lf.local_bytes, lf.disc_playlist, lf.trash_context
+FROM library_file lf
+WHERE lf.library_id = ? AND lf.media_item_id IN (`+playlistPlaceholders(len(ids))+`) AND lf.ignored_at IS NULL
+ORDER BY lf.media_item_id, lf.id`, fileArgs...)
+	if err != nil {
+		return nil, err
+	}
+	for fileRows.Next() {
+		var itemID int64
+		var f fileRecord
+		if err := scanFileRecord(fileRows, &f, &itemID); err != nil {
+			_ = fileRows.Close()
+			return nil, err
+		}
+		if li := byID[itemID]; li != nil {
+			li.files = append(li.files, f)
+		}
+	}
+	if err := fileRows.Err(); err != nil {
+		_ = fileRows.Close()
+		return nil, err
+	}
+	_ = fileRows.Close()
+	var chapterFlag int
+	_ = a.DB.SQL.QueryRowContext(ctx, "SELECT COALESCE(extract_chapter_images, 0) FROM library WHERE id = ?", libID).Scan(&chapterFlag)
+	favSet := map[int64]bool{}
+	favArgs := append([]any{ownerID}, int64Args(ids)...)
+	favRows, err := a.DB.SQL.QueryContext(ctx, `
+SELECT DISTINCT media_item_id FROM playback_state
+WHERE member_id = ? AND is_favorite = 1 AND media_item_id IN (`+playlistPlaceholders(len(ids))+`)`, favArgs...)
+	if err != nil {
+		return nil, err
+	}
+	for favRows.Next() {
+		var id int64
+		if err := favRows.Scan(&id); err != nil {
+			_ = favRows.Close()
+			return nil, err
+		}
+		favSet[id] = true
+	}
+	if err := favRows.Err(); err != nil {
+		_ = favRows.Close()
+		return nil, err
+	}
+	_ = favRows.Close()
+	tvIDs := make([]int64, 0)
+	for _, id := range ids {
+		if li := byID[id]; li != nil && li.view.Kind == "tv" {
+			tvIDs = append(tvIDs, id)
+		}
+	}
+	epCounts := map[int64]int{}
+	if len(tvIDs) > 0 {
+		epRows, err := a.DB.SQL.QueryContext(ctx, `
+SELECT media_item_id, COUNT(*) FROM media_episode
+WHERE media_item_id IN (`+playlistPlaceholders(len(tvIDs))+`) GROUP BY media_item_id`, int64Args(tvIDs)...)
+		if err != nil {
+			return nil, err
+		}
+		for epRows.Next() {
+			var id int64
+			var count int
+			if err := epRows.Scan(&id, &count); err != nil {
+				_ = epRows.Close()
+				return nil, err
+			}
+			epCounts[id] = count
+		}
+		if err := epRows.Err(); err != nil {
+			_ = epRows.Close()
+			return nil, err
+		}
+		_ = epRows.Close()
+	}
+	out := make([]loadedItem, 0, len(ids))
+	for _, id := range ids {
+		li := byID[id]
+		if li == nil {
+			continue
+		}
+		finalizeLoadedItem(li, li.files, chapterFlag, favSet[id], epCounts[id])
+		out = append(out, *li)
+	}
+	return out, nil
+}
 func nullStringVal(ns sql.NullString) string {
 	if ns.Valid {
 		return ns.String
@@ -1114,13 +1403,51 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	filters := parseLibraryFilters(r)
+	search := strings.TrimSpace(q.Get("q"))
+	offset := 0
+	if v, ok := int64Param(q.Get("offset")); ok && v > 0 {
+		offset = int(v)
+	}
+	limit := -1
+	if raw := q.Get("limit"); raw != "" {
+		v, _ := strconv.Atoi(raw)
+		limit = v
+	}
+	if sortKey == "title" && search == "" && libraryFiltersEmpty(filters) {
+		rows, err := a.sortedTitleRows(ctx, libID, order)
+		if err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+		if offset > len(rows) {
+			offset = len(rows)
+		}
+		end := len(rows)
+		if limit >= 0 && offset+limit < end {
+			end = offset + limit
+		}
+		pageIDs := make([]int64, 0, end-offset)
+		for _, row := range rows[offset:end] {
+			pageIDs = append(pageIDs, row.ID)
+		}
+		items, err := a.loadItemsPage(ctx, libID, pageIDs, p.OwnerID())
+		if err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+		views := make([]itemView, 0, len(items))
+		for _, it := range items {
+			views = append(views, it.view)
+		}
+		writeOK(w, views, "success")
+		return
+	}
 	items, err := a.loadLibraryItems(ctx, libID, p.OwnerID())
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	filters := parseLibraryFilters(r)
-	search := strings.TrimSpace(q.Get("q"))
 	filtered := make([]loadedItem, 0, len(items))
 	for i := range items {
 		if matchLibraryFilters(ctx, a, &items[i], p.OwnerID(), filters, search) {
@@ -1128,14 +1455,8 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sortLoadedItems(filtered, sortKey, order)
-	offset := 0
-	if v, ok := int64Param(q.Get("offset")); ok && v > 0 {
-		offset = int(v)
-	}
-	limit := len(filtered)
-	if raw := q.Get("limit"); raw != "" {
-		v, _ := strconv.Atoi(raw)
-		limit = v
+	if limit < 0 {
+		limit = len(filtered)
 	}
 	if offset > len(filtered) {
 		offset = len(filtered)
@@ -1747,44 +2068,29 @@ func (a *App) handleLibraryItemIndex(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	items, err := a.loadLibraryItems(ctx, libID, p.OwnerID())
+	rows, err := a.sortedTitleRows(ctx, libID, "asc")
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
 	counts := map[string]int{}
-	var initialsOrder []string
-	for _, it := range items {
-		initial := ""
-		var initials sql.NullString
-		err := a.DB.SQL.QueryRowContext(ctx, `
-SELECT n.initials FROM library_search_document d JOIN library_search_name n ON n.document_id = d.id
-WHERE d.entity_kind = 'media' AND d.entity_id = ? ORDER BY n.id LIMIT 1`, it.view.MediaItemID).Scan(&initials)
-		if err == nil && initials.Valid && initials.String != "" {
-			initial = strings.ToUpper(string([]rune(initials.String)[:1]))
-		} else if it.view.Title != "" {
-			initial = strings.ToUpper(string([]rune(it.view.Title)[:1]))
-		} else {
-			initial = "#"
-		}
-		if counts[initial] == 0 {
-			initialsOrder = append(initialsOrder, initial)
-		}
-		counts[initial]++
+	for _, row := range rows {
+		counts[titleSortInitial(row.SortKey)]++
 	}
-	sort.Strings(initialsOrder)
-	var entries []indexEntry
+	entries := make([]indexEntry, 0, 27)
 	offset := 0
-	for _, init := range initialsOrder {
-		entries = append(entries, indexEntry{Initial: init, Count: counts[init], Offset: offset})
-		offset += counts[init]
+	for _, initial := range "ABCDEFGHIJKLMNOPQRSTUVWXYZ" {
+		key := string(initial)
+		if count := counts[key]; count > 0 {
+			entries = append(entries, indexEntry{Initial: key, Count: count, Offset: offset})
+			offset += count
+		}
 	}
-	if entries == nil {
-		entries = []indexEntry{}
+	if count := counts["#"]; count > 0 {
+		entries = append(entries, indexEntry{Initial: "#", Count: count, Offset: offset})
 	}
 	writeOK(w, entries, "success")
 }
-
 func (a *App) handleLibraryItemIDs(w http.ResponseWriter, r *http.Request) {
 	locale := localeFrom(r)
 	ctx := r.Context()
@@ -1862,6 +2168,174 @@ func compactLibrarySearch(value string) string {
 	return b.String()
 }
 
+func isASCIIString(s string) bool {
+	for _, r := range s {
+		if r > 127 {
+			return false
+		}
+	}
+	return true
+}
+
+func searchQueryTokens(query string) string {
+	tokens := map[string]bool{}
+	addHex := func(part string) {
+		tokens["g"+hex.EncodeToString([]byte(part))] = true
+	}
+	words := []string{}
+	var word strings.Builder
+	for _, r := range strings.ToLower(strings.TrimSpace(query)) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			word.WriteRune(r)
+		} else if word.Len() > 0 {
+			words = append(words, word.String())
+			word.Reset()
+		}
+	}
+	if word.Len() > 0 {
+		words = append(words, word.String())
+	}
+	for _, w := range words {
+		runes := []rune(w)
+		for i := 0; i < len(runes); {
+			ascii := runes[i] < 128 && (unicode.IsLetter(runes[i]) || unicode.IsDigit(runes[i]))
+			j := i + 1
+			for j < len(runes) {
+				next := runes[j] < 128 && (unicode.IsLetter(runes[j]) || unicode.IsDigit(runes[j]))
+				if next != ascii {
+					break
+				}
+				j++
+			}
+			part := runes[i:j]
+			if len(part) == 1 {
+				addHex(string(part))
+			} else {
+				for k := 0; k+1 < len(part); k++ {
+					addHex(string(part[k : k+2]))
+				}
+			}
+			i = j
+		}
+	}
+	if len(tokens) == 0 {
+		return ""
+	}
+	list := make([]string, 0, len(tokens))
+	for t := range tokens {
+		list = append(list, t)
+	}
+	sort.Strings(list)
+	return strings.Join(list, " AND ")
+}
+
+func searchFieldOrder(field string) int {
+	switch field {
+	case "title":
+		return 0
+	case "original_title":
+		return 1
+	case "english_title":
+		return 2
+	case "alias":
+		return 3
+	default:
+		return 0
+	}
+}
+
+type searchNameMatch struct {
+	matchType string
+	tier      int
+	label     string
+	labelKey  string
+}
+
+func matchSearchName(needle, norm, py, ini string) (searchNameMatch, bool) {
+	type variant struct {
+		value string
+		kind  string
+		tier  int
+	}
+	variants := []variant{
+		{norm, "text", 0},
+		{py, "pinyin", 1},
+	}
+	if ini != "" {
+		variants = append(variants, variant{ini, "initials", 2})
+	}
+	labelFor := func(kind string) (string, string) {
+		switch kind {
+		case "pinyin":
+			return "拼音匹配", "search.match.pinyin"
+		case "initials":
+			return "首字母匹配", "search.match.initials"
+		default:
+			return "名称匹配", "search.match.text"
+		}
+	}
+	for _, v := range variants {
+		if v.value != "" && needle == v.value {
+			label, key := labelFor(v.kind)
+			return searchNameMatch{v.kind + "_exact", v.tier, label, key}, true
+		}
+	}
+	for _, v := range variants {
+		if v.value != "" && strings.HasPrefix(v.value, needle) {
+			label, key := labelFor(v.kind)
+			return searchNameMatch{v.kind + "_prefix", 3 + v.tier, label, key}, true
+		}
+	}
+	if len([]rune(needle)) >= 2 || !isASCIIString(needle) {
+		for _, v := range variants {
+			if v.value != "" && strings.Contains(v.value, needle) {
+				label, key := labelFor(v.kind)
+				return searchNameMatch{v.kind + "_contains", 6 + v.tier, label, key}, true
+			}
+		}
+	}
+	return searchNameMatch{}, false
+}
+
+func (a *App) searchVisibleLibraries(ctx context.Context, ids []int64, visible map[int64]bool) (map[int64][]int64, error) {
+	out := map[int64][]int64{}
+	for start := 0; start < len(ids); start += 400 {
+		end := start + 400
+		if end > len(ids) {
+			end = len(ids)
+		}
+		chunk := ids[start:end]
+		query := `SELECT DISTINCT lf.media_item_id, lf.library_id FROM library_file lf
+WHERE lf.media_item_id IN (` + playlistPlaceholders(len(chunk)) + `)
+  AND lf.state = 'in_place' AND lf.unidentified_code IS NULL AND lf.ignored_at IS NULL
+ORDER BY lf.media_item_id, lf.library_id`
+		rows, err := a.DB.SQL.QueryContext(ctx, query, int64Args(chunk)...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var itemID, libID int64
+			if err := rows.Scan(&itemID, &libID); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			if visible != nil && !visible[libID] {
+				continue
+			}
+			libs := out[itemID]
+			if len(libs) == 0 || libs[len(libs)-1] != libID {
+				out[itemID] = append(libs, libID)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		_ = rows.Close()
+	}
+	return out, nil
+}
+
 func (a *App) handleSearchLibrary(w http.ResponseWriter, r *http.Request) {
 	locale := localeFrom(r)
 	ctx := r.Context()
@@ -1876,6 +2350,7 @@ func (a *App) handleSearchLibrary(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	limit := 24
 	if rawLimit := r.URL.Query().Get("limit"); rawLimit != "" {
 		v, err := strconv.Atoi(rawLimit)
 		if err != nil {
@@ -1896,6 +2371,7 @@ func (a *App) handleSearchLibrary(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
+		limit = v
 	}
 	q := strings.TrimSpace(rawQ)
 	needle := compactLibrarySearch(q)
@@ -1903,112 +2379,124 @@ func (a *App) handleSearchLibrary(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.library.searchRequired", nil))
 		return
 	}
+	hi := needle + "\U0010ffff"
+	candidates := `SELECT document_id FROM library_search_name WHERE normalized >= ? AND normalized < ?
+UNION SELECT document_id FROM library_search_name WHERE pinyin >= ? AND pinyin < ?
+UNION SELECT document_id FROM library_search_name WHERE initials >= ? AND initials < ?`
+	args := []any{needle, hi, needle, hi, needle, hi}
+	if tokens := searchQueryTokens(q); tokens != "" && (utf8.RuneCountInString(needle) > 1 || !isASCIIString(needle)) {
+		candidates += ` UNION SELECT rowid FROM library_search_fts WHERE name_tokens MATCH ?`
+		args = append(args, tokens)
+	}
+	rows, err := a.DB.SQL.QueryContext(ctx, `
+WITH candidates(document_id) AS (`+candidates+`)
+SELECT d.entity_id, n.source_field, n.raw_name, n.normalized, n.pinyin, n.initials
+FROM library_search_document d JOIN library_search_name n ON n.document_id = d.id
+WHERE d.entity_kind = 'media' AND d.id IN (SELECT document_id FROM candidates)`, args...)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	type hit struct {
+		entityID int64
+		match    searchMatch
+		tier     int
+		fieldOrd int
+		normLen  int
+	}
+	best := map[int64]hit{}
+	for rows.Next() {
+		var entityID int64
+		var sourceField, rawName, normalized, pinyin, initials string
+		if err := rows.Scan(&entityID, &sourceField, &rawName, &normalized, &pinyin, &initials); err != nil {
+			_ = rows.Close()
+			writeAppError(w, r, locale, err)
+			return
+		}
+		nm, ok := matchSearchName(needle, compactLibrarySearch(normalized), compactLibrarySearch(pinyin), compactLibrarySearch(initials))
+		if !ok {
+			continue
+		}
+		h := hit{
+			entityID: entityID,
+			match: searchMatch{
+				Type: nm.matchType, SourceField: sourceField, MatchedName: rawName,
+				Label: nm.label, LabelKey: nm.labelKey, LabelParams: map[string]any{}, PersonID: nil,
+			},
+			tier: nm.tier, fieldOrd: searchFieldOrder(sourceField),
+			normLen: utf8.RuneCountInString(compactLibrarySearch(normalized)),
+		}
+		prev, exists := best[entityID]
+		if !exists || h.tier < prev.tier ||
+			(h.tier == prev.tier && (h.fieldOrd < prev.fieldOrd ||
+				(h.fieldOrd == prev.fieldOrd && (h.normLen < prev.normLen ||
+					(h.normLen == prev.normLen && h.entityID < prev.entityID))))) {
+			best[entityID] = h
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		writeAppError(w, r, locale, err)
+		return
+	}
+	_ = rows.Close()
+	hits := make([]hit, 0, len(best))
+	for _, h := range best {
+		hits = append(hits, h)
+	}
+	sort.Slice(hits, func(i, j int) bool {
+		a, b := hits[i], hits[j]
+		if a.tier != b.tier {
+			return a.tier < b.tier
+		}
+		if a.fieldOrd != b.fieldOrd {
+			return a.fieldOrd < b.fieldOrd
+		}
+		if a.normLen != b.normLen {
+			return a.normLen < b.normLen
+		}
+		return a.entityID < b.entityID
+	})
 	visible, err := a.Library.VisibleIDs(ctx, p)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	// Search matching names from the precomputed index.
-	rows, err := a.DB.SQL.QueryContext(ctx, `
-SELECT d.entity_id, n.source_field, n.raw_name, n.normalized, n.pinyin, n.initials
-FROM library_search_document d JOIN library_search_name n ON n.document_id = d.id
-WHERE d.entity_kind = 'media'`)
+	hitIDs := make([]int64, 0, len(hits))
+	for _, h := range hits {
+		hitIDs = append(hitIDs, h.entityID)
+	}
+	libsByItem, err := a.searchVisibleLibraries(ctx, hitIDs, visible)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	type nameRow struct {
-		entityID                                           int64
-		sourceField, rawName, normalized, pinyin, initials string
-	}
-	var names []nameRow
-	for rows.Next() {
-		var n nameRow
-		if err := rows.Scan(&n.entityID, &n.sourceField, &n.rawName, &n.normalized, &n.pinyin, &n.initials); err != nil {
-			_ = rows.Close()
+	results := make([]searchResultItem, 0, limit)
+	suggestions := make([]searchSuggestion, 0, limit)
+	for _, h := range hits {
+		if len(results) >= limit {
+			break
+		}
+		libIDs := libsByItem[h.entityID]
+		if len(libIDs) == 0 {
+			continue
+		}
+		li, err := a.loadItem(ctx, libIDs[0], h.entityID, p.OwnerID())
+		if err != nil {
 			writeAppError(w, r, locale, err)
 			return
 		}
-		names = append(names, n)
-	}
-	_ = rows.Close()
-	type hit struct {
-		entityID int64
-		match    searchMatch
-	}
-	var hits []hit
-	seen := map[int64]bool{}
-	for _, n := range names {
-		if seen[n.entityID] {
+		if li == nil {
 			continue
 		}
-		norm := compactLibrarySearch(n.normalized)
-		py := compactLibrarySearch(n.pinyin)
-		ini := compactLibrarySearch(n.initials)
-		matchType := ""
-		switch {
-		case norm == needle:
-			matchType = "text_exact"
-		case strings.HasPrefix(norm, needle):
-			matchType = "text_prefix"
-		case len([]rune(needle)) >= 2 && strings.Contains(norm, needle):
-			matchType = "text_contains"
-		case ini == needle:
-			matchType = "initials_exact"
-		case strings.HasPrefix(py, needle) || strings.HasPrefix(ini, needle):
-			matchType = "pinyin_prefix"
-		}
-		if matchType == "" {
-			continue
-		}
-		seen[n.entityID] = true
-		label, key := "名称匹配", "search.match.text"
-		switch matchType {
-		case "initials_exact":
-			label, key = "首字母匹配", "search.match.initials"
-		case "pinyin_prefix":
-			label, key = "拼音匹配", "search.match.pinyin"
-		}
-		hits = append(hits, hit{entityID: n.entityID, match: searchMatch{
-			Type: matchType, SourceField: n.sourceField, MatchedName: n.rawName,
-			Label: label, LabelKey: key, LabelParams: map[string]any{}, PersonID: nil,
-		}})
+		// search view always reports is_favorite=false in the reference
+		li.view.IsFavorite = false
+		results = append(results, searchResultItem{Item: li.view, LibraryIDs: libIDs, Match: h.match})
+		id := li.view.MediaItemID
+		suggestions = append(suggestions, searchSuggestion{Type: "title", Text: li.view.Title, Label: h.match.Label, MediaItemID: &id, PersonID: nil})
 	}
-	results := make([]searchResultItem, 0, len(hits))
-	suggestions := make([]searchSuggestion, 0, len(hits))
-	// Find each item in its visible library (prefer first visible library).
-	libs, err := a.Library.List(ctx, p, "", "visible")
-	if err != nil {
-		writeAppError(w, r, locale, err)
-		return
-	}
-	for _, h := range hits {
-		var libID int64
-		var item *loadedItem
-		for _, lv := range libs {
-			if !visible[lv.ID] {
-				continue
-			}
-			li, err := a.loadItem(ctx, lv.ID, h.entityID, p.OwnerID())
-			if err != nil {
-				writeAppError(w, r, locale, err)
-				return
-			}
-			if li != nil {
-				// search view always reports is_favorite=false in the reference
-				li.view.IsFavorite = false
-				item = li
-				libID = lv.ID
-				break
-			}
-		}
-		if item == nil {
-			continue
-		}
-		_ = libID
-		results = append(results, searchResultItem{Item: item.view, LibraryIDs: []int64{item.view.LibraryID}, Match: h.match})
-		id := item.view.MediaItemID
-		suggestions = append(suggestions, searchSuggestion{Type: "title", Text: item.view.Title, Label: h.match.Label, MediaItemID: &id, PersonID: nil})
+	if len(suggestions) > 5 {
+		suggestions = suggestions[:5]
 	}
 	writeOK(w, librarySearchView{
 		Query: q, PersonID: nil, Items: results, People: []any{}, Suggestions: suggestions,

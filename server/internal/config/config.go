@@ -28,6 +28,7 @@ type Config struct {
 	PeopleImagesDir      string
 	LogDir               string
 	SessionCookieSecure  bool
+	SchedulerEnabled     bool
 	APIV1Prefix          string
 	TranscodeDir         string
 	PlaybackSubsCacheDir string
@@ -67,6 +68,7 @@ func Load() (Config, error) {
 		APIV1Prefix:          "/api/v1",
 		MasterKey:            os.Getenv("MASTER_KEY"),
 		SessionCookieSecure:  parseBool(os.Getenv("SESSION_COOKIE_SECURE")),
+		SchedulerEnabled:     envBool("SCHEDULER_ENABLED", true),
 		TMDBAPIBaseURL:       envOr("TMDB_API_BASE_URL", "https://api.themoviedb.org/3"),
 		TMDBImageBaseURL:     envOr("TMDB_IMAGE_BASE_URL", "https://image.tmdb.org/t/p"),
 		DoubanAPIBaseURL:     envOr("DOUBAN_API_BASE_URL", "https://m.douban.com/rexxar/api/v2"),
@@ -192,6 +194,14 @@ func parseIntDefault(key string, fallback int) (int, error) {
 		return 0, fmt.Errorf("%s: invalid integer: %w", key, err)
 	}
 	return value, nil
+}
+
+func envBool(key string, fallback bool) bool {
+	raw, ok := os.LookupEnv(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback
+	}
+	return parseBool(raw)
 }
 
 func parseBool(raw string) bool {

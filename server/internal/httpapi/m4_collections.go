@@ -720,11 +720,93 @@ ORDER BY 1`, libID)
 	return ids, rows.Err()
 }
 
+func collectionRulesAreFavoritesOnly(rules []any) bool {
+	if len(rules) != 1 {
+		return false
+	}
+	rule, ok := rules[0].(map[string]any)
+	if !ok {
+		return false
+	}
+	if field, _ := rule["field"].(string); field != "watch" {
+		return false
+	}
+	values, _ := rule["values"].([]any)
+	if len(values) != 1 {
+		return false
+	}
+	watch, _ := values[0].(string)
+	return watch == "favorite"
+}
+
+func (a *App) collectionResolveFavorites(ctx context.Context, row *collectionRow, scope *collectionScope, q collectionQuery) ([]loadedItem, error) {
+	if row.LibraryID == nil {
+		return nil, nil
+	}
+	rows, err := a.DB.SQL.QueryContext(ctx, `
+SELECT DISTINCT lf.media_item_id
+FROM library_file lf
+JOIN media_item mi ON mi.id = lf.media_item_id
+JOIN playback_state ps ON ps.media_item_id = lf.media_item_id
+WHERE lf.library_id = ? AND lf.media_item_id IS NOT NULL
+  AND lf.unidentified_code IS NULL AND lf.ignored_at IS NULL AND lf.state != 'trashed'
+  AND ps.member_id = ? AND ps.is_favorite = 1
+  AND ((mi.kind = 'tv' AND ps.season_number = -1 AND ps.episode_number = -1)
+    OR (mi.kind != 'tv' AND ps.season_number = 0 AND ps.episode_number = 0))
+ORDER BY lf.media_item_id`, *row.LibraryID, scope.memberID)
+	if err != nil {
+		return nil, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		if q.onlyItemID != nil && id != *q.onlyItemID {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, err
+	}
+	_ = rows.Close()
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	items := make([]loadedItem, 0, len(ids))
+	for _, id := range ids {
+		li, err := a.loadItem(ctx, *row.LibraryID, id, scope.memberID)
+		if err != nil {
+			return nil, err
+		}
+		if li == nil || !collectionContentAllowed(scope.contentLimit, li.contentRating) {
+			continue
+		}
+		items = append(items, *li)
+	}
+	sortKey := q.sortKey
+	if sortKey == "" {
+		sortKey = row.Sort
+	}
+	if sortKey == "" {
+		sortKey = "title"
+	}
+	sortLoadedItems(items, sortKey, q.order)
+	return sliceLoadedItems(items, q.limit, q.offset), nil
+}
+
 func (a *App) collectionResolveItems(ctx context.Context, row *collectionRow, scope *collectionScope, q collectionQuery) ([]loadedItem, error) {
 	rules := collectionEffectiveRules(row)
 	if len(rules) > 0 && row.LibraryID != nil {
 		if scope.visible != nil && !scope.visible[*row.LibraryID] {
 			return nil, nil
+		}
+		if collectionRulesAreFavoritesOnly(rules) {
+			return a.collectionResolveFavorites(ctx, row, scope, q)
 		}
 		ids, err := a.collectionLibraryItemIDs(ctx, *row.LibraryID)
 		if err != nil {

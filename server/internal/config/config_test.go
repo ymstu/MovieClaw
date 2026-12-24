@@ -8,6 +8,7 @@ func TestExternalBaseURLSeamsAreConfigurable(t *testing.T) {
 		"MEDIA_DIR", "METADATA_DIR", "LOG_DIR", "SESSION_COOKIE_SECURE",
 		"TMDB_API_BASE_URL", "TMDB_IMAGE_BASE_URL", "DOUBAN_API_BASE_URL",
 		"UPDATE_API_BASE_URL", "UPDATE_DOWNLOAD_MIRROR", "UPDATE_MANIFEST_PUBKEY", "UPDATE_REPO",
+		"SCHEDULER_ENABLED",
 	} {
 		t.Setenv(key, "")
 	}
@@ -15,6 +16,9 @@ func TestExternalBaseURLSeamsAreConfigurable(t *testing.T) {
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !cfg.SchedulerEnabled {
+		t.Fatalf("scheduler should default enabled")
 	}
 	if cfg.TMDBAPIBaseURL != "https://api.themoviedb.org/3" ||
 		cfg.TMDBImageBaseURL != "https://image.tmdb.org/t/p" ||
@@ -41,5 +45,25 @@ func TestExternalBaseURLSeamsAreConfigurable(t *testing.T) {
 		cfg.UpdateDownloadMirror != "http://127.0.0.1:19001/mirror/" ||
 		cfg.UpdateManifestPubKey != "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=" {
 		t.Fatalf("env overrides not applied: %+v", cfg)
+	}
+}
+
+func TestSchedulerEnabledEnv(t *testing.T) {
+	t.Setenv("MOVIECLAW_DATA_DIR", t.TempDir())
+	t.Setenv("SCHEDULER_ENABLED", "false")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SchedulerEnabled {
+		t.Fatalf("SCHEDULER_ENABLED=false not honored")
+	}
+	t.Setenv("SCHEDULER_ENABLED", "true")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.SchedulerEnabled {
+		t.Fatalf("SCHEDULER_ENABLED=true not honored")
 	}
 }

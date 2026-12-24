@@ -1,6 +1,6 @@
 # SQLite 驱动基准报告（M0）
 
-结论：**选用 `modernc.org/sqlite`（纯 Go，`CGO_ENABLED=0`）**。在本机 Apple M4（非目标 4C8G）的 3.7 万条目 / 7 万文件种子库、8 并发下，modernc 的四类热路径 p95 均低于方案给出的 Python 参考基线；`mattn/go-sqlite3` 在扫描型查询上更快，但需要 cgo 与交叉编译工具链，不符合纯 Go 单二进制目标，仅保留为 `sqlite_mattn` build tag 下的对照基准。**4C8G 目标环境尚未实测，本报告不把任何数字标记为 4C8G 达标**（留待 M6/独立性能验证）。
+结论：**选用 `modernc.org/sqlite`（纯 Go，`CGO_ENABLED=0`）**。在本机 Apple M4（非目标 4C8G）的 3.7 万条目 / 7 万文件种子库、8 并发下，modernc 的四类热路径 p95 均低于方案给出的 Python 参考基线；`mattn/go-sqlite3` 在扫描型查询上更快，但需要 cgo 与交叉编译工具链，不符合纯 Go 单二进制目标，仅保留为 `sqlite_mattn` build tag 下的对照基准。**M6.4 已在真实 4C8G NAS 上完成同机同数据集交替验证：Go 8 个延迟端点全部通过绝对 p50/p95 与相对 p95 门槛，主进程与容器 cgroup 资源均在门槛内（见第 9 节）；第 1–8 节的本机 Apple M4 数字仅作本地对照，不代表 4C8G 验收。**
 
 ## 1. 环境与数据
 
@@ -231,9 +231,61 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2ScanOnly|BenchmarkM2Scra
 - 这些是本机进程内数字，fake 上游无网络延迟、无真实图床带宽限制、无大文件 ffprobe；**不声称 4C8G 或真实媒体库规模达标**。真实规模（数万文件）的扫描/刷新耗时、TMDB 真实配额下的吞吐与长稳留待 M6/独立性能验证。
 - 功能正确性由 `m2_identification_test.go` 的 11 个行为/端到端测试覆盖：`TestScanIdentifiesThroughTMDB`（扫描真调 TMDB）、`TestIdentificationQueueClaimAndIgnore`（队列认领/忽略/恢复）、`TestIdentificationBatchClaimIgnoreAllAndExtras`（批量认领/全部忽略/标记 extras）、`TestMetadataRefreshJobAndProgress`（刷新任务 + 进度 + SSE 事件 + 磁盘产物）、`TestArtworkCandidatesAndSelect`（候选列表 + 选择/解锁）、`TestReidentifyPreviewAndItem`（预览不写台账 + 重识别改锚）、`TestRefreshStopAndItemRefresh`（停止冲突 + 单条目刷新）、`TestScanWritesNFOAndAbsorbsSidecar`（NFO 吸收 + 镜像写回 + 指纹）、`TestScanSurvivesTMDBOutageAndRetries`（上游故障降级 + 下一轮晋升）、`TestLibraryM2EndToEndChain`（scan→identify→scrape→NFO→refresh→re-identify 单条链路串起来）、`TestLibraryListShowsRefreshState`（库列表暴露刷新状态）。
 
-## 9. 未决与后续
+## 9. M6.4 4C8G 实机性能验证（通过）
 
-- 4C8G NAS 实机基准（含 HTTP 端到端、真实磁盘、冷/热缓存）**尚未测量**，在 M6/独立性能验证中完成；在此之前不将 4C8G 标记为通过。若 modernc 在目标机仍不达标，优先改写 SQL/索引/缓存（如 `stats_item_count` 快照、标题排序缓存），不默认切 cgo。
-- 真实 Python 性能数据集规模（37,363 条目 / 69,798 文件 / 79 个库）与 M0 种子库（37,000 / 70,000 / 2 个库）略有差异；真实数据集复测同样留待 M6/独立性能验证。
-- M1 起把上述热路径查询落入实际服务层，并用真实 HTTP 差分/压测验证；为 `poster_wall` 标题排序（Python 拼音序）制定缓存/索引方案。
+### 9.1 环境与数据集
+
+- **主机**：UGREEN DXP4800 NAS，Intel N100（4 vCPU），7,717 MB RAM，Debian GNU/Linux 12 (bookworm)，kernel `6.18.15` x86_64，Docker 29.6.2。验收时宿主为共享环境（其他容器占用约 5.6 GB/7.7 GB 内存，swap 已用约 3 GB）。
+- **候选（Go）**：`ymstu/movieclaw:v1.0.0` 镜像（runtime-version 26），一次性容器 `movieclaw-perf-go`（`127.0.0.1:7301`），挂载本次构建的 `linux/amd64` 静态二进制（`CGO_ENABLED=0`，`-trimpath -ldflags='-s -w'`，版本 `1.0.0`）。
+- **参考（Python）**：`movieclaw/movieclaw:latest`（v0.54.0，runtime 25），一次性容器 `movieclaw-perf-py`（`127.0.0.1:7302`），与 Go 候选同机、同数据集、独立数据目录。
+- **配置**：两个容器均设置 `SCHEDULER_ENABLED=false`，使用真实管理员登录 `POST /api/v1/auth/login`（`admin`），无依赖覆盖、无假 token。
+- **数据集**：`scripts/perf/seed_library_dataset.py --profile default` 生成 79 个库 / 69,798 个文件 / 37,363 个条目 / 1,806 季 / 37,674 集 / 17,863 个任务，Alembic head `c4e8a1d7f293`。先让 Python 参考完成搜索索引回填，再把同一份索引就绪数据库（`library_search_document` / `library_search_name` / `library_search_fts` 各 37,363 行，`library_search_dirty=0`，约 192 MB）复制给两个实例；同时清除会触发启动期 ffprobe 的待探测字段，避免后台回填干扰读路径测量。
+- **方法**：按 Python → Go → Python → Go 交替运行两对 `perf_gate.py`（每轮预热 2 次、测量 30 次；`--pid` 采主进程 RSS；Go 轮用 `--compare-report` 对比同轮 Python 报告）。原始报告保存在 NAS `/volume1/docker/movieclaw-go/perf/m64-{py,go}-{1,2}.json`。
+
+### 9.2 延迟结果（8 端点，单位 ms）
+
+| 端点 | 绝对上限 p50 / p95 | Python R1 p50 / p95 | Go R1 p50 / p95 | Go/Py p95 R1 | Python R2 p50 / p95 | Go R2 p50 / p95 | Go/Py p95 R2 |
+|------|-------------------|---------------------|-----------------|--------------|---------------------|-----------------|--------------|
+| `home_libraries` | 79.3 / 101.4 | 78.44 / 94.28 | 32.53 / 37.01 | 0.39 | 70.18 / 82.28 | 33.19 / 39.21 | 0.48 |
+| `home_favorites` | 100.1 / 123.5 | 7.48 / 16.17 | 2.02 / 2.69 | 0.17 | 7.72 / 10.11 | 1.39 / 2.66 | 0.26 |
+| `home_collections` | 169.0 / 201.5 | 169.67 / 209.71 | 16.84 / 20.63 | 0.10 | 163.96 / 196.79 | 14.77 / 21.87 | 0.11 |
+| `home_up_next` | 214.5 / 260.0 | 8.02 / 17.35 | 1.44 / 2.05 | 0.12 | 8.26 / 14.32 | 1.93 / 2.21 | 0.15 |
+| `library_wall_title_page1` | 59.41 / 200.0 | 72.38 / 136.07 | 6.93 / 12.96 | 0.10 | 76.28 / 150.62 | 8.51 / 12.49 | 0.08 |
+| `library_wall_title_mid` | 61.49 / 220.0 | 81.04 / 134.80 | 8.65 / 9.84 | 0.07 | 74.84 / 151.34 | 8.64 / 10.35 | 0.07 |
+| `library_item_index` | 52.91 / 150.0 | 65.87 / 133.10 | 3.89 / 5.30 | 0.04 | 62.21 / 143.03 | 4.33 / 7.54 | 0.05 |
+| `library_search` | 357.24 / 650.26 | 371.30 / 400.85 | 129.86 / 140.79 | 0.35 | 364.99 / 392.77 | 128.79 / 146.58 | 0.37 |
+
+结论：
+
+- **Go 候选两轮全部 8/8 通过**：每个端点的 p50、p95 均低于绝对上限；`--compare-report` 相对门槛 `ok=true`、`relative.failures=[]`，p95 为同轮 Python 参考的 **0.04×–0.48×**（门槛为 ≤ 1.3×）。响应字节数一致（如 libraries 95,817 B、wall 45,615/46,091 B、item-index 1,012 B、search 23,667 B）。
+- **响应一致性**：8 个基准端点响应体与 Python 参考逐字段 JSON 相等，唯一差异是 `library_search` 的 `next_cursor`（Go 返回 `null`，Python 返回不透明游标 token）；items / people / suggestions 完全一致。
+- **Python 参考在共享宿主上的绝对 p50 波动**：R1 的 collections（169.67 > 169.0，p95 209.71 > 201.5）、wall（72.38/81.04 > 59.41/61.49）、item-index（65.87 > 52.91）、search（371.30 > 357.24）略超绝对上限，R2 仍有 wall/index/search p50 超限；其 p95 多数仍在绝对上限内。这是参考服务在共享宿主上的实测波动，不改变候选门槛；`thresholds.json` 未修改（Go 候选已满足全部绝对上限与相对门槛）。
+
+### 9.3 资源与静态前端
+
+| 指标 | Go 候选实测 | 门槛 | 结果 |
+|------|------------|------|------|
+| 主进程稳态 RSS | 110.50 MB（R1）/ 111.39 MB（R2） | ≤ 500 MB | PASS |
+| 主进程峰值 RSS（VmHWM） | 231.72 MB（R1）/ 233.59 MB（R2） | ≤ 586 MB | PASS |
+| 容器 cgroup 内存 | `memory.current` 117,501,952 B（约 112.1 MiB）；`memory.peak` 245,493,760 B（约 234.1 MiB，含启动以来峰值） | ≤ 800 MB | PASS |
+| 静态前端独立进程 | 无（Go 进程经 `MOVIECLAW_WEB_DIR` 自行托管 SPA 与静态资源） | ≤ 200 MB（如有） | PASS / N/A |
+
+补充：`docker stats --no-stream` 显示 Go 容器约 109.6 MiB（Python 参考约 411–433 MiB）；Go 容器进程仅有 `movieclaw`（约 111 MB RSS）与 M6.2 的 nginx supervisor/前门（master 7.2 MB + 2 worker 各 5.8 MB，合计约 18.8 MB），没有 Next/Node 进程；nginx 正常请求全部 `proxy_pass` 到 Go，`root /usr/share/movieclaw` 仅用于启动占位页。
+
+### 9.4 为达标所做的优化
+
+初版 Go 在默认数据集上的单请求耗时：`/api/v1/collections` 19.28 s、海报墙约 3.4–3.5 s、`item-index` 3.5 s、搜索 1.71 s 且返回 756,582 B（未分页）。按「优先 SQL/索引/缓存，不默认切 cgo」优化后：
+
+1. **合集列表**：`favorites:<lib>` 内置收藏规则走 SQL 直查 `playback_state` 收藏哨兵（剧 `(-1,-1)` / 非剧 `(0,0)`），不再对每个库全量水合条目；`/api/v1/collections` 降至约 15–21 ms。
+2. **海报墙标题排序**：从 `library_search_name`/`cache_entry(namespace='pinyin.sort')` 取标题排序键，加 10 秒进程内标题排序缓存，并按页批量水合（`loadItemsPage`，批量查询媒体元数据、文件、收藏与集数）替代全库逐条加载；页码/中段约 6–9 ms。
+3. **A-Z 索引**：用一次标题排序键查询聚合首字母计数，替代逐条查询 `library_search_name` 的 N+1；约 3–4 ms。
+4. **搜索**：候选由 `library_search_name` 前缀范围（normalized / pinyin / initials）与 FTS5 `name_tokens MATCH` 的并集缩小，再按与 Python 一致的 `(tier, field order, normalized length, entity_id)` 排序，默认 `limit=24`，仅水合当前页，建议最多 5 条；响应降至约 23.7 KB / 约 130 ms。
+5. **调度器开关**：新增 `SCHEDULER_ENABLED`（默认 true）并在 `pluginhost` 抑制插件定时任务（事件处理仍运行），满足验收的 `SCHEDULER_ENABLED=false`。
+
+`make -C server fmt-check vet lint test` 全绿（`golangci-lint` 0 issues），并已在 NAS 上用真实 HTTP + 真实 SQLite 数据集完成端到端复测（上述交替 perf gate 与响应 JSON 对照）。
+
+## 10. 未决与后续
+
+- M6.4 的 4C8G 短压测（HTTP 端到端、真实 SQLite 数据集）已完成并通过，见第 9 节；**M6.5 长稳 soak**（持续扫描/刮削/下载/转码/插件调度下的 RSS、goroutine、fd、子进程与磁盘曲线）仍待实施，短压测不能替代长稳结论。
+- M1 起的热路径查询已落入实际服务层；`poster_wall` 标题排序（Python 拼音序）的排序键缓存/索引方案已在 M6.4 落地并通过真实 HTTP 对比（见第 9 节）。
 - 若后续必须使用 mattn，需要单独评审交叉编译工具链与镜像体积/许可证，并更新架构与构建矩阵。

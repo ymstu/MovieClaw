@@ -97,6 +97,8 @@ type App struct {
 	storage            *storageManager
 	webhookDeliveries  *webhookDeliveryStore
 	pushDispatcher     *pushDispatcher
+	titleSortMu        sync.Mutex
+	titleSortCache     map[int64]titleSortCacheEntry
 	reaperStop         chan struct{}
 	closeCtx           context.Context
 	closeCancel        context.CancelFunc
@@ -184,11 +186,12 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	app.pushDispatcher = newPushDispatcher(app)
 	app.pushDispatcher.start()
 	pluginHost, err := pluginhost.New(context.Background(), pluginhost.Options{
-		DB:      database,
-		Box:     box,
-		DataDir: cfg.WasmDir,
-		PubKey:  cfg.UpdateManifestPubKey,
-		Library: libSvc,
+		DB:               database,
+		Box:              box,
+		DataDir:          cfg.WasmDir,
+		PubKey:           cfg.UpdateManifestPubKey,
+		Library:          libSvc,
+		DisableScheduler: !cfg.SchedulerEnabled,
 	})
 	if err != nil {
 		app.closeCancel()
@@ -207,7 +210,12 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()
 	dispatcher.Start(context.Background())
-	if err := schedSvc.Start(context.Background()); err != nil {
+	if cfg.SchedulerEnabled {
+		if err := schedSvc.Start(context.Background()); err != nil {
+			dispatcher.Close(context.Background())
+			return nil, err
+		}
+	} else if err := schedSvc.Store.SyncRegistry(context.Background()); err != nil {
 		dispatcher.Close(context.Background())
 		return nil, err
 	}
