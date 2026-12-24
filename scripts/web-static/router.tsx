@@ -200,7 +200,11 @@ function matchRoute(pathname: string, searchParams: URLSearchParams): RouteResul
     if (second === "people" && third) {
       return {
         layout: "app",
-        element: <DiscoveredPersonDetailView tmdbPersonId={third} />,
+        element: (
+          <div className="flex h-full flex-col">
+            <DiscoveredPersonDetailView tmdbPersonId={third} />
+          </div>
+        ),
       };
     }
     if (
@@ -211,7 +215,11 @@ function matchRoute(pathname: string, searchParams: URLSearchParams): RouteResul
     ) {
       return {
         layout: "app",
-        element: <CollectionGridView collectionRef={`${fourth}:${second}:${fifth}`} />,
+        element: (
+          <div className="flex h-full flex-col">
+            <CollectionGridView collectionRef={`${fourth}:${second}:${fifth}`} />
+          </div>
+        ),
       };
     }
     if (second === "movie" || second === "tv") {
@@ -220,13 +228,15 @@ function matchRoute(pathname: string, searchParams: URLSearchParams): RouteResul
       return {
         layout: "app",
         element: (
-          <DiscoverView
-            key={`${second}:${source}`}
-            mediaType={second}
-            source={source}
-            filters={filters}
-            currentYear={new Date().getFullYear()}
-          />
+          <div className="flex h-full flex-col">
+            <DiscoverView
+              key={`${second}:${source}`}
+              mediaType={second}
+              source={source}
+              filters={filters}
+              currentYear={new Date().getFullYear()}
+            />
+          </div>
         ),
       };
     }
