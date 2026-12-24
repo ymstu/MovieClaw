@@ -18,7 +18,8 @@
 | `build_test_inventory.py` | 从 `tests/` 生成 `test_inventory.json`（759 文件分类），`--check` 可校验未漂移 |
 | `matrices/` | `auth_matrix.json`、`jellyfin_matrix.json`、`removed_features.json` 冻结矩阵 |
 | `fixtures/` | `seed_manifest.json`、`secrets_fixtures.json`、`fake_upstream_fixtures.json` |
-| `differential/` | `diff_harness.py`、`smoke_requests.json`、`normalize_rules.json`、`README.md` |
+| `differential/` | `diff_harness.py`、`smoke_requests.json`（m0/m1/m4 profile）、`normalize_rules.json`、`README.md` |
+| `m4_e2e_probe.py` | M4 端到端验收（对一次性 acceptance 种子后端实跑播放/合集/分享/存储/drives/reels/转码/媒体关系） |
 | `perf/` | `perf_gate.py`、`thresholds.json`、`README.md` |
 | `selftest_acceptance.py` | 全部脚本的合成自测（不需要运行后端） |
 
@@ -72,6 +73,11 @@ python3 server/acceptance/route_auth_probe.py \
 python3 server/acceptance/jellyfin_probe.py \
   --base-url http://127.0.0.1:18000 \
   --matrix server/acceptance/matrices/jellyfin_matrix.json
+
+# M4 端到端验收（临时 acceptance 种子库 + 运行中 Go 后端）
+python3 server/acceptance/m4_e2e_probe.py \
+  --base-url http://127.0.0.1:18000 \
+  --report /tmp/m4-e2e.json
 ```
 
 默认账号来自 `fixtures/seed_manifest.json`：`admin / s3cret-pass`，成员 `family / family-pass-1`。Cookie 名默认 `movieclaw_session`，可用 `--cookie-name` 覆盖。Jellyfin 登录默认使用 `admin / s3cret-pass`。

@@ -485,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--normalize", type=Path, default=HERE / "normalize_rules.json"
     )
-    parser.add_argument("--profile", choices=("m0", "m1", "all"), default="m0")
+    parser.add_argument("--profile", choices=("m0", "m1", "m4", "all"), default="m0")
     parser.add_argument("--admin-user", default="admin")
     parser.add_argument("--admin-password", default="s3cret-pass")
     parser.add_argument("--member-user", default="family")

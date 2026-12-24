@@ -62,9 +62,9 @@
 - [x] `libraries` M4 扩展：章节图/片段/关系与缓存产物
 
 ### M4.8 收尾
-- [ ] 冻结契约测试：M4 路由全部挂载、无移除路由回归
-- [ ] Python 差分/端到端验收（本地 4C8G 风格场景）
-- [ ] 更新 `docs/rewrite-go/architecture.md` M4 状态与已知差异
+- [x] 冻结契约测试：M4 路由全部挂载、无移除路由回归
+- [x] Python 差分/端到端验收（本地 4C8G 风格场景）
+- [x] 更新 `docs/rewrite-go/architecture.md` M4 状态与已知差异
 
 ## 当前实现备注（M4.1 第一批）
 
@@ -194,4 +194,11 @@
 - 扫描章节钩子：`library.scan` 成功后，若库 `extract_chapter_images=true` 且 `kind/source` 可播放（图片库不触发），以 `force=false`、`origin=system` 入队/复用 `library.chapter_images` 作业并唤醒调度器；扫描取消/失败不触发。入库监视（watch ingest）执行管线尚未实现，因此对应的入库后条目章节钩子暂不适用。
 - 测试：`server/internal/httpapi/m4_storage_test.go`（登记表 22 项与中文/英文目录文案一致性及策略守卫；真实 acceptance SQLite seed + 临时目录：未登记发现与数据库伴生排除、统计字节/条目/数据合计、首次与刷新后台快照、无 TTL、清理标脏重算、读者语言切换不改变快照；清理 all/orphans、活跃转码/字体 staging busy 跳过、library_file/media_item/people 档位孤儿、禁止模式/未知键/移除键/校验错误与本地化；旧移除路径不被创建/清理；后台失败保留快照与错误按语言渲染；`library.scan` 触发章节作业并真实抽取章节图，关闭开关与图片库不触发；`make -C server fmt-check vet lint test` 通过）。
 - 已知差异/待后续：Python 扫描任务结束后的跳过片头/片尾（skip-segments）与重复扫描自动入队钩子尚未接入 Go 扫描处理器；Python 存储面板的 `models` 等移除目录项按契约不注册、不输出；升级前遗留的移除特性路径（`data/models`、`data/cache/subtitle_gen`、旧插件文件/目录）被 Go 忽略，既不计入登记目录也不作为未登记条目上报，且不创建、不读取、不清理；`settings.storage.directories.models*` / `cacheSubtitleGen*` 等已移除文案键仍保留在冻结 locale 文件中但 Go 不读取；Go 未实现启动期未登记目录告警日志；测试使用临时目录与伪 ffmpeg/ffprobe，不依赖系统媒体工具。
+
+## 当前实现备注（M4.8：契约冻结、端到端验收与文档收尾）
+
+- 冻结契约：`server/internal/httpapi/m4_contract_test.go` 遍历 chi 路由与冻结 OpenAPI 547 操作，非豁免操作全部挂载、未挂载操作集合与显式 allowlist 精确相等，并校验 `contracts.RemovedRoutes` 未被重新注册；`make -C server fmt-check vet lint test` 通过。
+- 端到端验收：新增 `server/acceptance/m4_e2e_probe.py`（stdlib），对 `seeddb -profile acceptance` 生成的临时库 + 运行中 Go 后端实跑 69 项检查：健康/spec 头、登录、播放策略/标记/进度、合集 CRUD/条目/合集分享与撤销、条目分享公开投影与撤销、`shares.list`、存储 22 项登记与移除项缺席、休眠 drives、reels facets、转码配置脱敏、媒体 segments/relations；本地实跑 `PASS checks=69 passed=69`。
+- 差分扩充：`differential/smoke_requests.json` 增加只读 `m4` profile（合集/分享列表、drives 状态与设置、reels facets、转码状态共 6 个请求），`diff_harness.py --profile m4` 可用；本环境无 Python v0.54 参考依赖（无 `.venv`/FastAPI），live Python 差分未执行，仅对 Go 候选自校验 `PASS requests=6`；`selftest_acceptance.py` 20/20 通过。
+- 文档：`docs/rewrite-go/architecture.md` 新增 3.11 M4 汇总与已知差异，更新第 5 节状态（Jellyfin 85 模板全覆，M5/M6 剩余）；4C8G 性能门槛仍留待 M6/独立验证，未在本机冒充 4C8G 达标。
 

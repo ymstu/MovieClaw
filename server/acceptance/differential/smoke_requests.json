@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
-  "description": "Smoke request set for Python-reference vs Go-candidate differential testing. Assumes both backends are started against separate copies of the deterministic seed DB from fixtures/seed_manifest.json and, where upstream calls occur, fixtures/fake_upstream_fixtures.json. Profiles: m0 = contract/auth/data baseline; m1 = playback/Jellyfin authenticated surface.",
+  "description": "Smoke request set for Python-reference vs Go-candidate differential testing. Assumes both backends are started against separate copies of the deterministic seed DB from fixtures/seed_manifest.json and, where upstream calls occur, fixtures/fake_upstream_fixtures.json. Profiles: m0 = contract/auth/data baseline; m1 = playback/Jellyfin authenticated surface; m4 = playback/collections/shares/drives/reels/transcode read-only surface.",
   "profiles": {
     "m0": "Static contract/auth/data baseline: health, bootstrap, login/me, libraries and seeded items, removed NER routes, Jellyfin public endpoints (root and /emby).",
-    "m1": "Playback/Jellyfin authenticated surface: up-next, favorites, Jellyfin login token /Users/Me and /Items. Run after m0 passes."
+    "m1": "Playback/Jellyfin authenticated surface: up-next, favorites, Jellyfin login token /Users/Me and /Items. Run after m0 passes.",
+    "m4": "M4 read-only surface: collections, shares, dormant drives, reels facets and remote transcode status."
   },
   "requests": [
     {
@@ -163,6 +164,48 @@
       "method": "GET",
       "path": "/Items/Counts",
       "auth": "jellyfin"
+    },
+    {
+      "id": "m4-collections-list",
+      "profiles": ["m4"],
+      "method": "GET",
+      "path": "/api/v1/collections",
+      "auth": "admin"
+    },
+    {
+      "id": "m4-shares-list",
+      "profiles": ["m4"],
+      "method": "GET",
+      "path": "/api/v1/shares",
+      "auth": "admin"
+    },
+    {
+      "id": "m4-drives-status",
+      "profiles": ["m4"],
+      "method": "GET",
+      "path": "/api/v1/drives/status",
+      "auth": "admin"
+    },
+    {
+      "id": "m4-drives-settings",
+      "profiles": ["m4"],
+      "method": "GET",
+      "path": "/api/v1/drives/settings",
+      "auth": "admin"
+    },
+    {
+      "id": "m4-reels-facets",
+      "profiles": ["m4"],
+      "method": "GET",
+      "path": "/api/v1/reels/facets",
+      "auth": "admin"
+    },
+    {
+      "id": "m4-transcode-status",
+      "profiles": ["m4"],
+      "method": "GET",
+      "path": "/api/v1/transcode-worker/status",
+      "auth": "admin"
     }
   ]
 }

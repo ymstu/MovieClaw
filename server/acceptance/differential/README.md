@@ -21,6 +21,7 @@ python3 server/acceptance/differential/diff_harness.py \
 
 - `--profile m0`：健康、bootstrap、登录、媒体库/种子条目、已移除 NER 路由 404、Jellyfin 公开端点的基线面（22 个请求中 17 个 m0）。
 - `--profile m1`：播放 up-next/favorites、Jellyfin 登录 token/Me/Items/Counts（m1 共 7 个请求）。
+- `--profile m4`：合集/分享列表、休眠 drives 状态与设置、reels facets、远程转码状态（只读）。
 - `--profile all`：完整集合。
 - `--include-bodies`：报告中保留原始响应体（仅在需要排查时使用，注意可能包含种子库中的测试密钥）。
 - 退出码：`0` 全部一致；`1` 存在差异；`2` 参数/文件错误。

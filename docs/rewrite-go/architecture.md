@@ -1,4 +1,4 @@
-# MovieClaw Go 服务端架构（M0 定稿 + M1/M2 实现状态）
+# MovieClaw Go 服务端架构（M0 定稿 + M1–M4 实现状态）
 
 基线：v0.54.0（`eef01afc8`），Go module：`github.com/movieclaw/movieclaw/server`（Go `1.24.0`）。
 
@@ -265,7 +265,22 @@ M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配�
 - 推送：管理面、个人偏好、设备登记、SSE outbox、ack、test 与 relay 调用已实现；未实现完整 APNs 中继常驻 dispatcher/重试调度，`test` 仅按规则封装并 POST 中继，Android stream 走 `push_outbox` SSE。`channels` tag 的 `/api/v1/channels/im/push-config`（GET/PUT）与 `/api/v1/channels/im/push-test`（POST）属 M5，保持未注册走正常 404。
 - 订阅/智能：清理任务已接入 jobs dispatcher；周期自动搜索/选种后台调度与 `ratio` 刷流常驻 worker 不在 M3 范围内，接口与工单数据已准备。
 
+### 3.11 M4 实现：播放全链路、Jellyfin 全量、字幕/章节、合集与分享、reels/drives、存储
+
+M4 沿用 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖；M4 路由按域放在 `internal/httpapi/m4_*.go`，测试为 `m4_*_test.go`。详细分批备注与已知差异见 `m4-plan.md`，本节为汇总：
+
+- **M4.1 播放状态与偏好**：`playback.policy.show|set`、`auto-skip`、`marks.get|set`、`progress`、`history|history.clear`、`device.revoke`、`stats|stats.watch|stats.qoe`、`activity|activity.end`、`viewings`、`client-log`、`metric.report`、`favorites.gallery`、`attempt.get`、`sync.catalog|import|state`、`hardware.probe`（按 `vaapi,qsv,nvenc,videotoolbox` 顺序检查 ffmpeg encoders 与设备节点，进程内缓存）。已知差异：活动 delivery 仅按 direct/null 推断，`activity.end` 不能中断真实取流/转码；gallery 标题排序无拼音；sync 仅管理员可调用；`viewings` 未接活动会话与片尾 completion_options；`client-log` 仅记录不落库；QoE `begin_attempt` 后台建行与 ServeTally 取流统计未实现。
+- **M4.2 播放文件附加能力**：`playback.files/{file_id}/fonts`（ASS 内嵌字体抽取与缓存、签名下载）、`disc`/`bluray`（MPLS 主片、CLPI EP_map、目录树、UDF ISO 只读与 Range）、`trickplay`（索引与雪碧图，禁用 OCR）、`sessions/{session_id}` HLS/诊断/分段/停止骨架；`config` 增加 `TranscodeDir`、`PlaybackSubsCacheDir`、`TrickplayCacheDir`。已知差异：M4.2 阶段的分片/init 占位文件在 M4.3 接入真实 ffmpeg/Worker；token 暂未携带设备标识，`activity.device_ended` 拒绝窗口未在取流端点生效。
+- **M4.3 转码会话与 Worker**：`transcode-worker/config` GET/PUT、`status`、`devices/{device_id}/config`、数据面 `source|source.ffconcat|poster|clips/{index}|artifacts/{name}`；本地/远程执行后端、ffmpeg/ffprobe 进程组回收、并发/磁盘配额、缓存计划指纹复用与淘汰、最小 RFC6455 Worker 注册/心跳/能力协商/限流/派单/seek 重启/渐进分片、grant 与上传台账。已知差异：无 WebP 编码依赖，poster 不生成 328px `poster-card` webp 变体；未移植 DVD 目录/ISO 解析与 copy 档关键帧索引/`probe_keyframe_before`；`decide` 仍走简化决策视图（未完全接入执行后端/带宽降档/HEVC 输出选择）；非 `local_bytes` 源受缺少网盘 `stream_target`/`mounted_redirect` 适配器影响仍返回 `sourceOffDisk`。
+- **M4.4 Jellyfin 全量**：补齐 11 条 protected 模板（ActiveEncodings、Download/File、Similar、Persons、GroupingOptions、Trickplay、字幕流），双前缀 `/` 与 `/emby` 覆盖冻结矩阵 85 模板中的全部受保护路由；`UserPlayedItems`/`UserFavoriteItems`、`Playing/Progress/Stopped` 与网页 marks/progress 共用落库逻辑；HLS master/main/init/分段、Trickplay 图片、外挂字幕 GBK→UTF-8 与 srt/vtt/ass 转换、默认轨策略与轨记忆、合集/BoxSet/虚拟媒体库。已知差异：内嵌字幕 `/Subtitles/{embedded}` 不做真实抽取（返回空 body 404）；无 Python `ensure_strm_spec`/`direct_play_byte_patches` 与精确关键帧索引，统一走 Go 决策/会话运行时的均匀分段；非 `local_bytes` 源下载/取流不可用；TS 仅在本机硬件或远程 mpegts Worker 可用时计为硬件；DVD 目录/ISO 原盘解析沿用蓝光范围。
+- **M4.5 字幕与媒体文件**：`libraries/files/{file_id}/subtitles` DELETE、`subtitles/preview`、`subtitles/timing-calibration`、`original`、`thumb`、`items/{id}/segments|relations`、`chapter-images`（整库/条目）；`images/assets/*`、`images/people/*`；外挂字幕读取与转换、内嵌文本字幕 ffmpeg 抽取缓存、章节内嵌探测/合成/抓图（HDR/DV 滤镜链、墓碑与单文件预算、`chapter_job` 投影、扫描后自动入队章节作业）。已知差异：冻结 OpenAPI 中 `library.subtitles.preview-generation`/`generate` 保持移除（404），因此 PGS seconv/Tesseract 转换与字幕生成不在 Go 提供；original/thumb 的 `variants`/`w`/`size=screen` 忽略，`/images/proxy` 仍 404；`handleSubtitles` 仍为占位；`library.scan` 后章节作业已接入，入库监视（watch ingest）管线尚未实现，对应入库后钩子不适用；跳过片头/片尾（skip-segments）与重复扫描自动入队钩子尚未接入扫描处理器。
+- **M4.6 分享与集合**：`collections` 12 条（CRUD/条目/封面/图廊/系列/排序/规则求值/权限）、`collection.share.*`、`shares.list|revoke`、公开 `/api/v1/share/{slug}/*`（探针/解锁 Cookie/合集与条目/分集/图片资产/SSRF 防护图片代理/播放决策/会话/进度/心跳/停止）。已知差异：Go 拼贴图为简化构图（深底 + 最多 4 张居中裁剪海报，无 Pillow 氛围模糊/灯箱/圆角/倒影）；无 WebP 编码，`w` 派生图以 JPEG 返回且无磁盘派生缓存；`local_meta.director_credits`/`actors` 为空、`still_url` 恒为空；`share.image-proxy`/`artwork`/`asset`/`thumb` 忽略 `w` 派生；分享进度只维护活动页会话，不写 `playback_state`/`playback_log`。
+- **M4.7 reels/drives/存储**：`reels` 8 条（feed/facets/events/preview/clips policy/stats/clear/stream）含 Matroska/MP4 容器索引、Python 兼容 MT19937 加权顺序、片段预切队列/作业/断点续跑/响度补偿；`drives` 14 条休眠契约（无 Python 插件运行时与网盘后端，账号/设置/登录入口按契约返回 409/404 或本地投影）；`app/storage` 与 `app/storage/{key}/clean`（22 个登记项、移除项不注册/不创建/不清理、后台快照、busy 跳过、孤儿清理）。已知差异：reels `/tips/*` 与“开启片段预切”建议未挂载；容器索引缓存暂未做 Python 的 8 项 LRU；DVD 光盘切段不支持；入库后自动 `on_file_changed` 排档钩子未接入；`ui/preferences` 路由未挂载；drives 不包含网盘插件运行时/真实后端探测/登录/挂载/上传下载/STRM 与下载任务清理钩子；`/drives/logins` 无会话存储；`used_today` 恒 0、`backend_available` 恒 false；升级前遗留的移除特性路径（`data/models`、`data/cache/subtitle_gen`、旧插件文件/目录）被 Go 忽略且不清理。
+- **M4.8 收尾验收**：`m4_contract_test.go` 冻结 M4 契约（非豁免的 547 个 OpenAPI 操作全部挂载，未挂载集合与显式 allowlist 精确相等，且移除路由未重新注册）；`server/acceptance/m4_e2e_probe.py` 对 acceptance 种子后端执行端到端验收（健康/spec 头、登录、播放策略/标记/进度、合集 CRUD 与分享、公开分享访问与撤销、存储登记表、休眠 drives、reels facets、转码配置、片段/关系）；`differential/smoke_requests.json` 增加只读 `m4` profile（6 个请求）并可由 `diff_harness.py --profile m4` 对 Python 参考执行差分。当前环境无 Python v0.54 参考依赖（无 `.venv`/FastAPI），故 live Python 差分未在本机执行，仅完成 Go 侧自校验与端到端实跑；4C8G 性能门槛仍按 `benchmarks.md` 留待 M6/独立验证。
+
 ## 4. 后续阶段包拆分规划（M1–M6）
+
+M5 详细任务清单见 `m5-plan.md`。
 
 在 M0 实际目录基础上按域扩展，保持 `cmd/movieclaw` 单入口与 `internal/` 内部实现，不引入循环依赖：
 
@@ -282,7 +297,7 @@ M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配�
 
 ## 5. 已知限制与后续验证
 
-- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；M2 已交付媒体库写入（库 CRUD/封面/扫描/整理/回收删除/STRM 探测）、刮削配置、任务台账/调度/领域事件/SSE、延后的成员/账号/设备写操作，以及识别/复核队列、在线刮削 + NFO 读写、元数据刷新/重识别、美术图候选/选择、自动入库监听规则与台账、缺失清单与清理、重复文件检测/扫描/处置；M3 已交付站点/刷流接口、qBittorrent/Transmission 下载器、规则组、订阅（含智能订阅）、搜索（含 SSE/历史）、浏览器扩展同步、缺失重下与推送（详情见 3.10）。其余保留的主 API（转移对账/分享、Agent、插件、IM 推送配置等）尚未注册，走正常 404。Jellyfin 全量播放会话/写入与 M4 转码/HLS 仍待后续里程碑；Go 已注册 Jellyfin 路由模板为冻结矩阵 85 条中的 74 条（13 public + 61 protected），其余 11 条 protected 模板未注册留待 M4，由 `m1_jellyfin_test.go` 与冻结矩阵守护（见 AMB-006）。
+- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；M2 已交付媒体库写入（库 CRUD/封面/扫描/整理/回收删除/STRM 探测）、刮削配置、任务台账/调度/领域事件/SSE、延后的成员/账号/设备写操作，以及识别/复核队列、在线刮削 + NFO 读写、元数据刷新/重识别、美术图候选/选择、自动入库监听规则与台账、缺失清单与清理、重复文件检测/扫描/处置；M3 已交付站点/刷流接口、qBittorrent/Transmission 下载器、规则组、订阅（含智能订阅）、搜索（含 SSE/历史）、浏览器扩展同步、缺失重下与推送（详情见 3.10）；M4 已交付播放全链路（状态/偏好/统计/同步/转码会话与远程 Worker）、Jellyfin 全量保护路由、字幕/章节/片段/关系、合集与公开分享、reels/drives 与存储管理（详情见 3.11）。其余保留的主 API（Agent/LLM/MCP、通道与 IM 推送配置、Webhook、插件体系、应用更新/回滚、认证自助与设备配对、库间转移/根路径合并等）尚未注册，走正常 404。Jellyfin 85 条冻结模板已全部覆盖（13 public + 72 protected，双前缀）。
 - SSE `/api/v1/jobs/stream` 已在 M2 实现（admin 权限、Last-Event-ID 续传、心跳、1 小时上限），不计入未完成项。
 - 基准在本地 Apple M4 上测得（含 M1 HTTP 端到端对照），4C8G NAS 实测留待 M6/独立性能验证；CI 只做 perf smoke（小数据量、短时）防止明显退化。
 - 安全基线与 Python v0.54.0 对照已在 M0/M1 覆盖 `.secret_key`、Fernet/Argon2、Ed25519、Cookie 属性、错误信封/i18n/安全头、Jellyfin token 与匿名/成员移除路由；后续每阶段继续差分/回归。
