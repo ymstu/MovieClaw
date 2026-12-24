@@ -1199,6 +1199,7 @@ func (a *App) handleLibraryItemDetail(w http.ResponseWriter, r *http.Request) {
 			detail.EntryDirs = dirs
 		}
 	}
+	a.emitItemEvent(ctx, "library.item.viewed", p.OwnerID(), itemID, nil, nil, clientRefForRequest(r, ""), nil)
 	writeOK(w, detail, "success")
 }
 

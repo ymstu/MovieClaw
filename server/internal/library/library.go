@@ -14,6 +14,7 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/movieclaw/movieclaw/server/internal/events"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
@@ -95,6 +96,9 @@ type Service struct {
 	// Jobs is the job ledger, used by import-watch entry actions to cancel or
 	// resume the ingest job bound to a ledger row.
 	Jobs *jobs.Store
+	// Events is the domain event log; scan ingestion publishes
+	// library.files.added for media helper plugins such as STRM prefetch.
+	Events *events.Store
 }
 
 // NewService creates the library service.

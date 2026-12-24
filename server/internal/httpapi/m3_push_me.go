@@ -872,8 +872,7 @@ func (a *App) handlePushTest(w http.ResponseWriter, r *http.Request) {
 	body := i18n.T(locale, "notify.test.body", nil)
 	server := a.pushServerIdentity(ctx)
 	account := map[string]any{"id": strconv.FormatInt(owner, 10), "name": a.pushAccountName(ctx, owner)}
-	results := []pushTestResultView{}
-	sent := 0
+	outcomes := []pushOutcome{}
 	streams, err := a.pushStreamDevices(ctx, owner)
 	if err != nil {
 		writeAppError(w, r, locale, err)
@@ -896,34 +895,19 @@ func (a *App) handlePushTest(w http.ResponseWriter, r *http.Request) {
 			result = "ok"
 			msgKey = "push.outcome.streamSent"
 		}
-		e := apperr.New(200, "OK", msgKey, nil)
-		_ = e
-		results = append(results, pushTestResultView{
-			DeviceID: "ld-" + strconv.FormatInt(d.ID, 10), DeviceName: d.Name,
-			Result: result, Message: i18n.T(locale, msgKey, nil),
+		outcomes = append(outcomes, pushOutcome{
+			DeviceID: d.ID, DeviceName: d.Name, Result: result,
+			MessageKey: msgKey, ChannelID: "stream",
 		})
-		if result == "ok" || result == "queued" {
-			sent++
-		}
 		pushWakeOutbox(d.ID)
-	}
-	channels, _, err := a.loadPushChannelList(ctx, locale)
-	if err != nil {
-		writeAppError(w, r, locale, err)
-		return
 	}
 	alertDevices, err := a.pushAlertDevices(ctx, &owner)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	type relayItem struct {
-		device  *pushDeviceRow
-		channel pushChannel
-		message map[string]any
-	}
 	seenTokens := map[string]bool{}
-	items := []relayItem{}
+	outgoing := []*pushOutgoing{}
 	for _, d := range alertDevices {
 		token := strings.ToLower(d.token())
 		if seenTokens[token] {
@@ -946,104 +930,30 @@ func (a *App) handlePushTest(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			continue
 		}
-		message := map[string]any{
-			"id": pushRandomUUID(), "platform": "apns", "token": token,
-			"topic": d.topic(), "environment": d.environment(), "type": "alert",
-			"priority": 10, "expires_at": time.Now().Add(24 * time.Hour).Unix(),
-			"payload": sealed, "aps": map[string]any{"sound": "default"},
-		}
+		message := pushBuildMessage(token, d.topic(), d.environment(), sealed, "", "active", nil)
+		expiresAt, _ := decodeJSONNumberInt(message["expires_at"])
 		seenTokens[token] = true
-		candidates := pushRouteChannels(channels, d.topic(), "alert")
-		if len(candidates) == 0 {
-			results = append(results, pushTestResultView{
-				DeviceID: "ld-" + strconv.FormatInt(d.ID, 10), DeviceName: d.Name,
-				Result: "no_channel", Message: i18n.T(locale, "push.outcome.noChannel", nil),
-			})
-			continue
-		}
-		items = append(items, relayItem{device: d, channel: candidates[0], message: message})
+		outgoing = append(outgoing, &pushOutgoing{
+			DeviceID: d.ID, DeviceName: d.Name, Topic: d.topic(),
+			Message: message, ExpiresAt: expiresAt,
+		})
 	}
-	// Group by channel and send one batch per channel.
-	groupOrder := []string{}
-	groups := map[string][]relayItem{}
-	for _, item := range items {
-		if _, ok := groups[item.channel.ID]; !ok {
-			groupOrder = append(groupOrder, item.channel.ID)
-		}
-		groups[item.channel.ID] = append(groups[item.channel.ID], item)
+	relayOutcomes, err := a.pushDeliver(ctx, outgoing, 0)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
 	}
-	for _, cid := range groupOrder {
-		group := groups[cid]
-		channel := group[0].channel
-		for start := 0; start < len(group); start += channel.maxBatch() {
-			end := start + channel.maxBatch()
-			if end > len(group) {
-				end = len(group)
-			}
-			batch := group[start:end]
-			messages := make([]map[string]any, 0, len(batch))
-			for _, it := range batch {
-				messages = append(messages, it.message)
-			}
-			var resp *pushRelayResponse
-			var callErr *pushRelayCallError
-			var lastURL string
-			for _, u := range channel.URLs {
-				lastURL = u
-				resp, callErr = pushPostRelay(ctx, u, channel.Bearer, messages, locale)
-				if callErr == nil {
-					break
-				}
-				if callErr.Network || callErr.Key == "push.relay.unavailable" || callErr.Key == "push.relay.mismatch" {
-					continue
-				}
-				break
-			}
-			if callErr != nil {
-				_ = lastURL
-				rt := pushRuntimeFor(channel.ID)
-				rt.recordFailure(pushRelayErrorText(locale, callErr), callErr.Network)
-				msg := pushRelayErrorText(locale, callErr)
-				for _, it := range batch {
-					results = append(results, pushTestResultView{
-						DeviceID: "ld-" + strconv.FormatInt(it.device.ID, 10), DeviceName: it.device.Name,
-						Result: "failed", Message: msg,
-					})
-				}
-				continue
-			}
-			pushRuntimeFor(channel.ID).recordSuccess()
-			for i, it := range batch {
-				result := map[string]any{}
-				if i < len(resp.Results) {
-					result = resp.Results[i]
-				}
-				code, _ := result["result"].(string)
-				if code == "" {
-					code = "failed"
-				}
-				msg, _ := result["message"].(string)
-				if code == "ok" && msg == "" {
-					msg = i18n.T(locale, "push.outcome.delivered", nil)
-				}
-				switch code {
-				case "unregistered":
-					_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE login_device SET push_token = NULL, push_topic = NULL,
-						push_environment = NULL, push_types = NULL, push_key_id = NULL, push_key = NULL, push_problem = NULL
-						WHERE id = ? AND push_token = ?`, it.device.ID, it.device.token())
-				case "bad_token":
-					_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE login_device SET push_problem = 'bad_token' WHERE id = ? AND push_token = ?`,
-						it.device.ID, it.device.token())
-				}
-				results = append(results, pushTestResultView{
-					DeviceID: "ld-" + strconv.FormatInt(it.device.ID, 10), DeviceName: it.device.Name,
-					Result: code, Message: msg,
-				})
-				if code == "ok" {
-					sent++
-				}
-			}
+	outcomes = append(outcomes, relayOutcomes...)
+	results := []pushTestResultView{}
+	sent := 0
+	for _, o := range outcomes {
+		if o.Result == "ok" || o.Result == "queued" {
+			sent++
 		}
+		results = append(results, pushTestResultView{
+			DeviceID: "ld-" + strconv.FormatInt(o.DeviceID, 10), DeviceName: o.DeviceName,
+			Result: o.Result, Message: o.rendered(locale),
+		})
 	}
 	writeOK(w, pushTestView{Sent: sent, Results: results}, "success")
 }

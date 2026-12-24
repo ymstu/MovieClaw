@@ -116,7 +116,7 @@ M0 起 Go 服务端不实现、不注册、不读取以下四类功能：
 | `plugin_callback` | 保留在 `schema-baseline.sql`（1 个普通索引 + 1 个唯一索引） | v0.54.0 旧插件回调密钥表；Go 代码不查询、不写入 |
 | `plugin_data` | 保留在 `schema-baseline.sql`（2 个索引 + 唯一约束） | v0.54.0 旧插件 KV 表；Go 代码不查询、不写入 |
 
-保留原因：schema baseline 必须与 Python v0.54.0 Alembic head `c4e8a1d7f293` 逐字节兼容，避免升级/回滚时结构漂移。M5 新 WASM 插件协议如需持久化，会在新的 Alembic 迁移中增加新表/新命名空间，不复用旧 `.mcplugin` 数据格式。
+保留原因：schema baseline 必须与 Python v0.54.0 Alembic head `c4e8a1d7f293` 逐字节兼容，避免升级/回滚时结构漂移。M5 新 WASM 插件协议的持久化通过独立扩展脚本 `server/contracts/m5_wasm_plugins.sql` 实现（9 张 `wasm_plugin*` 表，含 M5.4 内置插件状态表 `wasm_plugin_builtin`，与 5 个索引，由 `internal/db.ApplyExtensions` 在基线校验后幂等应用），不改冻结 baseline 与 Alembic head，也不复用旧 `.mcplugin` 数据格式或 `plugin_callback`/`plugin_data` 表。
 
 ### 3.2 `site_torrent.attrs` 与 NER 相关列（保留基线，无 Go NER 逻辑）
 

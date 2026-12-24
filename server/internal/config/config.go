@@ -44,6 +44,7 @@ type Config struct {
 	AgentSkillsDir       string
 	UpdatesDir           string
 	WebPortFile          string
+	WasmDir              string
 
 	// External base URLs are configurable so tests and self-hosted deployments
 	// can point at fake or reverse-proxied upstreams (AMB-008).
@@ -109,6 +110,7 @@ func Load() (Config, error) {
 	cfg.AgentSkillsDir = envOr("AGENT_SKILLS_DIR", filepath.Join(cfg.DataDir, "agent-skills"))
 	cfg.UpdatesDir = envOr("MOVIECLAW_UPDATES_DIR", filepath.Join(cfg.DataDir, "updates"))
 	cfg.WebPortFile = envOr("MOVIECLAW_WEB_PORT_FILE", filepath.Join(cfg.DataDir, "config", "web-port"))
+	cfg.WasmDir = envOr("MOVIECLAW_WASM_PLUGINS_DIR", filepath.Join(cfg.DataDir, "wasm-plugins"))
 
 	if raw := os.Getenv("DATABASE_URL"); raw != "" {
 		cfg.DatabaseURL = raw

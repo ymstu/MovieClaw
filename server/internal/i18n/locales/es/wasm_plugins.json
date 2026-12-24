@@ -1,0 +1,42 @@
+{
+  "operations": {
+    "uploaded": "Subido, esperando aprobación",
+    "approved": "Aprobado y activado",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
+    "settingsSaved": "Configuración guardada; el plugin se reinició con la nueva configuración",
+    "rolledBack": "Revertido a la versión anterior",
+    "uninstalled": "Desinstalado",
+    "replayed": "Reenviado",
+    "settingsReset": "Configuración restablecida a los valores predeterminados"
+  },
+  "errors": {
+    "notFound": "Plugin no encontrado",
+    "invalidPackage": "Paquete de plugin no válido: {reason}",
+    "unsupportedFormat": "Formato de paquete de plugin no compatible",
+    "invalidManifest": "Manifiesto de plugin no válido: {reason}",
+    "apiVersion": "La versión ABI del plugin es {got}; este host admite {supported}",
+    "signatureRequired": "Al paquete de plugin le falta la firma",
+    "signatureInvalid": "Falló la verificación de firma del paquete: {reason}",
+    "hashMismatch": "El contenido del paquete no coincide con el sha256 del manifiesto",
+    "packageTooLarge": "El paquete de plugin supera el límite de tamaño: {path}",
+    "pathTraversal": "El paquete de plugin contiene una ruta insegura: {path}",
+    "permissionUnknown": "El plugin no declaró el permiso {permission}",
+    "abiMismatch": "Al plugin le falta la exportación ABI requerida {export}",
+    "initFailed": "Falló la inicialización del plugin: {reason}",
+    "handleFailed": "Falló el procesamiento del plugin: {reason}",
+    "timeout": "La ejecución del plugin agotó el tiempo",
+    "fuelExhausted": "El plugin superó su presupuesto de instrucciones",
+    "memoryLimit": "El plugin superó su límite de memoria: {reason}",
+    "busy": "Todas las instancias del plugin están ocupadas, inténtalo más tarde",
+    "notActive": "El plugin no está activado",
+    "notApproved": "El plugin aún no ha sido aprobado",
+    "noPending": "No hay versión pendiente del plugin para aprobar",
+    "noRollback": "No hay versión anterior disponible para revertir",
+    "versionExists": "La versión {version} del plugin ya existe",
+    "invalidSettings": "Configuración del plugin no válida: {reason}",
+    "alreadyResolved": "Esta carta muerta ya fue resuelta",
+    "webDenied": "El plugin no tiene permiso de alojamiento web",
+    "builtinManaged": "Los plugins integrados los gestiona el host y no se pueden subir, aprobar, revertir ni desinstalar"
+  }
+}

@@ -146,13 +146,36 @@ func (c pushChannel) maxBatch() int {
 	return c.Info.MaxBatch
 }
 
+type pushDeviceBlock struct {
+	Until         time.Time
+	Message       string
+	MessageKey    string
+	MessageParams map[string]any
+}
+
 type pushChannelRuntime struct {
-	LastSuccessAt       *time.Time
-	LastError           string
-	LastErrorAt         *time.Time
-	ConsecutiveFailures int
-	Unreachable         bool
-	Quota               map[string]any
+	LastSuccessAt        *time.Time
+	LastError            string
+	LastErrorAt          *time.Time
+	ConsecutiveFailures  int
+	Unreachable          bool
+	Quota                map[string]any
+	BlockedUntil         *time.Time
+	BlockedMessage       string
+	BlockedMessageKey    string
+	BlockedMessageParams map[string]any
+	DeviceBlocks         map[string]pushDeviceBlock
+}
+
+type pushRuntimeState struct {
+	LastSuccessAt        *time.Time
+	LastError            string
+	ConsecutiveFailures  int
+	Quota                map[string]any
+	Blocked              bool
+	BlockedMessage       string
+	BlockedMessageKey    string
+	BlockedMessageParams map[string]any
 }
 
 var (
@@ -171,16 +194,27 @@ func pushRuntimeFor(id string) *pushChannelRuntime {
 	return rt
 }
 
-func pushRuntimeSnapshot(id string) (lastSuccess *time.Time, lastError string, failures int) {
+func pushRuntimeStateFor(id string) pushRuntimeState {
 	pushRuntimeMu.Lock()
 	defer pushRuntimeMu.Unlock()
-	if rt := pushRuntime[id]; rt != nil {
-		return rt.LastSuccessAt, rt.LastError, rt.ConsecutiveFailures
+	rt := pushRuntime[id]
+	if rt == nil {
+		return pushRuntimeState{}
 	}
-	return nil, "", 0
+	blocked := rt.BlockedUntil != nil && rt.BlockedUntil.After(time.Now().UTC())
+	return pushRuntimeState{
+		LastSuccessAt:        rt.LastSuccessAt,
+		LastError:            rt.LastError,
+		ConsecutiveFailures:  rt.ConsecutiveFailures,
+		Quota:                rt.Quota,
+		Blocked:              blocked,
+		BlockedMessage:       rt.BlockedMessage,
+		BlockedMessageKey:    rt.BlockedMessageKey,
+		BlockedMessageParams: rt.BlockedMessageParams,
+	}
 }
 
-func (rt *pushChannelRuntime) recordSuccess() {
+func (rt *pushChannelRuntime) recordSuccess(quota map[string]any) {
 	pushRuntimeMu.Lock()
 	defer pushRuntimeMu.Unlock()
 	now := time.Now().UTC()
@@ -188,6 +222,7 @@ func (rt *pushChannelRuntime) recordSuccess() {
 	rt.ConsecutiveFailures = 0
 	rt.LastError = ""
 	rt.Unreachable = false
+	rt.Quota = quota
 }
 
 func (rt *pushChannelRuntime) recordFailure(msg string, unreachable bool) {
@@ -198,6 +233,59 @@ func (rt *pushChannelRuntime) recordFailure(msg string, unreachable bool) {
 	rt.LastError = msg
 	rt.LastErrorAt = &now
 	rt.Unreachable = unreachable
+}
+
+func (rt *pushChannelRuntime) blocked() bool {
+	pushRuntimeMu.Lock()
+	defer pushRuntimeMu.Unlock()
+	return rt.BlockedUntil != nil && rt.BlockedUntil.After(time.Now().UTC())
+}
+
+func (rt *pushChannelRuntime) blockedState() (bool, string, string, map[string]any) {
+	pushRuntimeMu.Lock()
+	defer pushRuntimeMu.Unlock()
+	if rt.BlockedUntil == nil || !rt.BlockedUntil.After(time.Now().UTC()) {
+		return false, "", "", nil
+	}
+	return true, rt.BlockedMessage, rt.BlockedMessageKey, rt.BlockedMessageParams
+}
+
+func (rt *pushChannelRuntime) blockChannel(until time.Time, msg, key string, params map[string]any) {
+	pushRuntimeMu.Lock()
+	defer pushRuntimeMu.Unlock()
+	u := until
+	rt.BlockedUntil = &u
+	rt.BlockedMessage = msg
+	rt.BlockedMessageKey = key
+	rt.BlockedMessageParams = params
+}
+
+func (rt *pushChannelRuntime) deviceBlock(token string) (bool, string, string, map[string]any) {
+	pushRuntimeMu.Lock()
+	defer pushRuntimeMu.Unlock()
+	if rt.DeviceBlocks == nil {
+		return false, "", "", nil
+	}
+	entry, ok := rt.DeviceBlocks[token]
+	if !ok {
+		return false, "", "", nil
+	}
+	if !entry.Until.After(time.Now().UTC()) {
+		delete(rt.DeviceBlocks, token)
+		return false, "", "", nil
+	}
+	return true, entry.Message, entry.MessageKey, entry.MessageParams
+}
+
+func (rt *pushChannelRuntime) blockDevice(token string, until time.Time, msg, key string, params map[string]any) {
+	pushRuntimeMu.Lock()
+	defer pushRuntimeMu.Unlock()
+	if rt.DeviceBlocks == nil {
+		rt.DeviceBlocks = map[string]pushDeviceBlock{}
+	}
+	rt.DeviceBlocks[token] = pushDeviceBlock{
+		Until: until, Message: msg, MessageKey: key, MessageParams: params,
+	}
 }
 
 func pushResetRuntime() {

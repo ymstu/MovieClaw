@@ -18,12 +18,12 @@ func TestOpenAppliesBaselineAndVerifiesPragmas(t *testing.T) {
 
 	var tables, domain, triggers, indexes int
 	if err := database.SQL.QueryRowContext(ctx,
-		"SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'library_search_fts_%'",
+		"SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'library_search_fts_%' AND name NOT LIKE 'wasm_plugin%'",
 	).Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.SQL.QueryRowContext(ctx,
-		"SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'library_search_%' AND name != 'alembic_version'",
+		"SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'library_search_%' AND name != 'alembic_version' AND name NOT LIKE 'wasm_plugin%'",
 	).Scan(&domain); err != nil {
 		t.Fatal(err)
 	}
@@ -33,9 +33,18 @@ func TestOpenAppliesBaselineAndVerifiesPragmas(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := database.SQL.QueryRowContext(ctx,
-		"SELECT count(*) FROM sqlite_master WHERE type='index' AND sql IS NOT NULL",
+		"SELECT count(*) FROM sqlite_master WHERE type='index' AND sql IS NOT NULL AND name NOT LIKE 'ix_wasm_plugin%'",
 	).Scan(&indexes); err != nil {
 		t.Fatal(err)
+	}
+	var wasmTables int
+	if err := database.SQL.QueryRowContext(ctx,
+		"SELECT count(*) FROM sqlite_master WHERE type='table' AND name LIKE 'wasm_plugin%'",
+	).Scan(&wasmTables); err != nil {
+		t.Fatal(err)
+	}
+	if wasmTables != 9 {
+		t.Errorf("wasm plugin extension tables = %d, want 9", wasmTables)
 	}
 	if tables != 87 {
 		t.Errorf("explicit tables = %d, want 87", tables)

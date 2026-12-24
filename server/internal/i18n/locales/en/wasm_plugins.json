@@ -1,0 +1,42 @@
+{
+  "operations": {
+    "uploaded": "Uploaded, waiting for approval",
+    "approved": "Approved and activated",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "settingsSaved": "Settings saved; the plugin restarted with the new settings",
+    "rolledBack": "Rolled back to the previous version",
+    "uninstalled": "Uninstalled",
+    "replayed": "Replayed",
+    "settingsReset": "Settings reset to defaults"
+  },
+  "errors": {
+    "notFound": "Plugin not found",
+    "invalidPackage": "Invalid plugin package: {reason}",
+    "unsupportedFormat": "Unsupported plugin package format",
+    "invalidManifest": "Invalid plugin manifest: {reason}",
+    "apiVersion": "Plugin ABI version is {got}; this host supports {supported}",
+    "signatureRequired": "Plugin package is missing a signature",
+    "signatureInvalid": "Plugin package signature check failed: {reason}",
+    "hashMismatch": "Package content does not match the manifest sha256",
+    "packageTooLarge": "Plugin package exceeds the size limit: {path}",
+    "pathTraversal": "Plugin package contains an unsafe path: {path}",
+    "permissionUnknown": "Plugin did not declare permission {permission}",
+    "abiMismatch": "Plugin is missing required ABI export {export}",
+    "initFailed": "Plugin initialization failed: {reason}",
+    "handleFailed": "Plugin handling failed: {reason}",
+    "timeout": "Plugin execution timed out",
+    "fuelExhausted": "Plugin exceeded its instruction budget",
+    "memoryLimit": "Plugin exceeded its memory limit: {reason}",
+    "busy": "All plugin instances are busy, try again later",
+    "notActive": "Plugin is not enabled",
+    "notApproved": "Plugin has not been approved",
+    "noPending": "No pending plugin version to approve",
+    "noRollback": "No previous version available to roll back to",
+    "versionExists": "Plugin version {version} already exists",
+    "invalidSettings": "Invalid plugin settings: {reason}",
+    "alreadyResolved": "This dead letter has already been resolved",
+    "webDenied": "Plugin has not been granted web hosting permission",
+    "builtinManaged": "Built-in plugins are managed by the host and cannot be uploaded, approved, rolled back or uninstalled"
+  }
+}

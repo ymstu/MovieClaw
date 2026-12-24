@@ -47,6 +47,7 @@ func newTestApp(t *testing.T) *App {
 		t.Fatalf("httpapi.New: %v", err)
 	}
 	t.Cleanup(func() { _ = app.Close() })
+	disableStrmPrefetchForTest(t, app)
 	return app
 }
 

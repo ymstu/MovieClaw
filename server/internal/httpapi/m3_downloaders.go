@@ -196,7 +196,7 @@ func downloaderView(row *downloaderRow) map[string]any {
 }
 
 func (a *App) handleDownloaderTypes(w http.ResponseWriter, r *http.Request) {
-	writeOK(w, downloaders.Types(), "success")
+	writeOK(w, a.availableDownloaderTypes(r.Context()), "success")
 }
 
 func (a *App) handleDownloadersList(w http.ResponseWriter, r *http.Request) {
@@ -394,10 +394,6 @@ func parseDownloaderPayload(w http.ResponseWriter, r *http.Request, locale strin
 	return p, true
 }
 
-func knownClientType(t string) bool {
-	return normalizeClientType(t) == "qbittorrent" || normalizeClientType(t) == "transmission"
-}
-
 func newVerificationToken() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
@@ -423,7 +419,7 @@ func (a *App) handleDownloaderCreate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !knownClientType(p.ClientType) {
+	if !a.downloaderTypeAvailable(ctx, p.ClientType) {
 		names := "qBittorrent（qbittorrent）、Transmission（transmission）"
 		writeAppError(w, r, locale, apperr.BadRequest("errors.downloaders.typeMissing", map[string]any{"type": p.ClientType, "types": names}))
 		return
@@ -498,7 +494,7 @@ func (a *App) handleDownloaderUpdate(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, apperr.Conflict("errors.downloaders.testing", map[string]any{"name": row.Name}))
 		return
 	}
-	if normalizeClientType(p.ClientType) != row.ClientType && !knownClientType(p.ClientType) {
+	if normalizeClientType(p.ClientType) != row.ClientType && !a.downloaderTypeAvailable(ctx, p.ClientType) {
 		names := "qBittorrent（qbittorrent）、Transmission（transmission）"
 		writeAppError(w, r, locale, apperr.BadRequest("errors.downloaders.typeMissing", map[string]any{"type": p.ClientType, "types": names}))
 		return

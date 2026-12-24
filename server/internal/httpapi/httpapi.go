@@ -31,6 +31,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
 	"github.com/movieclaw/movieclaw/server/internal/scheduler"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
@@ -49,6 +50,7 @@ type App struct {
 	JobHub     *jobs.Hub
 	Dispatcher *jobs.Dispatcher
 	Scheduler  *scheduler.Service
+	PluginHost *pluginhost.Service
 	Router     chi.Router
 
 	scrapeMu      sync.Mutex
@@ -84,6 +86,8 @@ type App struct {
 	reelClipPoll       time.Duration
 	clips              *reelClipManager
 	storage            *storageManager
+	webhookDeliveries  *webhookDeliveryStore
+	pushDispatcher     *pushDispatcher
 	reaperStop         chan struct{}
 	closeCtx           context.Context
 	closeCancel        context.CancelFunc
@@ -109,6 +113,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	eventStore := events.NewStore(database)
 	jobStore := jobs.NewStore(database)
 	libSvc.Jobs = jobStore
+	libSvc.Events = eventStore
 	hub := jobs.NewHub()
 	dispatcher := jobs.NewDispatcher(jobStore, jobs.DefaultParallel)
 	jobStore.OnChange = func() {
@@ -123,11 +128,28 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		trickplayInFlight: map[int64]bool{}, subExtractInFlight: map[string]bool{},
 		subExtractFailed: map[string]int64{}, chapterInFlight: map[int64]bool{}, warnedAt: map[string]time.Time{},
 		reelInFlight: map[int64]*reelSegmentCall{}, reelComputeGate: make(chan struct{}, 3),
-		reelFillStarted: map[bool]bool{},
-		storage:         newStorageManager(),
-		reaperStop:      make(chan struct{})}
+		reelFillStarted:   map[bool]bool{},
+		storage:           newStorageManager(),
+		webhookDeliveries: newWebhookDeliveryStore(),
+		reaperStop:        make(chan struct{})}
 	app.clips = newReelClipManager(app)
 	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
+	app.pushDispatcher = newPushDispatcher(app)
+	app.pushDispatcher.start()
+	pluginHost, err := pluginhost.New(context.Background(), pluginhost.Options{
+		DB:      database,
+		Box:     box,
+		DataDir: cfg.WasmDir,
+		PubKey:  cfg.UpdateManifestPubKey,
+		Library: libSvc,
+	})
+	if err != nil {
+		app.closeCancel()
+		_ = database.Close()
+		return nil, err
+	}
+	app.PluginHost = pluginHost
+	pluginHost.Start(app.closeCtx)
 	app.workers = newWorkerRegistry()
 	app.workers.enabled = func() bool {
 		cfg, err := app.loadRemoteTranscodeConfig(context.Background())
@@ -170,6 +192,9 @@ func (a *App) Close() error {
 	}
 	a.stopAllSessions()
 	a.bgWG.Wait()
+	if a.PluginHost != nil {
+		a.PluginHost.Close(context.Background())
+	}
 	if a.workers != nil {
 		a.workers.shutdown()
 	}
@@ -234,6 +259,9 @@ func (a *App) routes() chi.Router {
 	a.registerExtensionRoutes(r)
 	a.registerSearchRoutes(r)
 	a.registerPushRoutes(r)
+	a.registerChannelPushRoutes(r)
+	a.registerWebhookRoutes(r)
+	a.registerWasmPluginRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerM4PlaybackRoutes(r)
 	a.registerM4ReelsRoutes(r)

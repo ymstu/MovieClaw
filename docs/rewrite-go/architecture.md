@@ -1,4 +1,4 @@
-# MovieClaw Go 服务端架构（M0 定稿 + M1–M4 实现状态）
+# MovieClaw Go 服务端架构（M0 定稿 + M1–M5 实现状态）
 
 基线：v0.54.0（`eef01afc8`），Go module：`github.com/movieclaw/movieclaw/server`（Go `1.24.0`）。
 
@@ -262,7 +262,7 @@ M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配�
 - 下载器：仅内置 qBittorrent/Transmission 适配器，不接 Python 插件下载器扩展；远程路径映射与限速读写已实现。
 - 搜索：站点搜索为内置站点（含 M-Team 特殊适配与 NexusPHP 解析），不接 Python 插件站点；标题搜索调用 TMDB 与豆瓣；Go 未引入 Python `search_runs` 后台任务，搜索按请求同步/SSE 返回。
 - 扩展：实现 sync token 与 cookies 同步及站点列表，不包含浏览器扩展前端。
-- 推送：管理面、个人偏好、设备登记、SSE outbox、ack、test 与 relay 调用已实现；未实现完整 APNs 中继常驻 dispatcher/重试调度，`test` 仅按规则封装并 POST 中继，Android stream 走 `push_outbox` SSE。`channels` tag 的 `/api/v1/channels/im/push-config`（GET/PUT）与 `/api/v1/channels/im/push-test`（POST）属 M5，保持未注册走正常 404。
+- 推送：管理面、个人偏好、设备登记、SSE outbox、ack、test 与 relay 调用已实现；M5.2 已补齐进程内 APNs 中继 dispatcher（候选通道与官方多地址切换、`ok/unregistered/bad_token/rate_limited/apns_error/topic_not_allowed` 结果处理、通道/设备限额封锁、30s/120s 重试与 24h 过期、通道视图 quota/blocked 状态），`POST /api/v1/push/me/test` 复用该 dispatcher；`/api/v1/channels/im/push-config`（GET/PUT）已挂载，复用管理员推送偏好与旧事件映射（`push_dispatch`→`subscription.download_started`、`push_imported`→`subscription.fulfilled`）。剩余差异：尚无业务通知引擎/事件订阅调用 dispatcher（当前仅测试推送触发），无 MovieClaw Cloud 续签/健康检查与官方通道 `unauthorized/forbidden` 自动 renew、`clear_blocks` 联动；重试队列为进程内内存态（重启丢失，与 Python 内存任务语义一致）；`/api/v1/channels/im/push-test` 属暂缓线路，保持未注册走正常 404。
 - 订阅/智能：清理任务已接入 jobs dispatcher；周期自动搜索/选种后台调度与 `ratio` 刷流常驻 worker 不在 M3 范围内，接口与工单数据已准备。
 
 ### 3.11 M4 实现：播放全链路、Jellyfin 全量、字幕/章节、合集与分享、reels/drives、存储
@@ -280,7 +280,7 @@ M4 沿用 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖；M4 路由�
 
 ## 4. 后续阶段包拆分规划（M1–M6）
 
-M5 详细任务清单见 `m5-plan.md`。
+M5 详细任务清单见 `m5-plan.md`。M5 主线验收已完成：7 条主线冻结操作（Webhook 5 + `channels.im.push.config.get|update` 2）与 `/api/v1/wasm-plugins` 新契约全部挂载，59 条暂缓操作（LLM/Agent/MCP/通道）继续保留在 `m4_contract_test.go` allowlist 并逐条标注「暂缓（LLM/Agent/MCP/通道）」，旧 `/api/v1/app/plugins`、`/api/v1/plugins/...`、`/api/v1/ui/apps` 保持 plain 404；`m5_acceptance_test.go` 以真实 SQLite seed + fake upstream 覆盖 Webhook、推送偏好/测试推送与真实 WASM 包加载/KV 隔离/失败死信隔离。4C8G 性能验证仍留 M6，完整 M5 验收待暂缓线路恢复。M5.3 WASM 插件宿主已落地：`server/internal/pluginhost` 基于 wazero v1.10.0 提供 WASI preview1 沙箱、ABI v1、包签名/哈希校验、默认拒绝权限模型、KV 隔离、敏感设置 `enc::`、生命周期（上传/批准/启停/升级/回滚/卸载与 purge）、调度/事件/死信与日志审计；管理面 `/api/v1/wasm-plugins/...` 与契约文档 `wasm-plugin-contract.md` 已补齐，扩展表由 `contracts/m5_wasm_plugins.sql` 幂等应用且不改冻结基线。M5.4 独立内置插件已落地：qBittorrent（`qbittorrent-downloader`）、Transmission（`transmission-downloader`）与 STRM 预取（`strm-prefetch`）编入 `internal/pluginhost/builtins.go`/`builtin_strm.go`，状态落 `wasm_plugin_builtin`，共用 `/api/v1/wasm-plugins` 的权限/设置 schema/审计与启停，不能上传、批准、回滚或卸载；下载器类型按内置启用态过滤并保留既有配置；STRM 预取接入 `scheduled_task`/`task_run` 与领域事件（扫描入库、条目详情、收藏、播放开始），支持全量/按需模式、插队顺序、默认跳过慢容器与停用取消。已知差异：`mc_http_call` 仅有 ABI 约定，目录索引仅提供校验函数未接远程下载，第三方 `downloader` 权限暂只记录审计未驱动实际下载器；Discord/Telegram/飞书/微信通知通道依赖通道绑定/Agent，随暂缓线路延后，当前不注册。
 
 在 M0 实际目录基础上按域扩展，保持 `cmd/movieclaw` 单入口与 `internal/` 内部实现，不引入循环依赖：
 
@@ -290,14 +290,14 @@ M5 详细任务清单见 `m5-plan.md`。
 | M2 | `scheduler`、`jobs`、`events`（outbox/死信）、`scanner`、`ingest`、`probe`、`scrape`、`metadata`、`artwork`、`nfo`、`recycle`、`matcher`（仅基础规则，无 NER） | 媒体库写入与后台体系 |
 | M3 | `tracker`、`sites`（26 站点 YAML + NexusPHP）、`subscription`、`downloader`（qb/transmission）、`push` 下载通知、`ratio` | 订阅/站点/下载/刷流 |
 | M4 | `playback`（五档/HLS/硬件/转码会话/Worker）、`jellyfin`（全量，按冻结路由清单）、`subtitle`（外挂/内嵌/PGS seconv+Tesseract、无 ASR）、`reels`、`cache`、`drives`、`trickplay`（无 OCR 部分） | 播放全链路 + Jellyfin 全量 |
-| M5 | `agent`、`llm`（OpenAI Chat/Responses/ChatGPT 兼容）、`mcp`、`channel`、`push`、`webhook`、`pluginhost`（wazero WASM 宿主 + 权限）、内置 7 插件 Go 实现 | Agent/LLM/MCP/通道/推送 + 插件体系 |
+| M5 | `agent`、`llm`（OpenAI Chat/Responses/ChatGPT 兼容）、`mcp`、`channel`、`push`、`webhook`、`pluginhost`（wazero WASM 宿主 + 权限）、内置 7 插件 Go 实现（当前主线已落地 qBittorrent/Transmission/STRM 预取，通道类 4 个随暂缓线路） | Agent/LLM/MCP/通道/推送 + 插件体系 |
 | M6 | `update`（签名 overlay/回滚）、`sidecar`/entrypoint 集成、镜像构建（amd64/arm64）、soak 与切换工具 | 打包/升级/回滚/长稳/切换 |
 
 约束：所有新包不重新引入 NER / ASR / VAD / PP-OCR / Python 插件运行时；外部二进制沿用 `jellyfin-ffmpeg7`/ffprobe、`seconv`、Tesseract（及语言包），进程管理使用 `os/exec` + `Setpgid` 整组回收，转码并发按 4 核限流（软转码 1 路，Remux/直通 ≤4）。事件/SSE 使用 `http.Flusher`/`ResponseController`，保持心跳、`Last-Event-ID`、1 小时上限。
 
 ## 5. 已知限制与后续验证
 
-- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；M2 已交付媒体库写入（库 CRUD/封面/扫描/整理/回收删除/STRM 探测）、刮削配置、任务台账/调度/领域事件/SSE、延后的成员/账号/设备写操作，以及识别/复核队列、在线刮削 + NFO 读写、元数据刷新/重识别、美术图候选/选择、自动入库监听规则与台账、缺失清单与清理、重复文件检测/扫描/处置；M3 已交付站点/刷流接口、qBittorrent/Transmission 下载器、规则组、订阅（含智能订阅）、搜索（含 SSE/历史）、浏览器扩展同步、缺失重下与推送（详情见 3.10）；M4 已交付播放全链路（状态/偏好/统计/同步/转码会话与远程 Worker）、Jellyfin 全量保护路由、字幕/章节/片段/关系、合集与公开分享、reels/drives 与存储管理（详情见 3.11）。其余保留的主 API（Agent/LLM/MCP、通道与 IM 推送配置、Webhook、插件体系、应用更新/回滚、认证自助与设备配对、库间转移/根路径合并等）尚未注册，走正常 404。M5 计划（`m5-plan.md`）覆盖其中 66 条冻结 OpenAPI 操作（LLM 21、Session/Agent 14、MCP 8、Channels 18、Webhook 5）及新 `/api/v1/wasm-plugins` 命名空间与内置 7 插件，尚未完成。当前阶段决定暂缓 LLM/Agent/MCP 与依赖它们的通道/IM、通道类内置插件（共 59 条冻结操作保留在 allowlist），主线先做不依赖它们的 Webhook 5 条、`channels.im.push.config.get|update` 2 条、WASM 插件宿主与独立内置插件（qBittorrent/Transmission、STRM 预取）；LLM 领域层 WIP 已提交到本地 `agent` 分支（`a53f01b67`，尚不可编译），待恢复时补齐 `m5_llm*.go` 与测试。Jellyfin 85 条冻结模板已全部覆盖（13 public + 72 protected，双前缀）。
+- M1 已交付平台核心 + 只读媒体库 + 直接播放/Range/STRM + Jellyfin 最小闭环；M2 已交付媒体库写入（库 CRUD/封面/扫描/整理/回收删除/STRM 探测）、刮削配置、任务台账/调度/领域事件/SSE、延后的成员/账号/设备写操作，以及识别/复核队列、在线刮削 + NFO 读写、元数据刷新/重识别、美术图候选/选择、自动入库监听规则与台账、缺失清单与清理、重复文件检测/扫描/处置；M3 已交付站点/刷流接口、qBittorrent/Transmission 下载器、规则组、订阅（含智能订阅）、搜索（含 SSE/历史）、浏览器扩展同步、缺失重下与推送（详情见 3.10）；M4 已交付播放全链路（状态/偏好/统计/同步/转码会话与远程 Worker）、Jellyfin 全量保护路由、字幕/章节/片段/关系、合集与公开分享、reels/drives 与存储管理（详情见 3.11）。其余保留的主 API（Agent/LLM/MCP、通道与 IM 推送配置、Webhook、插件体系、应用更新/回滚、认证自助与设备配对、库间转移/根路径合并等）尚未注册，走正常 404。M5 计划（`m5-plan.md`）覆盖其中 66 条冻结 OpenAPI 操作（LLM 21、Session/Agent 14、MCP 8、Channels 18、Webhook 5）及新 `/api/v1/wasm-plugins` 命名空间与内置 7 插件，尚未全部完成。当前阶段决定暂缓 LLM/Agent/MCP 与依赖它们的通道/IM、通道类内置插件（共 59 条冻结操作保留在 allowlist），主线已完成不依赖它们的 Webhook 5 条、`channels.im.push.config.get|update` 2 条、WASM 插件宿主与独立内置插件（qBittorrent/Transmission、STRM 预取），主线验收（M5.5）已完成；LLM 领域层 WIP 已提交到本地 `agent` 分支（`a53f01b67`，尚不可编译），待恢复时补齐 `m5_llm*.go` 与测试。Jellyfin 85 条冻结模板已全部覆盖（13 public + 72 protected，双前缀）。
 - SSE `/api/v1/jobs/stream` 已在 M2 实现（admin 权限、Last-Event-ID 续传、心跳、1 小时上限），不计入未完成项。
 - 基准在本地 Apple M4 上测得（含 M1 HTTP 端到端对照），4C8G NAS 实测留待 M6/独立性能验证；CI 只做 perf smoke（小数据量、短时）防止明显退化。
 - 安全基线与 Python v0.54.0 对照已在 M0/M1 覆盖 `.secret_key`、Fernet/Argon2、Ed25519、Cookie 属性、错误信封/i18n/安全头、Jellyfin token 与匿名/成员移除路由；后续每阶段继续差分/回归。

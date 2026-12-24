@@ -1,0 +1,42 @@
+{
+  "operations": {
+    "uploaded": "已上传，等待批准",
+    "approved": "已批准并激活",
+    "enabled": "已启用",
+    "disabled": "已停用",
+    "settingsSaved": "设置已保存，插件已按新设置重启",
+    "rolledBack": "已回到上一版本",
+    "uninstalled": "已卸载",
+    "replayed": "已重放",
+    "settingsReset": "设置已恢复默认"
+  },
+  "errors": {
+    "notFound": "插件不存在",
+    "invalidPackage": "插件包无效：{reason}",
+    "unsupportedFormat": "不支持的插件包格式",
+    "invalidManifest": "插件清单无效：{reason}",
+    "apiVersion": "插件 ABI 版本是 {got}，宿主只支持 {supported}",
+    "signatureRequired": "插件包缺少签名",
+    "signatureInvalid": "插件包签名校验失败：{reason}",
+    "hashMismatch": "插件包内容与清单里的 sha256 不一致",
+    "packageTooLarge": "插件包超过大小限制：{path}",
+    "pathTraversal": "插件包包含不安全的路径：{path}",
+    "permissionUnknown": "插件没有声明权限 {permission}",
+    "abiMismatch": "插件缺少必需的 ABI 导出 {export}",
+    "initFailed": "插件初始化失败：{reason}",
+    "handleFailed": "插件处理失败：{reason}",
+    "timeout": "插件执行超时",
+    "fuelExhausted": "插件执行超出指令预算",
+    "memoryLimit": "插件超出内存限制：{reason}",
+    "busy": "插件实例都在忙，请稍后重试",
+    "notActive": "插件未启用",
+    "notApproved": "插件尚未批准",
+    "noPending": "没有待批准的插件版本",
+    "noRollback": "没有可回滚的上一版本",
+    "versionExists": "插件版本 {version} 已存在",
+    "invalidSettings": "插件设置无效：{reason}",
+    "alreadyResolved": "这条死信已经处理过了",
+    "webDenied": "插件没有获得网页托管权限",
+    "builtinManaged": "内置插件由主程序管理，不能上传、批准、回滚或卸载"
+  }
+}

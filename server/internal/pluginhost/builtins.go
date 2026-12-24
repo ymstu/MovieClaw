@@ -1,0 +1,224 @@
+package pluginhost
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"sort"
+	"time"
+
+	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/movieclaw/movieclaw/server/internal/settings"
+)
+
+// Built-in plugin IDs. Built-in plugins are compiled into the binary, do not
+// use the WASM ABI, and cannot be uninstalled; they share the permission,
+// settings schema and audit model with third-party WASM plugins.
+const (
+	BuiltinQBittorrent   = "qbittorrent-downloader"
+	BuiltinTransmission  = "transmission-downloader"
+	BuiltinStrmPrefetch  = "strm-prefetch"
+	strmBackfillTaskKey  = "strm-prefetch:backfill"
+	strmBackfillConsumer = "builtin:strm-prefetch"
+)
+
+type builtinDefinition struct {
+	ID             string
+	Manifest       Manifest
+	DefaultEnabled bool
+}
+
+func float64Ptr(v float64) *float64 { return &v }
+
+func builtinDefinitions() []builtinDefinition {
+	qbit := Manifest{
+		Schema: 1, ID: BuiltinQBittorrent, Name: "qBittorrent 下载器", Version: "1.0.0",
+		Publisher:   "MovieClaw",
+		Description: "接入 qBittorrent：提交、查询、删除下载任务，同步做种状态",
+		Permissions: Permissions{
+			HTTP:       &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "POST"}},
+			Downloader: &DownloaderPermission{Drivers: []string{"qbittorrent"}},
+		},
+	}
+	transmission := Manifest{
+		Schema: 1, ID: BuiltinTransmission, Name: "Transmission 下载器", Version: "1.0.0",
+		Publisher:   "MovieClaw",
+		Description: "接入 Transmission：提交、查询、删除下载任务，同步做种状态",
+		Permissions: Permissions{
+			HTTP:       &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "POST"}},
+			Downloader: &DownloaderPermission{Drivers: []string{"transmission"}},
+		},
+	}
+	strm := Manifest{
+		Schema: 1, ID: BuiltinStrmPrefetch, Name: "网盘规格预探", Version: "1.2.1",
+		Publisher:   "MovieClaw",
+		Description: "提前在后台探好网盘（strm）条目的格式与音轨字幕：首播不用现等，详情页直接有规格；看到下一集、收藏、打开详情时优先探",
+		Permissions: Permissions{
+			HTTP: &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "HEAD"}},
+			Settings: &SettingsPermission{Fields: []SettingsField{
+				{Key: "on_demand_only", Label: "只在需要时预探", Type: "boolean", Default: false},
+				{Key: "interval_seconds", Label: "两次探测的间隔（秒）", Type: "number", Default: float64(3), Minimum: float64Ptr(0.5), Maximum: float64Ptr(120)},
+				{Key: "next_episodes", Label: "播放后预探后面几集", Type: "number", Default: float64(1), Minimum: float64Ptr(1), Maximum: float64Ptr(5), Integer: true},
+				{Key: "on_view_limit", Label: "打开详情时预探几个文件", Type: "number", Default: float64(1), Minimum: float64Ptr(1), Maximum: float64Ptr(10), Integer: true},
+				{Key: "skip_containers", Label: "不预探的格式", Type: "list", ItemType: "string", Default: []any{"ts", "m2ts", "iso"}},
+			}},
+			Schedule: &SchedulePermission{Cron: []string{"* * * * *"}},
+			Push:     &PushPermission{Events: []string{"library.files.added", "playback.started", "library.item.favorited", "library.item.viewed"}},
+		},
+	}
+	return []builtinDefinition{
+		{ID: qbit.ID, Manifest: qbit, DefaultEnabled: true},
+		{ID: strm.ID, Manifest: strm, DefaultEnabled: true},
+		{ID: transmission.ID, Manifest: transmission, DefaultEnabled: true},
+	}
+}
+
+func builtinDef(id string) (builtinDefinition, bool) {
+	for _, d := range builtinDefinitions() {
+		if d.ID == id {
+			return d, true
+		}
+	}
+	return builtinDefinition{}, false
+}
+
+func (s *Service) ensureBuiltinRows(ctx context.Context) error {
+	now := settings.FormatDBTime(time.Now().UTC())
+	for _, def := range builtinDefinitions() {
+		_, err := s.db.SQL.ExecContext(ctx,
+			`INSERT OR IGNORE INTO wasm_plugin_builtin (id, enabled, created_at, updated_at) VALUES (?,?,?,?)`,
+			def.ID, def.DefaultEnabled, now, now)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type builtinRow struct {
+	Enabled   bool
+	CreatedAt string
+	UpdatedAt string
+}
+
+func (s *Service) builtinRow(ctx context.Context, id string) (*builtinRow, error) {
+	def, ok := builtinDef(id)
+	if !ok {
+		return nil, nil
+	}
+	var row builtinRow
+	var enabled int
+	err := s.db.SQL.QueryRowContext(ctx,
+		`SELECT enabled, created_at, updated_at FROM wasm_plugin_builtin WHERE id = ?`, id).
+		Scan(&enabled, &row.CreatedAt, &row.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		now := settings.FormatDBTime(time.Now().UTC())
+		row = builtinRow{Enabled: def.DefaultEnabled, CreatedAt: now, UpdatedAt: now}
+		_, _ = s.db.SQL.ExecContext(ctx,
+			`INSERT OR IGNORE INTO wasm_plugin_builtin (id, enabled, created_at, updated_at) VALUES (?,?,?,?)`,
+			id, def.DefaultEnabled, now, now)
+		return &row, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	row.Enabled = enabled != 0
+	return &row, nil
+}
+
+func (s *Service) builtinEnabled(ctx context.Context, id string) (bool, error) {
+	row, err := s.builtinRow(ctx, id)
+	if err != nil || row == nil {
+		return false, err
+	}
+	return row.Enabled, nil
+}
+
+// IsBuiltinEnabled reports whether a compiled-in plugin is currently enabled.
+// Unknown IDs return false; callers such as downloader routing use it to gate
+// capabilities contributed by built-in plugins.
+func (s *Service) IsBuiltinEnabled(ctx context.Context, id string) bool {
+	if _, ok := builtinDef(id); !ok {
+		return false
+	}
+	enabled, err := s.builtinEnabled(ctx, id)
+	if err != nil {
+		return true
+	}
+	return enabled
+}
+
+func (s *Service) builtinView(ctx context.Context, id string) (*PluginView, error) {
+	def, ok := builtinDef(id)
+	if !ok {
+		return nil, nil
+	}
+	row, err := s.builtinRow(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if row == nil {
+		return nil, apperr.NotFound("wasmPlugins.errors.notFound", nil)
+	}
+	state := StateDisabled
+	if row.Enabled {
+		state = StateActive
+	}
+	version := def.Manifest.Version
+	view := &PluginView{
+		ID: def.ID, Name: def.Manifest.Name, Publisher: def.Manifest.Publisher,
+		Description: def.Manifest.Description, State: state, Enabled: row.Enabled,
+		Version: version, APIVersion: 0, ActiveVersion: &version,
+		InstalledAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+		Permissions: []PermissionView{}, ApprovedPermissions: []string{},
+		Builtin: true, Removable: false,
+	}
+	for _, name := range def.Manifest.PermissionNamesSorted() {
+		view.Permissions = append(view.Permissions, PermissionView{
+			Name: name, Details: def.Manifest.PermissionDetails(name), Approved: true,
+		})
+		view.ApprovedPermissions = append(view.ApprovedPermissions, name)
+	}
+	return view, nil
+}
+
+func (s *Service) setBuiltinEnabled(ctx context.Context, id string, enabled bool) error {
+	now := settings.FormatDBTime(time.Now().UTC())
+	_, err := s.db.SQL.ExecContext(ctx,
+		`INSERT INTO wasm_plugin_builtin (id, enabled, created_at, updated_at) VALUES (?,?,?,?)
+		 ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at`,
+		id, enabled, now, now)
+	return err
+}
+
+func (s *Service) mergeBuiltinViews(ctx context.Context, out []*PluginView) ([]*PluginView, error) {
+	for _, def := range builtinDefinitions() {
+		v, err := s.builtinView(ctx, def.ID)
+		if err != nil {
+			return nil, err
+		}
+		if v != nil {
+			out = append(out, v)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+func (s *Service) pluginExists(ctx context.Context, id string) (bool, error) {
+	if _, ok := builtinDef(id); ok {
+		return true, nil
+	}
+	p, err := s.getPlugin(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	return p != nil, nil
+}
+
+func builtinVersion(id string) string {
+	if def, ok := builtinDef(id); ok {
+		return def.Manifest.Version
+	}
+	return ""
+}

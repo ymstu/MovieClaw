@@ -313,15 +313,15 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 	views := make([]pushChannelView, 0, len(channels))
 	for _, ch := range channels {
 		state, text := pushChannelState(ch, cloudState, locale)
-		lastSuccess, lastErr, _ := pushRuntimeSnapshot(ch.ID)
+		rs := pushRuntimeStateFor(ch.ID)
 		var lastSuccessStr *string
-		if lastSuccess != nil {
-			v := formatAPIRaw(lastSuccess.Format("2006-01-02 15:04:05.000000"))
+		if rs.LastSuccessAt != nil {
+			v := formatAPIRaw(rs.LastSuccessAt.Format("2006-01-02 15:04:05.000000"))
 			lastSuccessStr = &v
 		}
 		var lastErrPtr *string
-		if lastErr != "" {
-			lastErrPtr = &lastErr
+		if rs.LastError != "" {
+			lastErrPtr = &rs.LastError
 		}
 		var urlPtr *string
 		if len(ch.URLs) > 0 {
@@ -333,12 +333,7 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 			authModePtr = pushStrPtr(ch.Info.AuthMode)
 			softwarePtr = pushStrPtr(ch.Info.Software)
 		}
-		var quota map[string]any
-		if ch.Kind == "official" {
-			if lim, ok := cloud.Limits["day"]; ok {
-				quota = map[string]any{"limit": lim, "used": nil, "remaining": nil, "reset_at": nil}
-			}
-		}
+		quota := pushQuotaView(ch, cloud.Limits, rs.Quota)
 		views = append(views, pushChannelView{
 			ID: ch.ID, Kind: ch.Kind, Name: ch.Name, Enabled: ch.Enabled,
 			State: state, StatusText: text, URL: urlPtr, AuthMode: authModePtr,
@@ -351,7 +346,7 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 }
 
 func pushChannelState(ch pushChannel, cloudState, locale string) (string, string) {
-	_, lastError, failures := pushRuntimeSnapshot(ch.ID)
+	rs := pushRuntimeStateFor(ch.ID)
 	if !ch.Enabled {
 		return "inactive", i18n.T(locale, "push.channels.disabled", nil)
 	}
@@ -365,10 +360,56 @@ func pushChannelState(ch pushChannel, cloudState, locale string) (string, string
 	if ch.Problem != "" {
 		return "error", ch.Problem
 	}
-	if failures > 0 {
-		return "error", i18n.T(locale, "push.channels.lastFailure", map[string]any{"reason": lastError})
+	if rs.Blocked {
+		text := rs.BlockedMessage
+		if rs.BlockedMessageKey != "" {
+			text = i18n.T(locale, rs.BlockedMessageKey, rs.BlockedMessageParams)
+		}
+		if text == "" {
+			text = i18n.T(locale, "push.channels.quotaExhausted", nil)
+		}
+		return "warning", text
+	}
+	if rs.ConsecutiveFailures > 0 {
+		return "error", i18n.T(locale, "push.channels.lastFailure", map[string]any{"reason": rs.LastError})
 	}
 	return "ok", i18n.T(locale, "push.channels.ok", nil)
+}
+
+func pushQuotaIntOrNil(v any) any {
+	if n, ok := decodeJSONNumberInt(v); ok {
+		return n
+	}
+	return nil
+}
+
+func pushQuotaView(ch pushChannel, cloudLimits map[string]int, quota map[string]any) map[string]any {
+	if quota != nil {
+		if day, ok := quota["day"].(map[string]any); ok {
+			expired := false
+			if resetAt, hasReset := decodeJSONNumberInt(day["reset_at"]); hasReset && resetAt <= time.Now().Unix() {
+				expired = true
+			}
+			if !expired {
+				var resetAt any
+				if n, ok := decodeJSONNumberInt(day["reset_at"]); ok {
+					resetAt = time.Unix(n, 0).UTC().Format("2006-01-02T15:04:05")
+				}
+				return map[string]any{
+					"limit":     pushQuotaIntOrNil(day["limit"]),
+					"used":      pushQuotaIntOrNil(day["used"]),
+					"remaining": pushQuotaIntOrNil(day["remaining"]),
+					"reset_at":  resetAt,
+				}
+			}
+		}
+	}
+	if ch.Kind == "official" {
+		if lim, ok := cloudLimits["day"]; ok {
+			return map[string]any{"limit": lim, "used": nil, "remaining": nil, "reset_at": nil}
+		}
+	}
+	return nil
 }
 
 func (a *App) pushMatchedDevices(ctx context.Context, topics []string) (int, error) {

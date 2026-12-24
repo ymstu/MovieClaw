@@ -1,0 +1,42 @@
+{
+  "operations": {
+    "uploaded": "Hochgeladen, wartet auf Freigabe",
+    "approved": "Freigegeben und aktiviert",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "settingsSaved": "Einstellungen gespeichert; Plugin mit neuen Einstellungen neu gestartet",
+    "rolledBack": "Auf vorherige Version zurückgerollt",
+    "uninstalled": "Deinstalliert",
+    "replayed": "Erneut zugestellt",
+    "settingsReset": "Einstellungen auf Standard zurückgesetzt"
+  },
+  "errors": {
+    "notFound": "Plugin nicht gefunden",
+    "invalidPackage": "Ungültiges Plugin-Paket: {reason}",
+    "unsupportedFormat": "Nicht unterstütztes Plugin-Paketformat",
+    "invalidManifest": "Ungültiges Plugin-Manifest: {reason}",
+    "apiVersion": "Plugin-ABI-Version ist {got}; dieser Host unterstützt {supported}",
+    "signatureRequired": "Plugin-Paket hat keine Signatur",
+    "signatureInvalid": "Signaturprüfung des Plugin-Pakets fehlgeschlagen: {reason}",
+    "hashMismatch": "Paketinhalt stimmt nicht mit dem Manifest-sha256 überein",
+    "packageTooLarge": "Plugin-Paket überschreitet das Größenlimit: {path}",
+    "pathTraversal": "Plugin-Paket enthält einen unsicheren Pfad: {path}",
+    "permissionUnknown": "Plugin hat die Berechtigung {permission} nicht deklariert",
+    "abiMismatch": "Plugin fehlt der erforderliche ABI-Export {export}",
+    "initFailed": "Plugin-Initialisierung fehlgeschlagen: {reason}",
+    "handleFailed": "Plugin-Verarbeitung fehlgeschlagen: {reason}",
+    "timeout": "Plugin-Ausführung hat das Zeitlimit überschritten",
+    "fuelExhausted": "Plugin hat sein Instruktionsbudget überschritten",
+    "memoryLimit": "Plugin hat sein Speicherlimit überschritten: {reason}",
+    "busy": "Alle Plugin-Instanzen sind beschäftigt, bitte später erneut versuchen",
+    "notActive": "Plugin ist nicht aktiviert",
+    "notApproved": "Plugin wurde noch nicht freigegeben",
+    "noPending": "Keine ausstehende Plugin-Version zur Freigabe",
+    "noRollback": "Keine vorherige Version zum Zurückrollen verfügbar",
+    "versionExists": "Plugin-Version {version} existiert bereits",
+    "invalidSettings": "Ungültige Plugin-Einstellungen: {reason}",
+    "alreadyResolved": "Dieser Dead Letter wurde bereits bearbeitet",
+    "webDenied": "Plugin hat keine Berechtigung für Web-Hosting erhalten",
+    "builtinManaged": "Integrierte Plugins werden vom Host verwaltet und können nicht hochgeladen, freigegeben, zurückgerollt oder deinstalliert werden"
+  }
+}

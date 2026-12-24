@@ -57,6 +57,17 @@ func TestRemovedRoutesAndEnvAreComplete(t *testing.T) {
 	}
 }
 
+func TestWasmPluginSchemaExtension(t *testing.T) {
+	if strings.Contains(WasmPluginSchema, "plugin_callback") || strings.Contains(WasmPluginSchema, "plugin_data") {
+		t.Fatal("M5 wasm plugin schema must not reuse legacy plugin tables")
+	}
+	for _, table := range WasmPluginTables {
+		if !strings.Contains(WasmPluginSchema, "CREATE TABLE IF NOT EXISTS "+table+" ") {
+			t.Errorf("wasm plugin schema missing table %s", table)
+		}
+	}
+}
+
 func TestSchemaBaselineHeader(t *testing.T) {
 	for _, want := range []string{
 		"Alembic head: c4e8a1d7f293",

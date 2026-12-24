@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/movieclaw/movieclaw/server/internal/events"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
@@ -47,6 +48,16 @@ type ScanSummary struct {
 	Cancelled             bool     `json:"cancelled"`
 	Errors                []string `json:"errors"`
 	ErrorMessageList      []any    `json:"error_messages"`
+
+	addedFiles []scanAddedFile
+}
+
+type scanAddedFile struct {
+	ID          int64
+	MediaItemID int64
+	Season      int
+	Episode     int
+	Strm        bool
 }
 
 var (
@@ -588,7 +599,33 @@ func (s *Service) finishScan(ctx context.Context, libID int64, summary *ScanSumm
 	if summary.Cancelled {
 		return summary.payload(), jobs.ErrCancelled
 	}
+	s.emitFilesAdded(ctx, libID, summary.addedFiles)
 	return summary.payload(), nil
+}
+
+func (s *Service) emitFilesAdded(ctx context.Context, libID int64, added []scanAddedFile) {
+	if s.Events == nil || len(added) == 0 {
+		return
+	}
+	files := make([]map[string]any, 0, len(added))
+	for _, af := range added {
+		var mediaItemID, season, episode any
+		if af.MediaItemID > 0 {
+			mediaItemID = af.MediaItemID
+		}
+		if af.Season > 0 || af.Episode > 0 {
+			season, episode = af.Season, af.Episode
+		}
+		files = append(files, map[string]any{
+			"id": af.ID, "media_item_id": mediaItemID,
+			"season": season, "episode": episode, "strm": af.Strm,
+		})
+	}
+	_, _ = s.Events.Emit(ctx, events.EmitArg{
+		Name: "library.files.added", Version: "2.0",
+		Payload:    map[string]any{"library_id": libID, "files": files},
+		OriginKind: "library",
+	})
 }
 
 func (s *Service) jobInput(ctx context.Context, jobID string) (map[string]any, error) {
@@ -641,10 +678,11 @@ func (s *Service) ingestScannedFile(ctx context.Context, meta *LibraryRoots, f s
 		releaseDate = &rd
 	}
 	externalID := fmt.Sprintf("%d:path:%s", meta.ID, sha1Short(f.rel))
-	fileID, err := s.writeLocalFile(ctx, meta, f, container, title, year, releaseDate, externalID, scanIdentified{IdentitySrc: identityLocal}, now)
+	fileID, itemID, err := s.writeLocalFile(ctx, meta, f, container, title, year, releaseDate, externalID, scanIdentified{IdentitySrc: identityLocal}, now)
 	if err != nil {
 		return err
 	}
+	sum.addedFiles = append(sum.addedFiles, scanAddedFile{ID: fileID, MediaItemID: itemID, Strm: container == "strm"})
 	if s.probeScannedFile(ctx, fileID, f.path, now) {
 		sum.Probed++
 	}
@@ -669,6 +707,7 @@ func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f s
 		if err != nil {
 			return err
 		}
+		sum.addedFiles = append(sum.addedFiles, scanAddedFile{ID: fileID, MediaItemID: itemID, Season: identified.Season, Episode: identified.Episode, Strm: container == "strm"})
 		if s.probeScannedFile(ctx, fileID, f.path, now) {
 			sum.Probed++
 		}
@@ -686,10 +725,11 @@ func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f s
 	identity := localIdentityFor(meta, f, evidence)
 	identified.Provisional = true
 	identified.IdentitySrc = identity.IdentitySource
-	fileID, err := s.writeLocalFile(ctx, meta, f, container, identity.Title, identity.Year, identity.ReleaseDate, identity.ExternalID, identified, now)
+	fileID, itemID, err := s.writeLocalFile(ctx, meta, f, container, identity.Title, identity.Year, identity.ReleaseDate, identity.ExternalID, identified, now)
 	if err != nil {
 		return err
 	}
+	sum.addedFiles = append(sum.addedFiles, scanAddedFile{ID: fileID, MediaItemID: itemID, Season: identified.Season, Episode: identified.Episode, Strm: container == "strm"})
 	if s.probeScannedFile(ctx, fileID, f.path, now) {
 		sum.Probed++
 	}
@@ -871,24 +911,24 @@ VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,'[]',?)`,
 
 // writeLocalFile writes a provisional (or local-library) ledger row together
 // with its local media_item anchor.
-func (s *Service) writeLocalFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, title string, year *int, releaseDate *string, externalID string, in scanIdentified, now string) (int64, error) {
+func (s *Service) writeLocalFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, title string, year *int, releaseDate *string, externalID string, in scanIdentified, now string) (int64, int64, error) {
 	tx, err := s.DB.SQL.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
 	itemID, _, err := ensureLocalItemTx(ctx, tx, meta, title, year, releaseDate, externalID, now)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if meta.Kind == "tv" && in.Episode > 0 {
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_season (created_at, updated_at, media_item_id, season_number, name) VALUES (?,?,?,?,?)`,
 			now, now, itemID, in.Season, fmt.Sprintf("Season %d", in.Season)); err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO media_episode (created_at, updated_at, media_item_id, season_number, episode_number, name) VALUES (?,?,?,?,?,?)`,
 			now, now, itemID, in.Season, in.Episode, fmt.Sprintf("Episode %d", in.Episode)); err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 	}
 	var code, reason, message, candidates any
@@ -926,13 +966,13 @@ VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,?,?,?,?,?,'[]')`,
 		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), identitySource,
 		f.info.ModTime().UnixNano(), code, reason, message, candidates, resolved)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	id, _ := res.LastInsertId()
 	if err := tx.Commit(); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	return id, nil
+	return id, itemID, nil
 }
 
 // probeScannedFile runs ffprobe on a freshly ingested local video and stores

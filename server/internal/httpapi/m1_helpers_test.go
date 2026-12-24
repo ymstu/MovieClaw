@@ -13,10 +13,18 @@ import (
 	"testing"
 
 	"github.com/movieclaw/movieclaw/server/internal/config"
+	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
 	"github.com/movieclaw/movieclaw/server/internal/seed"
 )
 
 func newAcceptanceTestApp(t *testing.T) *App {
+	t.Helper()
+	app := newAcceptanceTestAppRaw(t)
+	disableStrmPrefetchForTest(t, app)
+	return app
+}
+
+func newAcceptanceTestAppRaw(t *testing.T) *App {
 	t.Helper()
 	dir := t.TempDir()
 	for _, key := range []string{
@@ -44,6 +52,16 @@ func newAcceptanceTestApp(t *testing.T) *App {
 	}
 	t.Cleanup(func() { _ = app.Close() })
 	return app
+}
+
+func disableStrmPrefetchForTest(t *testing.T, app *App) {
+	t.Helper()
+	if app.PluginHost == nil {
+		return
+	}
+	if _, err := app.PluginHost.SetEnabled(context.Background(), pluginhost.BuiltinStrmPrefetch, false); err != nil {
+		t.Fatalf("disable strm-prefetch: %v", err)
+	}
 }
 
 func loginAccount(t *testing.T, app *App, username, password string) []*http.Cookie {

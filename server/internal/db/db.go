@@ -119,7 +119,25 @@ func (d *DB) ensureSchema(ctx context.Context) error {
 			return err
 		}
 	}
-	return d.CheckAlembicHead(ctx)
+	if err := d.CheckAlembicHead(ctx); err != nil {
+		return err
+	}
+	return d.ApplyExtensions(ctx)
+}
+
+// ApplyExtensions applies the idempotent Go-side schema extensions (M5 WASM
+// plugin host tables) without changing the frozen Alembic head.
+func (d *DB) ApplyExtensions(ctx context.Context) error {
+	stmts, err := SplitSQL(contracts.WasmPluginSchema)
+	if err != nil {
+		return fmt.Errorf("split wasm plugin schema: %w", err)
+	}
+	for _, stmt := range stmts {
+		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
+			return fmt.Errorf("apply wasm plugin schema: %w\nstatement: %.120s", err, stmt)
+		}
+	}
+	return nil
 }
 
 // CheckAlembicHead reads alembic_version and rejects any revision other than

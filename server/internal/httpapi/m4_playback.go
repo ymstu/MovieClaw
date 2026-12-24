@@ -804,6 +804,7 @@ WHERE member_id = ? AND media_item_id = ? AND season_number = ? AND episode_numb
 			writeAppError(w, r, locale, err)
 			return
 		}
+		a.emitFavoriteChanged(ctx, memberID, itemID, season, episode, *favorite, clientRefForRequest(r, ""))
 	}
 	view, err := a.playbackMarksState(ctx, memberID, itemID, season, episode)
 	if err != nil {
@@ -1165,6 +1166,14 @@ WHERE member_id = ? AND media_item_id = ? AND season_number = ? AND episode_numb
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 0, 0, NULL)`,
 				nowStr, nowStr, memberID, in.MediaItemID, kind, title, in.SeasonNumber, in.Episode, devID, clientName, deviceName, nowStr, nowStr, in.PositionMs, in.PositionMs)
 		}
+		clientRef := map[string]any{
+			"name": clientName, "device_name": deviceName,
+			"device_id": devID, "version": nil,
+		}
+		if clientInfo.Version != "" {
+			clientRef["version"] = clientInfo.Version
+		}
+		a.emitPlaybackStarted(ctx, memberID, in.MediaItemID, in.SeasonNumber, in.Episode, unitFileID, in.PositionMs, runtimeMs, clientRef)
 	} else {
 		if in.Event == "stop" {
 			a.playActivity.reportStop(devID)

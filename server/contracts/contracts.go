@@ -14,6 +14,23 @@ var OpenAPI []byte
 //go:embed schema-baseline.sql
 var SchemaBaseline string
 
+//go:embed m5_wasm_plugins.sql
+var WasmPluginSchema string
+
+// WasmPluginTables lists the M5 WASM plugin host extension tables applied on
+// top of the frozen v0.54.0 baseline.
+var WasmPluginTables = []string{
+	"wasm_plugin",
+	"wasm_plugin_version",
+	"wasm_plugin_permission",
+	"wasm_plugin_setting",
+	"wasm_plugin_kv",
+	"wasm_plugin_log",
+	"wasm_plugin_audit",
+	"wasm_plugin_dead_letter",
+	"wasm_plugin_builtin",
+}
+
 // Version is the Python server version the contracts were exported from.
 const Version = "0.54.0"
 
