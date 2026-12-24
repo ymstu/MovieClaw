@@ -50,7 +50,7 @@ func (a *App) newDiscoverTMDBClient(ctx context.Context, locale string) (*discov
 		timezone:  discoverTimezone(),
 		apiKey:    key,
 		useBearer: strings.HasPrefix(key, "eyJ"),
-		http:      &http.Client{Timeout: 15 * time.Second},
+		http:      a.egressHTTPClient(ctx, "tmdb", 15*time.Second, true, nil),
 	}, nil
 }
 

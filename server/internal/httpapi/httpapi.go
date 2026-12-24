@@ -103,6 +103,13 @@ type App struct {
 	closeCtx           context.Context
 	closeCancel        context.CancelFunc
 	bgWG               sync.WaitGroup
+
+	addressMu        sync.Mutex
+	addressLoaded    bool
+	addressRecords   map[string]serverAddressRecord
+	addressOrder     []string
+	addressPersisted map[string]int64
+	addressRecent    map[string]int64
 }
 
 // New opens the database and builds the router.
@@ -181,6 +188,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		}
 		log.Printf("update: restart requested (exit code %d)", code)
 	}
+	app.configureUpdateProxy()
 	updateSvc.RecordBaselineVersion(ctx)
 	updateSvc.PruneStaleOverlays()
 	app.pushDispatcher = newPushDispatcher(app)
@@ -333,6 +341,7 @@ func (a *App) routes() chi.Router {
 	a.registerUIDiscoveryRoutes(r)
 	a.registerTipsRoutes(r)
 	a.registerDiscoverRoutes(r)
+	a.registerNetworkAndAddressRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
 }
@@ -374,7 +383,13 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		if !a.guardJellyfin(w, r) {
 			return
 		}
-		next.ServeHTTP(w, r)
+		cw := &statusCaptureWriter{ResponseWriter: w}
+		next.ServeHTTP(cw, r)
+		if cw.status == 0 || cw.status < http.StatusBadRequest {
+			if p := principalFromContext(r.Context()); p != nil && p.IsAdmin {
+				a.addressBookObserve(r.Context(), r)
+			}
+		}
 	})
 }
 

@@ -81,7 +81,26 @@ var (
 		netip.MustParsePrefix("2001:20::/28"),
 		netip.MustParsePrefix("2001:30::/28"),
 	}
+	defaultShareProxyClient = shareProxyClient
 )
+
+func imageEgressServiceForHost(host string) string {
+	if strings.EqualFold(host, "assets.fanart.tv") {
+		return "fanart"
+	}
+	return "image"
+}
+
+func (a *App) imageProxyHTTPClient(ctx context.Context, host string) *http.Client {
+	if shareProxyClient != defaultShareProxyClient {
+		return shareProxyClient
+	}
+	proxyURL := parseNetworkProxyURL(a.egressProxyURL(ctx, imageEgressServiceForHost(host), false))
+	return egressHTTPClientForProxy(proxyURL, 20*time.Second, false, &tls.Config{
+		MinVersion:   tls.VersionTLS12,
+		CipherSuites: shareProxyCipherSuites,
+	})
+}
 
 func shareProxyErr(key string, params map[string]any) *apperr.Error {
 	return apperr.New(http.StatusBadGateway, "UPSTREAM_ERROR", key, params)
@@ -155,6 +174,9 @@ func (a *App) shareProxyValidateHost(ctx context.Context, rawURL string) (string
 	if net.ParseIP(host) != nil {
 		return "", apperr.BadRequest("errors.images.ipForbidden", nil)
 	}
+	if a.egressProxyURL(ctx, imageEgressServiceForHost(host), false) != "" {
+		return host, nil
+	}
 	ips, err := shareProxyResolve(ctx, host)
 	if err != nil || len(ips) == 0 {
 		return "", shareProxyErr("errors.images.dnsFailed", map[string]any{"host": host})
@@ -215,7 +237,7 @@ func (a *App) shareProxyFetch(ctx context.Context, rawURL string) ([]byte, strin
 		req.Header.Set("Accept", shareProxyAccept)
 		req.Header.Set("User-Agent", shareProxyUA)
 		req.Header.Set("Referer", shareProxyReferer(current, host))
-		resp, err := shareProxyClient.Do(req)
+		resp, err := a.imageProxyHTTPClient(ctx, host).Do(req)
 		if err != nil {
 			return nil, "", shareProxyErr("errors.images.remoteLoadFailed", nil)
 		}

@@ -19,9 +19,6 @@ import (
 // features kept in the frozen spec). The 59 deferred M5 entries are annotated
 // 暂缓（LLM/Agent/MCP/通道） and stay frozen until the deferred line resumes.
 var expectedUnmountedOperations = map[string]bool{
-	"app.addresses.add":                          true, // POST /api/v1/server/addresses
-	"app.addresses.list":                         true, // GET /api/v1/server/addresses
-	"app.addresses.remove":                       true, // POST /api/v1/server/addresses/remove
 	"app.clients.apk":                            true, // GET /api/v1/app/clients/{product}/apk
 	"app.clients.latest":                         true, // GET /api/v1/app/clients/{product}/latest
 	"app.features.set":                           true, // PUT /api/v1/app/features/{key}
@@ -54,9 +51,6 @@ var expectedUnmountedOperations = map[string]bool{
 	"app.plugins.switch":                         true, // PUT /api/v1/app/plugins/{entry_id}/enabled
 	"app.plugins.web.revoke":                     true, // DELETE /api/v1/app/plugins/{entry_id}/web
 	"app.plugins.web.update":                     true, // PUT /api/v1/app/plugins/{entry_id}/web
-	"app.port.set":                               true, // PUT /api/v1/app/port
-	"app.restart":                                true, // POST /api/v1/app/restart
-	"app.set":                                    true, // PUT /api/v1/app/config
 	"app.update.model-apply":                     true, // POST /api/v1/app/update/model/apply
 	"app.update.model-check":                     true, // POST /api/v1/app/update/model/check
 	"auth.avatar.download":                       true, // GET /api/v1/auth/avatar
@@ -131,9 +125,6 @@ var expectedUnmountedOperations = map[string]bool{
 	"mcp.endpoints.update":                       true, // PUT /api/v1/mcp/endpoints/{endpoint_id}；暂缓（LLM/Agent/MCP/通道）
 	"mcp.status":                                 true, // GET /api/v1/mcp/status；暂缓（LLM/Agent/MCP/通道）
 	"mcp.toggle":                                 true, // PUT /api/v1/mcp/status；暂缓（LLM/Agent/MCP/通道）
-	"net.set":                                    true, // PUT /api/v1/network/config
-	"net.show":                                   true, // GET /api/v1/network/config
-	"net.test":                                   true, // POST /api/v1/network/test
 	"offline.exports.content":                    true, // GET /api/v1/offline/exports/{export_id}/content
 	"offline.exports.create":                     true, // POST /api/v1/offline/exports
 	"offline.exports.get":                        true, // GET /api/v1/offline/exports/{export_id}

@@ -1110,7 +1110,7 @@ func (a *App) handleSiteProxy(w http.ResponseWriter, r *http.Request) {
 			timeout = f
 		}
 	}
-	client := &http.Client{Timeout: time.Duration(timeout * float64(time.Second)), Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := a.egressHTTPClient(ctx, "site:"+siteID, time.Duration(timeout*float64(time.Second)), false, &tls.Config{MinVersion: tls.VersionTLS12})
 	resp, err := client.Do(req)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "timeout") {
@@ -1198,7 +1198,7 @@ func (a *App) verifySiteAsync(siteID string) {
 				req.SetBasicAuth(username.String, decrypt(password))
 			}
 			req.Header.Set("User-Agent", "MovieClaw/1.0")
-			client := &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}}
+			client := a.egressHTTPClient(ctx, "site:"+siteID, 20*time.Second, true, &tls.Config{MinVersion: tls.VersionTLS12})
 			resp, reqErr := client.Do(req)
 			if reqErr == nil {
 				defer func() { _ = resp.Body.Close() }()

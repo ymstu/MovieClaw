@@ -56,7 +56,7 @@ type discoverDoubanClient struct {
 func (a *App) newDiscoverDoubanClient(ctx context.Context) *discoverDoubanClient {
 	return &discoverDoubanClient{
 		baseURL: strings.TrimRight(a.discoverEffectiveDoubanBaseURL(ctx), "/"),
-		http:    &http.Client{Timeout: 20 * time.Second},
+		http:    a.egressHTTPClient(ctx, "douban", 20*time.Second, true, nil),
 	}
 }
 

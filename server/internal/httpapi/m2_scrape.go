@@ -156,7 +156,7 @@ func (a *App) handleFanartSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key = strings.TrimSpace(key)
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := a.egressHTTPClient(ctx, "fanart", 10*time.Second, true, nil)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fanartBaseURL()+"/movies/550", nil)
 	if err == nil {
 		req.Header.Set("api-key", key)

@@ -3,10 +3,8 @@ package httpapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -119,57 +117,6 @@ func (a *App) handleBootstrapPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeOK(w, view, i18n.T(locale, "auth.status.setupComplete", nil))
-}
-
-type appConfigView struct {
-	ExternalURL     string `json:"external_url"`
-	WebPort         int    `json:"web_port"`
-	WebPortSource   string `json:"web_port_source"`
-	WebPortDefault  int    `json:"web_port_default"`
-	WebPortReset    int    `json:"web_port_reset_target"`
-	WebPortRejected any    `json:"web_port_rejected"`
-	WebPortConfig   bool   `json:"web_port_configurable"`
-}
-
-func parsePortValue(raw string) (int, bool) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" || len(raw) > 5 {
-		return 0, false
-	}
-	n, err := strconv.Atoi(raw)
-	if err != nil || n < 1 || n > 65535 {
-		return 0, false
-	}
-	return n, true
-}
-
-func (a *App) handleAppConfig(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	externalURL := ""
-	if raw, ok, err := a.Store.GetRaw(ctx, "app.server"); err == nil && ok {
-		var obj struct {
-			ExternalURL string `json:"external_url"`
-		}
-		if json.Unmarshal([]byte(raw), &obj) == nil {
-			externalURL = obj.ExternalURL
-		}
-	}
-	port := 3000
-	source := "default"
-	if envPort, ok := parsePortValue(os.Getenv("MOVIECLAW_WEB_PORT")); ok {
-		port = envPort
-		source = "env"
-	}
-	resetTarget := 3000
-	if envPort, ok := parsePortValue(os.Getenv("MOVIECLAW_WEB_PORT")); ok {
-		resetTarget = envPort
-	}
-	configurable := os.Getenv("MOVIECLAW_CODE_SOURCE") != ""
-	writeOK(w, appConfigView{
-		ExternalURL: externalURL, WebPort: port, WebPortSource: source,
-		WebPortDefault: 3000, WebPortReset: resetTarget, WebPortRejected: nil,
-		WebPortConfig: configurable,
-	}, "success")
 }
 
 type featureView struct {
