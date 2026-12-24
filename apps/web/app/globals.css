@@ -554,7 +554,15 @@ body::before {
     #000 calc(var(--detail-ambient-top) + 315px),
     #000 100%
   );
-  background-attachment: local;
+  /* 不用 background-attachment: local：经典滚动条（Windows / Linux 等非 overlay
+     滚动条）会在右侧占一条滚动条槽，local 附着只铺到滚动视口（不含槽位），
+     渐变的右缘会在槽位左缘截成直角，卡片右上/右下角看起来就不是圆角了。
+     改成 scroll 附着，由详情视图把滚动位移写进 --detail-scroll-y 平移背景；
+     背景铺满整个 border-box（含滚动条槽位）并照常被 border-radius 裁圆。
+     背景高度给足，末尾两档都是 #000，平移后下方始终是纯黑。 */
+  background-attachment: scroll;
+  background-size: 100% 100000px;
+  background-position: 0 calc(-1 * var(--detail-scroll-y, 0px));
   background-repeat: no-repeat;
 }
 
@@ -570,8 +578,9 @@ body::before {
  *   - .scroll-thin 在 WebKit 下是占位的经典滚动条（9px），绝对定位 / 普通流
  *     的子元素都盖不到滚动条轨道那一条，轨道透明就会漏出一条原图；元素自身
  *     的 background 覆盖的是 border-box，连轨道一起盖住；
- *   - background-attachment: local 让渐变随内容一起滚动、并以整个可滚动
- *     高度为 100%，短内容时也至少铺满容器，底部不会露出剧照。
+ *   - 背景用 scroll 附着 + 滚动位移平移（详情视图写 --detail-scroll-y）：
+ *     等价于随内容滚动，但经典滚动条占用的右侧槽位也能铺到（local 附着铺不到，
+ *     右缘会被槽位截成直角）；
  * 渐变起点 --detail-ambient-top = 剧照横幅可视高度（--detail-hero-h 与
  * --detail-hero-min-h 取大）− 内容层上提量（-mt-28 = 112px），色阶与原先
  * 内容层上的渐变完全一致。横幅高度与渐变起点必须严格同步（起点一错，标题

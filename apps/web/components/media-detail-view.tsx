@@ -46,6 +46,7 @@ import { IMAGE_ASPECT, tmdbImageForWidth, tmdbTierWidth, withImageWidth } from "
 import { useResolvedTheme } from "@/themes/registry";
 import { useDetailHeroImageWidth } from "@/lib/image-resolution";
 import { useHeroEdgeColor } from "@/lib/hero-edge-color";
+import { useDetailAmbientScroll } from "@/lib/detail-ambient-scroll";
 import { getMediaSeed } from "@/lib/media-detail";
 import { useTapGuard } from "@/lib/use-tap-guard";
 import { usePageTitle } from "@/lib/use-page-title";
@@ -280,6 +281,7 @@ export function MediaDetailView({
   // 条目详情页同口径）；卸载 / 换片重建时把变量与标记类清干净，别污染其他页面。
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasItem = Boolean(item);
+  useDetailAmbientScroll(scrollRef, hasItem);
   // Ken Burns 相位锚点：覆盖层的推镜随标记类起跑，起跑时刻记在这里传给
   // 轮换层（DetailBackdropSlideshow 的 pushAnchor）换算首图负延迟，两层锁
   // 同一条 9s 时间线。每个视图实例只在首跑记一次——数据到达引发的 effect

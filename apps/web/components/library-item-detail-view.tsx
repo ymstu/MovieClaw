@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { DeleteFollowUps, DeleteOptions, useDeletePreview } from "@/components/library-delete-options";
 import { AddToCollectionDialog } from "@/components/add-to-collection-dialog";
 import { useHeroEdgeColor } from "@/lib/hero-edge-color";
+import { useDetailAmbientScroll } from "@/lib/detail-ambient-scroll";
 import { ArtworkPickerDialog } from "@/components/artwork-picker-dialog";
 import { AirScheduleDialog, AirScheduleSummary } from "@/components/library-air-schedule";
 import { daysBetween, episodeTone, formatAirDay, formatWeekday } from "@/lib/air-schedule";
@@ -388,6 +389,7 @@ export function LibraryItemDetailView({
   // （showMobileHero），滚动容器铺黑已把全站背景层整个挡住，标记类无处生效。
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasDetail = detail !== null;
+  useDetailAmbientScroll(scrollRef, hasDetail);
   useEffect(() => {
     if (!cinemaDesktop) return;
     const root = document.documentElement;
