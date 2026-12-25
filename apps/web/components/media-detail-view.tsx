@@ -22,6 +22,12 @@ import { BrandLoader } from "@/components/brand-loader";
 import { CastRow } from "@/components/cast-row";
 import { DetailBackdropSlideshow } from "@/components/detail-backdrop-slideshow";
 import { HScroller } from "@/components/h-scroller";
+import {
+  DESKTOP_IMMERSIVE_FRAME,
+  HeroAmbientBackdrop,
+  IMMERSIVE_INSET,
+  useHeroScrollVar,
+} from "@/components/immersive-hero";
 import { Modal } from "@/components/modal";
 import { ImageLightbox, type LightboxAction } from "@/components/image-lightbox";
 import { MediaRow } from "@/components/media-row";
@@ -69,13 +75,12 @@ import {
  * 片源规格与文件区。
  *
  * 页面纵向结构：
- *   1. 沉浸背景 —— 进入本页把全站背景临时换成该片剧照（setOverrideBackdrop），
- *      页面本身不画 Hero 图层：大图直出、零边界，侧栏与外壳留白一起透出。
- *      顶栏首屏只有一颗返回键浮在剧照上，没有横幅剧照时退回海报作氛围图。
- *   2. 氛围留白 + 渐变内容层 —— 渐变从标题上方开始压暗，并在基础信息之后落成纯黑。
- *   3. 头部信息区 —— 标题 / 核心元信息 / 地区、语言与类型 / 上映日期 / 订阅操作，
+ *   1. 沉浸背景 —— 进入本页把全站背景临时换成该片剧照（setOverrideBackdrop）；
+ *      桌面端与发现页同款沉浸外框（不套大卡片）：全窗模糊背景 + 氛围渐变，
+ *      页内剧照层铺满窗口宽度并从侧栏底下穿过，底部渐隐并随滚动视差退场。
+ *   2. 头部信息区 + 氛围留白 —— 标题 / 核心元信息 / 地区、语言与类型 / 上映日期 / 订阅操作，
  *      已订阅的影片额外显示订阅状态与追更进度。
- *   4. 剧情简介 —— 四行折叠，只有真实溢出才显示展开入口。
+ *   3. 剧情简介 —— 四行折叠，只有真实溢出才显示展开入口。
  *   5. 演职员 —— 导演 / 主创与演员合并为同一条人物横滚条。
  *   6. 预告片 —— YouTube 预告与花絮，点开在弹层里内嵌播放。
  *   7. 剧照与海报 —— Apple TV+ 式横滚图片条，胶囊标签切换类型，点图开灯箱。
@@ -282,6 +287,12 @@ export function MediaDetailView({
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasItem = Boolean(item);
   useDetailAmbientScroll(scrollRef, hasItem);
+  // 桌面银玻璃与发现页同款沉浸外框：全窗铺满、页内剧照层随滚动视差退场
+  const immersiveFrame = !cinema && !isMobile;
+  // 豆瓣没有高清横幅剧照：不铺满屏页内 Hero，避免小海报拉成整屏糊图
+  const desktopHeroSrc = source === "douban" ? "" : mobileHeroSrc;
+  // 滚动距离写成 --hero-scroll（页内剧照的视差 / 渐隐与发现页共用同一变量）
+  useHeroScrollVar(scrollRef, scrollRef, hasItem);
   // Ken Burns 相位锚点：覆盖层的推镜随标记类起跑，起跑时刻记在这里传给
   // 轮换层（DetailBackdropSlideshow 的 pushAnchor）换算首图负延迟，两层锁
   // 同一条 9s 时间线。每个视图实例只在首跑记一次——数据到达引发的 effect
@@ -384,24 +395,51 @@ export function MediaDetailView({
     });
 
   return (
-    // rounded-2xl + overflow 裁切：顶部剧照渐变到纯黑内容板，方角会与
-    // 全站「浮起圆角卡片」的形状语言冲突——按侧栏同规格圆角收尾。
-    // max-md:rounded-none：圆角只在桌面成立（外壳 p-3.5 的留白托着卡片）；
-    // 窄屏通栏满屏，圆角会直接压在屏幕边上，把吸顶顶栏裁成一块贴在屏幕顶上的
-    // 圆角色块——与 library-item-detail-view 同一处理。
+    // 银玻璃桌面：与发现页同款沉浸外框（DESKTOP_IMMERSIVE_FRAME）——抵掉外壳
+    // 留白、不画圆角大卡片，大图从侧栏底下铺到窗口左沿，侧栏浮在画面上；
+    // 内容区按 --immersive-inset 让出侧栏。手机与 Netflix 维持各自原布局。
     <div
-      ref={scrollRef}
-      className={`detail-ambient scroll-thin scroll-safe relative isolate h-full overflow-y-auto rounded-2xl max-md:rounded-none ${
-        showMobileHero ? "detail-ambient--hero" : ""
+      className={`relative isolate flex h-full min-h-0 flex-col ${
+        immersiveFrame ? `md:h-[calc(100%+1.75rem)] ${DESKTOP_IMMERSIVE_FRAME}` : ""
       }`}
-      style={panelHero && edgeColor ? ({ "--detail-page-color": edgeColor } as CSSProperties) : undefined}
     >
-      {/* 桌面没有任何 Hero 图层：全站背景此刻就是本片剧照（沉浸覆盖 + 本页
-          豁免全局蒙版，见 app-shell 的 isHome），大图直出、零边界；
-          .detail-ambient 在滚动容器上铺「透明 → 纯黑」的渐变板托住下方内容
-          （见 globals.css，Netflix 主题另有左侧渐变遮罩护住标题区）。
-          手机上竖屏放不下横版剧照，改由下面的页内 Hero 呈现。 */}
-      {cinema ? (
+      {/* 桌面沉浸页的固定氛围底：窗口背景（已被 .page-scrim 模糊）上叠一层
+          自上而下加深的压暗，与发现页共用 HeroAmbientBackdrop，滚动时不移动 */}
+      {immersiveFrame && <HeroAmbientBackdrop color={null} windowed className="-z-10" />}
+      <div
+        ref={scrollRef}
+        className={`detail-ambient ${
+          immersiveFrame
+            ? `detail-ambient--immersive ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
+            : ""
+        } scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
+          immersiveFrame ? "" : "rounded-2xl"
+        } max-md:rounded-none ${showMobileHero ? "detail-ambient--hero" : ""}`}
+        style={panelHero && edgeColor ? ({ "--detail-page-color": edgeColor } as CSSProperties) : undefined}
+      >
+        {/* 桌面页内剧照层（发现页同款）：绝对定位在滚动内容顶端，铺满整窗宽
+            （从侧栏底下穿过），底部用固定遮罩渐隐进氛围底，滚动时随内容上移、
+            画面按 0.4 倍视差缓动；上方再压一层顶部暗角托住返回键与标题。
+            手机由下方页内 Hero 承担，Netflix 走自己的背景与轮换层。 */}
+        {immersiveFrame && desktopHeroSrc !== "" && (
+          <div
+            aria-hidden="true"
+            className="detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 aspect-[21/9] max-h-[70vh] min-h-[380px] overflow-hidden bg-[#05070c] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)]"
+          >
+            <div className="detail-hero-parallax absolute inset-0">
+              <img
+                src={desktopHeroSrc}
+                alt=""
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="size-full bg-[#05070c] object-cover object-top"
+              />
+              <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_36%,rgba(0,0,0,0.5)_100%)]" />
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-black/50 to-transparent" />
+          </div>
+        )}
+        {cinema ? (
         <DetailNav title={item.title} fallback={navFallback} onBack={back} />
       ) : (
         <PageNav title={item.title} fallback={navFallback} revealAfter={titleEl} />
@@ -452,8 +490,8 @@ export function MediaDetailView({
         }
       />
 
-      {/* 内容层：-mt-28/pt-28 与 .detail-ambient 的渐变起点对齐——渐变从标题
-          上方开始压暗，基础信息附近已接近纯黑，下面保持全黑。detail-content
+      {/* 内容层：手机沿用基础渐变起点（-mt-28/pt-28 与 .detail-ambient 对齐）；
+          桌面沉浸外框下由页内剧照层的底部渐隐自然承接。detail-content
           是 Netflix 主题的标题上移钩子（globals.css 把它的 pt 收小，标题
           借左侧遮罩直接落在剧照上）。 */}
       <div className="detail-content relative z-10 -mt-28 pb-12 pt-28">
@@ -674,7 +712,9 @@ export function MediaDetailView({
       {(source === "tmdb" || info?.sourceUrl) && (
         <nav
           aria-label={t("media.detail.externalEntry")}
-          className="mx-12 mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.04] pt-4 text-caption max-md:mx-4"
+          className={`mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.04] pt-4 text-caption max-md:mx-4 ${
+            immersiveFrame ? "mx-6" : "mx-12"
+          }`}
         >
           <span className="text-[var(--text-faint)]">{t("media.detail.relatedLinks")}</span>
           {source === "tmdb" && (
@@ -688,6 +728,7 @@ export function MediaDetailView({
           )}
         </nav>
       )}
+      </div>
       </div>
     </div>
   );

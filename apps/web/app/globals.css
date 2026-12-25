@@ -566,6 +566,24 @@ body::before {
   background-repeat: no-repeat;
 }
 
+/* 银玻璃发现页影片详情页（media-detail-view）：桌面端与发现页同款沉浸外框
+   （DESKTOP_IMMERSIVE_FRAME）——不套圆角大卡片，大图从侧栏底下铺满整窗，
+   窗口背景经全站蒙版模糊后由 HeroAmbientBackdrop 叠一层自上而下加深的氛围
+   渐变；页内剧照层按发现页同款底部遮罩渐隐，并随滚动视差退场。这里关掉
+   滚动容器上从标题开始的「透明 → 纯黑」渐变板，避免盖住氛围底。手机与
+   Netflix 主题维持各自原布局。 */
+@media (min-width: 768px) {
+  .detail-ambient--immersive {
+    background-image: none;
+  }
+}
+
+/* 页内剧照层随内容滚动时的视差：画面按 0.4 倍位移下沉（与发现页 HeroFrame
+   同一公式），滚动过程零 React 重渲染。 */
+.detail-hero-parallax {
+  transform: translate3d(0, calc(max(var(--hero-scroll, 0), 0) * 0.4px), 0);
+}
+
 /*
  * 影片详情页（媒体库条目 / 发现页条目）的「剧照 → 纯黑」渐变板。
  *

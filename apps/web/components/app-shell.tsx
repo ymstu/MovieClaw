@@ -318,8 +318,6 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
     );
 
   // 侧栏本体：只在桌面版式渲染（移动端导航在底部标签栏）。
-  // 必须只渲染一份——面板是真实 WebGL 液态玻璃，多一份就多吃一个 WebGL 上下文。
-  // （Netflix 主题下玻璃已停用，但侧栏仍只在设置模式出现，同样单实例。）
   const sidebarNode = isSettings ? (
     // 设置分区菜单走主题坑位：Netflix = 黑底文字菜单
     // （plugins/netflix/src/chrome/settings-sidebar），银玻璃 = 玻璃面板 + 胶囊行
@@ -398,9 +396,10 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
     {/* 全屏背景蒙版（.page-scrim）：作为 .app-shell 的兄弟节点、
       z 介于 body::before(0) 与 app-shell(10) 之间：压住背景大图、托住内容。
       全站统一一档，模糊度/暗度由「设置 → 外观 → 界面质感」的滑杆驱动
-      （--scrim-blur / --scrim-dark，见 lib/ui-prefs.tsx）；唯一例外是
-      「新任务」首页——大图直出的氛围页门面，不铺蒙版（见 isHome）。 */}
-    {!isHome && (
+      （--scrim-blur / --scrim-dark，见 lib/ui-prefs.tsx）；例外是「新任务」
+      首页大图直出的氛围页门面（见 isHome），以及银玻璃桌面发现页影片详情：
+      它与发现页同款沉浸外框（页内剧照层 + 窗口背景模糊），同样铺这层蒙版。 */}
+    {(!isHome || (!isMobile && pathname.startsWith("/media/"))) && (
       <div className={isImmersive ? "page-solid" : "page-scrim"} aria-hidden="true" />
     )}
     {isMobile ? (
