@@ -52,6 +52,7 @@ import { IMAGE_ASPECT, tmdbImageForWidth, tmdbTierWidth, withImageWidth } from "
 import { useResolvedTheme } from "@/themes/registry";
 import { useDetailHeroImageWidth } from "@/lib/image-resolution";
 import { useHeroEdgeColor } from "@/lib/hero-edge-color";
+import { useHeroAmbientGradient } from "@/lib/hero-ambient-gradient";
 import { useDetailAmbientScroll } from "@/lib/detail-ambient-scroll";
 import { getMediaSeed } from "@/lib/media-detail";
 import { useTapGuard } from "@/lib/use-tap-guard";
@@ -171,6 +172,10 @@ export function MediaDetailView({
   // 「无需高清」：hdUrl 置空直接走兜底档，不为看不见的清晰度多拉原图。
   // 两档都带 w：服务端从原图派生到那一档，不传 3840 宽的原图。
   const isMobile = useIsMobile();
+  const cinema = useLayout() === "cinema";
+  const cinemaDesktop = cinema && !isMobile;
+  // 桌面银玻璃与发现页同款沉浸外框：全窗铺满、剧照与模糊渐变随内容滚走
+  const immersiveFrame = !cinema && !isMobile;
   const fallbackRaw = item?.backdropUrl || item?.posterUrl || "";
   const backdropWidth = useDetailHeroImageWidth(
     isMobile,
@@ -231,9 +236,12 @@ export function MediaDetailView({
   // 同图判断（backdropPathOf）接管：路径一致就保持可见、就位后瞬时换图。
   // 清除只发生在视图卸载（离开详情页 / detail→detail 跳转旧视图卸载）。
   // 空串语义：豆瓣来源或高清待定时不设置（也不清除已显示的画面）。
+  // 桌面银玻璃的沉浸外框自己画随滚动的剧照 + 氛围底，不再设置固定整窗背景图
+  // （那层不随滚动移动，会和页内大图错位重叠，滚出后还透出图片轮廓）；
+  // 手机与 Netflix 维持原链路。
   useEffect(() => {
-    if (immersiveUrl) setOverrideBackdrop(immersiveUrl);
-  }, [immersiveUrl, setOverrideBackdrop]);
+    if (!immersiveFrame && immersiveUrl) setOverrideBackdrop(immersiveUrl);
+  }, [immersiveFrame, immersiveUrl, setOverrideBackdrop]);
   useEffect(() => () => setOverrideBackdrop(null), [setOverrideBackdrop]);
 
   // 手机页内 Hero 的取源与全站沉浸背景**分开**，这是两个不同的展示位：
@@ -261,8 +269,6 @@ export function MediaDetailView({
   // chevron（见 NetflixBackButton）。移动端仍保留 PageNav：它要向外壳登记
   // 「本页自带顶栏」并充当返回入口（见 app-shell）。
   // 这些 hook 必须无条件调用（短路写法会触发 rules-of-hooks）。
-  const cinema = useLayout() === "cinema";
-  const cinemaDesktop = cinema && !isMobile;
   const { slots } = useResolvedTheme();
   const DetailNav = slots.detailNav;
   const showMobileHero = isMobile && mobileHeroSrc !== "";
@@ -272,6 +278,7 @@ export function MediaDetailView({
   // Netflix 维持纯黑底与原顶栏。
   const panelHero = showMobileHero && !cinema;
   const [heroEl, setHeroEl] = useState<HTMLDivElement | null>(null);
+  const [desktopHeroEl, setDesktopHeroEl] = useState<HTMLDivElement | null>(null);
   const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null);
   const edgeColor = useHeroEdgeColor(panelHero ? mobileHeroSrc : undefined, heroEl);
   // 银玻璃手机操作键：34px 高、最小宽 120px（同原生 App 的 HeroActionButton）
@@ -285,14 +292,19 @@ export function MediaDetailView({
   // Hero 承担、滚动容器已铺黑把全站背景整个挡住，标记类无处生效（与媒体库
   // 条目详情页同口径）；卸载 / 换片重建时把变量与标记类清干净，别污染其他页面。
   const scrollRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const hasItem = Boolean(item);
   useDetailAmbientScroll(scrollRef, hasItem);
-  // 桌面银玻璃与发现页同款沉浸外框：全窗铺满、页内剧照层随滚动视差退场
-  const immersiveFrame = !cinema && !isMobile;
   // 豆瓣没有高清横幅剧照：不铺满屏页内 Hero，避免小海报拉成整屏糊图
   const desktopHeroSrc = source === "douban" ? "" : mobileHeroSrc;
-  // 滚动距离写成 --hero-scroll（页内剧照的视差 / 渐隐与发现页共用同一变量）
-  useHeroScrollVar(scrollRef, scrollRef, hasItem);
+  // 桌面沉浸页的整页海报色渐变氛围底：按页内 Hero 的实际显示比例与 object-top 裁切取样
+  const desktopAmbient = useHeroAmbientGradient(
+    immersiveFrame ? desktopHeroSrc || undefined : undefined,
+    desktopHeroEl,
+    "top",
+  );
+  // 滚动距离写成 --hero-scroll（发现页与详情页共用同一变量）
+  useHeroScrollVar(scrollRef, rootRef, hasItem);
   // Ken Burns 相位锚点：覆盖层的推镜随标记类起跑，起跑时刻记在这里传给
   // 轮换层（DetailBackdropSlideshow 的 pushAnchor）换算首图负延迟，两层锁
   // 同一条 9s 时间线。每个视图实例只在首跑记一次——数据到达引发的 effect
@@ -399,13 +411,21 @@ export function MediaDetailView({
     // 留白、不画圆角大卡片，大图从侧栏底下铺到窗口左沿，侧栏浮在画面上；
     // 内容区按 --immersive-inset 让出侧栏。手机与 Netflix 维持各自原布局。
     <div
+      ref={rootRef}
       className={`relative isolate flex h-full min-h-0 flex-col ${
         immersiveFrame ? `md:h-[calc(100%+1.75rem)] ${DESKTOP_IMMERSIVE_FRAME}` : ""
       }`}
     >
-      {/* 桌面沉浸页的固定氛围底：窗口背景（已被 .page-scrim 模糊）上叠一层
-          自上而下加深的压暗，与发现页共用 HeroAmbientBackdrop，滚动时不移动 */}
-      {immersiveFrame && <HeroAmbientBackdrop color={null} windowed className="-z-10" />}
+      {/* 桌面沉浸页的常驻氛围底：整页铺当前剧照的海报色渐变（取到前是黑底），
+          剧照滚出后仍是这层非纯色氛围渐变，不再透出固定背景图的轮廓 */}
+      {immersiveFrame && (
+        <HeroAmbientBackdrop
+          color={null}
+          ambientBackground={desktopAmbient}
+          ambientImage={immersiveFrame ? desktopHeroSrc || undefined : undefined}
+          className="-z-10"
+        />
+      )}
       <div
         ref={scrollRef}
         className={`detail-ambient ${
@@ -418,15 +438,17 @@ export function MediaDetailView({
         style={panelHero && edgeColor ? ({ "--detail-page-color": edgeColor } as CSSProperties) : undefined}
       >
         {/* 桌面页内剧照层（发现页同款）：绝对定位在滚动内容顶端，铺满整窗宽
-            （从侧栏底下穿过），底部用固定遮罩渐隐进氛围底，滚动时随内容上移、
-            画面按 0.4 倍视差缓动；上方再压一层顶部暗角托住返回键与标题。
-            手机由下方页内 Hero 承担，Netflix 走自己的背景与轮换层。 */}
+            （从侧栏底下穿过）。剧照用多段缓动遮罩（.hero-image-fade）随内容一起滚动、
+            渐隐到透明，直接融进整页海报色渐变氛围底（参考 Stitch 电影详情页）；
+            上方再压一层顶部暗角托住返回键与标题。手机由下方页内 Hero 承担，
+            Netflix 走自己的背景与轮换层。 */}
         {immersiveFrame && desktopHeroSrc !== "" && (
           <div
+            ref={setDesktopHeroEl}
             aria-hidden="true"
-            className="detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 aspect-[21/9] max-h-[70vh] min-h-[380px] overflow-hidden bg-[#05070c] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)]"
+            className="detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 h-[100dvh] w-full overflow-hidden"
           >
-            <div className="detail-hero-parallax absolute inset-0">
+            <div className="hero-image-fade absolute inset-0">
               <img
                 src={desktopHeroSrc}
                 alt=""
@@ -434,7 +456,7 @@ export function MediaDetailView({
                 referrerPolicy="no-referrer"
                 className="size-full bg-[#05070c] object-cover object-top"
               />
-              <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_36%,rgba(0,0,0,0.5)_100%)]" />
+              <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,0.18)_100%)]" />
             </div>
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-black/50 to-transparent" />
           </div>

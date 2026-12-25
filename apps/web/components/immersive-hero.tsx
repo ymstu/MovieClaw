@@ -154,10 +154,17 @@ const SCROLL = "max(var(--hero-scroll, 0), 0)";
 const FADE_STYLE: CSSProperties = { opacity: `calc(1 - ${SCROLL} / 260)` };
 
 /**
- * 把滚动容器的滚动距离写到 target 元素的 --hero-scroll 上（每帧至多一次）。
+ * 把滚动容器的滚动距离写到 target 元素的 --hero-scroll 上（随 scroll 事件同步写入）。
  * Hero 与氛围底都放在 target 之内，读的是同一个变量。
  * remountKey：两个元素不是一挂载就在（发现页要等版式数据到了才渲染滚动容器）时，
  * 传一个随它们出现而变化的值，让监听在元素就位后重新挂上。
+ *
+ * 不能包 requestAnimationFrame：滚动位置由合成线程先更新，rAF 再写变量会再晚一帧，
+ * 滚回顶部时依赖 --hero-scroll 的元素会更久地停在上一帧位移上。scroll 事件本身
+ * 已按帧合帧，在事件里直接写可避免这层额外延迟。
+ * 注意：scroll 事件仍在主线程派发，合成线程先滚回顶部时变量仍可能晚一帧才提交；
+ * 不能容忍这一帧错位的视差（详情页剧照层）交给 CSS 滚动驱动动画在合成线程直接
+ * 推进（见 globals.css 的 .detail-hero-parallax），这里同步写入服务其余读取方与兜底。
  */
 export function useHeroScrollVar(
   scrollRef: RefObject<HTMLElement | null>,
@@ -168,19 +175,13 @@ export function useHeroScrollVar(
     const scroller = scrollRef.current;
     const target = targetRef.current;
     if (!scroller || !target) return;
-    let frame = 0;
     const write = () => {
-      frame = 0;
       target.style.setProperty("--hero-scroll", String(Math.round(scroller.scrollTop)));
     };
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(write);
-    };
     write();
-    scroller.addEventListener("scroll", onScroll, { passive: true });
+    scroller.addEventListener("scroll", write, { passive: true });
     return () => {
-      scroller.removeEventListener("scroll", onScroll);
-      window.cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", write);
     };
   }, [scrollRef, targetRef, remountKey]);
 }
@@ -212,6 +213,13 @@ export interface ImmersiveHeroProps<T> {
   onPresented?: (index: number) => void;
   /** 追加到外框的类名：高度、圆角、外边距由调用方决定 */
   className?: string;
+  /** 外框根节点（发现页按它量显示比例，生成整页海报色渐变氛围底） */
+  rootRef?: (el: HTMLDivElement | null) => void;
+  /**
+   * 剧照与底部渐隐作为同一层随内容同速滚动（发现页）：不做相对视差，
+   * 滚出后直接露出页面海报色渐变氛围底。默认保留 0.4 倍视差（订阅首页维持原样）。
+   */
+  scrollTogether?: boolean;
 }
 
 export function ImmersiveHero<T>({
@@ -227,6 +235,8 @@ export function ImmersiveHero<T>({
   interval = DEFAULT_INTERVAL,
   onPresented,
   className = "",
+  rootRef,
+  scrollTogether = false,
 }: ImmersiveHeroProps<T>) {
   const count = slides.length;
   const current = count > 0 ? Math.min(index, count - 1) : 0;
@@ -331,6 +341,7 @@ export function ImmersiveHero<T>({
 
   return (
     <div
+      ref={rootRef}
       className={`relative w-full overflow-hidden ${className}`}
       onTouchStart={(event) => {
         const touch = event.touches[0];
@@ -361,6 +372,7 @@ export function ImmersiveHero<T>({
           image={imageOf(slide)}
           onActivate={onActivate ? () => onActivate(slide) : undefined}
           label={activateLabel?.(slide)}
+          scrollTogether={scrollTogether}
         >
           {renderContent(slide, offset === visible)}
         </HeroFrame>
@@ -420,6 +432,7 @@ function HeroFrame({
   onActivate,
   label,
   children,
+  scrollTogether,
 }: {
   active: boolean;
   /** 是否该装载大图（当前 / 下一张 / 正要切过去的那张）；装载过一次就保持，淡出时不重拉 */
@@ -432,6 +445,8 @@ function HeroFrame({
   onActivate?: () => void;
   label?: string;
   children: ReactNode;
+  /** 剧照与底部渐隐随内容同速滚动（不保留相对视差） */
+  scrollTogether: boolean;
 }) {
   const [revealed, setRevealed] = useState(preload);
   useEffect(() => {
@@ -495,12 +510,21 @@ function HeroFrame({
         active ? `z-[1] opacity-100 ${onActivate ? "cursor-pointer" : ""}` : "pointer-events-none z-0 opacity-0"
       }`}
     >
-      {/* 剧照层：渐隐遮罩固定在 Hero 框上（底边永远化开，视差不会把硬边带出来），
-          画面在框里做视差与推近 */}
-      <div ref={setFrameEl} className="absolute inset-0 overflow-hidden bg-[#05070c] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)]">
+      {/* 剧照层：默认遮罩固定在 Hero 框上、画面做 0.4 倍视差（订阅首页）；
+          scrollTogether 时大图与底部渐隐同层、随页面一起滚动，避免滚动时
+          错位，多段缓动遮罩（.hero-image-fade）让大图本身渐隐到透明，
+          露出下面非纯色的海报色渐变氛围底。 */}
+      <div
+        ref={setFrameEl}
+        className={`absolute inset-0 overflow-hidden ${
+          scrollTogether
+            ? ""
+            : "bg-[#05070c] [-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_0%,#000_56%,rgba(0,0,0,0.6)_80%,transparent_100%)]"
+        }`}
+      >
         <div
-          className="absolute inset-0"
-          style={{ transform: `translate3d(0, calc(${SCROLL} * 0.4px), 0)` }}
+          className={scrollTogether ? "hero-image-fade absolute inset-0" : "absolute inset-0"}
+          style={scrollTogether ? undefined : { transform: `translate3d(0, calc(${SCROLL} * 0.4px), 0)` }}
         >
           {src && (
             <img
@@ -517,8 +541,16 @@ function HeroFrame({
               }}
             />
           )}
-          {/* 下半部压暗托住文字：在遮罩之内，与底部渐隐一起化开，不会切出横线 */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_36%,rgba(0,0,0,0.5)_100%)]" />
+          {/* 下半部压暗托住文字：在遮罩之内，与底部渐隐一起化开，不会切出横线。
+              发现页桌面底下是非纯色的海报色渐变氛围底，压暗收轻一点，避免 Hero 底边
+              先变黑再露出底色、在接缝处出现一条暗带；手机与订阅首页维持原样。 */}
+          <div
+            className={`absolute inset-0 ${
+              scrollTogether
+                ? "bg-[linear-gradient(to_bottom,transparent_36%,rgba(0,0,0,0.5)_100%)] md:bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,0.2)_100%)]"
+                : "bg-[linear-gradient(to_bottom,transparent_36%,rgba(0,0,0,0.5)_100%)]"
+            }`}
+          />
         </div>
       </div>
       {/* 顶部压暗：托住状态栏、顶栏与页内标题 */}
@@ -582,21 +614,39 @@ export function useUpgradedBackdrop(
 }
 
 /**
- * 页面氛围底：纯黑之上叠一层当前 Hero 剧照的主色，从顶部向下渐隐（Apple TV / Apple Music 的做法），
+ * 页面氛围底：整页底色之上叠一层当前 Hero 剧照的主色，从顶部向下渐隐（Apple TV / Apple Music 的做法），
  * 移植自 iOS ImmersiveHeroAmbient。
  *
  * - 剧照底部渐隐进这层颜色，Hero 与下面的内容之间没有硬边；
  * - 换下一张时新颜色 1.2 秒淡入叠在旧颜色上（交叉淡入），旧层在下一次换色时才撤；
  * - 往下滚时整体退淡（滚 900px 退到最淡 0.35），不让下半页一直泡在颜色里；
- * - 自带纯黑实底：全站 .page-scrim 是半透明蒙版，壁纸会透出来，这一层要把它整个盖住。
+ * - 桌面详情页 / 发现页可用 ambientBackground 铺整页海报色渐变氛围底（参考 Stitch 电影详情页：
+ *   大图用多段缓动遮罩渐隐到透明，下面是非纯色的海报色多层渐变，lib/hero-ambient-gradient.ts
+ *   按大图底边与三块区域取色生成）：Hero 渐隐下来没有边界，滚出后仍是这层渐变而不是纯黑或纯色。
+ *   传入 ambientImage 时再叠一层海报同源柔焦镜像延展（同一张海报翻转放大、重模糊压暗，
+ *   铺在渐变下半部并渐隐，让海报底部的色彩自然向下流动）。
+ *   换图时交叉淡入。
  * 放在页面根（absolute inset-0）里、滚动容器之外，读祖先上的 --hero-scroll。
  */
 export function HeroAmbientBackdrop({
   color,
+  ambientBackground,
+  ambientImage,
   className = "",
   windowed = false,
 }: {
   color: AmbientRgb | null;
+  /**
+   * 整页海报色渐变氛围底的 CSS background（桌面详情页 / 发现页，lib/hero-ambient-gradient.ts 生成）：
+   * 有值时整页铺它，大图渐隐进来、滚出后页面保持这层非纯色渐变；取到前 / 取不到回落黑底。
+   * 换图时新渐变 0.5 秒淡入叠在旧渐变上。
+   */
+  ambientBackground?: string | null;
+  /**
+   * 海报同源柔焦镜像延展用的海报地址（Stitch 优化稿）：同一张海报翻转放大、重模糊压暗后
+   * 铺在氛围渐变下半部，让海报底部色彩自然向下流动；换图时交叉淡入。
+   */
+  ambientImage?: string | null;
   className?: string;
   /**
    * 桌面沉浸外框：不铺纯黑实底与主色层，让窗口背景（useHeroWindowBackdrop 换上的同一张剧照，
@@ -618,6 +668,36 @@ export function HeroAmbientBackdrop({
       current.at(-1)?.key === key ? current : [...current.slice(-1), { key, color }],
     );
   }, [color]);
+  // 海报色渐变氛围底同样最多留两层，换图时交叉淡入
+  const [ambientLayers, setAmbientLayers] = useState<Array<{ key: string; background: string }>>(() =>
+    ambientBackground ? [{ key: ambientBackground, background: ambientBackground }] : [],
+  );
+  useEffect(() => {
+    if (!ambientBackground) {
+      setAmbientLayers([]);
+      return;
+    }
+    setAmbientLayers((current) =>
+      current.at(-1)?.key === ambientBackground
+        ? current
+        : [...current.slice(-1), { key: ambientBackground, background: ambientBackground }],
+    );
+  }, [ambientBackground]);
+  // 海报同源柔焦镜像层同样最多留两层，换图时交叉淡入
+  const [mirrorLayers, setMirrorLayers] = useState<Array<{ key: string; src: string }>>(() =>
+    ambientImage ? [{ key: ambientImage, src: ambientImage }] : [],
+  );
+  useEffect(() => {
+    if (!ambientImage) {
+      setMirrorLayers([]);
+      return;
+    }
+    setMirrorLayers((current) =>
+      current.at(-1)?.key === ambientImage
+        ? current
+        : [...current.slice(-1), { key: ambientImage, src: ambientImage }],
+    );
+  }, [ambientImage]);
 
   return (
     <div
@@ -628,6 +708,29 @@ export function HeroAmbientBackdrop({
           : ""
       } ${className}`}
     >
+      {ambientLayers.map(({ key, background }) => (
+        <div
+          key={key}
+          className="absolute inset-0"
+          style={{ background, animation: "immersive-hero-ambient-in 0.5s ease-in-out both" }}
+        />
+      ))}
+      {mirrorLayers.map(({ key, src }) => (
+        <div
+          key={key}
+          className="absolute inset-0 overflow-hidden [-webkit-mask-image:linear-gradient(180deg,transparent_0%,transparent_50%,rgba(0,0,0,0.72)_64%,rgba(0,0,0,0.9)_100%)] [mask-image:linear-gradient(180deg,transparent_0%,transparent_50%,rgba(0,0,0,0.72)_64%,rgba(0,0,0,0.9)_100%)]"
+          style={{ animation: "immersive-hero-ambient-in 0.5s ease-in-out both" }}
+        >
+          <img
+            src={src}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="size-full scale-125 -scale-y-125 object-cover object-center opacity-[0.85] blur-[68px] saturate-150 brightness-[0.46]"
+          />
+          {/* 横向压暗：只压暗不染色，保持海报自己的色相 */}
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,0.56)_0%,rgba(0,0,0,0.32)_55%,rgba(0,0,0,0.22)_100%)]" />
+        </div>
+      ))}
       <div
         className={`absolute inset-0 ${windowed ? "md:hidden" : ""}`}
         style={{ opacity: `max(0.35, calc(1 - ${SCROLL} / 900))` }}
@@ -646,6 +749,8 @@ export function HeroAmbientBackdrop({
           );
         })}
       </div>
+      {/* 细颗粒抖动打散暗部渐变的 8bit 色带 */}
+      {ambientBackground && <div className="hero-ambient-dither absolute inset-0" />}
     </div>
   );
 }

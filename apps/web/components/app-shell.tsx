@@ -397,9 +397,12 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
       z 介于 body::before(0) 与 app-shell(10) 之间：压住背景大图、托住内容。
       全站统一一档，模糊度/暗度由「设置 → 外观 → 界面质感」的滑杆驱动
       （--scrim-blur / --scrim-dark，见 lib/ui-prefs.tsx）；例外是「新任务」
-      首页大图直出的氛围页门面（见 isHome），以及银玻璃桌面发现页影片详情：
-      它与发现页同款沉浸外框（页内剧照层 + 窗口背景模糊），同样铺这层蒙版。 */}
-    {(!isHome || (!isMobile && pathname.startsWith("/media/"))) && (
+      首页大图直出的氛围页门面（见 isHome），以及银玻璃桌面影片详情
+      （发现页 /media/... 与媒体库条目 /library/x/item/y）：它们与发现页同款
+      沉浸外框（页内剧照层 + 窗口背景模糊），同样铺这层蒙版。 */}
+    {(!isHome ||
+      (!isMobile &&
+        (pathname.startsWith("/media/") || /^\/library\/\d+\/item\/\d+/.test(pathname)))) && (
       <div className={isImmersive ? "page-solid" : "page-scrim"} aria-hidden="true" />
     )}
     {isMobile ? (

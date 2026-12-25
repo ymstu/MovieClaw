@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const libraryDetail = readFileSync(
+  new URL("../components/library-item-detail-view.tsx", import.meta.url),
+  "utf8",
+);
+const mediaDetail = readFileSync(
+  new URL("../components/media-detail-view.tsx", import.meta.url),
+  "utf8",
+);
+const appShell = readFileSync(new URL("../components/app-shell.tsx", import.meta.url), "utf8");
+const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+
+test("媒体库条目详情页复用发现页详情的桌面沉浸外框与页内剧照层", () => {
+  // 发现页详情（MediaDetailView）已改为全出血沉浸外框；媒体库条目详情是同一类
+  // 影片详情页，必须使用同一套外框、氛围底、页内剧照层与滚动变量，否则桌面端
+  // 一个是大图铺满整窗、一个仍是旧圆角卡片，两个详情页观感割裂。
+  assert.match(libraryDetail, /DESKTOP_IMMERSIVE_FRAME/);
+  assert.match(libraryDetail, /HeroAmbientBackdrop/);
+  assert.match(libraryDetail, /useHeroEdgeColor/);
+  assert.match(libraryDetail, /IMMERSIVE_INSET/);
+  assert.match(libraryDetail, /useHeroScrollVar\(scrollRef,\s*rootRef,\s*hasDetail\)/);
+  assert.match(libraryDetail, /const immersiveFrame = !cinema && !isMobile/);
+  assert.match(libraryDetail, /detail-ambient--immersive/);
+  assert.match(libraryDetail, /detail-hero-layer/);
+  assert.match(libraryDetail, /hero-image-fade/);
+  assert.match(libraryDetail, /useHeroAmbientGradient/);
+  assert.match(libraryDetail, /\[--content-inset:1\.5rem\]/);
+  // 两个详情页的沉浸外框类必须一致，避免只改了一边。
+  for (const snippet of [
+    "md:h-[calc(100%+1.75rem)]",
+    "detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 h-[100dvh]",
+  ]) {
+    assert.ok(libraryDetail.includes(snippet), `媒体库详情缺少 ${snippet}`);
+    assert.ok(mediaDetail.includes(snippet), `发现详情缺少 ${snippet}`);
+  }
+});
+
+test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav 大标题显形", () => {
+  assert.match(libraryDetail, /<PageNav[\s\S]*?revealAfter=\{titleEl\}/);
+  assert.match(libraryDetail, /ref=\{setTitleEl\}/);
+  assert.match(libraryDetail, /className="detail-lead"/);
+});
+
+test("银玻璃桌面影片详情统一铺全局模糊蒙版（发现页与媒体库条目）", () => {
+  // 沉浸外框依赖 .page-scrim 把全站背景剧照模糊后透出；媒体库条目详情此前
+  // 走 isHome 免蒙版分支，大图直出会与发现页详情的「模糊氛围底」不一致。
+  const condition = appShell.match(/\{\(!isHome \|\|([\s\S]*?)\) && \(/);
+  assert.ok(condition, "未找到 app-shell 的全局蒙版条件");
+  assert.match(condition[1], /!isMobile/);
+  assert.match(condition[1], /pathname\.startsWith\("\/media\/"\)/);
+  assert.match(condition[1], /\^\\\/library\\\/\\d\+\\\/item\\\/\\d\+/);
+});
+
+test("桌面沉浸外框关闭滚动容器上的纯黑渐变板", () => {
+  assert.match(
+    css,
+    /@media\s*\(min-width:\s*768px\)\s*\{\s*\.detail-ambient--immersive\s*\{\s*background-image:\s*none;/,
+  );
+});

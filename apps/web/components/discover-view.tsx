@@ -35,7 +35,6 @@ import {
   IMMERSIVE_INSET,
   ImmersiveHero,
   useHeroScrollVar,
-  useHeroWindowBackdrop,
   useUpgradedBackdrop,
 } from "@/components/immersive-hero";
 import { PosterImage } from "@/components/poster-image";
@@ -56,6 +55,7 @@ import {
   type DiscoveryFilters,
 } from "@/lib/discovery-filters";
 import { useHeroAmbientColor } from "@/lib/hero-ambient-color";
+import { useHeroAmbientGradient } from "@/lib/hero-ambient-gradient";
 import { useMediaDetail } from "@/lib/media-detail";
 import { TOP_BAR_LARGE_TITLE_CLASS, usePageChrome } from "@/lib/page-chrome";
 import { usePermissions } from "@/lib/permissions";
@@ -188,6 +188,7 @@ export function DiscoverView({
     [scrollRef],
   );
   const heroRootRef = useRef<HTMLDivElement>(null);
+  const [heroFrameEl, setHeroFrameEl] = useState<HTMLDivElement | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
   // 实际上台的那一张（Hero 图解码就位、开始淡入）：氛围色与整窗背景跟它走，不跟目标下标走
   const [shownHeroIndex, setShownHeroIndex] = useState(0);
@@ -406,13 +407,18 @@ export function DiscoverView({
     !cinema &&
     Boolean(page?.sections.some((section) => section.presentation === "hero")) &&
     (hero === undefined || hero.length > 0);
-  // 氛围底（银玻璃有 Hero 时，桌面与手机同订阅首页）：取当前那张剧照的主色
+  // 氛围底（银玻璃有 Hero 时，桌面与手机同订阅首页）：手机取当前那张剧照的主色；
+  // 桌面按当前剧照生成整页海报色渐变氛围底（lib/hero-ambient-gradient.ts，参考 Stitch
+  // 电影详情页）：大图多段缓动遮罩渐隐到透明，下面是非纯色的海报色径向渐变，滚出后
+  // 仍是这层渐变而不是纯黑或纯色。取 240 档小图取样即可，不必拉整张原图。
   const ambient = immersiveHero;
   const shownHero = hero && hero.length > 0 ? hero[Math.min(shownHeroIndex, hero.length - 1)] : null;
-  const tint = useHeroAmbientColor(ambient && shownHero ? heroBackdropOf(shownHero) : null);
-  // 桌面沉浸：窗口背景换成当前这张剧照（同订阅首页，见 useHeroWindowBackdrop）；筛选结果页没有 Hero
-  useHeroWindowBackdrop(
-    ambient && !isMobile && !filtering && shownHero ? heroBackdropOf(shownHero) : null,
+  const heroSrc = ambient && shownHero ? heroBackdropOf(shownHero) : null;
+  const tint = useHeroAmbientColor(isMobile ? heroSrc : null);
+  const ambientBackground = useHeroAmbientGradient(
+    !isMobile && ambient ? heroSrc ?? undefined : undefined,
+    heroFrameEl,
+    "center",
   );
   useHeroScrollVar(scrollRootRef, heroRootRef, `${Boolean(page)}:${filtering}:${Boolean(error)}`);
 
@@ -448,8 +454,9 @@ export function DiscoverView({
    *     底色跟着当前剧照的主色走，自带纯黑实底盖住全站半透明蒙版；
    *   - 手机有 Hero 时整页上提到屏幕物理顶边（抵掉主区为顶栏预留的内边距）；没有 Hero
    *     （豆瓣视角）时按普通页排、不铺氛围底，仍是全站蒙版；
-   *   - 桌面：有 Hero 时是沉浸外框（顶到窗口上右下沿、不画边框，窗口背景换成同一张剧照），
-   *     没有 Hero 时是一张深色圆角卡片（见 immersive-hero.tsx 的两种外框）。
+   *   - 桌面：有 Hero 时是沉浸外框（顶到窗口上右下沿、不画边框，整页铺氛围底，
+   *     剧照与模糊渐变随内容一起滚走），没有 Hero 时是一张深色圆角卡片（见
+   *     immersive-hero.tsx 的两种外框）。
    */
   const silverFrame = (children: React.ReactNode, immersive = immersiveHero) => (
     <div
@@ -462,8 +469,9 @@ export function DiscoverView({
     >
       {(immersive || !isMobile) && (
         <HeroAmbientBackdrop
-          color={ambient ? tint : null}
-          windowed={immersive}
+          color={ambient && isMobile ? tint : null}
+          ambientBackground={ambientBackground}
+          ambientImage={!isMobile && ambient ? heroSrc ?? undefined : undefined}
           className="-z-10 max-md:bottom-[calc(-1*var(--vp-overshoot,0px))]"
         />
       )}
@@ -545,6 +553,7 @@ export function DiscoverView({
               index={heroIndex}
               onIndexChange={setHeroIndex}
               onPresented={setShownHeroIndex}
+              heroFrameRef={setHeroFrameEl}
             />
           </HeroBleed>
         ))}
@@ -1173,11 +1182,11 @@ function HeroCopy({ item, fullBleed }: { item: MediaItem; fullBleed: boolean }) 
  *
  * 框按标准比例随宽度走（写死高度时比例随机型漂，桌面宽窗只剩 2.6:1、剧照纵向裁掉三成）：
  * 手机是从屏幕物理顶边算起的 3:4 通栏大图（矮屏按视口收，下一行标题从底栏上方露出来）；
- * 桌面 21:9 铺满主区顶边（高屏封顶 70vh，整页是一张随剧照变色的圆角卡片，同订阅首页）。
- * 点剧照（订阅键以外）进详情。
+ * 桌面铺满当前窗口高度（100dvh），剧照底部渐隐的边缘正好落在窗口下沿，整页是一张随剧照
+ * 变色的圆角卡片，同订阅首页。点剧照（订阅键以外）进详情。
  */
 const SILVER_DISCOVER_HERO_HEIGHT =
-  "aspect-[21/9] max-h-[70vh] min-h-[380px] max-md:aspect-[3/4] max-md:max-h-[74svh] max-md:min-h-[440px]";
+  "h-[100dvh] max-md:aspect-[3/4] max-md:h-auto max-md:max-h-[74svh] max-md:min-h-[440px]";
 
 function heroBackdropOf(item: MediaItem): string | undefined {
   return item.backdropUrl || item.posterUrl || undefined;
@@ -1188,12 +1197,15 @@ function SilverDiscoverHero({
   index,
   onIndexChange,
   onPresented,
+  heroFrameRef,
 }: {
   items: MediaItem[];
   index: number;
   onIndexChange: (index: number) => void;
   /** 实际上台的那一张（解码就位、开始淡入）：氛围色与整窗背景跟它走 */
   onPresented?: (index: number) => void;
+  /** Hero 外框节点（按它量显示比例，生成整页海报色渐变氛围底） */
+  heroFrameRef?: (el: HTMLDivElement | null) => void;
 }) {
   const t = useTranslations();
   const { open } = useMediaDetail();
@@ -1205,6 +1217,8 @@ function SilverDiscoverHero({
       onPresented={onPresented}
       slideKey={(item) => item.id}
       imageOf={heroBackdropOf}
+      scrollTogether
+      rootRef={heroFrameRef}
       onActivate={(item) => open(item)}
       activateLabel={(item) => t("media.discovery.viewTitle", { title: item.title })}
       indicatorLabel={(item) => t("media.discovery.switchTitle", { title: item.title })}

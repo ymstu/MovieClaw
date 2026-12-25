@@ -19,18 +19,19 @@ import { withImageWidth } from "./image-width.ts";
  * 页面回落黑底——与取到颜色之前的样子一样，只是不再淡入。
  */
 
-/** 露出区域（像素坐标，原点在左上）：等比填满 containerAspect（宽 / 高）的画框、居中裁切后看得见的那块 */
+/** 露出区域（像素坐标，原点在左上）：等比填满 containerAspect（宽 / 高）的画框、裁切后看得见的那块 */
 export function visibleRect(
   width: number,
   height: number,
   containerAspect: number,
+  anchor: "center" | "top" = "center",
 ): { x: number; y: number; width: number; height: number } {
   if (width / height > containerAspect) {
     const shown = height * containerAspect;
     return { x: (width - shown) / 2, y: 0, width: shown, height };
   }
   const shown = width / containerAspect;
-  return { x: 0, y: (height - shown) / 2, width, height: shown };
+  return { x: 0, y: anchor === "top" ? 0 : (height - shown) / 2, width, height: shown };
 }
 
 /** 底边平均色（0–255 的 RGB）换算成页面底色：饱和度 ×1.1、亮度封顶 0.34 */

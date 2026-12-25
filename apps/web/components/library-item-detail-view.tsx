@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { DeleteFollowUps, DeleteOptions, useDeletePreview } from "@/components/library-delete-options";
 import { AddToCollectionDialog } from "@/components/add-to-collection-dialog";
 import { useHeroEdgeColor } from "@/lib/hero-edge-color";
+import { useHeroAmbientGradient } from "@/lib/hero-ambient-gradient";
 import { useDetailAmbientScroll } from "@/lib/detail-ambient-scroll";
 import { ArtworkPickerDialog } from "@/components/artwork-picker-dialog";
 import { AirScheduleDialog, AirScheduleSummary } from "@/components/library-air-schedule";
@@ -28,7 +29,13 @@ import {
 } from "@/components/external-player-menu";
 import { LibraryRelatedRows } from "@/components/library-related-rows";
 import { MediaTrackRows } from "@/components/media-track-rows";
-import { PAGE_NAV_BUTTON_CLASS } from "@/components/page-nav";
+import {
+  DESKTOP_IMMERSIVE_FRAME,
+  HeroAmbientBackdrop,
+  IMMERSIVE_INSET,
+  useHeroScrollVar,
+} from "@/components/immersive-hero";
+import { PageNav, PAGE_NAV_BUTTON_CLASS } from "@/components/page-nav";
 import { useResolvedTheme } from "@/themes/registry";
 import { HScroller } from "@/components/h-scroller";
 import {
@@ -383,11 +390,14 @@ export function LibraryItemDetailView({
   const isMobile = useIsMobile();
   const cinema = useLayout() === "cinema";
   const cinemaDesktop = cinema && !isMobile;
+  // 桌面银玻璃与发现页同款沉浸外框：全窗铺满、剧照与模糊渐变随内容滚走
+  const immersiveFrame = !cinema && !isMobile;
   // Netflix 桌面的滚动退场（与发现详情页同一套）：挂 html.hero-live 标记类，
   // 把滚动进度写进 --hero-recede，globals.css 据此给沉浸覆盖层加渐暗 + 模糊、
   // 左侧纯黑遮罩护住上移后的标题。仅桌面启用——手机的剧照是页内 Hero
   // （showMobileHero），滚动容器铺黑已把全站背景层整个挡住，标记类无处生效。
   const scrollRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const hasDetail = detail !== null;
   useDetailAmbientScroll(scrollRef, hasDetail);
   useEffect(() => {
@@ -440,11 +450,14 @@ export function LibraryItemDetailView({
   // 全站背景整个挡住。仍然要换，是因为侧栏的液态玻璃折射的就是全站背景
   // （useBackdrop().backdrop）：不换的话展开侧栏透出的是用户自己的壁纸，与页面上的剧照
   // 断成两截。两处是同一个 URL，浏览器只下载一次
+  // 桌面银玻璃的沉浸外框自己画随滚动的剧照 + 氛围底，不再设置固定整窗背景图
+  // （那层不随滚动移动，会和页内大图错位重叠，滚出后还透出图片轮廓）；
+  // 手机与 Netflix 维持原链路。
   useEffect(() => {
-    if (!immersiveUrl) return;
+    if (immersiveFrame || !immersiveUrl) return;
     setOverrideBackdrop(immersiveUrl);
     return () => setOverrideBackdrop(null);
-  }, [immersiveUrl, setOverrideBackdrop]);
+  }, [immersiveFrame, immersiveUrl, setOverrideBackdrop]);
   // 手机 Hero 用剧照，与桌面同一张：海报在外面的海报墙上已经看过了，进详情页要的是另一张
   // 画面。没有剧照时才退回主图（其他库的抓帧、极少数没刮到剧照的条目）
   const mobileHeroSrc = immersiveUrl;
@@ -457,7 +470,18 @@ export function LibraryItemDetailView({
   // （lib/hero-edge-color.ts，与影片详情页、原生 App 同一套）；Netflix 维持纯黑
   const panelHero = showMobileHero && !cinema;
   const [heroEl, setHeroEl] = useState<HTMLDivElement | null>(null);
+  const [desktopHeroEl, setDesktopHeroEl] = useState<HTMLDivElement | null>(null);
+  const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null);
   const edgeColor = useHeroEdgeColor(panelHero ? mobileHeroSrc : undefined, heroEl);
+  const desktopHeroSrc = mobileHeroSrc;
+  // 桌面沉浸页的整页海报色渐变氛围底：按页内 Hero 的实际显示比例与 object-top 裁切取样
+  const desktopAmbient = useHeroAmbientGradient(
+    immersiveFrame ? desktopHeroSrc || undefined : undefined,
+    desktopHeroEl,
+    "top",
+  );
+  // 滚动距离写成 --hero-scroll（发现页与详情页共用同一变量）
+  useHeroScrollVar(scrollRef, rootRef, hasDetail);
 
   // 待回收行的恢复 / 立即清理（library-file-recycle.md §7）。
   // 恢复是可逆动作直接执行；清理真删磁盘，原地待回收的额外讲清断种风险
@@ -789,26 +813,71 @@ export function LibraryItemDetailView({
   );
 
   return (
-    // rounded-2xl + overflow 裁切：顶部剧照渐变到纯黑内容板，方角
-    // 会与全站"浮起圆角卡片"的形状语言冲突——按侧栏同规格圆角收尾。
-    // max-md:rounded-none：这套圆角只在桌面成立——桌面外壳有 p-3.5 的留白，
-    // 圆角落在留白里、背景大图从四周透出，才是一张"浮起的卡片"。窄屏是通栏
-    // 满屏布局，没有留白，圆角直接压在屏幕边上：顶栏的吸顶雾层被这层
-    // overflow 一裁，就成了贴在屏幕顶上的一块圆角色块（手机上肉眼可见的
-    // 两个缺角），底边同理被 Home 指示条切掉。手机上一律方角、真通栏。
+    // 银玻璃桌面：与发现页同款沉浸外框（DESKTOP_IMMERSIVE_FRAME）——抵掉外壳
+    // 留白、不画圆角大卡片，大图从侧栏底下铺到窗口左沿，侧栏浮在画面上；
+    // 内容区按 --immersive-inset 让出侧栏。手机与 Netflix 维持各自原布局。
     <div
-      ref={scrollRef}
-      className={`detail-ambient scroll-thin scroll-safe relative isolate h-full overflow-y-auto rounded-2xl max-md:rounded-none ${
-        showMobileHero ? "detail-ambient--hero" : ""
+      ref={rootRef}
+      className={`relative isolate flex h-full min-h-0 flex-col ${
+        immersiveFrame ? `md:h-[calc(100%+1.75rem)] ${DESKTOP_IMMERSIVE_FRAME}` : ""
       }`}
-      style={panelHero && edgeColor ? ({ "--detail-page-color": edgeColor } as CSSProperties) : undefined}
     >
-      {/* 没有任何 Hero 图层：全站背景此刻就是本片剧照（沉浸覆盖 + 本页豁免
-          全局蒙版，见 app-shell 的 isHome），大图直出、零边界；.detail-ambient
-          在滚动容器上铺「透明 → 纯黑」的渐变板托住下方内容（见 globals.css）。
-          顶栏首屏只有返回键与操作入口浮在剧照上。 */}
-      <DetailNav title={detail.title} fallback={navFallback} onBack={back} actions={itemActions} />
-      {PageActions && <PageActions>{itemActions}</PageActions>}
+      {/* 桌面沉浸页的常驻氛围底：整页铺当前剧照的海报色渐变（取到前是黑底），
+          剧照滚出后仍是这层非纯色氛围渐变，不再透出固定背景图的轮廓 */}
+      {immersiveFrame && (
+        <HeroAmbientBackdrop
+          color={null}
+          ambientBackground={desktopAmbient}
+          ambientImage={immersiveFrame ? desktopHeroSrc || undefined : undefined}
+          className="-z-10"
+        />
+      )}
+      <div
+        ref={scrollRef}
+        className={`detail-ambient ${
+          immersiveFrame
+            ? `detail-ambient--immersive ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
+            : ""
+        } scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
+          immersiveFrame ? "" : "rounded-2xl"
+        } max-md:rounded-none ${showMobileHero ? "detail-ambient--hero" : ""}`}
+        style={panelHero && edgeColor ? ({ "--detail-page-color": edgeColor } as CSSProperties) : undefined}
+      >
+        {/* 桌面页内剧照层（发现页同款）：绝对定位在滚动内容顶端，铺满整窗宽
+            （从侧栏底下穿过）。剧照用多段缓动遮罩（.hero-image-fade）随内容一起滚动、
+            渐隐到透明，直接融进整页海报色渐变氛围底（参考 Stitch 电影详情页）；
+            上方再压一层顶部暗角托住返回键与标题。手机由下方页内 Hero 承担，
+            Netflix 走自己的背景与轮换层。 */}
+        {immersiveFrame && desktopHeroSrc !== "" && (
+          <div
+            ref={setDesktopHeroEl}
+            aria-hidden="true"
+            className="detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 h-[100dvh] w-full overflow-hidden"
+          >
+            <div className="hero-image-fade absolute inset-0">
+              <img
+                src={desktopHeroSrc}
+                alt=""
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="size-full bg-[#05070c] object-cover object-top"
+              />
+              <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,0.18)_100%)]" />
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-black/50 to-transparent" />
+          </div>
+        )}
+        {cinema ? (
+          <DetailNav title={detail.title} fallback={navFallback} onBack={back} actions={itemActions} />
+        ) : (
+          <PageNav
+            title={detail.title}
+            fallback={navFallback}
+            actions={itemActions}
+            revealAfter={titleEl}
+          />
+        )}
+        {PageActions && <PageActions>{itemActions}</PageActions>}
 
       {/* 手机 Hero（剧照）：宽度撑满，从状态栏底下起铺（绝对定位在滚动内容顶端，PageNav
           的返回键与吸顶雾层浮在它上面），随内容一起滚走，不固定在背景上。顶部一抹暗让状态栏
@@ -847,6 +916,9 @@ export function LibraryItemDetailView({
           Netflix 主题的标题上移钩子（globals.css 把它的 pt 收小、标题借左侧
           遮罩直接落在剧照上，与发现详情页同一构图）。 */}
       <div className="detail-content relative z-10 -mt-28 pb-12 pt-28">
+      {/* 前导簇（标题 → 元信息 → 操作 → 简介）：与发现详情页同一结构，
+          Netflix 主题下高度固定，演职员表从横幅正下方一条固定线开始。 */}
+      <div className="detail-lead">
       {/* —— 头部信息区 —— */}
       <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
         <div className="min-w-0 max-w-5xl pb-1">
@@ -854,7 +926,7 @@ export function LibraryItemDetailView({
               整串无空格，不允许断词就会横向撑开整页 */}
           {logoSrc ? (
             // 高度固定：Logo 加载前后下面的集名 / 事实行不跳；片名留给读屏
-            <h1 className="flex h-[120px] items-end max-md:h-24">
+            <h1 ref={setTitleEl} className="flex h-[120px] items-end max-md:h-24">
               <span className="sr-only">{detail.title}</span>
               <img
                 src={logoSrc}
@@ -869,7 +941,7 @@ export function LibraryItemDetailView({
               <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
             </h1>
           ) : (
-            <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
+            <h1 ref={setTitleEl} className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
               {detail.title}
               <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
             </h1>
@@ -1052,6 +1124,7 @@ export function LibraryItemDetailView({
           <ExpandablePlot text={itemPlot} />
         </div>
       )}
+      </div>
 
       <div className={`mt-9 space-y-8 max-md:mt-6 max-md:space-y-6 content-inset`}>
         {/* —— 剧集分集区：季选择 + 分集横滚卡 + 选中集的简介/规格/文件 —— */}
@@ -1323,6 +1396,7 @@ export function LibraryItemDetailView({
           onClose={() => setAddToCollectionOpen(false)}
         />
       )}
+      </div>
     </div>
   );
 }

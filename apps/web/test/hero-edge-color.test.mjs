@@ -10,6 +10,12 @@ test("露出区域按 object-cover 居中裁切计算", () => {
   assert.deepEqual(visibleRect(500, 750, 2), { x: 0, y: 250, width: 500, height: 250 });
 });
 
+test("object-top 锚点按顶部对齐裁切", () => {
+  assert.deepEqual(visibleRect(500, 750, 2, "top"), { x: 0, y: 0, width: 500, height: 250 });
+  // 宽图左右被裁时顶部/居中一样
+  assert.deepEqual(visibleRect(1280, 720, 0.8, "top"), { x: 352, y: 0, width: 576, height: 720 });
+});
+
 test("底边色换算页面底色：亮度封顶 0.34、暗色原样、灰色不带色相", () => {
   // 纯白 → 亮度压到 0.34 的灰
   assert.equal(pageColorFromEdge(255, 255, 255), "rgb(87 87 87)");
