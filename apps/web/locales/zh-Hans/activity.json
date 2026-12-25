@@ -466,7 +466,14 @@
     "boostLimited": "{count} 个种子限速做种",
     "boostSiteOff": "{count} 个来自已关闭刷流的站点",
     "boostPaused": "{count} 个已暂停",
-    "boostScheduled": "{count} 个等待到期删除"
+    "boostScheduled": "{count} 个等待到期删除",
+    "resourcesTitle": "MovieClaw 进程",
+    "resourcesLabel": "MovieClaw 进程资源占用",
+    "resourcesWindow": "最近 5 分钟",
+    "cpuCardTitle": "CPU",
+    "memoryCardTitle": "内存",
+    "cpuUsage": "CPU {percent}%",
+    "memoryUsage": "内存 {size}"
   },
   "watch": {
     "loadFailed": "媒体库活动加载失败",

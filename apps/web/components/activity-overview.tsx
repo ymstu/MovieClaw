@@ -26,6 +26,7 @@ import {
   statsPeriods,
 } from "@/components/playback-stats-section";
 import { PosterImage } from "@/components/poster-image";
+import { ProcessResourceCards } from "@/components/system-resources";
 import {
   ActiveDownloadRow,
   ActiveJobRow,
@@ -109,7 +110,7 @@ export function ActivityPages({
     [chrome, setDesktopActions],
   );
 
-  const body =
+  const content =
     page === "active" || page === "history" ? (
       <TaskCenterView view={page} subPage />
     ) : page === "boost" ? (
@@ -119,6 +120,12 @@ export function ActivityPages({
     ) : (
       <ActivityOverview media={media} />
     );
+  const body = (
+    <>
+      <ProcessResourceCards enabled={media.enabled} className="mb-4" />
+      {content}
+    </>
+  );
   if (isMobile) return body;
   return (
     <PageChromeProvider value={desktopChrome}>

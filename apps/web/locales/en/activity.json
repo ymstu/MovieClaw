@@ -466,7 +466,14 @@
     "boostLimited": "{count, plural, one {# torrent seeding at a limited speed} other {# torrents seeding at a limited speed}}",
     "boostSiteOff": "{count, plural, one {# from a site with boosting off} other {# from sites with boosting off}}",
     "boostPaused": "{count, number} paused",
-    "boostScheduled": "{count, plural, one {# pending deletion} other {# pending deletion}}"
+    "boostScheduled": "{count, plural, one {# pending deletion} other {# pending deletion}}",
+    "resourcesTitle": "MovieClaw process",
+    "resourcesLabel": "MovieClaw process resource usage",
+    "resourcesWindow": "Last 5 min",
+    "cpuCardTitle": "CPU",
+    "memoryCardTitle": "Memory",
+    "cpuUsage": "CPU {percent}%",
+    "memoryUsage": "Memory {size}"
   },
   "watch": {
     "loadFailed": "Could not load library activity",

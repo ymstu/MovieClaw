@@ -466,7 +466,14 @@
     "boostLimited": "{count, plural, one {# torrent sembrando a velocidad limitada} other {# torrents sembrando a velocidad limitada}}",
     "boostSiteOff": "{count, plural, one {# de un sitio con el impulso desactivado} other {# de sitios con el impulso desactivado}}",
     "boostPaused": "{count, number} en pausa",
-    "boostScheduled": "{count, plural, one {# pendiente de eliminación} other {# pendientes de eliminación}}"
+    "boostScheduled": "{count, plural, one {# pendiente de eliminación} other {# pendientes de eliminación}}",
+    "resourcesTitle": "Proceso de MovieClaw",
+    "resourcesLabel": "Uso de recursos del proceso de MovieClaw",
+    "resourcesWindow": "Últimos 5 min",
+    "cpuCardTitle": "CPU",
+    "memoryCardTitle": "Memoria",
+    "cpuUsage": "CPU {percent} %",
+    "memoryUsage": "Memoria {size}"
   },
   "watch": {
     "loadFailed": "No se pudo cargar la actividad de la biblioteca",

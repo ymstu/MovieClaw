@@ -466,7 +466,14 @@
     "boostLimited": "{count, plural, one {# Torrent seedet mit begrenzter Geschwindigkeit} other {# Torrents seeden mit begrenzter Geschwindigkeit}}",
     "boostSiteOff": "{count, plural, one {# von einer Seite mit ausgeschaltetem Boosting} other {# von Seiten mit ausgeschaltetem Boosting}}",
     "boostPaused": "{count, number} pausiert",
-    "boostScheduled": "{count, plural, one {# zur Löschung vorgemerkt} other {# zur Löschung vorgemerkt}}"
+    "boostScheduled": "{count, plural, one {# zur Löschung vorgemerkt} other {# zur Löschung vorgemerkt}}",
+    "resourcesTitle": "MovieClaw-Prozess",
+    "resourcesLabel": "Ressourcennutzung des MovieClaw-Prozesses",
+    "resourcesWindow": "Letzte 5 Min.",
+    "cpuCardTitle": "CPU",
+    "memoryCardTitle": "Speicher",
+    "cpuUsage": "CPU {percent} %",
+    "memoryUsage": "Speicher {size}"
   },
   "watch": {
     "loadFailed": "Aktivität der Mediathek konnte nicht geladen werden",

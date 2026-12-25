@@ -1822,5 +1822,26 @@
   },
   "taskCenter.downloadsLoadFailed": {
     "sourceHash": "a7146c552599ce72e53406d6c0d7dc17af214baaca32af49a252ecf356aa06b1"
+  },
+  "overview.resourcesTitle": {
+    "sourceHash": "b81112cb611cca852c33a6971815838542658abf90deeb2bb5b92edb90315d2e"
+  },
+  "overview.resourcesLabel": {
+    "sourceHash": "d9dc5edca975499c2edee8ed69930978484fe9963d6bc3743cb443eea10feac5"
+  },
+  "overview.cpuUsage": {
+    "sourceHash": "412f494ead7783db6f1a687156f0af4a91dd610a5cfc9c86e9aabc4f167f7a5b"
+  },
+  "overview.memoryUsage": {
+    "sourceHash": "7f305bdc191e877b15775bec2c1b4e269dfaf109d0bc86d1fb4c4bdb52634dc9"
+  },
+  "overview.resourcesWindow": {
+    "sourceHash": "af32c2baf16b5c5d0fa87a738ca327e76fcb28f21c54416b627d9dfb16bc23db"
+  },
+  "overview.cpuCardTitle": {
+    "sourceHash": "db9a4c7d4c195ebf80068dd04120accce1cbfbef342bb43a53cbd651eb96e37b"
+  },
+  "overview.memoryCardTitle": {
+    "sourceHash": "7d8f8c37ec7885bc3cd90e66666050c7e5383519b5b5600cbc9d268fc047df81"
   }
 }

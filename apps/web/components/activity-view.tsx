@@ -15,6 +15,7 @@ import {
   useMediaActivity,
 } from "@/components/media-activity-section";
 import { TaskCenterView } from "@/components/task-center-view";
+import { ProcessResourceCards } from "@/components/system-resources";
 import { usePageChrome } from "@/lib/page-chrome";
 import { usePermissions } from "@/lib/permissions";
 import { useLayout } from "@/lib/ui-prefs";
@@ -195,6 +196,8 @@ export function ActivityView({
           </div>
           {!isMobile && switcher}
         </header>
+
+        <ProcessResourceCards enabled={isAdmin} className="mt-4" />
 
         {scope === "media" ? (
           <MediaActivityPanel {...mediaActivity} view={watchView} onViewChange={changeWatchView} />
