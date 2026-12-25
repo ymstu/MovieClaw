@@ -1385,7 +1385,8 @@ func (a *App) handleTranscodeWorkerWS(w http.ResponseWriter, r *http.Request) {
 	var hello map[string]any
 	select {
 	case hello = <-helloCh:
-	case <-helloErr:
+	case err := <-helloErr:
+		_ = err
 		_ = conn
 		return
 	case <-time.After(10 * time.Second):

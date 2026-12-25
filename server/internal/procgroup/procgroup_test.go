@@ -90,7 +90,8 @@ func TestCommandContextKillsProcessGroupOnCancel(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- Wait(cmd) }()
 	select {
-	case <-done:
+	case err := <-done:
+		_ = err
 	case <-time.After(5 * time.Second):
 		t.Fatal("helper did not exit after cancel")
 	}

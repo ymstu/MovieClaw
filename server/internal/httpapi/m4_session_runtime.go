@@ -1580,7 +1580,7 @@ func (a *App) awaitSegment(ctx context.Context, sess *transcodeSession, index in
 				return nil, false
 			}
 		}
-		if err := a.maybeRestartFor(ctx, sess, index); err != nil {
+		if err := a.maybeRestartFor(ctx, sess); err != nil {
 			return nil, false
 		}
 		if sess.getState() == "failed" {
@@ -1740,7 +1740,7 @@ func (a *App) highestProduced(sess *transcodeSession) int {
 	return produced
 }
 
-func (a *App) maybeRestartFor(ctx context.Context, sess *transcodeSession, index int) error {
+func (a *App) maybeRestartFor(ctx context.Context, sess *transcodeSession) error {
 	sess.restartMu.Lock()
 	defer sess.restartMu.Unlock()
 	if sess.getState() == "stopped" {
@@ -1846,7 +1846,7 @@ func (a *App) maybeRestartFor(ctx context.Context, sess *transcodeSession, index
 		sess.mu.Unlock()
 		return nil
 	}
-	index = wanted
+	index := wanted
 	onlyWriterGone := !retryFailed && !behind && !ahead
 	if onlyWriterGone && wanted == head {
 		sess.EmptyRestarts[wanted]++

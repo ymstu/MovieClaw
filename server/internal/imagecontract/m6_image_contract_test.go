@@ -903,11 +903,13 @@ func waitExit(t *testing.T, cmd *exec.Cmd, timeout time.Duration) int {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	select {
-	case <-done:
+	case err := <-done:
+		_ = err
 		return cmd.ProcessState.ExitCode()
 	case <-time.After(timeout):
 		_ = cmd.Process.Kill()
-		<-done
+		err := <-done
+		_ = err
 		t.Fatalf("entrypoint did not exit within %s", timeout)
 		return -1
 	}

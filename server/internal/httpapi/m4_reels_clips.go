@@ -423,17 +423,20 @@ func reelClipRun(ctx context.Context, args []string, shouldStop func() bool) (in
 			return -1, stderr.String(), waitErr
 		case <-ctx.Done():
 			_ = procgroup.Kill(cmd)
-			<-done
+			err := <-done
+			_ = err
 			return -1, stderr.String(), errReelClipStopped
 		case <-ticker.C:
 			if shouldStop != nil && shouldStop() {
 				_ = procgroup.Kill(cmd)
-				<-done
+				err := <-done
+				_ = err
 				return -1, stderr.String(), errReelClipStopped
 			}
 			if time.Now().After(deadline) {
 				_ = procgroup.Kill(cmd)
-				<-done
+				err := <-done
+				_ = err
 				return -1, stderr.String(), &reelClipError{msg: "ffmpeg 超时"}
 			}
 		}
