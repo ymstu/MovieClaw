@@ -584,6 +584,11 @@ body::before {
   .detail-ambient--immersive {
     background-image: none;
   }
+  /* 沉浸页滚动内容裁在顶部圆角边界内（与侧栏顶部对齐的 14px 留白 + 16px 圆角）：
+     滚动时内容不会越过这条边界露到上方，圆角始终可见。 */
+  .immersive-scroll-clip {
+    clip-path: inset(0.875rem 0 0 var(--immersive-inset, 0px) round 1rem 1rem 0 0);
+  }
 }
 
 /* Hero 剧照层的底部渐隐遮罩（参考 Stitch 电影详情页的 poster-seamless-mask）：

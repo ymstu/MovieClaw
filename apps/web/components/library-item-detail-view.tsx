@@ -836,7 +836,7 @@ export function LibraryItemDetailView({
         ref={scrollRef}
         className={`detail-ambient ${
           immersiveFrame
-            ? `detail-ambient--immersive ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
+            ? `detail-ambient--immersive immersive-scroll-clip ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
             : ""
         } scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
           immersiveFrame ? "" : "rounded-2xl"
@@ -852,7 +852,7 @@ export function LibraryItemDetailView({
           <div
             ref={setDesktopHeroEl}
             aria-hidden="true"
-            className="detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 h-[100dvh] w-full overflow-hidden"
+            className="detail-hero-layer pointer-events-none absolute left-[var(--immersive-inset,0px)] right-0 top-3.5 z-0 h-[calc(100dvh-0.875rem)] overflow-hidden rounded-t-2xl"
           >
             <div className="hero-image-fade absolute inset-0">
               <img
@@ -875,6 +875,7 @@ export function LibraryItemDetailView({
             fallback={navFallback}
             actions={itemActions}
             revealAfter={titleEl}
+            className="md:pt-3.5 md:-mb-3.5"
           />
         )}
         {PageActions && <PageActions>{itemActions}</PageActions>}

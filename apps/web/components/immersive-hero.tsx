@@ -43,7 +43,9 @@ import { useTapGuard } from "@/lib/use-tap-guard";
  * - 沉浸：有 Hero 时主区铺满整个窗口（抵掉外壳的 p-3.5 留白，左边一直伸到侧栏底下、窗口左沿），
  *   不画卡片边框，大图从侧栏底下穿过、侧栏是浮在画面上的一块玻璃（macOS 26 的侧栏形态），
  *   配合 useHeroWindowBackdrop 整个窗口是同一部片的画面。页面内容用 --immersive-inset
- *   （侧栏宽 + 两道 14px）让出侧栏：滚动区左内边距 IMMERSIVE_INSET，大图用 HeroBleed 抵回去铺满。
+ *   （侧栏宽 + 两道 14px）让出侧栏：滚动区左内边距 IMMERSIVE_INSET；发现页与详情页的
+ *   Hero 从内容区左缘起排，不伸到侧栏底下（侧栏处露出和图片下方一致的氛围渐变）；
+ *   HeroBleed 保留给订阅首页，让大图仍抵回去铺满（伸到侧栏底下）。
  *   为什么不让大图停在侧栏右缘：侧栏是圆角卡片、四周留 14px，大图矩形的左上角会在侧栏上方
  *   露出一条直角竖边；更早停在两栏缝右侧时缝里又是一条对不上的模糊竖带（2026-09-27 用户截图两次）；
  * - 卡片：没有 Hero（豆瓣视角、筛选结果、加载失败）时是一张深色圆角卡片。
@@ -380,8 +382,11 @@ export function ImmersiveHero<T>({
 
       {count > 1 && (
         <div
-          // 沉浸外框下大图伸到了侧栏底下：指示器按内容区居中，不按整窗
-          className="absolute inset-x-0 bottom-4 z-[2] flex items-center justify-center gap-1.5 pl-[var(--immersive-inset,0px)]"
+          // 订阅首页大图仍伸到侧栏底下，指示器按内容区居中；
+          // 发现页大图已从内容区左缘起排，不需要再补侧栏让位
+          className={`absolute inset-x-0 bottom-4 z-[2] flex items-center justify-center gap-1.5 ${
+            scrollTogether ? "" : "pl-[var(--immersive-inset,0px)]"
+          }`}
           style={FADE_STYLE}
         >
           {slides.map((slide, offset) =>
@@ -718,7 +723,9 @@ export function HeroAmbientBackdrop({
       {mirrorLayers.map(({ key, src }) => (
         <div
           key={key}
-          className="absolute inset-0 overflow-hidden [-webkit-mask-image:linear-gradient(180deg,transparent_0%,transparent_50%,rgba(0,0,0,0.72)_64%,rgba(0,0,0,0.9)_100%)] [mask-image:linear-gradient(180deg,transparent_0%,transparent_50%,rgba(0,0,0,0.72)_64%,rgba(0,0,0,0.9)_100%)]"
+          // 不在视口中段留一段全透明再突然渐显：镜像层是固定的，滚动后那样会在屏幕中部
+          // 显出一条横向重影带；从顶边起平缓渐显，只保留柔焦色彩延展。
+          className="absolute inset-0 overflow-hidden [-webkit-mask-image:linear-gradient(180deg,transparent_0%,rgba(0,0,0,0.45)_40%,rgba(0,0,0,0.9)_100%)] [mask-image:linear-gradient(180deg,transparent_0%,rgba(0,0,0,0.45)_40%,rgba(0,0,0,0.9)_100%)]"
           style={{ animation: "immersive-hero-ambient-in 0.5s ease-in-out both" }}
         >
           <img

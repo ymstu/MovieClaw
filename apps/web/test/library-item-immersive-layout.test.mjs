@@ -31,7 +31,7 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框与页�
   // 两个详情页的沉浸外框类必须一致，避免只改了一边。
   for (const snippet of [
     "md:h-[calc(100%+1.75rem)]",
-    "detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 h-[100dvh]",
+    "detail-hero-layer pointer-events-none absolute left-[var(--immersive-inset,0px)] right-0 top-3.5 z-0 h-[calc(100dvh-0.875rem)] overflow-hidden rounded-t-2xl",
   ]) {
     assert.ok(libraryDetail.includes(snippet), `媒体库详情缺少 ${snippet}`);
     assert.ok(mediaDetail.includes(snippet), `发现详情缺少 ${snippet}`);

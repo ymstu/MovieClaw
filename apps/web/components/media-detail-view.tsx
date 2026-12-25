@@ -430,7 +430,7 @@ export function MediaDetailView({
         ref={scrollRef}
         className={`detail-ambient ${
           immersiveFrame
-            ? `detail-ambient--immersive ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
+            ? `detail-ambient--immersive immersive-scroll-clip ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
             : ""
         } scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
           immersiveFrame ? "" : "rounded-2xl"
@@ -446,7 +446,7 @@ export function MediaDetailView({
           <div
             ref={setDesktopHeroEl}
             aria-hidden="true"
-            className="detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 h-[100dvh] w-full overflow-hidden"
+            className="detail-hero-layer pointer-events-none absolute left-[var(--immersive-inset,0px)] right-0 top-3.5 z-0 h-[calc(100dvh-0.875rem)] overflow-hidden rounded-t-2xl"
           >
             <div className="hero-image-fade absolute inset-0">
               <img
@@ -464,7 +464,7 @@ export function MediaDetailView({
         {cinema ? (
         <DetailNav title={item.title} fallback={navFallback} onBack={back} />
       ) : (
-        <PageNav title={item.title} fallback={navFallback} revealAfter={titleEl} />
+        <PageNav title={item.title} fallback={navFallback} revealAfter={titleEl} className="md:pt-3.5 md:-mb-3.5" />
       )}
       {/* 背景轮换：Netflix 桌面且剧照多于一张时，按序叠变（见组件说明）。
           首帧传主 backdrop 原图——与覆盖层当前显示的是同一张照片，轮换层

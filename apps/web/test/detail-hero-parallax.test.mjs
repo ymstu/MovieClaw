@@ -56,16 +56,34 @@ test("桌面剧照铺满当前窗口高度，底部渐隐边缘落在窗口下�
   // 手机端保留各自原有的比例/高度，不受影响。
   assert.match(
     discover,
-    /const SILVER_DISCOVER_HERO_HEIGHT =\s*"h-\[100dvh\] max-md:aspect-\[3\/4\] max-md:h-auto max-md:max-h-\[74svh\] max-md:min-h-\[440px\]"/,
+    /const SILVER_DISCOVER_HERO_HEIGHT =\s*"h-\[100dvh\] md:mt-3\.5 md:h-\[calc\(100dvh-0\.875rem\)\] md:rounded-t-2xl max-md:aspect-\[3\/4\] max-md:h-auto max-md:max-h-\[74svh\] max-md:min-h-\[440px\]"/,
   );
   assert.doesNotMatch(discover, /aspect-\[21\/9\]/);
   for (const source of [mediaDetail, libraryDetail]) {
     assert.match(
       source,
-      /detail-hero-layer pointer-events-none absolute inset-x-0 top-0 z-0 h-\[100dvh\] w-full overflow-hidden/,
+      /detail-hero-layer pointer-events-none absolute left-\[var\(--immersive-inset,0px\)\] right-0 top-3\.5 z-0 h-\[calc\(100dvh-0\.875rem\)\] overflow-hidden rounded-t-2xl/,
     );
+    assert.doesNotMatch(source, /detail-hero-layer[^"]*inset-x-0/);
     assert.doesNotMatch(source, /max-h-\[70vh\]/);
+    // 图片顶部与侧栏顶部对齐（app-shell 的 p-3.5 = 14px），返回键同步下移保持相对位置
+    assert.match(source, /<PageNav[\s\S]*?className="md:pt-3\.5 md:-mb-3\.5"/);
   }
+  // 发现页 Hero 顶部同样与侧栏顶部对齐，页内标题随图片一起下移
+  assert.match(discover, /top-3\.5 pl-\[calc\(var\(--immersive-inset,0px\)\+1\.5rem\)\] pt-5/);
+  // 滚动内容统一裁在顶部圆角边界内：滚动时不会越过圆角露到上方留白
+  assert.match(discover, /!cinema && immersiveHero \? "immersive-scroll-clip" : ""/);
+  for (const source of [mediaDetail, libraryDetail]) {
+    assert.match(source, /detail-ambient--immersive immersive-scroll-clip/);
+  }
+  assert.match(
+    css,
+    /@media\s*\(min-width:\s*768px\)\s*\{[\s\S]*?\.immersive-scroll-clip\s*\{\s*clip-path:\s*inset\(0\.875rem 0 0 var\(--immersive-inset, 0px\) round 1rem 1rem 0 0\);/,
+  );
+  // 发现页 Hero 也不再伸到侧栏底下：不再用 HeroBleed 抵掉内容区左内边距
+  assert.doesNotMatch(discover, /HeroBleed/);
+  assert.match(discover, /max-w-\[36rem\][^"]*pl-6/);
+  assert.match(immersiveHero, /scrollTogether \? "" : "pl-\[var\(--immersive-inset,0px\)\]"/);
 });
 
 test("氛围底按大图底边与三块区域取色生成海报色多层渐变，不再是整张糊图或纯色", () => {
@@ -78,7 +96,9 @@ test("氛围底按大图底边与三块区域取色生成海报色多层渐变�
   // Stitch 优化稿：海报同源柔焦镜像延展（翻转放大、重模糊压暗、下半部渐隐）
   assert.match(immersiveHero, /mirrorLayers/);
   assert.match(immersiveHero, /scale-125 -scale-y-125 object-cover object-center opacity-\[0\.85\] blur-\[68px\] saturate-150 brightness-\[0\.46\]/);
-  assert.match(immersiveHero, /transparent_50%,rgba\(0,0,0,0\.72\)_64%,rgba\(0,0,0,0\.9\)_100%/);
+  // 镜像层从顶边平缓渐显，不在视口中段硬切出渐显起点（滚动时会产生横向重影带）
+  assert.match(immersiveHero, /transparent_0%,rgba\(0,0,0,0\.45\)_40%,rgba\(0,0,0,0\.9\)_100%/);
+  assert.doesNotMatch(immersiveHero, /transparent_50%/);
   // 暗部渐变色带：叠一层细颗粒抖动
   assert.match(immersiveHero, /hero-ambient-dither/);
   assert.match(css, /\.hero-ambient-dither\s*\{[\s\S]*?feTurbulence[\s\S]*?mix-blend-mode:\s*overlay/);

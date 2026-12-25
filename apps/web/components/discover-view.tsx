@@ -31,7 +31,6 @@ import {
   DESKTOP_CARD_FRAME,
   DESKTOP_IMMERSIVE_FRAME,
   HeroAmbientBackdrop,
-  HeroBleed,
   IMMERSIVE_INSET,
   ImmersiveHero,
   useHeroScrollVar,
@@ -437,7 +436,7 @@ export function DiscoverView({
       className={`z-20 flex items-center justify-between gap-3 px-6 ${
         // 叠在大图上时是绝对定位（不吃滚动区的让位内边距），自己补上侧栏让位
         immersiveHero && !filtering
-          ? "pointer-events-none absolute inset-x-0 top-0 pl-[calc(var(--immersive-inset,0px)+1.5rem)] pt-5"
+          ? "pointer-events-none absolute inset-x-0 top-3.5 pl-[calc(var(--immersive-inset,0px)+1.5rem)] pt-5"
           : "sticky top-0 pb-3 pt-7"
       }`}
     >
@@ -530,6 +529,8 @@ export function DiscoverView({
     <div
       ref={pageScrollRef}
       className={`scroll-thin scroll-safe relative flex-1 overflow-y-auto pb-10 ${IMMERSIVE_INSET} ${
+        !cinema && immersiveHero ? "immersive-scroll-clip" : ""
+      } ${
         // 银玻璃手机：Hero 是沉浸式通栏大图，要从屏幕物理顶边开始、从状态栏与
         // 顶栏雾层底下穿过——上提由外层页面根承担（见下方 silver 分支）；没有 Hero
         // 的页面顶部留 16px 呼吸位。Netflix 主题（两端）一律不动。
@@ -539,23 +540,19 @@ export function DiscoverView({
       {toolbar}
       {/* Hero 区：展示清单声明 Hero 时先占位，数据到达后换成轮播（两个主题都铺满页面宽度） */}
       {page.sections.some((section) => section.presentation === "hero") && hero === undefined && (
-        <HeroBleed>
-          <HeroSkeleton fullBleed={cinema} />
-        </HeroBleed>
+        <HeroSkeleton fullBleed={cinema} />
       )}
       {hero && hero.length > 0 &&
         (cinema ? (
           <HeroBanner items={hero} />
         ) : (
-          <HeroBleed>
-            <SilverDiscoverHero
-              items={hero}
-              index={heroIndex}
-              onIndexChange={setHeroIndex}
-              onPresented={setShownHeroIndex}
-              heroFrameRef={setHeroFrameEl}
-            />
-          </HeroBleed>
+          <SilverDiscoverHero
+            items={hero}
+            index={heroIndex}
+            onIndexChange={setHeroIndex}
+            onPresented={setShownHeroIndex}
+            heroFrameRef={setHeroFrameEl}
+          />
         ))}
       {/* 银玻璃手机：有 Hero 时图已向下渐隐，常规行紧跟着接上（首行标题落在渐隐带里）；
           没有 Hero（豆瓣清单）时容器自带的 max-md:pt-4 就是顶栏下的全部留白，行区不再
@@ -773,9 +770,8 @@ function DiscoverSkeleton({ fullBleed = false }: { fullBleed?: boolean }) {
   const t = useTranslations();
   return (
     <div className="flex-1 overflow-hidden pb-10" aria-busy="true" aria-label={t("media.discovery.loading")}>
-      <HeroBleed>
-        <HeroSkeleton fullBleed={fullBleed} />
-      </HeroBleed>
+      {/* 桌面 Hero 从内容区左缘起排，不伸到侧栏底下：侧栏处露出和图片下方一致的氛围渐变 */}
+      <HeroSkeleton fullBleed={fullBleed} />
       {[0, 1].map((row) => (
         <div key={row} className={`mt-10 ${fullBleed ? "" : "px-6 max-md:px-4"}`}>
           <div className="h-4 w-28 animate-pulse rounded bg-white/[0.08]" />
@@ -1186,7 +1182,7 @@ function HeroCopy({ item, fullBleed }: { item: MediaItem; fullBleed: boolean }) 
  * 变色的圆角卡片，同订阅首页。点剧照（订阅键以外）进详情。
  */
 const SILVER_DISCOVER_HERO_HEIGHT =
-  "h-[100dvh] max-md:aspect-[3/4] max-md:h-auto max-md:max-h-[74svh] max-md:min-h-[440px]";
+  "h-[100dvh] md:mt-3.5 md:h-[calc(100dvh-0.875rem)] md:rounded-t-2xl max-md:aspect-[3/4] max-md:h-auto max-md:max-h-[74svh] max-md:min-h-[440px]";
 
 function heroBackdropOf(item: MediaItem): string | undefined {
   return item.backdropUrl || item.posterUrl || undefined;
@@ -1224,8 +1220,8 @@ function SilverDiscoverHero({
       indicatorLabel={(item) => t("media.discovery.switchTitle", { title: item.title })}
       renderContent={(item) => (
         // 底部留出指示器那一行（居中、距底 16px）
-        // 文字从内容区左缘起排：沉浸外框下大图伸到了侧栏底下，左边补上 --immersive-inset
-        <div className="flex max-w-[calc(36rem+var(--immersive-inset,0px))] flex-col pb-12 pl-[calc(var(--immersive-inset,0px)+1.5rem)] pr-6 pt-9 max-md:p-4 max-md:pb-11">
+        // 文字从内容区左缘起排：Hero 已从内容区左缘开始，左侧留 1.5rem 与内容对齐
+        <div className="flex max-w-[36rem] flex-col pb-12 pl-6 pr-6 pt-9 max-md:p-4 max-md:pb-11">
           <HeroCopy item={item} fullBleed={false} />
         </div>
       )}
