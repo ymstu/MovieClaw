@@ -39,7 +39,7 @@
     "dark": "Dark",
     "bright": "Bright",
     "sidebarDepth": "Sidebar depth",
-    "sidebarDepthHint": "Width of the curved glass edge: larger values look thicker and widen the refraction band",
+    "sidebarDepthHint": "Frosted-glass blur thickness: larger values blur the background more and look thicker",
     "thin": "Thin",
     "thick": "Thick",
     "scrimBlur": "Background blur",

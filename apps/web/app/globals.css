@@ -1084,18 +1084,35 @@ html.immersive-route .page-solid {
  * 长命令/长参数强制换行完整展示，超长内容由卡片外层限高滚动。
  */
 
+/*
+ * —— 侧栏毛玻璃（components/sidebar.tsx / settings-view.tsx）——
+ * 银玻璃主题的侧栏不挂 WebGL 画布，直接让浏览器对侧栏背后的画面做
+ * backdrop-filter 模糊提艳：背景大图、氛围页 Hero 与滚动内容从玻璃里透出
+ * 并化成色块。底色/模糊半径由 lib/glass.ts 的 sidebarGlass() 按用户偏好写入
+ * --sidebar-glass-* 变量；--glass-fallback 控制描边高光与外投影随透明度淡出，
+ * 避免玻璃隐去后仍留下一圈面板形状的暗晕。
+ */
 .panel--sidebar {
-  /* --glass-fallback：兜底色强度系数（0~1，GlassPanel 按侧栏透明度写入）。
-     玻璃走 opacity 材质淡出时兜底色必须同步淡出，否则它会顶上来挡住页面。 */
-  background: rgb(7 8 12 / calc(0.9 * var(--glass-fallback, 1)));
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--sidebar-glass-bg, rgba(22, 24, 30, 0.45));
+  backdrop-filter: blur(var(--sidebar-glass-blur, 24px)) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.2 * var(--glass-fallback, 1))),
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.12 * var(--glass-fallback, 1))),
+    0 24px 70px -18px rgb(0 0 0 / calc(0.55 * var(--glass-fallback, 1))),
+    0 8px 24px -10px rgb(0 0 0 / calc(0.45 * var(--glass-fallback, 1)));
 }
 
-/*
- * 侧栏 / 内容区现在都是 GlassPanel（真实 WebGL 玻璃）承载，玻璃本身负责
- * 透出并折射背景大图。这里只保留一层 WebGL 不可用时的兜底底色，避免白屏；
- * 正常渲染时它被上方的玻璃 canvas 覆盖、不可见。
- * 侧栏更深、内容区更浅，与各自玻璃预设的 darkTint 对应。
- */
+/* 内容区不再需要 GlassPanel 的 canvas/内容分层，但保留一条独立的布局层，
+   让侧栏的滚动区域与圆角裁切仍由外层 .panel--sidebar 统一承担。 */
+.panel--sidebar > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 内容区（Composer 输入框、登录卡片等）仍由 GlassPanel 的 WebGL 玻璃承载。 */
 .panel--main {
   background: rgba(9, 11, 17, 0.72);
 }
@@ -1117,7 +1134,7 @@ html.immersive-route .page-solid {
   overflow: hidden;
   /* 悬浮感：柔和外投影（玻璃边缘亮边由 WebGL 的 edgeHighlight 负责）。
      投影强度吃 --glass-fallback 系数：玻璃用 opacity 整体淡出时投影须同步淡出，
-     否则玻璃隐去后仍留下一圈面板形状的暗晕（见 lib/glass.ts 的 sidebarGlass）。 */
+     否则玻璃隐去后仍留下一圈面板形状的暗晕。 */
   box-shadow:
     0 24px 70px -18px rgb(0 0 0 / calc(0.62 * var(--glass-fallback, 1))),
     0 8px 24px -10px rgb(0 0 0 / calc(0.5 * var(--glass-fallback, 1)));
@@ -1129,8 +1146,7 @@ html.immersive-route .page-solid {
  * 玻璃本身负责透出并折射背景大图，故这里不再叠 CSS 模糊/半透明底色。
  */
 /* 内容层顶上一圈极淡玻璃亮边，压在 canvas 之上才可见。
-   不透明度可被 --glass-hairline 覆盖：侧栏透明度调高时淡出这条线
-   （由 GlassPanel 的 hairlineAlpha 入参写入，见 lib/glass.ts 的 sidebarGlass）。 */
+   不透明度可被 --glass-hairline 覆盖（由 GlassPanel 的 hairlineAlpha 入参写入）。 */
 .glass-panel__content::before {
   content: "";
   position: absolute;

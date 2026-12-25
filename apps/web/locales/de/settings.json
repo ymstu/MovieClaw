@@ -39,7 +39,7 @@
     "dark": "Dunkel",
     "bright": "Hell",
     "sidebarDepth": "Tiefe der Seitenleiste",
-    "sidebarDepthHint": "Breite der gewölbten Glaskante: Größere Werte wirken dicker und verbreitern das Brechungsband",
+    "sidebarDepthHint": "Unschärfestärke des Milchglases: Größere Werte machen den Hintergrund weicher und wirken dicker",
     "thin": "Dünn",
     "thick": "Dick",
     "scrimBlur": "Hintergrundunschärfe",

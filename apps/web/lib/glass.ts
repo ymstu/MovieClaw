@@ -1,3 +1,7 @@
+import type { CSSProperties } from "react";
+
+import type { SidebarUiPrefs } from "@/lib/api/ui";
+
 /**
  * 液态玻璃组件的共享入口。
  *
@@ -9,66 +13,44 @@
  */
 export const BACKDROP = "/backdrop-neutral.jpg";
 
-/**
- * 侧栏玻璃 = LiquidGlassCard 的同款材质（用户明确要求「完全还原 Card 质感」）。
- * 这组覆盖逐字段抄自 vendor/LiquidGlassCard.tsx 的 mergedSettings，叠在它的
- * 默认 frosted 变体之上；配合「始终采样背景」（Card 恒为 setBackgroundSampling(true)），
- * 侧栏呈现与 Card 一致的「透光磨砂玻璃 + 微弱材质羽化（opacity .96）」。
- * tint / depth / opacity 三项是设置页滑杆的调节对象，由 sidebarGlass() 注入，
- * 不在此写死。工作台与设置页侧栏共用，改一处即可。
- */
-export const SIDEBAR_GLASS = {
-  blur: 0.34,
-  refraction: 0.38,
-  chromaticAberration: 0.025,
-  distortion: 0.012,
-  edgeHighlight: 0.1,
-  specular: 0.12,
-  fresnel: 0.9,
-  darkTint: 0.12,
-  tintStrength: 0.1,
-  shadow: 0.18,
-  bevel: 0,
-} as const;
-
-/** 侧栏玻璃的变体：与 LiquidGlassCard 的默认值一致（frosted 磨砂）。 */
-export const SIDEBAR_GLASS_VARIANT = "frosted" as const;
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
 
 /**
- * 由用户偏好推导侧栏 GlassPanel 的入参（见 lib/api/ui.ts 的 SidebarUiPrefs）。
- * 基底是 Card 同款材质（SIDEBAR_GLASS + frosted 变体 + 始终采样背景），
- * 三根滑杆在其上微调：
- *   - transparency（透明度 0~1）→ opacity = 0.96 × (1 - transparency)：
- *     Card 的材质羽化（shader 的 u_opacity 压整块玻璃的 alpha）。0 = Card
- *     出厂的 0.96（默认），1 = 玻璃完全隐去、原样透出面板之下的真实页面；
- *   - brightness（明暗 -1~1）→ tint：负值向黑压暗、正值向白提亮，
- *     默认 0（Card 出厂值，不加暗不提亮）；
- *   - depth（厚度 10~90，px）→ shader 的 u_zRadius（边缘曲率带宽度）：越大越像
- *     厚玻璃、边缘折射带越宽，默认 32（Card 出厂值）。
+ * 由用户偏好推导侧栏毛玻璃（components/sidebar.tsx / settings-view.tsx）的
+ * CSS 变量。侧栏不再挂 WebGL 画布，而是直接用浏览器原生的 backdrop-filter
+ * 对侧栏背后的画面做模糊提艳，背景大图、氛围页 Hero 与滚动内容都能透出来。
  *
- * CSS 侧配套：
- *   - hairlineAlpha 恒为 0：Card 没有任何 CSS 边框，轮廓全靠 shader 的
- *     edgeHighlight / fresnel 边缘光表达，发丝白线会破坏还原度；
- *   - fallbackAlpha：玻璃周边 CSS 装饰（.panel--sidebar 的 WebGL 兜底底色 +
- *     .glass-panel 的外投影）的强度系数，随透明度淡出——玻璃隐去后兜底色
- *     会顶上来挡住页面、外投影会留下面板形状的暗晕。
+ * 三根滑杆的映射：
+ *   - transparency（透明度 0~1）→ 底色 alpha = 0.88 × (1 - transparency)：
+ *     0 = 标准玻璃（较实），1 = 玻璃完全隐去、直接透出页面；
+ *   - brightness（明暗 -1~1）→ 底色 RGB：负值向黑压暗、正值向白提亮，
+ *     默认 -0.36（略压暗，保证亮背景上的白字可读）；
+ *   - depth（厚度 10~90，px）→ backdrop blur 半径：10→14px，28→约 25px，
+ *     90 封顶 40px；越大背景越朦胧、越像厚玻璃。
+ *
+ * --glass-fallback 同步写为 1 - transparency：毛玻璃的描边高光与投影都乘它，
+ * 透明度拉满时这些装饰跟着淡出，不留下一圈面板形状的暗晕。
  * 工作台与设置页两处侧栏共用此推导，保证观感一致。
  */
-export function sidebarGlass(prefs: {
-  transparency: number;
-  brightness: number;
-  depth: number;
-}) {
+export function sidebarGlass(prefs: SidebarUiPrefs): CSSProperties {
+  const transparency = clamp(prefs.transparency, 0, 1);
+  const brightness = clamp(prefs.brightness, -1, 1);
+  const depth = clamp(prefs.depth, 10, 90);
+
+  const alpha = 0.88 * (1 - transparency);
+  const base = [28, 30, 36] as const;
+  const rgb = base.map((channel) =>
+    brightness < 0
+      ? Math.round(channel * (1 + brightness * 0.7))
+      : Math.round(channel + (255 - channel) * brightness * 0.22),
+  );
+  const blur = Math.min(40, 8 + depth * 0.6);
+
   return {
-    variant: SIDEBAR_GLASS_VARIANT,
-    sampleBackground: 1,
-    settings: {
-      ...SIDEBAR_GLASS,
-      tint: prefs.brightness,
-      depth: prefs.depth,
-      opacity: 0.96 * (1 - prefs.transparency),
-    },
-    hairlineAlpha: 0,
-    fallbackAlpha: 1 - prefs.transparency,
-  };
+    "--sidebar-glass-bg": `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`,
+    "--sidebar-glass-blur": `${blur.toFixed(1)}px`,
+    "--glass-fallback": (1 - transparency).toFixed(3),
+  } as CSSProperties;
 }

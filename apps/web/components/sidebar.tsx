@@ -28,7 +28,6 @@ import { NoticeCenter } from "@/components/notice-center";
 import { JobCenter } from "@/components/job-center";
 import { UserMenu } from "@/components/user-menu";
 import { useAgentConversations } from "@/lib/agent-conversations";
-import { useBackdrop } from "@/lib/backdrop";
 import { sidebarGlass } from "@/lib/glass";
 import { pluginAppIconComponent } from "@/components/plugin-app-icon";
 import { activeAppNavId, appNavItems, withoutHidden } from "@/lib/plugin-apps";
@@ -41,15 +40,14 @@ import { useSession } from "@/lib/session";
 import { usePermissions } from "@/lib/permissions";
 import { useSearchAccess } from "@/lib/search-access";
 import { exploreItems } from "@/lib/mock-data";
-import { GlassPanel } from "@/components/glass-panel";
 import { SearchCommand, type SearchSubmitOptions } from "@/components/search-command";
 import type { SearchScope } from "@/lib/categories";
 
 /**
  * 工作台侧边栏。结构（自上而下，对齐 ChatGPT Codex 侧栏的极简版式）：
  *   品牌头部（右侧搜索图标，⌘K）→ 扁平主导航 → 「最近会话」分组 → 左下角用户信息。
- * 面板本体用真实 WebGL 液态玻璃（GlassPanel, dark 预设）承载，透出并折射背景大图，
- * 是整屏的视觉主角。
+ * 面板本体是 CSS 毛玻璃（.panel--sidebar）：半透明底色 + backdrop-filter 模糊提艳，
+ * 直接透出并虚化侧栏背后的背景大图与氛围页 Hero，是整屏的视觉主角。
  *
  * 折叠形态（collapsed）：只留图标的窄玻璃条——品牌徽标 / 开关 / 搜索竖排在头部，
  * 主导航仅显示居中图标（title 提示文案），「最近会话」整组隐藏，左下角只留头像。
@@ -64,7 +62,7 @@ export interface SidebarProps {
   collapsed: boolean;
   /** 点击头部开关按钮：在展开 / 折叠间切换 */
   onToggleCollapse: () => void;
-  /** 实色形态：沉浸页（Agent 对话）用——不渲染 WebGL 玻璃、不折射背景大图 */
+  /** 实色形态：沉浸页（Agent 对话）用——不铺毛玻璃 */
   flat?: boolean;
 }
 
@@ -146,13 +144,12 @@ export function Sidebar({
   onToggleCollapse,
   flat = false,
 }: SidebarProps) {
-  const { backdrop } = useBackdrop();
   // 移动端的搜索入口在全局顶栏上（常驻可见），侧栏里这颗就是重复的。
   // 必须条件渲染而不是 CSS 隐藏：SearchCommand 自带全局 ⌘K 监听，
   // 挂两份会让一次快捷键把面板开了又关。
   const isMobile = useIsMobile();
   // 透明度/明暗/厚度来自「设置 → 外观」的用户偏好（ui.preferences.sidebar），
-  // 基底为 LiquidGlassCard 同款材质；设置页拖动滑杆时经预览草稿实时生效。
+  // 映射为毛玻璃的底色/模糊 CSS 变量；设置页拖动滑杆时经预览草稿实时生效。
   const { prefs } = useUiPrefs();
   const glass = sidebarGlass(prefs.sidebar);
   // 成员形态做减法：隐藏 Agent 入口（新会话）与「最近会话」组；
@@ -276,18 +273,9 @@ export function Sidebar({
     return <div className="panel--sidebar-flat flex h-full flex-col">{body}</div>;
   }
   return (
-    <GlassPanel
-      backgroundImage={backdrop}
-      variant={glass.variant}
-      className="panel--sidebar h-full"
-      contentClassName="flex h-full flex-col"
-      sampleBackground={glass.sampleBackground}
-      settings={glass.settings}
-      hairlineAlpha={glass.hairlineAlpha}
-      fallbackAlpha={glass.fallbackAlpha}
-    >
-      {body}
-    </GlassPanel>
+    <div className="panel--sidebar h-full" style={glass}>
+      <div className="flex h-full flex-col">{body}</div>
+    </div>
   );
 }
 

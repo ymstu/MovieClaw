@@ -39,7 +39,7 @@
     "dark": "Oscuro",
     "bright": "Luminoso",
     "sidebarDepth": "Grosor de la barra lateral",
-    "sidebarDepthHint": "Anchura del borde curvo del cristal: los valores más altos dan aspecto de cristal más grueso y amplían la franja de refracción",
+    "sidebarDepthHint": "Grosor del desenfoque del cristal esmerilado: los valores más altos difuminan más el fondo y dan un aspecto más grueso",
     "thin": "Fino",
     "thick": "Grueso",
     "scrimBlur": "Desenfoque del fondo",

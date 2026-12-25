@@ -39,7 +39,7 @@
     "dark": "暗",
     "bright": "亮",
     "sidebarDepth": "侧栏厚度",
-    "sidebarDepthHint": "玻璃的边缘曲率带宽度：越大越像厚玻璃、边缘折射带越宽",
+    "sidebarDepthHint": "毛玻璃的模糊厚度：越大背景越朦胧、越像厚玻璃",
     "thin": "薄",
     "thick": "厚",
     "scrimBlur": "蒙版模糊度",

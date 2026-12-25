@@ -47,7 +47,6 @@ import { SystemLogsSection } from "@/components/system-logs-section";
 import { TranscodeCacheToggleRow } from "@/components/transcode-cache-toggle-section";
 import { TrickplayToggleRow } from "@/components/trickplay-toggle-section";
 import { WebhookSection } from "@/components/webhook-section";
-import { GlassPanel } from "@/components/glass-panel";
 import {
   SETTINGS_BUTTON_CLASS,
   SETTINGS_DANGER_BUTTON_CLASS,
@@ -103,7 +102,6 @@ export interface SettingsSidebarProps {
 export function SettingsSidebar({ active, onSelect, onBack }: SettingsSidebarProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const { backdrop } = useBackdrop();
   // 成员只看到「账号」组（个人信息/设备/通知/外观）；管理分区后端一律 403，前端不给入口
   const { session } = useSession();
   const extensionPoints = useActiveExtensionPoints(session.role === "admin");
@@ -116,59 +114,52 @@ export function SettingsSidebar({ active, onSelect, onBack }: SettingsSidebarPro
   // 也能一眼看出更新在哪一栏（与侧栏更新入口同一份快照数据）
   const pendingUpdate = usePendingUpdate(session.role !== "member");
   return (
-    <GlassPanel
-      backgroundImage={backdrop}
-      variant={glass.variant}
-      className="panel--sidebar h-full"
-      contentClassName="flex h-full flex-col"
-      sampleBackground={glass.sampleBackground}
-      settings={glass.settings}
-      hairlineAlpha={glass.hairlineAlpha}
-      fallbackAlpha={glass.fallbackAlpha}
-    >
-      {/* 顶部：返回按钮（玻璃胶囊，轮廓明确的「可点」入口） */}
-      <div className="px-3 pb-3 pt-3.5">
-        <button
-          type="button"
-          onClick={onBack}
-          className="btn-glass px-3.5 py-1.5 text-sub font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
-        >
-          <ChevronLeftIcon className="size-4" />
-          <span>{t("nav.actions.workspace")}</span>
-        </button>
-      </div>
+    <div className="panel--sidebar h-full" style={glass}>
+      <div className="flex h-full flex-col">
+        {/* 顶部：返回按钮（玻璃胶囊，轮廓明确的「可点」入口） */}
+        <div className="px-3 pb-3 pt-3.5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="btn-glass px-3.5 py-1.5 text-sub font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
+          >
+            <ChevronLeftIcon className="size-4" />
+            <span>{t("nav.actions.workspace")}</span>
+          </button>
+        </div>
 
-      {/* 分区列表：标准 SaaS 设置菜单——紧凑单行（小图标内联 + 标签），
-          描述只在右侧面板头部展示，选中态仍用亮胶囊表达 */}
-      <nav className="scroll-thin flex-1 space-y-4 overflow-y-auto px-3 pb-4">
-        {sectionGroups.map((group) => (
-          // 概览组不设标题（label 为空串），空标题不渲染小节头；key 落到首个分区 id
-          <div key={group.label || group.items[0]?.id}>
-            {group.label && <h3 className="group-label mb-1.5 px-2">{group.label}</h3>}
-            <div className="space-y-0.5">
-              {group.items.map((section) => {
-                const Icon = section.icon;
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    data-active={active === section.id}
-                    onClick={() => onSelect(section.id)}
-                    className="glass-row nav-item gap-2.5 px-2.5 py-[7px]"
-                  >
-                    <Icon className="size-4 shrink-0" />
-                    <span className="flex-1 truncate text-ui font-medium">
-                      {section.label}
-                    </span>
-                    {section.id === "app" && pendingUpdate && <AppUpdateDot />}
-                  </button>
-                );
-              })}
+        {/* 分区列表：标准 SaaS 设置菜单——紧凑单行（小图标内联 + 标签），
+            描述只在右侧面板头部展示，选中态仍用亮胶囊表达 */}
+        <nav className="scroll-thin flex-1 space-y-4 overflow-y-auto px-3 pb-4">
+          {sectionGroups.map((group) => (
+            // 概览组不设标题（label 为空串），空标题不渲染小节头；key 落到首个分区 id
+            <div key={group.label || group.items[0]?.id}>
+              {group.label && <h3 className="group-label mb-1.5 px-2">{group.label}</h3>}
+              <div className="space-y-0.5">
+                {group.items.map((section) => {
+                  const Icon = section.icon;
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      data-active={active === section.id}
+                      onClick={() => onSelect(section.id)}
+                      className="glass-row nav-item gap-2.5 px-2.5 py-[7px]"
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span className="flex-1 truncate text-ui font-medium">
+                        {section.label}
+                      </span>
+                      {section.id === "app" && pendingUpdate && <AppUpdateDot />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </nav>
-    </GlassPanel>
+          ))}
+        </nav>
+      </div>
+    </div>
   );
 }
 
@@ -1135,8 +1126,8 @@ function BackdropGroup() {
  * —— 界面质感：侧栏玻璃 + 背景蒙版的滑杆 ——
  *
  * 两组设定都存 ui.preferences 配置域：
- *   - 侧栏玻璃（sidebar 分组）：透明度 / 明暗 / 厚度三根滑杆，参数与 WebGL
- *     着色器的映射见 lib/glass.ts 的 sidebarGlass()；预览对象是左侧设置侧栏
+ *   - 侧栏玻璃（sidebar 分组）：透明度 / 明暗 / 厚度三根滑杆，参数与 CSS
+ *     毛玻璃变量的映射见 lib/glass.ts 的 sidebarGlass()；预览对象是左侧设置侧栏
  *     （与工作台侧栏同源），拖动即实时变化。
  *   - 背景蒙版（scrim 分组）：模糊度 / 暗度两根滑杆，驱动全站统一蒙版的
  *     backdrop-filter 与底色（--scrim-blur / --scrim-dark，见 lib/ui-prefs.tsx

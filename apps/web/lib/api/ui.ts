@@ -29,14 +29,14 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
 // 全站样式设定集中在一个对象里，应用启动时拉一次（见 lib/ui-prefs.tsx）。
 // 新增页面/设定时：这里加类型字段 + DEFAULT_UI_PREFS 加默认值，与后端模型对齐。
 
-/** 侧边栏（液态玻璃面板）的样式偏好，参数含义见 lib/glass.ts。
- *  基底为 LiquidGlassCard 同款材质，三个值是在其上微调的滑杆。 */
+/** 侧边栏（毛玻璃面板）的样式偏好，参数含义见 lib/glass.ts。
+ *  三根滑杆映射为底色透明度 / 明暗与 backdrop blur 半径。 */
 export interface SidebarUiPrefs {
-  /** 玻璃透明程度：0 Card 标准玻璃，1 玻璃完全隐去 */
+  /** 玻璃透明程度：0 标准毛玻璃，1 玻璃完全隐去 */
   transparency: number;
   /** 玻璃明暗：-1 最暗 ~ 1 最亮，0 不加暗不提亮 */
   brightness: number;
-  /** 玻璃厚度（边缘曲率带宽度，px）：10~90 */
+  /** 毛玻璃模糊厚度（px）：10~90，越大背景越朦胧 */
   depth: number;
 }
 
