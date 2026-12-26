@@ -176,8 +176,8 @@ export function Sidebar({
           <BrandHome onSelect={onSelect} homeId={isMember ? "library" : "new"}>
             {/* 界面小尺寸用细笔画版标志（标准版的粗笔画在这里显得重一档） */}
             <Image
-              src="/brand/movieclaw-mark-ui.png"
-              alt="MovieClaw"
+              src="/brand/amby-mark-ui.png"
+              alt="AmBy"
               width={256}
               height={256}
               priority
@@ -195,7 +195,7 @@ export function Sidebar({
           <BrandHome onSelect={onSelect} homeId={isMember ? "library" : "new"}>
             <span className="flex items-center gap-1.5">
               <Image
-                src="/brand/movieclaw-mark-ui.png"
+                src="/brand/amby-mark-ui.png"
                 alt=""
                 width={256}
                 height={256}
