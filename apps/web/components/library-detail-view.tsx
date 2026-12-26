@@ -11,6 +11,10 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { readLibraryFilter } from "@/lib/library-filter";
+import {
+  useLibraryCardImageMode,
+  type LibraryCardImageMode,
+} from "@/lib/library-card-image";
 
 import { BrandLoader } from "@/components/brand-loader";
 import { useConfirm, useToast } from "@/components/feedback";
@@ -22,6 +26,7 @@ import {
 } from "@/lib/library-confirm";
 import { chapterJobLabel } from "@/lib/library-manage";
 import {
+  CheckIcon,
   LockIcon,
   MoreIcon,
   XIcon,
@@ -294,6 +299,8 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
   // 海报 / 剧照 / 章节图瀑布流，点开灯箱能直接播放或进详情。偏好记在浏览器里；
   // 图片库本身就是相册墙，这个开关对它没有意义
   const [galleryPreferred, setGalleryMode] = useVideoGalleryMode(libraryId);
+  // 海报 / 缩略图卡片图片偏好（按库记住）；默认海报，缩略图缺图时卡片回落海报
+  const [cardImageMode, setCardImageMode] = useLibraryCardImageMode(libraryId);
   // 两种墙的锚点属性不同：海报墙一格一个条目（data-library-item-id），图廊一部
   // 作品十几张图，得按瓦片认（data-gallery-tile-id）。两者不会同时在 DOM 里
   const restoreScrollRef = useScrollRestoration(`library:${libraryId}`, {
@@ -1436,8 +1443,10 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
   // 清空观看记录不在这里——那是跨库的个人数据，入口在首页「最近观看」的 ⋯ 里。
   //
   // 排序提到墙控件行之后，这个菜单不再"恒在"：非管理员在海报墙形态下已经
-  // 一项可调的都没有，那就别渲染——点开一片空白比没有这颗键更糟。
-  const hasMenuItems = canManageLibraries || photoWall || gallery || galleryAvailable;
+  // 没有库管理项，只有个人浏览偏好（卡片图片 / 图床 / 密度）时仍要保留入口。
+  const cardImageToggleAvailable = !photoWall && !gallery && libraryView === "items";
+  const hasMenuItems =
+    canManageLibraries || photoWall || gallery || galleryAvailable || cardImageToggleAvailable;
   const actionsMenu = hasMenuItems && (
     <LibraryActionsMenu
       canManage={canManageLibraries}
@@ -1454,6 +1463,8 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
             }
           : undefined
       }
+      cardImage={cardImageToggleAvailable ? cardImageMode : undefined}
+      onCardImageChange={cardImageToggleAvailable ? setCardImageMode : undefined}
       // 「显示已隐藏的合集」只在合集视图里给：在海报墙上它没有任何意义
       showHiddenCollections={libraryView === "collections" ? showHiddenCollections : undefined}
       onShowHiddenCollectionsChange={
@@ -1879,6 +1890,19 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
                       workingLabelOf={workingLabelOf}
                     />
                   </div>
+                ) : cardImageMode === "thumb" ? (
+                  <div ref={wallGrid}>
+                    <PosterWall
+                      items={items}
+                      libraryIdOf={ownLibraryId}
+                      wide
+                      frameAspect={16 / 9}
+                      imageMode="thumb"
+                      workingLabelOf={workingLabelOf}
+                      onGeometry={onWallGeometry}
+                      showRating={showRating}
+                    />
+                  </div>
                 ) : splitWall && wallGroups ? (
                   <>
                     {/* 标题不带数字：分区是在已加载的分页上切的，数字会随滚动加载变 */}
@@ -1964,6 +1988,7 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
                           key={item.media_item_id}
                           item={item}
                           libraryId={libraryId}
+                          imageMode={cardImageMode}
                           workingLabel={
                             probing && item.probe_pending_count > 0 ? t("library.detail.readingSpecs") : undefined
                           }
@@ -2077,7 +2102,7 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
  *  三个长任务在菜单里就能看进度并原地停止，运行状态另由头部胶囊常驻呈现。 */
 
 interface LibraryActionsMenuProps {
-  /** 媒体库管理权限：没有时菜单只剩图片库的相册墙密度 */
+  /** 媒体库管理权限：没有时菜单只剩个人浏览偏好（卡片图片 / 图床 / 密度） */
   canManage: boolean;
   scanning: boolean;
   /** 扫描类任务的当前阶段；没在跑为 null——决定停止入口给不给 */
@@ -2114,6 +2139,9 @@ interface LibraryActionsMenuProps {
   /** 图床浏览模式：是否按作品分段；不传不渲染这一项（海报墙与图片库都没有分组一说） */
   grouped?: boolean;
   onGroupedChange?: (next: boolean) => void;
+  /** 卡片主图形态：海报 / 缩略图；不传不渲染这一组（图片库、图廊、合集视图没有） */
+  cardImage?: LibraryCardImageMode;
+  onCardImageChange?: (next: LibraryCardImageMode) => void;
   /** 合集视图：要不要把藏起来的合集翻出来。不传不渲染这一项（只有合集视图有）。
    *  这是「隐藏」的回头路——没有它，那颗按钮就是单向黑洞 */
   showHiddenCollections?: boolean;
@@ -2148,6 +2176,8 @@ function LibraryActionsMenu({
   onGalleryModeChange,
   grouped,
   onGroupedChange,
+  cardImage,
+  onCardImageChange,
   showHiddenCollections,
   onShowHiddenCollectionsChange,
 }: LibraryActionsMenuProps) {
@@ -2268,6 +2298,35 @@ function LibraryActionsMenu({
             >
               {showHiddenCollections ? t("library.detail.hideHiddenCollections") : t("library.detail.showHiddenCollections")}
             </DropdownMenu.Item>
+          )}
+          {cardImage && onCardImageChange && (
+            <>
+              <DropdownMenu.Label className="px-3 pb-1 pt-1.5 text-caption text-[var(--text-faint)]">
+                {t("library.detail.cardImage")}
+              </DropdownMenu.Label>
+              <DropdownMenu.RadioGroup
+                value={cardImage}
+                onValueChange={(next) => onCardImageChange(next as LibraryCardImageMode)}
+              >
+                {(
+                  [
+                    ["poster", t("library.detail.posterMode")],
+                    ["thumb", t("library.detail.thumbnailMode")],
+                  ] as [LibraryCardImageMode, string][]
+                ).map(([key, label]) => (
+                  <DropdownMenu.RadioItem
+                    key={key}
+                    value={key}
+                    className={`${itemClass} flex items-center justify-between`}
+                  >
+                    {label}
+                    <DropdownMenu.ItemIndicator>
+                      <CheckIcon className="size-3.5 text-[var(--accent)]" />
+                    </DropdownMenu.ItemIndicator>
+                  </DropdownMenu.RadioItem>
+                ))}
+              </DropdownMenu.RadioGroup>
+            </>
           )}
           <WallPrefItems
             grouped={grouped}

@@ -10,9 +10,14 @@ import { PosterCardVisual, type PosterVisualItem } from "@/components/poster-car
 import { libraryCardAction } from "@/components/library-view";
 import type { LibraryItem } from "@/lib/api/libraries";
 import { imageUrl } from "@/lib/image-proxy";
+import {
+  resolveLibraryCardImage,
+  type LibraryCardImageMode,
+} from "@/lib/library-card-image";
 import { formatLibraryInventorySummary } from "@/lib/library-inventory-summary";
 import {
   layoutPosterGrid,
+  posterGridColumns,
   type GridPlacement,
   type PosterGridSpec,
 } from "@/lib/wall-window";
@@ -43,9 +48,9 @@ import {
 
 /** 墙的两种列宽：竖版海报（电影库）与横版缩略图（其他库 / 未识别区）。 */
 export const WALL_GRID_POSTER =
-  "grid gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(148px,1fr))] max-md:gap-x-3 max-md:gap-y-5 max-md:[grid-template-columns:repeat(auto-fill,minmax(140px,1fr))]";
+  "grid gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(176px,1fr))] max-md:gap-x-3 max-md:gap-y-5 max-md:[grid-template-columns:repeat(2,minmax(0,1fr))]";
 export const WALL_GRID_WIDE =
-  "grid gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))] max-md:gap-x-3 max-md:gap-y-5 max-md:[grid-template-columns:repeat(auto-fill,minmax(160px,1fr))]";
+  "grid gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))] max-md:gap-x-3 max-md:gap-y-5 max-md:[grid-template-columns:repeat(auto-fill,minmax(160px,1fr))]";
 
 /**
  * 上面那两个 class 的数值口径，给自己算坐标的墙用。
@@ -55,11 +60,13 @@ export const WALL_GRID_WIDE =
  */
 const GRID_SPEC: Record<"poster" | "wide", { desktop: Omit<PosterGridSpec, "cellHeight">; mobile: Omit<PosterGridSpec, "cellHeight"> }> = {
   poster: {
-    desktop: { minColumn: 148, gapX: 16, gapY: 28 },
-    mobile: { minColumn: 140, gapX: 12, gapY: 20 },
+    desktop: { minColumn: 176, gapX: 16, gapY: 28 },
+    // 移动端竖版海报固定一行 2 个：360px 窄屏按 160px auto-fill 会掉成 1 列，
+    // 单张卡片过大；固定 2 列后窄屏也是两列。
+    mobile: { minColumn: 160, columns: 2, gapX: 12, gapY: 20 },
   },
   wide: {
-    desktop: { minColumn: 220, gapX: 16, gapY: 28 },
+    desktop: { minColumn: 300, gapX: 16, gapY: 28 },
     mobile: { minColumn: 160, gapX: 12, gapY: 20 },
   },
 };
@@ -80,8 +87,14 @@ function useIsMobileWall(): boolean {
 }
 
 /** 一格的框比例：调用方钉死了就照它，否则按本格主图形态自选（竖 2:3 / 横 16:9） */
-function frameAspectOf(item: LibraryItem, forced: number | undefined): number {
-  return forced ?? (item.primary_aspect >= 1 ? 16 / 9 : 2 / 3);
+function frameAspectOf(
+  item: LibraryItem,
+  forced: number | undefined,
+  imageMode: LibraryCardImageMode = "poster",
+): number {
+  if (forced !== undefined) return forced;
+  if (imageMode === "thumb") return 16 / 9;
+  return item.primary_aspect >= 1 ? 16 / 9 : 2 / 3;
 }
 
 /** 这一格要不要在海报下方多一行「文件缺失」提示 */
@@ -104,6 +117,7 @@ export const InventoryCell = memo(function InventoryCell({
   libraryId,
   workingLabel,
   frameAspect,
+  imageMode = "poster",
   measuring = false,
   showRating = false,
 }: {
@@ -117,6 +131,8 @@ export const InventoryCell = memo(function InventoryCell({
    * 一面墙，不能为了对齐去打散收藏顺序，只能由调用方把整面墙钉死在一个比例上。
    */
   frameAspect?: number;
+  /** 卡片主图形态：poster 用海报，thumb 用本地横版缩略图（缺图回落海报） */
+  imageMode?: LibraryCardImageMode;
   /**
    * 探针格：只为量高度而渲染的那两枚（见 PosterWall）。不挂位置锚点——滚动恢复与
    * 「回到上次位置」都按 data-library-item-id 认这一屏是哪几部，探针混进去会把
@@ -140,6 +156,7 @@ export const InventoryCell = memo(function InventoryCell({
   // 所以它只出现在「多看一眼」的地方：悬停信息层，以及按评分排序/筛选时的副行
   const ratingText =
     item.rating != null && item.rating > 0 ? `★ ${item.rating.toFixed(1)}` : null;
+  const cardImage = resolveLibraryCardImage(item, imageMode);
   const visual: PosterVisualItem = {
     // 本地条目没有 TMDB id：占位 id 只做 key，不会被当成外部 id 请求
     id: item.tmdb_id != null ? String(item.tmdb_id) : `local:${item.media_item_id}`,
@@ -152,8 +169,8 @@ export const InventoryCell = memo(function InventoryCell({
     // 主图真实比例另传，和框不一致的（4:3 封面、1.5 的横版海报）模糊铺底居中完整显示，
     // 不按各自真实比例撑格——那样一行里 1.5 与 1.78 的封面高度不一，片名参差。
     // 调用方给了 frameAspect 就一切照它来（竖横混排的墙，见上面参数注释）
-    aspect: frameAspect ?? (item.primary_aspect >= 1 ? 16 / 9 : 2 / 3),
-    imageAspect: item.primary_aspect,
+    aspect: frameAspectOf(item, frameAspect, imageMode),
+    imageAspect: cardImage.aspect,
     overlayDetails: inventoryLabel ? { primary: inventoryLabel } : undefined,
     // 副行已经常显评分时，悬停层就别再印一遍
     overlayMeta: showRating ? undefined : (ratingText ?? undefined),
@@ -164,7 +181,7 @@ export const InventoryCell = memo(function InventoryCell({
     // 海报可能是本地刮削资产的相对路径（断网可用），也可能是 TMDB 图床地址。
     // 这里只解析地址，宽度由 PosterCard 按格子尺寸生成 srcset 再带上：海报墙是
     // 全站最大的一张图片网格，直出原图（TMDB original 可达 2000×3000）不可接受
-    posterUrl: imageUrl(item.poster_url),
+    posterUrl: imageUrl(cardImage.url),
   };
   // 文件全部缺失的"死条目"：海报置灰，一眼与在位内容区分
   const dead = item.file_count > 0 && item.missing_count >= item.file_count;
@@ -246,9 +263,13 @@ export const InventoryCell = memo(function InventoryCell({
  * 重量。用 `visibility:hidden` 而不是 `display:none`：后者不参与布局，量不出高度。
  * 探针不给海报地址，渲染的是占位底，不会多发一个图片请求。
  */
-const PROBE_WIDTH = 148;
+const PROBE_WIDTH = 176;
 
-function useCellMetrics(sample: LibraryItem | undefined, frameAspect: number | undefined) {
+function useCellMetrics(
+  sample: LibraryItem | undefined,
+  frameAspect: number | undefined,
+  imageMode: LibraryCardImageMode = "poster",
+) {
   const [metrics, setMetrics] = useState<{ caption: number; abnormal: number } | null>(null);
   const normalRef = useRef<HTMLDivElement>(null);
   const abnormalRef = useRef<HTMLDivElement>(null);
@@ -259,7 +280,7 @@ function useCellMetrics(sample: LibraryItem | undefined, frameAspect: number | u
     if (!normal || !abnormal) return;
     const measure = () => {
       // 海报框高是算得出来的（探针宽固定、比例已知），差额就是文字区
-      const posterHeight = PROBE_WIDTH / frameAspectOf(sample!, frameAspect);
+      const posterHeight = PROBE_WIDTH / frameAspectOf(sample!, frameAspect, imageMode);
       // 用 getBoundingClientRect 而不是 offsetHeight：后者取整，而海报框高是小数，
       // 一相减就把零点几像素的误差带进每一行，几百行下来墙高会差出一屏
       const caption = normal.getBoundingClientRect().height - posterHeight;
@@ -278,7 +299,7 @@ function useCellMetrics(sample: LibraryItem | undefined, frameAspect: number | u
     observer.observe(normal);
     observer.observe(abnormal);
     return () => observer.disconnect();
-  }, [sample, frameAspect]);
+  }, [sample, frameAspect, imageMode]);
 
   const probes = sample ? (
     <div
@@ -288,17 +309,19 @@ function useCellMetrics(sample: LibraryItem | undefined, frameAspect: number | u
     >
       <div ref={normalRef}>
         <InventoryCell
-          item={{ ...sample, poster_url: null, missing_count: 0 }}
+          item={{ ...sample, poster_url: null, thumb_url: null, missing_count: 0 }}
           libraryId={0}
           frameAspect={frameAspect}
+          imageMode={imageMode}
           measuring
         />
       </div>
       <div ref={abnormalRef}>
         <InventoryCell
-          item={{ ...sample, poster_url: null, missing_count: 1, file_count: 2 }}
+          item={{ ...sample, poster_url: null, thumb_url: null, missing_count: 1, file_count: 2 }}
           libraryId={0}
           frameAspect={frameAspect}
+          imageMode={imageMode}
           measuring
         />
       </div>
@@ -313,6 +336,7 @@ export function PosterWall<T extends LibraryItem>({
   libraryIdOf,
   wide,
   frameAspect,
+  imageMode = "poster",
   workingLabelOf,
   onGeometry,
   showRating = false,
@@ -325,6 +349,8 @@ export function PosterWall<T extends LibraryItem>({
   wide: boolean;
   /** 把整面墙的框比例钉死（「全部收藏」是跨库一面墙，不能按各自主图形态排） */
   frameAspect?: number;
+  /** 卡片主图形态：poster 用海报，thumb 用本地横版缩略图（缺图回落海报） */
+  imageMode?: LibraryCardImageMode;
   workingLabelOf?: (item: T) => string | undefined;
   /**
    * 把算好的行位置交出去。拼音索引条要据此求当前字母——虚拟化之后视口外的
@@ -350,7 +376,7 @@ export function PosterWall<T extends LibraryItem>({
     return () => observer.disconnect();
   }, []);
 
-  const { metrics, probes } = useCellMetrics(items[0], frameAspect);
+  const { metrics, probes } = useCellMetrics(items[0], frameAspect, imageMode);
   // 断点按**视口**宽判，与 Tailwind 的 max-md 同一口径——容器宽还要减掉页面
   // 左右留白，拿它去比会在 768 附近判错一档，列宽与间距整套对不上
   const mobile = useIsMobileWall();
@@ -358,15 +384,12 @@ export function PosterWall<T extends LibraryItem>({
 
   const layout = useMemo(() => {
     if (width === 0 || !metrics) return null;
-    const columns = Math.max(
-      1,
-      Math.floor((width + base.gapX) / (base.minColumn + base.gapX)),
-    );
+    const columns = posterGridColumns(width, base);
     const cellWidth = (width - base.gapX * (columns - 1)) / columns;
     // 一格的高 = 海报框（列宽 ÷ 比例，纯算术）+ 文字区（实测）。混排的墙里
     // 竖横两种比例的格子高度不同，靠 extraOf 把行内最高的那个算进行高
     const heightOf = (item: LibraryItem) =>
-      cellWidth / frameAspectOf(item, frameAspect) + metrics.caption;
+      cellWidth / frameAspectOf(item, frameAspect, imageMode) + metrics.caption;
     let shortest = Infinity;
     for (const item of items) shortest = Math.min(shortest, heightOf(item));
     return {
@@ -379,7 +402,7 @@ export function PosterWall<T extends LibraryItem>({
       ),
       cellWidth,
     };
-  }, [items, width, base, metrics, frameAspect]);
+  }, [items, width, base, metrics, frameAspect, imageMode]);
 
   const wallRef = useRef<HTMLDivElement>(null);
   const placements = useMemo<readonly GridPlacement[]>(() => layout?.placements ?? [], [layout]);
@@ -405,6 +428,7 @@ export function PosterWall<T extends LibraryItem>({
                 item={item}
                 libraryId={libraryIdOf(item)}
                 frameAspect={frameAspect}
+                imageMode={imageMode}
                 workingLabel={workingLabelOf?.(item)}
                 showRating={showRating}
                 x={placement.x}
@@ -429,6 +453,7 @@ const PositionedCell = memo(function PositionedCell({
   item,
   libraryId,
   frameAspect,
+  imageMode,
   workingLabel,
   showRating,
   x,
@@ -438,6 +463,7 @@ const PositionedCell = memo(function PositionedCell({
   item: LibraryItem;
   libraryId: number;
   frameAspect?: number;
+  imageMode: LibraryCardImageMode;
   workingLabel?: string;
   showRating?: boolean;
   x: number;
@@ -460,6 +486,7 @@ const PositionedCell = memo(function PositionedCell({
         item={item}
         libraryId={libraryId}
         frameAspect={frameAspect}
+        imageMode={imageMode}
         workingLabel={workingLabel}
         showRating={showRating}
       />

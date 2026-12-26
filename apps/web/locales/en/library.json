@@ -572,6 +572,7 @@
     "empty": "This library has no content yet.",
     "emptyAdminHint": "Choose Scan library from the top right menu to identify existing media. Completed subscription downloads are also added automatically.",
     "emptyMemberHint": "Content appears here after subscription downloads are added to the library.",
+    "cardImage": "Card image",
     "posterMode": "Posters",
     "thumbnailMode": "Thumbnails",
     "unidentified": "Unidentified",

@@ -67,8 +67,10 @@ export interface GridPlacement extends TilePlacement {
 }
 
 export interface PosterGridSpec {
-  /** 目标最小列宽，对应 CSS 里 minmax(148px, 1fr) 的那个 148 */
+  /** 目标最小列宽，对应 CSS 里 minmax(176px, 1fr) 的那个 176；固定列数时忽略 */
   minColumn: number;
+  /** 固定列数（如移动端竖版海报固定一行 2 个）；未设时按 minColumn 自动填充 */
+  columns?: number;
   gapX: number;
   gapY: number;
   /**
@@ -80,8 +82,14 @@ export interface PosterGridSpec {
   cellHeight: number;
 }
 
-/** 列数：与 CSS `repeat(auto-fill, minmax(minColumn, 1fr))` 同一口径 */
-export function posterGridColumns(containerWidth: number, spec: PosterGridSpec): number {
+/** 列数：固定列数优先，否则与 CSS `repeat(auto-fill, minmax(minColumn, 1fr))` 同一口径 */
+export function posterGridColumns(
+  containerWidth: number,
+  spec: Pick<PosterGridSpec, "minColumn" | "columns" | "gapX">,
+): number {
+  if (spec.columns !== undefined && spec.columns > 0) {
+    return Math.max(1, Math.floor(spec.columns));
+  }
   return Math.max(1, Math.floor((containerWidth + spec.gapX) / (spec.minColumn + spec.gapX)));
 }
 

@@ -340,6 +340,8 @@ export interface LibraryItem {
   title: string;
   year: number | null;
   poster_url: string | null;
+  /** 本地横版缩略图（16:9）；没有时卡片回落 poster_url */
+  thumb_url?: string | null;
   /** 横版剧照（宽幅 backdrop）：横幅位（billboard）优先用它，没有时回落海报模糊铺底 */
   backdrop_url: string | null;
   /** 主图宽高比（真实像素尺寸或来源惯例：TMDB 海报 2:3、本地抓帧 16:9），卡片按它排版 */
@@ -1680,6 +1682,8 @@ export interface LibraryItemDetail {
   chinese_title?: string | null;
   year: number | null;
   poster_url: string | null;
+  /** 本地横版缩略图（16:9）；没有时为空 */
+  thumb_url?: string | null;
   backdrop_url: string | null;
   /** 片名 Logo（透明底 PNG）；没有时显示文字片名 */
   logo_url: string | null;

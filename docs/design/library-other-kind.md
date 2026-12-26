@@ -115,9 +115,11 @@ Other Videos 都是同一心智。
 - **NFO 读取**：`VideoNfoProvider : BaseVideoNfoProvider<Video>` 与
   `MovieNfoProvider` 共用同一个 `MovieNfoParser`（`BaseVideoNfoProvider.cs:45-56`）。
   文件查找 `MovieNfoSaver.GetMovieSavePaths`（`MovieNfoSaver.cs:47-69`）：
-  `movie.nfo` **只对 `Movie` 类型且非混合目录**放行（源码注释："not owned
-  videos, which will be itemtype video"），`Video` 只读**视频同名 `.nfo`**
-  （原盘目录读 `<目录名>.nfo`）。**解析器不校验根元素名**：
+  原盘 DVD 先 `VIDEO_TS/VIDEO_TS.nfo`，DVD/Blu-ray 再 `<目录名>.nfo`；
+  普通视频先 `<视频主干>.nfo`，**非混合目录**（目录内直接视频 ≤1 且不是库根）
+  再回退同目录 `movie.nfo`，不向上级目录查找。旧版曾误读源码里被注释掉的
+  `Movie` 类型限制；当前 Emby 对所有非混合目录都放行 `movie.nfo`，
+  2026-12-25 起以当前 Emby 源码为准。**解析器不校验根元素名**：
   `BaseNfoParser.Fetch` 直接 `MoveToContent(); Read();` 跳过根元素后遍历
   子节点（`BaseNfoParser.cs:133-147`），`<movie>` / `<video>` / 任何根都行。
   写出时根元素：`MusicVideo` 写 `<musicvideo>`，其余一律 `<movie>`
@@ -496,17 +498,25 @@ library.md 决策 4 相应修订为：「未识别文件落账并挂**临时本�
 - 条目详情页 `build_item_detail` 复用：按能力位隐藏演职员（无 cast 时）、
   季集（单本时）、订阅/洗版入口、TMDB 链接、刮削归属，保留播放键、事实
   芯片、`MediaTrackRows`、`FileSection`（回收、字幕）——**不需要新页面**；
-- 图片回落：本地美术图规则**只在 `services/library/artwork.py` 维护一份**，
-  Web artwork 接口、Jellyfin 图片接口、本地条目资产生成三处同源，选出来的一定
-  是同一张，DTO 报的长宽比才与播放器实际取到的图一致。规则照抄 Jellyfin
-  `LocalImageProvider`（1.5.3）：主图 = `<主干>.jpg` 精确同名 → `<主干>-poster`
-  等前缀 sidecar → **目录归这个条目时**的 `poster/folder/...`；没有海报才拿
-  `-thumb`/`-landscape` 当主图；再没有才 `attached_pic` → 抓帧 → 占位。
-  背景图 = `<主干>-fanart` → 目录级 `fanart`，入账为 `backdrop_file`，播放器据此
-  拿到 Backdrop。「目录归这个条目」= 目录里直接躺着的视频全是它的（单片一目录、
-  多版本同目录、剧集季目录结构都算）；混放目录（演员文件夹下散放几部片）里的
-  `poster.jpg` 谁都不拿，否则会串图。2026-09-06 改：原先 `-thumb` 优先且目录级
-  图按排序取第一张，把刮削器整理过的库全压成横版截图、混放目录还串图；
+- 图片回落：本地美术图规则**只在 `services/library/artwork.py` 维护一份**
+  （Go 实现为 `server/internal/library/local_artwork.go`），Web artwork 接口、
+  Jellyfin 图片接口、本地条目资产生成三处同源，选出来的一定是同一张，DTO 报的
+  长宽比才与播放器实际取到的图一致。规则以 Emby `LocalImageProvider` 为准
+  （1.5.3，2026-12-25 复核）：扩展名优先级
+  `.png/.jpg/.jpeg/.webp/.tbn/.gif/.svg`，同名多扩展名取第一个，忽略空文件；
+  主图 = `<主干>` 精确同名 → `<主干>-poster` / `-folder` / `-cover` / `-default` /
+  `-movie` → **目录归这个条目时**的 `poster/folder/cover/default/movie`；
+  Thumb = `<主干>-landscape` → `landscape` → `<主干>-thumb` → `thumb`；
+  Logo = `<主干>-logo` → `logo` → `<主干>-clearlogo` → `clearlogo`；
+  背景图 = `<主干>-<主干>-fanart` → `<主干>-fanart` →
+  `fanart`/`background`/`art` 分组（含 `-1..` 编号）→ `extrafanart/` →
+  `backdrop`/`backdrop1..`，无前缀名只在非混合目录接受。没有海报才拿
+  Thumb 当主图；再没有才 `attached_pic` → 抓帧 → 占位，入账为
+  `poster_file`/`backdrop_file`/`logo_file`，播放器据此拿到图。
+  「目录归这个条目」= 目录内直接视频数 ≤1 且目录不是库根；混放目录
+  （演员文件夹下散放几部片）里的 `poster.jpg` 谁都不拿，否则会串图。
+  2026-09-06 改：原先 `-thumb` 优先且目录级图按排序取第一张，把刮削器整理过的
+  库全压成横版截图、混放目录还串图；
 - 库详情页的墙按主图比例分两区：竖版海报一区（电影库列宽）、横版缩略图一区
   （宽列），两区都有才显示分区标题，只有一种时就是普通的一面墙。分区在已加载
   的分页结果上切，两区各自保持内容时间倒序；
@@ -516,14 +526,17 @@ library.md 决策 4 相应修订为：「未识别文件落账并挂**临时本�
 ### 4.4 主图 / 缩略图 = LOCAL 条目的 `ensure_assets`
 
 `media_scrape.ensure_assets(item_id)` 按 `source` 分派：`local` 走 `thumbs.py`
-——sidecar 图 / `attached_pic` 优先，否则 ffmpeg 抓帧，参数照抄 Jellyfin
-（1.5.3）：10% 位置（未知时长 10s）、`thumbnail=n=24` 选帧、隔行 `bwdif`、
-HDR tonemap（复用 `playback/ffmpeg_args.py` 的滤镜构造；iPhone 录像大量
-HLG/杜比视界）、mpegts `-skip_frame nokey`、宽度上限 1280、strm 跳过、失败
-留 NULL 下次重试、限并发。产物写 `data/metadata/images/{media_item_id}/poster.jpg`
-（与影视海报同一资产目录，`sources.json` 记来源与宽高），登记
-`media_metadata.poster_file`，经 `image_variants` 出卡片尺寸。库级开关
-`generate_thumbnails`。
+（Go 实现 `server/internal/library/local_assets.go`）——poster sidecar →
+thumb sidecar → `attached_pic` → ffmpeg 抓帧；backdrop 取 fanart sidecar；
+logo 复制 sidecar；参数照抄 Emby/Jellyfin（1.5.3）：10% 位置（未知时长 10s）、
+`thumbnail=n=24` 选帧、隔行 `bwdif`、HDR tonemap（复用
+`playback/ffmpeg_args.py` 的滤镜构造；iPhone 录像大量 HLG/杜比视界）、
+mpegts `-skip_frame nokey`、poster 宽 ≤1280 / backdrop 宽 ≤1920、strm/原盘
+不抓帧、失败清空下次刷新自愈、限并发。产物写
+`data/metadata/images/{media_item_id}/poster.jpg`、`backdrop.jpg`、
+`logo.<ext>`（与影视海报同一资产目录，登记 `poster_file`/`backdrop_file`/
+`logo_file` 与真实宽高、`poster_blur`），经 `image_variants` 出卡片尺寸。
+库级开关 `generate_thumbnails` 关闭时整个本地资产步骤跳过。
 
 ### 4.5 播放与进度：零改动
 
@@ -603,9 +616,34 @@ TMDB 来源的条目不碰锚（锚是 TMDB id，与库和路径无关）；影�
 
 ## 5. NFO 兼容的边界
 
-读：LOCAL 策略只读 sidecar `<主干>.nfo`（不读目录级 `movie.nfo`——Jellyfin 对
-`Video` 同样不读），根元素不校验，全字段吸收，`tmdbid`/`uniqueid` 忽略，
-`dateadded` 不当内容时间。TMDB 策略的 NFO 读取不变。
+**规范来源**：2026-12-25 起，所有媒体库规范以 Emby 为准（用户决定）。
+Go 实现：`server/internal/library/local_nfo.go`、`local_metadata.go`、
+`local_artwork.go`、`local_assets.go`。
+
+读（遵循 Emby `MovieNfoSaver.GetMovieSavePaths` / `BaseNfoParser` /
+`MovieNfoParser`）：
+
+- **路径**：原盘 DVD 先 `<条目目录>/VIDEO_TS/VIDEO_TS.nfo`；DVD/Blu-ray 再
+  `<条目目录>/<目录名>.nfo`。普通视频先 `<视频主干>.nfo`；非混合目录
+  （目录内直接视频数 ≤1 且不是库根）再回退同目录 `movie.nfo`；**不向上级
+  目录查找**，混合目录不读 `movie.nfo`。
+- **解析**：不校验根元素名；`SupportsUrlAfterClosingXmlTag` 截断到最后
+  `</...>` 后的 `>`。字段包括 title/localtitle/name、originaltitle、sorttitle、
+  plot/biography/review（兼容 outline）、tagline、mpaa、country、runtime、
+  studio、genre、style/tag、director、writer/credits、year（>1850）、rating、
+  aired/formed/premiered/releasedate、`<ratings>` 嵌套（`max`/`default`/
+  `tomatometerallcritics`）、`<set>`（裸文本或 `<name>`）、actor
+  （role、http(s) thumb、tmdbid）。
+- **本地身份**：`tmdbid`/`uniqueid` 不参与身份，`dateadded` 不当内容时间；
+  NFO 有 title 时 `identity_source=nfo`，否则 `local`。已有 `local` 行在目录
+  新出现 NFO 时按 `nfo_fingerprint` 判断并重读。
+- **日期/时长回落**：内容日期 NFO 日期 → 容器 `date`/`originaldate`/
+  `date_released` → `creation_time`/`com.apple.quicktime.creationdate` → 文件
+  mtime；年份 NFO year → 内容日期年份；无 NFO 时 runtime 由容器时长四舍五入
+  分钟兜底。
+- **刷新**（`reread_local_nfo`）：跳过 `source=tmdb` 库与原盘；只覆盖 NFO
+  提供的字段，NFO 无日期不覆盖扫描日期，无 `<set>` 清空系列；随后重建本地
+  资产（`force` 时重做 poster/backdrop/logo）。
 
 写：`write_nfo=False` 的档案**永不写**（`video` 库；影视库临时条目也不写——
 没有比用户更权威的信息）。Jellyfin 对新库的 NFO saver 默认也是关的。

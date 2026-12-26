@@ -83,7 +83,7 @@ const SUBSCRIBE_ACTION_META = {
 /**
  * 海报卡取图的显示宽（CSS px）。卡片自己不知道所在布局，取各布局里偏大的那一档：
  * 220 × 悬停 1.06 → 2 倍屏 480 档、3 倍屏 720 档，覆盖桌面 164（2x 需 348）与
- * 手机两列 175（3x 需 557）。宽框卡对应 minmax(220px,1fr) 的横版墙。
+ * 手机两列 175（3x 需 557）。宽框卡对应 minmax(300px,1fr) 的横版墙。
  */
 const POSTER_CARD_IMAGE_WIDTH = 220;
 const WIDE_CARD_IMAGE_WIDTH = 360;
@@ -360,7 +360,7 @@ function PosterCardContent({
   const letterbox =
     item.imageAspect !== undefined && Math.abs(item.imageAspect - frameAspect) > 0.05;
   // 取图宽度（CSS px，生成 srcset 用）：竖框海报卡在横滚行里 126~164、海报墙格子
-  // minmax(148px,1fr) 实际 150~220；横框（其他库的 16:9 墙，minmax(220px,1fr)）要宽得多。
+  // minmax(176px,1fr) 实际 178~220；横框（其他库的 16:9 墙，minmax(300px,1fr)）要宽得多。
   // 竖框里的横图贴齐框宽、横框里的竖图只占框高，宽度都不超过框宽，所以按框宽取
   const imageWidth = frameAspect >= 1 ? WIDE_CARD_IMAGE_WIDTH : POSTER_CARD_IMAGE_WIDTH;
   return (

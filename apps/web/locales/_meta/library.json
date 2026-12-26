@@ -1313,6 +1313,9 @@
   "sort.title": {
     "sourceHash": "807d777eb3e694d5e331b53069b04cc965f940f1b4c13bdbfbb44775c990655b"
   },
+  "detail.cardImage": {
+    "sourceHash": "f176d1d72d681c3ded73af5c770b047fc3ecd53dff25f7d2355005d814d7c848"
+  },
   "detail.posterMode": {
     "sourceHash": "c60789cc44e89b26b124aba9ecda78b818c9cc094fb52a1951b5dbc14f224e49"
   },

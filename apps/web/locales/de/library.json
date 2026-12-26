@@ -572,6 +572,7 @@
     "empty": "Diese Mediathek hat noch keine Inhalte.",
     "emptyAdminHint": "Wähle oben rechts im Menü „Mediathek scannen“, um vorhandene Medien zu identifizieren. Abgeschlossene Abo-Downloads werden ebenfalls automatisch hinzugefügt.",
     "emptyMemberHint": "Inhalte erscheinen hier, sobald Abo-Downloads zur Mediathek hinzugefügt wurden.",
+    "cardImage": "Kartenbild",
     "posterMode": "Poster",
     "thumbnailMode": "Vorschaubilder",
     "unidentified": "Nicht identifiziert",

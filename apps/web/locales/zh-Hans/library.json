@@ -572,6 +572,7 @@
     "empty": "这个库还没有内容。",
     "emptyAdminHint": "点右上角菜单里的「扫描库」把已有影片识别入库；订阅内容下载完成后也会自动进来。",
     "emptyMemberHint": "订阅内容下载并入库后会显示在这里。",
+    "cardImage": "卡片图片",
     "posterMode": "海报",
     "thumbnailMode": "缩略图",
     "unidentified": "未识别",

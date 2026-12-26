@@ -572,6 +572,7 @@
     "empty": "Esta biblioteca aún no tiene contenido.",
     "emptyAdminHint": "Elige «Escanear biblioteca» en el menú superior derecho para identificar el contenido existente. Las descargas completadas de tus suscripciones también se añaden automáticamente.",
     "emptyMemberHint": "El contenido aparecerá aquí cuando las descargas de las suscripciones se añadan a la biblioteca.",
+    "cardImage": "Imagen de tarjeta",
     "posterMode": "Pósteres",
     "thumbnailMode": "Miniaturas",
     "unidentified": "Sin identificar",

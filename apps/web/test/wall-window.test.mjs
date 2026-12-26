@@ -98,6 +98,19 @@ test("列数与 CSS auto-fill minmax 同一口径", () => {
   assert.equal(posterGridColumns(100, SPEC), 1); // 再窄也至少一列
 });
 
+test("固定列数优先于 auto-fill（移动端竖版海报固定两列）", () => {
+  const fixed = { minColumn: 160, columns: 2, gapX: 12, gapY: 20, cellHeight: 300 };
+  // 360px 手机减去左右各 16px 留白后内容宽 328，按 160px auto-fill 只有 1 列
+  assert.equal(posterGridColumns(328, fixed), 2);
+  assert.equal(posterGridColumns(1200, fixed), 2);
+  const { placements, columns, height } = layoutPosterGrid(5, 328, fixed);
+  assert.equal(columns, 2);
+  assert.equal(placements[0].width, (328 - 12) / 2);
+  assert.equal(placements[1].x, (328 - 12) / 2 + 12);
+  assert.equal(placements[2].y, 300 + 20);
+  assert.equal(height, 300 * 3 + 20 * 2);
+});
+
 test("格子按行铺开，列宽把整行填满", () => {
   const { placements, columns, height } = layoutPosterGrid(5, 414, SPEC);
   assert.equal(columns, 2);
