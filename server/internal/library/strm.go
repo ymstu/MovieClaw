@@ -654,6 +654,8 @@ type strmMediaSpec struct {
 	SubtitleStreams []map[string]any
 	Chapters        []map[string]any
 	FormatName      string
+	TagDate         string
+	CreationTime    string
 }
 
 func runFFProbe(ctx context.Context, target string, inputArgs []string) (*strmMediaSpec, bool) {
@@ -704,6 +706,9 @@ func runFFProbe(ctx context.Context, target string, inputArgs []string) (*strmMe
 	}
 	fmtMap := payload.Format
 	spec.FormatName = asString(fmtMap["format_name"])
+	tags, _ := fmtMap["tags"].(map[string]any)
+	spec.TagDate = firstFormatTag(tags, "date", "originaldate", "date_released")
+	spec.CreationTime = firstFormatTag(tags, "creation_time", "com.apple.quicktime.creationdate")
 	if v, ok := asInt(fmtMap["duration"]); ok {
 		spec.DurationSeconds = &v
 	}
@@ -725,6 +730,27 @@ func runFFProbe(ctx context.Context, target string, inputArgs []string) (*strmMe
 func asString(v any) string {
 	if s, ok := v.(string); ok {
 		return s
+	}
+	return ""
+}
+
+// firstFormatTag reads a container format tag case-insensitively. The
+// container date fallback follows media_probe.py: date / originaldate /
+// date_released, then creation_time / com.apple.quicktime.creationdate.
+func firstFormatTag(tags map[string]any, keys ...string) string {
+	if len(tags) == 0 {
+		return ""
+	}
+	lower := map[string]string{}
+	for k, v := range tags {
+		if s, ok := v.(string); ok {
+			lower[strings.ToLower(strings.TrimSpace(k))] = strings.TrimSpace(s)
+		}
+	}
+	for _, k := range keys {
+		if v := lower[strings.ToLower(k)]; v != "" {
+			return v
+		}
 	}
 	return ""
 }

@@ -207,7 +207,11 @@ func (s *Service) RunDueSchedules(ctx context.Context, now time.Time) error {
 	rows, err := s.db.SQL.QueryContext(ctx,
 		`SELECT task_key, cron_expr FROM scheduled_task
 		 WHERE (task_key LIKE 'wasm:%' OR task_key IN ('strm-prefetch:backfill','strm-prefetch:item'))
-		   AND enabled = 1 AND (next_run_at IS NULL OR next_run_at <= ?)
+		   AND enabled = 1
+		   AND (
+		     (next_run_at IS NOT NULL AND next_run_at <= ?)
+		     OR (next_run_at IS NULL AND task_key <> 'strm-prefetch:backfill')
+		   )
 		 ORDER BY task_key`, nowStr)
 	if err != nil {
 		return err
