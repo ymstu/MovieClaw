@@ -247,7 +247,8 @@ export function MediaDetailView({
   // 有限高度的画面框里小图完全够用，而没有 Hero 的豆瓣详情页开局是一整块
   // 空洞（顶部 186px 什么都没有）。没有剧照时退回海报（豆瓣条目、极少数
   // 没有横幅图的 TMDB 条目）。
-  const mobileHeroSrc = hdState === "ok" && hdUrl ? hdUrl : fallbackBackdrop;
+  const mobileHeroSrc =
+    source === "douban" ? "" : hdState === "ok" && hdUrl ? hdUrl : fallbackBackdrop;
   // Hero 的框比剧照高：宽度撑满、高约 1.15 倍宽（封顶 62svh，390px 宽的屏上约
   // 448px）——比按宽度塞下整张（只有 219px 高）多一倍画面，又不像铺满整屏那样
   // 只剩中间一条。与媒体库条目详情页同一套公式，两个详情页的手机构图一致。
@@ -360,6 +361,10 @@ export function MediaDetailView({
   }
 
   const info = detail?.info;
+  const isDouban = source === "douban";
+  // 豆瓣只有小尺寸竖版海报，没有高清横幅剧照：桌面/手机统一改为「小海报 + 海报模糊背景」，
+  // 不再用海报拉满全屏或留一块黑场。背景取 600 宽档，模糊后足够铺满且不会拉原图。
+  const doubanPosterSrc = isDouban && item.posterUrl ? withImageWidth(item.posterUrl, 600) : "";
   const collection = detail?.collection;
   const related = detail?.related ?? [];
   const libraryLinks = detail?.libraryLinks ?? [];
@@ -408,7 +413,7 @@ export function MediaDetailView({
     >
       {/* 桌面沉浸页的常驻氛围底：整页铺当前剧照的海报色渐变（取到前是黑底），
           剧照滚出后仍是这层非纯色氛围渐变，不再透出固定背景图的轮廓 */}
-      {immersiveFrame && (
+      {immersiveFrame && !isDouban && (
         <HeroAmbientBackdrop
           color={null}
           ambientBackground={desktopAmbient}
@@ -416,13 +421,30 @@ export function MediaDetailView({
           className="-z-10"
         />
       )}
+      {/* 豆瓣条目的整页氛围底：只有小尺寸竖版海报，用它重模糊铺满整窗，再压一层
+          由浅入深的暗色遮罩托住正文；与上方 TMDB 剧照氛围底互斥。 */}
+      {isDouban && doubanPosterSrc && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-black"
+        >
+          <img
+            src={doubanPosterSrc}
+            alt=""
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="size-full scale-125 object-cover opacity-70 blur-[64px] saturate-150"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0.52)_45%,rgba(0,0,0,0.78)_100%)]" />
+        </div>
+      )}
       <div
         ref={scrollRef}
         className={`detail-ambient ${
           immersiveFrame
             ? `detail-ambient--immersive immersive-scroll-clip ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
             : ""
-        } scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
+        } ${isDouban && doubanPosterSrc ? "detail-ambient--poster-blur" : ""} scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
           immersiveFrame ? "" : "rounded-2xl"
         } max-md:rounded-none ${showMobileHero ? "detail-ambient--hero" : ""}`}
         style={panelHero && edgeColor ? ({ "--detail-page-color": edgeColor } as CSSProperties) : undefined}
@@ -494,9 +516,16 @@ export function MediaDetailView({
           = Hero 高度减去吸顶顶栏的占位（52px + 安全区）与片名压进图里的那一截
           （150px），片名与信息落在剧照底部的渐变上；视口很矮时减到负数就不留白。 */}
       <div
-        className={showMobileHero ? undefined : "h-[var(--detail-hero-h)] min-h-[var(--detail-hero-min-h)]"}
+        aria-hidden="true"
+        className={
+          isDouban
+            ? "h-4 max-md:h-2"
+            : showMobileHero
+              ? undefined
+              : "h-[var(--detail-hero-h)] min-h-[var(--detail-hero-min-h)]"
+        }
         style={
-          showMobileHero
+          !isDouban && showMobileHero
             ? { height: `max(0px, calc(${mobileHeroHeight} - 52px - var(--safe-top) - 150px))` }
             : undefined
         }
@@ -513,7 +542,21 @@ export function MediaDetailView({
       <div className="detail-lead">
       {/* —— 3. 头部信息区 —— */}
       <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
-        <div className="min-w-0 max-w-5xl pb-1">
+        <div className={isDouban ? "flex max-w-5xl items-start gap-6 pb-1 max-md:gap-4" : "min-w-0 max-w-5xl pb-1"}>
+          {/* 豆瓣来源没有高清横幅剧照：海报固定左侧竖排，标题到简介整体放右侧；
+              其余来源维持原布局（display: contents 让右侧容器不产生布局盒子）。 */}
+          {isDouban && item.posterUrl && (
+            <div className="w-[120px] shrink-0 max-md:w-[96px]">
+              <PosterImage
+                src={item.posterUrl}
+                alt={item.title}
+                width={120}
+                preload
+                className="aspect-[2/3] w-full rounded-xl border border-white/15 object-cover shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+              />
+            </div>
+          )}
+          <div className={isDouban ? "min-w-0 flex-1" : "contents"}>
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
           <h1 ref={setTitleEl} className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
@@ -652,6 +695,13 @@ export function MediaDetailView({
               )}
             </div>
           )}
+          {/* 豆瓣布局下简介并入右侧栏，跟在操作区下方。 */}
+          {isDouban && item.overview && (
+            <div className="mt-4">
+              <ExpandablePlot text={item.overview} />
+            </div>
+          )}
+          </div>
         </div>
       </div>
 
@@ -663,7 +713,7 @@ export function MediaDetailView({
       />
 
       {/* 简介承接标题与基础信息；四行确实溢出时才提供展开入口。 */}
-      {item.overview && (
+      {!isDouban && item.overview && (
         <div className={`mt-4 content-inset`}>
           <ExpandablePlot text={item.overview} />
         </div>

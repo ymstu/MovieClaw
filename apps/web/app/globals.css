@@ -583,6 +583,12 @@ body::before {
   background-repeat: no-repeat;
 }
 
+/* 豆瓣条目改用「海报模糊背景 + 暗色遮罩」时关掉滚动容器上的「透明 → 纯黑」
+   渐变板，让模糊海报贯穿整页；可读性由页面自己的遮罩层负责。 */
+.detail-ambient.detail-ambient--poster-blur {
+  background-image: none;
+}
+
 /* 银玻璃桌面详情页（media-detail-view / library-item-detail-view）的桌面端
    沉浸外框：不套圆角大卡片，大图从侧栏底下铺满整窗；剧照用多段缓动遮罩
    随内容一起滚动、渐隐进整页海报色渐变氛围底（HeroAmbientBackdrop），不再铺固定
