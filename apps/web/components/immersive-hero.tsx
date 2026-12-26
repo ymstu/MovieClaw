@@ -161,12 +161,11 @@ const FADE_STYLE: CSSProperties = { opacity: `calc(1 - ${SCROLL} / 260)` };
  * remountKey：两个元素不是一挂载就在（发现页要等版式数据到了才渲染滚动容器）时，
  * 传一个随它们出现而变化的值，让监听在元素就位后重新挂上。
  *
- * 不能包 requestAnimationFrame：滚动位置由合成线程先更新，rAF 再写变量会再晚一帧，
- * 滚回顶部时依赖 --hero-scroll 的元素会更久地停在上一帧位移上。scroll 事件本身
- * 已按帧合帧，在事件里直接写可避免这层额外延迟。
- * 注意：scroll 事件仍在主线程派发，合成线程先滚回顶部时变量仍可能晚一帧才提交；
- * 不能容忍这一帧错位的视差（详情页剧照层）交给 CSS 滚动驱动动画在合成线程直接
- * 推进（见 globals.css 的 .detail-hero-parallax），这里同步写入服务其余读取方与兜底。
+ * 支持 CSS 滚动驱动动画的浏览器不走这里：globals.css 的 .hero-scroll-* 在合成线程
+ * 按滚动位置推进同一组效果。scroll 事件在主线程派发，合成线程先滚回顶部时
+ * --hero-scroll 会晚一帧才提交——Safari 实测滚回顶部时标题 / 指示器先消失一帧再
+ * 出现，看起来就是页面闪一下；而且该变量会被整棵内容子树继承，每帧滚动都让
+ * 整页重算样式。这里只作为旧浏览器的兜底。
  */
 export function useHeroScrollVar(
   scrollRef: RefObject<HTMLElement | null>,
@@ -174,6 +173,13 @@ export function useHeroScrollVar(
   remountKey?: unknown,
 ) {
   useEffect(() => {
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("animation-timeline", "scroll()")
+    ) {
+      return;
+    }
     const scroller = scrollRef.current;
     const target = targetRef.current;
     if (!scroller || !target) return;
@@ -384,7 +390,7 @@ export function ImmersiveHero<T>({
         <div
           // 订阅首页大图仍伸到侧栏底下，指示器按内容区居中；
           // 发现页大图已从内容区左缘起排，不需要再补侧栏让位
-          className={`absolute inset-x-0 bottom-4 z-[2] flex items-center justify-center gap-1.5 ${
+          className={`hero-scroll-fade absolute inset-x-0 bottom-4 z-[2] flex items-center justify-center gap-1.5 ${
             scrollTogether ? "" : "pl-[var(--immersive-inset,0px)]"
           }`}
           style={FADE_STYLE}
@@ -528,7 +534,11 @@ function HeroFrame({
         }`}
       >
         <div
-          className={scrollTogether ? "hero-image-fade absolute inset-0" : "absolute inset-0"}
+          className={
+            scrollTogether
+              ? "hero-image-fade absolute inset-0"
+              : "hero-scroll-parallax absolute inset-0"
+          }
           style={scrollTogether ? undefined : { transform: `translate3d(0, calc(${SCROLL} * 0.4px), 0)` }}
         >
           {src && (
@@ -563,7 +573,7 @@ function HeroFrame({
       <div className="hero-top-blur pointer-events-none absolute inset-x-0 top-0 h-[26%] md:hidden" />
 
       <div
-        className="absolute inset-x-0 bottom-0"
+        className="hero-scroll-copy absolute inset-x-0 bottom-0"
         style={{ ...FADE_STYLE, transform: `translate3d(0, calc(${SCROLL} * 0.15px), 0)` }}
       >
         <div
@@ -740,7 +750,7 @@ export function HeroAmbientBackdrop({
         </div>
       ))}
       <div
-        className={`absolute inset-0 ${windowed ? "md:hidden" : ""}`}
+        className={`hero-scroll-ambient absolute inset-0 ${windowed ? "md:hidden" : ""}`}
         style={{ opacity: `max(0.35, calc(1 - ${SCROLL} / 900))` }}
       >
         {layers.map(({ key, color: rgb }) => {

@@ -25,6 +25,28 @@ test("发现页与详情页的剧照和底部渐隐随内容一起滚动，不�
   assert.doesNotMatch(css, /\.hero-blur-layer/);
 });
 
+test("Hero 滚动联动交给合成线程的 CSS 滚动驱动动画，避免滚回顶部晚一帧闪动", () => {
+  assert.match(css, /@supports \(animation-timeline: scroll\(\)\)/);
+  assert.match(css, /\.hero-scroll-scope\s*\{[^}]*timeline-scope:\s*--hero-scroll-timeline/);
+  assert.match(css, /\.hero-scroll-source\s*\{[^}]*scroll-timeline:\s*--hero-scroll-timeline block/);
+  for (const name of ["copy", "fade", "parallax", "ambient"]) {
+    assert.match(css, new RegExp(`\\.hero-scroll-${name}\\s*\\{[^}]*animation-timeline:\\s*--hero-scroll-timeline`));
+  }
+  assert.match(css, /@keyframes hero-scroll-copy[\s\S]*?translate3d\(0, 39px, 0\)/);
+  assert.match(css, /@keyframes hero-scroll-parallax[\s\S]*?translate3d\(0, 40vh, 0\)/);
+  assert.match(css, /@keyframes hero-scroll-ambient[\s\S]*?opacity: 0\.35/);
+  assert.match(discover, /hero-scroll-scope/);
+  assert.match(discover, /hero-scroll-source/);
+  assert.match(subscriptions, /hero-scroll-scope/);
+  assert.match(subscriptions, /hero-scroll-source/);
+  assert.match(immersiveHero, /hero-scroll-copy/);
+  assert.match(immersiveHero, /hero-scroll-fade/);
+  assert.match(immersiveHero, /hero-scroll-parallax/);
+  assert.match(immersiveHero, /hero-scroll-ambient/);
+  // 支持滚动驱动动画时不再往祖先写继承的 --hero-scroll（避免整页每帧重算样式）
+  assert.match(immersiveHero, /CSS\.supports\("animation-timeline", "scroll\(\)"\)/);
+});
+
 test("发现页不再把同一张剧照固定铺满整窗，滚动后保留整页海报色渐变氛围底", () => {
   assert.doesNotMatch(discover, /useHeroWindowBackdrop/);
   assert.doesNotMatch(discover, /windowed=\{immersive\}/);
@@ -119,7 +141,9 @@ test("海报色渐变氛围底从大图露出区域取色，生成径向光晕 +
   assert.match(gradient, /GLOW_MID_VALUE_RATIO/);
   assert.match(gradient, /visibleRect\(width, height, containerAspect, anchor\)/);
   assert.match(gradient, /withImageWidth\(url, SAMPLE_WIDTH\)/);
-  assert.match(gradient, /new ResizeObserver\(update\)/);
+  assert.match(gradient, /new ResizeObserver\(/);
+  // 尺寸连续变化（侧栏展开 / 拖窗口）先防抖，等稳定后再重算一次渐变
+  assert.match(gradient, /setTimeout\([\s\S]*?160\)/);
 });
 
 test("两个影片详情页桌面沉浸改为随滚动的剧照渐隐 + 整页海报色渐变氛围底，不再设置固定整窗背景", () => {

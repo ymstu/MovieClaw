@@ -151,7 +151,7 @@ export function SubscriptionsView() {
   return (
     <div
       ref={rootRef}
-      className={`relative isolate flex min-h-0 flex-1 flex-col max-md:-mt-[calc(var(--safe-top)+var(--mobile-topbar-h))] ${
+      className={`hero-scroll-scope relative isolate flex min-h-0 flex-1 flex-col max-md:-mt-[calc(var(--safe-top)+var(--mobile-topbar-h))] ${
         immersive ? DESKTOP_IMMERSIVE_FRAME : DESKTOP_CARD_FRAME
       }`}
     >
@@ -163,7 +163,7 @@ export function SubscriptionsView() {
       <div
         ref={scrollRef}
         data-scroll-root
-        className={`scroll-thin scroll-safe relative flex-1 overflow-y-auto pb-12 ${IMMERSIVE_INSET} ${
+        className={`scroll-thin scroll-safe hero-scroll-source relative flex-1 overflow-y-auto pb-12 ${IMMERSIVE_INSET} ${
           immersive ? "" : "max-md:pt-[calc(var(--safe-top)+var(--mobile-topbar-h))]"
         }`}
       >

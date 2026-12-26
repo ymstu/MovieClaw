@@ -13,7 +13,7 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText;
 
-function fixture(scrollTop = 0) {
+function fixture(scrollTop = 0, { scrollTimeline = false } = {}) {
   const props = new Map();
   const listeners = new Map();
   let cleanup;
@@ -32,6 +32,9 @@ function fixture(scrollTop = 0) {
   const exports = {};
   const context = vm.createContext({
     exports,
+    ...(scrollTimeline
+      ? { CSS: { supports: (name, value) => name === "animation-timeline" && value === "scroll()" } }
+      : {}),
     window: {
       requestAnimationFrame: () => {
         rafCalls += 1;
@@ -88,6 +91,12 @@ test("scroll events update --hero-scroll in the same frame without deferring to 
   assert.equal(f.rafCalls(), 0);
   f.scrollTo(83.6);
   assert.equal(f.props.get("--hero-scroll"), "84");
+});
+
+test("browsers with scroll-driven animations skip writing the inherited variable", () => {
+  const f = fixture(200, { scrollTimeline: true });
+  assert.equal(f.props.get("--hero-scroll"), undefined);
+  assert.equal(f.listeners.has("scroll"), false);
 });
 
 test("cleanup detaches the scroll listener", () => {

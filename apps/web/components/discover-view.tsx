@@ -460,7 +460,7 @@ export function DiscoverView({
   const silverFrame = (children: React.ReactNode, immersive = immersiveHero) => (
     <div
       ref={heroRootRef}
-      className={`relative isolate flex min-h-0 flex-1 flex-col ${
+      className={`hero-scroll-scope relative isolate flex min-h-0 flex-1 flex-col ${
         immersive
           ? `max-md:-mt-[calc(var(--safe-top)+var(--mobile-topbar-h))] ${DESKTOP_IMMERSIVE_FRAME}`
           : DESKTOP_CARD_FRAME
@@ -528,7 +528,7 @@ export function DiscoverView({
   const scrollBody = (
     <div
       ref={pageScrollRef}
-      className={`scroll-thin scroll-safe relative flex-1 overflow-y-auto pb-10 ${IMMERSIVE_INSET} ${
+      className={`scroll-thin scroll-safe hero-scroll-source relative flex-1 overflow-y-auto pb-10 ${IMMERSIVE_INSET} ${
         !cinema && immersiveHero ? "immersive-scroll-clip" : ""
       } ${
         // 银玻璃手机：Hero 是沉浸式通栏大图，要从屏幕物理顶边开始、从状态栏与

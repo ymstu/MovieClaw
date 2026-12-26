@@ -614,6 +614,82 @@ body::before {
   mask-image: linear-gradient(180deg, #000 0%, #000 38%, transparent 100%);
 }
 
+/* 滚动联动的 Hero 效果（文字 / 指示器淡出、剧照视差、氛围底退淡）交给 CSS 滚动驱动
+   动画，在合成线程跟着滚动推进。JS 写 --hero-scroll 的 scroll 事件会晚一帧
+   （Safari 实测滚回顶部时标题先消失一帧再出现，看起来就是闪一下），而且继承变量
+   每帧都会让整棵内容子树重算样式。.hero-scroll-scope 放在页面根上让滚动容器外的
+   氛围底也能引用命名时间线；.hero-scroll-source 放在滚动容器上。
+   不支持 animation-timeline 的浏览器退回 useHeroScrollVar + 内联 var() 兜底。 */
+@supports (animation-timeline: scroll()) {
+  .hero-scroll-scope {
+    timeline-scope: --hero-scroll-timeline;
+  }
+  .hero-scroll-source {
+    scroll-timeline: --hero-scroll-timeline block;
+  }
+  .hero-scroll-copy {
+    animation: hero-scroll-copy linear both;
+    animation-timeline: --hero-scroll-timeline;
+    animation-range: 0px 260px;
+  }
+  .hero-scroll-fade {
+    animation: hero-scroll-fade linear both;
+    animation-timeline: --hero-scroll-timeline;
+    animation-range: 0px 260px;
+  }
+  .hero-scroll-parallax {
+    animation: hero-scroll-parallax linear both;
+    animation-timeline: --hero-scroll-timeline;
+    animation-range: 0px 100vh;
+  }
+  .hero-scroll-ambient {
+    animation: hero-scroll-ambient linear both;
+    animation-timeline: --hero-scroll-timeline;
+    animation-range: 0px 585px;
+  }
+}
+
+/* 滚过 260px 全透明；文字再下沉 0.15 × 260 = 39px */
+@keyframes hero-scroll-copy {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 39px, 0);
+  }
+}
+
+@keyframes hero-scroll-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 剧照按 0.4 倍滚动下沉（订阅首页视差）：滚 100vh 沉 40vh */
+@keyframes hero-scroll-parallax {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 40vh, 0);
+  }
+}
+
+/* max(0.35, 1 - scroll / 900)：滚到 585px 时降到 0.35 并保持 */
+@keyframes hero-scroll-ambient {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
 /* Hero 剧照层的底部渐隐遮罩（参考 Stitch 电影详情页的 poster-seamless-mask）：
    多段缓动曲线让剧照本身在抵达底边前完全消融进下面的海报色渐变氛围底，
    没有可见边界；整层随内容一起滚动。 */
