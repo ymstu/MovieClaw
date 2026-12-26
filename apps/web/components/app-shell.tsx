@@ -254,6 +254,13 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
   // 原地变成 /sessions/[id]，两页外观必须同构才不会跳变。
   const isImmersive =
     pathname.startsWith("/sessions/") || (isMobile && !cinema && pathname === "/new");
+  // 银玻璃桌面影片详情（发现页 /media/... 与媒体库条目 /library/x/item/y）：
+  // 这层蒙版背后只有静态背景图，模糊直接烘到 body::before 上，避免滚动时
+  // 全屏 backdrop-filter 整窗重算（见 globals.css 的 html.detail-preblur）。
+  const desktopDetailScrim =
+    !cinema &&
+    !isMobile &&
+    (pathname.startsWith("/media/") || /^\/library\/\d+\/item\/\d+/.test(pathname));
 
   // 沉浸路由标记：强刷时由 layout.tsx 的内联脚本在首帧绘制前打上（避免闪出
   // 背景大图），这里负责客户端路由切换时的双向同步——进入 /sessions/[id] 关掉背景
@@ -261,6 +268,11 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle("immersive-route", isImmersive);
   }, [isImmersive]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("detail-preblur", desktopDetailScrim);
+    return () => document.documentElement.classList.remove("detail-preblur");
+  }, [desktopDetailScrim]);
 
   // 移动端顶栏归属：详情类页面自带 PageNav（返回 + 标题 + 页面操作），
   // 全局顶栏再叠一条就成了两层顶栏，于是把这一行让给页面自己（见 lib/page-chrome.tsx）。
@@ -400,9 +412,7 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
       首页大图直出的氛围页门面（见 isHome），以及银玻璃桌面影片详情
       （发现页 /media/... 与媒体库条目 /library/x/item/y）：它们与发现页同款
       沉浸外框（页内剧照层 + 窗口背景模糊），同样铺这层蒙版。 */}
-    {(!isHome ||
-      (!isMobile &&
-        (pathname.startsWith("/media/") || /^\/library\/\d+\/item\/\d+/.test(pathname)))) && (
+    {(!isHome || desktopDetailScrim) && (
       <div className={isImmersive ? "page-solid" : "page-scrim"} aria-hidden="true" />
     )}
     {isMobile ? (

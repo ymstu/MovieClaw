@@ -65,6 +65,14 @@ export const RIM_MATERIAL = {
 const ACTIVE_MS = 900;
 /** 场景四周多取的边（CSS px）：模糊与折射都会读到胶囊外侧的像素 */
 const SCENE_MARGIN = 28;
+/** 底栏展开态的最大高度（与 globals.css 的 --tabbar-h 一致） */
+const TABBAR_MAX_HEIGHT = 54;
+/**
+ * 场景固定取视口底部这一条（CSS px）：底栏最大高度 + 上下留边与安全区余量。
+ * 不能每帧按胶囊实际矩形裁场景：滚动收缩 / 展开时胶囊宽高连续变化，按它重建
+ * scene / WebGL / 胶囊三块画布在 3x 屏上每帧要花约 10ms 在 canvas 重分配上。
+ */
+const SCENE_HEIGHT = TABBAR_MAX_HEIGHT + SCENE_MARGIN * 2 + 32;
 
 export interface RimTarget {
   /** 胶囊元素（圆角 = 高度一半） */
@@ -467,12 +475,13 @@ export class GlassRim {
     this.refreshCandidates();
     this.ensureFloor();
 
-    const left = Math.min(...shapes.map((s) => s.rect.left)) - SCENE_MARGIN;
-    const top = Math.min(...shapes.map((s) => s.rect.top)) - SCENE_MARGIN;
-    const right = Math.max(...shapes.map((s) => s.rect.right)) + SCENE_MARGIN;
-    const bottom = Math.max(...shapes.map((s) => s.rect.bottom)) + SCENE_MARGIN;
-    const bw = right - left;
-    const bh = bottom - top;
+    // 场景区域固定为视口底部一条，不跟随胶囊 rect 变化（见 SCENE_HEIGHT 注释）
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const left = 0;
+    const bh = Math.min(vh, SCENE_HEIGHT);
+    const top = vh - bh;
+    const bw = vw;
     const scale = Math.min(window.devicePixelRatio || 1, 2);
     this.drawScene(left, top, bw, bh, scale);
 
@@ -569,21 +578,24 @@ export class GlassRim {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // 按胶囊位置贴回各自的 canvas（胶囊按压时会 scale(1.02)，取样区用变换后的矩形，
-    // 画布本身随胶囊一起缩放，两者抵消）
+    // 画布本身随胶囊一起缩放，两者抵消）。
+    // 画布后备尺寸固定按展开态上限分配：胶囊收缩动画期间只缩放贴图，不每帧重建
+    // canvas（canvas.width/height 赋值会清空并重新分配整块缓冲区，是掉帧主因）。
+    // 当前胶囊尺寸的画面拉伸铺满固定后备，再由 CSS 按胶囊尺寸缩回，比例仍然正确。
     const dpr = window.devicePixelRatio || 1;
     const k = W / bw;
+    const capW = Math.max(1, Math.round(window.innerWidth * dpr));
+    const capH = Math.max(1, Math.round(TABBAR_MAX_HEIGHT * dpr));
     for (const { capsule, canvas, rect } of shapes) {
-      const cw = Math.max(1, Math.round(capsule.offsetWidth * dpr));
-      const ch = Math.max(1, Math.round(capsule.offsetHeight * dpr));
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
+      if (canvas.width !== capW || canvas.height !== capH) {
+        canvas.width = capW;
+        canvas.height = capH;
       }
       const c2d = canvas.getContext("2d");
       if (!c2d) continue;
-      c2d.clearRect(0, 0, cw, ch);
+      c2d.clearRect(0, 0, capW, capH);
       // 画出第一帧后才切到「WebGL 厚边 + 浅色中心」的 CSS，避免先闪一下没有边的浅玻璃
-      capsule.dataset.rim = "on";
+      if (capsule.dataset.rim !== "on") capsule.dataset.rim = "on";
       c2d.drawImage(
         this.glCanvas,
         (rect.left - left) * k,
@@ -592,8 +604,8 @@ export class GlassRim {
         rect.height * k,
         0,
         0,
-        cw,
-        ch,
+        capW,
+        capH,
       );
     }
   }

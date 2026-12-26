@@ -21,7 +21,7 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框与页�
   assert.match(libraryDetail, /HeroAmbientBackdrop/);
   assert.match(libraryDetail, /useHeroEdgeColor/);
   assert.match(libraryDetail, /IMMERSIVE_INSET/);
-  assert.match(libraryDetail, /useHeroScrollVar\(scrollRef,\s*rootRef,\s*hasDetail\)/);
+  assert.doesNotMatch(libraryDetail, /useHeroScrollVar/);
   assert.match(libraryDetail, /const immersiveFrame = !cinema && !isMobile/);
   assert.match(libraryDetail, /detail-ambient--immersive/);
   assert.match(libraryDetail, /detail-hero-layer/);
@@ -47,11 +47,20 @@ test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav 大�
 test("银玻璃桌面影片详情统一铺全局模糊蒙版（发现页与媒体库条目）", () => {
   // 沉浸外框依赖 .page-scrim 把全站背景剧照模糊后透出；媒体库条目详情此前
   // 走 isHome 免蒙版分支，大图直出会与发现页详情的「模糊氛围底」不一致。
-  const condition = appShell.match(/\{\(!isHome \|\|([\s\S]*?)\) && \(/);
-  assert.ok(condition, "未找到 app-shell 的全局蒙版条件");
+  // 桌面详情把模糊烘到 body::before 上（避免滚动时全屏 backdrop-filter 重算），
+  // 蒙版层只保留压暗，视觉上仍是同一层模糊蒙版。
+  const condition = appShell.match(/const desktopDetailScrim =([\s\S]*?);/);
+  assert.ok(condition, "未找到 app-shell 的桌面详情蒙版条件");
+  assert.match(condition[1], /!cinema/);
   assert.match(condition[1], /!isMobile/);
   assert.match(condition[1], /pathname\.startsWith\("\/media\/"\)/);
   assert.match(condition[1], /\^\\\/library\\\/\\d\+\\\/item\\\/\\d\+/);
+  assert.match(appShell, /\{\(!isHome \|\| desktopDetailScrim\) && \(/);
+  assert.match(css, /html\.detail-preblur \.page-scrim\s*\{\s*backdrop-filter:\s*none;/);
+  assert.match(
+    css,
+    /html\.detail-preblur body::before\s*\{[\s\S]*?filter:\s*blur\(var\(--scrim-blur, 13px\)\);/,
+  );
 });
 
 test("桌面沉浸外框关闭滚动容器上的纯黑渐变板", () => {

@@ -26,7 +26,6 @@ import {
   DESKTOP_IMMERSIVE_FRAME,
   HeroAmbientBackdrop,
   IMMERSIVE_INSET,
-  useHeroScrollVar,
 } from "@/components/immersive-hero";
 import { Modal } from "@/components/modal";
 import { ImageLightbox, type LightboxAction } from "@/components/image-lightbox";
@@ -292,9 +291,9 @@ export function MediaDetailView({
   // Hero 承担、滚动容器已铺黑把全站背景整个挡住，标记类无处生效（与媒体库
   // 条目详情页同口径）；卸载 / 换片重建时把变量与标记类清干净，别污染其他页面。
   const scrollRef = useRef<HTMLDivElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const hasItem = Boolean(item);
-  useDetailAmbientScroll(scrollRef, hasItem);
+  // 桌面沉浸外框关闭了容器上的渐变板（background-image: none），不需要滚动变量
+  useDetailAmbientScroll(scrollRef, hasItem && !immersiveFrame);
   // 豆瓣没有高清横幅剧照：不铺满屏页内 Hero，避免小海报拉成整屏糊图
   const desktopHeroSrc = source === "douban" ? "" : mobileHeroSrc;
   // 桌面沉浸页的整页海报色渐变氛围底：按页内 Hero 的实际显示比例与 object-top 裁切取样
@@ -303,8 +302,6 @@ export function MediaDetailView({
     desktopHeroEl,
     "top",
   );
-  // 滚动距离写成 --hero-scroll（发现页与详情页共用同一变量）
-  useHeroScrollVar(scrollRef, rootRef, hasItem);
   // Ken Burns 相位锚点：覆盖层的推镜随标记类起跑，起跑时刻记在这里传给
   // 轮换层（DetailBackdropSlideshow 的 pushAnchor）换算首图负延迟，两层锁
   // 同一条 9s 时间线。每个视图实例只在首跑记一次——数据到达引发的 effect
@@ -411,7 +408,6 @@ export function MediaDetailView({
     // 留白、不画圆角大卡片，大图从侧栏底下铺到窗口左沿，侧栏浮在画面上；
     // 内容区按 --immersive-inset 让出侧栏。手机与 Netflix 维持各自原布局。
     <div
-      ref={rootRef}
       className={`relative isolate flex h-full min-h-0 flex-col ${
         immersiveFrame ? `md:h-[calc(100%+1.75rem)] ${DESKTOP_IMMERSIVE_FRAME}` : ""
       }`}
@@ -895,7 +891,7 @@ function TrailerCard({
           className="size-full object-cover transition-transform duration-500 ease-out group-hover/trailer:scale-[1.05]"
         />
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover/trailer:bg-black/10">
-          <span className="flex size-11 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/25 backdrop-blur-sm transition-transform duration-300 group-hover/trailer:scale-110">
+          <span className="flex size-11 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/25 transition-transform duration-300 group-hover/trailer:scale-110">
             <PlayIcon className="ml-0.5 size-5" />
           </span>
         </span>

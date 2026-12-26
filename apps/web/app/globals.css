@@ -546,6 +546,14 @@ body::before {
  * 这张图同时被液态玻璃着色器采样做折射（见 lib/glass.ts 的 BACKDROP），二者须为同一张。
  */
 
+/* 滚动位移只给 .detail-ambient 自己的背景平移用；注册成不继承，避免每次滚动
+   写入都让整棵内容子树重算样式（详情页掉帧的主因）。 */
+@property --detail-scroll-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .detail-ambient {
   --detail-hero-h: 30vh;
   --detail-hero-min-h: 180px;
@@ -732,6 +740,28 @@ body::before {
   to {
     opacity: 1;
   }
+}
+
+/* 银玻璃桌面影片详情（html.detail-preblur，由 app-shell 按路由挂上）：蒙版背后只有
+   静态的 body::before 背景图，全屏 backdrop-filter 会在滚动时反复重算整窗模糊
+   （实测偶发 ~240ms 掉帧）。把模糊直接做在背景层上：静态滤镜只栅格一次，滚动时
+   由合成器复用；蒙版层只保留压暗。负 inset 给高斯模糊留出采样边，避免视口边缘
+   透出透明。模糊度仍跟随 --scrim-blur，零模糊档整条滤镜关闭。 */
+html.detail-preblur .page-scrim {
+  backdrop-filter: none;
+}
+
+html.detail-preblur body::before {
+  inset:
+    calc(-3 * var(--scrim-blur, 13px))
+    calc(-3 * var(--scrim-blur, 13px))
+    calc(-3 * var(--scrim-blur, 13px) - var(--vp-overshoot))
+    calc(-3 * var(--scrim-blur, 13px));
+  filter: blur(var(--scrim-blur, 13px));
+}
+
+html.detail-preblur[data-scrim-no-blur] body::before {
+  filter: none;
 }
 
 

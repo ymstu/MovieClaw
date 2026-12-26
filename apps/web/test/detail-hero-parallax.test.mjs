@@ -135,8 +135,9 @@ test("两个影片详情页桌面沉浸改为随滚动的剧照渐隐 + 整页�
     );
     assert.doesNotMatch(source, /useHeroEdgeGradient/);
     assert.doesNotMatch(source, /useHeroAmbientColor/);
-    assert.match(source, /useHeroScrollVar\(scrollRef,\s*rootRef,/);
-    assert.match(source, /ref=\{rootRef\}/);
+    assert.doesNotMatch(source, /useHeroScrollVar/);
+    assert.doesNotMatch(source, /ref=\{rootRef\}/);
+    assert.match(source, /useDetailAmbientScroll\(scrollRef,\s*has(?:Item|Detail) && !immersiveFrame\)/);
     assert.match(source, /ref=\{setDesktopHeroEl\}/);
     assert.match(source, /hero-image-fade absolute inset-0/);
     assert.doesNotMatch(source, /hero-blur-layer/);

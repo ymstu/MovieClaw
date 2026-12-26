@@ -33,7 +33,6 @@ import {
   DESKTOP_IMMERSIVE_FRAME,
   HeroAmbientBackdrop,
   IMMERSIVE_INSET,
-  useHeroScrollVar,
 } from "@/components/immersive-hero";
 import { PageNav, PAGE_NAV_BUTTON_CLASS } from "@/components/page-nav";
 import { useResolvedTheme } from "@/themes/registry";
@@ -397,9 +396,9 @@ export function LibraryItemDetailView({
   // 左侧纯黑遮罩护住上移后的标题。仅桌面启用——手机的剧照是页内 Hero
   // （showMobileHero），滚动容器铺黑已把全站背景层整个挡住，标记类无处生效。
   const scrollRef = useRef<HTMLDivElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const hasDetail = detail !== null;
-  useDetailAmbientScroll(scrollRef, hasDetail);
+  // 桌面沉浸外框关闭了容器上的渐变板（background-image: none），不需要滚动变量
+  useDetailAmbientScroll(scrollRef, hasDetail && !immersiveFrame);
   useEffect(() => {
     if (!cinemaDesktop) return;
     const root = document.documentElement;
@@ -480,8 +479,6 @@ export function LibraryItemDetailView({
     desktopHeroEl,
     "top",
   );
-  // 滚动距离写成 --hero-scroll（发现页与详情页共用同一变量）
-  useHeroScrollVar(scrollRef, rootRef, hasDetail);
 
   // 待回收行的恢复 / 立即清理（library-file-recycle.md §7）。
   // 恢复是可逆动作直接执行；清理真删磁盘，原地待回收的额外讲清断种风险
@@ -817,7 +814,6 @@ export function LibraryItemDetailView({
     // 留白、不画圆角大卡片，大图从侧栏底下铺到窗口左沿，侧栏浮在画面上；
     // 内容区按 --immersive-inset 让出侧栏。手机与 Netflix 维持各自原布局。
     <div
-      ref={rootRef}
       className={`relative isolate flex h-full min-h-0 flex-col ${
         immersiveFrame ? `md:h-[calc(100%+1.75rem)] ${DESKTOP_IMMERSIVE_FRAME}` : ""
       }`}
