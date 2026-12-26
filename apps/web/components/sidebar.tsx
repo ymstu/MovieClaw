@@ -84,7 +84,7 @@ export interface SidebarNavItem {
 export const SIDEBAR_NAV_ITEMS = [
   { id: "new", label: "nav.main.new", icon: PlusIcon },
   { id: "library", label: "nav.main.library", icon: LibraryStackIcon },
-  { id: "subscriptions", label: "nav.main.subscriptions", icon: BookmarkFillIcon },
+  { id: "subscriptions", label: "nav.tabs.subscriptions", icon: BookmarkFillIcon },
   ...exploreItems,
   // 「活动」（管理员专属）在这里占一位，只为**参与排序**：它带角标、落点还随
   // 角标变，因此渲染仍交给 JobCenter（见下方 navItems.map 的分支），这里登记的
