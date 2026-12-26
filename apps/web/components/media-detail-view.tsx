@@ -717,7 +717,7 @@ export function MediaDetailView({
       {(source === "tmdb" || info?.sourceUrl) && (
         <nav
           aria-label={t("media.detail.externalEntry")}
-          className={`mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.04] pt-4 text-caption max-md:mx-4 ${
+          className={`mt-9 flex flex-wrap items-center gap-x-4 gap-y-2 pt-4 text-caption max-md:mx-4 ${
             immersiveFrame ? "mx-6" : "mx-12"
           }`}
         >
