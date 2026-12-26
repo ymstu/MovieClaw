@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -362,5 +364,105 @@ func TestSearchTorrentsStreamHeartbeatAndMaxDuration(t *testing.T) {
 	}
 	if elapsed < 200*time.Millisecond || elapsed > 3*time.Second {
 		t.Fatalf("stream duration=%v, want capped near 250ms", elapsed)
+	}
+}
+
+func TestSearchTitlesTMDBUsesEffectiveMirrorAndEgressProxy(t *testing.T) {
+	clearProxyEnv(t)
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+
+	var proxyHits atomic.Int32
+	proxySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHits.Add(1)
+		if r.Host != "tmdb.internal.test" || r.URL.Path != "/3/search/multi" {
+			http.Error(w, "unexpected target "+r.Host+r.URL.Path, http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"results":[{"id":777,"media_type":"movie","title":"星际穿越","release_date":"2014-11-05","vote_average":8.46,"poster_path":"/poster.jpg"}]}`))
+	}))
+	defer proxySrv.Close()
+	var envHits atomic.Int32
+	envSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		envHits.Add(1)
+		http.Error(w, "env mirror must not be used", http.StatusInternalServerError)
+	}))
+	defer envSrv.Close()
+
+	t.Setenv("TMDB_API_KEY", "test-key")
+	t.Setenv("TMDB_API_BASE_URL", envSrv.URL)
+	t.Setenv("TMDB_IMAGE_BASE_URL", "http://env-img.invalid/t/p")
+	if err := app.saveNetworkEgressSetting(context.Background(), networkEgressSetting{
+		ProxyMode:        "manual",
+		ProxyURL:         proxySrv.URL,
+		ProxyServices:    []string{"tmdb"},
+		TMDBAPIBaseURL:   "http://tmdb.internal.test/3",
+		TMDBImageBaseURL: "http://img.internal.test/t/p",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/search/titles", `{"query":"星际","provider":"tmdb"}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("search status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	titles := data["titles"].([]any)
+	if len(titles) != 1 {
+		t.Fatalf("titles=%v", titles)
+	}
+	title := titles[0].(map[string]any)
+	if got := fmt.Sprint(title["poster_url"]); got != "http://img.internal.test/t/p/w342/poster.jpg" {
+		t.Fatalf("poster_url=%q", got)
+	}
+	if proxyHits.Load() == 0 {
+		t.Fatal("TMDB search did not use the configured egress proxy")
+	}
+	if envHits.Load() != 0 {
+		t.Fatalf("TMDB search hit the env mirror instead of network.egress override: hits=%d", envHits.Load())
+	}
+}
+
+func TestSearchDoubanTitlesBypassesProxy(t *testing.T) {
+	clearProxyEnv(t)
+	app := newAcceptanceTestApp(t)
+
+	var proxyHits atomic.Int32
+	proxySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHits.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<html><body><ul class="search_results_subjects"><li><a href="/movie/subject/12345/"><img src="https://img9.doubanio.com/view/photo/s_ratio_poster/public/p1.jpg"><span class="subject-title">测试电影</span></a></li></ul></body></html>`))
+	}))
+	defer proxySrv.Close()
+
+	// Both env proxy and configured egress proxy point at a server that would
+	// answer successfully if Douban used it.
+	t.Setenv("HTTP_PROXY", proxySrv.URL)
+	t.Setenv("HTTPS_PROXY", proxySrv.URL)
+	if err := app.saveNetworkEgressSetting(context.Background(), networkEgressSetting{
+		ProxyMode:     "manual",
+		ProxyURL:      proxySrv.URL,
+		ProxyServices: []string{"image", "tmdb"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	oldDouban := doubanSearchBaseURL
+	doubanSearchBaseURL = "http://douban-search.invalid"
+	t.Cleanup(func() { doubanSearchBaseURL = oldDouban })
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, _, err := app.searchDoubanTitles(ctx, "星际"); err == nil {
+		t.Fatal("expected direct lookup to fail for unresolvable .invalid host (it must not use the proxy)")
+	}
+	if proxyHits.Load() != 0 {
+		t.Fatalf("Douban title search used the proxy: hits=%d", proxyHits.Load())
+	}
+
+	// Discover client is direct too.
+	transport, ok := app.newDiscoverDoubanClient(ctx).http.Transport.(*http.Transport)
+	if !ok || transport.Proxy != nil {
+		t.Fatalf("discover Douban client should be direct: %#v", transport)
 	}
 }

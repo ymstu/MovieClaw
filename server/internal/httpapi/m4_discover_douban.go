@@ -56,12 +56,13 @@ type discoverDoubanClient struct {
 func (a *App) newDiscoverDoubanClient(ctx context.Context) *discoverDoubanClient {
 	return &discoverDoubanClient{
 		baseURL: strings.TrimRight(a.discoverEffectiveDoubanBaseURL(ctx), "/"),
-		http:    a.egressHTTPClient(ctx, "douban", 20*time.Second, true, nil),
+		// 豆瓣始终直连：不走「设置 → 网络」代理，也不继承环境变量代理。
+		http: egressHTTPClientForProxy(nil, 20*time.Second, true, nil),
 	}
 }
 
 func doubanNetworkMessage(what string) string {
-	return fmt.Sprintf("无法连通豆瓣（%s）。请检查服务器网络；如所在网络不通，可在「设置 → 网络」为豆瓣配置代理或反代地址", what)
+	return fmt.Sprintf("无法连通豆瓣（%s）。请检查服务器网络；如所在网络不通，可在「设置 → 网络」配置豆瓣接口镜像地址", what)
 }
 
 func doubanGenericMessage(what string) string {

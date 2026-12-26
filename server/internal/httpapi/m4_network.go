@@ -65,7 +65,6 @@ var networkBuiltinServices = []struct {
 	{"tmdb", "settings.network.services.tmdbLabel", "settings.network.services.tmdbHint"},
 	{"image", "settings.network.services.imageLabel", "settings.network.services.imageHint"},
 	{"fanart", "settings.network.services.fanartLabel", "settings.network.services.fanartHint"},
-	{"douban", "settings.network.services.doubanLabel", "settings.network.services.doubanHint"},
 	{"llm", "settings.network.services.llmLabel", "settings.network.services.llmHint"},
 	{"web_search", "settings.network.services.webSearchLabel", "settings.network.services.webSearchHint"},
 	{"telegram", "settings.network.services.telegramLabel", "settings.network.services.telegramHint"},
@@ -135,10 +134,7 @@ func (a *App) loadNetworkEgressSetting(ctx context.Context) (networkEgressSettin
 	if v, ok := obj["proxy_services"]; ok {
 		var list []string
 		if json.Unmarshal(v, &list) == nil {
-			if list == nil {
-				list = []string{}
-			}
-			setting.ProxyServices = list
+			setting.ProxyServices = filterProxyServices(list)
 		}
 	}
 	if v, ok := obj["tmdb_api_base_url"]; ok {
@@ -166,6 +162,19 @@ func (a *App) loadNetworkEgressSetting(ctx context.Context) (networkEgressSettin
 		}
 	}
 	return setting, nil
+}
+
+// filterProxyServices drops services that never route through the proxy
+// (Douban is always direct) and keeps an empty list non-nil for JSON output.
+func filterProxyServices(list []string) []string {
+	out := make([]string, 0, len(list))
+	for _, service := range list {
+		if service == "douban" {
+			continue
+		}
+		out = append(out, service)
+	}
+	return out
 }
 
 func (a *App) saveNetworkEgressSetting(ctx context.Context, setting networkEgressSetting) error {
@@ -468,10 +477,11 @@ func (a *App) handleNetworkConfigPut(w http.ResponseWriter, r *http.Request) {
 	deduped := map[string]bool{}
 	services := make([]string, 0, len(proxyServices))
 	for _, s := range proxyServices {
-		if !deduped[s] {
-			deduped[s] = true
-			services = append(services, s)
+		if s == "douban" || deduped[s] {
+			continue
 		}
+		deduped[s] = true
+		services = append(services, s)
 	}
 	sort.Strings(services)
 	saved := networkEgressSetting{
@@ -517,7 +527,8 @@ func parseNetworkProxyURL(raw string) *url.URL {
 }
 
 func (a *App) egressProxyURL(ctx context.Context, service string, scopeLAN bool) string {
-	if scopeLAN {
+	// 豆瓣永远直连：即使旧配置里还留着 douban，也不能走代理。
+	if scopeLAN || service == "douban" {
 		return ""
 	}
 	setting, err := a.loadNetworkEgressSetting(ctx)

@@ -79,10 +79,13 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 			t.Fatalf("unknown site label=%v", obj["label"])
 		}
 	}
-	for _, id := range []string{"tmdb", "image", "fanart", "douban", "llm", "web_search", "github", "site:acceptance-cookie", "site:acceptance-legacy"} {
+	for _, id := range []string{"tmdb", "image", "fanart", "llm", "web_search", "github", "site:acceptance-cookie", "site:acceptance-legacy"} {
 		if !ids[id] {
 			t.Fatalf("missing service catalog id %q in %v", id, ids)
 		}
+	}
+	if ids["douban"] {
+		t.Fatalf("douban must not be offered as a proxy service: %v", ids)
 	}
 	mirrors, _ := data["mirror_defaults"].(map[string]any)
 	if !strings.HasPrefix(mirrors["tmdb_api_base_url"].(string), "http") {
@@ -100,7 +103,7 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 	rec = doRequest(t, app, http.MethodPut, "/api/v1/network/config", `{
 		"proxy_mode":"manual",
 		"proxy_url":" socks5://192.168.1.2:7891 ",
-		"proxy_services":["tmdb","site:mteam","tmdb"],
+		"proxy_services":["tmdb","site:mteam","tmdb","douban"],
 		"tmdb_api_base_url":"https://tmdb.example.com",
 		"tmdb_image_base_url":"https://img.example.com/",
 		"douban_api_base_url":"https://douban.example.com/",
@@ -633,5 +636,46 @@ func TestNetworkStoredEgressShapeAndPlaintextProxyCompatibility(t *testing.T) {
 	raw, err := json.Marshal(setting)
 	if err != nil || len(raw) == 0 {
 		t.Fatal(err)
+	}
+}
+
+func TestDoubanNeverUsesEgressProxy(t *testing.T) {
+	clearProxyEnv(t)
+	app := newAcceptanceTestApp(t)
+	ctx := context.Background()
+
+	// Even a legacy stored config that still lists douban must not proxy Douban.
+	if err := app.Store.SetRaw(ctx, networkEgressNamespace, `{"proxy_mode":"manual","proxy_url":"http://127.0.0.1:7891","proxy_services":["douban","image","fanart"]}`); err != nil {
+		t.Fatal(err)
+	}
+	setting, err := app.loadNetworkEgressSetting(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(setting.ProxyServices, ",") != "image,fanart" {
+		t.Fatalf("loaded proxy_services=%v", setting.ProxyServices)
+	}
+	if got := app.egressProxyURL(ctx, "douban", false); got != "" {
+		t.Fatalf("douban egress proxy=%q", got)
+	}
+
+	// Douban hosts bypass the image proxy; other image hosts still use it.
+	for _, host := range []string{"img3.doubanio.com", "img1.douban.com", "doubanio.com"} {
+		if got := imageEgressServiceForHost(host); got != "" {
+			t.Fatalf("imageEgressServiceForHost(%q)=%q", host, got)
+		}
+		transport, ok := app.imageProxyHTTPClient(ctx, host).Transport.(*http.Transport)
+		if !ok || transport.Proxy != nil {
+			t.Fatalf("%s should use a direct transport: %#v", host, transport)
+		}
+	}
+	for _, host := range []string{"image.tmdb.org", "assets.fanart.tv"} {
+		if got := imageEgressServiceForHost(host); got == "" {
+			t.Fatalf("imageEgressServiceForHost(%q) should be proxied", host)
+		}
+		transport, ok := app.imageProxyHTTPClient(ctx, host).Transport.(*http.Transport)
+		if !ok || transport.Proxy == nil {
+			t.Fatalf("%s should use the configured proxy: %#v", host, transport)
+		}
 	}
 }

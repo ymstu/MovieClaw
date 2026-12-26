@@ -84,7 +84,18 @@ var (
 	defaultShareProxyClient = shareProxyClient
 )
 
+// isDoubanHost reports whether host belongs to Douban (images and pages).
+// Douban traffic is always direct and must never enter the egress proxy.
+func isDoubanHost(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	return h == "doubanio.com" || strings.HasSuffix(h, ".doubanio.com") ||
+		h == "douban.com" || strings.HasSuffix(h, ".douban.com")
+}
+
 func imageEgressServiceForHost(host string) string {
+	if isDoubanHost(host) {
+		return ""
+	}
 	if strings.EqualFold(host, "assets.fanart.tv") {
 		return "fanart"
 	}
@@ -95,7 +106,10 @@ func (a *App) imageProxyHTTPClient(ctx context.Context, host string) *http.Clien
 	if shareProxyClient != defaultShareProxyClient {
 		return shareProxyClient
 	}
-	proxyURL := parseNetworkProxyURL(a.egressProxyURL(ctx, imageEgressServiceForHost(host), false))
+	var proxyURL *url.URL
+	if service := imageEgressServiceForHost(host); service != "" {
+		proxyURL = parseNetworkProxyURL(a.egressProxyURL(ctx, service, false))
+	}
 	return egressHTTPClientForProxy(proxyURL, 20*time.Second, false, &tls.Config{
 		MinVersion:   tls.VersionTLS12,
 		CipherSuites: shareProxyCipherSuites,
@@ -174,7 +188,7 @@ func (a *App) shareProxyValidateHost(ctx context.Context, rawURL string) (string
 	if net.ParseIP(host) != nil {
 		return "", apperr.BadRequest("errors.images.ipForbidden", nil)
 	}
-	if a.egressProxyURL(ctx, imageEgressServiceForHost(host), false) != "" {
+	if service := imageEgressServiceForHost(host); service != "" && a.egressProxyURL(ctx, service, false) != "" {
 		return host, nil
 	}
 	ips, err := shareProxyResolve(ctx, host)

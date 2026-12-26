@@ -2019,7 +2019,11 @@ func (a *App) searchTMDBTitles(ctx context.Context, locale, query string) ([]map
 	if !tmdb.Configured() {
 		return nil, nil, &tmdb.Error{Kind: "not_configured", Message: i18n.T(locale, "errors.upstream.tmdbHint", nil)}
 	}
-	client := tmdb.New()
+	client := &tmdb.Client{
+		HTTP:         a.egressHTTPClient(ctx, "tmdb", 15*time.Second, true, nil),
+		BaseURL:      a.discoverEffectiveTMDBAPIBaseURL(ctx),
+		ImageBaseURL: a.discoverEffectiveTMDBImageBaseURL(ctx),
+	}
 	data, err := client.GetJSON(ctx, "/search/multi", map[string]string{"language": localeToTMDB(locale), "query": query})
 	if err != nil {
 		return nil, nil, err
@@ -2059,7 +2063,7 @@ func (a *App) searchTMDBTitles(ctx context.Context, locale, query string) ([]map
 			}
 		}
 		rating := math.Round(float64Value(m["vote_average"])*10) / 10
-		poster := tmdb.ImageURL("w342", posterPath)
+		poster := client.ImageURL("w342", posterPath)
 		rawItems = append(rawItems, map[string]any{
 			"id": id, "source": "tmdb", "title": title, "year": year, "type": mediaType,
 			"rating": rating, "poster_url": poster,
@@ -2103,7 +2107,8 @@ func (a *App) searchDoubanTitles(ctx context.Context, query string) ([]map[strin
 		return nil, nil, err
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15")
-	client := &http.Client{Timeout: 15 * time.Second}
+	// 豆瓣始终直连：不走「设置 → 网络」代理，也不继承环境变量代理。
+	client := egressHTTPClientForProxy(nil, 15*time.Second, true, nil)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, nil, err

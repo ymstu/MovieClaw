@@ -83,13 +83,31 @@ func ImageBaseURL() string {
 // Client is a minimal TMDB client with rate limiting and transient retries.
 type Client struct {
 	HTTP *http.Client
-	mu   sync.Mutex
-	next time.Time
+	// BaseURL / ImageBaseURL 为空时回落到环境变量与默认地址（tmdb.New 的既有口径）。
+	// 搜索等需要遵循「设置 → 网络」里镜像覆盖与出口代理的调用方，通过显式字段传入。
+	BaseURL      string
+	ImageBaseURL string
+	mu           sync.Mutex
+	next         time.Time
 }
 
 // New creates a client with a 15s timeout.
 func New() *Client {
 	return &Client{HTTP: &http.Client{Timeout: 15 * time.Second}}
+}
+
+func (c *Client) apiBaseURL() string {
+	if v := strings.TrimRight(strings.TrimSpace(c.BaseURL), "/"); v != "" {
+		return v
+	}
+	return APIBaseURL()
+}
+
+func (c *Client) imageBaseURL() string {
+	if v := strings.TrimRight(strings.TrimSpace(c.ImageBaseURL), "/"); v != "" {
+		return v
+	}
+	return ImageBaseURL()
 }
 
 func (c *Client) wait(ctx context.Context) error {
@@ -208,7 +226,7 @@ func (c *Client) getRaw(ctx context.Context, path string, params map[string]stri
 	if !strings.HasPrefix(key, "eyJ") {
 		q.Set("api_key", key)
 	}
-	u := APIBaseURL() + "/" + strings.TrimLeft(path, "/")
+	u := c.apiBaseURL() + "/" + strings.TrimLeft(path, "/")
 	if enc := q.Encode(); enc != "" {
 		u += "?" + enc
 	}
@@ -226,15 +244,24 @@ func (c *Client) DownloadImage(ctx context.Context, size, path string) ([]byte, 
 	if strings.HasPrefix(path, "http://") || strings.HasPrefix(path, "https://") {
 		return c.Download(ctx, path)
 	}
-	return c.Download(ctx, ImageURL(size, path))
+	return c.Download(ctx, c.ImageURL(size, path))
 }
 
-// ImageURL builds a TMDB image URL.
+// ImageURL builds a TMDB image URL using this client's image base URL.
+func (c *Client) ImageURL(size, path string) string {
+	return imageURLWithBase(c.imageBaseURL(), size, path)
+}
+
+// ImageURL builds a TMDB image URL using the environment/default image base URL.
 func ImageURL(size, path string) string {
+	return imageURLWithBase(ImageBaseURL(), size, path)
+}
+
+func imageURLWithBase(base, size, path string) string {
 	if strings.HasPrefix(path, "http://") || strings.HasPrefix(path, "https://") {
 		return path
 	}
-	base := ImageBaseURL()
+	base = strings.TrimRight(base, "/")
 	if size == "" {
 		return base + "/" + strings.TrimLeft(path, "/")
 	}
