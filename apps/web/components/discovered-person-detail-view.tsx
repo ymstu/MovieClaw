@@ -159,7 +159,7 @@ function CreditGrid({
           {items.length}
         </span>
       </h2>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(126px,1fr))] gap-4 max-md:grid-cols-3 max-md:gap-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(152px,1fr))] gap-4 max-md:grid-cols-3 max-md:gap-3">
         {items.map((item) => (
           <CreditCard
             key={`${item.type}:${item.id}`}
