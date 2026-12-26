@@ -1412,7 +1412,8 @@ html.immersive-route .page-solid {
     rgba(255, 255, 255, 0.16),
     rgba(255, 255, 255, 0.085)
   );
-  border-color: rgba(255, 255, 255, 0.12);
+  /* 激活背景顶部是更亮的渐变，0.12 白边在顶部几乎融进填充里；提到 0.25 让四边描边都清晰可见。 */
+  border-color: rgba(255, 255, 255, 0.25);
   box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.45);
 }
 
