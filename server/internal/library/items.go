@@ -362,7 +362,8 @@ func (s *Service) loadItemRecord(ctx context.Context, itemID int64) (*itemRecord
 	var year sql.NullInt64
 	var imdb, status, poster, backdrop, logo, english sql.NullString
 	var libraryID sql.NullInt64
-	var aliasesRaw, transRaw string
+	var aliasesRaw string
+	var transRaw sql.NullString
 	err := s.DB.SQL.QueryRowContext(ctx, `
 SELECT id, kind, tmdb_id, source, title, original_title, year, imdb_id, aliases, status,
        poster_path, backdrop_path, logo_path, english_title, title_translations, scrape_library_id
@@ -383,7 +384,9 @@ FROM media_item WHERE id=?`, itemID).Scan(&rec.ID, &rec.Kind, &tmdbID, &rec.Sour
 	rec.LogoPath = nullStrPtr(logo)
 	rec.EnglishTitle = nullStrPtr(english)
 	_ = json.Unmarshal([]byte(aliasesRaw), &rec.Aliases)
-	_ = json.Unmarshal([]byte(transRaw), &rec.TitleTrans)
+	if transRaw.Valid && strings.TrimSpace(transRaw.String) != "" {
+		_ = json.Unmarshal([]byte(transRaw.String), &rec.TitleTrans)
+	}
 	if libraryID.Valid {
 		v := libraryID.Int64
 		rec.ScrapeLibraryID = &v

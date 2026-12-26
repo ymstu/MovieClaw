@@ -82,6 +82,12 @@ func localArtworkContentType(path string) string {
 		return "image/png"
 	case ".webp":
 		return "image/webp"
+	case ".gif":
+		return "image/gif"
+	case ".svg":
+		return "image/svg+xml"
+	case ".tbn":
+		return "image/jpeg"
 	}
 	return "application/octet-stream"
 }

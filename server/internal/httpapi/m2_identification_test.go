@@ -66,6 +66,84 @@ func TestScanIdentifiesThroughTMDB(t *testing.T) {
 	}
 }
 
+// TestLibraryItemsIdentitySeparatesProvisional verifies the wall's identity
+// switch: default/confirmed lists only identified items, provisional lists
+// only unmatched local stand-ins, on both the title fast path and the general
+// paginated path.
+func TestLibraryItemsIdentitySeparatesProvisional(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	root := libraryFixture(t, app)
+	upstream := newFakeTMDB(t)
+	upstream.addMovie(503, "Known Film", 2022)
+
+	writeVideo(t, filepath.Join(root, "Known Film (2022)"), "Known.Film.2022.1080p.mkv")
+	writeVideo(t, filepath.Join(root, "Unknown Thing (1999)"), "Unknown.Thing.1999.1080p.mkv")
+	runScanJob(t, app, admin, 1)
+
+	listItems := func(query string) []map[string]any {
+		t.Helper()
+		rec := doRequest(t, app, http.MethodGet, "/api/v1/libraries/1/items"+query, "", nil, admin...)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("list %s status=%d body=%s", query, rec.Code, rec.Body.String())
+		}
+		raw, ok := decodeJSON(t, rec)["data"].([]any)
+		if !ok {
+			t.Fatalf("list %s data is not an array: %s", query, rec.Body.String())
+		}
+		out := make([]map[string]any, 0, len(raw))
+		for _, entry := range raw {
+			item, ok := entry.(map[string]any)
+			if !ok {
+				t.Fatalf("list %s item is not an object: %v", query, entry)
+			}
+			out = append(out, item)
+		}
+		return out
+	}
+
+	for _, sortKey := range []string{"title", "added_at"} {
+		for _, identity := range []string{"", "&identity=confirmed"} {
+			items := listItems("?sort=" + sortKey + identity)
+			if len(items) != 2 {
+				t.Fatalf("sort=%s%s confirmed len=%d want 2: %v", sortKey, identity, len(items), items)
+			}
+			known := false
+			for _, item := range items {
+				if item["source"] == "local" {
+					t.Fatalf("sort=%s%s confirmed includes provisional item: %v", sortKey, identity, item)
+				}
+				if item["title"] == "Known Film" {
+					known = true
+				}
+			}
+			if !known {
+				t.Fatalf("sort=%s%s confirmed missing Known Film: %v", sortKey, identity, items)
+			}
+		}
+		provisional := listItems("?sort=" + sortKey + "&identity=provisional")
+		if len(provisional) != 1 {
+			t.Fatalf("sort=%s provisional len=%d want 1: %v", sortKey, len(provisional), provisional)
+		}
+		if provisional[0]["source"] != "local" || provisional[0]["tmdb_id"] != nil {
+			t.Fatalf("sort=%s provisional item=%v", sortKey, provisional[0])
+		}
+	}
+
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/libraries/1/facets", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("facets status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if total := dataMap(t, rec)["total"].(float64); int(total) != 2 {
+		t.Fatalf("facets total=%v want 2", total)
+	}
+
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/libraries/1/items?identity=unknown", "", nil, admin...)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("invalid identity status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
 // TestIdentificationQueueClaimAndIgnore walks the queue lifecycle: the scanned
 // file enters the unidentified list, a manual claim writes media_item and
 // library_file, ignore moves it to the ignored list, and restore brings it back.

@@ -126,7 +126,8 @@ func (d *DB) ensureSchema(ctx context.Context) error {
 }
 
 // ApplyExtensions applies the idempotent Go-side schema extensions (M5 WASM
-// plugin host tables) without changing the frozen Alembic head.
+// plugin host tables and the local thumb asset column) without changing the
+// frozen Alembic head.
 func (d *DB) ApplyExtensions(ctx context.Context) error {
 	stmts, err := SplitSQL(contracts.WasmPluginSchema)
 	if err != nil {
@@ -137,7 +138,40 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 			return fmt.Errorf("apply wasm plugin schema: %w\nstatement: %.120s", err, stmt)
 		}
 	}
+	if err := d.ensureColumn(ctx, "media_metadata", "thumb_file", "VARCHAR"); err != nil {
+		return fmt.Errorf("apply media_metadata.thumb_file extension: %w", err)
+	}
 	return nil
+}
+
+func (d *DB) ensureColumn(ctx context.Context, table, column, definition string) error {
+	rows, err := d.SQL.QueryContext(ctx, "PRAGMA table_info("+table+")")
+	if err != nil {
+		return err
+	}
+	found := false
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, typ string
+		var defaultValue any
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &pk); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		if strings.EqualFold(name, column) {
+			found = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	_ = rows.Close()
+	if found {
+		return nil
+	}
+	_, err = d.SQL.ExecContext(ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, definition))
+	return err
 }
 
 // CheckAlembicHead reads alembic_version and rejects any revision other than

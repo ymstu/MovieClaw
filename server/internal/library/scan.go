@@ -455,6 +455,11 @@ WHERE id = ?`, f.info.Size(), f.info.ModTime().UnixNano(), now, row.ID); err != 
 			// provisional local identity are retried instead — "scan again" is
 			// the natural retry entry point after a TMDB outage.
 			if !row.UnidentifiedCode.Valid {
+				if meta.Kind == "video" && (!row.IdentitySource.Valid || row.IdentitySource.String == identityLocal) {
+					if err := s.refreshLocalNFOOnScan(ctx, meta, f, row, now); err != nil {
+						summary.addError("library.scan.fileFailed", map[string]any{"name": filepath.Base(f.path), "detail": err.Error()})
+					}
+				}
 				if reviewDue(row.IdentitySource, row.ResolvedVersion) {
 					if err := s.reviewIdentity(ctx, meta, f, row.ID, row.MediaItemID, now, nowYear, summary); err != nil {
 						summary.addError("library.scan.verifyFailed", map[string]any{"name": filepath.Base(f.path), "detail": err.Error()})
@@ -589,6 +594,10 @@ DELETE FROM media_item WHERE source='local' AND scrape_library_id=?
 			return nil, err
 		}
 	}
+	progress("assets", 0, 0, "library.scan.progress", map[string]any{"phase": "assets"})
+	if meta.Source == "local" {
+		s.ensureLocalAssetsForLibrary(ctx, libID)
+	}
 	progress("assets", len(files), len(files), "library.scan.progress", map[string]any{"phase": "assets", "processed": len(files), "total": len(files)})
 	return s.finishScan(ctx, libID, summary, progress)
 }
@@ -664,27 +673,37 @@ func (s *Service) ingestScannedFile(ctx context.Context, meta *LibraryRoots, f s
 	if meta.Kind == "movie" || meta.Kind == "tv" {
 		return s.ingestScrapedFile(ctx, meta, f, container, now, nowYear, sum)
 	}
-	// Local content libraries: one item per file, title is the file stem.
+	// Local content libraries: one item per file. Emby-compatible sidecar NFO
+	// metadata is read when present; otherwise the title falls back to the file
+	// stem and the date to container tags / file mtime.
 	title := strings.TrimSpace(strings.TrimSuffix(filepath.Base(f.path), ext))
 	if title == "" {
 		title = filepath.Base(f.path)
 	}
-	var year *int
-	var releaseDate *string
-	if y := f.info.ModTime().UTC().Year(); y > 0 {
-		yy := y
-		year = &yy
-		rd := f.info.ModTime().UTC().Format("2006-01-02")
-		releaseDate = &rd
+	var nfoPath string
+	var nfo *LocalNFO
+	if meta.Kind == "video" {
+		nfoPath = LocalNFOPath(f.path, meta.RootPaths, container)
+		if nfoPath != "" {
+			nfo = ReadLocalNFO(nfoPath)
+		}
 	}
+	spec, probed := localProbeSpec(ctx, f.path)
+	lm := buildLocalScanMetadata(nfo, title, spec, f.info.ModTime())
 	externalID := fmt.Sprintf("%d:path:%s", meta.ID, sha1Short(f.rel))
-	fileID, itemID, err := s.writeLocalFile(ctx, meta, f, container, title, year, releaseDate, externalID, scanIdentified{IdentitySrc: identityLocal}, now)
+	fileID, itemID, err := s.writeLocalFile(ctx, meta, f, container, lm.Title, lm.Year, lm.ReleaseDate, externalID, scanIdentified{IdentitySrc: lm.IdentitySource}, now)
 	if err != nil {
 		return err
 	}
 	sum.addedFiles = append(sum.addedFiles, scanAddedFile{ID: fileID, MediaItemID: itemID, Strm: container == "strm"})
-	if s.probeScannedFile(ctx, fileID, f.path, now) {
+	if probed && s.storeProbedSpec(ctx, fileID, spec, now) {
 		sum.Probed++
+	}
+	if err := s.applyLocalScanMetadata(ctx, itemID, lm, nfoPath, now); err != nil {
+		return err
+	}
+	if lm.SeriesName != nil && strings.TrimSpace(*lm.SeriesName) != "" {
+		s.ensureLocalSeriesCollection(ctx, itemID, *lm.SeriesName, now)
 	}
 	sum.Scanned++
 	sum.Identified++
@@ -975,16 +994,20 @@ VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,?,?,?,?,?,'[]')`,
 	return id, itemID, nil
 }
 
-// probeScannedFile runs ffprobe on a freshly ingested local video and stores
-// the media specs on its ledger row. .strm placeholders are probed through the
-// dedicated STRM probe path instead; failures leave the spec columns NULL.
-func (s *Service) probeScannedFile(ctx context.Context, fileID int64, path, now string) bool {
+func localProbeSpec(ctx context.Context, path string) (*strmMediaSpec, bool) {
 	ext := strings.ToLower(filepath.Ext(path))
 	if ext == ".strm" || !scanVideoExts[ext] {
-		return false
+		return nil, false
 	}
 	spec, ok := runFFProbe(ctx, path, nil)
 	if !ok || spec == nil || spec.VideoCodec == "" {
+		return nil, false
+	}
+	return spec, true
+}
+
+func (s *Service) storeProbedSpec(ctx context.Context, fileID int64, spec *strmMediaSpec, now string) bool {
+	if spec == nil {
 		return false
 	}
 	audioRaw, _ := json.Marshal(spec.AudioStreams)
@@ -1000,6 +1023,50 @@ WHERE id = ?`,
 		nullableIntPtr(spec.DurationSeconds), nullableIntPtr(spec.BitRate), nullableFloatPtr(spec.FrameRate),
 		nullableStr(spec.ColorSpace), string(audioRaw), string(subRaw), string(chapterRaw), now, fileID)
 	return err == nil
+}
+
+// probeScannedFile runs ffprobe on a freshly ingested local video and stores
+// the media specs on its ledger row. .strm placeholders are probed through the
+// dedicated STRM probe path instead; failures leave the spec columns NULL.
+func (s *Service) probeScannedFile(ctx context.Context, fileID int64, path, now string) bool {
+	spec, ok := localProbeSpec(ctx, path)
+	if !ok {
+		return false
+	}
+	return s.storeProbedSpec(ctx, fileID, spec, now)
+}
+
+// refreshLocalNFOOnScan absorbs a sidecar NFO that appeared after the file was
+// first scanned. Only local-identity rows are revisited; TMDB rows keep their
+// own absorb path.
+func (s *Service) refreshLocalNFOOnScan(ctx context.Context, meta *LibraryRoots, f scanFile, row *ledgerRow, now string) error {
+	if !row.MediaItemID.Valid {
+		return nil
+	}
+	itemID := row.MediaItemID.Int64
+	container := strings.TrimPrefix(strings.ToLower(filepath.Ext(f.path)), ".")
+	if container == "bluray" || container == "dvd" || container == "iso" {
+		return nil
+	}
+	nfoPath := LocalNFOPath(f.path, meta.RootPaths, container)
+	if nfoPath == "" {
+		return nil
+	}
+	fp := NFOFingerprint(nfoPath)
+	if fp == nil {
+		return nil
+	}
+	var existingFP sql.NullString
+	if err := s.DB.SQL.QueryRowContext(ctx, `SELECT nfo_fingerprint FROM media_metadata WHERE media_item_id = ?`, itemID).Scan(&existingFP); err == nil {
+		if existingFP.Valid && existingFP.String == *fp {
+			return nil
+		}
+	}
+	nfo := ReadLocalNFO(nfoPath)
+	if nfo == nil {
+		return nil
+	}
+	return s.applyLocalNFOUpdate(ctx, itemID, nfo, nfoPath, now)
 }
 
 func ensureLocalItemTx(ctx context.Context, tx *sql.Tx, meta *LibraryRoots, title string, year *int, releaseDate *string, externalID, now string) (int64, bool, error) {

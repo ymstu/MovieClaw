@@ -513,16 +513,17 @@ func (s *Service) rawLibrary(ctx context.Context, id int64) (*rawLibrary, error)
 
 // LibraryRoots is exported root metadata used by scanners and organize jobs.
 type LibraryRoots struct {
-	ID                   int64
-	Name                 string
-	Kind                 string
-	Source               string
-	RootPaths            []string
-	AutoClear            bool
-	WriteMediaAssets     bool
-	GenerateThumbs       bool
-	ExtractChapterImages bool
-	ScrapeOverrides      map[string]any
+	ID                    int64
+	Name                  string
+	Kind                  string
+	Source                string
+	RootPaths             []string
+	AutoClear             bool
+	WriteMediaAssets      bool
+	GenerateThumbs        bool
+	ExtractChapterImages  bool
+	AutoSeriesCollections bool
+	ScrapeOverrides       map[string]any
 }
 
 // Playable reports whether the library's kind/source profile supports video
@@ -539,10 +540,10 @@ func (s *Service) Meta(ctx context.Context, id int64) (*LibraryRoots, error) {
 	var m LibraryRoots
 	var rootsRaw string
 	var autoClear, extractChapters int
-	var writeAssets, genThumbs int
+	var writeAssets, genThumbs, autoSeries int
 	var overridesRaw sql.NullString
-	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, auto_clear_missing, write_media_assets, generate_thumbnails, COALESCE(extract_chapter_images, 0), scrape_overrides FROM library WHERE id = ?", id).
-		Scan(&m.ID, &m.Name, &m.Kind, &m.Source, &rootsRaw, &autoClear, &writeAssets, &genThumbs, &extractChapters, &overridesRaw)
+	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, auto_clear_missing, write_media_assets, generate_thumbnails, COALESCE(extract_chapter_images, 0), COALESCE(auto_series_collections, 1), scrape_overrides FROM library WHERE id = ?", id).
+		Scan(&m.ID, &m.Name, &m.Kind, &m.Source, &rootsRaw, &autoClear, &writeAssets, &genThumbs, &extractChapters, &autoSeries, &overridesRaw)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -553,6 +554,7 @@ func (s *Service) Meta(ctx context.Context, id int64) (*LibraryRoots, error) {
 	m.WriteMediaAssets = writeAssets != 0
 	m.GenerateThumbs = genThumbs != 0
 	m.ExtractChapterImages = extractChapters != 0
+	m.AutoSeriesCollections = autoSeries != 0
 	_ = json.Unmarshal([]byte(rootsRaw), &m.RootPaths)
 	if overridesRaw.Valid && strings.TrimSpace(overridesRaw.String) != "" {
 		_ = json.Unmarshal([]byte(overridesRaw.String), &m.ScrapeOverrides)

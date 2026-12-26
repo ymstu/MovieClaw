@@ -776,7 +776,90 @@ WHERE id = ?`, now, token, client, device, version, now, ownerID, existingID)
 }
 
 func (a *App) jfItemImage(w http.ResponseWriter, r *http.Request) {
-	jfEmpty(w, http.StatusNotFound)
+	ctx := r.Context()
+	rawID := chi.URLParam(r, "item_id")
+	kind, itemID, _, _, ok := jfParseGUID(rawID)
+	if !ok || kind != jfKindItem {
+		jfEmpty(w, http.StatusNotFound)
+		return
+	}
+	imageType := strings.ToLower(strings.TrimSpace(chi.URLParam(r, "image_type")))
+	index := 0
+	if raw := chi.URLParam(r, "image_index"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		index = n
+	}
+	ownerID := int64(0)
+	if token := jellyfinTokenFromRequest(r); token != "" {
+		if ident, valid := a.resolveJellyfinToken(r, token); valid {
+			ownerID = ident.MemberID
+		}
+	}
+	cat, err := a.newJfCatalog(ctx, ownerID)
+	if err != nil {
+		jfEmpty(w, http.StatusInternalServerError)
+		return
+	}
+	li, err := cat.loadItem(itemID)
+	if err != nil || li == nil {
+		jfEmpty(w, http.StatusNotFound)
+		return
+	}
+	imagesRoot := filepath.Join(a.Cfg.MetadataDir, "images")
+	if a.Cfg.MetadataDir == "" {
+		imagesRoot = ""
+	}
+	if imagesRoot != "" {
+		assetRel := ""
+		switch imageType {
+		case "primary":
+			if index == 0 && li.posterFile != nil {
+				assetRel = *li.posterFile
+			}
+		case "backdrop":
+			if index == 0 && li.backdropFile != nil {
+				assetRel = *li.backdropFile
+			}
+		case "logo":
+			if index == 0 && li.logoFile != nil {
+				assetRel = *li.logoFile
+			}
+		}
+		if assetRel != "" {
+			if target, ok := resolveUnderRoot(imagesRoot, assetRel); ok {
+				if serveLocalFile(w, r, target, "", "public, max-age=86400", "") {
+					return
+				}
+			}
+		}
+	}
+	artworkKind := ""
+	switch imageType {
+	case "primary":
+		artworkKind = "poster"
+	case "backdrop":
+		artworkKind = "fanart"
+	case "thumb":
+		artworkKind = "thumb"
+	case "logo":
+		artworkKind = "logo"
+	}
+	if artworkKind == "" {
+		jfEmpty(w, http.StatusNotFound)
+		return
+	}
+	paths, err := a.Library.LocalItemArtworks(ctx, li.view.LibraryID, itemID, artworkKind)
+	if err != nil || index >= len(paths) {
+		jfEmpty(w, http.StatusNotFound)
+		return
+	}
+	if !serveLocalFile(w, r, paths[index], localArtworkContentType(paths[index]), "public, max-age=3600", "") {
+		jfEmpty(w, http.StatusNotFound)
+	}
 }
 
 // --- users ---

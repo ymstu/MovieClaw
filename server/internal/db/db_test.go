@@ -58,6 +58,30 @@ func TestOpenAppliesBaselineAndVerifiesPragmas(t *testing.T) {
 	if indexes != 222 {
 		t.Errorf("explicit indexes = %d, want 222", indexes)
 	}
+	if err := database.ApplyExtensions(ctx); err != nil {
+		t.Fatalf("ApplyExtensions second run: %v", err)
+	}
+	var thumbColumns int
+	rows, err := database.SQL.QueryContext(ctx, "PRAGMA table_info(media_metadata)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, typ string
+		var defaultValue any
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &pk); err != nil {
+			_ = rows.Close()
+			t.Fatal(err)
+		}
+		if name == "thumb_file" {
+			thumbColumns++
+		}
+	}
+	_ = rows.Close()
+	if thumbColumns != 1 {
+		t.Errorf("media_metadata.thumb_file columns = %d, want 1", thumbColumns)
+	}
 	var head string
 	if err := database.SQL.QueryRowContext(ctx, "SELECT version_num FROM alembic_version").Scan(&head); err != nil {
 		t.Fatal(err)

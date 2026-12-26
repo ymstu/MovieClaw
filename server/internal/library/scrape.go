@@ -203,7 +203,7 @@ func (s *Service) ScrapeItem(ctx context.Context, itemID int64, force bool, prog
 		return false, err
 	}
 	if rec.Source != "tmdb" {
-		return s.scrapeLocalItem(ctx, rec, report)
+		return s.scrapeLocalItem(ctx, rec, report, force)
 	}
 	if !tmdb.Configured() {
 		return false, tmdb.ErrNotConfigured
@@ -281,25 +281,43 @@ SELECT library_id FROM library_file WHERE media_item_id = ? AND state = 'in_plac
 }
 
 // scrapeLocalItem refreshes a local-source item: re-read the sidecar NFO and
-// rewrite the display fields. Local items have no upstream profile.
-func (s *Service) scrapeLocalItem(ctx context.Context, rec *itemRecord, report func(string)) (bool, error) {
+// rewrite the display fields, then absorb local artwork/thumbnails. Scraped
+// libraries and disc entries are left untouched.
+func (s *Service) scrapeLocalItem(ctx context.Context, rec *itemRecord, report func(string), force bool) (bool, error) {
 	report(phaseReadNFO)
-	var filePath string
-	err := s.DB.SQL.QueryRowContext(ctx, `SELECT file_path FROM library_file WHERE media_item_id = ? AND state = 'in_place' ORDER BY id LIMIT 1`, rec.ID).Scan(&filePath)
-	if err == nil && filePath != "" {
-		nfoPath := strings.TrimSuffix(filePath, filepath.Ext(filePath)) + ".nfo"
-		if md := ReadEntryMetadata(nfoPath); md != nil && md.HasContent() {
-			now := settings.FormatDBTime(time.Now().UTC())
-			_, _ = s.DB.SQL.ExecContext(ctx, `
-UPDATE media_metadata SET updated_at = ?, overview = COALESCE(?, overview), vote_average = COALESCE(?, vote_average),
-  runtime_minutes = COALESCE(?, runtime_minutes), genres = ?, directors = ?, "cast" = ?, nfo_name = ?
-WHERE media_item_id = ?`,
-				now, nilIfEmpty(md.Plot), nilIfFloat(md.Rating), nilIfInt(md.RuntimeMinutes),
-				jsonText(orEmpty(md.Genres)), jsonText(orEmpty(md.Directors)), jsonText(castFromNFO(md.Actors)),
-				md.NfoName, rec.ID)
+	meta, err := s.scrapeMetaForItem(ctx, rec)
+	if err != nil {
+		return false, err
+	}
+	if meta != nil && meta.Source == "tmdb" {
+		return true, nil
+	}
+	files, err := s.itemFiles(ctx, rec.ID)
+	if err != nil {
+		return false, err
+	}
+	var chosen *itemFile
+	for i := range files {
+		if localVideoIsDisc(files[i].contain) {
+			continue
+		}
+		chosen = &files[i]
+		break
+	}
+	if chosen != nil {
+		now := settings.FormatDBTime(time.Now().UTC())
+		if nfoPath := LocalNFOPath(chosen.path, chosen.roots, chosen.contain); nfoPath != "" {
+			if nfo := ReadLocalNFO(nfoPath); nfo != nil {
+				if err := s.applyLocalNFOUpdate(ctx, rec.ID, nfo, nfoPath, now); err != nil {
+					return false, err
+				}
+			}
 		}
 	}
 	report(phaseCover)
+	if err := s.ensureLocalAssets(ctx, rec.ID, force); err != nil {
+		return false, err
+	}
 	return true, nil
 }
 
@@ -322,24 +340,6 @@ func nilIfInt(p *int) any {
 		return nil
 	}
 	return *p
-}
-
-func castFromNFO(actors []NfoActor) []map[string]any {
-	out := make([]map[string]any, 0, len(actors))
-	for i, a := range actors {
-		entry := map[string]any{"name": a.Name, "order": i}
-		if a.Role != nil {
-			entry["character"] = *a.Role
-		}
-		if a.Thumb != nil {
-			entry["nfo_thumb"] = *a.Thumb
-		}
-		if a.TMDbPersonID != nil {
-			entry["tmdb_person_id"] = *a.TMDbPersonID
-		}
-		out = append(out, entry)
-	}
-	return out
 }
 
 // absorbLocalNFO merges the entry NFO and per-episode NFOs into the archive.

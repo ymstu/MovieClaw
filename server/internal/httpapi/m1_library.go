@@ -89,6 +89,7 @@ type itemView struct {
 	Title               string            `json:"title"`
 	Year                *int              `json:"year"`
 	PosterURL           *string           `json:"poster_url"`
+	ThumbURL            *string           `json:"thumb_url"`
 	BackdropURL         *string           `json:"backdrop_url"`
 	PrimaryAspect       float64           `json:"primary_aspect"`
 	ReleaseDate         *string           `json:"release_date"`
@@ -162,6 +163,8 @@ type metaRecord struct {
 	ContentRating   *string
 	Tagline         *string
 	SeriesKey       *string
+	SeriesName      *string
+	NFOName         string
 	ScrapedAt       *string
 }
 
@@ -394,10 +397,15 @@ func parseStringArray(raw string) []string {
 	return out
 }
 
-func (a *App) libraryItemIDs(ctx context.Context, libID int64) ([]int64, error) {
+func (a *App) libraryItemIDs(ctx context.Context, libID int64, identity string) ([]int64, error) {
+	identityCond := "unidentified_code IS NULL"
+	if identity == wallIdentityProvisional {
+		identityCond = "unidentified_code IS NOT NULL"
+	}
 	rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT DISTINCT media_item_id FROM library_file
 WHERE library_id = ? AND media_item_id IS NOT NULL AND ignored_at IS NULL AND state != 'trashed'
+  AND `+identityCond+`
 ORDER BY 1`, libID)
 	if err != nil {
 		return nil, err
@@ -479,14 +487,18 @@ func sortTitleRows(rows []titleSortRow, order string) {
 	})
 }
 
-func (a *App) libraryTitleSortRows(ctx context.Context, libID int64) ([]titleSortRow, error) {
+func (a *App) libraryTitleSortRows(ctx context.Context, libID int64, identity string) ([]titleSortRow, error) {
+	identityCond := "lf.unidentified_code IS NULL"
+	if identity == wallIdentityProvisional {
+		identityCond = "lf.unidentified_code IS NOT NULL"
+	}
 	rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT DISTINCT mi.id, mi.title, COALESCE(c.payload, lower(trim(mi.title)))
 FROM library_file lf
 JOIN media_item mi ON mi.id = lf.media_item_id
 LEFT JOIN cache_entry c ON c.namespace = 'pinyin.sort' AND c.cache_key = trim(mi.title)
 WHERE lf.library_id = ? AND lf.media_item_id IS NOT NULL
-  AND lf.ignored_at IS NULL AND lf.state != 'trashed' AND lf.unidentified_code IS NULL
+  AND lf.ignored_at IS NULL AND lf.state != 'trashed' AND `+identityCond+`
 ORDER BY mi.id`, libID)
 	if err != nil {
 		return nil, err
@@ -503,15 +515,21 @@ ORDER BY mi.id`, libID)
 	return out, rows.Err()
 }
 
+type titleSortCacheKey struct {
+	libID    int64
+	identity string
+}
+
 type titleSortCacheEntry struct {
 	rows    []titleSortRow
 	expires time.Time
 }
 
-func (a *App) sortedTitleRows(ctx context.Context, libID int64, order string) ([]titleSortRow, error) {
+func (a *App) sortedTitleRows(ctx context.Context, libID int64, order, identity string) ([]titleSortRow, error) {
 	now := time.Now()
+	key := titleSortCacheKey{libID: libID, identity: identity}
 	a.titleSortMu.Lock()
-	if entry, ok := a.titleSortCache[libID]; ok && now.Before(entry.expires) {
+	if entry, ok := a.titleSortCache[key]; ok && now.Before(entry.expires) {
 		rows := entry.rows
 		a.titleSortMu.Unlock()
 		if order == "desc" {
@@ -524,16 +542,16 @@ func (a *App) sortedTitleRows(ctx context.Context, libID int64, order string) ([
 		return rows, nil
 	}
 	a.titleSortMu.Unlock()
-	rows, err := a.libraryTitleSortRows(ctx, libID)
+	rows, err := a.libraryTitleSortRows(ctx, libID, identity)
 	if err != nil {
 		return nil, err
 	}
 	sortTitleRows(rows, "asc")
 	a.titleSortMu.Lock()
 	if a.titleSortCache == nil {
-		a.titleSortCache = map[int64]titleSortCacheEntry{}
+		a.titleSortCache = map[titleSortCacheKey]titleSortCacheEntry{}
 	}
-	a.titleSortCache[libID] = titleSortCacheEntry{rows: rows, expires: time.Now().Add(10 * time.Second)}
+	a.titleSortCache[key] = titleSortCacheEntry{rows: rows, expires: time.Now().Add(10 * time.Second)}
 	a.titleSortMu.Unlock()
 	if order == "desc" {
 		out := make([]titleSortRow, len(rows))
@@ -559,15 +577,16 @@ func (a *App) scanItemRow(scanner rowScanner, libID int64, li *loadedItem) error
 	var runtime sql.NullInt64
 	var vote sql.NullFloat64
 	var hasMetaInt int64
-	var posterFile, backdropFile, logoFile, posterBlur sql.NullString
+	var posterFile, thumbFile, backdropFile, logoFile, posterBlur sql.NullString
 	var contentRating, tagline, metadataUpdatedAt, seriesKey, scrapedAt sql.NullString
+	var directors, castRaw, nfoName, seriesName sql.NullString
 	var posterWidth, posterHeight sql.NullInt64
 	if err := scanner.Scan(&li.view.MediaItemID, &kind, &source, &tmdbID, &title, &originalTitle, &englishTitle,
 		&imdbID, &doubanID, &year, &poster, &backdrop, &logo, &status, &createdAt,
 		&overview, &runtime, &releaseDate, &genres, &genreIDs, &originalLang, &countries, &studios, &vote, &hasMetaInt,
-		&posterFile, &backdropFile, &logoFile, &posterBlur,
+		&posterFile, &thumbFile, &backdropFile, &logoFile, &posterBlur,
 		&contentRating, &tagline, &posterWidth, &posterHeight, &metadataUpdatedAt,
-		&seriesKey, &scrapedAt); err != nil {
+		&seriesKey, &scrapedAt, &directors, &castRaw, &nfoName, &seriesName); err != nil {
 		return err
 	}
 	li.view.Kind = kind
@@ -577,9 +596,9 @@ func (a *App) scanItemRow(scanner rowScanner, libID int64, li *loadedItem) error
 	li.view.Title = title
 	li.view.Year = nullInt(year)
 	li.view.PosterURL = a.itemAssetURL(posterFile, nullStringVal(poster))
+	li.view.ThumbURL = a.assetURL(thumbFile)
 	li.view.BackdropURL = a.itemAssetURL(backdropFile, nullStringVal(backdrop))
 	li.logoURL = a.assetURL(logoFile)
-	li.view.PrimaryAspect = 0.6667
 	li.view.ReleaseDate = strPtrOrNil(apiDate(nullStringVal(releaseDate)))
 	li.view.Rating = nullAPIFloat(nullFloat(vote))
 	if posterBlur.Valid && posterBlur.String != "" {
@@ -602,6 +621,7 @@ func (a *App) scanItemRow(scanner rowScanner, libID int64, li *loadedItem) error
 	li.logoFile = nullStr(logoFile)
 	li.posterWidth = nullInt(posterWidth)
 	li.posterHeight = nullInt(posterHeight)
+	li.view.PrimaryAspect = jfPrimaryAspect(li)
 	li.metadataUpdatedAt = nullStringVal(metadataUpdatedAt)
 	li.contentRating = nullStr(contentRating)
 	li.tagline = nullStr(tagline)
@@ -620,14 +640,20 @@ func (a *App) scanItemRow(scanner rowScanner, libID int64, li *loadedItem) error
 		OriginCountries: parseStringArray(nullStringVal(countries)),
 		Studios:         parseStringArray(nullStringVal(studios)),
 		VoteAverage:     nullFloat(vote),
-		CastRaw:         "[]",
+		CastRaw:         nullStringVal(castRaw),
+		Directors:       parseStringArray(nullStringVal(directors)),
 		ContentRating:   nullStr(contentRating),
 		Tagline:         nullStr(tagline),
 		SeriesKey:       nullStr(seriesKey),
+		SeriesName:      nullStr(seriesName),
+		NFOName:         nullStringVal(nfoName),
 		ScrapedAt:       nullStr(scrapedAt),
 	}
 	if strings.TrimSpace(li.metadata.GenresRaw) == "" {
 		li.metadata.GenresRaw = "[]"
+	}
+	if strings.TrimSpace(li.metadata.CastRaw) == "" {
+		li.metadata.CastRaw = "[]"
 	}
 	return nil
 }
@@ -726,9 +752,9 @@ const itemSelectColumns = `SELECT mi.id, mi.kind, mi.source, mi.tmdb_id, mi.titl
        mi.status, mi.created_at,
        mm.overview, mm.runtime_minutes, mm.release_date, mm.genres, mm.genre_ids, mm.original_language,
        mm.origin_countries, mm.studios, mm.vote_average, mm.media_item_id IS NOT NULL,
-       mm.poster_file, mm.backdrop_file, mm.logo_file, mm.poster_blur,
+       mm.poster_file, mm.thumb_file, mm.backdrop_file, mm.logo_file, mm.poster_blur,
        mm.content_rating, mm.tagline, mm.poster_width, mm.poster_height, mm.updated_at,
-       mm.series_key, mm.scraped_at
+       mm.series_key, mm.scraped_at, mm.directors, mm."cast", mm.nfo_name, mm.series_name
 FROM media_item mi
 LEFT JOIN media_metadata mm ON mm.media_item_id = mi.id`
 
@@ -887,8 +913,8 @@ func nullStringVal(ns sql.NullString) string {
 	return ""
 }
 
-func (a *App) loadLibraryItems(ctx context.Context, libID int64, ownerID int64) ([]loadedItem, error) {
-	ids, err := a.libraryItemIDs(ctx, libID)
+func (a *App) loadLibraryItems(ctx context.Context, libID int64, ownerID int64, identity string) ([]loadedItem, error) {
+	ids, err := a.libraryItemIDs(ctx, libID, identity)
 	if err != nil {
 		return nil, err
 	}
@@ -906,6 +932,11 @@ func (a *App) loadLibraryItems(ctx context.Context, libID int64, ownerID int64) 
 }
 
 const wallSortMessage = "Input should be 'title', 'added_at', 'release_date', 'release_date_asc', 'probing', 'rating', 'runtime', 'size', 'last_played' or 'random'"
+
+const (
+	wallIdentityConfirmed   = "confirmed"
+	wallIdentityProvisional = "provisional"
+)
 
 var allowedWallSorts = map[string]bool{
 	"title": true, "added_at": true, "release_date": true, "release_date_asc": true,
@@ -1329,6 +1360,16 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
+	identity := q.Get("identity")
+	if identity == "" {
+		identity = wallIdentityConfirmed
+	}
+	if identity != wallIdentityConfirmed && identity != wallIdentityProvisional {
+		validationError(w, r, locale, []map[string]any{
+			detail("literal_error", []string{"query", "identity"}, "Input should be 'confirmed' or 'provisional'", identity),
+		})
+		return
+	}
 	sortKey := q.Get("sort")
 	if sortKey == "" {
 		sortKey = "title"
@@ -1415,7 +1456,7 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 		limit = v
 	}
 	if sortKey == "title" && search == "" && libraryFiltersEmpty(filters) {
-		rows, err := a.sortedTitleRows(ctx, libID, order)
+		rows, err := a.sortedTitleRows(ctx, libID, order, identity)
 		if err != nil {
 			writeAppError(w, r, locale, err)
 			return
@@ -1443,7 +1484,7 @@ func (a *App) handleLibraryItems(w http.ResponseWriter, r *http.Request) {
 		writeOK(w, views, "success")
 		return
 	}
-	items, err := a.loadLibraryItems(ctx, libID, p.OwnerID())
+	items, err := a.loadLibraryItems(ctx, libID, p.OwnerID(), identity)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
@@ -1670,6 +1711,28 @@ var defaultOrigin = map[string]any{
 	"kind": "watch_import", "label": "监听目录导入", "detail": "来源种子未记录",
 }
 
+func decodeCastRaw(raw string) []map[string]any {
+	out := []map[string]any{}
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "null" {
+		return out
+	}
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return []map[string]any{}
+	}
+	for i, actor := range out {
+		if _, ok := actor["nfo_thumb"]; !ok {
+			if legacy, ok := actor["thumb"]; ok {
+				actor["nfo_thumb"] = legacy
+			}
+		}
+		if _, ok := actor["order"]; !ok {
+			actor["order"] = i
+		}
+	}
+	return out
+}
+
 func buildFileDetail(f *fileRecord, chapters any) fileDetailView {
 	var audio []audioStreamView
 	if f.AudioValid {
@@ -1744,6 +1807,7 @@ type itemDetailView struct {
 	ChineseTitle       *string          `json:"chinese_title"`
 	Year               *int             `json:"year"`
 	PosterURL          *string          `json:"poster_url"`
+	ThumbURL           *string          `json:"thumb_url"`
 	BackdropURL        *string          `json:"backdrop_url"`
 	LogoURL            *string          `json:"logo_url"`
 	PrimaryAspect      float64          `json:"primary_aspect"`
@@ -1779,25 +1843,34 @@ func (a *App) buildItemDetail(li *loadedItem, libID int64, chaptersPending bool)
 	if li.metadata.Directors != nil {
 		directors = li.metadata.Directors
 	}
+	actors := []any{}
+	for _, actor := range decodeCastRaw(li.metadata.CastRaw) {
+		actors = append(actors, actor)
+	}
 	detail := itemDetailView{
 		MediaItemID: li.view.MediaItemID, Kind: li.view.Kind, Source: li.view.Source,
 		TMDBID: li.view.TMDBID, IMDBID: li.imdbID, DoubanID: li.doubanID,
 		Title: li.view.Title, OriginalTitle: li.originalTitle, EnglishTitle: li.englishTitle,
 		ChineseTitle: nil, Year: li.view.Year, PosterURL: li.view.PosterURL,
+		ThumbURL:    li.view.ThumbURL,
 		BackdropURL: li.view.BackdropURL, LogoURL: li.logoURL, PrimaryAspect: li.view.PrimaryAspect,
 		LocalMeta: nil,
 		EntryDirs: []any{}, Files: files, FileCount: li.view.FileCount,
 		TotalSizeBytes: li.view.TotalSizeBytes, Seasons: li.view.Seasons,
 		Scraping: false, ScrapingPhase: nil, ChaptersPending: chaptersPending,
-		SeriesName: nil, SeriesCollectionID: nil, Collections: []any{},
+		SeriesName: li.metadata.SeriesName, SeriesCollectionID: nil, Collections: []any{},
 		AirStatus: li.view.AirStatus,
 	}
 	if li.hasMetadata {
+		source := "db"
+		if strings.TrimSpace(li.metadata.NFOName) != "" {
+			source = "nfo"
+		}
 		detail.LocalMeta = &itemMetaView{
 			Plot: li.metadata.Overview, Rating: nullAPIFloat(li.metadata.VoteAverage),
 			RuntimeMinutes: li.metadata.RuntimeMinutes, Genres: genres,
-			Directors: directors, DirectorCredits: []any{}, Actors: []any{},
-			NFOName: "", Source: "db",
+			Directors: directors, DirectorCredits: []any{}, Actors: actors,
+			NFOName: li.metadata.NFOName, Source: source,
 		}
 	}
 	if detail.Seasons == nil {
@@ -1957,7 +2030,7 @@ func (a *App) handleLibraryFacets(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	items, err := a.loadLibraryItems(ctx, libID, p.OwnerID())
+	items, err := a.loadLibraryItems(ctx, libID, p.OwnerID(), wallIdentityConfirmed)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
@@ -2068,7 +2141,7 @@ func (a *App) handleLibraryItemIndex(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	rows, err := a.sortedTitleRows(ctx, libID, "asc")
+	rows, err := a.sortedTitleRows(ctx, libID, "asc", wallIdentityConfirmed)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return

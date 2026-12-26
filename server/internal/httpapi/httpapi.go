@@ -100,7 +100,7 @@ type App struct {
 	webhookDeliveries  *webhookDeliveryStore
 	pushDispatcher     *pushDispatcher
 	titleSortMu        sync.Mutex
-	titleSortCache     map[int64]titleSortCacheEntry
+	titleSortCache     map[titleSortCacheKey]titleSortCacheEntry
 	reaperStop         chan struct{}
 	closeCtx           context.Context
 	closeCancel        context.CancelFunc
