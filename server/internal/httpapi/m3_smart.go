@@ -2125,8 +2125,9 @@ func (a *App) handleAutomationReadiness(w http.ResponseWriter, r *http.Request) 
 	if !requireAdminPrincipal(w, r, principalFromContext(ctx)) {
 		return
 	}
-	var siteTotal, siteActive int
-	_ = a.DB.SQL.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(CASE WHEN enabled=1 AND status='active' THEN 1 ELSE 0 END),0) FROM site_credential`).Scan(&siteTotal, &siteActive)
+	enabledSites, _ := a.enabledBTSites(ctx)
+	siteTotal := len(sites.List())
+	siteActive := len(enabledSites)
 	siteCheck := map[string]any{
 		"key": "sites", "label": i18n.T(locale, "subscription.health.search", nil),
 		"status": "ok", "detail": i18n.T(locale, "subscription.health.activeSites", map[string]any{"count": siteActive}),
@@ -2535,29 +2536,18 @@ func (a *App) handleSubscriptionGrabSelected(w http.ResponseWriter, r *http.Requ
 		writeAppError(w, r, locale, apperr.BadRequest("errors.subscription.manualGrabPaused", nil))
 		return
 	}
-	// Site usable check.
-	var status string
-	var enabled bool
-	err = a.DB.SQL.QueryRowContext(ctx, "SELECT status, enabled FROM site_credential WHERE site_id = ?", siteID).Scan(&status, &enabled)
-	if errors.Is(err, sql.ErrNoRows) {
-		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessNotConfigured", map[string]any{"site": siteID}))
+	cfg, okSite := sites.Get(siteID)
+	if !okSite {
+		writeAppError(w, r, locale, apperr.NotFound("errors.network.siteUnknown", map[string]any{"id": siteID}))
 		return
 	}
+	usable, _, err := a.siteUsable(ctx, siteID)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	if !enabled {
+	if !usable {
 		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessDisabled", map[string]any{"site": siteID}))
-		return
-	}
-	if status != "active" {
-		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessNotVerified", map[string]any{"site": siteID, "status": status}))
-		return
-	}
-	cfg, okSite := sites.Get(siteID)
-	if !okSite {
-		writeAppError(w, r, locale, apperr.NotFound("errors.network.siteUnknown", map[string]any{"id": siteID}))
 		return
 	}
 	dlURL := strings.TrimSpace(downloadURL)
@@ -2647,19 +2637,17 @@ func (a *App) handleSubscriptionGrabSelected(w http.ResponseWriter, r *http.Requ
 	} else if dl.SavePath.Valid {
 		savePath = dl.SavePath.String
 	}
-	var torrentBytes []byte
-	if strings.HasPrefix(dlURL, "magnet:") {
-		torrentBytes = []byte(dlURL)
-	} else {
-		torrentBytes, err = a.fetchSiteTorrent(ctx, siteID, dlURL)
+	magnet := strings.TrimSpace(dlURL)
+	if !strings.HasPrefix(strings.ToLower(magnet), "magnet:") {
+		magnet, err = a.resolveSiteMagnet(ctx, cfg, dlURL)
 		if err != nil {
-			writeAppError(w, r, locale, err)
+			writeAppError(w, r, locale, apperr.New(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "errors.sites.connectionFailed", map[string]any{"error": err.Error()}))
 			return
 		}
 	}
-	infoHash := torrentInfoHash(torrentBytes)
+	infoHash := magnetInfoHash(magnet)
 	result, err := downloaders.Add(ctx, a.downloaderConfigFromRow(dl), downloaders.AddRequest{
-		TorrentData: torrentBytes, SavePath: translateSavePath(savePath, dl.PathMappings),
+		URL: magnet, SavePath: translateSavePath(savePath, dl.PathMappings),
 		Category: "movieclaw", Tags: []string{"movieclaw-manual"},
 	})
 	if err != nil {

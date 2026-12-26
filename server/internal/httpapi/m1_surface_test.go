@@ -72,18 +72,16 @@ func TestM1RemovedRoutesReturnPlain404ForAllRequests(t *testing.T) {
 			}
 		}
 		for _, cookies := range [][]*http.Cookie{nil, admin} {
-			for _, method := range []string{http.MethodGet, http.MethodPost} {
-				rec := doRequest(t, app, method, target, "", nil, cookies...)
-				if rec.Code != http.StatusNotFound {
-					t.Errorf("%s %s auth=%v status=%d body=%s", method, target, len(cookies) > 0, rec.Code, rec.Body.String())
-					continue
-				}
-				if rec.Body.String() != `{"detail":"Not Found"}` {
-					t.Errorf("%s %s body=%s", method, target, rec.Body.String())
-				}
-				if rec.Header().Get("X-Movieclaw-Spec-Hash") != contracts.SpecHash {
-					t.Errorf("%s %s missing spec hash header", method, target)
-				}
+			rec := doRequest(t, app, route.Method, target, "", nil, cookies...)
+			if rec.Code != http.StatusNotFound {
+				t.Errorf("%s %s auth=%v status=%d body=%s", route.Method, target, len(cookies) > 0, rec.Code, rec.Body.String())
+				continue
+			}
+			if rec.Body.String() != `{"detail":"Not Found"}` {
+				t.Errorf("%s %s body=%s", route.Method, target, rec.Body.String())
+			}
+			if rec.Header().Get("X-Movieclaw-Spec-Hash") != contracts.SpecHash {
+				t.Errorf("%s %s missing spec hash header", route.Method, target)
 			}
 		}
 	}

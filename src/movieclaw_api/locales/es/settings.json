@@ -287,7 +287,7 @@
       "failed": "Error de conexión: {kind} ({error})"
     },
     "services": {
-      "siteHint": "Tracker PT (el acceso directo suele ser más rápido en China; activa el proxy según sea necesario)",
+      "siteHint": "Sitio BT público (el acceso directo suele ser más rápido en China; activa un proxy si es necesario)",
       "tsinghua": "Espejo de Tsinghua",
       "tmdbApi": "Espejo de la API de TMDB",
       "tmdbImage": "Espejo de imágenes de TMDB",

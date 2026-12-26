@@ -26,6 +26,10 @@ func TestM3RoutesRegistered(t *testing.T) {
 		"sites": true, "downloaders": true, "rule-sets": true, "subscriptions": true,
 		"search": true, "extension": true, "push": true,
 	}
+	removed := map[string]bool{}
+	for _, r := range contracts.RemovedRoutes {
+		removed[r.Method+" "+r.Path] = true
+	}
 	var spec struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`
 	}
@@ -53,6 +57,9 @@ func TestM3RoutesRegistered(t *testing.T) {
 				}
 			}
 			if !inScope {
+				continue
+			}
+			if removed[upper+" "+path] {
 				continue
 			}
 			checked++

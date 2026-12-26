@@ -53,7 +53,7 @@ export interface DriveBackend {
   };
   login: {
     scan: boolean;
-    /** 支持用浏览器扩展导入 / 粘贴 Cookie */
+    /** 支持粘贴整页 Cookie 登录 */
     cookie: boolean;
     cookie_domains: string[];
     /** 填表登录的字段（开放平台的 Client ID / 密钥等，同插件设置的 Schema）；null = 不支持 */

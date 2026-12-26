@@ -219,8 +219,7 @@
     "sourceHash": "c8f059689cd9651c09e515ecb493c96bf4da4180df12b5b7a2c8b08cd5373ccb"
   },
   "history.emptyModeHint": {
-    "sourceHash": "14ac7574e7f2eb1793d09e4ead7b3527133f7e53dc035128b4003190e9d5b687",
-    "description": "Empty search history with guidance for the active search mode."
+    "sourceHash": "14ac7574e7f2eb1793d09e4ead7b3527133f7e53dc035128b4003190e9d5b687"
   },
   "results.snapshotFailed": {
     "sourceHash": "84d4262f9ef9f2b711ea0ee04fc4a89e2f4e5e38c0ff14179eca04e4aa23d2f5"
@@ -241,7 +240,7 @@
     "sourceHash": "a67a9fc1ec17ce844aee5f89578d28f6d6ebf68e9b550f0e6461bb3e76ab0730"
   },
   "results.snapshotHint": {
-    "sourceHash": "cdea0f1f209fae2819146e6e8c498ca8ea84bcfdca5092c9e6db1cb499811c0b"
+    "sourceHash": "f8090b970ac637e313505288e9ffb9c9dd585a584cbc01b8f3052a44096feeb2"
   },
   "results.research": {
     "sourceHash": "0f4074d844a7e51ee336c3bf725815b00df9b669252156d03aab09c2ad876986"
@@ -844,7 +843,7 @@
     "sourceHash": "ca4fafbcc7b9e19fcf6793142effc9cdd8460568460346833aca4b336e97bb45"
   },
   "results.wrongTorrentHistory": {
-    "sourceHash": "a6795d7c2cc844c4cce616462063d3c2c7245e9f61ee18c8d633039784998d24"
+    "sourceHash": "55e01a5e4a0a5dc5dada6173f72168c16a9dcd1943e8b53511e88d7771627321"
   },
   "results.wrongTitleHistory": {
     "sourceHash": "ab97487bea3f8863df97dd10064b2d34cb7a0b7872fc56eeec261786d1a7f939"

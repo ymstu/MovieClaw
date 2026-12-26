@@ -73,7 +73,7 @@ import { changePassword, updateProfile, uploadAvatar } from "@/lib/api/auth";
 import { listLoginDevices } from "@/lib/api/devices";
 import { clearPlaybackHistory } from "@/lib/api/playback";
 import { DEFAULT_UI_PREFS } from "@/lib/api/ui";
-import type { ConfiguredSite } from "@/lib/api/extension";
+import type { ConfiguredSite } from "@/lib/api/sites";
 import { HttpError } from "@/lib/http";
 import { catalogTheme, subscribeThemeCatalog, themeCatalogVersion } from "@/lib/theme-catalog";
 import { refreshThemeCatalog } from "@/lib/theme-catalog-sync";
@@ -206,8 +206,8 @@ export function SettingsPanel({ active, item }: SettingsPanelProps) {
     <div className="scroll-thin scroll-safe h-full overflow-y-auto">
       {/* 分区按信息密度给宽度：日志行最密（4xl）；MCP 服务是开发者控制台形态——
           端点表格要并排放工具数/令牌/最近活跃，详情页是「配置 + 实时预览」两栏，
-          2xl 会把两栏压成竖排（4xl）；资源站点一行要放名称 + 状态 + 刷流读数 +
-          操作，展开后还有成排统计，2xl 太挤（3xl）；下载器展开后是地址/目录长值 +
+          2xl 会把两栏压成竖排（4xl）；资源站点一行要放名称 + 状态 + 地址 +
+          操作，2xl 太挤（3xl）；下载器展开后是地址/目录长值 +
           路径映射对照表，同给 3xl；其余表单类分区维持 2xl 的舒适阅读宽度 */}
       <div
         className={`w-full pb-20 pt-12 max-md:pb-12 max-md:pt-6 ${

@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import type { Route } from "next";
 
-import { ActivityBoostPage, BoostSummaryRow, useBoostPool } from "@/components/activity-boost";
 import { ActivityGroup, GroupLinkRow } from "@/components/activity-group";
 import { CheckIcon, ChevronLeftIcon, FilterIcon } from "@/components/icons";
 import { TaskActionsMenu } from "@/components/job-center";
@@ -62,7 +61,7 @@ import { useIsMobile } from "@/lib/use-media-query";
  * ActivityView.swift / ActivityPages.swift。
  *
  * - **不分「观看 / 任务」段**：打开就是「现在有没有要我管的事、家里在发生什么」，按紧急程度
- *   自上而下——需要处理 → 正在播放 → 正在下载 → 进行中（含刷流）→ 最近播放 → 观看统计 →
+ *   自上而下——需要处理 → 正在播放 → 正在下载 → 进行中 → 最近播放 → 观看统计 →
  *   最近完成；没内容的分组不出现；
  * - **大标题下一行实时摘要**（「2 项需要处理 · 1 台设备在播放 · 5 个任务进行中」，需要处理标红）；
  * - **历史与统计只露一小段**（3 条 / 一张 7 天摘要卡），分组标题右侧「查看全部」进二级页
@@ -97,7 +96,7 @@ export function ActivityPages({
       : setTopBarTitle(t("activity.nav.title"), { large: true });
   }, [isMobile, page, setTopBarTitle, locale, t]);
 
-  // 桌面：二级页往顶栏右上角挂的操作（观看页的筛选菜单、刷流页的「清理」）改落到页内
+  // 桌面：二级页往顶栏右上角挂的操作（观看页的筛选菜单）改落到页内
   // 标题行右侧。做法是给子树换一个 setTopBarActions，子页面照旧调用、不必分辨形态；
   // 撤销语义与外壳一致（只撤自己挂上去的那个节点）。
   const [headerActions, setHeaderActions] = useState<ReactNode>(null);
@@ -113,8 +112,6 @@ export function ActivityPages({
   const content =
     page === "active" || page === "history" ? (
       <TaskCenterView view={page} subPage />
-    ) : page === "boost" ? (
-      <ActivityBoostPage />
     ) : page === "plays" || page === "stats" ? (
       <WatchPage page={page} media={media} />
     ) : (
@@ -184,7 +181,6 @@ function ActivityOverview({ media }: { media: MediaActivityState }) {
   const { sources, error: downloadsError, loading: downloadsLoading } = useDownloadTasks();
   const actions = useTaskCenterActions();
   const devices = useDeviceActions(media.refresh);
-  const { pool } = useBoostPool(activity.boostTasks);
   const { snapshot, scope, setScope } = media;
   const watching = snapshot.sessions.length + snapshot.hidden_session_count;
   const downloading = snapshot.downloads.length + snapshot.hidden_download_count;
@@ -301,7 +297,7 @@ function ActivityOverview({ media }: { media: MediaActivityState }) {
         </ActivityGroup>
       )}
 
-      {(activity.activeTotal > 0 || activity.boostTasks.length > 0) && (
+      {activity.activeTotal > 0 && (
         <ActivityGroup
           title={t("activity.nav.active")}
           count={activity.activeTotal > 0 ? activity.activeTotal : null}
@@ -341,9 +337,6 @@ function ActivityOverview({ media }: { media: MediaActivityState }) {
                 <ActiveJobRow job={item.job} />
               </GroupLinkRow>
             ),
-          )}
-          {activity.boostTasks.length > 0 && (
-            <BoostSummaryRow tasks={activity.boostTasks} pool={pool} />
           )}
         </ActivityGroup>
       )}

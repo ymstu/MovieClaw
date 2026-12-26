@@ -239,12 +239,6 @@
   "config.deleteHint": {
     "sourceHash": "b347f7d3840b114ca15e8102762beb689bae32dedd9d028adaacdba10245e2e9"
   },
-  "config.deleteBoostWarning": {
-    "sourceHash": "c178af019b7d2c3943f96538fccd9a3be116121e962860284eef3d6b7e00aaa9"
-  },
-  "config.deleteBoostHint": {
-    "sourceHash": "87d3c3c5bd1931cc68b4e3fd6ca244a2e89b9bdd4d810ebd50d66ea3d8ae7efd"
-  },
   "config.delete": {
     "sourceHash": "2f9daa828907b93ff8a00d41a16828e0c6388bf3a95dadf816c8ee9c3bdac37d"
   },
@@ -297,7 +291,7 @@
     "sourceHash": "f3e6ca231b4b959c7ba9fd4a6bab8a6fbc3fc99f0f9c45832774c8f1bc72d912"
   },
   "config.limitsHint": {
-    "sourceHash": "142fc7fcbaf330f6067e8920f1ca08706969dc38d86e3873d05fc8d5eb6fce36"
+    "sourceHash": "0ce65087081969df4399d65413674c79928f642ff09bde4093e26fd534881e78"
   },
   "config.downloadLimit": {
     "sourceHash": "7c2e8d1705e348f02f8d453fd1e1249c762001f376b9acd0035dda7e84620d85"

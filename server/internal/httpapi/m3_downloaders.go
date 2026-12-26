@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha1"
-	"crypto/tls"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -668,22 +667,6 @@ func (a *App) handleDownloaderDelete(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, apperr.Conflict("errors.downloaders.testing", map[string]any{"name": row.Name}))
 		return
 	}
-	// Disable ratio boost for sites that selected this downloader.
-	boostSites := []string{}
-	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT site_id FROM site_credential WHERE boost_downloader_id = ? AND boost_enabled = 1", id)
-	if err == nil {
-		for rows.Next() {
-			var sid string
-			if rows.Scan(&sid) == nil {
-				boostSites = append(boostSites, sid)
-			}
-		}
-		_ = rows.Close()
-	}
-	now := settings.FormatDBTime(nowUTC())
-	for _, sid := range boostSites {
-		_, _ = a.DB.SQL.ExecContext(ctx, "UPDATE site_credential SET boost_enabled=0, boost_paused=0, boost_downloader_id=NULL, updated_at=? WHERE site_id=?", now, sid)
-	}
 	_, err = a.DB.SQL.ExecContext(ctx, "DELETE FROM downloader_client WHERE id = ?", id)
 	if err != nil {
 		writeAppError(w, r, locale, err)
@@ -697,18 +680,7 @@ func (a *App) handleDownloaderDelete(w http.ResponseWriter, r *http.Request) {
 		_, _ = a.DB.SQL.ExecContext(ctx, "UPDATE downloader_client SET is_default=1 WHERE id = (SELECT id FROM downloader_client ORDER BY id LIMIT 1)")
 	}
 	message := i18n.T(locale, "settings.downloaders.deleted", nil)
-	if len(boostSites) > 0 {
-		names := make([]string, 0, len(boostSites))
-		for _, sid := range boostSites {
-			if cfg, ok := sites.Get(sid); ok && cfg.DisplayName != "" {
-				names = append(names, cfg.DisplayName)
-			} else {
-				names = append(names, sid)
-			}
-		}
-		message = i18n.T(locale, "settings.downloaders.deletedBoostDisabled", map[string]any{"sites": strings.Join(names, "、")})
-	}
-	writeOK(w, map[string]any{"boost_disabled_sites": boostSites}, message)
+	writeOK(w, map[string]any{"boost_disabled_sites": []string{}}, message)
 }
 
 func (a *App) downloaderConfigFromRow(row *downloaderRow) downloaders.Config {
@@ -1284,11 +1256,6 @@ func (a *App) buildDownloadTaskView(ctx context.Context, row *downloaderRow, t *
 		}
 		a.fillTaskSite(ctx, item, mSite, mTorrent)
 	}
-	// Boost task?
-	var boostID int64
-	if a.DB.SQL.QueryRowContext(ctx, "SELECT id FROM ratio_boost_task WHERE info_hash = ? LIMIT 1", t.InfoHash).Scan(&boostID) == nil {
-		item["source"] = "boost"
-	}
 	return item
 }
 
@@ -1337,12 +1304,6 @@ func (a *App) attachAttemptToTask(ctx context.Context, item map[string]any, subI
 			name = cfg.DisplayName
 		}
 		item["site_name"] = name
-		if tid.Valid && tid.String != "" {
-			var detailURL sql.NullString
-			if a.DB.SQL.QueryRowContext(ctx, "SELECT detail_url FROM site_torrent WHERE site_id=? AND torrent_id=?", siteID.String, tid.String).Scan(&detailURL) == nil && detailURL.Valid {
-				item["page_url"] = detailURL.String
-			}
-		}
 	}
 	if qualityRaw != "" {
 		var q map[string]any
@@ -1429,12 +1390,6 @@ func (a *App) fillTaskSite(ctx context.Context, item map[string]any, siteID, tid
 		name = cfg.DisplayName
 	}
 	item["site_name"] = name
-	if tid.Valid && tid.String != "" {
-		var detailURL sql.NullString
-		if a.DB.SQL.QueryRowContext(ctx, "SELECT detail_url FROM site_torrent WHERE site_id=? AND torrent_id=?", siteID.String, tid.String).Scan(&detailURL) == nil && detailURL.Valid {
-			item["page_url"] = detailURL.String
-		}
-	}
 }
 
 // ---- submit / resolve-target ----
@@ -1655,45 +1610,39 @@ func (a *App) handleDownloaderSubmit(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// Verify site usable.
-	var status string
-	var enabled bool
-	err := a.DB.SQL.QueryRowContext(ctx, "SELECT status, enabled FROM site_credential WHERE site_id = ?", p.SiteID).Scan(&status, &enabled)
-	if errors.Is(err, sql.ErrNoRows) {
-		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessNotConfigured", map[string]any{"site": p.SiteID}))
-		return
-	}
-	if err != nil {
-		writeAppError(w, r, locale, err)
-		return
-	}
-	if !enabled {
-		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessDisabled", map[string]any{"site": p.SiteID}))
-		return
-	}
-	if status != "active" {
-		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessNotVerified", map[string]any{"site": p.SiteID, "status": status}))
-		return
-	}
 	cfg, ok := sites.Get(p.SiteID)
 	if !ok {
 		writeAppError(w, r, locale, apperr.NotFound("errors.network.siteUnknown", map[string]any{"id": p.SiteID}))
 		return
 	}
-	// Validate download URL belongs to site.
+	usable, _, err := a.siteUsable(ctx, p.SiteID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if !usable {
+		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessDisabled", map[string]any{"site": p.SiteID}))
+		return
+	}
+	// Validate download URL belongs to site, or is a magnet link.
 	baseURL := strings.TrimRight(cfg.BaseURL, "/")
 	if cfg.WebBaseURL != "" {
 		baseURL = strings.TrimRight(cfg.WebBaseURL, "/")
 	}
-	dlURL := p.DownloadURL
-	if strings.HasPrefix(dlURL, "/") && !strings.HasPrefix(dlURL, "//") {
-		dlURL = baseURL + dlURL
-	}
-	bu, err1 := url.Parse(baseURL)
-	du, err2 := url.Parse(dlURL)
-	if err1 != nil || err2 != nil || !strings.EqualFold(bu.Hostname(), du.Hostname()) {
-		writeAppError(w, r, locale, apperr.BadRequest("errors.sites.downloadLinkMismatch", nil))
-		return
+	dlURL := strings.TrimSpace(p.DownloadURL)
+	magnet := ""
+	if strings.HasPrefix(strings.ToLower(dlURL), "magnet:") {
+		magnet = dlURL
+	} else {
+		if strings.HasPrefix(dlURL, "/") && !strings.HasPrefix(dlURL, "//") {
+			dlURL = baseURL + dlURL
+		}
+		bu, err1 := url.Parse(baseURL)
+		du, err2 := url.Parse(dlURL)
+		if err1 != nil || err2 != nil || !strings.EqualFold(bu.Hostname(), du.Hostname()) {
+			writeAppError(w, r, locale, apperr.BadRequest("errors.sites.downloadLinkMismatch", nil))
+			return
+		}
 	}
 	row, err := a.chooseDownloader(ctx, p.DownloaderID)
 	if err != nil {
@@ -1717,15 +1666,18 @@ func (a *App) handleDownloaderSubmit(w http.ResponseWriter, r *http.Request) {
 	} else if row.SavePath.Valid {
 		savePath = row.SavePath.String
 	}
-	// Fetch torrent bytes using site credentials.
-	torrentBytes, ferr := a.fetchSiteTorrent(ctx, p.SiteID, dlURL)
-	if ferr != nil {
-		writeAppError(w, r, locale, ferr)
-		return
+	// Resolve the magnet link from the site page when needed.
+	if magnet == "" {
+		resolved, rerr := a.resolveSiteMagnet(ctx, cfg, dlURL)
+		if rerr != nil {
+			writeAppError(w, r, locale, apperr.New(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "errors.sites.connectionFailed", map[string]any{"error": rerr.Error()}))
+			return
+		}
+		magnet = resolved
 	}
-	infoHash := torrentInfoHash(torrentBytes)
+	infoHash := magnetInfoHash(magnet)
 	result, err := downloaders.Add(ctx, a.downloaderConfigFromRow(row), downloaders.AddRequest{
-		TorrentData: torrentBytes, SavePath: translateSavePath(savePath, row.PathMappings),
+		URL: magnet, SavePath: translateSavePath(savePath, row.PathMappings),
 		Category: "movieclaw", Tags: []string{"movieclaw-manual"},
 	})
 	if err != nil {
@@ -1774,52 +1726,6 @@ func (a *App) handleDownloaderSubmit(w http.ResponseWriter, r *http.Request) {
 		"info_hash": result.InfoHash, "name": result.Name, "already_exists": result.AlreadyExists,
 		"downloader_id": row.ID, "downloader_name": row.Name, "save_path": outPath,
 	}, i18n.T(locale, msgKey, map[string]any{"name": row.Name}))
-}
-
-func (a *App) fetchSiteTorrent(ctx context.Context, siteID, rawURL string) ([]byte, error) {
-	var authType string
-	var cookie, apiKey, username, password sql.NullString
-	err := a.DB.SQL.QueryRowContext(ctx, "SELECT auth_type, cookie, api_key, username, password FROM site_credential WHERE site_id=?", siteID).
-		Scan(&authType, &cookie, &apiKey, &username, &password)
-	if err != nil {
-		return nil, err
-	}
-	decrypt := func(v sql.NullString) string {
-		if !v.Valid || v.String == "" {
-			return ""
-		}
-		if s, err := a.Box.Decrypt(v.String); err == nil {
-			return s
-		}
-		return v.String
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
-	if err != nil {
-		return nil, apperr.BadRequest("errors.sites.relativePathRequired", nil)
-	}
-	switch authType {
-	case "cookie":
-		req.Header.Set("Cookie", decrypt(cookie))
-	case "apikey":
-		req.Header.Set("x-api-key", decrypt(apiKey))
-	case "credential":
-		req.SetBasicAuth(username.String, decrypt(password))
-	}
-	req.Header.Set("User-Agent", "MovieClaw/1.0")
-	client := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, apperr.New(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "errors.sites.connectionFailed", map[string]any{"error": err.Error()})
-	}
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode >= 400 {
-		return nil, apperr.New(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "errors.sites.authenticationFailed", map[string]any{"error": fmt.Sprintf("HTTP %d", resp.StatusCode)})
-	}
-	return body, nil
 }
 
 // torrentInfoHash computes the BT v1 infohash from a bencoded .torrent's info dict.

@@ -66928,31 +66928,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "该文件留在原位置（原盘目录或没能移入回收站），清理会直接从磁盘删除，此操作不可恢复。若它仍被下载器做种，清理会中断做种任务（PT 站请留意保种要求）。"
+            "value": "该文件留在原位置（原盘目录或没能移入回收站），清理会直接从磁盘删除，此操作不可恢复。若它仍被下载器做种，清理会中断做种任务。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "该文件留在原位置（原盘目录或没能移入回收站），清理会直接从磁盘删除，此操作不可恢复。若它仍被下载器做种，清理会中断做种任务（PT 站请留意保种要求）。"
+            "value": "该文件留在原位置（原盘目录或没能移入回收站），清理会直接从磁盘删除，此操作不可恢复。若它仍被下载器做种，清理会中断做种任务。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This file is still in its original location because it was not moved to the recycle bin. Clearing it deletes it from disk permanently. If your downloader is seeding this file, seeding will stop. Check your tracker's seeding requirements first."
+            "value": "This file is still in its original location because it was not moved to the recycle bin. Clearing it deletes it from disk permanently. If your downloader is seeding this file, seeding will stop."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Datei liegt noch am ursprünglichen Ort, weil sie nicht in den Papierkorb verschoben wurde. Beim Entfernen wird sie dauerhaft von der Festplatte gelöscht. Seedet dein Downloader diese Datei, endet das Seeding. Prüfe vorher die Seeding-Anforderungen deines Trackers."
+            "value": "Diese Datei liegt noch am ursprünglichen Ort, weil sie nicht in den Papierkorb verschoben wurde. Beim Entfernen wird sie dauerhaft von der Festplatte gelöscht. Seedet dein Downloader diese Datei, endet das Seeding."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este archivo sigue en su ubicación original porque no se movió a la papelera de reciclaje. Al limpiarlo, se eliminará del disco de forma permanente. Si tu descargador está sembrando este archivo, dejará de sembrarlo. Comprueba antes los requisitos de siembra de tu tracker."
+            "value": "Este archivo sigue en su ubicación original porque no se movió a la papelera de reciclaje. Al limpiarlo, se eliminará del disco de forma permanente. Si tu descargador está sembrando este archivo, dejará de sembrarlo."
           }
         }
       }
@@ -108485,31 +108485,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "PT 站点"
+            "value": "资源站点"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "PT 站点"
+            "value": "资源站点"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PT sites"
+            "value": "Sites"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "PT-Seiten"
+            "value": "Seiten"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trackers PT"
+            "value": "Sitios"
           }
         }
       }

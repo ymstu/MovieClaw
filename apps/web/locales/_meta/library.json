@@ -1665,8 +1665,7 @@
     "sourceHash": "3a5d6908cb4e43fe456d23195f858e6e4ec1e126c9f18e6bd717b7ba9ba53e06"
   },
   "detail.lastScanReport": {
-    "sourceHash": "60dcbad01dc53c7780aaf8049d85134a69ba0558d3fb8ceb530438e1937069c2",
-    "comment": "Historical scan results, not current outstanding work. status is cancelled/complete, hasError is yes/no. Optional positive counts keep the original Chinese punctuation."
+    "sourceHash": "60dcbad01dc53c7780aaf8049d85134a69ba0558d3fb8ceb530438e1937069c2"
   },
   "detail.importingFiles": {
     "sourceHash": "d7e3defb8535084d48473e89b714bd394875ac8509ac757d4f6b5e2f8f4826df"
@@ -1789,8 +1788,7 @@
     "sourceHash": "95a8343253b03517566dc9e6e55bb41664ef98677c46c2a24506093dc0ea67be"
   },
   "cloudPicker.videoCount": {
-    "sourceHash": "1ff93b42114a5d5f12521e410bc0791f78fca14bf46bbff888094398671d74bf",
-    "comment": "Folder video count. Chinese preserves grouped digits from the previous formatNumber call."
+    "sourceHash": "1ff93b42114a5d5f12521e410bc0791f78fca14bf46bbff888094398671d74bf"
   },
   "filters.selectedSuffix": {
     "sourceHash": "b830360df2053a36d2a9b637f014ba40a9db58f8f416abcb33b33e1530c188a3"
@@ -1802,8 +1800,7 @@
     "sourceHash": "d6c26ba877263261a15f1c71f48e6910e6696bdebc47869242add4ee5b320197"
   },
   "inventory.summary": {
-    "sourceHash": "d7bbf2a915db33136aab4f116a4f5b36b587b7952bc46ead2664f75ff517341f",
-    "comment": "Poster hover inventory: season/episode modes describe completeness. All counts are raw numbers; partial single seasons show owned/total episodes."
+    "sourceHash": "d7bbf2a915db33136aab4f116a4f5b36b587b7952bc46ead2664f75ff517341f"
   },
   "collections.allTitle": {
     "sourceHash": "be4307c644c078aabfaa3a906036c360da7fd724044351394808b65e19a46ea8"
@@ -2274,7 +2271,7 @@
     "sourceHash": "f2f6454a73f4aa6ef3ccc64c3e5a272392c42650688f90c01a3f06d66da318cb"
   },
   "item.purgeOriginalHint": {
-    "sourceHash": "838476288c60705126e1533378b2658005ca5d0e5acf779ce03263a8cc162d23"
+    "sourceHash": "e308d8daf3848704191e80d3d2b6679081dd80bb5b48d0feebefdd9de23794d7"
   },
   "item.purgeTrashHint": {
     "sourceHash": "67a7ba9a19b23a9273d8aac3d04354bb86e4dedc3722d979bdccd15585a12df8"

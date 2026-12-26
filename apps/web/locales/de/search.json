@@ -93,7 +93,7 @@
     "backItem": "Zurück zu den Details",
     "latest": "Neueste Ressourcen",
     "alsoHint": "Es wurde auch nach diesen Namen gesucht. Die Ergebnisse werden pro Seite zusammengeführt.",
-    "snapshotHint": "Dieser gespeicherte Snapshot kann veraltete Seed-Zahlen, Aktionen oder Links enthalten.",
+    "snapshotHint": "Dieser gespeicherte Snapshot kann veraltete Seed-Zahlen oder Links enthalten.",
     "research": "Erneut suchen",
     "noSites": "Keine aktivierten und verifizierten Seiten verfügbar. Richte in den Einstellungen eine Seite ein.",
     "errorTitle": "Suchfehler",

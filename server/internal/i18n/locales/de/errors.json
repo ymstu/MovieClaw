@@ -400,25 +400,11 @@
   },
   "sites": {
     "downloadLinkMismatch": "Der Download-Link gehört nicht zu dieser Seite. Übermittlung abgelehnt.",
-    "downloadNotAllowed": "Der Administrator hat diese Seite nicht für dich freigegeben; Downloads von ihr sind nicht möglich",
-    "verifying": "Die Seite {id} wird gerade überprüft. Warte, bis die Überprüfung abgeschlossen ist.",
     "notConfigured": "Die Seite {id} ist nicht konfiguriert",
-    "authFieldsRequired": "Für den Autorisierungstyp „{type}“ fehlen Pflichtfelder: {fields}",
-    "seedingBudgetMinimum": "Das Speicherbudget für Ratio-Boosting muss mindestens 1 GiB betragen",
-    "seedingRetentionRange": "Die Aufbewahrungszeit für Ratio-Boosting muss zwischen 0 und 30 Tagen liegen (0 deaktiviert den Schutz)",
-    "seedingDisabled": "Ratio-Boosting ist für die Seite {id} nicht aktiviert und kann weder pausiert noch fortgesetzt werden",
     "downloaderMissing": "Der Downloader #{id} existiert nicht. Aktualisiere die Seite und wähle erneut aus.",
     "downloaderDisabled": "Der Downloader „{name}“ ist deaktiviert. Aktiviere ihn unter „Einstellungen → Downloader“ oder wähle einen anderen.",
-    "seedingResumeFailed": "Einige Downloader sind nicht erreichbar und die Geschwindigkeitsbegrenzungen für das Seeden konnten nicht aufgehoben werden. Das Ratio-Boosting bleibt pausiert. Prüfe die Downloader-Verbindungen und versuche das Fortsetzen erneut.",
-    "relativePathRequired": "Der Pfad muss relativ zur Seite sein und darf keinen Host angeben",
-    "authenticationFailed": "Authentifizierung fehlgeschlagen: {error}",
-    "requestTimeout": "Zeitüberschreitung der Seite nach {seconds} s",
     "connectionFailed": "Keine Verbindung zur Seite möglich: {error}",
-    "authTypeUnsupported": "Die Seite {id} unterstützt den Autorisierungstyp „{type}“ nicht. Unterstützte Typen: {supported}",
-    "missing": "Die Seite {id} existiert nicht oder wird nicht unterstützt",
-    "accessNotConfigured": "Seite nicht konfiguriert: {site}",
-    "accessDisabled": "Seite deaktiviert: {site}",
-    "accessNotVerified": "Seite noch nicht verifiziert (Status {status}): {site}"
+    "accessDisabled": "Seite deaktiviert: {site}"
   },
   "agent": {
     "negativeCursor": "Der SSE-Ereignis-Cursor darf nicht negativ sein",
@@ -697,9 +683,6 @@
   "logs": {
     "dayMissing": "Für den {day} existiert keine Protokolldatei. Womöglich lief der Server an diesem Tag nicht oder die Protokolle wurden bereits bereinigt."
   },
-  "extension": {
-    "siteUnsupported": "Zu dieser Domain passt keine unterstützte Seite: {domain}"
-  },
   "duplicates": {
     "tierInvalid": "tier muss safe / suggested / review sein",
     "reviewKindInvalid": "review_kind muss resolution / hdr / unknown / same_tier sein",
@@ -956,30 +939,11 @@
     "invalid": "Ungültig"
   },
   "siteDiagnostic": {
-    "auth": "Authentifizierung fehlgeschlagen: {error}",
     "network": "Keine Verbindung zur Seite möglich. Prüfe dein Netzwerk, den Proxy und ob die Seite erreichbar ist.",
-    "loginRedirect": "Die Seite hat auf ihre Anmeldeseite umgeleitet. Deine Cookies sind abgelaufen oder unvollständig. Melde dich im Browser bei der Seite an und synchronisiere die Cookies dann erneut.",
-    "parse": "Unerwartete Antwort der Seite. Die Seite hat sich womöglich geändert, oder abgelaufene Zugangsdaten haben eine Anmeldeseite geliefert.",
-    "challenge": "Durch eine Cloudflare-Prüfung blockiert (Status {code}). cf_clearance ist an den User-Agent des Browsers und die öffentliche IP-Adresse gebunden. Nur die Cookies zu synchronisieren, löst das meist nicht.",
     "forbidden": "Die Seite hat den Zugriff verweigert (Status {code}). Die Zugangsdaten sind womöglich abgelaufen. Prüfe oder aktualisiere sie.",
     "rateLimited": "Die Seite hat die Anfragen begrenzt (Status {code}). Anfragen werden automatisch verlangsamt.",
     "unavailable": "Der Server der Seite ist vorübergehend nicht erreichbar (Status {code}). Das liegt meist an der Seite selbst. Warte, bis sie wieder läuft.",
-    "http": "Die Seite hat einen unerwarteten Status zurückgegeben: {code}. Versuche es später erneut oder prüfe die Zugangsdaten.",
-    "unknown": "Unerwarteter Fehler bei der Prüfung ({kind}): {error}",
-    "authNotPassed": "Authentifizierung nicht bestanden",
-    "profileMissing": "Authentifizierung erfolgreich, aber das Benutzerprofil konnte nicht abgerufen werden. Prüfe den Kontostatus.",
-    "providerUnbound": "CredentialAuthProvider ist an keine Seite gebunden. Erstelle ihn über create_site oder rufe bind() manuell auf.",
-    "crossOriginLogin": "Das Anmeldeformular verweist auf eine andere Seite. Die Zugangsdaten wurden nicht übermittelt.",
-    "captchaSolverMissing": "Die Anmeldeseite erfordert ein CAPTCHA, aber es ist keine CAPTCHA-Erkennung konfiguriert",
-    "captchaFailed": "Die CAPTCHA-Erkennung ist {count, plural, one {# Mal} other {# Mal in Folge}} fehlgeschlagen. Anmeldung abgebrochen.",
-    "loginFailed": "Anmeldung fehlgeschlagen: {error}",
-    "badCredentials": "Benutzername oder Passwort ist falsch",
-    "loginRetries": "Anmeldung fehlgeschlagen: maximale Anzahl an Versuchen überschritten",
-    "upstreamAuth": "{site} hat einen Fehler zurückgegeben: {error}",
-    "retrySync": "{reason}; automatischer Neuversuch in etwa {minutes, plural, one {# Minute} other {# Minuten}} ({failures, plural, one {# Fehlversuch} other {# Fehlversuche in Folge}})",
-    "authSyncStopped": "{reason}; Synchronisierung nach {failures, plural, one {# fehlgeschlagenen Authentifizierung} other {# fehlgeschlagenen Authentifizierungen in Folge}} pausiert. Der Tracker hat die Zugangsdaten abgelehnt (das Konto wurde womöglich deaktiviert oder die Zugangsdaten sind abgelaufen). Aktualisiere sie unter Einstellungen → Tracker und prüfe sie erneut, um fortzufahren.",
-    "syncStopped": "{reason}; Synchronisierung nach {failures, plural, one {# Fehlversuch} other {# Fehlversuchen in Folge}} pausiert. Die Seite ist womöglich geschlossen, wurde umgestellt oder hat dein Konto gesperrt. Prüfe, ob die Seite erreichbar ist, und verifiziere sie anschließend erneut, um fortzufahren.",
-    "authReverify": "Authentifizierung fehlgeschlagen. Prüfe die Zugangsdaten des Trackers erneut."
+    "http": "Die Seite hat einen unerwarteten Status zurückgegeben: {code}. Versuche es später erneut oder prüfe die Zugangsdaten."
   },
   "downloader": {
     "connectDefault": "Verbindung zum Downloader fehlgeschlagen. Prüfe Adresse und Port.",

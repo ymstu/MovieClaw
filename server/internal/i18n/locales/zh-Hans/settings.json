@@ -115,24 +115,8 @@
   "tips": {
     "reset": "使用提示已重置"
   },
-  "extension": {
-    "cookieReceived": "已接收 Cookie，正在验证",
-    "tokenRotated": "已生成新令牌，旧令牌立即失效",
-    "disabled": "已关闭扩展同步",
-    "driveCreated": "已添加为网盘账号",
-    "driveUpdated": "已更新网盘账号的登录"
-  },
   "sites": {
-    "created": "已保存，正在验证",
-    "updated": "已更新，正在验证",
-    "retested": "已重新发起验证",
-    "deleted": "已删除",
-    "noBoostCleanup": "没有需要清理的刷流种子",
-    "boostPaused": "已暂停刷流，做种已限速让出上行带宽",
-    "boostResumed": "已恢复刷流",
-    "boostDeleted": "已删除 {count} 个刷流种子",
-    "boostDeferred": "{count} 个还在保留期内，到期后自动删除",
-    "boostCleanupRetry": "{count} 个因下载器暂时不可达没删成，稍后自动重试"
+    "retested": "已重新发起验证"
   },
   "storage": {
     "cleaned": "清理完成",
@@ -271,7 +255,7 @@
       "failed": "连接失败：{kind}（{error}）"
     },
     "services": {
-      "siteHint": "PT 站点（国内直连通常更快，按需开启）",
+      "siteHint": "公开 BT 站点（国内直连通常更快，按需开启）",
       "tsinghua": "清华镜像",
       "tmdbApi": "TMDB 接口镜像",
       "tmdbImage": "TMDB 图床镜像",

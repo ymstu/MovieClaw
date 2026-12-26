@@ -24,6 +24,14 @@ func withPrincipal(ctx context.Context, p *auth.Principal) context.Context {
 	return context.WithValue(ctx, principalContextKey{}, p)
 }
 
+func bearerToken(r *http.Request) string {
+	authz := strings.TrimSpace(r.Header.Get("Authorization"))
+	if len(authz) > 7 && strings.EqualFold(authz[:7], "Bearer ") {
+		return strings.TrimSpace(authz[7:])
+	}
+	return ""
+}
+
 type pathPattern struct {
 	template string
 	segs     []string
@@ -35,9 +43,14 @@ type specPattern struct {
 	staticSegments int
 }
 
+type removedRoutePattern struct {
+	method string
+	pathPattern
+}
+
 type authGuard struct {
 	once        sync.Once
-	removed     []pathPattern
+	removed     []removedRoutePattern
 	ops         []specPattern
 	public      map[string]bool
 	member      map[string]bool
@@ -119,7 +132,7 @@ func decodeAllowlist(raw string) map[string]bool {
 func (g *authGuard) init() {
 	g.once.Do(func() {
 		for _, r := range contracts.RemovedRoutes {
-			g.removed = append(g.removed, pathPattern{template: r.Path, segs: patternSegs(r.Path)})
+			g.removed = append(g.removed, removedRoutePattern{method: r.Method, pathPattern: pathPattern{template: r.Path, segs: patternSegs(r.Path)}})
 		}
 		var doc struct {
 			Paths map[string]map[string]json.RawMessage `json:"paths"`
@@ -151,10 +164,10 @@ func (g *authGuard) init() {
 	})
 }
 
-func (g *authGuard) isRemovedPath(path string) bool {
+func (g *authGuard) isRemovedPath(method, path string) bool {
 	g.init()
 	for _, p := range g.removed {
-		if matchPath(p.segs, path) {
+		if p.method == method && matchPath(p.segs, path) {
 			return true
 		}
 	}
@@ -190,7 +203,7 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	g := &globalGuard
-	if g.isRemovedPath(path) {
+	if g.isRemovedPath(r.Method, path) {
 		writePlainNotFound(w)
 		return false
 	}
@@ -204,9 +217,6 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 	key := r.Method + " " + template
 	if g.public[key] {
 		return true
-	}
-	if strings.HasPrefix(path, "/api/v1/extension/") && path != "/api/v1/extension/token" {
-		return a.requireSyncToken(w, r)
 	}
 	locale := localeFrom(r)
 	ctx := r.Context()

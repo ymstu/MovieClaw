@@ -156,6 +156,24 @@ var expectedUnmountedOperations = map[string]bool{
 	"workflow.library.consolidate-roots.start":   true, // POST /api/v1/libraries/{library_id}/root-consolidations
 	"workflow.library.transfer-items.preview":    true, // POST /api/v1/libraries/{library_id}/item-transfer-preview
 	"workflow.library.transfer-items.start":      true, // POST /api/v1/libraries/{library_id}/item-transfers
+	// Removed PT tracker endpoints (see contracts.RemovedRoutes).
+	"site.add":                true, // POST /api/v1/sites
+	"site.update":             true, // PUT /api/v1/sites/{site_id}
+	"site.delete":             true, // DELETE /api/v1/sites/{site_id}
+	"site.protection.set":     true, // PATCH /api/v1/sites/{site_id}/protection
+	"site.proxy.request":      true, // POST /api/v1/sites/{site_id}/proxy
+	"site.ratio-boost.set":    true, // PATCH /api/v1/sites/{site_id}/ratio-boost
+	"site.ratio-boost.pause":  true, // PATCH /api/v1/sites/{site_id}/ratio-boost/pause
+	"site.stats":              true, // GET /api/v1/sites/sync-stats
+	"site.boost-pool.show":    true, // GET /api/v1/sites/boost-pool
+	"site.boost-pool.cleanup": true, // POST /api/v1/sites/boost-pool/cleanup
+	"site.boost-stats":        true, // GET /api/v1/sites/boost-stats
+	"extension.ping":          true, // GET /api/v1/extension/ping
+	"extension.sites.list":    true, // GET /api/v1/extension/sites
+	"extension.cookies.push":  true, // POST /api/v1/extension/cookies
+	"extension.token.show":    true, // GET /api/v1/extension/token
+	"extension.token.create":  true, // POST /api/v1/extension/token
+	"extension.token.revoke":  true, // DELETE /api/v1/extension/token
 }
 
 func contractSegmentMatches(routeSeg, specSeg string) bool {
@@ -202,15 +220,26 @@ func TestM4FrozenContractRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	removedSet := map[string]bool{}
+	for _, removed := range contracts.RemovedRoutes {
+		removedSet[removed.Method+" "+removed.Path] = true
+	}
 	for _, removed := range contracts.RemovedRoutes {
 		for _, m := range mounted {
 			parts := strings.SplitN(m, " ", 2)
 			if len(parts) != 2 {
 				continue
 			}
-			if parts[0] == removed.Method && contractRouteMatches(parts[1], removed.Path) {
-				t.Errorf("removed route is mounted again: %s %s (matches %s %s)", removed.Method, removed.Path, parts[0], parts[1])
+			if parts[0] != removed.Method || !contractRouteMatches(parts[1], removed.Path) {
+				continue
 			}
+			// A static removed path can still match a mounted dynamic route
+			// (e.g. /sites/sync-stats vs /sites/{site_id}); the auth guard
+			// intercepts the removed path before the router sees it.
+			if parts[1] != removed.Path && strings.Contains(parts[1], "{") && !strings.Contains(removed.Path, "{") {
+				continue
+			}
+			t.Errorf("removed route is mounted again: %s %s (matches %s %s)", removed.Method, removed.Path, parts[0], parts[1])
 		}
 	}
 
@@ -246,11 +275,13 @@ func TestM4FrozenContractRoutes(t *testing.T) {
 			}
 			seen[op.OperationID] = true
 			found := false
-			for m := range mountedSet {
-				parts := strings.SplitN(m, " ", 2)
-				if len(parts) == 2 && parts[0] == upper && contractRouteMatches(parts[1], path) {
-					found = true
-					break
+			if !removedSet[upper+" "+path] {
+				for m := range mountedSet {
+					parts := strings.SplitN(m, " ", 2)
+					if len(parts) == 2 && parts[0] == upper && contractRouteMatches(parts[1], path) {
+						found = true
+						break
+					}
 				}
 			}
 			if !found {

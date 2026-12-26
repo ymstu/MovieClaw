@@ -752,9 +752,6 @@
   "nav.stats": {
     "sourceHash": "8370241cffbb9e0011cf47db408d4b1a7a095e477234605eaaf564d43595932a"
   },
-  "nav.boost": {
-    "sourceHash": "6b6222380826efa52423f47d65042b472ecf5b38599ad3cf4f0afedd771a8bdf"
-  },
   "taskCenter.removedFiles": {
     "sourceHash": "2db2bf821b6d084101d76231e5d2160e8f0fe05c47f15be1713381a1518e6bc6"
   },
@@ -941,33 +938,6 @@
   "taskCenter.emptyHistoryHint": {
     "sourceHash": "41eede56d578d309ff520bb9d63453edfea487bd2449f2296a7be098f27cfabb"
   },
-  "boost.off": {
-    "sourceHash": "c5adbe024e7e1c41eb594ac1a6b5e7b8b3c00a3dda31de9de251d2a251c6b2be"
-  },
-  "boost.paused": {
-    "sourceHash": "b0cb6bdaa9c2bf642ec2bb2fd20a02ae257748a77cad06947734908dc3cc0f9c"
-  },
-  "boost.heading": {
-    "sourceHash": "6b6222380826efa52423f47d65042b472ecf5b38599ad3cf4f0afedd771a8bdf"
-  },
-  "boost.uploaded": {
-    "sourceHash": "f2f02049468d58581201c94df99a24fe5acc29a3c009661f3bd7fbbda8b612d6"
-  },
-  "boost.downloaded": {
-    "sourceHash": "e2f12da7faa682177811ed705f801a5c0c34c72beb0a7f0c67d7a11509737966"
-  },
-  "boost.offHint": {
-    "sourceHash": "9bceaa9833fe6add4d7d4bd7c93deee7be59f4f201d4d488b55861c850361822"
-  },
-  "boost.managedHint": {
-    "sourceHash": "74b5c27106357fa65a386864d696ea2663585e73f0fe28362a5157cc88a0dfdc"
-  },
-  "boost.cleaning": {
-    "sourceHash": "6dfddc899afc3c13080504b8d1294f95f2bdfd8af3743aded170d8a5e20a4789"
-  },
-  "boost.cleanupAction": {
-    "sourceHash": "02d3069f8abc4b6be4981e370a51ec858eb016a30207cbbe09197132f036a08c"
-  },
   "taskCenter.dismissedCount": {
     "sourceHash": "d91eb8057771e9fc886106d68990715c30d34f6dbd0b60d38369b48ff4e3e009"
   },
@@ -1025,12 +995,6 @@
   "taskCenter.episodeCoverageAria": {
     "sourceHash": "35320e53552601f5e7eb0413c12300afcff9ccc2d5042823e53fd765260f4625"
   },
-  "boost.summary": {
-    "sourceHash": "22af5ae350175a4fa0ca2e61d26c61e29c606a99605e8f81f434dd44b743dd87"
-  },
-  "boost.uploadedTotal": {
-    "sourceHash": "faa4ffe7f1a2bffe0f7b7fedad456d5a7ed77839d90f6348382a32147adcad70"
-  },
   "nav.taskAttentionCount": {
     "sourceHash": "de1cf48075ebcc0e09fb42fa4bbd95303b2bf91f8d78777496f89b92435c00e3"
   },
@@ -1069,102 +1033,6 @@
   },
   "ingestHistory.legacyCopy": {
     "sourceHash": "5939749465f9cac7a93414bc0cefc74759e1a3031bca53ab2a05829ba02c3cbf"
-  },
-  "boost.cleanupButton": {
-    "sourceHash": "5bdb9612b81f9561b7e319944b2b954713468e28c10342e87886c0e1c039d5d3"
-  },
-  "boost.clean": {
-    "sourceHash": "9d2998cca51723193ae7d2f6dc9440d9cb144fc433f2460e7c7e8e11cbab5e4e"
-  },
-  "boost.disableAndClean": {
-    "sourceHash": "a0ff833a2a6d7aed6bbb0b6929671cfb4377af2db52c70c8c79ee431feb94390"
-  },
-  "boost.forceHint": {
-    "sourceHash": "4583c492e5f190c51ab1f122a393af68106d3ef4448a6f0832ba4162e43c3e04"
-  },
-  "boost.pendingPatrol": {
-    "sourceHash": "a15227c32681b465c7c586f9cfae5fc25b4fa8b85cd98fd85a9831ae08242d2e"
-  },
-  "boost.empty": {
-    "sourceHash": "b2a80ebe139e7ed1105e2c79b77c69f861e9728a562d961961db48540c138a74"
-  },
-  "boost.bySite": {
-    "sourceHash": "a1923c0aceb410a0668edf8d7baa02308e30a298692585b410cfe2a3b4c6032e"
-  },
-  "boost.offPageHint": {
-    "sourceHash": "4df4084cfb062194282033998b83213a520c2a3033d2c50a73f0f352e9572b1e"
-  },
-  "boost.running": {
-    "sourceHash": "b7068f3a03998937474972c340d909b27eb017d0c733f3852e6b9a39e6b1cc96"
-  },
-  "boost.sitePaused": {
-    "sourceHash": "eb0c326b60ae897a19080c0b21565029be8da614a7dd6ecad97da24f4cb8fc90"
-  },
-  "boost.siteOff": {
-    "sourceHash": "6744b4c6a9aa00381ffea2b3d229778b0724b073bd46e13f4e73868667eeb44f"
-  },
-  "boost.bySpeed": {
-    "sourceHash": "0a32c6d6b089434350d07c3cf5904c02bf67e5ab3c83ff69c5fd5213a464a580"
-  },
-  "boost.openTorrent": {
-    "sourceHash": "363ed44082b01fcb0074dcd45f2fec2a1a8398837de47db64593528395a28768"
-  },
-  "boost.noneToClean": {
-    "sourceHash": "067e9938de422d735456d44f49e0caaf22ec3e2305bd5759e0b5dea7b4a13c79"
-  },
-  "boost.cleanupCheckboxHint": {
-    "sourceHash": "b624c8c0b525ef4a4596d17d6b9bfba8ac7c51ea38efc01cfa82ccaa8ced6e55"
-  },
-  "boost.cleanupDeleteHint": {
-    "sourceHash": "66dbfef996eae7e020520a41d9a8a2e570de3fcaa34b4fc685251a8870f91a85"
-  },
-  "boost.cleanupDisableHint": {
-    "sourceHash": "336afc23943b71cdcedd19fed911a4ba30abfcc612f545431b9b5abfb6d2e416"
-  },
-  "boost.cleanupProtectedHint": {
-    "sourceHash": "ad86ff6b5a83c26dc0f80a28f3d038fd2e585e4699aa29e178c74c9d66029e39"
-  },
-  "boost.cleanupTitle": {
-    "sourceHash": "04a9830fafe6ab224af9943abb1515b0e9906ddb846a434794ffb7149de7445e"
-  },
-  "boost.forceLabel": {
-    "sourceHash": "61462403b661508882dc6e0cdc27305970feef9b80e395025db0f8e9711fea67"
-  },
-  "boost.pendingDeadline": {
-    "sourceHash": "591c4a25862abe4a8170d1a1b5e4cd67e5b2c3c1c6f468155b833326a45d20af"
-  },
-  "boost.torrentCount": {
-    "sourceHash": "de1fe1894a9ec768d95e55276051d65b0ea6874dff21078573aa0a71ee5d06f3"
-  },
-  "boost.uploadedSize": {
-    "sourceHash": "ed9c493905e8e54dc67b9c74737843554a2248c8c9bf0db3db4a1b70fff508fb"
-  },
-  "boost.siteTotals": {
-    "sourceHash": "a8391665a1b15394c18a21224f13257d48737ef712bad71a33565eed614e9a9a"
-  },
-  "boost.siteScheduled": {
-    "sourceHash": "f096aeb15e4c471fdbec2525dd3d18ec5c3dbe7642a48fa532f5d914f0c15485"
-  },
-  "boost.showMore": {
-    "sourceHash": "9b8624fa98f37a07eb62e50671ef37f69f09bffbc6fba638f50f7d9e0cecf3d2"
-  },
-  "boost.cleanupDeleted": {
-    "sourceHash": "4d7432af13ab3bf3776ca247a5c2b426d7364ae4036abf17efab6f65101f3fe2"
-  },
-  "boost.cleanupScheduled": {
-    "sourceHash": "3b0a53ddbd147cd449460d4935f6d5d505b9068e3670ab1665c57dc21d25a415"
-  },
-  "boost.cleanupFailed": {
-    "sourceHash": "5b00eb846dda629d2feaca555bdc815afeb4599a83f7e49c668ccf5f84268f46"
-  },
-  "boost.cleanupCheckbox": {
-    "sourceHash": "43811abdf43156c309b7a57ef6e3ae4d2b3e7baddeed1cd6bbbb583b53dfc84b"
-  },
-  "boost.uploadedMetric": {
-    "sourceHash": "59ad21d37b9e5d29832a1cfb66ca2a83418c75a280a9d718c6d41e38ebf7a6c6"
-  },
-  "boost.downloadedMetric": {
-    "sourceHash": "caec9293b11cbbcd7cc45bb26228b26b7fe7a47b688f4af2cb9a6ee71c6851b0"
   },
   "overview.healthy": {
     "sourceHash": "6fb51ac22914a0943ad6eb991d3b5c51e99b5b062933d69ea39af7b59da3a023"
@@ -1288,21 +1156,6 @@
   },
   "overview.days": {
     "sourceHash": "cde10eb29dead304beaf65f40657c743865dc41b08d21e70353011558d4a23c3"
-  },
-  "overview.boostSeeding": {
-    "sourceHash": "b86de918b12f82c97fc6be23757d012e3aa7d153fe82daa507b69c6c558ec166"
-  },
-  "overview.boostLimited": {
-    "sourceHash": "e148d4aa3d15a2ea1d2db1b155a8d0182822d01889a9d9290aa4b51687e2ccd6"
-  },
-  "overview.boostSiteOff": {
-    "sourceHash": "60e1fbff9f3bb62cd60cbc3b42ea218add1be27cbbe26fad5bd45d4d638fdf0b"
-  },
-  "overview.boostPaused": {
-    "sourceHash": "f86001d56883b7975345f4f2891d2014cb8f18d6092b0eba35c92dcb81284a90"
-  },
-  "overview.boostScheduled": {
-    "sourceHash": "299420e9050247f5639e186c7f48d9100440ca7697eca59554f12be232bde2f5"
   },
   "tasks.refreshSearchIndex": {
     "sourceHash": "797d9edac2e2953a9ee834b9cd54d6939e152fc957a89e72df0cd61a2669c3e8"

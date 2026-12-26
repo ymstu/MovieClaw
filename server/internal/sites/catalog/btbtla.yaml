@@ -1,0 +1,6 @@
+# BT影视：公开 BT 站点，无需账号/鉴权
+site_id: btbtla
+display_name: BT影视
+base_url: https://www.btbtla.com
+web_base_url: https://www.btbtla.com
+framework: bt

@@ -811,7 +811,7 @@
   "item": {
     "markFailed": "No se pudo actualizar el estado de visto. Inténtalo de nuevo.",
     "restoreFailed": "No se pudo restaurar el archivo. Inténtalo de nuevo.",
-    "purgeOriginalHint": "Este archivo sigue en su ubicación original porque no se movió a la papelera de reciclaje. Al limpiarlo, se eliminará del disco de forma permanente. Si tu descargador está sembrando este archivo, dejará de sembrarlo. Comprueba antes los requisitos de siembra de tu tracker.",
+    "purgeOriginalHint": "Este archivo sigue en su ubicación original porque no se movió a la papelera de reciclaje. Al limpiarlo, se eliminará del disco de forma permanente. Si tu descargador está sembrando este archivo, dejará de sembrarlo.",
     "purgeTrashHint": "Esto eliminará permanentemente el archivo de la papelera de reciclaje de inmediato, sin esperar al periodo de retención.",
     "purgeNow": "Limpiar ahora",
     "notNow": "Ahora no",

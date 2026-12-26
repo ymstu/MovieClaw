@@ -24,7 +24,6 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 	"github.com/movieclaw/movieclaw/server/internal/tmdb"
 )
@@ -789,46 +788,339 @@ func (a *App) handleSearchHistoryClear(w http.ResponseWriter, r *http.Request) {
 // Site search
 // ---------------------------------------------------------------------------
 
-type siteSearchCred struct {
-	SiteID   string
-	AuthType string
-	Cookie   string
-	APIKey   string
-	Username string
-	Password string
+func (a *App) fetchSiteSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
+	hasKeyword := false
+	for _, keyword := range keywords {
+		if strings.TrimSpace(keyword) != "" {
+			hasKeyword = true
+			break
+		}
+	}
+	if !hasKeyword {
+		return []map[string]any{}, nil, nil
+	}
+	switch cfg.SiteID {
+	case "btbtla":
+		return a.fetchBtbtlaSearch(ctx, cfg, keywords, page)
+	default:
+		return nil, nil, fmt.Errorf("unsupported site: %s", cfg.SiteID)
+	}
 }
 
-func (a *App) decryptSiteSecret(v string) string {
-	if v == "" {
-		return ""
-	}
-	if s, err := a.Box.Decrypt(v); err == nil {
-		return s
-	}
-	return v
-}
-
-func (a *App) activeSiteCreds(ctx context.Context) (map[string]siteSearchCred, error) {
-	rows, err := a.DB.SQL.QueryContext(ctx, `SELECT site_id, auth_type, COALESCE(cookie,''), COALESCE(api_key,''), COALESCE(username,''), COALESCE(password,'')
-		FROM site_credential WHERE enabled = 1 AND status = 'active'`)
+func (a *App) siteHTTPDo(ctx context.Context, cfg sites.SiteConfig, method, rawURL string, body io.Reader, contentType string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, method, rawURL, body)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-	out := map[string]siteSearchCred{}
-	for rows.Next() {
-		var c siteSearchCred
-		if err := rows.Scan(&c.SiteID, &c.AuthType, &c.Cookie, &c.APIKey, &c.Username, &c.Password); err != nil {
-			return nil, err
-		}
-		c.Cookie = a.decryptSiteSecret(c.Cookie)
-		c.APIKey = a.decryptSiteSecret(c.APIKey)
-		c.Password = a.decryptSiteSecret(c.Password)
-		out[c.SiteID] = c
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
-	return out, nil
+	req.Header.Set("User-Agent", btBrowserUserAgent)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+	req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
+	req.Header.Set("Referer", strings.TrimRight(cfg.BaseURL, "/")+"/")
+	client := a.btSiteHTTPClient(ctx, cfg, 25*time.Second, true)
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode >= 400 {
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	return data, nil
 }
 
+func btSearchItem(cfg sites.SiteConfig, id, title, subtitle, sizeText string, sizeBytes int64, uploadTime, poster, detailURL, downloadURL any) map[string]any {
+	if sizeBytes == 0 && sizeText != "" {
+		sizeBytes = parseSizeText(sizeText)
+	}
+	return map[string]any{
+		"torrent_id": id, "title": title, "subtitle": subtitle,
+		"category": nil, "site_category_id": nil, "site_category_name": nil,
+		"size": sizeText, "size_bytes": sizeBytes,
+		"seeders": int64(0), "leechers": int64(0), "snatched": int64(0),
+		"upload_time": uploadTime, "uploader": "", "poster_url": poster, "image_urls": []string{},
+		"free": false, "free_deadline": nil, "download_volume_factor": 1.0, "upload_volume_factor": 1.0,
+		"hit_and_run": nil, "detail_url": detailURL, "download_url": downloadURL,
+		"site_id": cfg.SiteID, "site_name": cfg.DisplayName, "attrs": nil,
+	}
+}
+
+var (
+	btModuleItemRe  = regexp.MustCompile(`(?i)<div[^>]*class="(?:[^"]*\s)?module-item(?:\s[^"]*)?"[^>]*>`)
+	btDetailHrefRe  = regexp.MustCompile(`href="/detail/(\d+)\.html"`)
+	btSizeBracketRe = regexp.MustCompile(`\[([0-9]+(?:\.[0-9]+)?\s*[KMGT]?B)\]`)
+	btSizeTextRe    = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?\s*[KMGT]?B`)
+	btTdownHrefRe   = regexp.MustCompile(`/tdown/(\d+)\.html`)
+	btTitleAnchorRe = regexp.MustCompile(`(?is)<a[^>]*class="[^"]*module-item-title[^"]*"[^>]*>(.*?)</a>`)
+	btImgTagRe      = regexp.MustCompile(`(?is)<img[^>]*>`)
+	btCaptionRe     = regexp.MustCompile(`(?is)<div[^>]*class="[^"]*module-item-caption[^"]*"[^>]*>(.*?)</div>`)
+	btYearRe        = regexp.MustCompile(`(?:19|20)\d{2}`)
+
+	magnetLinkRe = regexp.MustCompile(`magnet:\?[^"'\s<>]+`)
+)
+
+const (
+	btbtlaMaxWorks       = 16
+	btbtlaMaxRowsPerWork = 60
+	btbtlaMaxItems       = 150
+)
+
+type btbtlaWork struct {
+	id, title, poster string
+	year              int
+}
+
+func parseBtbtlaWorks(doc string) []btbtlaWork {
+	locs := btModuleItemRe.FindAllStringIndex(doc, -1)
+	works := make([]btbtlaWork, 0, len(locs))
+	for i, loc := range locs {
+		end := len(doc)
+		if i+1 < len(locs) {
+			end = locs[i+1][0]
+		}
+		block := doc[loc[0]:end]
+		hm := btDetailHrefRe.FindStringSubmatch(block)
+		if len(hm) < 2 {
+			continue
+		}
+		title := ""
+		if am := htmlARe.FindStringSubmatch(block); len(am) > 2 {
+			title = htmlAttr(am[1], "title")
+		}
+		if strings.TrimSpace(title) == "" {
+			if m := btTitleAnchorRe.FindStringSubmatch(block); len(m) > 1 {
+				title = stripHTMLTight(m[1])
+			}
+		}
+		poster := ""
+		if im := btImgTagRe.FindString(block); im != "" {
+			attrs := strings.TrimSuffix(strings.TrimPrefix(im, "<img"), ">")
+			poster = htmlAttr(attrs, "data-src")
+			if poster == "" {
+				poster = htmlAttr(attrs, "src")
+			}
+		}
+		year := 0
+		if cm := btCaptionRe.FindStringSubmatch(block); len(cm) > 1 {
+			if ym := btYearRe.FindString(cm[1]); ym != "" {
+				year, _ = strconv.Atoi(ym)
+			}
+		}
+		works = append(works, btbtlaWork{
+			id: hm[1], title: strings.TrimSpace(html.UnescapeString(title)), poster: poster, year: year,
+		})
+	}
+	return works
+}
+
+func btbtlaTitleScore(title, keyword string) int {
+	nt := normalizeSearchKey(title)
+	nq := normalizeSearchKey(keyword)
+	if nt == "" || nq == "" {
+		return 0
+	}
+	switch {
+	case nt == nq:
+		return 100
+	case strings.HasPrefix(nt, nq):
+		return 80
+	case strings.Contains(nt, nq):
+		return 60
+	case strings.Contains(nq, nt):
+		return 40
+	default:
+		return 0
+	}
+}
+
+func hasNonASCII(s string) bool {
+	for _, r := range s {
+		if r > 127 {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
+	f := false
+	if page > 1 {
+		return []map[string]any{}, &f, nil
+	}
+	base := strings.TrimRight(siteSearchBaseURL(cfg), "/")
+	type rankedWork struct {
+		work  btbtlaWork
+		score int
+		order int
+	}
+	byID := map[string]*rankedWork{}
+	order := 0
+	anyOK := false
+	lastErr := ""
+	for _, keyword := range keywords {
+		keyword = strings.TrimSpace(keyword)
+		if keyword == "" {
+			continue
+		}
+		rawURL := base + "/search/" + url.PathEscape(keyword) + "/"
+		data, err := a.siteHTTPDo(ctx, cfg, http.MethodGet, rawURL, nil, "")
+		if err != nil {
+			if lastErr == "" {
+				lastErr = err.Error()
+			}
+			continue
+		}
+		anyOK = true
+		works := parseBtbtlaWorks(string(data))
+		nonASCII := hasNonASCII(keyword)
+		titleMatched := false
+		if nonASCII {
+			for _, w := range works {
+				if btbtlaTitleScore(w.title, keyword) > 0 {
+					titleMatched = true
+					break
+				}
+			}
+		}
+		for _, w := range works {
+			score := btbtlaTitleScore(w.title, keyword)
+			if score == 0 {
+				// The site also indexes aliases and descriptions. When a CJK query has
+				// title matches, drop the unrelated site hits; otherwise trust the site.
+				if nonASCII && titleMatched {
+					continue
+				}
+				score = 1
+			}
+			if existing, ok := byID[w.id]; ok {
+				existing.score += score
+				if existing.work.year == 0 {
+					existing.work.year = w.year
+				}
+				if existing.work.poster == "" {
+					existing.work.poster = w.poster
+				}
+				continue
+			}
+			byID[w.id] = &rankedWork{work: w, score: score, order: order}
+			order++
+		}
+	}
+	if !anyOK {
+		if lastErr == "" {
+			lastErr = "site request failed"
+		}
+		return nil, nil, fmt.Errorf("%s", lastErr)
+	}
+	if len(byID) == 0 {
+		return []map[string]any{}, &f, nil
+	}
+	ranked := make([]*rankedWork, 0, len(byID))
+	for _, w := range byID {
+		ranked = append(ranked, w)
+	}
+	sort.SliceStable(ranked, func(i, j int) bool {
+		if ranked[i].score != ranked[j].score {
+			return ranked[i].score > ranked[j].score
+		}
+		if ranked[i].work.year != ranked[j].work.year {
+			return ranked[i].work.year > ranked[j].work.year
+		}
+		return ranked[i].order < ranked[j].order
+	})
+	if len(ranked) > btbtlaMaxWorks {
+		ranked = ranked[:btbtlaMaxWorks]
+	}
+	results := make([][]map[string]any, len(ranked))
+	var wg sync.WaitGroup
+	for i, rw := range ranked {
+		wg.Add(1)
+		go func(idx int, w btbtlaWork) {
+			defer wg.Done()
+			detailURL := base + "/detail/" + w.id + ".html"
+			detailData, derr := a.siteHTTPDo(ctx, cfg, http.MethodGet, detailURL, nil, "")
+			if derr != nil {
+				return
+			}
+			detailDoc := string(detailData)
+			seen := map[string]bool{}
+			var out []map[string]any
+			for _, am := range htmlARe.FindAllStringSubmatch(detailDoc, -1) {
+				attrs := am[1]
+				href := htmlAttr(attrs, "href")
+				class := htmlAttr(attrs, "class")
+				if !strings.Contains(class, "module-row-text") || !btTdownHrefRe.MatchString(href) {
+					continue
+				}
+				tm := btTdownHrefRe.FindStringSubmatch(href)
+				if len(tm) < 2 || seen[tm[1]] {
+					continue
+				}
+				seen[tm[1]] = true
+				tdTitle := strings.TrimSpace(html.UnescapeString(htmlAttr(attrs, "title")))
+				sizeText := ""
+				if sm := btSizeBracketRe.FindStringSubmatch(stripHTML(am[2])); len(sm) > 1 {
+					sizeText = strings.TrimSpace(sm[1])
+				}
+				if sizeText == "" {
+					sizeText = btSizeTextRe.FindString(tdTitle)
+				}
+				title := tdTitle
+				if title == "" {
+					title = w.title
+				}
+				var poster any
+				if w.poster != "" {
+					poster = w.poster
+				}
+				out = append(out, btSearchItem(cfg, tm[1], title, w.title, sizeText, 0, nil, poster, detailURL, base+"/tdown/"+tm[1]+".html"))
+				if len(out) >= btbtlaMaxRowsPerWork {
+					break
+				}
+			}
+			results[idx] = out
+		}(i, rw.work)
+	}
+	wg.Wait()
+	items := []map[string]any{}
+	seenTorrent := map[string]bool{}
+	for _, group := range results {
+		for _, it := range group {
+			id, _ := it["torrent_id"].(string)
+			if id == "" || seenTorrent[id] {
+				continue
+			}
+			if len(items) >= btbtlaMaxItems {
+				return items, &f, nil
+			}
+			seenTorrent[id] = true
+			items = append(items, it)
+		}
+	}
+	return items, &f, nil
+}
+
+func (a *App) resolveSiteMagnet(ctx context.Context, cfg sites.SiteConfig, pageURL string) (string, error) {
+	data, err := a.siteHTTPDo(ctx, cfg, http.MethodGet, pageURL, nil, "")
+	if err != nil {
+		return "", err
+	}
+	return extractSiteMagnet(string(data))
+}
+
+func extractSiteMagnet(doc string) (string, error) {
+	doc = html.UnescapeString(doc)
+	if m := magnetLinkRe.FindString(doc); m != "" {
+		return m, nil
+	}
+	return "", fmt.Errorf("magnet not found")
+}
 func (a *App) usableSiteIDs(ctx context.Context, p *auth.Principal) (map[string]bool, error) {
 	if p == nil || p.IsAdmin || p.Member == nil {
 		return nil, nil
@@ -888,160 +1180,6 @@ func alsoKeywordsOf(keyword string, raw []string) []string {
 	return picked
 }
 
-func (a *App) fetchSiteSearch(ctx context.Context, cred siteSearchCred, cfg sites.SiteConfig, keyword string, page int) ([]map[string]any, *bool, error) {
-	if cfg.SiteID == "mteam" || (cfg.Framework == "api" && cfg.SiteID == "mteam") {
-		return a.fetchMTeamSearch(ctx, cred, cfg, keyword, page)
-	}
-	return a.fetchNexusPHPSearch(ctx, cred, cfg, keyword, page)
-}
-
-func (a *App) siteHTTPDo(ctx context.Context, cred siteSearchCred, method, rawURL string, body io.Reader, contentType string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, method, rawURL, body)
-	if err != nil {
-		return nil, err
-	}
-	switch cred.AuthType {
-	case "cookie":
-		req.Header.Set("Cookie", cred.Cookie)
-	case "apikey":
-		req.Header.Set("x-api-key", cred.APIKey)
-	case "credential":
-		req.SetBasicAuth(cred.Username, cred.Password)
-	}
-	if contentType != "" {
-		req.Header.Set("Content-Type", contentType)
-	}
-	req.Header.Set("User-Agent", "MovieClaw/1.0")
-	client := &http.Client{Timeout: 25 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
-	}
-	return data, nil
-}
-
-func (a *App) fetchNexusPHPSearch(ctx context.Context, cred siteSearchCred, cfg sites.SiteConfig, keyword string, page int) ([]map[string]any, *bool, error) {
-	base := strings.TrimRight(siteSearchBaseURL(cfg), "/")
-	params := url.Values{}
-	params.Set("page", strconv.Itoa(page))
-	if keyword != "" {
-		params.Set("search", keyword)
-	}
-	rawURL := base + "/torrents.php?" + params.Encode()
-	data, err := a.siteHTTPDo(ctx, cred, http.MethodGet, rawURL, nil, "")
-	if err != nil {
-		return nil, nil, err
-	}
-	items, totalPages := parseNexusPHPHTML(string(data), cfg)
-	var hasMore *bool
-	if totalPages > 0 {
-		b := page < totalPages
-		hasMore = &b
-	}
-	return items, hasMore, nil
-}
-
-func (a *App) fetchMTeamSearch(ctx context.Context, cred siteSearchCred, cfg sites.SiteConfig, keyword string, page int) ([]map[string]any, *bool, error) {
-	base := strings.TrimRight(siteSearchBaseURL(cfg), "/")
-	payload := map[string]any{
-		"categories": []string{}, "keyword": keyword, "pageNumber": page, "pageSize": 100, "visible": 1,
-	}
-	bodyRaw, _ := json.Marshal(payload)
-	data, err := a.siteHTTPDo(ctx, cred, http.MethodPost, base+"/api/torrent/search", strings.NewReader(string(bodyRaw)), "application/json")
-	if err != nil {
-		return nil, nil, err
-	}
-	var env struct {
-		Code    any    `json:"code"`
-		Message string `json:"message"`
-		Data    struct {
-			Data       []map[string]any `json:"data"`
-			TotalPages any              `json:"totalPages"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(data, &env); err != nil {
-		return nil, nil, err
-	}
-	if msg := strings.ToUpper(env.Message); msg != "" && msg != "SUCCESS" && msg != "OK" && msg != "0" {
-		return nil, nil, fmt.Errorf("%s", env.Message)
-	}
-	webBase := cfg.WebBaseURL
-	if webBase == "" {
-		webBase = base
-	}
-	items := make([]map[string]any, 0, len(env.Data.Data))
-	for _, t := range env.Data.Data {
-		status, _ := t["status"].(map[string]any)
-		discount, _ := status["discount"].(string)
-		dl := 1.0
-		switch discount {
-		case "FREE", "_2X_FREE":
-			dl = 0
-		case "PERCENT_70":
-			dl = 0.3
-		case "PERCENT_50", "_2X_PERCENT_50":
-			dl = 0.5
-		}
-		ul := 1.0
-		if discount == "_2X" || discount == "_2X_FREE" || discount == "_2X_PERCENT_50" {
-			ul = 2.0
-		}
-		var freeDeadline any
-		if s, ok := status["discountEndTime"].(string); ok && s != "" && dl < 1 {
-			freeDeadline = parseSiteTime(s)
-		}
-		if mall, ok := status["mallSingleFree"].(map[string]any); ok && stringOf(mall["status"]) == "ONGOING" {
-			dl = 0
-			if s, ok := mall["endDate"].(string); ok && s != "" {
-				freeDeadline = parseSiteTime(s)
-			}
-		}
-		tid := mteamStringID(t["id"])
-		sizeBytes := int64Value(t["size"])
-		images := asStringSlice(t["imageList"])
-		if images == nil {
-			images = []string{}
-		}
-		var poster any
-		if len(images) > 0 {
-			poster = images[0]
-		}
-		var uploadTime any
-		if s, ok := t["createdDate"].(string); ok && s != "" {
-			uploadTime = parseSiteTime(s)
-		}
-		var siteCat any
-		if t["category"] != nil {
-			siteCat = mteamStringID(t["category"])
-		}
-		items = append(items, map[string]any{
-			"torrent_id": tid, "title": stringOf(t["name"]), "subtitle": stringOf(t["smallDescr"]),
-			"category": nil, "site_category_id": siteCat, "site_category_name": nil,
-			"size": humanSize(sizeBytes), "size_bytes": sizeBytes,
-			"seeders": int64Value(status["seeders"]), "leechers": int64Value(status["leechers"]),
-			"snatched": int64Value(status["timesCompleted"]), "upload_time": uploadTime,
-			"uploader": "", "poster_url": poster, "image_urls": images,
-			"free": dl < 1, "free_deadline": freeDeadline, "download_volume_factor": dl, "upload_volume_factor": ul,
-			"hit_and_run": nil, "detail_url": strings.TrimRight(webBase, "/") + "/detail/" + tid,
-			"download_url": tid, "site_id": cfg.SiteID, "site_name": cfg.DisplayName, "attrs": nil,
-		})
-	}
-	var hasMore *bool
-	if tp := int64Value(env.Data.TotalPages); tp > 0 {
-		b := int64(page) < tp
-		hasMore = &b
-	}
-	return items, hasMore, nil
-}
-
 func stringOf(v any) string {
 	switch t := v.(type) {
 	case string:
@@ -1071,68 +1209,9 @@ func int64Value(v any) int64 {
 	return 0
 }
 
-func mteamStringID(v any) string {
-	switch x := v.(type) {
-	case nil:
-		return ""
-	case string:
-		return strings.TrimSpace(x)
-	case json.Number:
-		return x.String()
-	case float64:
-		if x == float64(int64(x)) {
-			return strconv.FormatInt(int64(x), 10)
-		}
-		return strconv.FormatFloat(x, 'f', -1, 64)
-	case int:
-		return strconv.Itoa(x)
-	case int64:
-		return strconv.FormatInt(x, 10)
-	default:
-		return strings.TrimSpace(fmt.Sprint(x))
-	}
-}
-
-func parseSiteTime(s string) any {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return nil
-	}
-	loc, err := time.LoadLocation("Asia/Shanghai")
-	if err != nil {
-		loc = time.UTC
-	}
-	for _, layout := range []string{"2006-01-02 15:04:05", time.RFC3339, "2006-01-02T15:04:05"} {
-		if t, err := time.ParseInLocation(layout, s, loc); err == nil {
-			return settings.FormatAPITime(t.UTC())
-		}
-	}
-	return nil
-}
-
-func humanSize(n int64) string {
-	if n <= 0 {
-		return ""
-	}
-	units := []string{"B", "KB", "MB", "GB", "TB"}
-	f := float64(n)
-	i := 0
-	for f >= 1024 && i < len(units)-1 {
-		f /= 1024
-		i++
-	}
-	return fmt.Sprintf("%.2f %s", f, units[i])
-}
-
 var (
-	htmlTRRe   = regexp.MustCompile(`(?is)<tr[^>]*>(.*?)</tr>`)
-	htmlTDRe   = regexp.MustCompile(`(?is)<td[^>]*>(.*?)</td>`)
-	htmlARe    = regexp.MustCompile(`(?is)<a\b([^>]*)>(.*?)</a>`)
-	htmlTagRe  = regexp.MustCompile(`(?s)<[^>]*>`)
-	htmlSpanRe = regexp.MustCompile(`(?is)<span[^>]*\btitle="([^"]*)"[^>]*>`)
-	htmlPageRe = regexp.MustCompile(`(?i)page=(\d+)`)
-	htmlIDRe   = regexp.MustCompile(`(?i)[?&]id=(\d+)`)
-	htmlDigits = regexp.MustCompile(`\d+`)
+	htmlARe   = regexp.MustCompile(`(?is)<a\b([^>]*)>(.*?)</a>`)
+	htmlTagRe = regexp.MustCompile(`(?s)<[^>]*>`)
 )
 
 func htmlAttr(attrs, name string) string {
@@ -1151,13 +1230,8 @@ func stripHTML(s string) string {
 	return strings.TrimSpace(html.UnescapeString(htmlTagRe.ReplaceAllString(s, " ")))
 }
 
-func firstInt(s string) int64 {
-	m := htmlDigits.FindString(s)
-	if m == "" {
-		return 0
-	}
-	n, _ := strconv.ParseInt(m, 10, 64)
-	return n
+func stripHTMLTight(s string) string {
+	return strings.TrimSpace(html.UnescapeString(htmlTagRe.ReplaceAllString(s, "")))
 }
 
 func parseSizeText(s string) int64 {
@@ -1179,147 +1253,6 @@ func parseSizeText(s string) int64 {
 		v *= 1024
 	}
 	return int64(v)
-}
-
-func resolveSiteURL(base, webBase, href string) string {
-	href = strings.TrimSpace(href)
-	if href == "" {
-		return ""
-	}
-	u, err := url.Parse(href)
-	if err == nil && u.IsAbs() {
-		return href
-	}
-	b := strings.TrimRight(webBase, "/")
-	if b == "" {
-		b = strings.TrimRight(base, "/")
-	}
-	if strings.HasPrefix(href, "/") {
-		return b + href
-	}
-	return b + "/" + href
-}
-
-func parseNexusPHPHTML(doc string, cfg sites.SiteConfig) ([]map[string]any, int) {
-	base := siteSearchBaseURL(cfg)
-	webBase := cfg.WebBaseURL
-	if webBase == "" {
-		webBase = base
-	}
-	maxPage := 0
-	for _, m := range htmlPageRe.FindAllStringSubmatch(doc, -1) {
-		if len(m) > 1 {
-			if n, err := strconv.Atoi(m[1]); err == nil && n > maxPage {
-				maxPage = n
-			}
-		}
-	}
-	items := []map[string]any{}
-	for _, tr := range htmlTRRe.FindAllStringSubmatch(doc, -1) {
-		row := tr[1]
-		if !strings.Contains(row, "details.php") {
-			continue
-		}
-		var detailHref, title, downloadHref string
-		detailHref = ""
-		for _, am := range htmlARe.FindAllStringSubmatch(row, -1) {
-			href := htmlAttr(am[1], "href")
-			if strings.Contains(href, "details.php") && detailHref == "" {
-				detailHref = href
-				title = htmlAttr(am[1], "title")
-				if strings.TrimSpace(title) == "" {
-					title = stripHTML(am[2])
-				}
-			}
-			if strings.Contains(href, "download.php") && downloadHref == "" {
-				downloadHref = href
-			}
-		}
-		if detailHref == "" {
-			continue
-		}
-		tid := ""
-		if m := htmlIDRe.FindStringSubmatch(detailHref); len(m) > 1 {
-			tid = m[1]
-		} else if m := htmlDigits.FindString(detailHref); m != "" {
-			tid = m
-		}
-		if tid == "" {
-			continue
-		}
-		var cells []string
-		for _, td := range htmlTDRe.FindAllStringSubmatch(row, -1) {
-			cells = append(cells, td[1])
-		}
-		var sizeText string
-		var sizeBytes, seeders, leechers, snatched int64
-		var uploader string
-		if len(cells) >= 9 {
-			sizeText = stripHTML(cells[4])
-			sizeBytes = parseSizeText(sizeText)
-			seeders = firstInt(stripHTML(cells[5]))
-			leechers = firstInt(stripHTML(cells[6]))
-			snatched = firstInt(stripHTML(cells[7]))
-			uploader = stripHTML(cells[8])
-		} else if len(cells) >= 5 {
-			// Compact fixture tables with 5 columns: category, name, time, size, seeders.
-			sizeText = stripHTML(cells[3])
-			sizeBytes = parseSizeText(sizeText)
-			seeders = firstInt(stripHTML(cells[4]))
-		}
-		var uploadTime any
-		for _, span := range htmlSpanRe.FindAllStringSubmatch(row, -1) {
-			if len(span) > 1 {
-				if t := parseSiteTime(span[1]); t != nil {
-					uploadTime = t
-					break
-				}
-			}
-		}
-		if uploadTime == nil && len(cells) >= 4 {
-			uploadTime = parseSiteTime(stripHTML(cells[3]))
-		}
-		dl := 1.0
-		ul := 1.0
-		switch {
-		case strings.Contains(row, "pro_free2up"):
-			dl, ul = 0, 2
-		case strings.Contains(row, "pro_free"):
-			dl = 0
-		case strings.Contains(row, "50pctdown2up"):
-			dl, ul = 0.5, 2
-		case strings.Contains(row, "50pctdown"):
-			dl = 0.5
-		case strings.Contains(row, "30pctdown"):
-			dl = 0.3
-		case strings.Contains(row, "pro_2up"):
-			ul = 2
-		}
-		var detailURL, downloadURL any
-		if detailHref != "" {
-			detailURL = resolveSiteURL(base, webBase, detailHref)
-		}
-		if downloadHref != "" {
-			downloadURL = resolveSiteURL(base, base, downloadHref)
-		}
-		subtitle := ""
-		if len(cells) >= 2 {
-			if m := regexp.MustCompile(`(?is)<span[^>]*>(.*?)</span>`).FindStringSubmatch(cells[1]); len(m) > 1 {
-				subtitle = stripHTML(m[1])
-			}
-		}
-		items = append(items, map[string]any{
-			"torrent_id": tid, "title": strings.TrimSpace(title), "subtitle": subtitle,
-			"category": nil, "site_category_id": nil, "site_category_name": nil,
-			"size": sizeText, "size_bytes": sizeBytes,
-			"seeders": seeders, "leechers": leechers, "snatched": snatched,
-			"upload_time": uploadTime, "uploader": uploader, "poster_url": nil, "image_urls": []string{},
-			"free": dl < 1, "free_deadline": nil, "download_volume_factor": dl, "upload_volume_factor": ul,
-			"hit_and_run": nil, "detail_url": detailURL, "download_url": downloadURL,
-			"site_id": cfg.SiteID, "site_name": cfg.DisplayName, "attrs": nil,
-		})
-	}
-	return items, maxPage
 }
 
 func siteStatusObj(siteID, siteName string, count int, elapsedMs int64, errMsg string, errKey string, errParams map[string]any, hasMore *bool) map[string]any {
@@ -1354,7 +1287,7 @@ type searchSiteResult struct {
 	HasMore   *bool
 }
 
-func (a *App) searchOneSite(ctx context.Context, cred siteSearchCred, cfg sites.SiteConfig, keyword string, also []string, page int) searchSiteResult {
+func (a *App) searchOneSite(ctx context.Context, cfg sites.SiteConfig, keyword string, also []string, page int) searchSiteResult {
 	started := time.Now()
 	res := searchSiteResult{SiteID: cfg.SiteID, SiteName: cfg.DisplayName}
 	terms := []string{keyword}
@@ -1363,60 +1296,20 @@ func (a *App) searchOneSite(ctx context.Context, cred siteSearchCred, cfg sites.
 	} else {
 		terms = append(terms, also...)
 	}
-	var items []map[string]any
-	seen := map[string]bool{}
-	var pagesMore []*bool
-	var lastErr string
-	anyOK := false
-	for _, term := range terms {
-		found, hasMore, err := a.fetchSiteSearch(ctx, cred, cfg, term, page)
-		if err != nil {
-			if lastErr == "" {
-				lastErr = err.Error()
-			}
-			continue
-		}
-		anyOK = true
-		pagesMore = append(pagesMore, hasMore)
-		for _, it := range found {
-			id, _ := it["torrent_id"].(string)
-			if id != "" && !seen[id] {
-				seen[id] = true
-				items = append(items, it)
-			}
-		}
-	}
+	found, hasMore, err := a.fetchSiteSearch(ctx, cfg, terms, page)
 	res.ElapsedMs = time.Since(started).Milliseconds()
-	if !anyOK {
-		res.Err = lastErr
+	if err != nil {
+		res.Err = err.Error()
 		if res.Err == "" {
 			res.Err = "site request failed"
 		}
 		res.ErrKey = "errors.siteDiagnostic.network"
 		return res
 	}
-	if items == nil {
-		items = []map[string]any{}
+	if found == nil {
+		found = []map[string]any{}
 	}
-	res.Items = items
-	hasTrue, hasUnknown := false, false
-	for _, p := range pagesMore {
-		if p == nil {
-			hasUnknown = true
-		} else if *p {
-			hasTrue = true
-		}
-	}
-	var hasMore *bool
-	if hasTrue {
-		b := true
-		hasMore = &b
-	} else if hasUnknown {
-		hasMore = nil
-	} else {
-		b := false
-		hasMore = &b
-	}
+	res.Items = found
 	res.HasMore = hasMore
 	return res
 }
@@ -1511,20 +1404,18 @@ func parseSearchParams(w http.ResponseWriter, r *http.Request, locale string) (*
 	return p, true
 }
 
-func (a *App) resolveSearchSites(ctx context.Context, p *searchParams) ([]siteSearchCred, map[string]sites.SiteConfig, error) {
-	creds, err := a.activeSiteCreds(ctx)
+func (a *App) resolveSearchSites(ctx context.Context, p *searchParams) ([]sites.SiteConfig, error) {
+	enabled, err := a.enabledBTSites(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	requested := map[string]bool{}
 	for _, s := range p.Sites {
 		requested[s] = true
 	}
-	var out []siteSearchCred
-	cfgs := map[string]sites.SiteConfig{}
+	var out []sites.SiteConfig
 	for _, cfg := range sites.List() {
-		cred, ok := creds[cfg.SiteID]
-		if !ok {
+		if !enabled[cfg.SiteID] {
 			continue
 		}
 		if len(requested) > 0 && !requested[cfg.SiteID] {
@@ -1533,10 +1424,9 @@ func (a *App) resolveSearchSites(ctx context.Context, p *searchParams) ([]siteSe
 		if p.Allowed != nil && !p.Allowed[cfg.SiteID] {
 			continue
 		}
-		cfgs[cfg.SiteID] = cfg
-		out = append(out, cred)
+		out = append(out, cfg)
 	}
-	return out, cfgs, nil
+	return out, nil
 }
 
 func searchResponse(p *searchParams, allItems []map[string]any, statuses []map[string]any) map[string]any {
@@ -1570,21 +1460,20 @@ func searchResponse(p *searchParams, allItems []map[string]any, statuses []map[s
 	}
 }
 
-func (a *App) searchAllSites(ctx context.Context, p *searchParams, creds []siteSearchCred, cfgs map[string]sites.SiteConfig) ([]map[string]any, []map[string]any, int64) {
+func (a *App) searchAllSites(ctx context.Context, p *searchParams, cfgs []sites.SiteConfig) ([]map[string]any, []map[string]any, int64) {
 	started := time.Now()
 	type indexed struct {
 		idx int
 		res searchSiteResult
 	}
-	ch := make(chan indexed, len(creds))
-	for i, cred := range creds {
-		cfg := cfgs[cred.SiteID]
-		go func(idx int, c siteSearchCred, cfg sites.SiteConfig) {
-			ch <- indexed{idx: idx, res: a.searchOneSite(ctx, c, cfg, p.Keyword, p.Also, p.Page)}
-		}(i, cred, cfg)
+	ch := make(chan indexed, len(cfgs))
+	for i, cfg := range cfgs {
+		go func(idx int, cfg sites.SiteConfig) {
+			ch <- indexed{idx: idx, res: a.searchOneSite(ctx, cfg, p.Keyword, p.Also, p.Page)}
+		}(i, cfg)
 	}
-	results := make([]searchSiteResult, len(creds))
-	for range creds {
+	results := make([]searchSiteResult, len(cfgs))
+	for range cfgs {
 		r := <-ch
 		results[r.idx] = r.res
 	}
@@ -1617,12 +1506,12 @@ func (a *App) handleSearchTorrents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	params.Allowed = allowed
-	creds, cfgs, err := a.resolveSearchSites(ctx, params)
+	cfgs, err := a.resolveSearchSites(ctx, params)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	items, statuses, elapsed := a.searchAllSites(ctx, params, creds, cfgs)
+	items, statuses, elapsed := a.searchAllSites(ctx, params, cfgs)
 	if !params.NoHistory && params.Keyword != "" && params.Page == 1 {
 		if hid, herr := a.recordSearchHistory(ctx, params.Keyword, params.historyLabel(), params.LabelKey, params.Categories, params.Sites, params.Also, params.PosterMode, "torrent", searchHistoryOwner(p)); herr == nil && hid != 0 {
 			a.saveSearchSnapshot(ctx, hid, map[string]any{
@@ -1760,7 +1649,7 @@ func (reg *searchRunRegistry) getOrStart(key string, fresh bool, start func() *s
 	return run
 }
 
-func (a *App) startSearchRun(ctx context.Context, p *searchParams, creds []siteSearchCred, cfgs map[string]sites.SiteConfig, owner int64, record bool) *searchRun {
+func (a *App) startSearchRun(ctx context.Context, p *searchParams, cfgs []sites.SiteConfig, owner int64, record bool) *searchRun {
 	run := newSearchRun()
 	go func() {
 		defer run.finish()
@@ -1772,9 +1661,8 @@ func (a *App) startSearchRun(ctx context.Context, p *searchParams, creds []siteS
 			hid, _ = a.recordSearchHistory(runCtx, p.Keyword, p.historyLabel(), p.LabelKey, p.Categories, p.Sites, p.Also, p.PosterMode, "torrent", owner)
 		}
 		started := time.Now()
-		siteList := make([]map[string]any, 0, len(creds))
-		for _, cred := range creds {
-			cfg := cfgs[cred.SiteID]
+		siteList := make([]map[string]any, 0, len(cfgs))
+		for _, cfg := range cfgs {
 			siteList = append(siteList, map[string]any{"site_id": cfg.SiteID, "site_name": cfg.DisplayName})
 		}
 		var also any
@@ -1803,26 +1691,25 @@ func (a *App) startSearchRun(ctx context.Context, p *searchParams, creds []siteS
 			idx int
 			res searchSiteResult
 		}
-		ch := make(chan indexed, len(creds))
-		for i, cred := range creds {
-			cfg := cfgs[cred.SiteID]
+		ch := make(chan indexed, len(cfgs))
+		for i, cfg := range cfgs {
 			run.appendEvent("site_start", map[string]any{"site_id": cfg.SiteID, "site_name": cfg.DisplayName})
-			go func(idx int, c siteSearchCred, cfg sites.SiteConfig) {
-				ch <- indexed{idx: idx, res: a.searchOneSite(runCtx, c, cfg, p.Keyword, p.Also, p.Page)}
-			}(i, cred, cfg)
+			go func(idx int, cfg sites.SiteConfig) {
+				ch <- indexed{idx: idx, res: a.searchOneSite(runCtx, cfg, p.Keyword, p.Also, p.Page)}
+			}(i, cfg)
 		}
-		results := make([]searchSiteResult, len(creds))
+		results := make([]searchSiteResult, len(cfgs))
 		doneCount := 0
-		for doneCount < len(creds) {
+		for doneCount < len(cfgs) {
 			select {
 			case <-runCtx.Done():
 				for i := range results {
 					if results[i].SiteID == "" {
-						cfg := cfgs[creds[i].SiteID]
+						cfg := cfgs[i]
 						results[i] = searchSiteResult{SiteID: cfg.SiteID, SiteName: cfg.DisplayName, Err: "search timed out", ElapsedMs: time.Since(started).Milliseconds()}
 					}
 				}
-				doneCount = len(creds)
+				doneCount = len(cfgs)
 			case r := <-ch:
 				results[r.idx] = r.res
 				doneCount++
@@ -1900,7 +1787,7 @@ func (a *App) handleSearchTorrentsStream(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	params.Allowed = allowed
-	creds, cfgs, err := a.resolveSearchSites(ctx, params)
+	cfgs, err := a.resolveSearchSites(ctx, params)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
@@ -1909,7 +1796,7 @@ func (a *App) handleSearchTorrentsStream(w http.ResponseWriter, r *http.Request)
 	owner := searchHistoryOwner(p)
 	key := searchRunKey(owner, params, record)
 	run := globalSearchRuns.getOrStart(key, fresh, func() *searchRun {
-		return a.startSearchRun(ctx, params, creds, cfgs, owner, record)
+		return a.startSearchRun(ctx, params, cfgs, owner, record)
 	})
 	cursor := 0
 	if last := strings.TrimSpace(r.Header.Get("Last-Event-ID")); last != "" {

@@ -235,28 +235,12 @@ func (a *App) networkServiceCatalog(ctx context.Context, locale string) ([]netwo
 			Description: i18n.T(locale, item.DescKey, nil),
 		})
 	}
-	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT site_id FROM site_credential ORDER BY site_id")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var siteID string
-		if err := rows.Scan(&siteID); err != nil {
-			return nil, err
-		}
-		label := siteID
-		if cfg, ok := sites.Get(siteID); ok && cfg.DisplayName != "" {
-			label = cfg.DisplayName
-		}
+	for _, cfg := range sites.List() {
 		out = append(out, networkServiceOption{
-			ID:          "site:" + siteID,
-			Label:       label,
+			ID:          "site:" + cfg.SiteID,
+			Label:       cfg.DisplayName,
 			Description: i18n.T(locale, "settings.network.services.siteHint", nil),
 		})
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	return out, nil
 }

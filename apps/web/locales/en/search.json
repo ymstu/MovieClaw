@@ -93,7 +93,7 @@
     "backItem": "Back to details",
     "latest": "Latest resources",
     "alsoHint": "Also searched these names. Results are merged by site.",
-    "snapshotHint": "This saved snapshot may have outdated seed counts, promotions or links.",
+    "snapshotHint": "This saved snapshot may have outdated seed counts or links.",
     "research": "Search again",
     "noSites": "No enabled and verified sites are available. Configure a site in Settings.",
     "errorTitle": "Search error",

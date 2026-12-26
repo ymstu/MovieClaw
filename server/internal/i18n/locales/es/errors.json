@@ -400,25 +400,11 @@
   },
   "sites": {
     "downloadLinkMismatch": "El enlace de descarga no pertenece a este sitio. Envío rechazado.",
-    "downloadNotAllowed": "El administrador no te ha dado acceso para descargar desde este sitio",
-    "verifying": "El sitio {id} se está verificando. Espera a que termine la verificación.",
     "notConfigured": "El sitio {id} no está configurado",
-    "authFieldsRequired": "Al tipo de autorización «{type}» le faltan campos obligatorios: {fields}",
-    "seedingBudgetMinimum": "El presupuesto de almacenamiento para impulso de ratio debe ser de al menos 1 GiB",
-    "seedingRetentionRange": "El periodo de retención del impulso de ratio debe estar entre 0 y 30 días (0 desactiva la protección)",
-    "seedingDisabled": "El impulso de ratio no está activado para el sitio {id} y no se puede pausar ni reanudar",
     "downloaderMissing": "El descargador #{id} no existe. Actualiza la página y vuelve a seleccionarlo.",
     "downloaderDisabled": "El descargador «{name}» está desactivado. Actívalo en Ajustes → Descargadores o elige otro.",
-    "seedingResumeFailed": "Algunos descargadores no están accesibles y no se pudieron quitar los límites de velocidad de siembra. El impulso de ratio permanece en pausa. Comprueba las conexiones de los descargadores e intenta reanudarlo de nuevo.",
-    "relativePathRequired": "La ruta debe ser relativa al sitio y no puede especificar un host",
-    "authenticationFailed": "Error de autenticación: {error}",
-    "requestTimeout": "El sitio agotó el tiempo de espera tras {seconds} s",
     "connectionFailed": "No se pudo conectar con el sitio: {error}",
-    "authTypeUnsupported": "El sitio {id} no admite el tipo de autorización «{type}». Tipos admitidos: {supported}",
-    "missing": "El sitio {id} no existe o no es compatible",
-    "accessNotConfigured": "Sitio no configurado: {site}",
-    "accessDisabled": "Sitio desactivado: {site}",
-    "accessNotVerified": "Sitio aún no verificado (estado {status}): {site}"
+    "accessDisabled": "Sitio desactivado: {site}"
   },
   "agent": {
     "negativeCursor": "El cursor de eventos SSE no puede ser negativo",
@@ -697,9 +683,6 @@
   "logs": {
     "dayMissing": "No existe ningún archivo de registro para {day}. Es posible que el servidor no se ejecutara ese día o que los registros ya se hayan limpiado por antigüedad."
   },
-  "extension": {
-    "siteUnsupported": "Ningún sitio compatible coincide con este dominio: {domain}"
-  },
   "duplicates": {
     "tierInvalid": "tier debe ser safe / suggested / review",
     "reviewKindInvalid": "review_kind debe ser resolution / hdr / unknown / same_tier",
@@ -956,30 +939,11 @@
     "invalid": "No válido"
   },
   "siteDiagnostic": {
-    "auth": "Error de autenticación: {error}",
     "network": "No se puede conectar con el sitio. Comprueba tu red, el proxy y si el sitio está disponible.",
-    "loginRedirect": "El sitio redirigió a su página de inicio de sesión. Tus cookies han caducado o están incompletas. Inicia sesión en el sitio desde el navegador y vuelve a sincronizar las cookies.",
-    "parse": "Respuesta inesperada del sitio. Es posible que el sitio haya cambiado o que unas credenciales caducadas hayan devuelto la página de inicio de sesión.",
-    "challenge": "Bloqueado por una verificación de Cloudflare (estado {code}). cf_clearance está vinculado al User-Agent del navegador y a la dirección IP pública. Sincronizar solo las cookies no suele bastar para resolverlo.",
     "forbidden": "El sitio denegó el acceso (estado {code}). Es posible que las credenciales hayan caducado. Verifícalas o actualízalas.",
     "rateLimited": "El sitio ha limitado la frecuencia de solicitudes (estado {code}). Las solicitudes se ralentizarán automáticamente.",
     "unavailable": "El servidor del sitio no está disponible temporalmente (estado {code}). Suele deberse a un fallo del propio sitio. Espera a que se recupere.",
-    "http": "El sitio devolvió un código de estado inesperado: {code}. Inténtalo de nuevo más tarde o comprueba las credenciales.",
-    "unknown": "Error inesperado durante la verificación ({kind}): {error}",
-    "authNotPassed": "La autenticación no se superó",
-    "profileMissing": "La autenticación fue correcta, pero no se pudo obtener el perfil de usuario. Comprueba el estado de la cuenta.",
-    "providerUnbound": "CredentialAuthProvider no está vinculado a ningún sitio. Créalo mediante create_site o llama a bind() manualmente.",
-    "crossOriginLogin": "El formulario de inicio de sesión apunta a un sitio diferente. No se enviaron las credenciales.",
-    "captchaSolverMissing": "La página de inicio de sesión requiere un CAPTCHA, pero no hay ningún reconocedor de CAPTCHA configurado",
-    "captchaFailed": "El reconocimiento del CAPTCHA falló {count, plural, one {# vez} other {# veces seguidas}}. Se canceló el inicio de sesión.",
-    "loginFailed": "Error al iniciar sesión: {error}",
-    "badCredentials": "Nombre de usuario o contraseña incorrectos",
-    "loginRetries": "Error al iniciar sesión: se alcanzó el límite de reintentos",
-    "upstreamAuth": "{site} devolvió un error: {error}",
-    "retrySync": "{reason}; se reintentará automáticamente en aproximadamente {minutes, plural, one {# minuto} other {# minutos}} tras {failures, plural, one {# fallo consecutivo} other {# fallos consecutivos}}",
-    "authSyncStopped": "{reason}; sincronización en pausa tras {failures, plural, one {# fallo consecutivo de autenticación} other {# fallos consecutivos de autenticación}}. El sitio rechazó las credenciales (la cuenta puede estar desactivada o las credenciales haber caducado). Actualízalas en Ajustes → Trackers y vuelve a verificarlas para reanudar.",
-    "syncStopped": "{reason}; sincronización en pausa tras {failures, plural, one {# fallo consecutivo} other {# fallos consecutivos}}. Es posible que el sitio haya cerrado, haya cambiado o haya bloqueado tu cuenta. Comprueba que el sitio esté disponible y vuelve a verificarlo para reanudar.",
-    "authReverify": "La autenticación no se completó. Verifica de nuevo las credenciales del sitio."
+    "http": "El sitio devolvió un código de estado inesperado: {code}. Inténtalo de nuevo más tarde o comprueba las credenciales."
   },
   "downloader": {
     "connectDefault": "No se puede conectar con el descargador. Comprueba la dirección y el puerto.",

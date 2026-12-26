@@ -6550,7 +6550,7 @@
       ]
     },
     "library.item.purgeOriginalHint": {
-      "sourceHash": "838476288c60705126e1533378b2658005ca5d0e5acf779ce03263a8cc162d23"
+      "sourceHash": "e308d8daf3848704191e80d3d2b6679081dd80bb5b48d0feebefdd9de23794d7"
     },
     "library.item.purgeTrashHint": {
       "sourceHash": "67a7ba9a19b23a9273d8aac3d04354bb86e4dedc3722d979bdccd15585a12df8"
@@ -10766,7 +10766,7 @@
       "sourceHash": "6cace5645cd6b0d8420b67c28456685d176da5dde9bc33349fd1e450fb5fb627"
     },
     "settings.network.proxy.sites": {
-      "sourceHash": "1e8e9200049e9e4b10ce1499a68cdb22f5bad73d992292f0f390d74f0b18435f"
+      "sourceHash": "7467b6b5ac8f424a14e8e42771cc71f594606ef96740e9951e662408aa86e9bf"
     },
     "download.config.connection": {
       "sourceHash": "a5574109f0208e899feb6b620feb3f1f686aded4ec939631420afc1bec51c400"

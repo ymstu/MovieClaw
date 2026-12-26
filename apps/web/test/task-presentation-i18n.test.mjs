@@ -105,35 +105,12 @@ test("import history translates derived copy while preserving the exact file sna
   assert.equal(row.progress.message, "已识别为《作品》，入库到订阅指定的「原始库」，复制 1 个文件");
 });
 
-test("cleanup receipts and opt-in defaults follow the display language", async () => {
-  const { boostCleanupSummary, boostCleanupCheckbox, formatCleanupDeadline } = await import("../lib/boost-cleanup.ts");
-  const result = { deleted_count: 1, deleted_bytes: 1024, scheduled_count: 2, scheduled_until: "2026-10-29T06:00:00Z", failed_count: 1 };
-  for (const locale of ["zh-Hans", "en"]) {
-    const checkbox = boostCleanupCheckbox(2, 1024, locale);
-    assert.equal(checkbox.defaultChecked, false);
-    assert.match(checkbox.label, /2/);
-    assert.match(boostCleanupSummary(result, locale), /1.*2.*1/);
-  }
-  assert.doesNotMatch(boostCleanupSummary(result, "en"), /[\u3400-\u9fff]/u);
-  assert.equal(formatCleanupDeadline(null, "en"), null);
-  assert.equal(formatCleanupDeadline("bad", "en"), "Invalid Date");
-  assert.match(formatCleanupDeadline(result.scheduled_until, "en"), /Oct 29/);
-});
-
-test("activity summaries translate without changing alert, ratio, or boost mode facts", async () => {
-  const { activitySummaryParts, weeklyDelta, weekdayLabel, boostSummary } = await import("../lib/activity-overview.ts");
+test("activity summaries translate without changing alert or ratio facts", async () => {
+  const { activitySummaryParts, weeklyDelta, weekdayLabel } = await import("../lib/activity-overview.ts");
   const counts = { attention: 2, watching: 1, downloading: 3, active: 4 };
   assert.deepEqual(activitySummaryParts(counts, "en").map((p) => p.alert), activitySummaryParts(counts, "zh-Hans").map((p) => p.alert));
   const stats = { previous_available: true, current: { watched_ms: 150 }, previous: { watched_ms: 100 } };
   assert.equal(weeklyDelta(stats, "en").tone, "up");
   assert.match(weeklyDelta(stats, "en").text, /50%/);
   assert.equal(weekdayLabel("2026-09-27", "en"), "Sun");
-  const tasks = [{ site_id: "raw", site_name: "原始站点", info_hash: "HASH", uploaded_bytes: 2048, completed_bytes: 1024, upspeed_bytes: 512, dlspeed_bytes: 128 }];
-  for (const mode of ["running", "paused", "off"]) {
-    const pool = { sites: [{ site_id: "raw", boost_enabled: mode !== "off", boost_paused: mode === "paused" }], tasks: [{ info_hash: "HASH", cleanup_scheduled: true }] };
-    const en = boostSummary(tasks, pool, "en"), zh = boostSummary(tasks, pool, "zh-Hans");
-    assert.equal(en.mode, mode);
-    assert.equal(en.mode, zh.mode);
-    assert.doesNotMatch(JSON.stringify(en), /[\u3400-\u9fff]/u);
-  }
 });

@@ -18,7 +18,6 @@ import { useMemo } from "react";
 import { appTranslator } from "./i18n/translate";
 import type { AppLocale } from "./i18n/negotiate";
 
-import type { DownloadTask } from "@/lib/api/downloaders";
 import type { JobView } from "@/lib/api/jobs";
 // 单条下载任务 / 单条 Job 的档位判定分别放在 download-attention 与
 // job-attention（无 React、可单测）；本模块只做跨领域的分组与计数。
@@ -48,8 +47,6 @@ export interface TaskActivity {
   ingestJobsByHash: Map<string, JobView>;
   attentionDownloadGroups: DownloadTaskGroup[];
   activeDownloadGroups: DownloadTaskGroup[];
-  /** 刷流做种：没有入库/救援语义，既不进时间线也不参与任何计数。 */
-  boostTasks: DownloadTask[];
   standaloneAttentionJobs: JobView[];
   standaloneActiveJobs: JobView[];
   standaloneHistoricalJobs: JobView[];
@@ -81,16 +78,7 @@ export function useTaskActivity(): TaskActivity {
     return linked;
   }, [jobs]);
 
-  // 刷流（boost）种子常年大量在跑，计入提醒会让数字失去意义，先行分流
-  const boostTasks = useMemo(
-    () => downloadTasks.filter((task) => task.source === "boost"),
-    [downloadTasks],
-  );
-  const mediaTasks = useMemo(
-    () => downloadTasks.filter((task) => task.source !== "boost"),
-    [downloadTasks],
-  );
-  const downloadGroups = useMemo(() => groupDownloadTasks(mediaTasks), [mediaTasks]);
+  const downloadGroups = useMemo(() => groupDownloadTasks(downloadTasks), [downloadTasks]);
   const attentionDownloadGroups = useMemo(
     () => downloadGroups.filter((group) => downloadGroupNeedsAttention(group, ingestJobsByHash)),
     [downloadGroups, ingestJobsByHash],
@@ -131,7 +119,6 @@ export function useTaskActivity(): TaskActivity {
     ingestJobsByHash,
     attentionDownloadGroups,
     activeDownloadGroups,
-    boostTasks,
     standaloneAttentionJobs,
     standaloneActiveJobs,
     standaloneHistoricalJobs,

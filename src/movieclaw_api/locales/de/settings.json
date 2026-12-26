@@ -287,7 +287,7 @@
       "failed": "Verbindung fehlgeschlagen: {kind} ({error})"
     },
     "services": {
-      "siteHint": "PT-Seite (in China ist der direkte Zugriff meist schneller; Proxy bei Bedarf aktivieren)",
+      "siteHint": "Öffentliche BT-Seite (direkter Zugriff ist in China meist schneller; bei Bedarf Proxy aktivieren)",
       "tsinghua": "Tsinghua-Mirror",
       "tmdbApi": "TMDB-API-Mirror",
       "tmdbImage": "TMDB-Bild-Mirror",

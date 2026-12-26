@@ -226,8 +226,8 @@ def parse_removed_routes() -> list[tuple[str, str]]:
     routes = []
     for m in re.finditer(r'\{"(GET|POST|PUT|DELETE|PATCH)", "([^"]+)"', text):
         routes.append((m.group(1), m.group(2)))
-    if len(routes) != 37:
-        raise RuntimeError(f"expected 37 removed routes, parsed {len(routes)}")
+    if len(routes) != 54:
+        raise RuntimeError(f"expected 54 removed routes, parsed {len(routes)}")
     return routes
 
 

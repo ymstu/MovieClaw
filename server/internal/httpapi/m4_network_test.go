@@ -75,13 +75,18 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 		obj, _ := item.(map[string]any)
 		id, _ := obj["id"].(string)
 		ids[id] = true
-		if id == "site:acceptance-cookie" && obj["label"] != "acceptance-cookie" {
-			t.Fatalf("unknown site label=%v", obj["label"])
+		if id == "site:btbtla" && obj["label"] != "BT影视" {
+			t.Fatalf("btbtla label=%v", obj["label"])
 		}
 	}
-	for _, id := range []string{"tmdb", "image", "fanart", "llm", "web_search", "github", "site:acceptance-cookie", "site:acceptance-legacy"} {
+	for _, id := range []string{"tmdb", "image", "fanart", "llm", "web_search", "github", "site:btbtla"} {
 		if !ids[id] {
 			t.Fatalf("missing service catalog id %q in %v", id, ids)
+		}
+	}
+	for _, removed := range []string{"site:clm17", "site:cilisousuo"} {
+		if ids[removed] {
+			t.Fatalf("removed service catalog id %q still present", removed)
 		}
 	}
 	if ids["douban"] {
@@ -103,7 +108,7 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 	rec = doRequest(t, app, http.MethodPut, "/api/v1/network/config", `{
 		"proxy_mode":"manual",
 		"proxy_url":" socks5://192.168.1.2:7891 ",
-		"proxy_services":["tmdb","site:mteam","tmdb","douban"],
+		"proxy_services":["tmdb","site:btbtla","tmdb","douban"],
 		"tmdb_api_base_url":"https://tmdb.example.com",
 		"tmdb_image_base_url":"https://img.example.com/",
 		"douban_api_base_url":"https://douban.example.com/",
@@ -117,7 +122,7 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 		t.Fatalf("saved proxy=%v/%v", saved["proxy_mode"], saved["proxy_url"])
 	}
 	gotServices := sortedStringsFromAny(t, saved["proxy_services"])
-	if strings.Join(gotServices, ",") != "site:mteam,tmdb" {
+	if strings.Join(gotServices, ",") != "site:btbtla,tmdb" {
 		t.Fatalf("saved services=%v", gotServices)
 	}
 	if saved["tmdb_api_base_url"] != "https://tmdb.example.com/3" ||
@@ -137,7 +142,7 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 	if got := app.egressProxyURL(ctx, "tmdb", false); got != "socks5://192.168.1.2:7891" {
 		t.Fatalf("tmdb proxy=%q", got)
 	}
-	if got := app.egressProxyURL(ctx, "site:mteam", false); got != "socks5://192.168.1.2:7891" {
+	if got := app.egressProxyURL(ctx, "site:btbtla", false); got != "socks5://192.168.1.2:7891" {
 		t.Fatalf("site proxy=%q", got)
 	}
 	if got := app.egressProxyURL(ctx, "douban", false); got != "" {
@@ -491,8 +496,8 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 	if got := last().URL.String(); got != "https://mirror.example/simple/pip/" {
 		t.Fatalf("pypi mirror url=%q", got)
 	}
-	probe("site:mteam")
-	cfg, ok := sites.Get("mteam")
+	probe("site:btbtla")
+	cfg, ok := sites.Get("btbtla")
 	if !ok || last().URL.String() != cfg.BaseURL {
 		t.Fatalf("site probe url=%q cfg=%v", last().URL.String(), cfg)
 	}

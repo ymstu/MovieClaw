@@ -4,18 +4,13 @@ import { formatDate } from "./i18n/format.ts";
 
 /**
  * 活动总览（银玻璃，components/activity-overview.tsx）的纯逻辑：摘要文案、播放方式配色、
- * 7 天观看涨跌、刷流按站点开关状态汇总。对应原生 App 的 ActivityView.swift（摘要）、
- * NowPlayingRows.swift（播放方式）、ActivityDashboardRows.swift（7 天卡、刷流行）与
- * TaskCards.swift（ActivityBoostTotals / ActivityBoostSites）——两端文案逐字一致。
+ * 7 天观看涨跌。对应原生 App 的 ActivityView.swift（摘要）、
+ * NowPlayingRows.swift（播放方式）、ActivityDashboardRows.swift（7 天卡）——两端文案逐字一致。
  *
  * 不碰 React、不发请求，可以直接进 node --test。
  */
 
-import type { DownloadTask } from "@/lib/api/downloaders";
 import type { PlaybackDelivery, PlaybackWatchStats } from "@/lib/api/playback";
-import type { BoostPool, BoostPoolSite, BoostPoolTask } from "@/lib/api/sites";
-// 值导入必须带 .ts 后缀的相对路径：本模块要进 node --test（见 tsconfig 注释）
-import { formatBytes } from "./format.ts";
 
 // ---------------------------------------------------------------------------
 // 页头实时摘要
@@ -122,122 +117,4 @@ export function weekdayLabel(date: string, locale: AppLocale = requestLocale() ?
   const [year, month, day] = date.split("-").map(Number);
   if (!year || !month || !day) return date;
   return formatDate(new Date(year, month - 1, day), { weekday: locale === "zh-Hans" ? "narrow" : "short" }, locale);
-}
-
-// ---------------------------------------------------------------------------
-// 刷流做种
-// ---------------------------------------------------------------------------
-
-/** 刷流实时汇总（↑/↓ 总速度、已上传、已下载）：总览一行与刷流页页头共用 */
-export function boostTotals(tasks: DownloadTask[]) {
-  const sum = (pick: (task: DownloadTask) => number | null) =>
-    tasks.reduce((total, task) => total + (pick(task) ?? 0), 0);
-  return {
-    count: tasks.length,
-    upSpeed: sum((t) => t.upspeed_bytes),
-    downSpeed: sum((t) => t.dlspeed_bytes),
-    uploaded: sum((t) => t.uploaded_bytes),
-    downloaded: sum((t) => t.completed_bytes),
-  };
-}
-
-/** 按上行速度倒序（正在出力的浮在最前），同速按累计上传——静默种子之间顺序也稳定 */
-export function sortBoostTasks(tasks: DownloadTask[]): DownloadTask[] {
-  return [...tasks].sort(
-    (a, b) =>
-      (b.upspeed_bytes ?? 0) - (a.upspeed_bytes ?? 0) ||
-      (b.uploaded_bytes ?? 0) - (a.uploaded_bytes ?? 0),
-  );
-}
-
-export type BoostMode = "running" | "paused" | "off";
-
-export interface BoostSite {
-  id: string;
-  name: string;
-  mode: BoostMode;
-  tasks: DownloadTask[];
-  /** 后端的在池概况（保留期、待清理数）；pool 没取到时为 undefined */
-  pool?: BoostPoolSite;
-}
-
-/**
- * 刷流种子按来源站点的开关状态分组。
- *
- * 关掉刷流不会删种：已下好的种子留在下载器里继续满速做种（暂停只是每种限速），引擎也
- * 不再汰换——所以「还有刷流种子」不等于「刷流开着」。`pool` 为 null（还没取到或取失败）
- * 时一律当作运行中，不替用户下「已关闭」的结论。
- */
-export function boostSites(tasks: DownloadTask[], pool: BoostPool | null, locale: AppLocale = requestLocale() ?? "zh-Hans") {
-  const t = appTranslator(locale);
-  const poolSites = new Map((pool?.sites ?? []).map((site) => [site.site_id, site]));
-  const bySite = new Map<string, DownloadTask[]>();
-  for (const task of tasks) {
-    const key = task.site_id ?? "";
-    const bucket = bySite.get(key);
-    if (bucket) bucket.push(task);
-    else bySite.set(key, [task]);
-  }
-  const sites: BoostSite[] = [...bySite.entries()]
-    .map(([id, siteTasks]) => {
-      const info = poolSites.get(id);
-      const mode: BoostMode = !pool
-        ? "running"
-        : info?.boost_enabled
-          ? info.boost_paused
-            ? "paused"
-            : "running"
-          : "off";
-      const name = siteTasks[0]?.site_name || info?.site_name || (id || t("activity.overview.unknownSite"));
-      return { id, name, mode, tasks: siteTasks, pool: info };
-    })
-    .sort((a, b) => b.tasks.length - a.tasks.length);
-  const taskStates = new Map<string, BoostPoolTask>(
-    (pool?.tasks ?? []).map((task) => [task.info_hash.toLowerCase(), task]),
-  );
-  return {
-    sites,
-    taskStates,
-    /** 某个状态下的种子数 */
-    count: (mode: BoostMode) =>
-      sites.filter((site) => site.mode === mode).reduce((n, site) => n + site.tasks.length, 0),
-    /** 已请求清理、等着自动删除的种子数 */
-    scheduledCount: (pool?.tasks ?? []).filter((task) => task.cleanup_scheduled).length,
-  };
-}
-
-/**
- * 总览上的刷流一行：按站点开关状态说清楚——全关了是「刷流已关闭 · N 个种子仍在做种」，
- * 全暂停是「刷流已暂停 · N 个种子限速做种」，否则「刷流做种」并补上部分关闭 / 暂停 /
- * 待删除；只有一切正常时才报已上传总量（ActivityDashboardRows.swift 的 ActivityBoostSummaryRow）。
- */
-export function boostSummary(tasks: DownloadTask[], pool: BoostPool | null, locale: AppLocale = requestLocale() ?? "zh-Hans") {
-  const t = appTranslator(locale);
-  const totals = boostTotals(tasks);
-  const sites = boostSites(tasks, pool, locale);
-  const off = sites.count("off");
-  const paused = sites.count("paused");
-  const scheduled = sites.scheduledCount;
-  const allOff = off === totals.count;
-  const allPaused = paused === totals.count;
-  const mode: BoostMode = allOff ? "off" : allPaused ? "paused" : "running";
-  const parts = [
-    allOff
-      ? t("activity.overview.boostSeeding", { count: totals.count })
-      : allPaused
-        ? t("activity.overview.boostLimited", { count: totals.count })
-        : t("activity.boost.torrentCount", { count: totals.count }),
-    `↑ ${formatBytes(totals.upSpeed)}/s`,
-    !allOff && off > 0 ? t("activity.overview.boostSiteOff", { count: off }) : null,
-    !allPaused && paused > 0 ? t("activity.overview.boostPaused", { count: paused }) : null,
-    scheduled > 0 ? t("activity.overview.boostScheduled", { count: scheduled }) : null,
-    allOff || off > 0 || paused > 0 || scheduled > 0
-      ? null
-      : t("activity.boost.uploadedSize", { size: formatBytes(totals.uploaded) }),
-  ];
-  return {
-    mode,
-    title: allOff ? t("activity.boost.off") : allPaused ? t("activity.boost.paused") : t("activity.boost.heading"),
-    detail: parts.filter((part): part is string => part != null).join(" · "),
-  };
 }

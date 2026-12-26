@@ -811,7 +811,7 @@
   "item": {
     "markFailed": "Gesehen-Status konnte nicht aktualisiert werden. Bitte versuche es erneut.",
     "restoreFailed": "Datei konnte nicht wiederhergestellt werden. Bitte versuche es erneut.",
-    "purgeOriginalHint": "Diese Datei liegt noch am ursprünglichen Ort, weil sie nicht in den Papierkorb verschoben wurde. Beim Entfernen wird sie dauerhaft von der Festplatte gelöscht. Seedet dein Downloader diese Datei, endet das Seeding. Prüfe vorher die Seeding-Anforderungen deines Trackers.",
+    "purgeOriginalHint": "Diese Datei liegt noch am ursprünglichen Ort, weil sie nicht in den Papierkorb verschoben wurde. Beim Entfernen wird sie dauerhaft von der Festplatte gelöscht. Seedet dein Downloader diese Datei, endet das Seeding.",
     "purgeTrashHint": "Damit wird die Datei sofort dauerhaft aus dem Papierkorb gelöscht, ohne das Ende der Aufbewahrungszeit abzuwarten.",
     "purgeNow": "Jetzt entfernen",
     "notNow": "Jetzt nicht",

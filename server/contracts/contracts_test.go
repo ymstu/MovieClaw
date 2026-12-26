@@ -36,8 +36,8 @@ func TestOpenAPIIsValidJSONAndContainsRemovedRoutesFromBaseline(t *testing.T) {
 }
 
 func TestRemovedRoutesAndEnvAreComplete(t *testing.T) {
-	if len(RemovedRoutes) != 37 {
-		t.Fatalf("RemovedRoutes = %d entries, want 37", len(RemovedRoutes))
+	if len(RemovedRoutes) != 54 {
+		t.Fatalf("RemovedRoutes = %d entries, want 54", len(RemovedRoutes))
 	}
 	seen := map[string]bool{}
 	for _, r := range RemovedRoutes {

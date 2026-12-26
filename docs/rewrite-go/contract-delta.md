@@ -24,7 +24,7 @@ M0 起 Go 服务端不实现、不注册、不读取以下四类功能：
 
 ---
 
-## 2. 移除的 API 路由（共 37 条）
+## 2. 移除的 API 路由（共 54 条）
 
 这些路由仍存在于冻结的 v0.54.0 OpenAPI 文档中（用于保持客户端兼容与导出可复现），但 Go 路由表**故意不注册**它们。任何方法/路径组合均返回统一 404：`{"detail":"Not Found"}`，响应仍带 `X-Movieclaw-Spec-Hash: dc322d18334ee750` 与安全响应头。
 
@@ -67,12 +67,31 @@ M0 起 Go 服务端不实现、不注册、不读取以下四类功能：
 | 35 | GET | `/api/v1/plugins/{entry_id}/web/{path}` | `ui.apps.file` | 旧插件网页托管 |
 | 36 | GET | `/api/v1/ui/apps` | `ui.apps.list` | 旧插件网页入口 |
 | 37 | POST | `/api/v1/ui/apps/{entry_id}/errors` | `ui.apps.errors.report` | 旧插件网页入口 |
+| 38 | POST | `/api/v1/sites` | `site.add` | PT 站点配置（已改为内置 BT 站） |
+| 39 | PUT | `/api/v1/sites/{site_id}` | `site.update` | PT 站点配置 |
+| 40 | DELETE | `/api/v1/sites/{site_id}` | `site.delete` | PT 站点配置 |
+| 41 | PATCH | `/api/v1/sites/{site_id}/protection` | `site.protection.set` | PT 站点保护 |
+| 42 | POST | `/api/v1/sites/{site_id}/proxy` | `site.proxy.request` | PT 站点图片代理 |
+| 43 | PATCH | `/api/v1/sites/{site_id}/ratio-boost` | `site.ratio-boost.set` | PT 刷流 |
+| 44 | PATCH | `/api/v1/sites/{site_id}/ratio-boost/pause` | `site.ratio-boost.pause` | PT 刷流 |
+| 45 | GET | `/api/v1/sites/sync-stats` | `site.stats` | PT Cookie 同步统计 |
+| 46 | GET | `/api/v1/sites/boost-pool` | `site.boost-pool.show` | PT 刷流池 |
+| 47 | POST | `/api/v1/sites/boost-pool/cleanup` | `site.boost-pool.cleanup` | PT 刷流池 |
+| 48 | GET | `/api/v1/sites/boost-stats` | `site.boost-stats` | PT 刷流统计 |
+| 49 | GET | `/api/v1/extension/ping` | `extension.ping` | PT Cookie 同步扩展 |
+| 50 | GET | `/api/v1/extension/sites` | `extension.sites.list` | PT Cookie 同步扩展 |
+| 51 | POST | `/api/v1/extension/cookies` | `extension.cookies.push` | PT Cookie 同步扩展 |
+| 52 | GET | `/api/v1/extension/token` | `extension.token.show` | PT Cookie 同步扩展 |
+| 53 | POST | `/api/v1/extension/token` | `extension.token.create` | PT Cookie 同步扩展 |
+| 54 | DELETE | `/api/v1/extension/token` | `extension.token.revoke` | PT Cookie 同步扩展 |
 
-冻结 OpenAPI 统计：547 operations - 37 removed = 510 个主 API operation 留给后续 Go 实现。Jellyfin 兼容 API 不在该 OpenAPI 中（见 AMB-006）。
+> 站点目录已改为 1 个内置公开 BT 站点（`btbtla`），只保留 `GET /api/v1/sites/catalog`、`GET /api/v1/sites`、`GET /api/v1/sites/{site_id}`、`PATCH /api/v1/sites/{site_id}/status`、`POST /api/v1/sites/{site_id}/verify` 5 条路由；站点启停/验证状态存 `app_setting` 的 `sites.bt`。`site_credential` 表仅保留在冻结 schema baseline 与验收 seed 中，Go 不再读写。
+
+冻结 OpenAPI 统计：547 operations - 54 removed = 493 个主 API operation 留给后续 Go 实现。Jellyfin 兼容 API 不在该 OpenAPI 中（见 AMB-006）。
 
 ### 2.1 移除功能相关的冻结 spec schema 字段与查询参数
 
-> **仅在冻结 spec 保留以维持 v0.54 字节兼容；Go 不实现、不读写、不暴露 UI。** 本 PR 不修改 `server/contracts/openapi.json`（不删除字段、不删除组件、不加回路由），也不修改 `server/contracts/removed.go` 的 37 条路由；下列字段/参数/组件只在冻结的 v0.54.0 OpenAPI 中存在，供旧客户端与导出复现使用，不代表 Go 侧实现契约或 UI 入口。
+> **仅在冻结 spec 保留以维持 v0.54 字节兼容；Go 不实现、不读写、不暴露 UI。** 本 PR 不修改 `server/contracts/openapi.json`（不删除字段、不删除组件、不加回路由），也不修改 `server/contracts/removed.go` 的 54 条路由；下列字段/参数/组件只在冻结的 v0.54.0 OpenAPI 中存在，供旧客户端与导出复现使用，不代表 Go 侧实现契约或 UI 入口。
 
 **直接字段与查询参数（逐条）：**
 
@@ -238,7 +257,7 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 
 **结论**：服务端直接不注册相关路由，返回正常 404 `{"detail":"Not Found"}`；不保留兼容占位路由、不返回假响应、不加 feature flag / 隐藏开关。冻结 OpenAPI 保留 v0.54.0 文档用于客户端兼容与导出复现，移除清单由 `contracts/removed.go` 和本文件记录。Web/Apple/Android/Go CLI 若仍引用旧 NER 路由/字段，服务端按普通 404 处理；客户端据此隐藏或降级，不要求服务端提供假数据。
 
-**实现/守护**：`server/contracts/removed.go` 冻结 37 条路由；`TestErrorEnvelopesValidationAndRemovedRoutes` 对 37 条路由逐条请求并断言 404、精确 body、spec hash 响应头；`TestRemovedConfigAndSourceTokensAbsent` 扫描 `server/internal`、`server/cmd` 的非测试 Go/JSON 文件，确保无移除路由、环境变量、表名、`mcplugin`、`ppocr`、`models/ner`、`models/asr`、`SAFE_MODE` 等 token 残留；`diff_python_reference.py` 额外实机验证 37 条路由在 Go 为 plain 404、在 Python oracle 仍可服务（记录为预期契约差异）。
+**实现/守护**：`server/contracts/removed.go` 冻结 54 条路由；`TestErrorEnvelopesValidationAndRemovedRoutes` 对移除路由逐条请求并断言 404、精确 body、spec hash 响应头；`TestRemovedConfigAndSourceTokensAbsent` 扫描 `server/internal`、`server/cmd` 的非测试 Go/JSON 文件，确保无移除路由、环境变量、表名、`mcplugin`、`ppocr`、`models/ner`、`models/asr`、`SAFE_MODE` 等 token 残留；`diff_python_reference.py` 额外实机验证 54 条路由在 Go 为 plain 404、在 Python oracle 仍可服务（记录为预期契约差异）。
 
 ### AMB-002：旧 `.mcplugin` 与旧插件管理路由；新 WASM 管理面
 
@@ -278,11 +297,11 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 ### AMB-007：spec hash 冻结时机、算法与 CLI 偏斜行为
 
 **结论**：
-- **冻结时机**：M0 以 v0.54.0（`eef01afc8`）为基线冻结 `server/contracts/openapi.json`，不删除其中 37 条已移除路由（保持与 Python v0.54.0 导出字节级一致、客户端兼容、导出脚本可复现）。移除路由由 `contracts/removed.go` + `contract-delta.md` 记录；未来 Go 主 API 实际路由数为 510。
+- **冻结时机**：M0 以 v0.54.0（`eef01afc8`）为基线冻结 `server/contracts/openapi.json`，不删除其中已移除路由（保持与 Python v0.54.0 导出字节级一致、客户端兼容、导出脚本可复现）。移除路由由 `contracts/removed.go` + `contract-delta.md` 记录；未来 Go 主 API 实际路由数为 493。
 - **算法**：对去掉末尾 `\n` 的规范 JSON 字节做 SHA-256，取前 16 个十六进制字符；当前值 `dc322d18334ee750`，与 Python live server `/api/v1/health` 及 `X-Movieclaw-Spec-Hash` 一致。
 - **Go 对齐**：Go 嵌入同一份 `openapi.json`，`contracts.SpecHash` 由同一算法计算；`/api/v1/health` 的 `spec_hash` 与所有 `/api/v1` 响应的 `X-Movieclaw-Spec-Hash` 使用该值。测试 `TestSpecHashMatchesFrozenContract` 守护 hash，`TestHealthProofAndHeaders` 守护响应头/字段。
 - **后续变更**：M1+ 若新增/调整 API，必须重新导出并更新冻结文件、hash、路由矩阵与契约测试；不得手改 spec。
-- **CLI 旧 spec 偏斜**：旧 Go CLI 内嵌的 spec 仍包含 37 条移除 operation；调用这些 operation 时服务端返回正常 404（不返回假数据），CLI 应把 404 作为“服务端不支持/功能已移除”处理并提示升级 CLI；CLI 不因 404 崩溃或重试。新 CLI 从更新后的 spec 生成，不再暴露这些命令。
+- **CLI 旧 spec 偏斜**：旧 Go CLI 内嵌的 spec 仍包含 54 条移除 operation；调用这些 operation 时服务端返回正常 404（不返回假数据），CLI 应把 404 作为“服务端不支持/功能已移除”处理并提示升级 CLI；CLI 不因 404 崩溃或重试。新 CLI 从更新后的 spec 生成，不再暴露这些命令。
 
 **实现/守护**：`server/contracts/contracts_test.go`（hash、JSON 有效、移除路由存在于冻结 spec、移除清单数量）；`server/internal/httpapi/httpapi_test.go`（health/headers/removed 404）；`server/scripts/export_openapi.py --check` 在 CI contract job 中验证冻结文件与 v0.54.0 导出字节一致；`diff_python_reference.py` 对比 Go 与 Python live `/health` hash。
 
@@ -312,7 +331,7 @@ M0 兼容探针最小服务实现：
 - `internal/updatesign`：Ed25519 更新清单验签（Python 向量）。
 - `internal/seed`：确定性种子库生成（默认 37000 条目 / 70000 文件；固定 `.secret_key`、固定时间戳、固定 Argon2 哈希、固定 Fernet 密文；不提交二进制库）。
 - `internal/bench`：modernc vs mattn 基准（见 `benchmarks.md`）。
-- `scripts/diff_python_reference.py`：Go vs Python 参考服务差分（68 个 case，含 secure cookie 双轮、旧 Cookie、账号切换、DB 状态快照、37 条移除路由 404 对照），当前结果 `cases=68 unexpected_diffs=0 ok=True`。
+- `scripts/diff_python_reference.py`：Go vs Python 参考服务差分（68 个 case，含 secure cookie 双轮、旧 Cookie、账号切换、DB 状态快照、54 条移除路由 404 对照），当前结果 `cases=68 unexpected_diffs=0 ok=True`。
 
 证据命令（本地/CI 可复现）：
 
@@ -334,7 +353,7 @@ make fmt-check vet lint contract bench-smoke cross
 
 - **新增**：`server/**`、`docs/rewrite-go/{contract-delta,architecture,plugin-protocol,upgrade-rollback,benchmarks}.md`、`.github/workflows/go.yml`。
 - **修改**：`.github/workflows/ci.yml`（仅 7 行，CI-only）。
-- **不修改**：现有 Python 服务端 / Web / 客户端 / CLI 源码与配置；`server/contracts/openapi.json` 冻结字节；`server/contracts/removed.go` 的 37 条路由；`server/acceptance/` 与 `docs/rewrite-go/testing.md`（测试 Bot 负责，未触碰）。
+- **不修改**：现有 Python 服务端 / Web / 客户端 / CLI 源码与配置；`server/contracts/openapi.json` 冻结字节；`server/contracts/removed.go` 的 54 条路由；`server/acceptance/` 与 `docs/rewrite-go/testing.md`（测试 Bot 负责，未触碰）。
 
 ### 8.1 `.github/workflows/ci.yml` 改动的动机与范围
 

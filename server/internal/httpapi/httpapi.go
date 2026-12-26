@@ -325,7 +325,6 @@ func (a *App) routes() chi.Router {
 	a.registerDownloaderRoutes(r)
 	a.registerRuleSetRoutes(r)
 	a.registerSubscriptionRoutes(r)
-	a.registerExtensionRoutes(r)
 	a.registerSearchRoutes(r)
 	a.registerPushRoutes(r)
 	a.registerChannelPushRoutes(r)

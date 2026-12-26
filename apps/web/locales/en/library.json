@@ -811,7 +811,7 @@
   "item": {
     "markFailed": "Could not update watched status. Please try again.",
     "restoreFailed": "Could not restore the file. Please try again.",
-    "purgeOriginalHint": "This file is still in its original location because it was not moved to the recycle bin. Clearing it deletes it from disk permanently. If your downloader is seeding this file, seeding will stop. Check your tracker's seeding requirements first.",
+    "purgeOriginalHint": "This file is still in its original location because it was not moved to the recycle bin. Clearing it deletes it from disk permanently. If your downloader is seeding this file, seeding will stop.",
     "purgeTrashHint": "This permanently deletes the file from the recycle bin immediately, without waiting for the retention period.",
     "purgeNow": "Clear now",
     "notNow": "Not now",

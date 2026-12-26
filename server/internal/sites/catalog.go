@@ -27,11 +27,6 @@ var (
 	catalogLoaded bool
 )
 
-var defaultAuthByFramework = map[string][]string{
-	"api":      {"apikey"},
-	"nexusphp": {"cookie", "credential"},
-}
-
 func unquoteYAML(v string) string {
 	v = strings.TrimSpace(v)
 	if i := strings.Index(v, " #"); i >= 0 {
@@ -85,7 +80,7 @@ func parseSiteYAML(raw string) (SiteConfig, bool) {
 				}
 				for _, part := range strings.Split(val, ",") {
 					p := strings.ToLower(strings.TrimSpace(unquoteYAML(part)))
-					if p == "cookie" || p == "apikey" || p == "credential" {
+					if p != "" {
 						supported = append(supported, p)
 					}
 				}
@@ -97,8 +92,6 @@ func parseSiteYAML(raw string) (SiteConfig, bool) {
 	}
 	if hasSupported {
 		cfg.SupportedAuthTypes = supported
-	} else {
-		cfg.SupportedAuthTypes = append([]string(nil), defaultAuthByFramework[cfg.Framework]...)
 	}
 	return cfg, true
 }
@@ -156,52 +149,6 @@ func Get(siteID string) (SiteConfig, bool) {
 	loadCatalog()
 	cfg, ok := catalogByID[siteID]
 	return cfg, ok
-}
-
-// RequiredFields mirrors movieclaw_api.services.auth_factory.required_fields.
-func RequiredFields(authType string) []string {
-	switch authType {
-	case "cookie":
-		return []string{"cookie"}
-	case "apikey":
-		return []string{"api_key"}
-	case "credential":
-		return []string{"username", "password"}
-	}
-	return nil
-}
-
-// RegistrableDomain mirrors the API's simplified registrable-domain helper.
-func RegistrableDomain(host string) string {
-	host = strings.ToLower(strings.TrimSpace(host))
-	if i := strings.Index(host, ":"); i >= 0 {
-		host = host[:i]
-	}
-	parts := []string{}
-	for _, p := range strings.Split(host, ".") {
-		if p != "" {
-			parts = append(parts, p)
-		}
-	}
-	if len(parts) <= 2 {
-		return strings.Join(parts, ".")
-	}
-	lastTwo := strings.Join(parts[len(parts)-2:], ".")
-	switch lastTwo {
-	case "co.uk", "org.uk", "gov.uk", "ac.uk", "me.uk", "com.cn", "net.cn", "org.cn", "gov.cn", "com.hk", "com.tw", "com.au", "co.jp", "co.kr":
-		return strings.Join(parts[len(parts)-3:], ".")
-	}
-	return lastTwo
-}
-
-// AuthTypeSupported checks whether the catalog site supports authType.
-func AuthTypeSupported(cfg SiteConfig, authType string) bool {
-	for _, t := range cfg.SupportedAuthTypes {
-		if t == authType {
-			return true
-		}
-	}
-	return false
 }
 
 func (c SiteConfig) String() string {

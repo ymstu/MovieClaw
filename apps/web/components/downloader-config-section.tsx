@@ -41,7 +41,6 @@ import {
   updateDownloader,
 } from "@/lib/api/downloaders";
 import type { PathProbe } from "@/lib/api/downloaders";
-import { listConfiguredSites, listSiteCatalog } from "@/lib/api/sites";
 import { formatRelativeTime } from "@/lib/time";
 import { useVisiblePolling } from "@/lib/use-visible-polling";
 
@@ -52,22 +51,6 @@ const STATUS_META: Record<DownloaderStatus, { label: AppMessageKey; color: strin
   pending: { label: "download.config.pending", color: "#c0c4cc" },
   failed: { label: "download.config.failed", color: "var(--danger)" },
 };
-
-/**
- * 选这台下载器刷流、且刷流开着的站点名称（删除确认用）。删除是低频操作，
- * 现取即可；取不到就不提示（后端照样会关闭这些站点的刷流）。
- */
-async function boostSitesOn(downloaderId: number): Promise<string[]> {
-  try {
-    const [sites, catalog] = await Promise.all([listConfiguredSites(), listSiteCatalog()]);
-    const names = new Map(catalog.map((c) => [c.site_id, c.display_name]));
-    return sites
-      .filter((s) => s.boost_enabled && s.boost_downloader_id === downloaderId)
-      .map((s) => names.get(s.site_id) ?? s.site_id);
-  } catch {
-    return [];
-  }
-}
 
 /**
  * 可接入的下载器类型：由下载器插件登记（官方的 qBittorrent / Transmission，或第三方插件），
@@ -528,20 +511,10 @@ function DownloaderRow({
                   disabled: busy,
                   onSelect: () =>
                     void guard(async () => {
-                      // 选它做刷流下载器的站点会被一并关闭刷流（后端执行，见
-                      // DownloaderConfigService.delete），确认前讲清楚影响哪些站点
-                      const boostSites = await boostSitesOn(downloader.id);
                       if (
                         !(await confirm({
                           title: t("download.config.deleteTitle", { name: downloader.name }),
                           description: t("download.config.deleteHint"),
-                          bullets:
-                            boostSites.length > 0
-                              ? [
-                                  t("download.config.deleteBoostWarning", { sites: boostSites.join(t("download.config.listSeparator")) }),
-                                  t("download.config.deleteBoostHint"),
-                                ]
-                              : undefined,
                           confirmLabel: t("download.config.delete"),
                           tone: "danger",
                         }))
@@ -743,7 +716,7 @@ function PathMappingTable({
 
 /* —— 限速与队列弹窗：实时读写下载器的全局限速与任务队列上限 ——
    队列上限（qB 最大活动种子数 / Tr 下载与做种队列）决定同时活动的任务数，
-   刷流做种多时最容易撞上：任务进 queued 排队、免费窗口内可能下不完。 */
+   大量做种时最容易撞上：任务进 queued 排队。 */
 
 const KIB = 1024;
 

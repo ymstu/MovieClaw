@@ -93,7 +93,7 @@
     "backItem": "返回详情",
     "latest": "最新资源",
     "alsoHint": "与这些名字一起搜索，结果已按站点合并",
-    "snapshotHint": "这是历史留存的结果快照，站点数据（做种数/促销/链接）可能已变化",
+    "snapshotHint": "这是历史留存的结果快照，站点数据（做种数/链接）可能已变化",
     "research": "重新搜索",
     "noSites": "当前没有「已启用且验证通过」的站点，请先在设置里配置站点。",
     "errorTitle": "搜索出错",
@@ -116,7 +116,7 @@
     "allPages": "已加载全部 {count} 页结果",
     "noPoster": "以下 {count} 条结果没有海报，按列表展示",
     "searchingSites": "正在搜索 {count} 个站点，结果将实时呈现…",
-    "wrongTorrentHistory": "该历史记录不是 PT 种子搜索",
+    "wrongTorrentHistory": "该历史记录不是种子资源搜索",
     "wrongTitleHistory": "该历史记录不是影视条目搜索"
   },
   "group": {

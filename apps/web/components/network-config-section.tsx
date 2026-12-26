@@ -41,7 +41,7 @@ import {
  *
  * 小节：
  *   代理 —— 方式三选一 + （手动）地址 /（环境变量）探测结果
- *   走代理的服务 —— 内置服务开关 + 每行连通性测试；PT 站点单独一张卡
+ *   走代理的服务 —— 内置服务开关 + 每行连通性测试；资源站点单独一张卡
  *   外部访问 —— 外部访问地址 / 对外端口（原「应用」分区迁来，
  *     见 external-access-section.tsx）
  *   镜像 / 反代地址 —— 高级项，默认折叠，沉底
@@ -302,7 +302,7 @@ export function NetworkConfigSection() {
         <SettingsList>{serviceRows(builtinServices)}</SettingsList>
       </SettingsSection>
 
-      {/* —— PT 站点（有已配置站点才出现）—— */}
+      {/* —— 资源站点（有已配置站点才出现）—— */}
       {siteServices.length > 0 && (
         <SettingsSection
           title={t("settings.network.proxy.sites")}

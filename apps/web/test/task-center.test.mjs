@@ -36,9 +36,9 @@ test("重复查询参数取第一个值，不被数组绕过", () => {
   assert.equal(taskCenterViewFromQuery(["attention", "active"]), "attention");
 });
 
-test("手机总览的二级页只认 active / history / plays / stats / boost，其余落在总览", () => {
+test("手机总览的二级页只认 active / history / plays / stats，其余落在总览", () => {
   assert.equal(activityPageFromQuery("plays"), "plays");
-  assert.equal(activityPageFromQuery("boost"), "boost");
+  assert.equal(activityPageFromQuery("boost"), null);
   assert.equal(activityPageFromQuery("history"), "history");
   // 需要处理与正在播放就在总览最上面，不另开页
   assert.equal(activityPageFromQuery("attention"), null);
@@ -47,7 +47,7 @@ test("手机总览的二级页只认 active / history / plays / stats / boost，
   assert.equal(activityPageFromQuery(["stats", "plays"]), "stats");
 });
 
-test("刷流二级页的深链在两段版式里落到任务视角的进行中", () => {
-  assert.equal(activityScopeFromQuery("boost"), "tasks");
-  assert.equal(taskCenterViewFromQuery("boost"), "active");
+test("已移除的刷流深链回落到默认观看总览", () => {
+  assert.equal(activityScopeFromQuery("boost"), "media");
+  assert.equal(taskCenterViewFromQuery("boost"), "all");
 });

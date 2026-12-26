@@ -8,8 +8,7 @@ import { useTranslations } from "next-intl";
  * 网盘是插件，弹窗不认识具体网盘：按后端声明的登录方式通用渲染。
  *   - 扫码（推荐）：先选登录选项（如 115 的登录端，默认已选好、避开常见冲突）→ 显示二维码与状态 →
  *     扫完码服务端在后台建好账号，这里轮询到 confirmed 就完成；
- *   - 浏览器扩展：在已登录网盘的网页上点 MovieClaw 扩展同步，账号自动出现（这里等着刷新列表）；
- *     扩展用不了时可以展开粘贴整页 Cookie；
+ *   - 粘贴 Cookie：直接粘贴已登录网盘的整页 Cookie；
  *   - 填写凭据：开放平台的 Client ID / 密钥这类，字段由插件声明（login.form），按插件设置的通用表单画，
  *     提交后插件真去网盘验一次才建账号。
  * 同一网盘用户重新登录会更新原账号（不新建、不改名）；从账号卡片上重新登录时带上账号 id，
@@ -18,10 +17,6 @@ import { useTranslations } from "next-intl";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { Route } from "next";
-import Link from "next/link";
-
-import { LINK_CLASS } from "@/components/cloud-push-ui";
 import { Modal } from "@/components/modal";
 import { parseValue, SchemaForm, unsupportedField } from "@/components/schema-form";
 import {
@@ -37,7 +32,6 @@ import {
   cancelDriveLogin,
   getDriveLogin,
   importDriveCookie,
-  listDriveAccounts,
   loginDriveWithForm,
   startDriveLogin,
 } from "@/lib/api/drives";
@@ -46,7 +40,7 @@ import { useVisiblePolling } from "@/lib/use-visible-polling";
 
 const FAILED = new Set(["expired", "failed"]);
 
-type Tab = "scan" | "form" | "extension";
+type Tab = "scan" | "form" | "cookie";
 
 /** 重新登录默认打开哪一页：沿用原来的方式；网页端 Cookie 容易被挤掉，照旧引导改扫码 */
 const METHOD_TAB: Record<DriveAccount["login_method"], Tab> = {
@@ -70,7 +64,7 @@ export function DriveLoginDialog({ backend, relogin, onClose, onDone }: DriveLog
   const tabs: { id: Tab; label: string }[] = [
     ...(backend.login.scan ? [{ id: "scan" as const, label: t("settings.drives.scanLogin") }] : []),
     ...(form ? [{ id: "form" as const, label: t("settings.drives.formLogin") }] : []),
-    ...(backend.login.cookie ? [{ id: "extension" as const, label: t("settings.drives.extensionLogin") }] : []),
+    ...(backend.login.cookie ? [{ id: "cookie" as const, label: t("settings.drives.cookieLogin") }] : []),
   ];
   // 填表登录的账号重新登录时不该一进来就发起扫码
   const preferred = relogin ? METHOD_TAB[relogin.login_method] : undefined;
@@ -97,7 +91,7 @@ export function DriveLoginDialog({ backend, relogin, onClose, onDone }: DriveLog
           ) : tab === "form" && form ? (
             <FormBody backend={backend} schema={form} relogin={relogin?.id} onDone={onDone} />
           ) : (
-            <ExtensionBody backend={backend} relogin={relogin?.id} onDone={onDone} />
+            <CookieBody backend={backend} relogin={relogin?.id} onDone={onDone} />
           )}
         </div>
         <div className="mt-6 flex justify-end">
@@ -275,9 +269,9 @@ function ScanBody({
   );
 }
 
-/* —— 浏览器扩展（与粘贴 Cookie） —— */
+/* —— 粘贴整页 Cookie —— */
 
-function ExtensionBody({
+function CookieBody({
   backend,
   relogin,
   onDone,
@@ -287,34 +281,9 @@ function ExtensionBody({
   onDone: (account: DriveAccount, created: boolean) => void;
 }) {
   const t = useTranslations();
-  const domain = backend.login.cookie_domains[0] ?? "";
-  const [paste, setPaste] = useState(false);
   const [cookie, setCookie] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const knownRef = useRef<Map<number, string> | null>(null);
-
-  // 等扩展推送：账号出现（或同一账号的登录更新了）就算完成
-  useVisiblePolling(
-    () => {
-      void listDriveAccounts()
-        .then((rows) => {
-          const mine = rows.filter((r) => r.backend === backend.type && r.login_method === "cookie");
-          if (knownRef.current == null) {
-            knownRef.current = new Map(rows.map((r) => [r.id, r.profile_at ?? r.created_at]));
-            return;
-          }
-          const known = knownRef.current;
-          const fresh = mine.find(
-            (r) => !known.has(r.id) || known.get(r.id) !== (r.profile_at ?? r.created_at),
-          );
-          if (fresh) onDone(fresh, !known.has(fresh.id));
-        })
-        .catch(() => {});
-    },
-    paste ? null : 2000,
-    { leading: true },
-  );
 
   async function submit() {
     setBusy(true);
@@ -331,48 +300,27 @@ function ExtensionBody({
 
   return (
     <div className="space-y-4 text-sub leading-6 text-[var(--text-muted)]">
-      <ol className="list-decimal space-y-1 pl-5">
-        <li>
-          {t.rich("settings.drives.extensionStepOne", { domain: domain, domainTag: (chunks) => <span className="text-[var(--text)]">{chunks}</span> })}
-        </li>
-        <li>{t("settings.drives.extensionStepTwo")}</li>
-        <li>{t("settings.drives.extensionStepThree")}</li>
-      </ol>
       <div className="rounded-xl border border-[var(--warn)]/30 bg-[var(--warn)]/[0.07] px-4 py-3 text-caption leading-5">
         {t.rich("settings.drives.cookieWarning", { strong: (chunks) => <b className="text-[var(--text)]">{chunks}</b> })}
       </div>
-      <p className="text-caption text-[var(--text-faint)]">
-        {t.rich("settings.drives.installExtension", { sites: (chunks) => <Link href={"/settings/sites" as Route} className={`mx-1 ${LINK_CLASS}`}>{chunks}</Link> })}
-        {!paste && (
-          <button
-            type="button"
-            onClick={() => setPaste(true)}
-            className="ml-2 underline underline-offset-4 hover:text-[var(--text)]"
-          >
-            {t("settings.drives.pasteCookie")}
-          </button>
-        )}
-      </p>
-      {paste && (
-        <div className="space-y-2">
-          <textarea
-            value={cookie}
-            onChange={(e) => setCookie(e.target.value)}
-            rows={3}
-            placeholder={t("settings.drives.cookiePlaceholder")}
-            className={`${SETTINGS_INPUT_CLASS} w-full font-mono text-caption`}
-          />
-          {error && <p className="text-caption text-[var(--danger)]">{error}</p>}
-          <button
-            type="button"
-            disabled={busy || !cookie.trim()}
-            onClick={() => void submit()}
-            className={SETTINGS_PRIMARY_BUTTON_CLASS}
-          >
-            {busy ? t("settings.drives.checking") : t("settings.drives.signIn")}
-          </button>
-        </div>
-      )}
+      <div className="space-y-2">
+        <textarea
+          value={cookie}
+          onChange={(e) => setCookie(e.target.value)}
+          rows={3}
+          placeholder={t("settings.drives.cookiePlaceholder")}
+          className={`${SETTINGS_INPUT_CLASS} w-full font-mono text-caption`}
+        />
+        {error && <p className="text-caption text-[var(--danger)]">{error}</p>}
+        <button
+          type="button"
+          disabled={busy || !cookie.trim()}
+          onClick={() => void submit()}
+          className={SETTINGS_PRIMARY_BUTTON_CLASS}
+        >
+          {busy ? t("settings.drives.checking") : t("settings.drives.signIn")}
+        </button>
+      </div>
     </div>
   );
 }

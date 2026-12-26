@@ -2,34 +2,16 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
 
-func waitSiteStatus(t *testing.T, app *App, siteID, want string) map[string]any {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		rec := doRequest(t, app, http.MethodGet, "/api/v1/sites/"+siteID, "", nil, adminCookies(t, app)...)
-		if rec.Code == http.StatusOK {
-			data := dataMap(t, rec)
-			if data["status"] == want {
-				return data
-			}
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatalf("site %s did not reach status %s", siteID, want)
-	return nil
-}
-
-func TestSiteCatalog(t *testing.T) {
+func TestSiteCatalogBT(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
 	rec := doRequest(t, app, http.MethodGet, "/api/v1/sites/catalog", "", nil, admin...)
@@ -40,220 +22,192 @@ func TestSiteCatalog(t *testing.T) {
 	if err := json.Unmarshal(mustJSON(t, rec.Body.Bytes()), &list); err != nil {
 		t.Fatalf("decode catalog: %v", err)
 	}
-	if len(list) != 26 {
-		t.Fatalf("catalog len=%d want 26", len(list))
+	if len(list) != 1 {
+		t.Fatalf("catalog len=%d want 1", len(list))
 	}
 	byID := map[string]map[string]any{}
 	for _, item := range list {
 		byID[item["site_id"].(string)] = item
 	}
-	mteam, ok := byID["mteam"]
+	item, ok := byID["btbtla"]
 	if !ok {
-		t.Fatal("missing mteam")
+		t.Fatalf("missing btbtla in catalog")
 	}
-	types := mteam["supported_auth_types"].([]any)
-	if len(types) != 1 || types[0].(map[string]any)["auth_type"] != "apikey" {
-		t.Fatalf("mteam types=%v", types)
+	if types, ok := item["supported_auth_types"].([]any); !ok || len(types) != 0 {
+		t.Fatalf("btbtla supported_auth_types=%v", item["supported_auth_types"])
 	}
-	ttg, ok := byID["ttg"]
-	if !ok {
-		t.Fatal("missing ttg")
-	}
-	reqs := map[string][]any{}
-	for _, entry := range ttg["supported_auth_types"].([]any) {
-		m := entry.(map[string]any)
-		reqs[m["auth_type"].(string)] = m["required_fields"].([]any)
-	}
-	if len(reqs["cookie"]) != 1 || reqs["cookie"][0] != "cookie" {
-		t.Fatalf("ttg cookie reqs=%v", reqs["cookie"])
-	}
-	if len(reqs["credential"]) != 2 {
-		t.Fatalf("ttg credential reqs=%v", reqs["credential"])
+	for _, removed := range []string{"clm17", "cilisousuo"} {
+		if _, ok := byID[removed]; ok {
+			t.Fatalf("removed site %s still in catalog", removed)
+		}
 	}
 }
 
-func TestSiteConfigureValidation(t *testing.T) {
+func TestSitesListDefaultsAndStatusToggle(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
 
-	cases := []struct {
-		name string
-		body string
-		code int
-		err  string
-	}{
-		{"unsupported auth", `{"site_id":"mteam","auth_type":"cookie","cookie":"x"}`, http.StatusBadRequest, "BAD_REQUEST"},
-		{"missing fields", `{"site_id":"ttg","auth_type":"credential","username":"u"}`, http.StatusBadRequest, "BAD_REQUEST"},
-		{"unknown site", `{"site_id":"nope","auth_type":"cookie","cookie":"x"}`, http.StatusNotFound, "RESOURCE_NOT_FOUND"},
-		{"bad auth enum", `{"site_id":"mteam","auth_type":"other"}`, http.StatusUnprocessableEntity, "VALIDATION_ERROR"},
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/sites", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	for _, tc := range cases {
-		rec := doRequest(t, app, http.MethodPost, "/api/v1/sites", tc.body, nil, admin...)
-		if rec.Code != tc.code {
-			t.Fatalf("%s: status=%d want %d body=%s", tc.name, rec.Code, tc.code, rec.Body.String())
+	var list []map[string]any
+	if err := json.Unmarshal(mustJSON(t, rec.Body.Bytes()), &list); err != nil {
+		t.Fatalf("decode list: %v", err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("list len=%d want 1", len(list))
+	}
+	for _, item := range list {
+		if item["enabled"] != true || item["status"] != "active" || item["usable"] != true || item["auth_type"] != "none" {
+			t.Fatalf("default site view=%v", item)
 		}
-		code, _, _ := errorFields(t, rec)
-		if code != tc.err {
-			t.Fatalf("%s: code=%s want %s", tc.name, code, tc.err)
-		}
+	}
+
+	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/btbtla/status", `{"enabled":false}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("disable status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if data := dataMap(t, rec); data["enabled"] != false || data["usable"] != false {
+		t.Fatalf("disabled view=%v", data)
+	}
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/sites/btbtla", "", nil, admin...)
+	if rec.Code != http.StatusOK || dataMap(t, rec)["enabled"] != false {
+		t.Fatalf("show disabled status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	// Invalid payload and unknown site.
+	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/btbtla/status", `{}`, nil, admin...)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("invalid status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/sites/nope", "", nil, admin...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown site status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	// Re-enable so the default state is restored.
+	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/btbtla/status", `{"enabled":true}`, nil, admin...)
+	if rec.Code != http.StatusOK || dataMap(t, rec)["usable"] != true {
+		t.Fatalf("re-enable status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
 
-func TestSiteVerifyActiveEncryptedAndDesensitized(t *testing.T) {
+func TestSiteVerifySuccessFailure(t *testing.T) {
 	old := siteVerifyBaseURL
-	base := ""
+	t.Cleanup(func() { siteVerifyBaseURL = old })
+
+	status := http.StatusOK
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("x-api-key") != "secret-key" {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		base = "http://" + r.Host
-		w.WriteHeader(http.StatusOK)
+		w.WriteHeader(status)
 		_, _ = w.Write([]byte("ok"))
 	}))
 	defer srv.Close()
 	siteVerifyBaseURL = func(cfg sites.SiteConfig) string { return srv.URL }
-	t.Cleanup(func() { siteVerifyBaseURL = old })
 
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
-	rec := doRequest(t, app, http.MethodPost, "/api/v1/sites", `{"site_id":"mteam","auth_type":"apikey","api_key":"secret-key"}`, nil, admin...)
+
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/sites/btbtla/verify", "", nil, admin...)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("create status=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("verify status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	data := dataMap(t, rec)
-	if data["status"] != "verifying" {
-		t.Fatalf("initial status=%v", data["status"])
+	if data["status"] != "active" || data["last_verified_at"] == nil || data["last_error"] != nil {
+		t.Fatalf("verify active view=%v", data)
 	}
-	for _, key := range []string{"api_key", "cookie", "password", "username"} {
-		if _, ok := data[key]; ok {
-			t.Fatalf("response leaks %s: %v", key, data)
+
+	status = http.StatusServiceUnavailable
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/btbtla/verify", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("verify fail status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data = dataMap(t, rec)
+	if data["status"] != "failed" || data["usable"] != false || data["last_error"] != "errors.siteDiagnostic.unavailable" {
+		t.Fatalf("verify failed view=%v", data)
+	}
+
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/nope/verify", "", nil, admin...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("verify unknown status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestRemovedPTRoutesReturnNotFound(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	routes := []struct{ method, path string }{
+		{http.MethodPost, "/api/v1/sites"},
+		{http.MethodPut, "/api/v1/sites/btbtla"},
+		{http.MethodDelete, "/api/v1/sites/btbtla"},
+		{http.MethodPatch, "/api/v1/sites/btbtla/protection"},
+		{http.MethodPatch, "/api/v1/sites/btbtla/ratio-boost"},
+		{http.MethodGet, "/api/v1/sites/sync-stats"},
+		{http.MethodGet, "/api/v1/sites/boost-pool"},
+		{http.MethodPost, "/api/v1/sites/boost-pool/cleanup"},
+		{http.MethodGet, "/api/v1/sites/boost-stats"},
+		{http.MethodGet, "/api/v1/extension/ping"},
+		{http.MethodGet, "/api/v1/extension/sites"},
+		{http.MethodPost, "/api/v1/extension/cookies"},
+		{http.MethodGet, "/api/v1/extension/token"},
+	}
+	for _, rt := range routes {
+		rec := doRequest(t, app, rt.method, rt.path, "", nil, admin...)
+		if rec.Code != http.StatusNotFound || rec.Body.String() != `{"detail":"Not Found"}` {
+			t.Fatalf("%s %s status=%d body=%s", rt.method, rt.path, rec.Code, rec.Body.String())
 		}
 	}
-	var stored string
-	if err := app.DB.SQL.QueryRow(`SELECT api_key FROM site_credential WHERE site_id='mteam'`).Scan(&stored); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(stored, "enc::") || strings.Contains(stored, "secret-key") {
-		t.Fatalf("api_key not encrypted: %q", stored)
-	}
-	detail := waitSiteStatus(t, app, "mteam", "active")
-	if detail["usable"] != true {
-		t.Fatalf("usable=%v", detail["usable"])
-	}
-	if detail["last_error"] != nil {
-		t.Fatalf("last_error=%v", detail["last_error"])
-	}
-	if detail["profile"] == nil {
-		t.Fatalf("missing profile")
-	}
-	_ = base
 }
 
-func TestSiteVerifyFailureAndStatusToggle(t *testing.T) {
-	old := siteVerifyBaseURL
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusUnauthorized)
-	}))
-	defer srv.Close()
-	siteVerifyBaseURL = func(cfg sites.SiteConfig) string { return srv.URL }
-	t.Cleanup(func() { siteVerifyBaseURL = old })
-
-	app := newAcceptanceTestApp(t)
-	admin := adminCookies(t, app)
-	rec := doRequest(t, app, http.MethodPost, "/api/v1/sites", `{"site_id":"ttg","auth_type":"credential","username":"u","password":"p"}`, nil, admin...)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("create status=%d body=%s", rec.Code, rec.Body.String())
+func TestExtractSiteMagnet(t *testing.T) {
+	magnet := "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&dn=Movie"
+	doc := `<a href="` + strings.ReplaceAll(magnet, "&", "&amp;") + `">magnet</a>`
+	got, err := extractSiteMagnet(doc)
+	if err != nil || got != magnet {
+		t.Fatalf("magnet=%q err=%v", got, err)
 	}
-	detail := waitSiteStatus(t, app, "ttg", "failed")
-	if detail["usable"] != false || detail["last_error"] == nil || detail["last_checked_at"] == nil {
-		t.Fatalf("failed detail=%v", detail)
-	}
-	// Enable/disable is orthogonal to status.
-	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/ttg/status", `{"enabled":false}`, nil, admin...)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status toggle=%d body=%s", rec.Code, rec.Body.String())
-	}
-	detail = dataMap(t, rec)
-	if detail["enabled"] != false || detail["status"] != "failed" {
-		t.Fatalf("toggle detail=%v", detail)
+	if _, err := extractSiteMagnet("<html>no magnet</html>"); err == nil {
+		t.Fatal("expected magnet not found")
 	}
 }
 
-func TestSiteBoostPauseResumeRoundtrip(t *testing.T) {
-	old := siteVerifyBaseURL
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-	siteVerifyBaseURL = func(cfg sites.SiteConfig) string { return srv.URL }
-	t.Cleanup(func() { siteVerifyBaseURL = old })
-
+func TestDownloaderSubmitMagnetForBTSite(t *testing.T) {
+	srv, sources, _ := newFakeCD2(t)
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
-	rec := doRequest(t, app, http.MethodPost, "/api/v1/sites", `{"site_id":"mteam","auth_type":"apikey","api_key":"k"}`, nil, admin...)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("create=%d body=%s", rec.Code, rec.Body.String())
-	}
-	waitSiteStatus(t, app, "mteam", "active")
 
-	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/mteam/ratio-boost/pause", `{"paused":true}`, nil, admin...)
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("pause without boost=%d body=%s", rec.Code, rec.Body.String())
-	}
-	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/mteam/ratio-boost", `{"enabled":true}`, nil, admin...)
+	body := fmt.Sprintf(`{"name":"CD2","client_type":"clouddrive2","url":"%s","password":"tok","save_path":"/115/offline"}`, srv.URL)
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/downloaders", body, nil, admin...)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("enable boost=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("create downloader=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if dataMap(t, rec)["boost_paused"] != false {
-		t.Fatalf("expected unpaused after enable: %s", rec.Body.String())
-	}
-	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/mteam/ratio-boost/pause", `{"paused":true}`, nil, admin...)
-	if rec.Code != http.StatusOK || dataMap(t, rec)["boost_paused"] != true {
-		t.Fatalf("pause=%d body=%s", rec.Code, rec.Body.String())
-	}
-	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/mteam/ratio-boost/pause", `{"paused":false}`, nil, admin...)
-	if rec.Code != http.StatusOK || dataMap(t, rec)["boost_paused"] != false {
-		t.Fatalf("resume=%d body=%s", rec.Code, rec.Body.String())
-	}
-	doRequest(t, app, http.MethodPatch, "/api/v1/sites/mteam/ratio-boost/pause", `{"paused":true}`, nil, admin...)
-	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/mteam/ratio-boost", `{"enabled":false}`, nil, admin...)
-	data := dataMap(t, rec)
-	if data["boost_enabled"] != false || data["boost_paused"] != false {
-		t.Fatalf("disable boost=%s", rec.Body.String())
-	}
-}
+	id := int64(dataMap(t, rec)["id"].(float64))
+	waitDownloaderStatus(t, app, id, "active")
 
-func TestSiteUpdateDropsCookieSnapshot(t *testing.T) {
-	old := siteVerifyBaseURL
-	var calls int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&calls, 1)
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-	siteVerifyBaseURL = func(cfg sites.SiteConfig) string { return srv.URL }
-	t.Cleanup(func() { siteVerifyBaseURL = old })
+	magnet := "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&dn=Movie.2024.1080p"
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/downloaders/submit",
+		fmt.Sprintf(`{"site_id":"btbtla","download_url":"%s"}`, magnet), nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("submit=%d body=%s", rec.Code, rec.Body.String())
+	}
+	sub := dataMap(t, rec)
+	if sub["info_hash"] != "abcdef0123456789abcdef0123456789abcdef01" {
+		t.Fatalf("submit data=%v", sub)
+	}
+	if len(*sources) != 1 || (*sources)[0] != magnet {
+		t.Fatalf("CD2 got sources=%v", *sources)
+	}
 
-	app := newAcceptanceTestApp(t)
-	admin := adminCookies(t, app)
-	rec := doRequest(t, app, http.MethodPost, "/api/v1/sites", `{"site_id":"ttg","auth_type":"cookie","cookie":"uid=1; pass=old"}`, nil, admin...)
+	// Disabled site rejects submit.
+	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/btbtla/status", `{"enabled":false}`, nil, admin...)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("create=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("disable status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	waitSiteStatus(t, app, "ttg", "active")
-	now := testDBNow()
-	if _, err := app.DB.SQL.Exec(`INSERT INTO site_cookie (created_at, updated_at, site_id, cookies) VALUES (?, ?, 'ttg', '{"uid":"1"}')`, now, now); err != nil {
-		t.Fatal(err)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/downloaders/submit",
+		fmt.Sprintf(`{"site_id":"btbtla","download_url":"%s"}`, magnet), nil, admin...)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("disabled submit status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	rec = doRequest(t, app, http.MethodPut, "/api/v1/sites/ttg", `{"auth_type":"cookie","cookie":"uid=2; pass=new","enabled":true}`, nil, admin...)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("update=%d body=%s", rec.Code, rec.Body.String())
+	if _, _, key := errorFields(t, rec); key != "errors.sites.accessDisabled" {
+		t.Fatalf("disabled submit key=%s", key)
 	}
-	var count int
-	_ = app.DB.SQL.QueryRow(`SELECT COUNT(*) FROM site_cookie WHERE site_id='ttg'`).Scan(&count)
-	if count != 0 {
-		t.Fatalf("stale cookie snapshot count=%d", count)
-	}
-	waitSiteStatus(t, app, "ttg", "active")
 }

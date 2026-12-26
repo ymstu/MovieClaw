@@ -49,6 +49,24 @@ var RemovedRoutes = []RemovedRoute{
 	{"GET", "/api/v1/plugins/{entry_id}/web/{path}", "ui.apps.file"},
 	{"GET", "/api/v1/ui/apps", "ui.apps.list"},
 	{"POST", "/api/v1/ui/apps/{entry_id}/errors", "ui.apps.errors.report"},
+	// PT tracker features removed in favor of built-in public BT sites.
+	{"POST", "/api/v1/sites", "site.add"},
+	{"PUT", "/api/v1/sites/{site_id}", "site.update"},
+	{"DELETE", "/api/v1/sites/{site_id}", "site.delete"},
+	{"PATCH", "/api/v1/sites/{site_id}/protection", "site.protection.set"},
+	{"POST", "/api/v1/sites/{site_id}/proxy", "site.proxy.request"},
+	{"PATCH", "/api/v1/sites/{site_id}/ratio-boost", "site.ratio-boost.set"},
+	{"PATCH", "/api/v1/sites/{site_id}/ratio-boost/pause", "site.ratio-boost.pause"},
+	{"GET", "/api/v1/sites/sync-stats", "site.stats"},
+	{"GET", "/api/v1/sites/boost-pool", "site.boost-pool.show"},
+	{"POST", "/api/v1/sites/boost-pool/cleanup", "site.boost-pool.cleanup"},
+	{"GET", "/api/v1/sites/boost-stats", "site.boost-stats"},
+	{"GET", "/api/v1/extension/ping", "extension.ping"},
+	{"GET", "/api/v1/extension/sites", "extension.sites.list"},
+	{"POST", "/api/v1/extension/cookies", "extension.cookies.push"},
+	{"GET", "/api/v1/extension/token", "extension.token.show"},
+	{"POST", "/api/v1/extension/token", "extension.token.create"},
+	{"DELETE", "/api/v1/extension/token", "extension.token.revoke"},
 }
 
 // RemovedEnvVars are environment variables belonging to removed features. The

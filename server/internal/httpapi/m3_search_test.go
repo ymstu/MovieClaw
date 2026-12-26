@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -12,32 +13,6 @@ import (
 
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
-
-func setupActiveMTeam(t *testing.T, app *App, admin []*http.Cookie, searchSrv string) {
-	t.Helper()
-	oldVerify := siteVerifyBaseURL
-	oldSearch := siteSearchBaseURL
-	fakeVerify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("x-api-key") != "secret-key" {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
-	}))
-	t.Cleanup(fakeVerify.Close)
-	siteVerifyBaseURL = func(cfg sites.SiteConfig) string { return fakeVerify.URL }
-	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return searchSrv }
-	t.Cleanup(func() {
-		siteVerifyBaseURL = oldVerify
-		siteSearchBaseURL = oldSearch
-	})
-	rec := doRequest(t, app, http.MethodPost, "/api/v1/sites", `{"site_id":"mteam","auth_type":"apikey","api_key":"secret-key"}`, nil, admin...)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("create site status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	waitSiteStatus(t, app, "mteam", "active")
-}
 
 func TestSearchPresets(t *testing.T) {
 	app := newAcceptanceTestApp(t)
@@ -68,7 +43,7 @@ func TestSearchPresets(t *testing.T) {
 	body := `{"presets":[
 		{"type":"category","id":"movie","visible":true},
 		{"type":"category","id":"tv","visible":true},
-		{"type":"preset","id":"p1","name":"国剧","visible":true,"categories":["tv"],"site_ids":["mteam"],"poster_mode":true}
+		{"type":"preset","id":"p1","name":"国剧","visible":true,"categories":["tv"],"site_ids":["btbtla"],"poster_mode":true}
 	]}`
 	rec = doRequest(t, app, http.MethodPut, "/api/v1/search/presets", body, nil, admin...)
 	if rec.Code != http.StatusOK {
@@ -224,25 +199,21 @@ func TestSearchTorrentsStreamAndHistory(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
 	searchSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/torrent/search" {
+		switch r.URL.Path {
+		case "/search/Test/":
+			_, _ = w.Write([]byte(`<div class="module-item"><a class="module-item-title" href="/detail/111.html" title="Test.Movie.2024.1080p.BluRay"></a></div>`))
+		case "/detail/111.html":
+			_, _ = w.Write([]byte(`<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="Test.Movie.2024.1080p.BluRay"><h4>1080p <span>[1.0 GB]</span></h4></a></div>`))
+		default:
 			w.WriteHeader(http.StatusNotFound)
-			return
 		}
-		if r.Header.Get("x-api-key") != "secret-key" {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"code":0,"message":"SUCCESS","data":{"data":[
-			{"id":"12345","name":"Test.Movie.2024.1080p.BluRay","smallDescr":"sub","category":410,"size":1073741824,
-			 "status":{"discount":"FREE","seeders":12,"leechers":3,"timesCompleted":7},
-			 "imageList":["https://img.example/1.jpg"],"createdDate":"2024-05-01 12:00:00"}
-		],"totalPages":1}}`))
 	}))
 	defer searchSrv.Close()
-	setupActiveMTeam(t, app, admin, searchSrv.URL)
+	oldSearch := siteSearchBaseURL
+	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return searchSrv.URL }
+	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
 
-	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents?keyword=Test&sites=mteam", "", nil, admin...)
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents?keyword=Test&sites=btbtla", "", nil, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("torrents status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -252,11 +223,14 @@ func TestSearchTorrentsStreamAndHistory(t *testing.T) {
 	}
 	items := data["items"].([]any)
 	item := items[0].(map[string]any)
-	if item["torrent_id"] != "12345" || item["site_id"] != "mteam" || item["free"] != true || item["download_volume_factor"] != float64(0) {
+	if item["torrent_id"] != "222" || item["site_id"] != "btbtla" || item["title"] != "Test.Movie.2024.1080p.BluRay" {
 		t.Fatalf("item=%v", item)
 	}
-	if item["detail_url"] != "https://tp.m-team.cc/detail/12345" {
-		t.Fatalf("detail_url=%v", item["detail_url"])
+	if item["download_url"] != searchSrv.URL+"/tdown/222.html" {
+		t.Fatalf("download_url=%v", item["download_url"])
+	}
+	if item["size_bytes"] != float64(1073741824) {
+		t.Fatalf("size_bytes=%v", item["size_bytes"])
 	}
 	siteStatuses := data["sites"].([]any)
 	if len(siteStatuses) != 1 || siteStatuses[0].(map[string]any)["error"] != nil || siteStatuses[0].(map[string]any)["count"] != float64(1) {
@@ -287,7 +261,7 @@ func TestSearchTorrentsStreamAndHistory(t *testing.T) {
 	}
 
 	// SSE stream.
-	rec = doRequest(t, app, http.MethodGet, "/api/v1/search/torrents/stream?keyword=Test&sites=mteam&fresh=1", "", nil, admin...)
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/search/torrents/stream?keyword=Test&sites=btbtla&fresh=1", "", nil, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("stream status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -301,7 +275,7 @@ func TestSearchTorrentsStreamAndHistory(t *testing.T) {
 		}
 	}
 	// Replay from Last-Event-ID skips earlier events.
-	rec = doRequest(t, app, http.MethodGet, "/api/v1/search/torrents/stream?keyword=Test&sites=mteam", "", map[string]string{"Last-Event-ID": "2"}, admin...)
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/search/torrents/stream?keyword=Test&sites=btbtla", "", map[string]string{"Last-Event-ID": "2"}, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("replay status=%d", rec.Code)
 	}
@@ -326,10 +300,6 @@ func TestSearchTorrentsStreamHeartbeatAndMaxDuration(t *testing.T) {
 	admin := adminCookies(t, app)
 	release := make(chan struct{})
 	searchSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("x-api-key") != "secret-key" {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
 		select {
 		case <-release:
 		case <-r.Context().Done():
@@ -339,7 +309,9 @@ func TestSearchTorrentsStreamHeartbeatAndMaxDuration(t *testing.T) {
 		close(release)
 		searchSrv.Close()
 	})
-	setupActiveMTeam(t, app, admin, searchSrv.URL)
+	oldSearch := siteSearchBaseURL
+	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return searchSrv.URL }
+	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
 
 	oldHeartbeat, oldMax := searchStreamHeartbeat, searchStreamMaxDuration
 	searchStreamHeartbeat = 50 * time.Millisecond
@@ -350,7 +322,7 @@ func TestSearchTorrentsStreamHeartbeatAndMaxDuration(t *testing.T) {
 	})
 
 	started := time.Now()
-	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents/stream?keyword=Heartbeat&sites=mteam&fresh=1", "", nil, admin...)
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents/stream?keyword=Heartbeat&sites=btbtla&fresh=1", "", nil, admin...)
 	elapsed := time.Since(started)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("stream status=%d body=%s", rec.Code, rec.Body.String())
@@ -464,5 +436,154 @@ func TestSearchDoubanTitlesBypassesProxy(t *testing.T) {
 	transport, ok := app.newDiscoverDoubanClient(ctx).http.Transport.(*http.Transport)
 	if !ok || transport.Proxy != nil {
 		t.Fatalf("discover Douban client should be direct: %#v", transport)
+	}
+}
+
+func TestSearchBtbtlaRelevanceAndRows(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+
+	card := func(id, title, year string) string {
+		return `<div class="module-item">
+			<div class="module-item-cover">
+				<div class="module-item-pic"><a href="/detail/` + id + `.html" title="` + title + `"></a>
+				<img data-src="https://img.example/` + id + `.jpg"></div>
+				<div class="module-item-caption"><span>` + year + `</span><span class="video-class">剧情</span><span>美国</span></div>
+				<div class="module-item-content"><div class="module-item-style video-name"><a href="/detail/` + id + `.html" title="` + title + `">` + title + `</a></div></div>
+			</div>
+			<div class="module-item-titlebox"><a href="/detail/` + id + `.html" class="module-item-title" title="` + title + `">` + title + `</a></div>
+		</div>`
+	}
+	row := func(id, title string) string {
+		return `<div class="module-row-info"><a class="module-row-text copy" href="/tdown/` + id + `.html" title="` + title + `"><h4>1080p <span>[8.00GB]</span></h4></a></div>`
+	}
+
+	var targetDetails atomic.Int32
+	searchSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search/奥德赛/":
+			_, _ = w.Write([]byte(`<div class="module-items">` +
+				card("100", "2001太空漫游", "") +
+				card("400", "阿赫德的膝盖", "") +
+				card("200", "奥德赛", "2026") +
+				card("500", "奥德赛", "2016") +
+				card("300", "极地奥德赛", "2020") +
+				`</div>`))
+		case "/search/The Odyssey/":
+			_, _ = w.Write([]byte(`<div class="module-items">` +
+				card("200", "奥德赛", "2026") +
+				card("500", "奥德赛", "2016") +
+				`</div>`))
+		case "/detail/200.html":
+			targetDetails.Add(1)
+			var b strings.Builder
+			for i := 1; i <= 10; i++ {
+				b.WriteString(row(fmt.Sprintf("20%02d", i), fmt.Sprintf("The.Odyssey.2026.1080p.%d", i)))
+			}
+			_, _ = w.Write([]byte(b.String()))
+		case "/detail/300.html":
+			_, _ = w.Write([]byte(row("3001", "Arctic.Odyssey.2020.1080p")))
+		case "/detail/500.html":
+			_, _ = w.Write([]byte(row("5001", "The.Odyssey.2016.1080p")))
+		case "/detail/100.html":
+			_, _ = w.Write([]byte(row("1001", "2001.A.Space.Odyssey.1968.1080p")))
+		case "/detail/400.html":
+			_, _ = w.Write([]byte(row("4001", "Aheds.Knee.2021.1080p")))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer searchSrv.Close()
+	oldSearch := siteSearchBaseURL
+	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return searchSrv.URL }
+	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
+
+	rec := doRequest(t, app, http.MethodGet,
+		"/api/v1/search/torrents?keyword="+url.QueryEscape("奥德赛")+"&also_keywords=The+Odyssey&sites=btbtla", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("btbtla search status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	items := data["items"].([]any)
+	if len(items) != 12 {
+		t.Fatalf("items len=%d want 12: %v", len(items), items)
+	}
+	if targetDetails.Load() != 1 {
+		t.Fatalf("target detail fetched %d times, want 1", targetDetails.Load())
+	}
+	first := items[0].(map[string]any)
+	if first["torrent_id"] != "2001" || first["subtitle"] != "奥德赛" {
+		t.Fatalf("first item=%v", first)
+	}
+	// All 10 rows of the target work must be kept (old adapter capped at 8).
+	for i := 0; i < 10; i++ {
+		it := items[i].(map[string]any)
+		if it["torrent_id"] != fmt.Sprintf("20%02d", i+1) {
+			t.Fatalf("item[%d]=%v", i, it)
+		}
+	}
+	if items[10].(map[string]any)["torrent_id"] != "5001" || items[11].(map[string]any)["torrent_id"] != "3001" {
+		t.Fatalf("tail order=%v / %v", items[10], items[11])
+	}
+	for _, it := range items {
+		id := it.(map[string]any)["torrent_id"]
+		if id == "1001" || id == "4001" {
+			t.Fatalf("unrelated work leaked into results: %v", it)
+		}
+	}
+}
+
+func TestSearchBtbtlaAdapter(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+
+	searchSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search/流浪地球/":
+			_, _ = w.Write([]byte(`<div class="module-items">
+				<div class="module-item"><a class="module-item-title" href="/detail/111.html" title="流浪地球"></a>
+				<img data-src="https://img.example/p.jpg"></div>
+			</div>`))
+		case "/detail/111.html":
+			_, _ = w.Write([]byte(`<div class="module-downlist"><div class="module-row-one active">
+				<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="The Wandering Earth 2019 2160p"><h4>2160p <span>[7.95GB]</span></h4></a></div>
+			</div></div>`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer searchSrv.Close()
+	oldSearch := siteSearchBaseURL
+	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return searchSrv.URL }
+	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
+
+	// btbtla: search page -> detail page -> tdown links.
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents?keyword="+url.QueryEscape("流浪地球")+"&sites=btbtla", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("btbtla search status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	items := data["items"].([]any)
+	if len(items) != 1 {
+		t.Fatalf("btbtla items=%v", items)
+	}
+	item := items[0].(map[string]any)
+	if item["site_id"] != "btbtla" || item["torrent_id"] != "222" || item["size"] != "7.95GB" ||
+		item["download_url"] != searchSrv.URL+"/tdown/222.html" || item["poster_url"] != "https://img.example/p.jpg" {
+		t.Fatalf("btbtla item=%v", item)
+	}
+
+	// Disabled site is skipped entirely.
+	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/btbtla/status", `{"enabled":false}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("disable btbtla status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/search/torrents?keyword="+url.QueryEscape("流浪地球")+"&sites=btbtla", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("disabled search status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data = dataMap(t, rec)
+	if data["total"] != float64(0) || len(data["sites"].([]any)) != 0 {
+		t.Fatalf("disabled search data=%v", data)
 	}
 }

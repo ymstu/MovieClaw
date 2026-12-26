@@ -115,24 +115,8 @@
   "tips": {
     "reset": "Consejos de uso restablecidos"
   },
-  "extension": {
-    "cookieReceived": "Cookie recibida; verificando",
-    "tokenRotated": "Nuevo token generado; el token anterior ha quedado invalidado de inmediato",
-    "disabled": "Sincronización de la extensión desactivada",
-    "driveCreated": "Añadida como cuenta de almacenamiento en la nube",
-    "driveUpdated": "Inicio de sesión de la cuenta de almacenamiento en la nube actualizado"
-  },
   "sites": {
-    "created": "Guardado; verificando",
-    "updated": "Actualizado; verificando",
-    "retested": "Verificación reiniciada",
-    "deleted": "Eliminado",
-    "noBoostCleanup": "No hay torrents de impulso de ratio que limpiar",
-    "boostPaused": "Impulso de ratio en pausa; se ha limitado la velocidad de siembra para liberar ancho de banda de subida",
-    "boostResumed": "Impulso de ratio reanudado",
-    "boostDeleted": "Se {count, plural, one {eliminó # torrent} other {eliminaron # torrents}} de impulso de ratio",
-    "boostDeferred": "{count, plural, one {# torrent sigue dentro del periodo de retención y se eliminará automáticamente cuando termine} other {# torrents siguen dentro del periodo de retención y se eliminarán automáticamente cuando termine}}",
-    "boostCleanupRetry": "No se {count, plural, one {pudo eliminar # torrent} other {pudieron eliminar # torrents}} porque el descargador no está accesible temporalmente. Se reintentará automáticamente más tarde."
+    "retested": "Verificación reiniciada"
   },
   "storage": {
     "cleaned": "Limpieza completada",
@@ -271,7 +255,7 @@
       "failed": "Error de conexión: {kind} ({error})"
     },
     "services": {
-      "siteHint": "Tracker PT (el acceso directo suele ser más rápido en China; activa el proxy según sea necesario)",
+      "siteHint": "Sitio BT público (el acceso directo suele ser más rápido en China; activa un proxy si es necesario)",
       "tsinghua": "Espejo de Tsinghua",
       "tmdbApi": "Espejo de la API de TMDB",
       "tmdbImage": "Espejo de imágenes de TMDB",

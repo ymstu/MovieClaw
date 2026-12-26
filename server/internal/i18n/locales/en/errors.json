@@ -400,25 +400,11 @@
   },
   "sites": {
     "downloadLinkMismatch": "The download link does not belong to this site. Submission rejected.",
-    "downloadNotAllowed": "Your administrator has not given you access to download from this site",
-    "verifying": "Site {id} is being verified. Wait for verification to finish.",
     "notConfigured": "Site {id} is not configured",
-    "authFieldsRequired": "Authorization type ''{type}'' is missing required fields: {fields}",
-    "seedingBudgetMinimum": "The seeding storage budget must be at least 1 GiB",
-    "seedingRetentionRange": "Seeding retention must be between 0 and 30 days (0 disables protection)",
-    "seedingDisabled": "Seeding is not enabled for site {id} and cannot be paused or resumed",
     "downloaderMissing": "Downloader #{id} does not exist. Refresh and select again.",
     "downloaderDisabled": "Downloader \"{name}\" is disabled. Enable it in Settings → Downloaders or choose another.",
-    "seedingResumeFailed": "Some downloaders are unreachable and seeding rate limits could not be removed. Seeding remains paused. Check the downloader connections and try resuming again.",
-    "relativePathRequired": "The path must be relative to the site and cannot specify a host",
-    "authenticationFailed": "Authentication failed: {error}",
-    "requestTimeout": "The site timed out after {seconds}s",
     "connectionFailed": "Could not connect to the site: {error}",
-    "authTypeUnsupported": "Site {id} does not support authorization type ''{type}''. Supported types: {supported}",
-    "missing": "Site {id} does not exist or is not supported",
-    "accessNotConfigured": "Site not configured: {site}",
-    "accessDisabled": "Site disabled: {site}",
-    "accessNotVerified": "Site not verified yet (status {status}): {site}"
+    "accessDisabled": "Site disabled: {site}"
   },
   "agent": {
     "negativeCursor": "The SSE event cursor cannot be negative",
@@ -697,9 +683,6 @@
   "logs": {
     "dayMissing": "No log file exists for {day}. The server may not have run that day, or the logs may have expired."
   },
-  "extension": {
-    "siteUnsupported": "No supported site matches this domain: {domain}"
-  },
   "duplicates": {
     "tierInvalid": "tier must be safe / suggested / review",
     "reviewKindInvalid": "review_kind must be resolution / hdr / unknown / same_tier",
@@ -956,30 +939,11 @@
     "invalid": "Invalid"
   },
   "siteDiagnostic": {
-    "auth": "Authentication failed: {error}",
     "network": "Cannot connect to the site. Check your network, proxy and whether the site is available.",
-    "loginRedirect": "The site redirected to its login page. Your cookies have expired or are incomplete. Sign in to the site in your browser, then sync cookies again.",
-    "parse": "Unexpected site response. The site may have changed, or expired credentials may have returned a login page.",
-    "challenge": "Blocked by a Cloudflare challenge (status {code}). cf_clearance is tied to the browser’s User-Agent and public IP address. Syncing cookies alone usually cannot resolve this.",
     "forbidden": "The site denied access (status {code}). Credentials may have expired. Verify or update them.",
     "rateLimited": "The site rate limited requests (status {code}). Requests will slow down automatically.",
     "unavailable": "The site server is temporarily unavailable (status {code}). This is usually a site issue. Wait for it to recover.",
-    "http": "The site returned an unexpected status: {code}. Try again later or check credentials.",
-    "unknown": "Unexpected verification error ({kind}): {error}",
-    "authNotPassed": "Authentication did not succeed",
-    "profileMissing": "Authentication succeeded, but the user profile could not be retrieved. Check the account status.",
-    "providerUnbound": "CredentialAuthProvider has no site binding. Create it through create_site or call bind().",
-    "crossOriginLogin": "The login form points to a different site. Credentials were not submitted.",
-    "captchaSolverMissing": "The sign-in page requires a CAPTCHA, but no CAPTCHA solver is configured",
-    "captchaFailed": "CAPTCHA recognition failed {count, plural, one {# time} other {# times}} in a row. Sign-in stopped.",
-    "loginFailed": "Sign-in failed: {error}",
-    "badCredentials": "Incorrect username or password",
-    "loginRetries": "Sign-in failed: retry limit reached",
-    "upstreamAuth": "{site} returned an error: {error}",
-    "retrySync": "{reason}; retrying automatically in about {minutes, plural, one {# minute} other {# minutes}} after {failures, plural, one {# consecutive failure} other {# consecutive failures}}",
-    "authSyncStopped": "{reason}; synchronization paused after {failures, plural, one {# consecutive authentication failure} other {# consecutive authentication failures}}. The site rejected the credentials; the account may be disabled or the credentials may have expired. Update them in Settings → Trackers and verify again to resume.",
-    "syncStopped": "{reason}; synchronization paused after {failures, plural, one {# consecutive failure} other {# consecutive failures}}. The site may be closed, changed or blocking your account. Check that the site is available, then verify again to resume.",
-    "authReverify": "Authentication did not succeed. Verify the site credentials again."
+    "http": "The site returned an unexpected status: {code}. Try again later or check credentials."
   },
   "downloader": {
     "connectDefault": "Unable to connect to the downloader. Check its URL and port.",

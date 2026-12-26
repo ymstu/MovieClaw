@@ -115,24 +115,8 @@
   "tips": {
     "reset": "Usage tips reset"
   },
-  "extension": {
-    "cookieReceived": "Cookie received; verifying",
-    "tokenRotated": "New token generated; the previous token is invalid immediately",
-    "disabled": "Extension sync disabled",
-    "driveCreated": "Added as a cloud drive account",
-    "driveUpdated": "Cloud drive account sign-in updated"
-  },
   "sites": {
-    "created": "Saved; verifying",
-    "updated": "Updated; verifying",
-    "retested": "Verification restarted",
-    "deleted": "Deleted",
-    "noBoostCleanup": "No ratio boost torrents need cleanup",
-    "boostPaused": "Ratio boost paused; seeding speed is limited to free upload bandwidth",
-    "boostResumed": "Ratio boost resumed",
-    "boostDeleted": "Deleted {count, plural, one {# ratio boost torrent} other {# ratio boost torrents}}",
-    "boostDeferred": "{count, plural, one {# torrent is} other {# torrents are}} still within the retention period and will be deleted when it ends",
-    "boostCleanupRetry": "Could not delete {count, plural, one {# torrent} other {# torrents}} because the downloader is temporarily unreachable. Retrying automatically later."
+    "retested": "Verification restarted"
   },
   "storage": {
     "cleaned": "Cleanup complete",
@@ -271,7 +255,7 @@
       "failed": "Connection failed: {kind} ({error})"
     },
     "services": {
-      "siteHint": "PT site (direct access is usually faster within China; enable a proxy as needed)",
+      "siteHint": "Public BT site (direct access is usually faster within China; enable a proxy as needed)",
       "tsinghua": "Tsinghua mirror",
       "tmdbApi": "TMDB API mirror",
       "tmdbImage": "TMDB image mirror",

@@ -210,8 +210,7 @@ export interface DownloadTask {
   error_message: string | null;
   /** 下载完成但 movieclaw 看不到文件（落点核验失败）的说明；与「待处理事项」同源，正常为 null */
   landing_error: string | null;
-  /** boost = 自动刷分享率抢下的种子：无媒体身份与入库流转，折叠为独立分组 */
-  source: "subscription" | "manual" | "boost" | "external";
+  source: "subscription" | "manual" | "external";
   /** 来源站点 ID / 显示名；movieclaw 投递的任务才有，外部任务为 null */
   site_id: string | null;
   site_name: string | null;
@@ -399,12 +398,10 @@ export function reverifyDownloader(id: number): Promise<ConfiguredDownloader> {
 
 /** 删除下载器配置。 */
 /** 删除下载器。选它做刷流下载器的站点会一并关闭刷流，返回这些站点的 site_id。 */
-export function deleteDownloader(id: number): Promise<{ boost_disabled_sites: string[] }> {
-  return unwrap(
-    request<ApiEnvelope<{ boost_disabled_sites: string[] }>>(`/downloaders/${id}`, {
-      method: "DELETE",
-    }),
-  );
+export function deleteDownloader(id: number): Promise<void> {
+  return request<ApiEnvelope<unknown>>(`/downloaders/${id}`, {
+    method: "DELETE",
+  }).then(() => undefined);
 }
 
 /** 手动提交下载的请求体（见 schemas.downloader.DownloadSubmitPayload）。 */

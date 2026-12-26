@@ -287,7 +287,7 @@
       "failed": "连接失败：{kind}（{error}）"
     },
     "services": {
-      "siteHint": "PT 站点（国内直连通常更快，按需开启）",
+      "siteHint": "公开 BT 站点（国内直连通常更快，按需开启）",
       "tsinghua": "清华镜像",
       "tmdbApi": "TMDB 接口镜像",
       "tmdbImage": "TMDB 图床镜像",

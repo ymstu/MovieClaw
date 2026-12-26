@@ -115,24 +115,8 @@
   "tips": {
     "reset": "Nutzungshinweise zurückgesetzt"
   },
-  "extension": {
-    "cookieReceived": "Cookie empfangen; wird geprüft",
-    "tokenRotated": "Neues Token erstellt; das bisherige Token ist sofort ungültig",
-    "disabled": "Erweiterungssynchronisierung deaktiviert",
-    "driveCreated": "Als Cloud-Speicher-Konto hinzugefügt",
-    "driveUpdated": "Anmeldung des Cloud-Speicher-Kontos aktualisiert"
-  },
   "sites": {
-    "created": "Gespeichert; wird geprüft",
-    "updated": "Aktualisiert; wird geprüft",
-    "retested": "Überprüfung erneut gestartet",
-    "deleted": "Gelöscht",
-    "noBoostCleanup": "Keine Ratio-Boosting-Torrents zum Bereinigen vorhanden",
-    "boostPaused": "Ratio-Boosting pausiert; die Seeding-Geschwindigkeit wurde begrenzt, um Upload-Bandbreite freizugeben",
-    "boostResumed": "Ratio-Boosting fortgesetzt",
-    "boostDeleted": "{count, plural, one {# Ratio-Boosting-Torrent} other {# Ratio-Boosting-Torrents}} gelöscht",
-    "boostDeferred": "{count, plural, one {# Torrent ist noch in der Aufbewahrungsfrist und wird nach Ablauf automatisch gelöscht} other {# Torrents sind noch in der Aufbewahrungsfrist und werden nach Ablauf automatisch gelöscht}}",
-    "boostCleanupRetry": "{count, plural, one {# Torrent konnte} other {# Torrents konnten}} nicht gelöscht werden, weil der Downloader vorübergehend nicht erreichbar ist. Später wird es automatisch erneut versucht."
+    "retested": "Überprüfung erneut gestartet"
   },
   "storage": {
     "cleaned": "Bereinigung abgeschlossen",
@@ -271,7 +255,7 @@
       "failed": "Verbindung fehlgeschlagen: {kind} ({error})"
     },
     "services": {
-      "siteHint": "PT-Seite (in China ist der direkte Zugriff meist schneller; Proxy bei Bedarf aktivieren)",
+      "siteHint": "Öffentliche BT-Seite (direkter Zugriff ist in China meist schneller; bei Bedarf Proxy aktivieren)",
       "tsinghua": "Tsinghua-Mirror",
       "tmdbApi": "TMDB-API-Mirror",
       "tmdbImage": "TMDB-Bild-Mirror",
