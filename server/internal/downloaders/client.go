@@ -74,6 +74,31 @@ func Types() []TypeInfo {
 			NeedsUsername:  true,
 			Help:           "Transmission RPC address, username and password.",
 		},
+		{
+			Type:  "clouddrive2",
+			Title: "CloudDrive2",
+			Connection: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"url": map[string]any{
+						"type":        "string",
+						"title":       "gRPC URL",
+						"description": "CloudDrive2 gRPC address (default port 19798, plaintext h2c)",
+						"examples":    []string{"http://192.168.1.10:19798"},
+					},
+					"password": map[string]any{
+						"type":        "string",
+						"title":       "API Token",
+						"description": "CloudDrive2 API token",
+					},
+				},
+				"required": []string{"url", "password"},
+			},
+			URLLabel:       "gRPC URL",
+			URLPlaceholder: "http://192.168.1.10:19798",
+			NeedsUsername:  false,
+			Help:           "CloudDrive2 gRPC address and API token. Set the save path to the CD2 offline download folder.",
+		},
 	}
 }
 
@@ -83,6 +108,7 @@ type Config struct {
 	URL      string
 	Username string
 	Password string
+	SavePath string
 	Timeout  time.Duration
 }
 
@@ -397,6 +423,8 @@ func TestConnection(ctx context.Context, c Config) (string, error) {
 			out.Version = "unknown"
 		}
 		return out.Version, nil
+	case "clouddrive2":
+		return cd2TestConnection(ctx, c)
 	}
 	return "", fmt.Errorf("unknown downloader type: %s", c.Type)
 }
@@ -498,6 +526,8 @@ func ListTorrents(ctx context.Context, c Config) ([]Torrent, error) {
 			})
 		}
 		return res, nil
+	case "clouddrive2":
+		return cd2ListTorrents(ctx, c)
 	}
 	return nil, fmt.Errorf("unknown downloader type: %s", c.Type)
 }
@@ -569,6 +599,8 @@ func Add(ctx context.Context, c Config, req AddRequest) (SubmitResult, error) {
 		return qbAdd(ctx, c, req)
 	case "transmission":
 		return trAdd(ctx, c, req)
+	case "clouddrive2":
+		return cd2Add(ctx, c, req)
 	}
 	return SubmitResult{}, fmt.Errorf("unknown downloader type: %s", c.Type)
 }
@@ -679,6 +711,8 @@ func DeleteTorrent(ctx context.Context, c Config, infoHash string, deleteFiles b
 		s := newTRSession(c)
 		args := map[string]any{"ids": []string{infoHash}, "delete-local-data": deleteFiles}
 		return s.call(ctx, "torrent-remove", args, nil)
+	case "clouddrive2":
+		return cd2DeleteTorrent(ctx, c, infoHash, deleteFiles)
 	}
 	return fmt.Errorf("unknown downloader type: %s", c.Type)
 }
@@ -758,6 +792,8 @@ func GetLimits(ctx context.Context, c Config) (Limits, error) {
 			out.MaxActiveUploads = &session.SeedQueueSize
 		}
 		return out, nil
+	case "clouddrive2":
+		return out, errors.New("CloudDrive2 does not support speed or queue limits")
 	}
 	return out, fmt.Errorf("unknown downloader type: %s", c.Type)
 }
@@ -852,6 +888,8 @@ func SetLimits(ctx context.Context, c Config, u LimitsUpdate) (Limits, error) {
 			}
 		}
 		return GetLimits(ctx, c)
+	case "clouddrive2":
+		return Limits{}, errors.New("CloudDrive2 does not support speed or queue limits")
 	}
 	return Limits{}, fmt.Errorf("unknown downloader type: %s", c.Type)
 }

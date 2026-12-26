@@ -69,7 +69,7 @@ func TestM5BuiltinPluginsManagementAndDownloaderGating(t *testing.T) {
 			byID[id] = item
 		}
 	}
-	for _, id := range []string{pluginhost.BuiltinQBittorrent, pluginhost.BuiltinTransmission, pluginhost.BuiltinStrmPrefetch} {
+	for _, id := range []string{pluginhost.BuiltinQBittorrent, pluginhost.BuiltinTransmission, pluginhost.BuiltinCloudDrive2, pluginhost.BuiltinStrmPrefetch} {
 		item, ok := byID[id]
 		if !ok {
 			t.Fatalf("builtin %s missing from list: %v", id, byID)
@@ -215,7 +215,7 @@ func TestM5BuiltinPluginsManagementAndDownloaderGating(t *testing.T) {
 	// types endpoint returns a top-level data array; decode directly.
 	body := decodeJSON(t, rec)
 	typeList, _ := body["data"].([]any)
-	if len(typeList) != 1 || typeList[0].(map[string]any)["type"] != "transmission" {
+	if len(typeList) != 2 || typeList[0].(map[string]any)["type"] != "transmission" || typeList[1].(map[string]any)["type"] != "clouddrive2" {
 		t.Fatalf("types after disable qb = %v", body["data"])
 	}
 	rec = doRequest(t, app, http.MethodPost, "/api/v1/downloaders", fmt.Sprintf(`{"name":"Blocked qB","client_type":"qbittorrent","url":"%s"}`, srv.URL), nil, admin...)
@@ -368,6 +368,18 @@ func TestM5StrmPrefetchScanEventsAndScheduler(t *testing.T) {
 		err := app.DB.SQL.QueryRow(`SELECT status FROM task_run WHERE task_key = 'strm-prefetch:backfill' ORDER BY id DESC LIMIT 1`).Scan(&status)
 		return err == nil && status == "succeeded"
 	})
+	var runsAfterIdle int
+	if err := app.DB.SQL.QueryRow(`SELECT COUNT(*) FROM task_run WHERE task_key = 'strm-prefetch:backfill'`).Scan(&runsAfterIdle); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(2200 * time.Millisecond)
+	var runsLater int
+	if err := app.DB.SQL.QueryRow(`SELECT COUNT(*) FROM task_run WHERE task_key = 'strm-prefetch:backfill'`).Scan(&runsLater); err != nil {
+		t.Fatal(err)
+	}
+	if runsLater != runsAfterIdle {
+		t.Fatalf("idle strm backfill kept running: runs before=%d after=%d", runsAfterIdle, runsLater)
+	}
 
 	// Disable stops the built-in; pending files are not probed until re-enabled.
 	rec = doRequest(t, app, http.MethodPut, "/api/v1/wasm-plugins/strm-prefetch/enabled", `{"enabled":false}`, nil, admin...)

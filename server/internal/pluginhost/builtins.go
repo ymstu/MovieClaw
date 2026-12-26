@@ -17,6 +17,7 @@ import (
 const (
 	BuiltinQBittorrent   = "qbittorrent-downloader"
 	BuiltinTransmission  = "transmission-downloader"
+	BuiltinCloudDrive2   = "clouddrive2-downloader"
 	BuiltinStrmPrefetch  = "strm-prefetch"
 	strmBackfillTaskKey  = "strm-prefetch:backfill"
 	strmBackfillConsumer = "builtin:strm-prefetch"
@@ -49,6 +50,15 @@ func builtinDefinitions() []builtinDefinition {
 			Downloader: &DownloaderPermission{Drivers: []string{"transmission"}},
 		},
 	}
+	clouddrive2 := Manifest{
+		Schema: 1, ID: BuiltinCloudDrive2, Name: "CloudDrive2 离线下载", Version: "1.0.0",
+		Publisher:   "MovieClaw",
+		Description: "接入 CloudDrive2：提交磁力离线下载、查询进度、删除离线任务",
+		Permissions: Permissions{
+			HTTP:       &HTTPPermission{Domains: []string{"*"}, Methods: []string{"POST"}},
+			Downloader: &DownloaderPermission{Drivers: []string{"clouddrive2"}},
+		},
+	}
 	strm := Manifest{
 		Schema: 1, ID: BuiltinStrmPrefetch, Name: "网盘规格预探", Version: "1.2.1",
 		Publisher:   "MovieClaw",
@@ -70,6 +80,7 @@ func builtinDefinitions() []builtinDefinition {
 		{ID: qbit.ID, Manifest: qbit, DefaultEnabled: true},
 		{ID: strm.ID, Manifest: strm, DefaultEnabled: true},
 		{ID: transmission.ID, Manifest: transmission, DefaultEnabled: true},
+		{ID: clouddrive2.ID, Manifest: clouddrive2, DefaultEnabled: true},
 	}
 }
 

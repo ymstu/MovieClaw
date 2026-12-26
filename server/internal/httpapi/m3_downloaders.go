@@ -79,6 +79,8 @@ func normalizeClientType(t string) string {
 		return "qbittorrent"
 	case "TRANSMISSION":
 		return "transmission"
+	case "CLOUDDRIVE2", "CD2":
+		return "clouddrive2"
 	}
 	return strings.ToLower(strings.TrimSpace(t))
 }
@@ -89,6 +91,8 @@ func storeClientType(t string) string {
 		return "QBITTORRENT"
 	case "transmission":
 		return "TRANSMISSION"
+	case "clouddrive2":
+		return "CLOUDDRIVE2"
 	}
 	return t
 }
@@ -420,7 +424,7 @@ func (a *App) handleDownloaderCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !a.downloaderTypeAvailable(ctx, p.ClientType) {
-		names := "qBittorrent（qbittorrent）、Transmission（transmission）"
+		names := "qBittorrent（qbittorrent）、Transmission（transmission）、CloudDrive2（clouddrive2）"
 		writeAppError(w, r, locale, apperr.BadRequest("errors.downloaders.typeMissing", map[string]any{"type": p.ClientType, "types": names}))
 		return
 	}
@@ -495,7 +499,7 @@ func (a *App) handleDownloaderUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if normalizeClientType(p.ClientType) != row.ClientType && !a.downloaderTypeAvailable(ctx, p.ClientType) {
-		names := "qBittorrent（qbittorrent）、Transmission（transmission）"
+		names := "qBittorrent（qbittorrent）、Transmission（transmission）、CloudDrive2（clouddrive2）"
 		writeAppError(w, r, locale, apperr.BadRequest("errors.downloaders.typeMissing", map[string]any{"type": p.ClientType, "types": names}))
 		return
 	}
@@ -716,7 +720,7 @@ func (a *App) downloaderConfigFromRow(row *downloaderRow) downloaders.Config {
 			password = row.Password.String
 		}
 	}
-	return downloaders.Config{Type: row.ClientType, URL: row.URL, Username: row.Username.String, Password: password, Timeout: 10 * time.Second}
+	return downloaders.Config{Type: row.ClientType, URL: row.URL, Username: row.Username.String, Password: password, SavePath: row.SavePath.String, Timeout: 10 * time.Second}
 }
 
 func (a *App) verifyDownloaderAsync(id int64, token string) {

@@ -16,6 +16,8 @@ func builtinDownloaderPluginID(clientType string) (string, bool) {
 		return pluginhost.BuiltinQBittorrent, true
 	case "transmission":
 		return pluginhost.BuiltinTransmission, true
+	case "clouddrive2":
+		return pluginhost.BuiltinCloudDrive2, true
 	}
 	return "", false
 }
@@ -32,7 +34,7 @@ func (a *App) downloaderTypeAvailable(ctx context.Context, clientType string) bo
 }
 
 func (a *App) availableDownloaderTypes(ctx context.Context) []downloaders.TypeInfo {
-	out := make([]downloaders.TypeInfo, 0, 2)
+	out := make([]downloaders.TypeInfo, 0, 3)
 	for _, info := range downloaders.Types() {
 		if a.downloaderTypeAvailable(ctx, info.Type) {
 			out = append(out, info)
