@@ -202,7 +202,7 @@ export function Sidebar({
                 priority
                 className="size-[22px] object-contain"
               />
-              <span className="text-[17px] font-semibold tracking-[-0.022em] text-[var(--text)]">MovieClaw</span>
+              <span className="text-[17px] font-semibold tracking-[-0.022em] text-[var(--text)]">AmBy</span>
             </span>
           </BrandHome>
           <div className="flex items-center gap-1">
