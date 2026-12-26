@@ -144,7 +144,7 @@ function ScrollArrow({
       onClick={onClick}
       // !absolute：.surface-raised 自带 position:relative 且声明在工具类之后，
       // 会盖掉普通 absolute，导致按钮掉出定位流、堆到行底部
-      className={`surface-raised !absolute top-[38%] z-10 flex size-9 -translate-y-1/2 items-center justify-center !rounded-full text-[var(--text)] transition-all duration-200 hover:scale-110 [@media(hover:none)]:hidden ${
+      className={`surface-raised surface-flat !absolute top-[38%] z-10 flex size-9 -translate-y-1/2 items-center justify-center !rounded-full text-[var(--text)] transition-all duration-200 hover:scale-110 [@media(hover:none)]:hidden ${
         dir === -1 ? "left-2" : "right-2"
       } ${
         visible

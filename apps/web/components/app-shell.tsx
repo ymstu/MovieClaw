@@ -254,13 +254,18 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
   // 原地变成 /sessions/[id]，两页外观必须同构才不会跳变。
   const isImmersive =
     pathname.startsWith("/sessions/") || (isMobile && !cinema && pathname === "/new");
-  // 银玻璃桌面影片详情（发现页 /media/... 与媒体库条目 /library/x/item/y）：
-  // 这层蒙版背后只有静态背景图，模糊直接烘到 body::before 上，避免滚动时
-  // 全屏 backdrop-filter 整窗重算（见 globals.css 的 html.detail-preblur）。
+  // 银玻璃桌面沉浸页（发现页 /discover/...、发现页详情 /media/... 与媒体库条目
+  // /library/x/item/y）：这层蒙版背后只有静态背景图，模糊直接烘到 body::before 上，
+  // 避免滚动时全屏 backdrop-filter 整窗重算（见 globals.css 的 html.detail-preblur）。
+  // 发现页另加 html.discover-immersive：侧栏背后是已柔焦的氛围底，不再挂
+  // backdrop-filter（高刷 + Skia Graphite 下滚动时 backdrop-filter 层会单帧闪掉）。
+  const desktopDiscover = !cinema && !isMobile && pathname.startsWith("/discover/");
   const desktopDetailScrim =
     !cinema &&
     !isMobile &&
-    (pathname.startsWith("/media/") || /^\/library\/\d+\/item\/\d+/.test(pathname));
+    (pathname.startsWith("/discover/") ||
+      pathname.startsWith("/media/") ||
+      /^\/library\/\d+\/item\/\d+/.test(pathname));
 
   // 沉浸路由标记：强刷时由 layout.tsx 的内联脚本在首帧绘制前打上（避免闪出
   // 背景大图），这里负责客户端路由切换时的双向同步——进入 /sessions/[id] 关掉背景
@@ -271,8 +276,12 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle("detail-preblur", desktopDetailScrim);
-    return () => document.documentElement.classList.remove("detail-preblur");
-  }, [desktopDetailScrim]);
+    document.documentElement.classList.toggle("discover-immersive", desktopDiscover);
+    return () => {
+      document.documentElement.classList.remove("detail-preblur");
+      document.documentElement.classList.remove("discover-immersive");
+    };
+  }, [desktopDetailScrim, desktopDiscover]);
 
   // 移动端顶栏归属：详情类页面自带 PageNav（返回 + 标题 + 页面操作），
   // 全局顶栏再叠一条就成了两层顶栏，于是把这一行让给页面自己（见 lib/page-chrome.tsx）。

@@ -1054,7 +1054,7 @@ function PhotoArrow({
       onClick={onClick}
       // 触屏隐藏箭头（同 HScroller）：本就只靠 hover 显形，触屏没有 hover
       // 会变成「看不见但能点」的隐形命中区，吃掉图片边缘的点击
-      className={`surface-raised !absolute top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center !rounded-full text-[var(--text)] transition-all duration-200 hover:scale-110 [@media(hover:none)]:hidden ${
+      className={`surface-raised surface-flat !absolute top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center !rounded-full text-[var(--text)] transition-all duration-200 hover:scale-110 [@media(hover:none)]:hidden ${
         dir === -1 ? "left-2" : "right-2"
       } ${
         visible

@@ -1277,6 +1277,13 @@ html.immersive-route .page-solid {
     0 8px 24px -10px rgb(0 0 0 / calc(0.45 * var(--glass-fallback, 1)));
 }
 
+/* 发现页桌面沉浸外框：侧栏背后是已柔焦的氛围底（HeroAmbientBackdrop），再叠一层
+   backdrop-filter 既看不出区别，又会在滚动时每帧重算，并在高刷 + Skia Graphite 下
+   让合成层单帧闪掉（Chromium 524030512）。 */
+html.discover-immersive .panel--sidebar {
+  backdrop-filter: none;
+}
+
 /* 内容区不再需要 GlassPanel 的 canvas/内容分层，但保留一条独立的布局层，
    让侧栏的滚动区域与圆角裁切仍由外层 .panel--sidebar 统一承担。 */
 .panel--sidebar > * {
@@ -1355,6 +1362,13 @@ html.immersive-route .page-solid {
     0 18px 44px rgba(0, 0, 0, 0.5),
     0 2px 8px rgba(0, 0, 0, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 滚动容器内的图标浮层（横滚翻页钮）不叠 backdrop-filter：Chrome 在 overflow 滚动
+   容器里叠 backdrop-filter 层时，高刷 + Skia Graphite 下整页合成层会单帧闪掉
+   （Chromium 497855639 / 524030512）；底色已有 74% 不透明，去掉模糊观感几乎不变。 */
+.surface-raised.surface-flat {
+  backdrop-filter: none;
 }
 
 /*
@@ -3115,6 +3129,17 @@ html:not([data-glass="off"]) .page-nav-btn svg {
 
 html:not([data-glass="off"]) .page-nav-btn:hover {
   background: rgba(62, 66, 74, 0.46);
+}
+
+/* 发现页滚动容器里的筛选键：同 .surface-flat，不在滚动容器内挂 backdrop-filter
+   （见 globals.css 的 .surface-raised.surface-flat）；改用略实的深色底保持可读。 */
+html:not([data-glass="off"]) .hero-scroll-source .page-nav-btn {
+  background: rgba(24, 26, 32, 0.72);
+  backdrop-filter: none;
+}
+
+html:not([data-glass="off"]) .hero-scroll-source .page-nav-btn:hover {
+  background: rgba(24, 26, 32, 0.86);
 }
 
 /* —— 欢迎页（登录 / 初始化，components/welcome-screen.tsx + cosmos-backdrop.tsx）——
