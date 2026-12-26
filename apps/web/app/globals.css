@@ -1412,8 +1412,9 @@ html.immersive-route .page-solid {
     rgba(255, 255, 255, 0.16),
     rgba(255, 255, 255, 0.085)
   );
-  /* 激活边框沿用「新会话」输入框（.composer-shell）的冷光发丝描边 */
-  border-color: color-mix(in srgb, var(--accent-ring) 55%, transparent);
+  /* 激活边框沿用「新会话」输入框（.composer-shell）的冷光描边；激活行底色比
+     输入框亮，用满强度 --accent-ring 才能保持与输入框边框同等的可见度。 */
+  border-color: var(--accent-ring);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 6px 16px -6px rgba(0, 0, 0, 0.45);
