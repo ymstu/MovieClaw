@@ -1,0 +1,8 @@
+{
+  "errors": {
+    "disabled": "El complemento de recursos Re0 está desactivado",
+    "notConfigured": "El complemento de recursos Re0 no tiene configurados la dirección de NanShare y la cuenta",
+    "invalidRequest": "Solicitud no válida: se requieren tmdb_id y media_type (movie o tv)",
+    "upstream": "La solicitud a NanShare falló: {reason}"
+  }
+}

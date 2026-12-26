@@ -1,0 +1,8 @@
+{
+  "errors": {
+    "disabled": "Das Re0-Ressourcen-Plugin ist deaktiviert",
+    "notConfigured": "Das Re0-Ressourcen-Plugin hat noch keine NanShare-Adresse und kein Konto",
+    "invalidRequest": "Ungültige Anfrage: tmdb_id und media_type (movie oder tv) sind erforderlich",
+    "upstream": "NanShare-Anfrage fehlgeschlagen: {reason}"
+  }
+}

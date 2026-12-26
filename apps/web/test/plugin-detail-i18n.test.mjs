@@ -7,10 +7,6 @@ import * as jsx from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { appTranslator } from "../lib/i18n/translate.ts";
-import { formatList } from "../lib/i18n/format.ts";
-import * as display from "../lib/plugins-display.ts";
-import * as format from "../lib/format.ts";
-import * as time from "../lib/time.ts";
 
 function load(locale, values = []) {
   const exports = {};
@@ -24,63 +20,71 @@ function load(locale, values = []) {
     "next-intl": { useLocale: () => locale, useTranslations: () => appTranslator(locale) },
     "next/link": { __esModule: true, default: ({ children }) => React.createElement("a", null, children) },
     "next/navigation": { useRouter: () => ({}) },
-    "@/components/feedback": { useToast: () => ({}), useConfirm: () => () => {} },
-    "@/components/icons": new Proxy({}, { get: () => () => null }),
-    "@/components/copy-button": { CopyButton: () => null },
-    "@/components/schema-form": { unsupportedField: () => null, SchemaForm: () => null },
-    "@/components/cloud-push-ui": { Banner: section, ErrorBanner: node, StatusPill: ({ label }) => label },
-    "@/components/settings-ui": { SettingsList: node, SettingsSection: section,
-      SettingsCard: ({ title, hint, action, children }) => React.createElement("div", null, title, hint, action, children),
+    "@/components/feedback": { useToast: () => ({ success: () => {}, error: () => {} }) },
+    "@/components/cloud-push-ui": {
+      Banner: section,
+      ErrorBanner: node,
+      StatusPill: ({ label }) => React.createElement("span", null, label),
+      Toggle: ({ label, checked }) => React.createElement("input", { type: "checkbox", "aria-label": label, checked, readOnly: true }),
+    },
+    "@/components/settings-ui": {
+      SETTINGS_BUTTON_CLASS: "",
+      SETTINGS_INPUT_CLASS: "",
+      SETTINGS_PRIMARY_BUTTON_CLASS: "",
+      SettingsList: node,
+      SettingsSection: section,
       SettingsRow: ({ label, description, children }) => React.createElement("div", null, label, description, children),
-      SettingsMoreMenu: () => null },
-    "@/lib/plugins-display": display,
-    "@/lib/i18n/format": { formatList },
-    "@/lib/format": format,
-    "@/lib/time": time,
+    },
+    "@/lib/api/wasm-plugins": {
+      getWasmPlugin: async () => null,
+      getWasmPluginSettings: async () => null,
+      getWasmPluginLogs: async () => null,
+      resetWasmPluginSettings: async () => null,
+      setWasmPluginEnabled: async () => null,
+      updateWasmPluginSettings: async () => null,
+    },
   };
   const source = readFileSync(new URL("../components/plugin-detail.tsx", import.meta.url), "utf8");
   vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText + "\nObject.assign(exports, { Permissions, Diagnostics, PluginSettingsSection });",
+  }).outputText,
   { exports, require: (name) => dependencies[name] ?? {} });
   return exports;
 }
-const detail = {
-  plugin: { id: "fixture", title: "Fixture", state: "active", source: "package", runtime: "process",
-    blocked_by: [], apply_ms: 1234, inject: [], provides: [], permissions: [], switchable: true, removable: false,
-    stats: { handler_avg_ms: 10, failures: 1, timeouts: 2, breaker: "closed" } },
-  kind: "package", version: "1.0.0", description: "Fixture description", network: true,
-  package: { installed_at: 1792400000, operations: [], paths: [{ path: "/mnt/Original", mode: "rw" }], callbacks: [], bad_versions: [] },
-  adds: [], consumers: [], callbacks: [], dead_letters: [], data_rows: 1234, disk_bytes: 2048, data_path: "/data/fixture", children: [], source: null,
+const plugin = {
+  id: "nanshare-re0", name: "Re0 resources", description: "Read-only Re0 search", builtin: true,
+  version: "1.0.0", enabled: true, state: "active", last_error: null,
+  permissions: [{ name: "http", details: { domains: ["*"], methods: ["GET", "POST"] }, approved: true }],
 };
+const settings = {
+  editable: true,
+  fields: [
+    { key: "base_url", label: "NanShare URL", type: "string", value: "http://192.168.0.108:8115", has_value: true },
+    { key: "password", label: "NanShare password", type: "string", secret: true, value: "", has_value: true },
+  ],
+};
+const logs = { logs: [], audit: [] };
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 
-test("plugin detail SSR localizes dates, storage plurals, permissions and diagnostic counts", () => {
-  const html = render(load("en", [detail, null, false, null]).PluginDetailView, { id: "fixture" });
+test("plugin detail SSR localizes settings, secret placeholder, permissions and logs", () => {
+  const html = render(load("en", [plugin, settings, logs, { base_url: "http://192.168.0.108:8115", password: "" }, null, false]).PluginDetailView, { id: "nanshare-re0" });
   assert.doesNotMatch(html, /[\u3400-\u9fff]/);
-  assert.match(html, /1,234<\/span> stored records/);
-  assert.match(html, /private folder uses/);
-  assert.match(html, /Access to \/mnt\/Original \(Read and write\)/);
-  assert.match(html, /2 timeouts/);
-  assert.match(html, /Circuit closed/);
-  assert.match(html, /Disable/);
+  assert.match(html, /Re0 resources/);
+  assert.match(html, /Plugin settings/);
+  assert.match(html, /Save settings/);
+  assert.match(html, /Restore defaults/);
+  assert.match(html, /Set; leave blank to keep/);
+  assert.match(html, /type="password"/);
+  assert.match(html, /Permissions/);
+  assert.match(html, /No logs yet/);
 });
 
 test("authors' names, including a Chinese process-like suffix, are retained in both languages", () => {
   const title = "作者原名（独立进程）";
   for (const locale of ["en", "zh-Hans", "en"]) {
-    const value = { ...detail, plugin: { ...detail.plugin, title } };
-    const html = render(load(locale, [value, null, false, null]).PluginDetailView, { id: "fixture" });
+    const value = { ...plugin, name: title };
+    const html = render(load(locale, [value, settings, logs, { base_url: "", password: "" }, null, false]).PluginDetailView, { id: "nanshare-re0" });
     assert.ok(html.includes(title));
-    assert.equal(value.plugin.title, title);
+    assert.equal(value.name, title);
   }
-});
-
-test("read-only and editable plugin settings render their own copy in English", () => {
-  const readOnly = render(load("en", [{ editable: false, reason: "Fixture reason" }, {}, false, null]).PluginSettingsSection, { id: "fixture" });
-  assert.match(readOnly, /This plugin’s settings cannot be edited here: Fixture reason/);
-  const editable = render(load("en", [{ editable: true, schema: { properties: {} } }, {}, false, null]).PluginSettingsSection, { id: "fixture" });
-  assert.match(editable, /Saving restarts the plugin with the new settings/);
-  assert.match(editable, /Save/);
-  assert.doesNotMatch(readOnly + editable, /[\u3400-\u9fff]/);
 });

@@ -355,6 +355,11 @@ function matchRoute(pathname: string, searchParams: URLSearchParams): RouteResul
       }
     }
     if (second && settingsSections.some((section) => section.id === second)) {
+      if (third) {
+        // 与 Next 的 /settings/[section]/[item] 对齐：目前只有插件详情
+        if (second !== "plugins") return { layout: "app", element: <NotFound /> };
+        return { layout: "app", element: <SettingsPanel active={second} item={third} /> };
+      }
       return { layout: "app", element: <SettingsPanel active={second} /> };
     }
     return { layout: "app", element: <NotFound /> };

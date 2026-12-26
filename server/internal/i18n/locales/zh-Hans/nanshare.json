@@ -1,0 +1,8 @@
+{
+  "errors": {
+    "disabled": "Re0 资源插件未启用",
+    "notConfigured": "Re0 资源插件尚未配置 NanShare 地址和账号",
+    "invalidRequest": "请求参数无效：需要 tmdb_id 和 media_type（movie 或 tv）",
+    "upstream": "请求 NanShare 失败：{reason}"
+  }
+}

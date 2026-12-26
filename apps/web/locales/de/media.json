@@ -29,6 +29,20 @@
   "episode": {
     "number": "Folge {episode}"
   },
+  "re0": {
+    "title": "Re0-Ressourcen",
+    "hint": "Schreibgeschützte Ergebnisse des in NanShare autorisierten Re0-Kontos; kein Entsperren oder Übertragen",
+    "loading": "Re0-Ressourcen werden gesucht…",
+    "empty": "Keine Re0-Ressourcen gefunden",
+    "failed": "Re0-Ressourcen konnten nicht geladen werden",
+    "free": "Kostenlos",
+    "points": "{points} Punkte",
+    "unlocked": "Entsperrt",
+    "valid": "Gültig",
+    "invalid": "Ungültig",
+    "checking": "Wird geprüft",
+    "otherPan": "Anderer Speicher"
+  },
   "detail": {
     "releaseDate": "Erscheinungsdatum",
     "firstAirDate": "Erstausstrahlung",

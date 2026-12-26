@@ -331,6 +331,7 @@ func (a *App) routes() chi.Router {
 	a.registerChannelPushRoutes(r)
 	a.registerWebhookRoutes(r)
 	a.registerWasmPluginRoutes(r)
+	a.registerNanShareRoutes(r)
 	a.registerUpdateRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerM4PlaybackRoutes(r)

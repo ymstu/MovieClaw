@@ -18,6 +18,7 @@ const (
 	BuiltinQBittorrent   = "qbittorrent-downloader"
 	BuiltinTransmission  = "transmission-downloader"
 	BuiltinCloudDrive2   = "clouddrive2-downloader"
+	BuiltinNanShareRe0   = "nanshare-re0"
 	BuiltinStrmPrefetch  = "strm-prefetch"
 	strmBackfillTaskKey  = "strm-prefetch:backfill"
 	strmBackfillConsumer = "builtin:strm-prefetch"
@@ -59,6 +60,21 @@ func builtinDefinitions() []builtinDefinition {
 			Downloader: &DownloaderPermission{Drivers: []string{"clouddrive2"}},
 		},
 	}
+	nanshareRe0 := Manifest{
+		Schema: 1, ID: BuiltinNanShareRe0, Name: "Re0 资源（NanShare）", Version: "1.0.0",
+		Publisher:   "MovieClaw",
+		Description: "通过 NanShare 后端查询 Re0 资源，复用已授权的 Re0 账号与网盘能力（只读搜索）",
+		Permissions: Permissions{
+			HTTP: &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "POST"}},
+			Settings: &SettingsPermission{Fields: []SettingsField{
+				{Key: "base_url", Label: "NanShare 地址", Type: "string", Default: "http://192.168.0.108:8115"},
+				{Key: "username", Label: "NanShare 用户名", Type: "string"},
+				{Key: "password", Label: "NanShare 密码", Type: "string", Secret: true},
+				{Key: "account_name", Label: "Re0 账号名（留空自动读取）", Type: "string", Default: ""},
+				{Key: "timeout_seconds", Label: "请求超时（秒）", Type: "number", Default: float64(30), Minimum: float64Ptr(5), Maximum: float64Ptr(120)},
+			}},
+		},
+	}
 	strm := Manifest{
 		Schema: 1, ID: BuiltinStrmPrefetch, Name: "网盘规格预探", Version: "1.2.1",
 		Publisher:   "MovieClaw",
@@ -81,6 +97,7 @@ func builtinDefinitions() []builtinDefinition {
 		{ID: strm.ID, Manifest: strm, DefaultEnabled: true},
 		{ID: transmission.ID, Manifest: transmission, DefaultEnabled: true},
 		{ID: clouddrive2.ID, Manifest: clouddrive2, DefaultEnabled: true},
+		{ID: nanshareRe0.ID, Manifest: nanshareRe0, DefaultEnabled: true},
 	}
 }
 
@@ -157,6 +174,17 @@ func (s *Service) IsBuiltinEnabled(ctx context.Context, id string) bool {
 		return true
 	}
 	return enabled
+}
+
+// BuiltinConfig returns the current settings of a compiled-in plugin,
+// including decrypted secret values, for internal adapters. Callers must never
+// expose the result through an API response. Unknown IDs return nil, nil.
+func (s *Service) BuiltinConfig(ctx context.Context, id string) (map[string]any, error) {
+	def, ok := builtinDef(id)
+	if !ok {
+		return nil, nil
+	}
+	return s.settingsValues(ctx, id, def.Manifest, true)
 }
 
 func (s *Service) builtinView(ctx context.Context, id string) (*PluginView, error) {

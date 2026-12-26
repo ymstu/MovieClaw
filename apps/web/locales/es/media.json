@@ -29,6 +29,20 @@
   "episode": {
     "number": "Episodio {episode}"
   },
+  "re0": {
+    "title": "Recursos de Re0",
+    "hint": "Resultados de solo lectura de la cuenta Re0 autorizada en NanShare; sin desbloquear ni transferir",
+    "loading": "Buscando recursos de Re0…",
+    "empty": "No se encontraron recursos de Re0",
+    "failed": "No se pudieron cargar los recursos de Re0",
+    "free": "Gratis",
+    "points": "{points} puntos",
+    "unlocked": "Desbloqueado",
+    "valid": "Válido",
+    "invalid": "No válido",
+    "checking": "Comprobando",
+    "otherPan": "Otro almacenamiento"
+  },
   "detail": {
     "releaseDate": "Fecha de estreno",
     "firstAirDate": "Primera emisión",

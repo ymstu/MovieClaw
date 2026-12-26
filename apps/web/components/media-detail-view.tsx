@@ -28,6 +28,7 @@ import { ImageLightbox, type LightboxAction } from "@/components/image-lightbox"
 import { MediaRow } from "@/components/media-row";
 import { PageNav } from "@/components/page-nav";
 import { PosterImage } from "@/components/poster-image";
+import { Re0Resources } from "@/components/re0-resources";
 import { SubscribeDialog, type SubscribeTarget } from "@/components/subscribe-dialog";
 import {
   fetchDiscoveredTitleDetails,
@@ -760,6 +761,13 @@ export function MediaDetailView({
             row={{ id: `related-${item.id}`, title: t("media.detail.similar"), items: related }}
             insetClassName="content-inset"
           />
+        </div>
+      )}
+
+      {/* —— Re0 资源（NanShare）：只读展示，不解锁不转存 —— */}
+      {source === "tmdb" && /^\d+$/.test(id) && (item.type === "movie" || item.type === "tv") && (
+        <div className="mt-9 content-inset">
+          <Re0Resources tmdbId={Number(id)} mediaType={item.type} />
         </div>
       )}
 

@@ -7329,5 +7329,83 @@
   },
   "scrape.spanishLanguage": {
     "sourceHash": "94b382b61b9dde0ff8d45a44a34b61971d98df5bd810c803a3f33ce5b115eae8"
+  },
+  "wasmPlugins.listHint": {
+    "sourceHash": "1d2da86aac01bde55fd22d4ea12e2d5704a06753e44aebc4eb5632a5c4a513c5"
+  },
+  "wasmPlugins.builtin": {
+    "sourceHash": "95192179f07bcb1cfd69dbdc4770954cf3167a7a0c99e5b361e5b6aa65f18bfe"
+  },
+  "wasmPlugins.thirdParty": {
+    "sourceHash": "e8c2f716daaea1cad29ec141a4cc934deb1369ebab5a8872fb2b966ef96e3309"
+  },
+  "wasmPlugins.noPlugins": {
+    "sourceHash": "18165f8865eacc91b3f7205bf719d686995fa4da65a2b927afb07c595c547e9c"
+  },
+  "wasmPlugins.settings": {
+    "sourceHash": "b1bc554af44636e62ad05151018d55e91532020ee5a0e9aeab1a084dbf3c838d"
+  },
+  "wasmPlugins.noSettings": {
+    "sourceHash": "1416a8be6bfc56f073c4be0460965ef7239f1ce1023550725faea3bb66779a7d"
+  },
+  "wasmPlugins.save": {
+    "sourceHash": "c8550237ba701f64dbb384f5bfbda44b82f45b2eb72280e9de1432f6ea4ccb30"
+  },
+  "wasmPlugins.saved": {
+    "sourceHash": "bd03c0aad701a8ca82f2f2b048665c143b980762973c6e2cc1c0c6bd7026ac7d"
+  },
+  "wasmPlugins.saveFailed": {
+    "sourceHash": "17b49d72eb571479c17f55aa9cde18614f9dc99fbe94ca29fda95c065d56dbc8"
+  },
+  "wasmPlugins.reset": {
+    "sourceHash": "3b1473939a5b1018775662f29ecefec1d68263826cf9ecc8b495dd1c78eb81a7"
+  },
+  "wasmPlugins.resetDone": {
+    "sourceHash": "5aa66971f38aac3c9633fa0a7c334619b1f088aa50543696a0107157e2ef8b70"
+  },
+  "wasmPlugins.resetFailed": {
+    "sourceHash": "5a5acee1127ef3a163fda091671946b417d99e687fe6cba8163c96e4d591103d"
+  },
+  "wasmPlugins.enableFailed": {
+    "sourceHash": "6219271bc42ef4122e14673de36a4f767524d479a7ab0e35c80772ce935d93d3"
+  },
+  "wasmPlugins.disableFailed": {
+    "sourceHash": "f965cd88dade137774cafaf52aea65123ffd79eafa3d225a2468ca9824e9074d"
+  },
+  "wasmPlugins.permissions": {
+    "sourceHash": "978cbca6265d1af23a61e6390ca0d9af602bf54aebd4cbb782e6e782e06edc35"
+  },
+  "wasmPlugins.logs": {
+    "sourceHash": "0dff362ab056b5dc47f69ea3f6be95ca3bfcd75768f9764862c8d002df7cec61"
+  },
+  "wasmPlugins.audit": {
+    "sourceHash": "b2db0d03bb7d08cad8258b4a75edb6dd199c43f739d626368cee507aa543f37e"
+  },
+  "wasmPlugins.noLogs": {
+    "sourceHash": "10fafbeaa7fddd33324b0cfd0127247670c711f0244bbe84720bd8786a2e8339"
+  },
+  "wasmPlugins.noAudit": {
+    "sourceHash": "68c16d82a9bf50f7996e30fc3b4978fbc4f72d0c063f0bfaccecc02507a6ad80"
+  },
+  "wasmPlugins.back": {
+    "sourceHash": "64e4a4e789e4ace9a562ce7d3bd82d1c70a06e4e4f27c1e2a4be0037024c3d62"
+  },
+  "wasmPlugins.secretSet": {
+    "sourceHash": "d004ebdfe1cf7a5b3560b0d556926ae19f4a51659c966f12a137c8e5bd8eaabb"
+  },
+  "wasmPlugins.secretUnset": {
+    "sourceHash": "2f5f1d6fbfb061ed02def5f4a3a151303da034681e38179744c7d1b1401f1caf"
+  },
+  "wasmPlugins.listPlaceholder": {
+    "sourceHash": "ab4484113db71ee1d2c0a10b729e473f8fa4862b7aebd265a64134d1f642adc0"
+  },
+  "wasmPlugins.statusActive": {
+    "sourceHash": "1f0eb99b7ed094bed9583489cc2d82772e8abc4b520bb49eeb62182357d1296e"
+  },
+  "wasmPlugins.statusDisabled": {
+    "sourceHash": "a8c3698b5b8c485d8bd403c226a3dc594cd3196b8229ebc02338bab31a7bea44"
+  },
+  "wasmPlugins.statusFailed": {
+    "sourceHash": "428fb8bfeecf7f9188c27cf685122d2d25e62bfea68d587a88a9f7637dc53e9e"
   }
 }

@@ -1,0 +1,8 @@
+{
+  "errors": {
+    "disabled": "The Re0 resources plugin is disabled",
+    "notConfigured": "The Re0 resources plugin is not configured with a NanShare URL and account",
+    "invalidRequest": "Invalid request: tmdb_id and media_type (movie or tv) are required",
+    "upstream": "NanShare request failed: {reason}"
+  }
+}

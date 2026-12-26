@@ -27,13 +27,22 @@ function load(name, locale, values = []) {
     "@/components/plugin-app-icon": { PluginAppIcon: () => null },
     "@/components/plugin-market": { PluginMarket: () => null },
     "@/components/plugin-packages-section": { PluginPackagesSection: () => null },
-    "@/components/cloud-push-ui": { Banner: ({ title, action, children }) => React.createElement("div", null, title, action, children), ErrorBanner: node, StatusPill: ({ label }) => label },
+    "@/components/cloud-push-ui": {
+      Banner: ({ title, action, children }) => React.createElement("div", null, title, action, children),
+      ErrorBanner: node,
+      StatusPill: ({ label }) => label,
+      Toggle: ({ label, checked }) => React.createElement("input", { type: "checkbox", "aria-label": label, checked, readOnly: true }),
+    },
     "@/components/settings-ui": { SettingsSection: section, SettingsList: node,
       SettingsRow: ({ label, description, children }) => React.createElement("div", null, label, description, children),
       SettingsMoreMenu: ({ label, items }) => React.createElement("div", null, label, items.map((item) => item.label).join("|")),
       SettingsTabs: ({ tabs }) => tabs.map((tab) => React.createElement("span", { key: tab.id }, tab.label)) },
     "@/components/icons": { ChevronRightIcon: () => null },
     "@/lib/plugins-display": display,
+    "@/lib/api/wasm-plugins": {
+      listWasmPlugins: async () => [],
+      setWasmPluginEnabled: async () => null,
+    },
     "@/lib/i18n/format": { formatList },
     "@/lib/cloud-push-display": { TONE_COLOR: {} },
     "@/lib/use-tab-param": { useTabParam: () => ["installed", () => {}] },
@@ -43,27 +52,27 @@ function load(name, locale, values = []) {
   const source = readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), "utf8");
   vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText + (name === "plugins-section" ? "\nexports.SystemProblems = SystemProblems; exports.OfficialSection = OfficialSection; exports.SystemModules = SystemModules;" : ""),
+  }).outputText,
   { exports, require: (name) => dependencies[name] ?? {} });
   return exports;
 }
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
-const plugin = { id: "fixture", title: "Fixture", state: "failed", error: null, source: "builtin", stats: {}, apply_ms: 1200, blocked_by: [], tier: "system" };
 
-test("plugin overview SSR translates counts, restoration and safe-mode copy with an explicit language", () => {
-  const code = load("plugins-section", "en");
-  const html = [
-    render(code.SystemProblems, { plugins: [plugin] }),
-    render(code.OfficialSection, { plugins: [], removed: [{ id: "restore", title: "Fixture", description: "" }] }),
-    render(code.SystemModules, { plugins: [plugin], groups: [], open: true }),
-    render(load("plugins-section", "en", [0, { plugins: [], safe_mode: { active: true, reason: "Fixture reason", skipped: ["fixture-a", "fixture-b"], forced: "env" } }, false, null, false]).PluginsPage),
-  ].join("");
+test("plugin overview SSR localizes built-in and third-party sections with wasm-plugins API", () => {
+  const plugins = [
+    { id: "nanshare-re0", name: "Re0 resources", description: "Read-only Re0 search", builtin: true,
+      version: "1.0.0", enabled: true, state: "active", permissions: [] },
+    { id: "fixture", name: "Fixture plugin", description: "Fixture description", builtin: false,
+      version: "1.0.0", enabled: false, state: "disabled", permissions: [] },
+  ];
+  const html = render(load("plugins-section", "en", [plugins, null, null]).PluginsPage);
   assert.doesNotMatch(html, /[\u3400-\u9fff]/);
-  assert.match(html, /1 system module is not running normally/);
-  assert.match(html, /Restore/);
-  assert.match(html, /Slowest to start: Fixture 1.2 s/);
-  assert.match(html, /Skipped plugins: fixture-a and fixture-b/);
-  assert.match(html, /MOVIECLAW_SAFE_MODE/);
+  assert.match(html, /Built-in plugins/);
+  assert.match(html, /Third-party plugins/);
+  assert.match(html, /nanshare-re0/);
+  assert.match(html, /Fixture plugin/);
+  assert.match(html, /Running/);
+  assert.match(html, /Disabled/);
 });
 
 test("plugin web consent menus are localized without changing grant state or plugin names", () => {
@@ -81,15 +90,4 @@ test("plugin web consent menus are localized without changing grant state or plu
   assert.match(pending, /Awaiting approval/);
   assert.match(pending, /Approve/);
   assert.doesNotMatch(pending, /Revoke approval/);
-});
-
-test("localized group headings cannot merge distinct original group IDs", () => {
-  const plugins = [{ ...plugin, id: "first", state: "active", group: "基础" },
-    { ...plugin, id: "second", state: "active", group: "Other" }];
-  const code = load("plugins-section", "en");
-  const html = render(code.SystemModules, { plugins, groups: ["基础", "Other"], labels: { "基础": "Other" }, open: true });
-  assert.equal((html.match(/<h2>Other<\/h2>/g) ?? []).length, 2);
-  assert.match(html, /first/);
-  assert.match(html, /second/);
-  assert.deepEqual(display.groupBuiltins(plugins, ["基础", "Other"], "en").map((row) => row.label), ["基础", "Other"]);
 });
