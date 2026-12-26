@@ -87,7 +87,6 @@ var expectedUnmountedOperations = map[string]bool{
 	"cloud.renew":                                true, // POST /api/v1/cloud/renew
 	"cloud.settings.set":                         true, // PUT /api/v1/cloud/settings
 	"cloud.status":                               true, // GET /api/v1/cloud
-	"fs.browse":                                  true, // GET /api/v1/fs/browse
 	"library.items.get-transfer-status":          true, // GET /api/v1/libraries/{library_id}/item-transfer-status
 	"library.items.preview-transfer":             true, // GET /api/v1/libraries/{library_id}/items/{media_item_id}/transfer-preview
 	"library.items.relax":                        true, // GET /api/v1/libraries/{library_id}/relax

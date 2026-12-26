@@ -336,6 +336,7 @@ func (a *App) routes() chi.Router {
 	a.registerM4PlaybackRoutes(r)
 	a.registerM4ReelsRoutes(r)
 	a.registerM4DrivesRoutes(r)
+	a.registerM4FSRoutes(r)
 	a.registerM4StorageRoutes(r)
 	a.registerAppearanceRoutes(r)
 	a.registerThemeRoutes(r)
