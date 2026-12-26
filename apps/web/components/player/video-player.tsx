@@ -114,6 +114,7 @@ import {
 } from "@/lib/player/report-queue";
 import { createSessionReleaser } from "@/lib/player/session-release";
 import { reportedTracks } from "@/lib/player/track-memory";
+import { loadRememberedVolume, rememberVolume } from "@/lib/player/volume-memory";
 import { type QoeEvent, initialQoe, liveStats, reduceQoe, summarize } from "@/lib/player/qoe";
 import { consumePlayIntent, lockedFileForUnit } from "@/lib/player/play-links";
 import { StartupTrace } from "@/lib/player/startup-trace";
@@ -3693,12 +3694,16 @@ export function VideoPlayer(props: VideoPlayerProps) {
         case "volume-by":
           if (video) {
             video.volume = Math.min(1, Math.max(0, video.volume + action.delta));
+            if (volumeAdjustableRef.current !== false) {
+              rememberVolume(video.volume, video.muted);
+            }
             flashAdjust({ kind: "volume", value: video.volume, muted: video.muted });
           }
           break;
         case "toggle-mute":
           if (video) {
             video.muted = !video.muted;
+            rememberVolume(video.volume, video.muted);
             flashAdjust({ kind: "volume", value: video.volume, muted: video.muted });
           }
           break;
@@ -3953,6 +3958,16 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const brightnessRef = useRef(1);
   brightnessRef.current = brightness;
 
+  /** 进播放器时恢复上次的音量与静音状态（lib/player/volume-memory.ts）。
+   *  必须排在下面的可调性探测之前：探测会临时把音量挪 ±6% 再还原，
+   *  原值要取恢复后的，否则会把上次的音量冲掉。 */
+  useEffect(() => {
+    if (!video) return;
+    const remembered = loadRememberedVolume();
+    video.volume = remembered.volume;
+    video.muted = remembered.muted;
+  }, [video]);
+
   /** 音量可调性探测。iOS 的坑分两代：老版本赋值被同步忽略（读回还是 1），
    * 新版本会**先把赋的值反映出来、稍后又异步弹回 1**——同步「赋值后读回」
    * 在新版上会把不可调误判成可调，表现就是真机上胶囊读数在变、实际响度
@@ -4114,6 +4129,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
         // 只有**往上滑**才视同「要声音」解除静音；向下调音量时静音保持——
         // 用户按过静音键后想把音量预调小一点，不该突然出声
         if (value > gesture.startValue && video.muted) video.muted = false;
+        rememberVolume(video.volume, video.muted);
         flashAdjust({ kind: "volume", value, muted: video.muted });
       } else {
         flashAdjust({ kind: "volume", value: video.volume, unsupported: true });
