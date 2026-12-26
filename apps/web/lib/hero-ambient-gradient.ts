@@ -279,14 +279,26 @@ export function useHeroAmbientGradient(
       setAspect(null);
       return;
     }
-    const update = () => {
-      setAspect(container.clientHeight > 0 ? container.clientWidth / container.clientHeight : null);
-    };
-    update();
+    const measure = () =>
+      container.clientHeight > 0 ? container.clientWidth / container.clientHeight : null;
+    // 首次测量立即生效；之后的尺寸变化（侧栏展开/收起、拖拽窗口）等连续变化停下再更新。
+    // 否则侧栏 300ms 过渡期间每一帧都会触发新宽高比 → 重算渐变 → 0.5s 交叉淡入多层叠在一起，
+    // 背景跟着闪。旧渐变先保留，稳定后只换一次。
+    setAspect(measure());
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(update);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new ResizeObserver(() => {
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = undefined;
+        setAspect(measure());
+      }, 160);
+    });
     observer.observe(container);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (timer !== undefined) clearTimeout(timer);
+    };
   }, [container]);
   const [gradient, setGradient] = useState<string | null>(null);
   useEffect(() => {

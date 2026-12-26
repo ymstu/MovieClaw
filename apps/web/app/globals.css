@@ -1637,9 +1637,20 @@ html.immersive-route .page-solid {
 /* 命令面板层级：vendor 默认 z-index:8，但本应用外壳 (.app-shell) 是 z-10，
    若不抬高，Portal 到 body 后的浮层仍会被外壳内容盖住。抬到 50 稳压全站之上。 */
 
+/* 侧栏当前宽度由 AppShell 内联写在 .app-shell 上，供沉浸页大图 / 内容让位（--immersive-inset）
+   计算使用。注册成 <length> 才能随侧栏宽度一起过渡：未注册的自定义属性变化永远瞬时生效，
+   展开侧栏时 aside 在 300ms 内变宽，而内容区左缘会先瞬间左移再滑回来，看起来就是「闪」一下。 */
+@property --sidebar-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 300px;
+}
+
 .app-shell {
   transform-origin: center center;
-  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    --sidebar-w 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* 主界面后推纵深（Spotlight 式）：命令面板打开时（body.cmdk-open），整个外壳轻微
