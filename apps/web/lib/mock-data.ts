@@ -14,6 +14,7 @@ import {
   CloudIcon,
   CloudDriveIcon,
   SparklesIcon,
+  DiscoverCompassIcon,
   LaptopPhoneIcon,
   DownloadCircleIcon,
   FolderGearIcon,
@@ -43,7 +44,7 @@ export interface ExploreItem {
 }
 
 export const exploreItems = [
-  { id: "discover", label: "nav.main.discover", icon: SparklesIcon },
+  { id: "discover", label: "nav.main.discover", icon: DiscoverCompassIcon },
 ] as const;
 
 /** 最近会话（类 Codex / ChatGPT 的会话列表） */

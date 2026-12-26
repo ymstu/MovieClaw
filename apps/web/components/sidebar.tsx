@@ -14,7 +14,7 @@ import {
   ChatIcon,
   ClockIcon,
   CopyIcon,
-  LibraryStackIcon,
+  LibraryPlayBoxIcon,
   MoreIcon,
   PanelLeftIcon,
   PencilIcon,
@@ -83,7 +83,7 @@ export interface SidebarNavItem {
 
 export const SIDEBAR_NAV_ITEMS = [
   { id: "new", label: "nav.main.new", icon: PlusIcon },
-  { id: "library", label: "nav.main.library", icon: LibraryStackIcon },
+  { id: "library", label: "nav.main.library", icon: LibraryPlayBoxIcon },
   { id: "subscriptions", label: "nav.tabs.subscriptions", icon: BookmarkFillIcon },
   ...exploreItems,
   // 「活动」（管理员专属）在这里占一位，只为**参与排序**：它带角标、落点还随

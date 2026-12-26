@@ -18,7 +18,7 @@ import {
 
 import { usePendingUpdate } from "@/components/app-update-entry";
 import { AvatarBadge } from "@/components/avatar-badge";
-import { ActivityIcon, BookmarkFillIcon, SparklesIcon, LibraryStackIcon } from "@/components/icons";
+import { ActivityIcon, BookmarkFillIcon, DiscoverCompassIcon, LibraryPlayBoxIcon } from "@/components/icons";
 import { mediaLiveCount, useMediaActivity } from "@/components/media-activity-section";
 import { GlassRim, type RimTarget } from "@/lib/glass-rim";
 import {
@@ -68,8 +68,8 @@ import { taskActivityBadge, useTaskActivity, type TaskActivityBadge } from "@/li
  *     保持原来的纯 CSS 暗玻璃。
  */
 
-const DISCOVER_TAB = { id: "discover", label: "nav.main.discover", href: "/discover/movie", Icon: SparklesIcon } as const;
-const LIBRARY_TAB = { id: "library", label: "nav.main.library", href: "/library", Icon: LibraryStackIcon } as const;
+const DISCOVER_TAB = { id: "discover", label: "nav.main.discover", href: "/discover/movie", Icon: DiscoverCompassIcon } as const;
+const LIBRARY_TAB = { id: "library", label: "nav.main.library", href: "/library", Icon: LibraryPlayBoxIcon } as const;
 const SUBSCRIPTION_TAB = {
   id: "subscriptions",
   label: "nav.tabs.subscriptions",
