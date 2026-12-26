@@ -549,7 +549,7 @@ function MobileTopBar({
   const back = useBackNavigation(backHref ?? ("/" as Route));
   // 搜索入口按「任一搜索分区可用」露出（影视 / 资源 / 媒体库），不只看资源搜索开关
   const { canOpenSearch } = useSearchAccess();
-  // 雾层色由 globals.css 的 html[data-theme="netflix"] .mobile-topbar 覆盖，组件里不用管。
+  // 顶栏是渐变模糊层（见 globals.css 的 .mobile-topbar），组件里不用管。
   const cinema = useLayout() === "cinema";
   const large = titleOptions?.large && !cinema;
   return (

@@ -558,8 +558,9 @@ function HeroFrame({
           />
         </div>
       </div>
-      {/* 顶部压暗：托住状态栏、顶栏与页内标题 */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-black/50 to-transparent" />
+      {/* 顶部渐变模糊：托住手机状态栏、顶栏与页内标题，但不叠黑色渐晕；桌面没有这层顶栏，
+          不要模糊 Hero 上部 */}
+      <div className="hero-top-blur pointer-events-none absolute inset-x-0 top-0 h-[26%] md:hidden" />
 
       <div
         className="absolute inset-x-0 bottom-0"

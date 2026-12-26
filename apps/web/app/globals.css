@@ -591,6 +591,15 @@ body::before {
   }
 }
 
+/* Hero 顶部的渐变模糊（替代原先的黑色渐晕）：只模糊、不压黑，
+   用 mask 让 blur 向下化开，避免在元素下沿切出清晰度断层。 */
+.hero-top-blur {
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 38%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 38%, transparent 100%);
+}
+
 /* Hero 剧照层的底部渐隐遮罩（参考 Stitch 电影详情页的 poster-seamless-mask）：
    多段缓动曲线让剧照本身在抵达底边前完全消融进下面的海报色渐变氛围底，
    没有可见边界；整层随内容一起滚动。 */
@@ -1643,15 +1652,12 @@ body.cmdk-open .app-shell {
      左右要自己让开，否则汉堡/搜索会缩进刘海或圆角里。 */
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.86) 0%,
-    rgba(0, 0, 0, 0.6) 58%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  backdrop-filter: blur(14px);
-  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  /* 顶边只做渐变模糊（mask 让 backdrop-filter 向下化开），不叠黑色渐晕 */
+  background: transparent;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 48%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 48%, transparent 100%);
 }
 
 /*
@@ -1975,11 +1981,11 @@ body:has(.glass-capsule[data-rim="on"]) .glass-tabbar-edge {
 .glass-tabbar__indicator[data-moving="true"],
 .glass-tabbar[data-dragging="true"] .glass-tabbar__indicator {
   background: rgba(255, 255, 255, 0.2);
+  /* 行进态只加玻璃边光，不再投黑色阴影：胶囊内部保持通透 */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    inset 0 -10px 16px -10px rgba(255, 255, 255, 0.22),
-    0 10px 24px -8px rgba(0, 0, 0, 0.7);
+    inset 0 -10px 16px -10px rgba(255, 255, 255, 0.22);
 }
 
 .glass-tabbar__tab {

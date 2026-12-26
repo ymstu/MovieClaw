@@ -274,6 +274,8 @@ export function GlassTabBar() {
     motion.current.anim?.cancel();
     motion.current.anim = null;
     motion.current.x = x;
+    // cancel 不触发 onfinish：必须手动清掉行进态，否则旧的 data-moving 会一直留着
+    delete el.dataset.moving;
     el.style.transform = liquidTransform(x, v, lift);
   };
 

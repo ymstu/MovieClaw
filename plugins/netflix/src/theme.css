@@ -707,16 +707,11 @@ html[data-theme="netflix"] .topnav-offset {
    NetflixSettingsNav（返回键 + 分区名）承担定位，窄屏不再重复占位 */
 
 html[data-theme="netflix"] .mobile-topbar {
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.8) 0%,
-    rgba(0, 0, 0, 0.55) 58%,
-    rgba(0, 0, 0, 0) 100%
-  );
+  background: transparent;
 }
 
-/* 移动全局顶栏雾层换纯黑系：Netflix 画布是纯黑，银玻璃蓝黑雾在其上会读出色偏。
-   blur 与 mask 保留——雾下滚过的海报墙仍要被压糊，这是雾的职责。 */
+/* 移动全局顶栏与银玻璃一致，只做渐变模糊，不再叠黑色渐晕。
+   PageNav 的吸顶雾层仍换纯黑系：Netflix 画布是纯黑，银玻璃蓝黑雾在其上会读出色偏。 */
 
 html[data-theme="netflix"] .search-palette-overlay {
   background: rgba(0, 0, 0, 0.7);
