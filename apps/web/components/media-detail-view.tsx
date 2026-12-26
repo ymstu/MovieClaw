@@ -546,11 +546,11 @@ export function MediaDetailView({
           {/* 豆瓣来源没有高清横幅剧照：海报固定左侧竖排，标题到简介整体放右侧；
               其余来源维持原布局（display: contents 让右侧容器不产生布局盒子）。 */}
           {isDouban && item.posterUrl && (
-            <div className="w-[120px] shrink-0 max-md:w-[96px]">
+            <div className="w-[152px] shrink-0 max-md:w-[126px] xl:w-[164px]">
               <PosterImage
                 src={item.posterUrl}
                 alt={item.title}
-                width={120}
+                width={164}
                 preload
                 className="aspect-[2/3] w-full rounded-xl border border-white/15 object-cover shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
               />
