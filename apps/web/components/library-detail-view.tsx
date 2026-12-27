@@ -41,10 +41,8 @@ import { SaveAsCollectionDialog } from "@/components/save-as-collection-dialog";
 import { listCollections, type Collection } from "@/lib/api/collections";
 import { PAGE_NAV_BUTTON_CLASS, PageNav } from "@/components/page-nav";
 import { usePageTitle } from "@/lib/use-page-title";
-import { useIsMobile } from "@/lib/use-media-query";
 import { useBackNavigation } from "@/lib/back-navigation";
 import { LibraryFormDialog } from "@/components/library-form-dialog";
-import { libraryKindMeta } from "@/components/library-kind-meta";
 import { LibraryOrganizeDialog } from "@/components/library-organize-dialog";
 import { PhotoLightbox } from "@/components/photo-lightbox";
 import {
@@ -135,7 +133,6 @@ import {
   useWallSortPref,
   type WallSortPref,
 } from "@/lib/wall-sort";
-import { formatRelativeTime } from "@/lib/time";
 import { imageUrl, responsiveImage } from "@/lib/image-proxy";
 import { keepIfEqual, reconcileList } from "@/lib/poll-reconcile";
 import { usePermissions } from "@/lib/permissions";
@@ -332,11 +329,20 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
   const [showHiddenCollections, setShowHiddenCollections] = useState(false);
   const [libraryView, setLibraryView] = useState<LibraryView>(() => readViewFromUrl(searchParams));
   const [savingCollection, setSavingCollection] = useState(false);
-  const isMobile = useIsMobile();
+  // 合集视图只摆用户自建与系列合集：内置的「我的收藏」已经是筛选条上的 chip，
+  // 再摆进合集网格会让人以为「合集」就是收藏
+  const viewCollections = useMemo(
+    () => collections.filter((row) => row.kind !== "builtin"),
+    [collections],
+  );
+  const showingCollections = libraryView === "collections" && viewCollections.length > 0;
   // 带筛选进来时不吃会话快照：快照是未筛选那面墙的窗口，拿它铺首帧会先闪
   // 一屏不该出现的内容，随即被 reload 的结果整片替换
   const snapshot = filtering ? undefined : initialSnapshot;
   const [libraries, setLibraries] = useState<MediaLibrary[] | null>(snapshot?.libraries ?? null);
+  // 冷启动直进单库时库列表还没到，墙的生效排序（时间序 / 图片库 / 补探）定不下来：
+  // 先等库元数据就位再拉墙，见挂载那趟 reload 的注释
+  const [wallMetadataReady, setWallMetadataReady] = useState(Boolean(snapshot?.libraries));
   const [items, setItems] = useState<LibraryItem[]>(snapshot?.items ?? []);
   // 影视库里认不出、按文件名临时挂着的条目：不进主墙，单独一段展示（其他库恒空）
   const [provisional, setProvisional] = useState<LibraryItem[]>([]);
@@ -609,16 +615,6 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
   // 新打开了要服务端多算的海报角标：当前窗口原地重取（序号闸保证不被旧响应覆盖）
   useWallBadgesRefetch(reloadWall);
 
-  useEffect(() => {
-    // 挂载即对账，有会话快照也不例外：快照只负责首帧先把上次的分页窗口画
-    // 出来（滚动位置有落脚点），内容必须以服务端为准。曾经有快照就跳过重拉、
-    // 只等 30 秒空闲轮询——线上因此出过事：建库后马上点进去（空）、退出、
-    // 导入完成再点进来，看到的还是那份空快照，停留不满 30 秒永远看不到新内容。
-    // 重拉不会缩墙：wallLoaded/wallOffset 都从快照恢复，拉的是同一个窗口，
-    // reconcileList 又按 id 复用旧引用，滚动锚点不会丢
-    reload();
-  }, [reload]);
-
   // 海报墙滚到底时向服务端追加一页。并发闸门用 ref：哨兵在快速滚动中会
   // 连续触发几次，不挡住就是同一页被拉好几遍
   const loadingMore = useRef(false);
@@ -759,16 +755,28 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
       wallLoaded.current = WALL_PAGE_SIZE;
       setWallStart(0);
       setActiveWallInitial(null);
-      void reload();
+      // 只重拉墙：筛选不改库列表 / 待办清单 / 临时条目，整轮 reload 会多飞八趟
+      // 无关请求，点一下 chip 看起来像整页刷新
+      reloadWall();
+      // 条件行在筛选条里：点 chip 时它本来就在视口里，不该再滚一下。只有从
+      // 地址栏、前进后退或抽屉里改条件，筛选条已滚出视口时才拉回来——否则
+      // 在窄屏上这一下会把库名顶到顶栏底下去
+      const bar = filterBarTop.current;
+      if (!bar) return;
+      if (scrollElement) {
+        const barRect = bar.getBoundingClientRect();
+        const viewRect = scrollElement.getBoundingClientRect();
+        if (barRect.top >= viewRect.top + 52 && barRect.bottom <= viewRect.bottom) return;
+      }
       // 滚到**筛选条**而不是墙顶：滚到墙顶会把筛选条连同已选条件一起推到视口
       // 上方，在窄屏上正好钻到浮在顶部的那排导航键底下，看着像坏了。而条件行
       // 的职责恰恰是"改完之后仍然看得见自己筛了什么"
-      (filterBarTop.current ?? wallTop.current)?.scrollIntoView({
+      bar.scrollIntoView({
         block: "start",
         behavior: "instant",
       });
     },
-    [reload],
+    [reloadWall, scrollElement],
   );
 
   // 同一路由上的链接与浏览器前进/后退也按 URL 对账，复用筛选操作的窗口复位。
@@ -977,6 +985,9 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
       : sortAscending
         ? "asc"
         : "desc";
+  // 挂载那趟 reload 等排序偏好与库元数据都就位后从这里取生效排序，见上方 effect
+  const resolvedWallSort = useRef({ sort: effectiveSort, order: wallOrderParam });
+  resolvedWallSort.current = { sort: effectiveSort, order: wallOrderParam };
   // 图廊窗口按哪份排序取的指纹：换档或换方向都要从第一页重来
   const gallerySortKey = `${effectiveSort}:${wallOrderParam ?? ""}`;
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -1303,13 +1314,53 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
     };
   }, [items.length, photoWall, probing, scrollElement, wallAnchors, wallIndex, wallStart]);
 
+  useEffect(() => {
+    // 排序偏好从 localStorage 读完之前不拉墙：这一帧的排序还是默认值
+    if (!wallSortReady) return;
+    // 冷启动直进单库（没有会话快照）时库列表还没到，库的形态（时间序 / 图片库 /
+    // 补探）也就未知。此前这一趟直接按默认「片名」拉墙，库一到就按真实排序重拉，
+    // 两趟响应先后落地，第一次进库时卡片会先按错误顺序出现再整体换一次（闪一下）。
+    // 先只把库列表拉回来，等下一帧生效排序确定后再拉墙——只多一趟轻请求，墙只拉一次
+    if (!wallMetadataReady) {
+      let alive = true;
+      listLibraries()
+        .then((libs) => {
+          if (!alive) return;
+          setLibraries((prev) => (prev ? keepIfEqual(prev, libs) : libs));
+          setWallMetadataReady(true);
+        })
+        .catch(() => {
+          if (alive) setFailed(true);
+        });
+      return () => {
+        alive = false;
+      };
+    }
+    // 排序 ref 对齐到当前生效排序，让首趟 fetchWall 直接按真实排序取
+    const { sort, order } = resolvedWallSort.current;
+    if (wallSort.current !== sort || wallOrder.current !== order) {
+      wallSort.current = sort;
+      wallOrder.current = order;
+      wallLoaded.current = WALL_PAGE_SIZE;
+      wallOffset.current = 0;
+      setWallStart(0);
+    }
+    // 挂载即对账，有会话快照也不例外：快照只负责首帧先把上次的分页窗口画
+    // 出来（滚动位置有落脚点），内容必须以服务端为准。曾经有快照就跳过重拉、
+    // 只等 30 秒空闲轮询——线上因此出过事：建库后马上点进去（空）、退出、
+    // 导入完成再点进来，看到的还是那份空快照，停留不满 30 秒永远看不到新内容。
+    // 重拉不会缩墙：wallLoaded/wallOffset 都从快照恢复，拉的是同一个窗口，
+    // reconcileList 又按 id 复用旧引用，滚动锚点不会丢
+    reload();
+  }, [reload, wallSortReady, wallMetadataReady]);
+
   // 排序切换是**服务端**的事（墙是分页的，本地排只能排到已加载的那几屏）：
   // 阶段一变、或用户换了排序，就换排序键重拉第一页——只拉墙（reloadWall），
   // 库列表与待办清单与排序无关，留给轮询
   useEffect(() => {
     // 同图廊：偏好没读出来之前不动排序，否则从详情页返回的那一帧会先按
-    // 默认序把窗口重拉一遍，人被甩回墙首
-    if (!wallSortReady) return;
+    // 默认序把窗口重拉一遍，人被甩回墙首；库元数据没到也一样（见上方挂载 effect）
+    if (!wallSortReady || !wallMetadataReady) return;
     if (wallSort.current === effectiveSort && wallOrder.current === wallOrderParam) return;
     wallSort.current = effectiveSort;
     wallOrder.current = wallOrderParam;
@@ -1318,7 +1369,7 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
     wallOffset.current = 0;
     setWallStart(0);
     reloadWall();
-  }, [effectiveSort, wallOrderParam, wallSortReady, reloadWall]);
+  }, [effectiveSort, wallOrderParam, wallSortReady, wallMetadataReady, reloadWall]);
 
   // 只有一次都没加载成功过才整页报错；已有数据在手时，瞬时失败只在页内
   // 挂提示条（stale-while-error）——为一次网络抖动把整面海报墙换成错误屏，
@@ -1379,9 +1430,6 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
     );
   }
 
-  const meta = libraryKindMeta(locale)[library.kind];
-  const { stats } = library;
-
   // 图床浏览模式的开关：长在顶栏、与 ⋯ 菜单并排。只有能播的库（影视库 /
   // 其他库）才有——图片库本身就是相册墙。切换时顺手关掉灯箱：两种模式的
   // 灯箱翻的不是同一份列表，下标不能沿用
@@ -1393,50 +1441,27 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
    * 看法"，不是常用动作，为它常驻一颗键，代价是吸顶标题少一半地方
    *（实测 50.5px → 102px 的差别）。
    */
-  const galleryAvailable = library.capabilities.playable && libraryView === "items";
+  const galleryAvailable = library.capabilities.playable && !showingCollections;
   // 按评分排序或用评分筛选时，评分就是用户正在比的东西：墙上每格常显评分。
   // 平时浏览不印（见 InventoryCell 的 ratingText）
   const showRating = wallSortPref === "rating" || filter.ratingGte != null;
 
-  /**
-   * 作品 / 合集 切换。窄屏上挂进 PageNav 顶栏、搜索键左侧（与发现页把 TMDB /
-   * 豆瓣 切换挂进全局顶栏同一个位置，外观也照抄 discover-view 的
-   * SourceSwitcher）：它在正文里要独占一整行，而 390px 的屏幕上那一行很贵。
-   * 桌面端仍留在正文，那儿不缺这一行，tab 紧挨着内容也更符合 Plex 的心智。
-   *
-   * 顶栏里不带合集数：☰ + 返回 + 切换 + 搜索 + ⋯ 已经把 390px 用满，再多
-   * 一个数字就把整行挤出屏幕。数量在切到合集视图后一眼就能看到。
-   *
-   * 一个合集都没有时整个控件不出现——没有事实就不摆控件。
-   */
-  const viewSwitch = collections.length > 0 && (
-    <div
-      role="tablist"
-      aria-label={t("library.detail.viewMode")}
-      className="flex shrink-0 rounded-full border border-white/10 bg-black/35 p-1 backdrop-blur-xl"
+  // 合集视图入口：跟在筛选条「我的收藏」chip 右侧（取代原先的「作品 / 合集」
+  // 视图 tab 行）。没有合集时整个控件不出现——没有事实就不摆控件。
+  const collectionsViewButton = viewCollections.length > 0 && (
+    <button
+      type="button"
+      aria-pressed={showingCollections}
+      onClick={() => switchView(showingCollections ? "items" : "collections")}
+      className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-caption transition ${
+        showingCollections
+          ? "bg-white/[0.16] text-white"
+          : "bg-white/[0.05] text-white/70 hover:bg-white/[0.10] hover:text-white"
+      }`}
     >
-      {(
-        [
-          ["items", t("library.detail.titles")],
-          ["collections", t("library.detail.collections")],
-        ] as const
-      ).map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          role="tab"
-          aria-selected={libraryView === value}
-          onClick={() => switchView(value)}
-          className={`rounded-full px-4 py-1.5 text-sub font-semibold transition ${
-            libraryView === value
-              ? "bg-white/15 text-white shadow-sm"
-              : "text-[var(--text-muted)] hover:text-white"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+      {t("library.detail.collections")}
+      <span className="font-mono tabular-nums text-white/40">{viewCollections.length}</span>
+    </button>
   );
 
   // 库操作全部收进 ⋯ 菜单，顶栏只留这一个入口；运行状态看头部下方的胶囊。
@@ -1444,7 +1469,7 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
   //
   // 排序提到墙控件行之后，这个菜单不再"恒在"：非管理员在海报墙形态下已经
   // 没有库管理项，只有个人浏览偏好（卡片图片 / 图床 / 密度）时仍要保留入口。
-  const cardImageToggleAvailable = !photoWall && !gallery && libraryView === "items";
+  const cardImageToggleAvailable = !photoWall && !gallery && !showingCollections;
   const hasMenuItems =
     canManageLibraries || photoWall || gallery || galleryAvailable || cardImageToggleAvailable;
   const actionsMenu = hasMenuItems && (
@@ -1466,9 +1491,9 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
       cardImage={cardImageToggleAvailable ? cardImageMode : undefined}
       onCardImageChange={cardImageToggleAvailable ? setCardImageMode : undefined}
       // 「显示已隐藏的合集」只在合集视图里给：在海报墙上它没有任何意义
-      showHiddenCollections={libraryView === "collections" ? showHiddenCollections : undefined}
+      showHiddenCollections={showingCollections ? showHiddenCollections : undefined}
       onShowHiddenCollectionsChange={
-        libraryView === "collections" ? setShowHiddenCollections : undefined
+        showingCollections ? setShowHiddenCollections : undefined
       }
       // 排序是三面墙共用的偏好，普通成员也能选；补探那几分钟排序被临时接管，
       // 菜单如实置灰而不是假装可选
@@ -1586,7 +1611,6 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
         title={library.name}
         fallback={navFallback}
         actions={actionsMenu || undefined}
-        toolbar={(isMobile && !photoWall && viewSwitch) || undefined}
       />
       {/* —— 库头部 —— */}
       <div className="page-inset">
@@ -1594,11 +1618,6 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
           <h2 className="text-on-image truncate text-[26px] font-bold leading-tight tracking-[-0.02em] text-white max-md:text-[20px]">
             {library.name}
           </h2>
-          {library.is_default && (
-            <span className="shrink-0 rounded-full border border-white/[0.14] bg-white/[0.12] px-2 py-0.5 text-caption font-semibold text-white/90">
-              {t("library.detail.defaultLibrary")}
-            </span>
-          )}
           {!library.viewer_access ? (
             <span className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--warn)]/35 bg-[var(--warn)]/[0.12] px-2 py-0.5 text-caption font-semibold text-[var(--warn)]">
               <LockIcon className="size-3" />
@@ -1606,27 +1625,6 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
             </span>
           ) : null}
         </div>
-        <p className="text-on-image mt-1.5 truncate text-ui text-[var(--text-muted)] max-md:text-sub">
-          {t(library.kind === "photo" ? "library.detail.photoInventory" : "library.detail.titleInventory", { kind: meta.label, count: stats.item_count, files: stats.file_count, size: formatBytes(stats.total_size_bytes) })}
-        </p>
-        {/* 这一行是**那一次扫描的成绩单**，每个数都是历史（last_scan 只在扫描
-            收尾时覆写，见 _last_scan_view）。所以说「未识别 N」——它是当轮
-            的战果，不是现在还剩多少活。当前待办一律看下方胶囊与 ⋯ 菜单里的
-            「待处理」，那两处读的是实时清单。曾经这里写「待识别 N」，扫完
-            之后哪怕全处理干净了也永远停在那个数，与消失的胶囊自相矛盾 */}
-        {library.last_scan && !busy && (
-          <p className="mt-1 text-sub text-white/45">
-            {t("library.detail.lastScanReport", {
-              time: formatRelativeTime(library.last_scan.finished_at),
-              status: library.last_scan.cancelled ? "cancelled" : "complete",
-              scanned: library.last_scan.scanned, identified: library.last_scan.identified,
-              unidentified: library.last_scan.unidentified, retried: library.last_scan.retried,
-              missing: library.last_scan.marked_missing, cleared: library.last_scan.cleared_missing,
-              deferred: library.last_scan.deferred, hasError: library.last_scan.errors.length ? "yes" : "no",
-              error: library.last_scan.errors[0] ?? "",
-            })}
-          </p>
-        )}
         {/* —— 健康状态胶囊：待办收进抽屉，海报墙保持干净 —— */}
         {canManageLibraries && (missing.length > 0 ||
           unidentified.length > 0 ||
@@ -1760,47 +1758,13 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
         </div>
       ) : (
       <>
-      {/* —— 作品 / 合集：库内的两个视图（Plex 的 tab 模型）。
-          一个合集都没有时这一行不出现——没有事实就不摆控件 —— */}
-      {!photoWall && !isMobile && collections.length > 0 && (
-        <div
-          role="tablist"
-          aria-label={t("library.detail.viewMode")}
-          className={`mt-5 flex items-center gap-1 page-inset`}
-        >
-          {(
-            [
-              ["items", t("library.detail.titles")],
-              ["collections", t("library.detail.collections")],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={libraryView === value}
-              onClick={() => switchView(value)}
-              className={`h-8 rounded-full px-3 text-ui transition ${
-                libraryView === value
-                  ? "bg-white/[0.14] font-medium text-white"
-                  : "text-white/55 hover:bg-white/[0.08] hover:text-white"
-              }`}
-            >
-              {label}
-              {value === "collections" && (
-                <span className="ml-1.5 font-mono text-caption tabular-nums text-white/40">
-                  {collections.length}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-
       {/* —— 合集视图：纵向网格，一次看全（横滚只会掩盖数量）—— */}
-      {libraryView === "collections" ? (
+      {showingCollections ? (
         <div className="mt-4">
-          <LibraryCollectionsView collections={collections} libraryId={libraryId} />
+          {collectionsViewButton && (
+            <div className="mb-4 flex items-center gap-1.5 page-inset">{collectionsViewButton}</div>
+          )}
+          <LibraryCollectionsView collections={viewCollections} libraryId={libraryId} />
         </div>
       ) : (
       <>
@@ -1840,6 +1804,7 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
               filter={filter}
               onFilterChange={applyFilter}
               collections={collections}
+              viewControl={collectionsViewButton}
               onSaveAsCollection={() => setSavingCollection(true)}
               sortControl={
                 <WallSortControl

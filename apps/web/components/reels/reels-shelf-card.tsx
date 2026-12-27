@@ -45,7 +45,7 @@ export function ReelsShelfCard({ stills }: { stills: string[] }) {
         className="block overflow-hidden rounded-2xl ring-1 ring-white/10 outline-none transition duration-300 hover:ring-white/35 focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
         data-testid="reels-shelf-card"
       >
-        <div className="relative aspect-[21/10] overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,#1d222b,#07080b)]">
+        <div className="relative aspect-video overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,#1d222b,#07080b)]">
           {/* 胶片：冷银片基、上下两排片孔 */}
           <div className="absolute inset-x-0 top-[14%] h-[62%] -rotate-3 scale-110 bg-[linear-gradient(180deg,#3a414d,#1c2027_45%,#2c323c)] shadow-[0_10px_30px_rgba(0,0,0,0.55)]">
             <div className="absolute inset-x-0 top-[5%] h-[8%] bg-[repeating-linear-gradient(90deg,rgba(214,224,240,0.55)_0_7px,transparent_7px_17px)]" />

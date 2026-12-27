@@ -727,6 +727,7 @@
     "inventoryStatus": "Bestandsstatus",
     "issues": "Erfordert Aufmerksamkeit",
     "allCollections": "Alle Sammlungen ›",
+    "favorite": "Favoriten",
     "collapse": "Filter einklappen",
     "viewResults": "Ergebnisse anzeigen",
     "collectionEquals": "= Sammlung <nameTag>„{name}“</nameTag>",

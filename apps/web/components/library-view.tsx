@@ -68,7 +68,6 @@ import {
   SORT_PRESETS,
 } from "@/lib/home-rows";
 import { genreLabels } from "@/lib/genre-labels";
-import { formatBytes } from "@/lib/format";
 import { imageUrl, responsiveImage } from "@/lib/image-proxy";
 import { libraryInventoryAction } from "@/lib/library-inventory-summary";
 import type { MediaItem } from "@/lib/media-types";
@@ -109,28 +108,6 @@ export function effectiveLibraryId(
 ): number | null {
   if (sub.library_id != null) return sub.library_id;
   return libraries.find((l) => l.kind === sub.media.kind && l.is_default)?.id ?? null;
-}
-
-/** 媒体库首页摘要：只聚合接口随库返回的预计算快照，不触发额外请求。 */
-export function libraryStatsSummary(libraries: MediaLibrary[] | null, locale?: AppLocale): string {
-  const t = appTranslator(locale);
-  if (libraries === null) return t("library.home.loadingStats");
-  if (libraries.length === 0) return t("library.home.noStats");
-  const movieCount = libraries
-    .filter((library) => library.kind === "movie")
-    .reduce((total, library) => total + library.stats.item_count, 0);
-  const tvCount = libraries
-    .filter((library) => library.kind === "tv")
-    .reduce((total, library) => total + library.stats.item_count, 0);
-  const videoCount = libraries
-    .filter((library) => library.kind === "video")
-    .reduce((total, library) => total + library.stats.item_count, 0);
-  const totalSizeBytes = libraries.reduce(
-    (total, library) => total + library.stats.total_size_bytes,
-    0,
-  );
-  const videoPart = videoCount > 0 ? t("library.home.otherVideoCount", { count: videoCount }) : "";
-  return t("library.home.summary", { libraries: libraries.length, movies: movieCount, tv: tvCount, videoPart, size: formatBytes(totalSizeBytes) });
 }
 
 /**
@@ -663,65 +640,62 @@ export function LibraryView({ hero }: { hero?: ReactNode }) {
       {/* Netflix 主题的全出血 Billboard（原内容首页并入，见 library-hero.tsx）：
           挂在滚动容器内、跟随页面一起滚走，页头与行清单依次排在其后 */}
       {hero}
-      {/* 页头：标题 + 统计，右侧是页面级操作「自定义首页」「管理媒体库」（SaaS 惯例：
+      {/* 页头：标题与页面级操作「自定义首页」「管理媒体库」（SaaS 惯例：
           页面动作放标题行右端；分区标题行只留分区自己的东西）。首页上没有任何
-          排序细节与行菜单——调整全部收进自定义页，首页只负责看 */}
-      <div className={`flex items-start justify-between gap-4 pt-7 page-inset max-md:pt-4`}>
-        <div className="min-w-0">
-          {/* 银玻璃手机的标题在顶栏（大字），页头只留统计行 */}
-          {!actionsInTopBar && (
-            <h2 className="text-on-image text-[26px] font-bold leading-tight tracking-[-0.02em] text-white max-md:text-[21px]">
-              {t("nav.main.library")}
-            </h2>
-          )}
-          <p className="text-on-image mt-1.5 text-ui text-[var(--text-muted)] max-md:mt-1 max-md:line-clamp-2 max-md:text-sub">
-            {failed && libraries === null
-              ? t("library.home.statsFailed")
-              : libraryStatsSummary(libraries === null ? null : visibleLibraries, locale)}
-          </p>
+          排序细节与行菜单——调整全部收进自定义页，首页只负责看。
+          银玻璃手机的标题与操作都在全局顶栏，统计已挪到活动页，因此不再渲染页头 */}
+      {(!actionsInTopBar || collectionsEntryInHeader || (favoritesEntryInHeader && cinema)) && (
+        <div className={`flex items-start justify-between gap-4 pt-7 page-inset max-md:pt-4`}>
+          <div className="min-w-0">
+            {!actionsInTopBar && (
+              <h2 className="text-on-image text-[26px] font-bold leading-tight tracking-[-0.02em] text-white max-md:text-[21px]">
+                {t("nav.main.library")}
+              </h2>
+            )}
+          </div>
+          {/* 两个页面级动作都是图标钮：自定义首页（所有人）、管理媒体库（有权限的人）。
+              银玻璃手机上它们已挂进全局顶栏，页头不再重复；「我的收藏」兜底入口按用户
+              要求在银玻璃下撤掉（收藏行在场时行内自带「查看全部」），Netflix 保留。 */}
+          <div className="flex shrink-0 items-center gap-2">
+            {favoritesEntryInHeader && cinema && (
+              <Link
+                href={"/library/favorites" as Route}
+                className="shrink-0 text-ui text-[var(--text-faint)] transition hover:text-[var(--text)]"
+              >
+                {t("library.home.favoritesLink")}
+              </Link>
+            )}
+            {collectionsEntryInHeader && (
+              <Link
+                href={"/library/collections" as Route}
+                className="shrink-0 text-ui text-[var(--text-faint)] transition hover:text-[var(--text)]"
+              >
+                {t("library.home.collectionsLink")}
+              </Link>
+            )}
+            {!actionsInTopBar && (
+              <Link
+                href={"/library/customize" as Route}
+                aria-label={t("library.home.customize")}
+                title={t("library.home.customize")}
+                className="btn-glass mt-1 grid size-8 shrink-0 place-items-center !p-0 max-md:mt-0"
+              >
+                <ListIcon className="size-4" />
+              </Link>
+            )}
+            {!actionsInTopBar && canManageLibraries && (
+              <Link
+                href={"/library/manage" as Route}
+                aria-label={t("library.home.manage")}
+                title={t("library.home.manage")}
+                className="btn-glass mt-1 grid size-8 shrink-0 place-items-center !p-0 max-md:mt-0"
+              >
+                <GearIcon className="size-4" />
+              </Link>
+            )}
+          </div>
         </div>
-        {/* 两个页面级动作都是图标钮：自定义首页（所有人）、管理媒体库（有权限的人）。
-            银玻璃手机上它们已挂进全局顶栏，页头不再重复；「我的收藏」兜底入口按用户
-            要求在银玻璃下撤掉（收藏行在场时行内自带「查看全部」），Netflix 保留。 */}
-        <div className="flex shrink-0 items-center gap-2">
-          {favoritesEntryInHeader && cinema && (
-            <Link
-              href={"/library/favorites" as Route}
-              className="shrink-0 text-ui text-[var(--text-faint)] transition hover:text-[var(--text)]"
-            >
-              {t("library.home.favoritesLink")}
-            </Link>
-          )}
-          {collectionsEntryInHeader && (
-            <Link
-              href={"/library/collections" as Route}
-              className="shrink-0 text-ui text-[var(--text-faint)] transition hover:text-[var(--text)]"
-            >
-              {t("library.home.collectionsLink")}
-            </Link>
-          )}
-          {!actionsInTopBar && (
-            <Link
-              href={"/library/customize" as Route}
-              aria-label={t("library.home.customize")}
-              title={t("library.home.customize")}
-              className="btn-glass mt-1 grid size-8 shrink-0 place-items-center !p-0 max-md:mt-0"
-            >
-              <ListIcon className="size-4" />
-            </Link>
-          )}
-          {!actionsInTopBar && canManageLibraries && (
-            <Link
-              href={"/library/manage" as Route}
-              aria-label={t("library.home.manage")}
-              title={t("library.home.manage")}
-              className="btn-glass mt-1 grid size-8 shrink-0 place-items-center !p-0 max-md:mt-0"
-            >
-              <GearIcon className="size-4" />
-            </Link>
-          )}
-        </div>
-      </div>
+      )}
 
       <ReelClipsTip className="page-inset-mx mt-4" />
       {touchPhone && (libraries ?? []).length > 0 && <TipCard tip={floorTip} className="page-inset-mx mt-4" />}
@@ -963,7 +937,7 @@ function LibraryCard({ library, items }: { library: MediaLibrary; items: Library
         aria-label={t("library.home.open", { name: library.name })}
         className="block overflow-hidden rounded-2xl ring-1 ring-white/10 outline-none transition duration-300 hover:ring-white/35 focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
       >
-        <div className="relative aspect-[21/10] bg-[#0a0c12]">
+        <div className="relative aspect-video bg-[#0a0c12]">
           <LibraryCover
             libraryId={library.id}
             posters={posters}
@@ -1024,7 +998,7 @@ function LibraryCard({ library, items }: { library: MediaLibrary; items: Library
 /**
  * 封面「氛围光货架」：首张海报重模糊后铺满做氛围光晕（每个库有自己的
  * 色调），最多 4 张海报立体站排，底部倒影直接落在氛围暗底上表达
- * 「反光地面」；0 张=类型图标底纹。卡片 21/10 比例，海报占约 2/3。
+ * 「反光地面」；0 张=类型图标底纹。卡片 16:9 比例，海报占约 2/3。
  */
 /** 扫描进度环：有分母画百分比，刚起步（进度未知）转圈占位。 */
 /** 扫描/整理/元数据刷新共用的进度环（三者的进度都是 已处理/总数）。 */
@@ -1096,7 +1070,7 @@ function LibraryCover({
     return (
       <div className="absolute inset-0 overflow-hidden">
         <img
-          // 库卡 268 宽（21:10），悬停放大 1.02；服务端拼贴同样认 w
+          // 库卡 268 宽（16:9），悬停放大 1.02；服务端拼贴同样认 w
           {...responsiveImage(libraryCoverUrl(libraryId), LIBRARY_CARD_WIDTH, 1.02)}
           alt=""
           loading="lazy"

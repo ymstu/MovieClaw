@@ -377,7 +377,17 @@
     "cpuCardTitle": "CPU",
     "memoryCardTitle": "Memory",
     "cpuUsage": "CPU {percent}%",
-    "memoryUsage": "Memory {size}"
+    "memoryUsage": "Memory {size}",
+    "libraryStatsTitle": "Library",
+    "openLibrary": "Open library",
+    "libraryStatsLibraries": "Libraries",
+    "libraryStatsMovies": "Movies",
+    "libraryStatsSeries": "Series",
+    "libraryStatsStorage": "Storage used",
+    "libraryStatsOtherVideo": "Plus {count} other videos",
+    "libraryStatsLoading": "Summarizing library stats…",
+    "libraryStatsEmpty": "No libraries yet",
+    "libraryStatsFailed": "Library stats are unavailable"
   },
   "watch": {
     "loadFailed": "Could not load library activity",

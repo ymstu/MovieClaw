@@ -16,10 +16,11 @@ test("发现页与详情页的剧照和底部渐隐随内容一起滚动，不�
   assert.doesNotMatch(css, /detail-hero-parallax/);
   assert.doesNotMatch(mediaDetail, /detail-hero-parallax/);
   assert.doesNotMatch(libraryDetail, /detail-hero-parallax/);
-  for (const source of [mediaDetail, libraryDetail]) {
-    assert.match(source, /hero-image-fade/);
-    assert.doesNotMatch(source, /hero-blur-layer/);
-  }
+  assert.match(mediaDetail, /hero-image-fade/);
+  assert.doesNotMatch(mediaDetail, /hero-blur-layer/);
+  // 媒体库详情已改为豆瓣式海报模糊背景，不再有剧照渐隐层
+  assert.doesNotMatch(libraryDetail, /hero-image-fade/);
+  assert.doesNotMatch(libraryDetail, /hero-blur-layer/);
   // 参考 Stitch 电影详情页的 poster-seamless-mask：多段缓动曲线让剧照本身消融进氛围底。
   assert.match(css, /\.hero-image-fade\s*\{[\s\S]*?mask-image:\s*linear-gradient\([\s\S]*?#000 42%[\s\S]*?0\.82\) 58%[\s\S]*?0\.48\) 74%[\s\S]*?0\.18\) 88%[\s\S]*?0\.03\) 96%[\s\S]*?transparent 100%/);
   assert.doesNotMatch(css, /\.hero-blur-layer/);
@@ -81,14 +82,16 @@ test("桌面剧照铺满当前窗口高度，底部渐隐边缘落在窗口下�
     /const SILVER_DISCOVER_HERO_HEIGHT =\s*"h-\[100dvh\] md:mt-3\.5 md:h-\[calc\(100dvh-0\.875rem\)\] md:rounded-t-2xl max-md:aspect-\[3\/4\] max-md:h-auto max-md:max-h-\[74svh\] max-md:min-h-\[440px\]"/,
   );
   assert.doesNotMatch(discover, /aspect-\[21\/9\]/);
+  // 发现页详情仍保留桌面剧照层；媒体库详情改为豆瓣海报布局，不再有该层
+  assert.match(
+    mediaDetail,
+    /detail-hero-layer pointer-events-none absolute left-\[var\(--immersive-inset,0px\)\] right-0 top-3\.5 z-0 h-\[calc\(100dvh-0\.875rem\)\] overflow-hidden rounded-t-2xl/,
+  );
+  assert.doesNotMatch(mediaDetail, /detail-hero-layer[^"]*inset-x-0/);
+  assert.doesNotMatch(mediaDetail, /max-h-\[70vh\]/);
+  assert.doesNotMatch(libraryDetail, /detail-hero-layer/);
   for (const source of [mediaDetail, libraryDetail]) {
-    assert.match(
-      source,
-      /detail-hero-layer pointer-events-none absolute left-\[var\(--immersive-inset,0px\)\] right-0 top-3\.5 z-0 h-\[calc\(100dvh-0\.875rem\)\] overflow-hidden rounded-t-2xl/,
-    );
-    assert.doesNotMatch(source, /detail-hero-layer[^"]*inset-x-0/);
-    assert.doesNotMatch(source, /max-h-\[70vh\]/);
-    // 图片顶部与侧栏顶部对齐（app-shell 的 p-3.5 = 14px），返回键同步下移保持相对位置
+    // 返回键/顶栏与侧栏顶部对齐保持相对位置
     assert.match(source, /<PageNav[\s\S]*?className="md:pt-3\.5 md:-mb-3\.5"/);
   }
   // 发现页 Hero 顶部同样与侧栏顶部对齐，页内标题随图片一起下移
@@ -146,31 +149,38 @@ test("海报色渐变氛围底从大图露出区域取色，生成径向光晕 +
   assert.match(gradient, /setTimeout\([\s\S]*?160\)/);
 });
 
-test("两个影片详情页桌面沉浸改为随滚动的剧照渐隐 + 整页海报色渐变氛围底，不再设置固定整窗背景", () => {
-  for (const source of [mediaDetail, libraryDetail]) {
-    assert.match(source, /useHeroAmbientGradient/);
-    assert.match(
-      source,
-      /const desktopAmbient = useHeroAmbientGradient\(\s*immersiveFrame \? desktopHeroSrc \|\| undefined : undefined,\s*desktopHeroEl,\s*"top",\s*\);/,
-    );
-    assert.match(
-      source,
-      /<HeroAmbientBackdrop\s+color=\{null\}\s+ambientBackground=\{desktopAmbient\}\s+ambientImage=\{immersiveFrame \? desktopHeroSrc \|\| undefined : undefined\}\s+className="-z-10"\s+\/>/,
-    );
-    assert.doesNotMatch(source, /useHeroEdgeGradient/);
-    assert.doesNotMatch(source, /useHeroAmbientColor/);
-    assert.doesNotMatch(source, /useHeroScrollVar/);
-    assert.doesNotMatch(source, /ref=\{rootRef\}/);
-    assert.match(source, /useDetailAmbientScroll\(scrollRef,\s*has(?:Item|Detail) && !immersiveFrame\)/);
-    assert.match(source, /ref=\{setDesktopHeroEl\}/);
-    assert.match(source, /hero-image-fade absolute inset-0/);
-    assert.doesNotMatch(source, /hero-blur-layer/);
-    // Hero 底部压暗收轻，避免先变黑再露出氛围底、在接缝处出现一条暗带
-    assert.match(source, /transparent_45%,rgba\(0,0,0,0\.18\)_100%/);
-  }
+test("发现页详情桌面沉浸改为随滚动的剧照渐隐 + 整页海报色渐变氛围底，不再设置固定整窗背景", () => {
+  assert.match(mediaDetail, /useHeroAmbientGradient/);
+  assert.match(
+    mediaDetail,
+    /const desktopAmbient = useHeroAmbientGradient\(\s*immersiveFrame \? desktopHeroSrc \|\| undefined : undefined,\s*desktopHeroEl,\s*"top",\s*\);/,
+  );
+  assert.match(
+    mediaDetail,
+    /<HeroAmbientBackdrop\s+color=\{null\}\s+ambientBackground=\{desktopAmbient\}\s+ambientImage=\{immersiveFrame \? desktopHeroSrc \|\| undefined : undefined\}\s+className="-z-10"\s+\/>/,
+  );
+  assert.doesNotMatch(mediaDetail, /useHeroEdgeGradient/);
+  assert.doesNotMatch(mediaDetail, /useHeroAmbientColor/);
+  assert.doesNotMatch(mediaDetail, /useHeroScrollVar/);
+  assert.doesNotMatch(mediaDetail, /ref=\{rootRef\}/);
+  assert.match(mediaDetail, /useDetailAmbientScroll\(scrollRef,\s*hasItem && !immersiveFrame\)/);
+  assert.match(mediaDetail, /ref=\{setDesktopHeroEl\}/);
+  assert.match(mediaDetail, /hero-image-fade absolute inset-0/);
+  assert.doesNotMatch(mediaDetail, /hero-blur-layer/);
+  // Hero 底部压暗收轻，避免先变黑再露出氛围底、在接缝处出现一条暗带
+  assert.match(mediaDetail, /transparent_45%,rgba\(0,0,0,0\.18\)_100%/);
   // 桌面银玻璃不设置固定覆盖层；手机与 Netflix 保留原链路（手机仍用纯色底）。
   assert.match(mediaDetail, /if \(!immersiveFrame && immersiveUrl\) setOverrideBackdrop\(immersiveUrl\)/);
-  assert.match(libraryDetail, /if \(immersiveFrame \|\| !immersiveUrl\) return;/);
   assert.match(mediaDetail, /useHeroEdgeColor\(panelHero \? mobileHeroSrc : undefined, heroEl\)/);
-  assert.match(libraryDetail, /useHeroEdgeColor\(panelHero \? mobileHeroSrc : undefined, heroEl\)/);
+});
+
+test("媒体库详情改用豆瓣式海报模糊背景，不再设置整窗剧照覆盖层", () => {
+  assert.match(libraryDetail, /detail-ambient--poster-blur/);
+  assert.match(libraryDetail, /scale-125 object-cover opacity-70 blur-\[64px\] saturate-150/);
+  assert.match(libraryDetail, /bg-\[linear-gradient\(180deg,rgba\(0,0,0,0\.38\)_0%,rgba\(0,0,0,0\.52\)_45%,rgba\(0,0,0,0\.78\)_100%\)\]/);
+  assert.doesNotMatch(libraryDetail, /useHeroAmbientGradient/);
+  assert.doesNotMatch(libraryDetail, /HeroAmbientBackdrop/);
+  assert.doesNotMatch(libraryDetail, /useHeroEdgeColor/);
+  assert.doesNotMatch(libraryDetail, /useBackdrop/);
+  assert.doesNotMatch(libraryDetail, /useDetailAmbientScroll/);
 });

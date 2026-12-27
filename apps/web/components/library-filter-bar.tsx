@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { appTranslator } from "@/lib/i18n/translate";
 import type { AppLocale } from "@/lib/i18n/negotiate";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -50,6 +50,7 @@ export function LibraryFilterBar({
   filter,
   onFilterChange,
   collections,
+  viewControl,
   onSaveAsCollection,
   sortControl,
   className,
@@ -59,6 +60,8 @@ export function LibraryFilterBar({
   onFilterChange: (next: LibraryFilter) => void;
   /** 本库的合集：以 chip 形式排在同一行左侧（合集本来就是存好的筛选） */
   collections?: Collection[];
+  /** 紧跟在「我的收藏」chip 右侧的视图入口（合集视图切换按钮） */
+  viewControl?: React.ReactNode;
   /** 「存为合集」——有条件时才给；不给则不显示该入口 */
   onSaveAsCollection?: () => void;
   /** 排序控件本身由调用方渲染（它是墙的偏好，不属于筛选） */
@@ -179,7 +182,7 @@ export function LibraryFilterBar({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className={`glass-row flex h-8 !w-auto shrink-0 items-center gap-1.5 rounded-full !px-3 text-caption font-medium ${
+          className={`glass-row flex h-8 !w-auto shrink-0 items-center gap-1.5 !rounded-full !px-3 text-caption font-medium ${
             open || !empty
               ? "!border-white/[0.16] !bg-[var(--glass-fill-active)] !text-[var(--text)]"
               : "!border-white/[0.12] !bg-[var(--glass-fill)] text-white/90 hover:!bg-[var(--glass-fill-hover)]"
@@ -198,6 +201,7 @@ export function LibraryFilterBar({
           collections={collections ?? []}
           libraryId={libraryId}
           activeId={activeCollectionId}
+          viewControl={viewControl}
           onApply={applyCollection}
         />
       </div>
@@ -541,6 +545,10 @@ export function WallSortControl<T extends string>({
   };
 }) {
   const t = useTranslations();
+  // 鼠标点开菜单后 Radix 关闭时会把焦点还给触发键，Chromium 会把它判成
+  // :focus-visible，在按钮外画一圈粗焦点环（看起来像突然多出来的大边框）。
+  // 指针打开时关掉自动还焦点；键盘打开/操作照常还原，键盘用户仍看得见焦点
+  const pointerOpened = useRef(false);
   // 当前档不在这组选项里（图廊只有两档，偏好却是"按评分"）时显示第一档，不把键名裸露出来
   const current = options.find(([key]) => key === value)?.[1] ?? options[0]?.[1] ?? value;
   return (
@@ -551,7 +559,13 @@ export function WallSortControl<T extends string>({
           disabled={disabled}
           aria-label={t("library.sort.titleLabel")}
           title={direction ? `${current} · ${direction.label}` : undefined}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption text-white/55 hover:bg-white/[0.08] hover:text-white disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-white/[0.12] data-[state=open]:text-white"
+          onPointerDown={() => {
+            pointerOpened.current = true;
+          }}
+          onKeyDown={() => {
+            pointerOpened.current = false;
+          }}
+          className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption text-white/55 outline-none hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-white/[0.12] data-[state=open]:text-white"
         >
           <span className="font-semibold text-white/85">{current}</span>
           {direction && (
@@ -568,6 +582,14 @@ export function WallSortControl<T extends string>({
           align="start"
           sideOffset={6}
           collisionPadding={12}
+          onKeyDown={() => {
+            pointerOpened.current = false;
+          }}
+          onCloseAutoFocus={(event) => {
+            if (!pointerOpened.current) return;
+            pointerOpened.current = false;
+            event.preventDefault();
+          }}
           className="menu-surface z-50 min-w-[12rem] p-1"
         >
           {/* 只在真的换了档时才 onChange：Radix 的 RadioItem 每次选中都会调 onValueChange，
@@ -890,11 +912,13 @@ function CollectionChips({
   collections,
   libraryId,
   activeId,
+  viewControl,
   onApply,
 }: {
   collections: Collection[];
   libraryId: number;
   activeId: number | null;
+  viewControl?: React.ReactNode;
   onApply: (collection: Collection) => void;
 }) {
   const t = useTranslations();
@@ -902,41 +926,56 @@ function CollectionChips({
   // 混进来的话用户自己存的那三五个就被挤没了——而 chip 行的全部价值就是
   // "把我常用的那几组条件放在手边"。系列在合集视图里有自己的分组
   const mine = collections.filter((row) => row.kind !== "series");
-  if (mine.length === 0) return null;
+  if (mine.length === 0 && !viewControl) return null;
   const shown = mine.slice(0, CHIP_LIMIT);
+  const hasBuiltin = shown.some((row) => row.kind === "builtin");
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      {shown.map((collection) =>
-        collection.rule_driven ? (
+      {shown.map((collection) => {
+        const builtin = collection.kind === "builtin";
+        const chip = collection.rule_driven ? (
           <button
             key={collection.id}
             type="button"
             aria-pressed={collection.id === activeId}
             onClick={() => onApply(collection)}
-            className={`flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-caption transition ${
+            className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-caption transition ${
               collection.id === activeId
                 ? "bg-white/[0.16] text-white"
                 : "bg-white/[0.05] text-white/70 hover:bg-white/[0.10] hover:text-white"
             }`}
           >
-            {collection.name}
-            <span className="font-mono tabular-nums text-white/40">{collection.item_count}</span>
+            {builtin ? t("library.filters.favorite") : collection.name}
+            {!builtin && (
+              <span className="font-mono tabular-nums text-white/40">{collection.item_count}</span>
+            )}
           </button>
         ) : (
           <Link
             key={collection.id}
             href={`/library/${libraryId}/c/${collection.id}` as Route}
-            className="flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 text-caption text-white/70 transition hover:bg-white/[0.10] hover:text-white"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 text-caption text-white/70 transition hover:bg-white/[0.10] hover:text-white"
           >
-            {collection.name}
-            <span className="font-mono tabular-nums text-white/40">{collection.item_count}</span>
+            {builtin ? t("library.filters.favorite") : collection.name}
+            {!builtin && (
+              <span className="font-mono tabular-nums text-white/40">{collection.item_count}</span>
+            )}
           </Link>
-        ),
-      )}
+        );
+        // 「合集」视图入口紧跟在「我的收藏」（内置合集）右侧
+        if (collection.kind !== "builtin") return chip;
+        return (
+          <Fragment key={collection.id}>
+            {chip}
+            {viewControl}
+          </Fragment>
+        );
+      })}
+      {!hasBuiltin && viewControl}
       {mine.length > shown.length && (
         <Link
           href={`/library/${libraryId}?view=collections` as Route}
-          className="flex h-7 shrink-0 items-center rounded-full px-2 text-caption text-white/50 hover:text-white"
+          className="flex h-8 shrink-0 items-center rounded-full px-2 text-caption text-white/50 hover:text-white"
         >
           {t("library.filters.allCollections")}
         </Link>

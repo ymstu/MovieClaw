@@ -1055,6 +1055,36 @@
   "overview.memoryUsage": {
     "sourceHash": "7f305bdc191e877b15775bec2c1b4e269dfaf109d0bc86d1fb4c4bdb52634dc9"
   },
+  "overview.libraryStatsTitle": {
+    "sourceHash": "d771576fc05c241bada9731f5fa997d50f63c3433cbcdd2141bc07d4ca6c1949"
+  },
+  "overview.openLibrary": {
+    "sourceHash": "fd20d4775580473da21d60cab7b84ca66bbc53b584289b9573a8464566bba87e"
+  },
+  "overview.libraryStatsLibraries": {
+    "sourceHash": "d771576fc05c241bada9731f5fa997d50f63c3433cbcdd2141bc07d4ca6c1949"
+  },
+  "overview.libraryStatsMovies": {
+    "sourceHash": "03a3a327af684099e7e863d8080bba7c2539050a5fc066a1932d90e3bdf61b15"
+  },
+  "overview.libraryStatsSeries": {
+    "sourceHash": "cb9a20776230420ec27c8d82fbdfa14ac7a1142b3000d55a2203b4285a0bf4d8"
+  },
+  "overview.libraryStatsStorage": {
+    "sourceHash": "ae60ac1044031669ffa5d465a01b73a864ea5961be2407de9bfe543d4bcfaf8a"
+  },
+  "overview.libraryStatsOtherVideo": {
+    "sourceHash": "540b1b2e56ccd463b3ac8c92fc603c168a6257fa4247e3f16af4481fc305e595"
+  },
+  "overview.libraryStatsLoading": {
+    "sourceHash": "04a5ec161ddc1d70fe722aae51a222f4db45413e0f6485eb7b20ca9938da2d1c"
+  },
+  "overview.libraryStatsEmpty": {
+    "sourceHash": "2d269a7e51ea8aa28a1c580785be4c5547998fbe1e405ad91fd72b5b79519384"
+  },
+  "overview.libraryStatsFailed": {
+    "sourceHash": "b2b1d7f5b6c25f6ed00275f730566cecb8d9deac4e9eb001cf528ba3c611b96e"
+  },
   "watch.loadFailed": {
     "sourceHash": "45ceb4093d54f0680922a120298f27310aa04a1dff9b0ca7f8aade1326315e35"
   },
@@ -1320,7 +1350,7 @@
     "sourceHash": "7c833fb3e406fa4eef93c2e79929dc23202dbf3e8d72ba7db36d77c272c6247e"
   },
   "upNext.continueWatching": {
-    "sourceHash": "f7d87e8ab8741df40763540619b9ea571c988a9d9ae44658a99874595379f5b4"
+    "sourceHash": "cbda4a4970214312cb80ec6de666166492925fb4dc0df64479e75239fc427a18"
   },
   "upNext.resume": {
     "sourceHash": "11a6c8e68b591c9fc2a8b13899efb57da77ee23d35559624c4ef40b570c42de9"

@@ -487,8 +487,8 @@ function genreRows(kindGroups: Map<HomeMediaKind, HomeLibraryLike[]>): HomeRow[]
 }
 
 /**
- * 出厂布局：接下来继续 → 我的收藏 → 我的媒体库 → 按类型找电影 → 按类型找剧集 → 每个库一行
- * 「最近添加」。
+ * 出厂布局：我的媒体库 → 接下来继续 → 我的收藏 → 按类型找电影 → 按类型找剧集 →
+ * 每个库一行「最近添加」。
  *
  * 不带类型行（「全部电影」）：它要用户在自定义页里主动添加才出现。默认生成的话，
  * 同类型只有一个库时它与那个库的默认行一模一样，藏起来又会在自定义页里多出一排
@@ -496,6 +496,7 @@ function genreRows(kindGroups: Map<HomeMediaKind, HomeLibraryLike[]>): HomeRow[]
  */
 function defaultRows(libraries: HomeLibraryLike[]): HomeRow[] {
   return [
+    { id: "libraries", kind: "libraries", hidden: false },
     { id: "up-next", kind: "up-next", hidden: false },
     {
       id: "favorites",
@@ -504,7 +505,6 @@ function defaultRows(libraries: HomeLibraryLike[]): HomeRow[] {
       sort: "unwatched_first",
       reversed: false,
     },
-    { id: "libraries", kind: "libraries", hidden: false },
     ...genreRows(mediaKindGroups(libraries)),
     ...libraries
       .filter((library) => !library.exclude_from_home)

@@ -29,7 +29,7 @@ export function CollectionLibraryCard({ collection }: { collection: Collection }
       className="group/lib block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]"
       data-testid={`collection-library-card-${collection.id}`}
     >
-      <div className="relative aspect-[21/10] overflow-hidden rounded-2xl bg-[#0a0c12] ring-1 ring-white/10 transition duration-300 group-hover/lib:ring-white/35">
+      <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#0a0c12] ring-1 ring-white/10 transition duration-300 group-hover/lib:ring-white/35">
         {collection.covers.length === 0 ? placeholder : (
           <>
             <PosterImage src={imageUrl(`/collections/${collection.id}/cover`)} width={268} zoom={1.02} alt="" className="absolute inset-0 size-full object-cover transition duration-300 group-hover/lib:scale-[1.02]" fallback={placeholder} />

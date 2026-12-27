@@ -168,7 +168,7 @@
     "sourceHash": "bcb8c245a75aa54e763a381ab2e3ed53299646bf0b8de069536e32ddb8af060e"
   },
   "home.favoritesLink": {
-    "sourceHash": "b97d4d53c400331428d4437672cf4b6478dd1e39deb4aa3e6929e0541da42b1b"
+    "sourceHash": "213918a37c24b229d51608e29a9d558514ac1603541ebb9bb5d941b28958981a"
   },
   "home.statsFailed": {
     "sourceHash": "1907f93caea72326a9ee73bccca3897929cce0758042b0b5c868bbd181997508"
@@ -672,7 +672,7 @@
     "sourceHash": "1f1bc0d5105cedff84b16d36d140c63b1ec2ba4af5051d010100d69568f74a13"
   },
   "favorites.pageTitle": {
-    "sourceHash": "9385bfefca5882f14f06c2dc0b4fbc86ce0764df443b068933f464b9b4b9da6d"
+    "sourceHash": "60a53514eb9228a2cee1e6914eb36819fd13716e5df64eb5e9dd1868ebda5a0b"
   },
   "favorites.recent": {
     "sourceHash": "167294be5e253ce63f4430f7b6c1d5d593a229d81dd9ce6652cae5bb2750399f"
@@ -777,10 +777,10 @@
     "sourceHash": "62df5f6175a3b47f770bae3acbb29b6a0c8e9a41c3474cf241602944c3c96349"
   },
   "rows.upNext": {
-    "sourceHash": "f7d87e8ab8741df40763540619b9ea571c988a9d9ae44658a99874595379f5b4"
+    "sourceHash": "cbda4a4970214312cb80ec6de666166492925fb4dc0df64479e75239fc427a18"
   },
   "rows.favorites": {
-    "sourceHash": "9385bfefca5882f14f06c2dc0b4fbc86ce0764df443b068933f464b9b4b9da6d"
+    "sourceHash": "60a53514eb9228a2cee1e6914eb36819fd13716e5df64eb5e9dd1868ebda5a0b"
   },
   "rows.libraries": {
     "sourceHash": "91753ca51883e7c3e0da788bd19c9949b58d984ae8a78a49ea1084f4035bcab3"
@@ -2059,6 +2059,9 @@
   },
   "filters.allCollections": {
     "sourceHash": "bcb8c245a75aa54e763a381ab2e3ed53299646bf0b8de069536e32ddb8af060e"
+  },
+  "filters.favorite": {
+    "sourceHash": "60a53514eb9228a2cee1e6914eb36819fd13716e5df64eb5e9dd1868ebda5a0b"
   },
   "filters.collapse": {
     "sourceHash": "619325e1ece38b1fad346a45b5ebac66b788ad3d333bcc89fe9eafaae0ccef89"

@@ -48,8 +48,10 @@ import {
 } from "@/lib/api/playback";
 import { useBackNavigation } from "@/lib/back-navigation";
 import { useDownloadTasks } from "@/lib/download-tasks";
+import { formatBytes } from "@/lib/format";
 import { imageUrl } from "@/lib/image-proxy";
 import { isDismissed } from "@/lib/job-attention";
+import { listLibraries, type MediaLibrary } from "@/lib/api/libraries";
 import { PageChromeProvider, usePageChrome } from "@/lib/page-chrome";
 import { activityPageTitle, type ActivityPageName } from "@/lib/task-center";
 import { useTaskActivity, type DownloadTaskGroup } from "@/lib/task-activity";
@@ -186,6 +188,7 @@ function ActivityOverview({ media }: { media: MediaActivityState }) {
   const downloading = snapshot.downloads.length + snapshot.hidden_download_count;
   // 有人开播 / 停播时播放记录会多一条，跟着重取最近播放与 7 天统计
   const extras = useWatchExtras(media.enabled, scope, watching);
+  const libraryStats = useLibraryStats(media.enabled);
   const failedSources = sources.filter((source) => source.status !== "active");
   const canDismissAll = activity.standaloneAttentionJobs.some((job) => job.status === "failed");
   const activeItems: ({ kind: "group"; group: DownloadTaskGroup } | { kind: "job"; job: JobView })[] = [
@@ -363,6 +366,20 @@ function ActivityOverview({ media }: { media: MediaActivityState }) {
         </ActivityGroup>
       )}
 
+      {libraryStats.enabled && (
+        <ActivityGroup
+          title={t("activity.overview.libraryStatsTitle")}
+          trailing={{ label: t("activity.overview.openLibrary"), href: "/library" as Route }}
+        >
+          <GroupLinkRow href={"/library" as Route}>
+            <LibraryStatsCard
+              libraries={libraryStats.libraries}
+              failed={libraryStats.failed}
+            />
+          </GroupLinkRow>
+        </ActivityGroup>
+      )}
+
       {activity.standaloneHistoricalJobs.length > 0 && (
         <ActivityGroup
           title={t("activity.overview.recentFinished")}
@@ -505,6 +522,99 @@ function RecentPlayRow({ entry }: { entry: PlaybackLogEntry }) {
         )}
       </span>
     </GroupLinkRow>
+  );
+}
+
+/**
+ * 媒体库库存统计：活动总览的卡片，数据来自库列表接口随库返回的预计算快照。
+ * 只在管理员活动页拉取一次，失败保留空态（不打断活动流）。
+ */
+function useLibraryStats(enabled: boolean) {
+  const [libraries, setLibraries] = useState<MediaLibrary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    void listLibraries()
+      .then((list) => {
+        if (cancelled) return;
+        setLibraries(list.filter((library) => library.viewer_access));
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+  return { enabled, libraries, failed };
+}
+
+function LibraryStatsCard({
+  libraries,
+  failed,
+}: {
+  libraries: MediaLibrary[] | null;
+  failed: boolean;
+}) {
+  const t = useTranslations();
+  if (failed && libraries === null) {
+    return (
+      <span className="block min-w-0 flex-1 py-1 text-sub text-[var(--text-muted)]">
+        {t("activity.overview.libraryStatsFailed")}
+      </span>
+    );
+  }
+  if (libraries === null) {
+    return (
+      <span className="block min-w-0 flex-1 py-1 text-sub text-[var(--text-muted)]">
+        {t("activity.overview.libraryStatsLoading")}
+      </span>
+    );
+  }
+  if (libraries.length === 0) {
+    return (
+      <span className="block min-w-0 flex-1 py-1 text-sub text-[var(--text-muted)]">
+        {t("activity.overview.libraryStatsEmpty")}
+      </span>
+    );
+  }
+  const countOf = (kind: MediaLibrary["kind"]) =>
+    libraries
+      .filter((library) => library.kind === kind)
+      .reduce((total, library) => total + library.stats.item_count, 0);
+  const movies = countOf("movie");
+  const series = countOf("tv");
+  const videos = countOf("video");
+  const storage = libraries.reduce(
+    (total, library) => total + library.stats.total_size_bytes,
+    0,
+  );
+  const cells = [
+    { label: t("activity.overview.libraryStatsLibraries"), value: String(libraries.length) },
+    { label: t("activity.overview.libraryStatsMovies"), value: String(movies) },
+    { label: t("activity.overview.libraryStatsSeries"), value: String(series) },
+    { label: t("activity.overview.libraryStatsStorage"), value: formatBytes(storage) },
+  ];
+  return (
+    <span className="block min-w-0 flex-1">
+      <span className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+        {cells.map((cell) => (
+          <span key={cell.label} className="block min-w-0">
+            <span className="block text-sub text-[var(--text-muted)]">{cell.label}</span>
+            <span className="tnum mt-1 block truncate text-[22px] font-bold leading-none tracking-[-0.02em] text-[var(--text)]">
+              {cell.value}
+            </span>
+          </span>
+        ))}
+      </span>
+      {videos > 0 && (
+        <span className="mt-2 block text-caption text-[var(--text-faint)]">
+          {t("activity.overview.libraryStatsOtherVideo", { count: videos })}
+        </span>
+      )}
+    </span>
   );
 }
 

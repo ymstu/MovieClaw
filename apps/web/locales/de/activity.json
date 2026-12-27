@@ -377,7 +377,17 @@
     "cpuCardTitle": "CPU",
     "memoryCardTitle": "Speicher",
     "cpuUsage": "CPU {percent} %",
-    "memoryUsage": "Speicher {size}"
+    "memoryUsage": "Speicher {size}",
+    "libraryStatsTitle": "Mediathek",
+    "openLibrary": "Mediathek öffnen",
+    "libraryStatsLibraries": "Mediatheken",
+    "libraryStatsMovies": "Filme",
+    "libraryStatsSeries": "Serien",
+    "libraryStatsStorage": "Belegter Speicher",
+    "libraryStatsOtherVideo": "Außerdem {count} weitere Videos",
+    "libraryStatsLoading": "Mediathek-Statistik wird zusammengestellt…",
+    "libraryStatsEmpty": "Noch keine Mediatheken",
+    "libraryStatsFailed": "Mediathek-Statistik ist nicht verfügbar"
   },
   "watch": {
     "loadFailed": "Aktivität der Mediathek konnte nicht geladen werden",

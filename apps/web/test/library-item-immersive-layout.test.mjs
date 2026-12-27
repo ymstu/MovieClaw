@@ -13,26 +13,28 @@ const mediaDetail = readFileSync(
 const appShell = readFileSync(new URL("../components/app-shell.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
-test("媒体库条目详情页复用发现页详情的桌面沉浸外框与页内剧照层", () => {
-  // 发现页详情（MediaDetailView）已改为全出血沉浸外框；媒体库条目详情是同一类
-  // 影片详情页，必须使用同一套外框、氛围底、页内剧照层与滚动变量，否则桌面端
-  // 一个是大图铺满整窗、一个仍是旧圆角卡片，两个详情页观感割裂。
+test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并采用豆瓣式海报布局", () => {
+  // 媒体库条目详情与发现页详情共用桌面全出血沉浸外框，但内容排版按豆瓣影片
+  // 详情页：左侧竖版海报 + 右侧标题/元信息/简介，整页用海报重模糊做氛围底，
+  // 不再铺剧照 Hero 与剧照渐隐层。
   assert.match(libraryDetail, /DESKTOP_IMMERSIVE_FRAME/);
-  assert.match(libraryDetail, /HeroAmbientBackdrop/);
-  assert.match(libraryDetail, /useHeroEdgeColor/);
   assert.match(libraryDetail, /IMMERSIVE_INSET/);
   assert.doesNotMatch(libraryDetail, /useHeroScrollVar/);
   assert.match(libraryDetail, /const immersiveFrame = !cinema && !isMobile/);
   assert.match(libraryDetail, /detail-ambient--immersive/);
-  assert.match(libraryDetail, /detail-hero-layer/);
-  assert.match(libraryDetail, /hero-image-fade/);
-  assert.match(libraryDetail, /useHeroAmbientGradient/);
   assert.match(libraryDetail, /\[--content-inset:1\.5rem\]/);
+  // 豆瓣式海报模糊背景与左侧海报栏
+  assert.match(libraryDetail, /detail-ambient--poster-blur/);
+  assert.match(libraryDetail, /w-\[152px\] shrink-0 max-md:w-\[126px\] xl:w-\[164px\]/);
+  assert.match(libraryDetail, /min-w-0 flex-1/);
+  // 不再使用剧照 Hero、页内剧照层与剧照氛围底
+  assert.doesNotMatch(libraryDetail, /detail-hero-layer/);
+  assert.doesNotMatch(libraryDetail, /hero-image-fade/);
+  assert.doesNotMatch(libraryDetail, /HeroAmbientBackdrop/);
+  assert.doesNotMatch(libraryDetail, /useHeroEdgeColor/);
+  assert.doesNotMatch(libraryDetail, /useHeroAmbientGradient/);
   // 两个详情页的沉浸外框类必须一致，避免只改了一边。
-  for (const snippet of [
-    "md:h-[calc(100%+1.75rem)]",
-    "detail-hero-layer pointer-events-none absolute left-[var(--immersive-inset,0px)] right-0 top-3.5 z-0 h-[calc(100dvh-0.875rem)] overflow-hidden rounded-t-2xl",
-  ]) {
+  for (const snippet of ["md:h-[calc(100%+1.75rem)]"]) {
     assert.ok(libraryDetail.includes(snippet), `媒体库详情缺少 ${snippet}`);
     assert.ok(mediaDetail.includes(snippet), `发现详情缺少 ${snippet}`);
   }

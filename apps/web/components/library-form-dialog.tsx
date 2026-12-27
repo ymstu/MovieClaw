@@ -1238,7 +1238,7 @@ function CoverEditor({
   return (
     <>
       <div className="flex items-start gap-4 max-md:flex-col">
-        <div className="relative aspect-[21/10] w-52 shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-gradient-to-br from-[#1c2230] to-[#10131c] max-md:w-full">
+        <div className="relative aspect-video w-52 shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-gradient-to-br from-[#1c2230] to-[#10131c] max-md:w-full">
           {failed ? (
             <div className="grid size-full place-items-center text-caption text-[var(--text-faint)]">
               {t("library.form.noCover")}

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { appTranslator } from "@/lib/i18n/translate";
 import type { AppLocale } from "@/lib/i18n/negotiate";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Children, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -14,9 +14,6 @@ import { useRouter } from "next/navigation";
 
 import { DeleteFollowUps, DeleteOptions, useDeletePreview } from "@/components/library-delete-options";
 import { AddToCollectionDialog } from "@/components/add-to-collection-dialog";
-import { useHeroEdgeColor } from "@/lib/hero-edge-color";
-import { useHeroAmbientGradient } from "@/lib/hero-ambient-gradient";
-import { useDetailAmbientScroll } from "@/lib/detail-ambient-scroll";
 import { ArtworkPickerDialog } from "@/components/artwork-picker-dialog";
 import { AirScheduleDialog, AirScheduleSummary } from "@/components/library-air-schedule";
 import { daysBetween, episodeTone, formatAirDay, formatWeekday } from "@/lib/air-schedule";
@@ -31,7 +28,6 @@ import { LibraryRelatedRows } from "@/components/library-related-rows";
 import { MediaTrackRows } from "@/components/media-track-rows";
 import {
   DESKTOP_IMMERSIVE_FRAME,
-  HeroAmbientBackdrop,
   IMMERSIVE_INSET,
 } from "@/components/immersive-hero";
 import { PageNav, PAGE_NAV_BUTTON_CLASS } from "@/components/page-nav";
@@ -109,10 +105,9 @@ import { formatClock } from "@/lib/player/timeline";
 import { USER_LOWEST_SOURCE, mediaSourceDisplayLabel } from "@/lib/media-source-annotation";
 import { useDoubanAppHref } from "@/lib/douban-app-link";
 import { useBackNavigation } from "@/lib/back-navigation";
-import { useBackdrop } from "@/lib/backdrop";
 import { useIsMobile } from "@/lib/use-media-query";
-import { IMAGE_ASPECT, imageUrl, screenImageWidth } from "@/lib/image-proxy";
-import { useDetailHeroImageWidth } from "@/lib/image-resolution";
+import { imageUrl } from "@/lib/image-proxy";
+import { resolveLibraryCardImage, useLibraryCardImageMode } from "@/lib/library-card-image";
 import { languageLabel } from "@/lib/language-labels";
 import { invalidateLibraryDetailSnapshot } from "@/lib/library-detail-snapshot";
 import { refreshItemConfirm, rereadItemNfoConfirm } from "@/lib/library-confirm";
@@ -382,103 +377,21 @@ export function LibraryItemDetailView({
     reload();
   }, [reload]);
 
-  // 沉浸背景：进入本页把全站背景临时换成该片剧照（侧栏、外壳留白一起透出，
-  // 不再只铺详情卡片的局部），离开即恢复用户配置的背景——见 lib/backdrop.tsx
-  // 的 setOverrideBackdrop。没有横幅剧照时退回海报，覆盖层自己会铺满作氛围色。
-  const { setOverrideBackdrop } = useBackdrop();
   const isMobile = useIsMobile();
   const cinema = useLayout() === "cinema";
-  const cinemaDesktop = cinema && !isMobile;
-  // 桌面银玻璃与发现页同款沉浸外框：全窗铺满、剧照与模糊渐变随内容滚走
+  // 桌面银玻璃沿用全出血沉浸外框：模糊海报底铺满整窗并从侧栏底下穿过
   const immersiveFrame = !cinema && !isMobile;
-  // Netflix 桌面的滚动退场（与发现详情页同一套）：挂 html.hero-live 标记类，
-  // 把滚动进度写进 --hero-recede，globals.css 据此给沉浸覆盖层加渐暗 + 模糊、
-  // 左侧纯黑遮罩护住上移后的标题。仅桌面启用——手机的剧照是页内 Hero
-  // （showMobileHero），滚动容器铺黑已把全站背景层整个挡住，标记类无处生效。
   const scrollRef = useRef<HTMLDivElement>(null);
-  const hasDetail = detail !== null;
-  // 桌面沉浸外框关闭了容器上的渐变板（background-image: none），不需要滚动变量
-  useDetailAmbientScroll(scrollRef, hasDetail && !immersiveFrame);
-  useEffect(() => {
-    if (!cinemaDesktop) return;
-    const root = document.documentElement;
-    root.classList.add("hero-live");
-    const el = scrollRef.current;
-    if (!el) return () => {
-      root.classList.remove("hero-live");
-      root.style.removeProperty("--hero-recede");
-    };
-    let frame = 0;
-    const sync = () => {
-      frame = 0;
-      const range = Math.max(320, el.clientHeight * 0.75);
-      const progress = Math.min(1, Math.max(0, el.scrollTop / range));
-      root.style.setProperty("--hero-recede", progress.toFixed(3));
-    };
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(sync);
-    };
-    sync();
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      el.removeEventListener("scroll", onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-      root.classList.remove("hero-live");
-      root.style.removeProperty("--hero-recede");
-    };
-  }, [cinemaDesktop, hasDetail]);
-  // 大图宽度按公式算（桌面整窗铺满、手机按页内 Hero 框铺满，见 useDetailHeroImageWidth）；
-  // 量到之前先不取图，免得白拉一张错档的
-  const heroWidth = useDetailHeroImageWidth(
-    isMobile,
-    detail?.backdrop_url ? IMAGE_ASPECT.backdrop : IMAGE_ASPECT.poster,
-  );
-  const immersiveUrl =
-    detail && heroWidth ? imageUrl(detail.backdrop_url ?? detail.poster_url, { width: heroWidth }) : "";
-  // 片名 Logo（同 iOS 详情页）：只在银玻璃主题画，Netflix 主题保持文字片名；
-  // 加载失败记下那条地址回落文字，换条目（地址变了）自然重试
-  const [failedLogo, setFailedLogo] = useState<string | null>(null);
-  // Logo 靠固有尺寸撑开（max-w 420 / 手机 260、高 120 / 96 封顶），不能用 srcset
-  // （w 描述符会改它的固有尺寸），按最大显示宽 × 屏幕倍率拼一个固定 w
-  const logoSrc =
-    detail?.logo_url && !cinema && detail.logo_url !== failedLogo
-      ? imageUrl(detail.logo_url, { width: screenImageWidth(isMobile ? 260 : 420) })
-      : "";
-  // 手机也换全站背景，但页面本身不靠它显示：横版剧照铺满又高又窄的整屏只能按高度放大、
-  // 从正中裁一条竖条，所以手机上看到的剧照是页内 Hero（mobileHeroSrc），滚动容器铺黑把
-  // 全站背景整个挡住。仍然要换，是因为侧栏的液态玻璃折射的就是全站背景
-  // （useBackdrop().backdrop）：不换的话展开侧栏透出的是用户自己的壁纸，与页面上的剧照
-  // 断成两截。两处是同一个 URL，浏览器只下载一次
-  // 桌面银玻璃的沉浸外框自己画随滚动的剧照 + 氛围底，不再设置固定整窗背景图
-  // （那层不随滚动移动，会和页内大图错位重叠，滚出后还透出图片轮廓）；
-  // 手机与 Netflix 维持原链路。
-  useEffect(() => {
-    if (immersiveFrame || !immersiveUrl) return;
-    setOverrideBackdrop(immersiveUrl);
-    return () => setOverrideBackdrop(null);
-  }, [immersiveFrame, immersiveUrl, setOverrideBackdrop]);
-  // 手机 Hero 用剧照，与桌面同一张：海报在外面的海报墙上已经看过了，进详情页要的是另一张
-  // 画面。没有剧照时才退回主图（其他库的抓帧、极少数没刮到剧照的条目）
-  const mobileHeroSrc = immersiveUrl;
-  // Hero 的框比剧照高：宽度撑满、高约 1.15 倍宽（封顶 62svh，390px 宽的屏上约 448px）。
-  // 横版剧照按高度铺满、上下不裁，左右裁掉两边、居中留下人物主体——比按宽度塞下整张
-  // （只有 219px 高）多一倍画面，又不像铺满整屏那样只剩中间一条
-  const mobileHeroHeight = "min(115vw, 62svh)";
-  const showMobileHero = isMobile && mobileHeroSrc !== "";
-  // 银玻璃手机：整页底色取大图露出部分的底边色，Hero 底部渐变到同一个颜色
-  // （lib/hero-edge-color.ts，与影片详情页、原生 App 同一套）；Netflix 维持纯黑
-  const panelHero = showMobileHero && !cinema;
-  const [heroEl, setHeroEl] = useState<HTMLDivElement | null>(null);
-  const [desktopHeroEl, setDesktopHeroEl] = useState<HTMLDivElement | null>(null);
+  // 豆瓣式详情布局：小海报 + 海报模糊背景，不再用剧照铺满整屏
+  // 主图与所属媒体库的卡片图片类型保持一致：库内卡片切到横版缩略图后，
+  // 详情页也优先用本地 thumb（缺 thumb 时回落海报），背景模糊与左侧主图同源。
+  const [cardImageMode] = useLibraryCardImageMode(libraryId);
+  const cardImage = detail ? resolveLibraryCardImage(detail, cardImageMode) : null;
+  const posterSrc = cardImage?.url
+    ? imageUrl(cardImage.url, { width: 600 })
+    : "";
+  const landscapeImage = (cardImage?.aspect ?? 2 / 3) > 1;
   const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null);
-  const edgeColor = useHeroEdgeColor(panelHero ? mobileHeroSrc : undefined, heroEl);
-  const desktopHeroSrc = mobileHeroSrc;
-  // 桌面沉浸页的整页海报色渐变氛围底：按页内 Hero 的实际显示比例与 object-top 裁切取样
-  const desktopAmbient = useHeroAmbientGradient(
-    immersiveFrame ? desktopHeroSrc || undefined : undefined,
-    desktopHeroEl,
-    "top",
-  );
 
   // 待回收行的恢复 / 立即清理（library-file-recycle.md §7）。
   // 恢复是可逆动作直接执行；清理真删磁盘，原地待回收的额外讲清断种风险
@@ -818,15 +731,22 @@ export function LibraryItemDetailView({
         immersiveFrame ? `md:h-[calc(100%+1.75rem)] ${DESKTOP_IMMERSIVE_FRAME}` : ""
       }`}
     >
-      {/* 桌面沉浸页的常驻氛围底：整页铺当前剧照的海报色渐变（取到前是黑底），
-          剧照滚出后仍是这层非纯色氛围渐变，不再透出固定背景图的轮廓 */}
-      {immersiveFrame && (
-        <HeroAmbientBackdrop
-          color={null}
-          ambientBackground={desktopAmbient}
-          ambientImage={immersiveFrame ? desktopHeroSrc || undefined : undefined}
-          className="-z-10"
-        />
+      {/* 豆瓣式整页氛围底：用海报重模糊铺满整窗，再压一层由浅入深的暗色遮罩
+          托住正文（与发现页豆瓣来源详情同一套布局） */}
+      {posterSrc && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-black"
+        >
+          <img
+            src={posterSrc}
+            alt=""
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="size-full scale-125 object-cover opacity-70 blur-[64px] saturate-150"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0.52)_45%,rgba(0,0,0,0.78)_100%)]" />
+        </div>
       )}
       <div
         ref={scrollRef}
@@ -834,35 +754,10 @@ export function LibraryItemDetailView({
           immersiveFrame
             ? `detail-ambient--immersive immersive-scroll-clip ${IMMERSIVE_INSET} [--content-inset:1.5rem]`
             : ""
-        } scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
+        } ${posterSrc ? "detail-ambient--poster-blur" : ""} scroll-thin scroll-safe relative isolate flex-1 overflow-y-auto ${
           immersiveFrame ? "" : "rounded-2xl"
-        } max-md:rounded-none ${showMobileHero ? "detail-ambient--hero" : ""}`}
-        style={panelHero && edgeColor ? ({ "--detail-page-color": edgeColor } as CSSProperties) : undefined}
+        } max-md:rounded-none`}
       >
-        {/* 桌面页内剧照层（发现页同款）：绝对定位在滚动内容顶端，铺满整窗宽
-            （从侧栏底下穿过）。剧照用多段缓动遮罩（.hero-image-fade）随内容一起滚动、
-            渐隐到透明，直接融进整页海报色渐变氛围底（参考 Stitch 电影详情页）；
-            上方再压一层顶部暗角托住返回键与标题。手机由下方页内 Hero 承担，
-            Netflix 走自己的背景与轮换层。 */}
-        {immersiveFrame && desktopHeroSrc !== "" && (
-          <div
-            ref={setDesktopHeroEl}
-            aria-hidden="true"
-            className="detail-hero-layer pointer-events-none absolute left-[var(--immersive-inset,0px)] right-0 top-3.5 z-0 h-[calc(100dvh-0.875rem)] overflow-hidden rounded-t-2xl"
-          >
-            <div className="hero-image-fade absolute inset-0">
-              <img
-                src={desktopHeroSrc}
-                alt=""
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="size-full bg-[#05070c] object-cover object-top"
-              />
-              <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,0.18)_100%)]" />
-            </div>
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-[26%] bg-gradient-to-b from-black/50 to-transparent" />
-          </div>
-        )}
         {cinema ? (
           <DetailNav title={detail.title} fallback={navFallback} onBack={back} actions={itemActions} />
         ) : (
@@ -876,73 +771,44 @@ export function LibraryItemDetailView({
         )}
         {PageActions && <PageActions>{itemActions}</PageActions>}
 
-      {/* 手机 Hero（剧照）：宽度撑满，从状态栏底下起铺（绝对定位在滚动内容顶端，PageNav
-          的返回键与吸顶雾层浮在它上面），随内容一起滚走，不固定在背景上。顶部一抹暗让状态栏
-          与返回键落在亮图上也读得清；底部从中段开始压暗，到底边落成纯黑，与下方黑底无缝接上 */}
-      {showMobileHero && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden"
-          ref={setHeroEl}
-          style={{ height: mobileHeroHeight }}
-        >
-          <img src={mobileHeroSrc} alt="" decoding="async" className="size-full object-cover object-center" />
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent" />
-          {panelHero ? (
-            <div className="detail-hero-fade absolute inset-x-0 bottom-0 h-[260px]" />
-          ) : (
-            <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-b from-transparent via-black/55 to-black" />
-          )}
-        </div>
-      )}
+      {/* 豆瓣式布局不留剧照横幅，只留一小段顶部呼吸空间 */}
+      <div aria-hidden="true" className="h-4 max-md:h-2" />
 
-      {/* 氛围留白：这一段什么都不放，让剧照完整呼吸。手机有 Hero 时 = Hero 高度减去吸顶
-          顶栏的占位（52px + 安全区）与片名压进图里的那一截（150px），片名与信息落在剧照
-          底部的渐变上；视口很矮时减到负数就不留白 */}
-      <div
-        className={showMobileHero ? undefined : "h-[var(--detail-hero-h)] min-h-[var(--detail-hero-min-h)]"}
-        style={
-          showMobileHero
-            ? { height: `max(0px, calc(${mobileHeroHeight} - 52px - var(--safe-top) - 150px))` }
-            : undefined
-        }
-      />
-
-      {/* 内容层：-mt-28/pt-28 与 .detail-ambient 的渐变起点对齐——渐变从标题
-          上方开始压暗，音轨附近已接近纯黑，下面保持全黑。detail-content 是
-          Netflix 主题的标题上移钩子（globals.css 把它的 pt 收小、标题借左侧
-          遮罩直接落在剧照上，与发现详情页同一构图）。 */}
+      {/* 内容层：detail-content 是 Netflix 主题的标题上移钩子，与发现详情页
+          同一结构；豆瓣式海报模糊布局下正文直接落在海报氛围底上。 */}
       <div className="detail-content relative z-10 -mt-28 pb-12 pt-28">
       {/* 前导簇（标题 → 元信息 → 操作 → 简介）：与发现详情页同一结构，
           Netflix 主题下高度固定，演职员表从横幅正下方一条固定线开始。 */}
       <div className="detail-lead">
-      {/* —— 头部信息区 —— */}
+      {/* —— 头部信息区：左侧竖版海报 + 右侧标题/元信息/操作/简介 —— */}
       <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
-        <div className="min-w-0 max-w-5xl pb-1">
+        <div className="flex max-w-5xl items-start gap-6 pb-1 max-md:gap-4">
+          {posterSrc && (
+            <div
+              className={
+                landscapeImage
+                  ? "w-[320px] shrink-0 max-md:w-[220px] xl:w-[360px]"
+                  : "w-[152px] shrink-0 max-md:w-[126px] xl:w-[164px]"
+              }
+            >
+              <PosterImage
+                src={cardImage?.url ? imageUrl(cardImage.url) : null}
+                alt={detail.title}
+                width={landscapeImage ? 360 : 164}
+                preload
+                className={`${
+                  landscapeImage ? "aspect-video" : "aspect-[2/3]"
+                } w-full rounded-xl border border-white/15 object-cover shadow-[0_12px_32px_rgba(0,0,0,0.55)]`}
+              />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
-          {logoSrc ? (
-            // 高度固定：Logo 加载前后下面的集名 / 事实行不跳；片名留给读屏
-            <h1 ref={setTitleEl} className="flex h-[120px] items-end max-md:h-24">
-              <span className="sr-only">{detail.title}</span>
-              <img
-                src={logoSrc}
-                alt=""
-                aria-hidden="true"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setFailedLogo(detail.logo_url)}
-                className="max-h-full max-w-[420px] object-contain object-left-bottom drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)] max-md:max-w-[260px]"
-              />
-              {/* 剧集播出状态（海报角标里打开了「完结 / 更新中」才标） */}
-              <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
-            </h1>
-          ) : (
-            <h1 ref={setTitleEl} className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
-              {detail.title}
-              <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
-            </h1>
-          )}
+          <h1 ref={setTitleEl} className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
+            {detail.title}
+            <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
+          </h1>
           {!isMovie && selectedSeriesEpisode && (
             <p className="text-on-image mt-2 text-body text-white/65 max-md:mt-1.5 max-md:text-ui">
               {t("library.item.selectedEpisode", { season: selectedSeriesEpisode.seasonNumber, episode: selectedSeriesEpisode.episode.episode_number, named: selectedSeriesEpisode.episode.name ? "yes" : "no", name: selectedSeriesEpisode.episode.name ?? "" })}
@@ -1112,15 +978,15 @@ export function LibraryItemDetailView({
               {refreshError}
             </div>
           )}
+          {/* 豆瓣布局下简介并入右侧栏，跟在操作区下方。 */}
+          {itemPlot && (
+            <div className="mt-4">
+              <ExpandablePlot text={itemPlot} />
+            </div>
+          )}
+          </div>
         </div>
       </div>
-
-      {/* 简介承接标题、类型与介质轨信息；电影与剧集保持同一阅读路径。 */}
-      {itemPlot && (
-        <div className={`mt-4 content-inset`}>
-          <ExpandablePlot text={itemPlot} />
-        </div>
-      )}
       </div>
 
       <div className={`mt-9 space-y-8 max-md:mt-6 max-md:space-y-6 content-inset`}>

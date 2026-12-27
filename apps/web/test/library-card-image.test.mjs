@@ -70,16 +70,30 @@ test("thumbnail mode uses local thumb with 16:9 and falls back to poster when mi
   });
 });
 
+test("library item detail mirrors the library card image mode", () => {
+  const view = readFileSync(
+    new URL("../components/library-item-detail-view.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(view, /useLibraryCardImageMode\(libraryId\)/);
+  assert.match(view, /resolveLibraryCardImage\(detail, cardImageMode\)/);
+  assert.match(view, /landscapeImage \? "aspect-video" : "aspect-\[2\/3\]"/);
+});
+
 test("library wall wires the poster/thumbnail menu toggle into the wide thumb wall", () => {
   const detail = readFileSync(new URL("../components/library-detail-view.tsx", import.meta.url), "utf8");
   assert.match(detail, /useLibraryCardImageMode\(libraryId\)/);
   assert.match(detail, /library\.detail\.cardImage/);
   assert.match(detail, /library\.detail\.posterMode/);
   assert.match(detail, /library\.detail\.thumbnailMode/);
-  assert.match(detail, /cardImageToggleAvailable = !photoWall && !gallery && libraryView === "items"/);
+  assert.match(detail, /cardImageToggleAvailable = !photoWall && !gallery && !showingCollections/);
   assert.match(detail, /cardImageMode === "thumb" \? \(/);
   assert.match(detail, /frameAspect=\{16 \/ 9\}[\s\S]*imageMode="thumb"/);
   assert.match(detail, /imageMode=\{cardImageMode\}/);
+
+  // 合集视图不把内置「我的收藏」算进来
+  assert.match(detail, /collections\.filter\(\(row\) => row\.kind !== "builtin"\)/);
+  assert.match(detail, /<LibraryCollectionsView collections=\{viewCollections\} libraryId=\{libraryId\} \/>/);
 
   const wall = readFileSync(new URL("../components/poster-wall.tsx", import.meta.url), "utf8");
   assert.match(wall, /resolveLibraryCardImage\(item, imageMode\)/);

@@ -162,7 +162,7 @@ function UpNextCard({ item }: { item: UpNextItem }) {
     // 卡片链接的**兄弟节点**——嵌在 <a> 里是无效 HTML，键盘与读屏都会错乱。
     // group/recent 因此上移到外壳（悬停播放键时整卡的抬升也要继续成立），
     // 焦点环仍挂在真正可聚焦的卡片链接上（group/card）。
-    <div className="group/recent relative w-[224px] shrink-0 max-md:w-[200px] xl:w-[240px]">
+    <div className="group/recent relative w-[268px] shrink-0 max-md:w-[230px]">
       <Link
         href={itemHref(item)}
         aria-label={t("activity.upNext.cardAria", { title: item.title, hasContext: context ? "yes" : "no", context, state: stateLabel(item, timeLabel != null, locale), hasTime: timeLabel ? "yes" : "no", time: timeLabel ?? "", hasRemaining: unwatchedLabel ? "yes" : "no", remaining: unwatchedLabel ?? "" })}
@@ -170,7 +170,7 @@ function UpNextCard({ item }: { item: UpNextItem }) {
         className="group/card block outline-none"
       >
         <div
-          className="relative aspect-video overflow-hidden rounded-2xl bg-[var(--poster-placeholder)] shadow-[0_10px_28px_rgba(0,0,0,0.38)] ring-1 ring-white/[0.08] transition duration-300 group-hover/recent:-translate-y-1 group-hover/recent:shadow-[0_18px_42px_rgba(0,0,0,0.55)] group-hover/recent:ring-white/25 group-focus-visible/card:ring-2 group-focus-visible/card:ring-white/80"
+          className="relative aspect-video overflow-hidden rounded-2xl bg-[var(--poster-placeholder)] shadow-[0_10px_28px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.08] transition-all duration-300 ease-out group-hover/recent:-translate-y-1.5 group-hover/recent:shadow-[0_22px_50px_rgba(0,0,0,0.6)] group-focus-visible/card:ring-2 group-focus-visible/card:ring-white/80"
         >
           {artworkUrl ? (
             <PosterImage
@@ -178,7 +178,7 @@ function UpNextCard({ item }: { item: UpNextItem }) {
               width={CARD_WIDTH}
               zoom={HOVER_ZOOM}
               alt={t("activity.upNext.stillAria", { isEpisode: isEpisode ? "yes" : "no", title: item.title, code: code ?? "" })}
-              className="size-full transition duration-500 group-hover/recent:scale-[1.03]"
+              className="size-full transition-transform duration-500 ease-out group-hover/recent:scale-[1.06]"
               fallback={
                 isEpisode ? (
                   <span className="tnum flex size-full items-center justify-center text-title-sm font-bold tracking-wide text-white/25">
@@ -250,21 +250,18 @@ function UpNextCard({ item }: { item: UpNextItem }) {
       {/* 中央播放键常驻，不做「悬停才出现」——它要说明的是「这张卡能直接看」，
           而触摸屏根本没有悬停态，藏起来等于对一半用户不存在。
 
-          静息态是**空心**的：只有一圈描边和一个三角，圆内不填色、不加毛玻璃，
-          剧照原样透出来（缩略图本身就小，中央糊掉一块等于把这张卡的主体挡了）。
-          白描边压在浅色画面上会糊，所以靠外投影给它一圈暗晕、三角自带投影，
-          两者都不遮挡画面就能拉出对比。悬停也**不翻成实心白**——那等于把
-          「别挡封面」在用户凑近时收回；只把描边点亮到纯白、圆内浮一层
-          15% 的白纱并轻微放大，反馈够清楚，封面始终看得见。
+          圆内用毛玻璃：半透明白底 + backdrop-blur，把剧照糊成柔和的底色，既压住
+          杂乱画面托出白色三角，又不会像实心白那样把封面挡死；悬停只把白纱提亮、
+          描边点亮，反馈够清楚，封面始终看得见。
 
           外层 flex 用与剧照相同的 aspect-video 定位，保证圆心落在画面正中；
-          抬升动画跟着卡片一起做，否则悬停时剧照上浮 4px、播放键留在原地。 */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-video items-center justify-center transition duration-300 group-hover/recent:-translate-y-1">
+          抬升动画跟着卡片一起做，否则悬停时剧照上浮、播放键留在原地。 */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-video items-center justify-center transition-all duration-300 ease-out group-hover/recent:-translate-y-1.5">
         <Link
           href={cardPlayHref(item)}
           aria-label={t("activity.upNext.playAria", { action: playVerb(item, locale), title: item.title, hasContext: context ? "yes" : "no", context })}
           {...playTapGuard}
-          className="pointer-events-auto flex size-11 items-center justify-center rounded-full border-[1.5px] border-white/75 text-white shadow-[0_1px_10px_rgba(0,0,0,0.45)] transition duration-200 hover:scale-[1.06] hover:border-white hover:bg-white/15 hover:shadow-[0_6px_20px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 group-hover/recent:border-white max-md:size-10"
+          className="pointer-events-auto flex size-11 items-center justify-center rounded-full border-[1.5px] border-white/35 bg-white/[0.18] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_16px_rgba(0,0,0,0.35)] backdrop-blur-md backdrop-saturate-150 transition duration-200 hover:border-white/60 hover:bg-white/[0.28] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_8px_24px_rgba(0,0,0,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 group-hover/recent:border-white/60 max-md:size-10"
         >
           {/* 图标尺寸不等于三角尺寸：PlayIcon 的三角只占 24 视框的 47%×58%，
               按常规的 size-5 给，落到 44px 的圆里三角只有 8px，看着像个小点。
@@ -281,10 +278,10 @@ function UpNextCard({ item }: { item: UpNextItem }) {
 
 /** 卡片是 16:9 的横卡 */
 const CARD_ASPECT = 16 / 9;
-/** 卡片显示宽（CSS px）：w-[224px]，手机 200、xl 240，取最大 */
-const CARD_WIDTH = 240;
-/** 悬停放大系数（group-hover/recent:scale-[1.03]） */
-const HOVER_ZOOM = 1.03;
+/** 卡片显示宽（CSS px）：与「我的媒体库」卡片同宽（桌面 268、手机 230） */
+const CARD_WIDTH = 268;
+/** 悬停放大系数（group-hover/recent:scale-[1.06]，与海报卡一致） */
+const HOVER_ZOOM = 1.06;
 
 /**
  * 缺少横向剧照时用海报兜底，按海报真实比例处理（与首页海报墙的横版封面同一手法）：
@@ -319,7 +316,7 @@ function MoviePosterFill({
         width={CARD_WIDTH}
         zoom={HOVER_ZOOM}
         alt={t("activity.upNext.coverAria", { title })}
-        className="size-full transition duration-500 group-hover/recent:scale-[1.03]"
+        className="size-full transition-transform duration-500 ease-out group-hover/recent:scale-[1.06]"
       />
     );
   }
@@ -333,7 +330,7 @@ function MoviePosterFill({
         className="absolute inset-0 size-full scale-125 blur-xl opacity-45"
       />
       <div className="absolute inset-0 bg-black/25" />
-      <div className="absolute inset-0 flex items-center justify-center">
+      <div className="absolute inset-0 flex items-center justify-center transition-transform duration-500 ease-out group-hover/recent:scale-[1.06]">
         {/* 竖图贴齐卡高、横图贴齐卡宽；盒子比例等于图比例，object-cover 不会裁 */}
         <div
           style={{ aspectRatio: posterAspect }}

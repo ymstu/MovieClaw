@@ -377,7 +377,17 @@
     "cpuCardTitle": "CPU",
     "memoryCardTitle": "内存",
     "cpuUsage": "CPU {percent}%",
-    "memoryUsage": "内存 {size}"
+    "memoryUsage": "内存 {size}",
+    "libraryStatsTitle": "媒体库",
+    "openLibrary": "打开媒体库",
+    "libraryStatsLibraries": "媒体库",
+    "libraryStatsMovies": "电影",
+    "libraryStatsSeries": "剧集",
+    "libraryStatsStorage": "占用空间",
+    "libraryStatsOtherVideo": "另有 {count} 个其他视频",
+    "libraryStatsLoading": "正在汇总媒体库统计…",
+    "libraryStatsEmpty": "还没有媒体库",
+    "libraryStatsFailed": "暂时无法获取媒体库统计"
   },
   "watch": {
     "loadFailed": "媒体库活动加载失败",
@@ -472,7 +482,7 @@
     "days": "最近 {days} 天"
   },
   "upNext": {
-    "continueWatching": "接下来继续",
+    "continueWatching": "继续观看",
     "resume": "继续播放",
     "next": "播放下一集",
     "play": "播放",

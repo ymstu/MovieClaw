@@ -727,6 +727,7 @@
     "inventoryStatus": "Inventory status",
     "issues": "Needs attention",
     "allCollections": "All collections ›",
+    "favorite": "Favorites",
     "collapse": "Collapse filters",
     "viewResults": "View results",
     "collectionEquals": "= Collection <nameTag>“{name}”</nameTag>",
