@@ -490,7 +490,7 @@ func identifyFile(ctx context.Context, client *tmdb.Client, kind, root, filePath
 	}
 
 	if declaredID > 0 {
-		profile, err := FetchProfile(ctx, client, kind, declaredID, profileFetchOptions(setting))
+		profile, err := fetchProfileCached(ctx, client, kind, declaredID, profileFetchOptions(setting))
 		if err == nil {
 			if mismatch := pinnedMismatch(profile, evidence, durationSeconds); mismatch == nil {
 				return chainResult{TMDBID: declaredID, Source: declaredSource, Evidence: evidence, Profile: profile}

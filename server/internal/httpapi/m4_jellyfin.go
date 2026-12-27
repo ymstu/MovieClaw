@@ -1141,11 +1141,22 @@ func jfMetaGenreIDs(genresRaw string) []int64 {
 
 // --- views / grouping / virtual folders ---
 
-func jfVirtualLibraryViewDTO(serverID string, v jfVirtualLibrary) map[string]any {
+func (c *jfCatalog) coverPosterTag(coverID *int64) string {
+	if coverID == nil {
+		return ""
+	}
+	li, err := c.loadItem(*coverID)
+	if err != nil || li == nil {
+		return ""
+	}
+	return jfPosterTag(li)
+}
+
+func jfVirtualLibraryViewDTO(serverID string, v jfVirtualLibrary, coverTag string) map[string]any {
 	guid := jfGUID(jfKindCollectionView, v.col.ID, 0, 0)
 	tags := map[string]any{}
-	if v.CoverItemID != nil {
-		tags["Primary"] = jfGUID(jfKindItem, *v.CoverItemID, 0, 0)
+	if coverTag != "" {
+		tags["Primary"] = coverTag
 	}
 	dto := map[string]any{
 		"Name": v.col.Name, "ServerId": serverID, "Id": guid, "Type": "CollectionFolder",
@@ -1162,11 +1173,11 @@ func jfVirtualLibraryViewDTO(serverID string, v jfVirtualLibrary) map[string]any
 	return dto
 }
 
-func jfBoxsetDTO(serverID string, col *jfCollection, childCount int, coverItemID *int64) map[string]any {
+func jfBoxsetDTO(serverID string, col *jfCollection, childCount int, coverTag string) map[string]any {
 	guid := jfGUID(jfKindCollection, col.ID, 0, 0)
 	tags := map[string]any{}
-	if coverItemID != nil {
-		tags["Primary"] = jfGUID(jfKindItem, *coverItemID, 0, 0)
+	if coverTag != "" {
+		tags["Primary"] = coverTag
 	}
 	ud := map[string]any{
 		"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": false, "Played": false,
@@ -1322,6 +1333,12 @@ func (a *App) jfDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := &selected[0]
+	if f.ShareToken != "" || !f.LocalBytes {
+		if info, err := a.Library.SharePlaybackByLibraryFile(ctx, f.ID); err == nil && info != nil {
+			a.serveShareRedirect(w, r, localeFrom(r), info)
+			return
+		}
+	}
 	if !f.LocalBytes {
 		jfEmpty(w, 404)
 		return

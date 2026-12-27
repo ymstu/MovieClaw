@@ -146,12 +146,24 @@ func loadCandidateDetail(ctx context.Context, client *tmdb.Client, kind string, 
 	if candidate.detailLoaded {
 		return
 	}
-	detail, err := client.GetJSON(ctx, kind+"/"+strconv.FormatInt(candidate.tmdbID, 10), map[string]string{
-		"append_to_response": "alternative_titles,translations",
-		"language":           language,
-	})
-	if err != nil {
-		return
+	cache := importCacheFrom(ctx)
+	cacheKey := importDetailKey{kind: kind, tmdbID: candidate.tmdbID, language: language}
+	var detail map[string]any
+	if cache != nil {
+		detail = cache.details[cacheKey]
+	}
+	if detail == nil {
+		var err error
+		detail, err = client.GetJSON(ctx, kind+"/"+strconv.FormatInt(candidate.tmdbID, 10), map[string]string{
+			"append_to_response": "alternative_titles,translations",
+			"language":           language,
+		})
+		if err != nil {
+			return
+		}
+		if cache != nil {
+			cache.details[cacheKey] = detail
+		}
 	}
 	candidate.detailLoaded = true
 	alt := jsonMap(detail, "alternative_titles")
@@ -212,6 +224,16 @@ func loadCandidateDetail(ctx context.Context, client *tmdb.Client, kind string, 
 }
 
 func searchCandidates(ctx context.Context, client *tmdb.Client, kind, query, language string, year *int) ([]*resolveCandidate, error) {
+	cache := importCacheFrom(ctx)
+	cacheKey := importSearchKey{kind: kind, query: query, language: language}
+	if year != nil {
+		cacheKey.year = *year
+	}
+	if cache != nil {
+		if out, ok := cache.search[cacheKey]; ok {
+			return out, nil
+		}
+	}
 	params := map[string]string{"query": query, "language": language}
 	if year != nil {
 		if kind == "movie" {
@@ -236,6 +258,9 @@ func searchCandidates(ctx context.Context, client *tmdb.Client, kind, query, lan
 		if len(out) >= detailCandidatesMax {
 			break
 		}
+	}
+	if cache != nil {
+		cache.search[cacheKey] = out
 	}
 	return out, nil
 }

@@ -778,8 +778,8 @@ WHERE id = ?`, now, token, client, device, version, now, ownerID, existingID)
 func (a *App) jfItemImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	rawID := chi.URLParam(r, "item_id")
-	kind, itemID, _, _, ok := jfParseGUID(rawID)
-	if !ok || kind != jfKindItem {
+	kind, itemID, season, episode, ok := jfParseGUID(rawID)
+	if !ok {
 		jfEmpty(w, http.StatusNotFound)
 		return
 	}
@@ -804,62 +804,243 @@ func (a *App) jfItemImage(w http.ResponseWriter, r *http.Request) {
 		jfEmpty(w, http.StatusInternalServerError)
 		return
 	}
-	li, err := cat.loadItem(itemID)
-	if err != nil || li == nil {
-		jfEmpty(w, http.StatusNotFound)
-		return
-	}
-	imagesRoot := filepath.Join(a.Cfg.MetadataDir, "images")
-	if a.Cfg.MetadataDir == "" {
-		imagesRoot = ""
-	}
-	if imagesRoot != "" {
-		assetRel := ""
+	switch kind {
+	case jfKindItem:
+		li, err := cat.loadItem(itemID)
+		if err != nil || li == nil {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		if !a.jfServeItemImage(w, r, li, imageType, index) {
+			jfEmpty(w, http.StatusNotFound)
+		}
+	case jfKindSeason:
+		b, err := cat.bundle(itemID)
+		if err != nil || b == nil {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		row, hasRow := b.seasons[season]
+		if index == 0 && hasRow && a.jfServeAsset(w, r, row.PosterFile) {
+			return
+		}
 		switch imageType {
 		case "primary":
-			if index == 0 && li.posterFile != nil {
-				assetRel = *li.posterFile
+			if index == 0 && hasRow && a.jfServeTMDBImage(w, r, row.PosterPath, "w500") {
+				return
 			}
-		case "backdrop":
-			if index == 0 && li.backdropFile != nil {
-				assetRel = *li.backdropFile
+			if !a.jfServeItemImage(w, r, b.li, "primary", 0) {
+				jfEmpty(w, http.StatusNotFound)
 			}
-		case "logo":
-			if index == 0 && li.logoFile != nil {
-				assetRel = *li.logoFile
+		case "thumb":
+			if !a.jfServeItemImage(w, r, b.li, "primary", index) {
+				jfEmpty(w, http.StatusNotFound)
 			}
+		case "backdrop", "logo":
+			if !a.jfServeItemImage(w, r, b.li, imageType, index) {
+				jfEmpty(w, http.StatusNotFound)
+			}
+		default:
+			jfEmpty(w, http.StatusNotFound)
 		}
-		if assetRel != "" {
-			if target, ok := resolveUnderRoot(imagesRoot, assetRel); ok {
-				if serveLocalFile(w, r, target, "", "public, max-age=86400", "") {
-					return
-				}
+	case jfKindEpisode:
+		b, err := cat.bundle(itemID)
+		if err != nil || b == nil {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		row, hasRow := b.episodes[[2]int{season, episode}]
+		if index == 0 && hasRow && a.jfServeAsset(w, r, row.StillFile) {
+			return
+		}
+		switch imageType {
+		case "primary", "thumb":
+			if index == 0 && hasRow && a.jfServeTMDBImage(w, r, row.StillPath, "w300") {
+				return
 			}
+			if !a.jfServeItemImage(w, r, b.li, "backdrop", 0) {
+				jfEmpty(w, http.StatusNotFound)
+			}
+		case "backdrop", "logo":
+			if !a.jfServeItemImage(w, r, b.li, imageType, index) {
+				jfEmpty(w, http.StatusNotFound)
+			}
+		default:
+			jfEmpty(w, http.StatusNotFound)
+		}
+	case jfKindCollection, jfKindCollectionView:
+		col, err := cat.loadCollection(itemID)
+		if err != nil || col == nil || !cat.collectionVisible(col) {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		cover := col.CoverItemID
+		if cover == nil {
+			ids, err := cat.resolveMembers(col)
+			if err != nil || len(ids) == 0 {
+				jfEmpty(w, http.StatusNotFound)
+				return
+			}
+			cover = &ids[0]
+		}
+		li, err := cat.loadItem(*cover)
+		if err != nil || li == nil {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		if !a.jfServeItemImage(w, r, li, imageType, index) {
+			jfEmpty(w, http.StatusNotFound)
+		}
+	case jfKindPerson:
+		if !a.jfServePersonImage(w, r, cat, itemID, imageType) {
+			jfEmpty(w, http.StatusNotFound)
+		}
+	default:
+		jfEmpty(w, http.StatusNotFound)
+	}
+}
+
+func (a *App) jfServeAsset(w http.ResponseWriter, r *http.Request, rel string) bool {
+	if rel == "" || a.Cfg.MetadataDir == "" {
+		return false
+	}
+	target, ok := resolveUnderRoot(filepath.Join(a.Cfg.MetadataDir, "images"), rel)
+	if !ok {
+		return false
+	}
+	return serveLocalFile(w, r, target, "", "public, max-age=86400", "")
+}
+
+func (a *App) jfServeItemImage(w http.ResponseWriter, r *http.Request, li *loadedItem, imageType string, index int) bool {
+	if index == 0 {
+		rel := ""
+		switch imageType {
+		case "primary":
+			rel = derefStr(li.posterFile)
+		case "backdrop":
+			rel = derefStr(li.backdropFile)
+		case "logo":
+			rel = derefStr(li.logoFile)
+		}
+		if rel != "" && a.jfServeAsset(w, r, rel) {
+			return true
 		}
 	}
 	artworkKind := ""
 	switch imageType {
 	case "primary":
 		artworkKind = "poster"
-	case "backdrop":
-		artworkKind = "fanart"
 	case "thumb":
 		artworkKind = "thumb"
+	case "backdrop":
+		artworkKind = "fanart"
 	case "logo":
 		artworkKind = "logo"
 	}
-	if artworkKind == "" {
-		jfEmpty(w, http.StatusNotFound)
-		return
+	if artworkKind != "" {
+		if paths, err := a.Library.LocalItemArtworks(r.Context(), li.view.LibraryID, li.view.MediaItemID, artworkKind); err == nil && index < len(paths) {
+			if serveLocalFile(w, r, paths[index], localArtworkContentType(paths[index]), "public, max-age=3600", "") {
+				return true
+			}
+		}
 	}
-	paths, err := a.Library.LocalItemArtworks(ctx, li.view.LibraryID, itemID, artworkKind)
-	if err != nil || index >= len(paths) {
-		jfEmpty(w, http.StatusNotFound)
-		return
+	if index == 0 {
+		switch imageType {
+		case "primary":
+			return a.jfServeTMDBImage(w, r, li.posterPath, "w500")
+		case "thumb":
+			return a.jfServeTMDBImage(w, r, derefStr(li.backdropPath), "w1280")
+		case "backdrop":
+			return a.jfServeTMDBImage(w, r, derefStr(li.backdropPath), "w1280")
+		case "logo":
+			return a.jfServeTMDBImage(w, r, derefStr(li.logoPath), "w500")
+		}
 	}
-	if !serveLocalFile(w, r, paths[index], localArtworkContentType(paths[index]), "public, max-age=3600", "") {
-		jfEmpty(w, http.StatusNotFound)
+	return false
+}
+
+func (a *App) jfServeTMDBImage(w http.ResponseWriter, r *http.Request, tmdbPath, size string) bool {
+	tmdbPath = strings.TrimSpace(tmdbPath)
+	if tmdbPath == "" {
+		return false
 	}
+	rawURL := tmdbPath
+	if !strings.HasPrefix(tmdbPath, "http://") && !strings.HasPrefix(tmdbPath, "https://") {
+		base := strings.TrimRight(a.discoverEffectiveTMDBImageBaseURL(r.Context()), "/")
+		if base == "" {
+			return false
+		}
+		if !strings.HasPrefix(tmdbPath, "/") {
+			tmdbPath = "/" + tmdbPath
+		}
+		if size == "" {
+			size = "original"
+		}
+		rawURL = base + "/" + size + tmdbPath
+	}
+	data, contentType, err := a.imageProxyGetOrFetch(r.Context(), rawURL)
+	if err != nil {
+		return false
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(data)
+	}
+	return true
+}
+
+func (a *App) jfServePersonImage(w http.ResponseWriter, r *http.Request, cat *jfCatalog, personID int64, imageType string) bool {
+	if imageType != "primary" && imageType != "thumb" {
+		return false
+	}
+	vis := cat.visibleIDs()
+	if len(vis) == 0 {
+		return false
+	}
+	ph, args := jfInClause(vis)
+	args = append([]any{personID}, args...)
+	var profilePath string
+	err := a.DB.SQL.QueryRowContext(r.Context(), `
+SELECT COALESCE(p.profile_path, '') FROM person p
+WHERE p.id = ? AND EXISTS (
+  SELECT 1 FROM media_item_person mip
+  WHERE mip.person_id = p.id AND mip.media_item_id IN (
+    SELECT lf.media_item_id FROM library_file lf
+    WHERE lf.media_item_id IS NOT NULL AND lf.state = 'in_place' AND lf.ignored_at IS NULL
+      AND lf.library_id IN (`+ph+`)
+  )
+)`, args...).Scan(&profilePath)
+	if err != nil || profilePath == "" {
+		return false
+	}
+	u := a.libraryPeopleAvatarURL(r.Context(), profilePath)
+	if u == nil || *u == "" {
+		return false
+	}
+	if strings.HasPrefix(*u, "/images/people/") {
+		root := a.Cfg.PeopleImagesDir
+		if root == "" {
+			root = filepath.Join(a.Cfg.MetadataDir, "people")
+		}
+		rel := strings.TrimPrefix(*u, "/images/people/")
+		if target, ok := resolveUnderRoot(root, rel); ok {
+			return serveLocalFile(w, r, target, "", "public, max-age=86400", "")
+		}
+		return false
+	}
+	data, contentType, err := a.imageProxyGetOrFetch(r.Context(), *u)
+	if err != nil {
+		return false
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(data)
+	}
+	return true
 }
 
 // --- users ---
@@ -1152,6 +1333,7 @@ ORDER BY created_at, id`, itemID)
 		}
 		return files[i].ID < files[j].ID
 	})
+	c.a.annotateShareFiles(c.ctx, files)
 	li.files = files
 	li.view.LibraryID = primary
 	li.view.FileCount = len(files)
@@ -1322,7 +1504,44 @@ WHERE media_item_id = ? AND state = 'in_place' AND ignored_at IS NULL
 		}
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].ID < files[j].ID })
+	c.a.annotateShareFiles(c.ctx, files)
 	return files, nil
+}
+
+func (a *App) annotateShareFiles(ctx context.Context, files []fileRecord) {
+	hasNonLocal := false
+	ids := make([]int64, 0, len(files))
+	for i := range files {
+		if !files[i].LocalBytes {
+			hasNonLocal = true
+		}
+		ids = append(ids, files[i].ID)
+	}
+	if !hasNonLocal || len(ids) == 0 {
+		return
+	}
+	ph, args := jfInClause(ids)
+	rows, err := a.DB.SQL.QueryContext(ctx, `SELECT library_file_id, public_token FROM library_share_file
+WHERE library_file_id IN (`+ph+`) ORDER BY id`, args...)
+	if err != nil {
+		return
+	}
+	tokens := map[int64]string{}
+	for rows.Next() {
+		var fileID int64
+		var token string
+		if rows.Scan(&fileID, &token) == nil && token != "" {
+			if _, exists := tokens[fileID]; !exists {
+				tokens[fileID] = token
+			}
+		}
+	}
+	_ = rows.Close()
+	for i := range files {
+		if token := tokens[files[i].ID]; token != "" {
+			files[i].ShareToken = token
+		}
+	}
 }
 
 func (c *jfCatalog) filterIDsBySearch(ids []int64, search *jfSearchTerm) []int64 {
@@ -1895,7 +2114,7 @@ func (a *App) jfUserViews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, v := range virtual {
-		items = append(items, jfVirtualLibraryViewDTO(cat.serverID, v))
+		items = append(items, jfVirtualLibraryViewDTO(cat.serverID, v, cat.coverPosterTag(v.CoverItemID)))
 	}
 	writeJSON(w, http.StatusOK, a.jfQueryResult(items, len(items), 0))
 }
@@ -2270,7 +2489,7 @@ func (a *App) jfBoxsetPage(ctx context.Context, cat *jfCatalog, libraryID *int64
 		if r.cover == nil && r.col.CoverItemID != nil {
 			r.cover = r.col.CoverItemID
 		}
-		out = append(out, jfBoxsetDTO(cat.serverID, r.col, r.count, r.cover))
+		out = append(out, jfBoxsetDTO(cat.serverID, r.col, r.count, cat.coverPosterTag(r.cover)))
 	}
 	return out, total, nil
 }
@@ -2724,7 +2943,7 @@ func (a *App) jfItemDetail(w http.ResponseWriter, r *http.Request) {
 			v := ids[0]
 			cover = &v
 		}
-		writeJSON(w, http.StatusOK, jfBoxsetDTO(cat.serverID, col, len(ids), cover))
+		writeJSON(w, http.StatusOK, jfBoxsetDTO(cat.serverID, col, len(ids), cat.coverPosterTag(cover)))
 		return
 	case jfKindCollectionView:
 		col, err := cat.loadCollection(itemID)
@@ -2758,7 +2977,7 @@ func (a *App) jfItemDetail(w http.ResponseWriter, r *http.Request) {
 		if lib != nil {
 			ctype = jfCollectionType(lib.Kind)
 		}
-		writeJSON(w, http.StatusOK, jfVirtualLibraryViewDTO(cat.serverID, jfVirtualLibrary{col: col, ChildCount: len(ids), CoverItemID: cover, CollectionType: ctype}))
+		writeJSON(w, http.StatusOK, jfVirtualLibraryViewDTO(cat.serverID, jfVirtualLibrary{col: col, ChildCount: len(ids), CoverItemID: cover, CollectionType: ctype}, cat.coverPosterTag(cover)))
 		return
 	case jfKindPerson:
 		jfEmpty(w, 404)
@@ -2930,7 +3149,12 @@ func (a *App) jfPlaybackInfo(w http.ResponseWriter, r *http.Request) {
 		}
 		jfApplySubtitleDelivery(source, f, itemGUID, token)
 		jfApplyDefaultTracks(source, f, itemID, a, ctx, memberID, unit, audioMem, subtitleMem)
-		if jfRecordIsDisc(f) {
+		if f.ShareToken != "" {
+			source["Path"] = strings.TrimRight(httpBaseURL(r), "/") + "/api/v1/playback/share/" + f.ShareToken
+			source["SupportsDirectPlay"] = true
+			source["SupportsDirectStream"] = true
+			source["SupportsTranscoding"] = false
+		} else if jfRecordIsDisc(f) {
 			jfApplyDiscTranscoding(source, f, itemGUID, token, playSessionID, neg.AudioStreamIndex)
 		} else {
 			a.jfApplyTranscodeNegotiation(ctx, source, f, itemID, itemGUID, token, playSessionID, neg, policy, hw)
@@ -3020,6 +3244,12 @@ func (a *App) jfVideoStream(w http.ResponseWriter, r *http.Request) {
 	f := &selected[0]
 	if r.Method == http.MethodGet && f.DurationSeconds != nil && *f.DurationSeconds > 0 {
 		a.scheduleTrickplay(f.ID, f.FilePath, *f.DurationSeconds, strings.ToLower(derefStr(f.Container)), 90*time.Second)
+	}
+	if f.ShareToken != "" || !f.LocalBytes {
+		if info, err := a.Library.SharePlaybackByLibraryFile(ctx, f.ID); err == nil && info != nil {
+			a.serveShareRedirect(w, r, localeFrom(r), info)
+			return
+		}
 	}
 	if !f.LocalBytes {
 		jfEmpty(w, 404)

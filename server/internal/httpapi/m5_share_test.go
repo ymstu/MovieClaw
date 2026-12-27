@@ -54,6 +54,7 @@ type mock115 struct {
 	dead       bool
 	folderName string
 	fileName   string
+	files      []string
 	navHit     int
 	snapHit    int
 	downHit    int
@@ -246,10 +247,12 @@ func newMock115(t *testing.T) *mock115 {
 					dir := &mockEntry{ID: dirID, ParentID: cid, Name: m.folderName, IsDir: true}
 					m.drive[dirID] = dir
 					m.childAdd(cid, dirID)
-					fileID := m.newID("f")
-					file := &mockEntry{ID: fileID, ParentID: dirID, Name: m.fileName, Size: m.mediaSize(), Sha1: "abc"}
-					m.drive[fileID] = file
-					m.childAdd(dirID, fileID)
+					for _, name := range m.fileNames() {
+						fileID := m.newID("f")
+						file := &mockEntry{ID: fileID, ParentID: dirID, Name: name, Size: m.mediaSize(), Sha1: "abc"}
+						m.drive[fileID] = file
+						m.childAdd(dirID, fileID)
+					}
 				case "f1":
 					fileID := m.newID("f")
 					file := &mockEntry{ID: fileID, ParentID: cid, Name: m.fileName, Size: m.mediaSize(), Sha1: "abc"}
@@ -426,12 +429,16 @@ func newMock115(t *testing.T) *mock115 {
 				})
 				return
 			}
+			list := make([]map[string]any, 0)
+			for i, name := range m.fileNames() {
+				list = append(list, map[string]any{"fid": fmt.Sprintf("f%d", i+1), "cid": "d1", "pid": "d1", "n": name, "s": m.mediaSize(), "fc": 1, "sha": "abc"})
+			}
 			encode(map[string]any{
 				"state": true,
 				"data": map[string]any{
 					"share_state": 1,
-					"count":       1,
-					"list":        []map[string]any{{"fid": "f1", "cid": "d1", "pid": "d1", "n": m.fileName, "s": m.mediaSize(), "fc": 1, "sha": "abc"}},
+					"count":       len(list),
+					"list":        list,
 				},
 			})
 		case r.URL.Path == "/os_windows/2.0/share/downurl" && r.Method == http.MethodGet:
@@ -457,7 +464,25 @@ func (m *mock115) setNames(folder, file string) {
 	m.mu.Lock()
 	m.folderName = folder
 	m.fileName = file
+	m.files = nil
 	m.mu.Unlock()
+}
+
+func (m *mock115) setFiles(folder string, files ...string) {
+	m.mu.Lock()
+	m.folderName = folder
+	m.files = append([]string(nil), files...)
+	if len(files) > 0 {
+		m.fileName = files[0]
+	}
+	m.mu.Unlock()
+}
+
+func (m *mock115) fileNames() []string {
+	if len(m.files) > 0 {
+		return m.files
+	}
+	return []string{m.fileName}
 }
 
 func (m *mock115) setDead(dead bool) {

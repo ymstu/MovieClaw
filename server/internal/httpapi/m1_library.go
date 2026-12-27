@@ -173,6 +173,7 @@ type metaRecord struct {
 type fileRecord struct {
 	ID               int64
 	FilePath         string
+	ShareToken       string
 	SizeBytes        int64
 	Container        *string
 	Resolution       *string
@@ -2040,34 +2041,38 @@ type episodesResponse struct {
 func (a *App) buildEpisodes(ctx context.Context, itemID int64, seasonNumber int, ownerID int64) (episodesResponse, error) {
 	resp := episodesResponse{SeasonNumber: seasonNumber, Episodes: []libraryEpisodeView{}, ResumeEpisode: nil, AirSchedule: nil}
 	rows, err := a.DB.SQL.QueryContext(ctx, `
-SELECT episode_number, name, overview, air_date, still_path
+SELECT episode_number, name, overview, air_date, still_file, still_path
 FROM media_episode WHERE media_item_id = ? AND season_number = ? ORDER BY episode_number`, itemID, seasonNumber)
 	if err != nil {
 		return resp, err
 	}
 	type epRow struct {
-		number                   int
-		name                     string
-		overview, airDate, still *string
+		number               int
+		name                 string
+		overview, airDate    *string
+		stillFile, stillPath sql.NullString
 	}
 	var eps []epRow
 	for rows.Next() {
 		var e epRow
 		var name string
-		var overview, airDate, still sql.NullString
-		if err := rows.Scan(&e.number, &name, &overview, &airDate, &still); err != nil {
+		var overview, airDate sql.NullString
+		if err := rows.Scan(&e.number, &name, &overview, &airDate, &e.stillFile, &e.stillPath); err != nil {
 			_ = rows.Close()
 			return resp, err
 		}
 		e.name = name
 		e.overview = nullStr(overview)
 		e.airDate = strPtrOrNil(apiDate(nullStringVal(airDate)))
-		e.still = nullStr(still)
 		eps = append(eps, e)
 	}
 	_ = rows.Close()
 	for _, e := range eps {
-		ev := libraryEpisodeView{EpisodeNumber: e.number, Name: e.name, Overview: e.overview, AirDate: e.airDate, StillURL: nil, FileIDs: []int64{}, SiteSeasonNote: nil}
+		stillPath := ""
+		if e.stillPath.Valid {
+			stillPath = e.stillPath.String
+		}
+		ev := libraryEpisodeView{EpisodeNumber: e.number, Name: e.name, Overview: e.overview, AirDate: e.airDate, StillURL: a.itemAssetURL(e.stillFile, stillPath), FileIDs: []int64{}, SiteSeasonNote: nil}
 		frows, err := a.DB.SQL.QueryContext(ctx, `SELECT id, duration_seconds FROM library_file
 WHERE media_item_id = ? AND season_number = ? AND episode_number = ? AND ignored_at IS NULL ORDER BY id`, itemID, seasonNumber, e.number)
 		if err == nil {

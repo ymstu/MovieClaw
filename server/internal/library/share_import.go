@@ -10,12 +10,15 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/pan115"
+	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/movieclaw/movieclaw/server/internal/tmdb"
 )
 
 // ShareImportInput describes one import request from a cloud share into a
@@ -76,6 +79,7 @@ type SharePlaybackInfo struct {
 	FilePath      string
 	FileName      string
 	SourceStatus  string
+	PublicToken   string
 }
 
 // ShareHealthSource is one active share source plus its account binding.
@@ -139,10 +143,89 @@ func shareFileAllowed(entry pan115.ShareEntry, kind string) bool {
 	return true
 }
 
+type importProfileKey struct {
+	kind   string
+	tmdbID int64
+}
+
+// importCache deduplicates TMDB lookups and display-table writes while one
+// share import ingests many files of the same show.
+type importCache struct {
+	profiles map[importProfileKey]*MediaProfile
+	stored   map[importProfileKey]int64
+	seasons  map[importProfileKey][]int
+	search   map[importSearchKey][]*resolveCandidate
+	details  map[importDetailKey]map[string]any
+	scrape   *scrapeconf.ScrapeSetting
+}
+
+type importSearchKey struct {
+	kind     string
+	query    string
+	language string
+	year     int
+}
+
+type importDetailKey struct {
+	kind     string
+	tmdbID   int64
+	language string
+}
+
+type importCacheContextKey struct{}
+
+func withImportCache(ctx context.Context) (context.Context, *importCache) {
+	cache := &importCache{
+		profiles: map[importProfileKey]*MediaProfile{},
+		stored:   map[importProfileKey]int64{},
+		seasons:  map[importProfileKey][]int{},
+		search:   map[importSearchKey][]*resolveCandidate{},
+		details:  map[importDetailKey]map[string]any{},
+	}
+	return context.WithValue(ctx, importCacheContextKey{}, cache), cache
+}
+
+func importCacheFrom(ctx context.Context) *importCache {
+	cache, _ := ctx.Value(importCacheContextKey{}).(*importCache)
+	return cache
+}
+
+func fetchProfileCached(ctx context.Context, client *tmdb.Client, kind string, tmdbID int64, opts ProfileFetchOptions) (*MediaProfile, error) {
+	cache := importCacheFrom(ctx)
+	key := importProfileKey{kind: kind, tmdbID: tmdbID}
+	if cache != nil {
+		if profile, ok := cache.profiles[key]; ok {
+			return profile, nil
+		}
+	}
+	profile, err := FetchProfile(ctx, client, kind, tmdbID, opts)
+	if err != nil {
+		return nil, err
+	}
+	if cache != nil {
+		cache.profiles[key] = profile
+	}
+	return profile, nil
+}
+
+func importCacheSetSeasons(ctx context.Context, kind string, tmdbID int64, profile *MediaProfile) {
+	cache := importCacheFrom(ctx)
+	if cache == nil || profile == nil || kind != "tv" {
+		return
+	}
+	numbers := make([]int, 0, len(profile.Seasons))
+	for _, season := range profile.Seasons {
+		numbers = append(numbers, season.SeasonNumber)
+	}
+	sort.Ints(numbers)
+	cache.seasons[importProfileKey{kind: kind, tmdbID: tmdbID}] = numbers
+}
+
 // ImportShare imports one or more 115 share links into a library. Normal
 // libraries get .strm files pointing at the stable MovieClaw share playback
 // endpoint; virtual libraries get library_file rows linked to share files.
 func (s *Service) ImportShare(ctx context.Context, in ShareImportInput) (*ShareImportResult, error) {
+	ctx, _ = withImportCache(ctx)
 	meta, err := s.Meta(ctx, in.LibraryID)
 	if err != nil {
 		return nil, err
@@ -174,6 +257,8 @@ func (s *Service) ImportShare(ctx context.Context, in ShareImportInput) (*ShareI
 	result := &ShareImportResult{InvalidLinks: []string{}}
 	summary := &ScanSummary{LibraryID: meta.ID, Errors: []string{}, ErrorMessageList: []any{}}
 	seenSources := map[string]bool{}
+	seenSourceIDs := map[int64]bool{}
+	var sourceIDs []int64
 
 	for _, raw := range in.Links {
 		raw = strings.TrimSpace(raw)
@@ -285,6 +370,10 @@ func (s *Service) ImportShare(ctx context.Context, in ShareImportInput) (*ShareI
 			}
 		}
 		result.Sources++
+		if !seenSourceIDs[sourceID] {
+			seenSourceIDs[sourceID] = true
+			sourceIDs = append(sourceIDs, sourceID)
+		}
 		for _, entry := range listing.Files {
 			if !shareFileAllowed(entry, meta.Kind) {
 				continue
@@ -339,12 +428,59 @@ func (s *Service) ImportShare(ctx context.Context, in ShareImportInput) (*ShareI
 		}
 	}
 	if meta.IsVirtual {
+		s.downloadImportedItemAssets(ctx, meta, sourceIDs)
 		if err := s.RefreshStats(ctx, meta.ID); err != nil {
 			return nil, err
 		}
 		s.emitFilesAdded(ctx, meta.ID, summary.addedFiles)
 	}
 	return result, nil
+}
+
+// downloadImportedItemAssets syncs artwork for every item touched by the
+// imported share sources. It is best-effort: a missing image never fails the
+// import job.
+func (s *Service) downloadImportedItemAssets(ctx context.Context, meta *LibraryRoots, sourceIDs []int64) {
+	if len(sourceIDs) == 0 || s.AssetsRoot() == "" {
+		return
+	}
+	placeholders := strings.TrimRight(strings.Repeat("?,", len(sourceIDs)), ",")
+	args := make([]any, 0, len(sourceIDs)+1)
+	args = append(args, meta.ID)
+	for _, id := range sourceIDs {
+		args = append(args, id)
+	}
+	rows, err := s.DB.SQL.QueryContext(ctx, `
+SELECT DISTINCT lf.media_item_id
+FROM library_file lf
+JOIN library_share_file sf ON sf.library_file_id = lf.id
+WHERE lf.library_id = ? AND sf.share_source_id IN (`+placeholders+`) AND lf.ignored_at IS NULL AND lf.media_item_id IS NOT NULL`, args...)
+	if err != nil {
+		return
+	}
+	var itemIDs []int64
+	for rows.Next() {
+		var id int64
+		if rows.Scan(&id) == nil {
+			itemIDs = append(itemIDs, id)
+		}
+	}
+	_ = rows.Close()
+	if len(itemIDs) == 0 {
+		return
+	}
+	setting, err := s.libraryScrapeSetting(ctx, meta)
+	if err != nil {
+		return
+	}
+	for _, itemID := range itemIDs {
+		rec, err := s.loadItemRecord(ctx, itemID)
+		if err != nil || rec == nil || rec.Source != "tmdb" {
+			continue
+		}
+		var tally ScrapeTally
+		s.downloadItemAssets(ctx, itemID, rec, setting, false, "", &tally)
+	}
 }
 
 type importShareSource struct {
@@ -925,7 +1061,10 @@ func (s *Service) upsertShareFile(ctx context.Context, sourceID int64, entry pan
 	if err != nil {
 		return 0, "", sql.NullInt64{}, err
 	}
-	_, err = s.DB.SQL.ExecContext(ctx, `
+	var id int64
+	var storedToken string
+	var linked sql.NullInt64
+	err = s.DB.SQL.QueryRowContext(ctx, `
 INSERT INTO library_share_file (created_at, updated_at, share_source_id, file_id, parent_id, path, name, size_bytes, is_dir, sha1, public_token, status)
 VALUES (?,?,?,?,?,?,?,?,0,?,?,'active')
 ON CONFLICT(share_source_id, file_id) DO UPDATE SET
@@ -935,16 +1074,11 @@ ON CONFLICT(share_source_id, file_id) DO UPDATE SET
   name = excluded.name,
   size_bytes = excluded.size_bytes,
   sha1 = excluded.sha1,
-  status = 'active'`,
-		now, now, sourceID, entry.ID, entry.ParentID, shareCleanPath(entry.Path), entry.Name, entry.Size, entry.Sha1, token)
+  status = 'active'
+RETURNING id, public_token, library_file_id`,
+		now, now, sourceID, entry.ID, entry.ParentID, shareCleanPath(entry.Path), entry.Name, entry.Size, entry.Sha1, token).
+		Scan(&id, &storedToken, &linked)
 	if err != nil {
-		return 0, "", sql.NullInt64{}, err
-	}
-	var id int64
-	var storedToken string
-	var linked sql.NullInt64
-	if err := s.DB.SQL.QueryRowContext(ctx, `SELECT id, public_token, library_file_id FROM library_share_file WHERE share_source_id = ? AND file_id = ?`, sourceID, entry.ID).
-		Scan(&id, &storedToken, &linked); err != nil {
 		return 0, "", sql.NullInt64{}, err
 	}
 	return id, storedToken, linked, nil
@@ -1053,7 +1187,7 @@ func scanSharePlayback(scanner interface{ Scan(...any) error }) (*SharePlaybackI
 	var info SharePlaybackInfo
 	var account sql.NullInt64
 	if err := scanner.Scan(&info.ShareFileID, &info.ShareSourceID, &info.LibraryID, &account,
-		&info.ShareCode, &info.ReceiveCode, &info.FileID, &info.FilePath, &info.FileName, &info.SourceStatus); err != nil {
+		&info.ShareCode, &info.ReceiveCode, &info.FileID, &info.FilePath, &info.FileName, &info.SourceStatus, &info.PublicToken); err != nil {
 		return nil, err
 	}
 	if account.Valid {
@@ -1064,7 +1198,7 @@ func scanSharePlayback(scanner interface{ Scan(...any) error }) (*SharePlaybackI
 }
 
 const sharePlaybackSelect = `
-SELECT f.id, s.id, s.library_id, s.account_id, s.share_code, s.receive_code, f.file_id, f.path, f.name, s.status
+SELECT f.id, s.id, s.library_id, s.account_id, s.share_code, s.receive_code, f.file_id, f.path, f.name, s.status, f.public_token
 FROM library_share_file f
 JOIN library_share_source s ON s.id = f.share_source_id`
 

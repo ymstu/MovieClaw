@@ -287,6 +287,7 @@ func (s *Service) RunScan(ctx context.Context, jctx *jobs.Context, libID int64) 
 	if meta == nil {
 		return nil, &jobs.ControlError{Kind: "failed", Code: "LIBRARY_NOT_FOUND", MessageKey: "library.scan.libraryMissingJob"}
 	}
+	ctx, _ = withImportCache(ctx)
 	summary := &ScanSummary{LibraryID: libID, Errors: []string{}, ErrorMessageList: []any{}}
 	var scopePaths []string
 	var reconcileRootChange bool
@@ -892,6 +893,13 @@ func (s *Service) knownSeasons(ctx context.Context, kind string, tmdbID int64) (
 	if kind != "tv" {
 		return nil, nil
 	}
+	cache := importCacheFrom(ctx)
+	cacheKey := importProfileKey{kind: kind, tmdbID: tmdbID}
+	if cache != nil {
+		if seasons, ok := cache.seasons[cacheKey]; ok {
+			return seasons, nil
+		}
+	}
 	rows, err := s.DB.SQL.QueryContext(ctx, `
 SELECT season_number FROM media_season WHERE media_item_id IN
   (SELECT id FROM media_item WHERE source='tmdb' AND kind='tv' AND external_id = ?)
@@ -907,18 +915,31 @@ ORDER BY season_number`, strconv.FormatInt(tmdbID, 10))
 			out = append(out, number)
 		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return out, err
+	}
+	if cache != nil && len(out) > 0 {
+		cache.seasons[cacheKey] = out
+	}
+	return out, nil
 }
 
 // storeIdentifiedItem persists a TMDB identity and its display tables.
 func (s *Service) storeIdentifiedItem(ctx context.Context, meta *LibraryRoots, result chainResult) (int64, error) {
+	cache := importCacheFrom(ctx)
+	cacheKey := importProfileKey{kind: meta.Kind, tmdbID: result.TMDBID}
+	if cache != nil {
+		if itemID, ok := cache.stored[cacheKey]; ok {
+			return itemID, nil
+		}
+	}
 	profile := result.Profile
 	if profile == nil {
 		setting, err := s.libraryScrapeSetting(ctx, meta)
 		if err != nil {
 			return 0, err
 		}
-		profile, err = FetchProfile(ctx, s.tmdbClient(ctx), meta.Kind, result.TMDBID, profileFetchOptions(setting))
+		profile, err = fetchProfileCached(ctx, s.tmdbClient(ctx), meta.Kind, result.TMDBID, profileFetchOptions(setting))
 		if err != nil {
 			return 0, err
 		}
@@ -943,6 +964,10 @@ func (s *Service) storeIdentifiedItem(ctx context.Context, meta *LibraryRoots, r
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}
+	if cache != nil {
+		cache.stored[cacheKey] = itemID
+	}
+	importCacheSetSeasons(ctx, meta.Kind, result.TMDBID, profile)
 	return itemID, nil
 }
 

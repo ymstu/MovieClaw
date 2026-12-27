@@ -91,14 +91,21 @@ func (s *Service) itemAssetDir(itemID int64) string {
 // libraryScrapeSetting resolves the global scrape setting with this library's
 // overrides applied (docs/design/scrape-customization.md §14).
 func (s *Service) libraryScrapeSetting(ctx context.Context, meta *LibraryRoots) (scrapeconf.ScrapeSetting, error) {
+	if cache := importCacheFrom(ctx); cache != nil && cache.scrape != nil {
+		return *cache.scrape, nil
+	}
 	global, err := scrapeconf.LoadScrape(ctx, s.Store)
 	if err != nil {
 		return global, err
 	}
-	if meta == nil || len(meta.ScrapeOverrides) == 0 {
-		return global, nil
+	if meta != nil && len(meta.ScrapeOverrides) > 0 {
+		global = scrapeconf.MergeForLibrary(global, meta.ScrapeOverrides, scrapeconf.LibraryOverridable())
 	}
-	return scrapeconf.MergeForLibrary(global, meta.ScrapeOverrides, scrapeconf.LibraryOverridable()), nil
+	if cache := importCacheFrom(ctx); cache != nil {
+		v := global
+		cache.scrape = &v
+	}
+	return global, nil
 }
 
 // storeItemProfile fetches the TMDB profile and persists identity + display

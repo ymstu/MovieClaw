@@ -261,6 +261,7 @@ type jfEpisodeRow struct {
 	RuntimeMinutes *int
 	VoteAverage    *float64
 	StillFile      string
+	StillPath      string
 	UpdatedAt      string
 }
 
@@ -268,6 +269,7 @@ type jfSeasonRow struct {
 	Name       string
 	AirDate    string
 	PosterFile string
+	PosterPath string
 	UpdatedAt  string
 }
 
@@ -287,30 +289,30 @@ func (a *App) jfLoadBundle(ctx context.Context, ownerID int64, li *loadedItem) *
 		seasons:  map[int]jfSeasonRow{},
 		episodes: map[[2]int]jfEpisodeRow{},
 	}
-	if rows, err := a.DB.SQL.QueryContext(ctx, `SELECT season_number, name, COALESCE(CAST(air_date AS TEXT), ''), COALESCE(poster_file, ''), updated_at
+	if rows, err := a.DB.SQL.QueryContext(ctx, `SELECT season_number, name, COALESCE(CAST(air_date AS TEXT), ''), COALESCE(poster_file, ''), COALESCE(poster_path, ''), updated_at
 FROM media_season WHERE media_item_id = ?`, li.view.MediaItemID); err == nil {
 		for rows.Next() {
 			var season int
 			var r jfSeasonRow
-			if rows.Scan(&season, &r.Name, &r.AirDate, &r.PosterFile, &r.UpdatedAt) == nil {
+			if rows.Scan(&season, &r.Name, &r.AirDate, &r.PosterFile, &r.PosterPath, &r.UpdatedAt) == nil {
 				b.seasons[season] = r
 			}
 		}
 		_ = rows.Close()
 	}
 	if rows, err := a.DB.SQL.QueryContext(ctx, `SELECT season_number, episode_number, name, COALESCE(overview, ''),
-       COALESCE(CAST(air_date AS TEXT), ''), runtime_minutes, vote_average, COALESCE(still_file, ''), updated_at
+       COALESCE(CAST(air_date AS TEXT), ''), runtime_minutes, vote_average, COALESCE(still_file, ''), COALESCE(still_path, ''), updated_at
 FROM media_episode WHERE media_item_id = ?`, li.view.MediaItemID); err == nil {
 		for rows.Next() {
 			var season, episode int
-			var name, overview, airDate, still, updated string
+			var name, overview, airDate, still, stillPath, updated string
 			var runtime sql.NullInt64
 			var vote sql.NullFloat64
-			if rows.Scan(&season, &episode, &name, &overview, &airDate, &runtime, &vote, &still, &updated) == nil {
+			if rows.Scan(&season, &episode, &name, &overview, &airDate, &runtime, &vote, &still, &stillPath, &updated) == nil {
 				b.episodes[[2]int{season, episode}] = jfEpisodeRow{
 					Name: name, Overview: overview, AirDate: airDate,
 					RuntimeMinutes: nullInt(runtime), VoteAverage: nullFloat(vote),
-					StillFile: still, UpdatedAt: updated,
+					StillFile: still, StillPath: stillPath, UpdatedAt: updated,
 				}
 			}
 		}
@@ -879,6 +881,10 @@ func jfMediaSourceDTO(f *fileRecord, resolveStrm bool, supportsTranscoding bool)
 				return nil
 			}
 		}
+	} else if f.ShareToken != "" {
+		source["Protocol"] = "Http"
+		source["IsRemote"] = true
+		source["Path"] = "/api/v1/playback/share/" + f.ShareToken
 	} else if f.FileMtimeNS != nil {
 		sum := md5.Sum([]byte(strconv.FormatInt(*f.FileMtimeNS, 10)))
 		source["ETag"] = hex.EncodeToString(sum[:])
@@ -1149,15 +1155,19 @@ func jfSeasonDTO(serverID string, b *jfBundle, season int, opts jfDtoOptions) ma
 			p := row.PosterFile
 			posterFile = &p
 		}
-		if poster := jfAssetTag(posterFile, row.UpdatedAt); poster != "" {
-			tags["Primary"] = poster
+		seasonPoster := jfAssetTag(posterFile, row.UpdatedAt)
+		if seasonPoster == "" && hasRow {
+			seasonPoster = jfTmdbTag(row.PosterPath)
+		}
+		if seasonPoster != "" {
+			tags["Primary"] = seasonPoster
 		}
 		dto["ImageTags"] = tags
 		dto["BackdropImageTags"] = []any{}
-		if sp := jfAssetTag(li.posterFile, li.metadataUpdatedAt); sp != "" {
+		if sp := jfPosterTag(li); sp != "" {
 			dto["SeriesPrimaryImageTag"] = sp
 		}
-		if sb := jfAssetTag(li.backdropFile, li.metadataUpdatedAt); sb != "" {
+		if sb := jfBackdropTag(li); sb != "" {
 			dto["ParentBackdropItemId"] = jfGUID(jfKindItem, li.view.MediaItemID, 0, 0)
 			dto["ParentBackdropImageTags"] = []string{sb}
 		}
@@ -1225,7 +1235,11 @@ func jfEpisodeDTO(serverID string, b *jfBundle, season, episode int, opts jfDtoO
 			s := row.StillFile
 			still = &s
 		}
-		if tag := jfAssetTag(still, row.UpdatedAt); tag != "" {
+		tag := jfAssetTag(still, row.UpdatedAt)
+		if tag == "" && hasRow {
+			tag = jfTmdbTag(row.StillPath)
+		}
+		if tag != "" {
 			tags["Primary"] = tag
 		}
 		dto["ImageTags"] = tags
@@ -1236,7 +1250,10 @@ func jfEpisodeDTO(serverID string, b *jfBundle, season, episode int, opts jfDtoO
 			seasonPosterFile = &p
 		}
 		seasonPoster := jfAssetTag(seasonPosterFile, seasonRow.UpdatedAt)
-		seriesPoster := jfAssetTag(li.posterFile, li.metadataUpdatedAt)
+		if seasonPoster == "" && hasSeasonRow {
+			seasonPoster = jfTmdbTag(seasonRow.PosterPath)
+		}
+		seriesPoster := jfPosterTag(li)
 		if seasonPoster != "" {
 			dto["ParentPrimaryImageItemId"] = jfGUID(jfKindSeason, li.view.MediaItemID, season, 0)
 			dto["ParentPrimaryImageTag"] = seasonPoster
@@ -1247,7 +1264,7 @@ func jfEpisodeDTO(serverID string, b *jfBundle, season, episode int, opts jfDtoO
 		if seriesPoster != "" {
 			dto["SeriesPrimaryImageTag"] = seriesPoster
 		}
-		if sb := jfAssetTag(li.backdropFile, li.metadataUpdatedAt); sb != "" {
+		if sb := jfBackdropTag(li); sb != "" {
 			dto["ParentBackdropItemId"] = jfGUID(jfKindItem, li.view.MediaItemID, 0, 0)
 			dto["ParentBackdropImageTags"] = []string{sb}
 		}
