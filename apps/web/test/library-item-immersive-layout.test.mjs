@@ -47,11 +47,15 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
     /text-\[34px\] font-bold leading-\[1\.12\][^"]*max-md:text-\[26px\]/,
   );
   const castIndex = libraryDetail.indexOf("<CastRow");
-  const genresIndex = libraryDetail.indexOf("meta.genres.join");
-  assert.ok(castIndex > 0 && genresIndex > castIndex, "类型标签应渲染在演职员下方");
-  const castSection = libraryDetail.indexOf("<CastRow");
-  const beforeCast = libraryDetail.slice(0, castSection);
+  const tagsIndex = libraryDetail.indexOf("<ExpandableTags tags={meta.genres}");
+  assert.ok(castIndex > 0 && tagsIndex > castIndex, "类型标签应渲染在演职员下方");
+  const beforeCast = libraryDetail.slice(0, castIndex);
   assert.doesNotMatch(beforeCast, /meta\.genres/);
+  // 「标签」标题、两行折叠与顶部信息区宽度对齐
+  assert.match(libraryDetail, /t\("library\.item\.tags"\)/);
+  assert.match(libraryDetail, /expanded \? "" : "line-clamp-2"/);
+  assert.match(libraryDetail, /<section className="max-w-5xl">/);
+  assert.match(libraryDetail, /t\("library\.item\.expandTags"\)/);
 });
 
 test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav，只保留返回键", () => {

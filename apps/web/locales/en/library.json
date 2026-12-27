@@ -902,6 +902,8 @@
     "clearHistory": "Clear watch history…",
     "collapse": "Collapse",
     "expandPlot": "Read more",
+    "tags": "Tags",
+    "expandTags": "Show more",
     "specials": "Specials",
     "episodes": "Episodes",
     "episodesFailed": "Could not load episodes. Please try again.",

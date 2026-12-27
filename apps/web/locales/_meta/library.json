@@ -2435,6 +2435,12 @@
   "item.expandPlot": {
     "sourceHash": "fb654bf587e71527a896fdb214c7a0d20cb58f2259ce4dbdb3b2b9f75b72d313"
   },
+  "item.tags": {
+    "sourceHash": "1d0fd5f9336d9103b3ed62c663b44b847af5d14203b2259ddf35507659de5908"
+  },
+  "item.expandTags": {
+    "sourceHash": "00bd3960fea8ea982bcce83a3d2744a28c548ab59e94725cc8eee9c8840c2f56"
+  },
   "item.specials": {
     "sourceHash": "2ad1a072b5342586db1254a30abd3b918c4fd5087a599072f4ee57e3ae144117"
   },

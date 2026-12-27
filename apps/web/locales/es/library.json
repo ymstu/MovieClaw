@@ -902,6 +902,8 @@
     "clearHistory": "Borrar historial de visualización…",
     "collapse": "Contraer",
     "expandPlot": "Leer más",
+    "tags": "Etiquetas",
+    "expandTags": "Mostrar más",
     "specials": "Especiales",
     "episodes": "Episodios",
     "episodesFailed": "No se pudieron cargar los episodios. Inténtalo de nuevo.",

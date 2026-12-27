@@ -902,6 +902,8 @@
     "clearHistory": "清除观看记录…",
     "collapse": "收起",
     "expandPlot": "展开全文",
+    "tags": "标签",
+    "expandTags": "展开",
     "specials": "特别篇",
     "episodes": "分集",
     "episodesFailed": "分集信息加载失败，请稍后重试。",

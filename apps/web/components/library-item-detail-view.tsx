@@ -1070,11 +1070,7 @@ export function LibraryItemDetailView({
                 })),
               ]}
             />
-            {meta.genres.length > 0 && (
-              <p className="text-on-image text-ui leading-6 text-white/72 max-md:text-sub">
-                {meta.genres.join(" · ")}
-              </p>
-            )}
+            {meta.genres.length > 0 && <ExpandableTags tags={meta.genres} />}
           </div>
         )}
 
@@ -1685,6 +1681,70 @@ function frameRateLabel(frameRate: number | null): string | null {
 /* ------------------------------------------------------------------------ */
 /* 子组件                                                                     */
 /* ------------------------------------------------------------------------ */
+
+/**
+ * 类型标签：带「标签」标题、默认两行折叠，只有确实溢出时才出现展开/收起。
+ * 宽度与顶部信息区（max-w-5xl）对齐。
+ */
+function ExpandableTags({ tags }: { tags: string[] }) {
+  const t = useTranslations();
+  const text = tags.join(" · ");
+  const paragraphRef = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
+
+  useEffect(() => {
+    setExpanded(false);
+    setHasOverflow(false);
+  }, [text]);
+
+  useEffect(() => {
+    if (expanded) return;
+    const paragraph = paragraphRef.current;
+    if (!paragraph) return;
+
+    const measure = () => {
+      setHasOverflow(paragraph.scrollHeight > paragraph.clientHeight + 1);
+    };
+    const frame = window.requestAnimationFrame(measure);
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(paragraph);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [expanded, text]);
+
+  return (
+    <section className="max-w-5xl">
+      <h2 className="text-on-image mb-2 text-body-lg font-semibold tracking-[-0.01em] text-[var(--text)]">
+        {t("library.item.tags")}
+      </h2>
+      <p
+        ref={paragraphRef}
+        className={`text-on-image text-ui leading-6 text-white/72 max-md:text-sub ${
+          expanded ? "" : "line-clamp-2"
+        }`}
+      >
+        {text}
+      </p>
+      {(hasOverflow || expanded) && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-1.5 inline-flex items-center gap-1 text-sub font-medium text-white/55 transition hover:text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-2)]"
+        >
+          {expanded ? t("library.item.collapse") : t("library.item.expandTags")}
+          <ChevronRightIcon
+            className={`size-3.5 transition-transform ${expanded ? "-rotate-90" : "rotate-90"}`}
+          />
+        </button>
+      )}
+    </section>
+  );
+}
 
 /**
  * 电影与分集简介共用的四行摘要。只有真实发生溢出时才出现展开入口；剧集

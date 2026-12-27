@@ -902,6 +902,8 @@
     "clearHistory": "Wiedergabeverlauf löschen …",
     "collapse": "Einklappen",
     "expandPlot": "Weiterlesen",
+    "tags": "Tags",
+    "expandTags": "Mehr anzeigen",
     "specials": "Specials",
     "episodes": "Folgen",
     "episodesFailed": "Folgen konnten nicht geladen werden. Bitte versuche es erneut.",
