@@ -34,6 +34,50 @@ func TestM1PlaybackItemIncludesThumbURL(t *testing.T) {
 	}
 }
 
+func TestM1UpNextUsesEpisodeStill(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	now := formatDBNow()
+	if _, err := app.DB.SQL.Exec(`INSERT INTO playback_state
+(id, created_at, updated_at, member_id, media_item_id, season_number, episode_number, position_ms, played, play_count, is_favorite, last_played_at, favorited_at, continue_dismissed)
+VALUES (2, ?, ?, 0, 2, 1, 1, 60000, 0, 0, 0, '2026-02-01 00:00:00.000000', NULL, 0)`, now, now); err != nil {
+		t.Fatal(err)
+	}
+	upNextStill := func() string {
+		t.Helper()
+		rec := doRequest(t, app, http.MethodGet, "/api/v1/playback/up-next", "", nil, admin...)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("up-next status=%d body=%s", rec.Code, rec.Body.String())
+		}
+		items, _ := dataMap(t, rec)["items"].([]any)
+		for _, raw := range items {
+			item := raw.(map[string]any)
+			if int64(item["media_item_id"].(float64)) == 2 {
+				still, _ := item["episode_still_url"].(string)
+				return still
+			}
+		}
+		t.Fatalf("up-next missing tv item: %s", rec.Body.String())
+		return ""
+	}
+
+	if _, err := app.DB.SQL.Exec(`UPDATE media_episode SET still_file = 'stills/s01e01.jpg', still_path = '/tmdb-still.jpg'
+WHERE media_item_id = 2 AND season_number = 1 AND episode_number = 1`); err != nil {
+		t.Fatal(err)
+	}
+	if got := upNextStill(); !strings.HasPrefix(got, "/images/assets/stills/s01e01.jpg?v=") {
+		t.Fatalf("local episode still=%q", got)
+	}
+
+	if _, err := app.DB.SQL.Exec(`UPDATE media_episode SET still_file = NULL, still_path = '/tmdb-still.jpg'
+WHERE media_item_id = 2 AND season_number = 1 AND episode_number = 1`); err != nil {
+		t.Fatal(err)
+	}
+	if got := upNextStill(); !strings.HasSuffix(got, "/tmdb-still.jpg") {
+		t.Fatalf("tmdb episode still=%q", got)
+	}
+}
+
 func TestM1PlaybackDecideContract(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)

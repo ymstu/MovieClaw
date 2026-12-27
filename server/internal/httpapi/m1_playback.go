@@ -266,8 +266,18 @@ ORDER BY last_played_at DESC, id DESC`, p.OwnerID())
 		var durMs int64
 		var overview *string
 		var epTitle *string
+		var episodeStill *string
 		if li.metadata.Overview != nil {
 			overview = li.metadata.Overview
+		}
+		if li.view.Kind == "tv" {
+			var stillFile, stillPath sql.NullString
+			if err := a.DB.SQL.QueryRowContext(ctx, `
+SELECT still_file, still_path FROM media_episode
+WHERE media_item_id = ? AND season_number = ? AND episode_number = ?`,
+				st.itemID, st.season, st.episode).Scan(&stillFile, &stillPath); err == nil {
+				episodeStill = a.itemAssetURL(stillFile, nullStringVal(stillPath))
+			}
 		}
 		durFound := false
 		for i := range li.files {
@@ -301,7 +311,7 @@ ORDER BY last_played_at DESC, id DESC`, p.OwnerID())
 		items = append(items, upNextItemView{
 			MediaItemID: st.itemID, LibraryID: libID, Kind: li.view.Kind, Title: li.view.Title,
 			Year: li.view.Year, PosterURL: li.view.PosterURL, PosterAspect: li.view.PrimaryAspect,
-			BackdropURL: li.view.BackdropURL, EpisodeStillURL: nil, EpisodeStillOriginal: nil,
+			BackdropURL: li.view.BackdropURL, EpisodeStillURL: episodeStill, EpisodeStillOriginal: nil,
 			LogoURL: nil, Overview: overview, Genres: genres, SeasonNumber: st.season,
 			EpisodeNumber: st.episode, EpisodeTitle: epTitle, UnwatchedAheadCount: 0,
 			PositionMs: st.position, DurationMs: durMs, ProgressPercent: pct, Advanced: false,
