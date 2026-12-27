@@ -131,6 +131,10 @@ import { useLayout } from "@/lib/ui-prefs";
 import { usePageTitle } from "@/lib/use-page-title";
 import { useVisiblePolling } from "@/lib/use-visible-polling";
 
+/** 海报与分集卡片宽度：跟剧照墙的 16:9 剧照同宽（高 148px / 手机 104px）。 */
+const DETAIL_IMAGE_WIDTH_CLASS =
+  "w-[calc(148px*16/9)] shrink-0 max-md:w-[calc(104px*16/9)]";
+
 /** 剧集详情页当前选中的分集上下文，供 Hero 与分集区共享同一份数据。
     文件类型是泛型：影片分享页（components/share/）复用分集区时文件视图更窄。 */
 export interface SelectedEpisodeContext<F = LibraryItemFile> {
@@ -828,13 +832,13 @@ export function LibraryItemDetailView({
               className={
                 landscapeImage
                   ? "w-[560px] shrink-0 max-md:w-[360px] xl:w-[640px]"
-                  : "w-[220px] shrink-0 max-md:w-[160px] xl:w-[240px]"
+                  : DETAIL_IMAGE_WIDTH_CLASS
               }
             >
               <PosterImage
                 src={cardImage?.url ? imageUrl(cardImage.url) : null}
                 alt={detail.title}
-                width={landscapeImage ? 640 : 240}
+                width={landscapeImage ? 640 : 264}
                 preload
                 className={`${
                   landscapeImage ? "aspect-video" : "aspect-[2/3]"
@@ -2355,7 +2359,7 @@ function RangeEdgeCard({
     <button
       type="button"
       onClick={() => onSelect(range)}
-      className="tnum flex h-[123.75px] w-[96px] shrink-0 flex-col items-center justify-center gap-0.5 self-start rounded-xl bg-white/[0.04] text-caption text-[var(--text-muted)] ring-1 ring-white/[0.08] transition hover:text-white hover:ring-white/35 max-md:h-[90px] xl:h-[135px]"
+      className="tnum flex h-[148px] w-[96px] shrink-0 flex-col items-center justify-center gap-0.5 self-start rounded-xl bg-white/[0.04] text-caption text-[var(--text-muted)] ring-1 ring-white/[0.08] transition hover:text-white hover:ring-white/35 max-md:h-[104px]"
     >
       <span>{dir === -1 ? t("library.item.previousRange") : t("library.item.nextRange")}</span>
       <span className="text-[var(--text-faint)]">{episodeRangeLabel(range)}</span>
@@ -2529,7 +2533,7 @@ function EpisodeCard({
   return (
     <div
       data-episode-number={episode.episode_number}
-      className="group/episode relative w-[220px] shrink-0 max-md:w-[160px] xl:w-[240px]"
+      className={`group/episode relative ${DETAIL_IMAGE_WIDTH_CLASS}`}
     >
       <button
         type="button"
@@ -2551,8 +2555,8 @@ function EpisodeCard({
         ) : (
           <PosterImage
             src={imageUrl(episode.still_url)}
-            // 分集卡宽度与详情页海报一致、16:9 框
-            width={240}
+            // 分集卡宽度与剧照墙剧照一致、16:9 框
+            width={264}
             alt={t("library.item.episodeStill", { episode: episode.episode_number })}
             className="size-full object-cover"
             fallback={

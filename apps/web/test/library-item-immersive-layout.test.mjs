@@ -36,7 +36,7 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
   assert.match(libraryDetail, /\[--content-inset:1\.5rem\]/);
   // 豆瓣式海报模糊背景与左侧海报栏
   assert.match(libraryDetail, /detail-ambient--poster-blur/);
-  assert.match(libraryDetail, /w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/);
+  assert.match(libraryDetail, /const DETAIL_IMAGE_WIDTH_CLASS =\s*"w-\[calc\(148px\*16\/9\)\] shrink-0 max-md:w-\[calc\(104px\*16\/9\)\]"/);
   assert.match(libraryDetail, /min-w-0 flex-1/);
   // 不再使用剧照 Hero、页内剧照层与剧照氛围底
   assert.doesNotMatch(libraryDetail, /detail-hero-layer/);
@@ -52,7 +52,12 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
 });
 
 test("媒体库条目详情页放大海报、缩小标题，类型标签移到演员下方", () => {
-  assert.match(libraryDetail, /w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/);
+  assert.ok(
+    libraryDetail.includes(
+      'const DETAIL_IMAGE_WIDTH_CLASS =\n  "w-[calc(148px*16/9)] shrink-0 max-md:w-[calc(104px*16/9)]"',
+    ),
+  );
+  assert.doesNotMatch(libraryDetail, /w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/);
   assert.match(libraryDetail, /w-\[560px\] shrink-0 max-md:w-\[360px\] xl:w-\[640px\]/);
   assert.match(
     libraryDetail,
@@ -131,11 +136,11 @@ test("媒体库条目详情信息区：年份行不显示分辨率，视频与�
   assert.match(mediaTrackRows, /<div className="flex items-baseline gap-2">\s*<span className=\{`shrink-0 text-sub text-\[var\(--text-faint\)\]/);
 });
 
-test("剧集分集卡宽度与海报一致，卡片下方显示剧情简介", () => {
-  assert.match(
-    libraryDetail,
-    /group\/episode relative w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/,
-  );
+test("海报与分集卡宽度跟剧照墙剧照一致，卡片下方显示剧情简介", () => {
+  // 海报与分集卡共用同一宽度：16:9 剧照高 148px / 手机 104px 反推宽度
+  assert.match(libraryDetail, /const DETAIL_IMAGE_WIDTH_CLASS =\s*"w-\[calc\(148px\*16\/9\)\] shrink-0 max-md:w-\[calc\(104px\*16\/9\)\]"/);
+  assert.match(libraryDetail, /landscapeImage\s*\?\s*"w-\[560px\][^"]*"\s*:\s*DETAIL_IMAGE_WIDTH_CLASS/);
+  assert.match(libraryDetail, /group\/episode relative \$\{DETAIL_IMAGE_WIDTH_CLASS\}/);
   assert.match(libraryDetail, /\{episode\.overview && \(/);
   assert.match(libraryDetail, /line-clamp-2 text-caption leading-4/);
 });
