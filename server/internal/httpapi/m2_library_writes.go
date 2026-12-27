@@ -156,6 +156,7 @@ func parseLibraryPayload(obj map[string]any, locale string) (library.WriteInput,
 		{"auto_series_collections", &in.AutoSeriesCollections},
 		{"admin_visible", &in.AdminVisible},
 		{"keep_local", &in.KeepLocal},
+		{"is_virtual", &in.IsVirtual},
 	}
 	for _, f := range boolFields {
 		if b, ok := parseOptionalBool(obj, f.key, &details); ok {

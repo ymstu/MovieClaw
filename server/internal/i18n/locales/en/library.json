@@ -716,5 +716,11 @@
   },
   "episodes": {
     "siteSeasonNote": "Episodes {start}–{end}: the site released these as season {site_season}; they are mapped into this season automatically"
+  },
+  "shareImport": {
+    "subject": "Import share links",
+    "queued": "Waiting to import share links",
+    "done": "Imported {imported} files (skipped {skipped}, total {files})",
+    "failed": "Share import failed: {reason}"
   }
 }

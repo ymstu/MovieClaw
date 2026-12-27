@@ -38,6 +38,8 @@ func (a *App) registerPlaybackRoutes(r chi.Router) {
 	r.Post("/api/v1/playback/decide", a.handlePlaybackDecide)
 	r.Post("/api/v1/playback/sessions", a.handlePlaybackSession)
 	r.Post("/api/v1/playback/external-link", a.handleExternalLink)
+	r.Get("/api/v1/playback/share/{token}", a.handleSharePlaybackRedirect)
+	r.Head("/api/v1/playback/share/{token}", a.handleSharePlaybackRedirect)
 	r.Get("/api/v1/playback/files/{file_id}/stream", a.handleStream)
 	r.Head("/api/v1/playback/files/{file_id}/stream", a.handleStream)
 	r.Get("/api/v1/playback/files/{file_id}/stream/{filename}", a.handleStream)
@@ -611,6 +613,11 @@ func capabilitySupportsDirect(cap map[string]any, file *streamFile, maxHeight in
 	if strings.EqualFold(filepath.Ext(file.FilePath), ".strm") {
 		return true
 	}
+	// Virtual library files are 115 shares: playback is only a 302 redirect to
+	// the CDN, never a local transcode.
+	if strings.HasPrefix(filepath.ToSlash(file.FilePath), "/virtual/") {
+		return true
+	}
 	fileCodec := strings.ToLower(derefStr(file.VideoCodec))
 	if fileCodec == "" {
 		return false
@@ -890,7 +897,13 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 	if mh, ok := jsonArgInt64(obj, "max_height"); ok && mh > 0 {
 		maxHeight = int(mh)
 	}
-	if !capabilitySupportsDirect(capObj, file, maxHeight) {
+	file = a.probeSharePlaybackFile(ctx, file, r.UserAgent())
+	shareBacked, err := a.shareBackedFile(ctx, file.ID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if !shareBacked && !capabilitySupportsDirect(capObj, file, maxHeight) {
 		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight), "success")
 		return
 	}
@@ -1033,8 +1046,14 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	file = a.probeSharePlaybackFile(ctx, file, r.UserAgent())
+	shareBacked, err := a.shareBackedFile(ctx, file.ID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
 	var decision playbackDecisionView
-	if capabilitySupportsDirect(capObj, file, maxHeight) {
+	if shareBacked || capabilitySupportsDirect(capObj, file, maxHeight) {
 		decision = buildDirectDecision(file, universal)
 	} else {
 		decision = buildTranscodeDecision(file, capObj, maxHeight)
@@ -2035,6 +2054,15 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	shareInfo, err := a.Library.SharePlaybackByLibraryFile(ctx, file.ID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if shareInfo != nil {
+		a.serveShareRedirect(w, r, locale, shareInfo)
+		return
+	}
 	path := file.FilePath
 	container := derefStr(file.Container)
 	if strings.EqualFold(filepath.Ext(file.FilePath), ".strm") {
@@ -2044,6 +2072,10 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if source.remote != "" {
+			if isOwnSharePlaybackURL(source.remote) {
+				redirectEmpty(w, r, source.remote)
+				return
+			}
 			if strmNeedsRelay(source.remote, source.headers) {
 				if len(source.headers) == 0 {
 					u, perr := url.Parse(source.remote)

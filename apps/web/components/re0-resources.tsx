@@ -4,8 +4,18 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { GlobeIcon } from "@/components/icons";
+import { Modal } from "@/components/modal";
 import { DownloadButton } from "@/components/torrent-download-button";
-import { getNanShareStatus, searchRe0, type Re0Resource } from "@/lib/api/nanshare";
+import { getJob } from "@/lib/api/jobs";
+import { importLibraryShare, listLibraries, type MediaLibrary } from "@/lib/api/libraries";
+import {
+  fetchRe0ShareFiles,
+  getNanShareStatus,
+  searchRe0,
+  type Re0Resource,
+} from "@/lib/api/nanshare";
+import { listStorageAccounts, type StorageAccount } from "@/lib/api/storage-accounts";
+import { useSession } from "@/lib/session";
 import {
   searchTorrents,
   type SiteSearchStatus,
@@ -243,8 +253,58 @@ function pointsText(resource: Re0Resource): { kind: "unlocked" | "free" | "point
   return null;
 }
 
-function Re0ResourceRow({ resource }: { resource: Re0Resource }) {
+function resourceLinks(resource: Re0Resource): string[] {
+  const links = stringList(resource.links);
+  if (links.length > 0) return links;
+  const fallback = (resource.media_url ?? "").trim();
+  if (/^https?:\/\/([a-z0-9-]+\.)*(115|115cdn|anxia)\.(com|cn)\//i.test(fallback)) {
+    return [fallback];
+  }
+  return [];
+}
+
+/** Re0 search usually omits the 115 share link; share-files returns share_code/receive_code after unlock. */
+export function shareLinksFromRe0Files(
+  files: { extra?: Record<string, unknown> }[],
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const file of files) {
+    const extra = file.extra ?? {};
+    const codeRaw = extra.share_code;
+    const code =
+      typeof codeRaw === "string" || typeof codeRaw === "number"
+        ? String(codeRaw).trim()
+        : "";
+    if (!code) continue;
+    const pwdRaw = extra.receive_code;
+    const pwd =
+      typeof pwdRaw === "string" || typeof pwdRaw === "number"
+        ? String(pwdRaw).trim()
+        : "";
+    const link = `https://115.com/s/${code}${pwd ? `?password=${encodeURIComponent(pwd)}` : ""}`;
+    if (!seen.has(link)) {
+      seen.add(link);
+      out.push(link);
+    }
+  }
+  return out;
+}
+
+function Re0ResourceRow({
+  resource,
+  mediaType,
+  tmdbId,
+  canImport,
+}: {
+  resource: Re0Resource;
+  mediaType: "movie" | "tv";
+  tmdbId?: number;
+  canImport: boolean;
+}) {
   const t = useTranslations();
+  const [importOpen, setImportOpen] = useState(false);
+  const is115 = (resource.pan_type ?? "").toLowerCase() === "115";
   const title = resource.name || resource.title || resource.key;
   const labels = re0FormatLabels(resource);
   const validation = validationInfo(resource);
@@ -308,8 +368,252 @@ function Re0ResourceRow({ resource }: { resource: Re0Resource }) {
             {pointsLabel}
           </span>
         )}
+        {canImport && is115 && (
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"
+          >
+            {t("media.re0.addToLibrary")}
+          </button>
+        )}
       </div>
+      {importOpen && (
+        <AddToLibraryDialog
+          resource={resource}
+          mediaType={mediaType}
+          tmdbId={tmdbId}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
     </div>
+  );
+}
+
+function AddToLibraryDialog({
+  resource,
+  mediaType,
+  tmdbId,
+  onClose,
+}: {
+  resource: Re0Resource;
+  mediaType: "movie" | "tv";
+  tmdbId?: number;
+  onClose: () => void;
+}) {
+  const t = useTranslations();
+  const [libraries, setLibraries] = useState<MediaLibrary[] | null>(null);
+  const [accounts, setAccounts] = useState<StorageAccount[] | null>(null);
+  const [libraryId, setLibraryId] = useState<number | "">("");
+  const [accountId, setAccountId] = useState<number | "">("");
+  const [phase, setPhase] = useState<"idle" | "unlocking" | "importing">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const links = resourceLinks(resource);
+  const points = Number(resource.unlock_points);
+  const needsUnlock = !resource.is_unlocked;
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      listLibraries().catch(() => [] as MediaLibrary[]),
+      listStorageAccounts().catch(() => [] as StorageAccount[]),
+    ]).then(([libs, accs]) => {
+      if (cancelled) return;
+      const eligible = libs.filter(
+        (lib) =>
+          lib.kind === mediaType &&
+          (lib.source === "tmdb" || lib.source === "") &&
+          lib.viewer_access !== false,
+      );
+      setLibraries(eligible);
+      setAccounts(accs.filter((acc) => acc.provider === "115"));
+      const preferred =
+        eligible.find((lib) => lib.is_virtual) ?? eligible.find((lib) => lib.is_default) ?? eligible[0];
+      if (preferred) setLibraryId(preferred.id);
+      if (accs.length > 0) setAccountId(accs.find((acc) => acc.status === "ok")?.id ?? accs[0].id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mediaType]);
+
+  const submit = () => {
+    if (phase !== "idle") return;
+    if (links.length === 0 && !resource.slug) {
+      setError(t("media.re0.noLinks"));
+      return;
+    }
+    if (libraryId === "") {
+      setError(t("media.re0.chooseLibrary"));
+      return;
+    }
+    if (accountId === "") {
+      setError(t("media.re0.chooseAccount"));
+      return;
+    }
+    setError(null);
+    setPhase("unlocking");
+    void (async () => {
+      try {
+        const resolved = await fetchRe0ShareFiles({
+          source: resource.source || "hdhive",
+          pan_type: "115",
+          links,
+          slug: resource.slug,
+        });
+        const importLinks = links.length > 0 ? links : shareLinksFromRe0Files(resolved.files);
+        if (importLinks.length === 0) {
+          throw new Error(t("media.re0.noLinks"));
+        }
+        setPhase("importing");
+        const imported = await importLibraryShare(libraryId, {
+          provider: "115",
+          account_id: accountId,
+          links: importLinks,
+          title: resource.name || resource.title || resource.key,
+          tmdb_id: tmdbId,
+        });
+        // Wait for the background import job so the dialog can report the outcome.
+        let job = await getJob(imported.job_id);
+        const deadline = Date.now() + 90_000;
+        while (
+          Date.now() < deadline &&
+          (job.status === "queued" ||
+            job.status === "running" ||
+            job.status === "retry_wait" ||
+            job.status === "waiting" ||
+            job.status === "blocked")
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          job = await getJob(imported.job_id);
+        }
+        if (job.status === "failed") {
+          throw new Error(job.error?.message || t("media.re0.addFailed", { reason: job.status }));
+        }
+        const result = job.result ?? {};
+        const importedCount = Number(result.imported ?? 0);
+        const skippedCount = Number(result.skipped ?? 0);
+        setDone(
+          job.status === "succeeded"
+            ? t("media.re0.addedDetail", { imported: importedCount, skipped: skippedCount })
+            : t("media.re0.added"),
+        );
+        setPhase("idle");
+      } catch (e) {
+        setError(t("media.re0.addFailed", { reason: (e as Error).message }));
+        setPhase("idle");
+      }
+    })();
+  };
+
+  const loading = libraries === null || accounts === null;
+  const noLibraries = libraries !== null && libraries.length === 0;
+  const noAccounts = accounts !== null && accounts.length === 0;
+
+  return (
+    <Modal open onClose={onClose} label={t("media.re0.addDialogTitle")} width="lg">
+      <div className="space-y-4 p-6">
+        <div>
+          <h2 className="text-title font-semibold text-white">{t("media.re0.addDialogTitle")}</h2>
+          <p className="mt-1 truncate text-caption text-[var(--text-muted)]">
+            {resource.name || resource.title || resource.key}
+          </p>
+        </div>
+        {done !== null ? (
+          <>
+            <p className="rounded-lg border border-[var(--ok)]/25 bg-[var(--ok)]/10 px-3.5 py-3 text-ui leading-6 text-[var(--text)]">
+              {done}
+            </p>
+            <div className="flex justify-end">
+              <button type="button" onClick={onClose} className="btn-accent h-9 rounded-full px-5 text-ui font-semibold">
+                {t("common.done")}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {loading && (
+              <p className="text-sub text-[var(--text-muted)]">{t("media.re0.adding")}</p>
+            )}
+            {noLibraries && <p className="text-sub text-[var(--warn)]">{t("media.re0.noLibraries")}</p>}
+            {noAccounts && <p className="text-sub text-[var(--warn)]">{t("media.re0.noAccounts")}</p>}
+            {!loading && !noLibraries && (
+              <div>
+                <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+                  {t("media.re0.selectLibrary")}
+                </label>
+                <select
+                  value={libraryId}
+                  onChange={(e) => setLibraryId(Number(e.target.value))}
+                  className="field-shell w-full rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-ui text-[var(--text)] outline-none"
+                >
+                  {(libraries ?? []).map((lib) => (
+                    <option key={lib.id} value={lib.id}>
+                      {lib.name}
+                      {lib.is_virtual ? ` · ${t("library.form.virtualBadge")}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {!loading && !noAccounts && (
+              <div>
+                <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+                  {t("media.re0.selectAccount")}
+                </label>
+                <select
+                  value={accountId}
+                  onChange={(e) => setAccountId(Number(e.target.value))}
+                  className="field-shell w-full rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-ui text-[var(--text)] outline-none"
+                >
+                  {(accounts ?? []).map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                      {acc.user_name ? ` (${acc.user_name})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {needsUnlock && (
+              <p className="rounded-lg border border-[var(--warn)]/30 bg-[var(--warn)]/[0.08] px-3.5 py-2.5 text-caption leading-5 text-[var(--text-muted)]">
+                {Number.isFinite(points) && points > 0
+                  ? t("media.re0.unlockWarning", { points })
+                  : t("media.re0.unlockWarningFree")}
+              </p>
+            )}
+            {error && (
+              <p className="rounded-lg border border-red-400/25 bg-red-500/10 px-3.5 py-2.5 text-ui leading-6 text-red-200">
+                {error}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={phase !== "idle"}
+                className="btn-glass h-9 px-4 text-ui font-medium disabled:opacity-40"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={submit}
+                disabled={phase !== "idle" || loading || noLibraries || noAccounts}
+                className="btn-accent h-9 rounded-full px-5 text-ui font-semibold disabled:opacity-40"
+              >
+                {phase === "unlocking"
+                  ? t("media.re0.unlocking")
+                  : phase === "importing"
+                    ? t("media.re0.importing")
+                    : t("media.re0.confirmAdd")}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 
@@ -398,6 +702,8 @@ export function Re0Resources({
   canSearch?: boolean;
 }) {
   const t = useTranslations();
+  const { session } = useSession();
+  const canImport = session.role === "admin";
   const keywordText = keyword?.trim() ?? "";
   const alsoKey = also.join("\u0000");
   const [re0State, setRe0State] = useState<"loading" | "ready" | "hidden" | "failed">(
@@ -560,7 +866,13 @@ export function Re0Resources({
           >
             {activeTab.kind === "pan"
               ? activeTab.resources.map((resource) => (
-                  <Re0ResourceRow key={resource.key} resource={resource} />
+                  <Re0ResourceRow
+                    key={resource.key}
+                    resource={resource}
+                    mediaType={mediaType}
+                    tmdbId={tmdbId}
+                    canImport={canImport}
+                  />
                 ))
               : activeTab.resources.map((resource) => (
                   <SiteResourceRow

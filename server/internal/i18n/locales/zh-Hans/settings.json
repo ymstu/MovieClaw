@@ -65,7 +65,9 @@
       "smartSelectionDueTitle": "智能订阅等待到期",
       "smartSelectionDueDescription": "恢复智能提交意图，并执行固定截止或观察窗口到期决策",
       "backfillUpgradeSnapshotsTitle": "洗版基线回填",
-      "backfillUpgradeSnapshotsDescription": "为已配置洗版目标的规则组所引用订阅，补齐历史已入库单元的质量快照（洗版比较的基线）。纯数据库变换、分批慢跑，补完即空转。"
+      "backfillUpgradeSnapshotsDescription": "为已配置洗版目标的规则组所引用订阅，补齐历史已入库单元的质量快照（洗版比较的基线）。纯数据库变换、分批慢跑，补完即空转。",
+      "shareHealthTitle": "分享链接健康巡检",
+      "shareHealthDescription": "定期检查媒体库的 115 分享链接是否仍然有效，失效链接会被标记出来"
     }
   },
   "importWatch": {

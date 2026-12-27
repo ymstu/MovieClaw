@@ -1947,5 +1947,39 @@
     "decodeFailed": "图片解码失败，请换一张试试",
     "unsupported": "当前浏览器不支持图片处理",
     "encodeFailed": "图片编码失败，请重试"
+  },
+  "storageAccounts": {
+    "title": "存储",
+    "description": "网盘存储账号，用于读取云盘分享直链",
+    "listTitle": "存储账号",
+    "listDescription": "添加网盘账号后，可在 Re0 资源中把分享链接直接添加到媒体库播放",
+    "add": "添加存储账号",
+    "empty": "还没有存储账号",
+    "loading": "正在加载存储账号…",
+    "footnote": "账号凭据会加密保存；不同网盘需要填写的信息由存储类型决定。请勿在公共设备上保存自己的账号。",
+    "name": "名称",
+    "namePlaceholder": "例如：我的 115",
+    "cookie": "115 Cookie",
+    "cookieReplace": "更新 Cookie（留空则不修改）",
+    "cookieHint": "在已登录 115 的浏览器中复制请求头里的 Cookie，需包含 UID、CID、SEID、KID。",
+    "cookieRequired": "请填写 115 Cookie",
+    "dialogTitle": "存储账号",
+    "editTitle": "编辑「{name}」",
+    "saving": "保存中…",
+    "check": "校验",
+    "checking": "校验中…",
+    "checkedAt": "上次校验：{when}",
+    "statusOk": "正常",
+    "statusExpired": "已失效",
+    "statusError": "异常",
+    "deleteTitle": "删除存储账号「{name}」？",
+    "deleteHint": "删除后，使用该账号的分享源将无法播放，且不会自动删除已入库的媒体元数据。",
+    "edit": "编辑",
+    "provider": "存储类型",
+    "provider115": "115 网盘",
+    "field": {
+      "cookie": "Cookie"
+    },
+    "fieldRequired": "请填写{field}"
   }
 }

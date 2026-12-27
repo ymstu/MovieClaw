@@ -153,6 +153,8 @@ export interface MediaLibrary {
   cloud_upload?: CloudUpload | null;
   /** 主根在网盘时本地也保留一份（上传后不腾空本地）；老服务器没有这个字段 */
   keep_local?: boolean;
+  /** 虚拟库（老服务器没有这个字段） */
+  is_virtual?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -502,6 +504,8 @@ export interface LibraryPayload {
   cloud_folders?: CloudFolderPayload[];
   /** 主根在网盘时本地也保留一份；不传=不改动（新建时默认关） */
   keep_local?: boolean;
+  /** 虚拟库：不落盘、不生成 .strm，只记录分享链接与文件（仅 TMDB 影视库） */
+  is_virtual?: boolean;
 }
 
 /** 收藏范围的可选项（后端唯一真相源：类型 chips 与区域预设）。 */
@@ -2578,5 +2582,40 @@ export function resolveAllDuplicates(payload: {
         keep_all: payload.keep_all ?? false,
       }),
     }),
+  );
+}
+
+export interface ShareSourceView {
+  id: number;
+  library_id: number;
+  account_id: number | null;
+  provider: string;
+  share_code: string;
+  receive_code: string;
+  share_url: string;
+  title: string;
+  status: "active" | "invalid" | "error";
+  status_message: string | null;
+  last_checked_at: string | null;
+  file_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export function listLibraryShareSources(libraryId: number): Promise<ShareSourceView[]> {
+  return unwrap(
+    request<ApiEnvelope<{ items: ShareSourceView[] }>>(`/libraries/${libraryId}/share-sources`),
+  ).then((data) => data.items);
+}
+
+export function importLibraryShare(
+  libraryId: number,
+  payload: { provider?: "115"; account_id: number; links: string[]; title?: string; tmdb_id?: number },
+): Promise<{ job_id: string; created: boolean; library_id: number }> {
+  return unwrap(
+    request<ApiEnvelope<{ job_id: string; created: boolean; library_id: number }>>(
+      `/libraries/${libraryId}/share-import`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
   );
 }

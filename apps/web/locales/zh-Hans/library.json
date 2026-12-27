@@ -591,7 +591,17 @@
     "coverGenEmpty": "库里还没有可用海报，先扫描并刮削作品后再试。",
     "coverGenLoadFailed": "加载库内海报失败，请稍后重试。",
     "coverGenHint": "应用后会替换当前封面并立即生效，无需点保存。",
-    "coverGenEncodeFailed": "生成图片失败，请重试。"
+    "coverGenEncodeFailed": "生成图片失败，请重试。",
+    "virtual": "虚拟库",
+    "virtualHint": "不占用磁盘和长期网盘空间：新导入的分享会先转存到你的 115 网盘并创建自己的分享，随后自动删除转存文件；播放时 302 直连 115 CDN。",
+    "virtualBadge": "虚拟库",
+    "virtualImmutable": "虚拟库创建后不能切换为普通库。",
+    "virtualNoRoots": "虚拟库无需指定存储路径。",
+    "shareSources": "分享源",
+    "shareSourceStatusActive": "有效",
+    "shareSourceStatusInvalid": "已失效",
+    "shareSourceStatusError": "异常",
+    "shareSourceFiles": "{count} 个文件"
   },
   "directory": {
     "title": "选择服务器目录",

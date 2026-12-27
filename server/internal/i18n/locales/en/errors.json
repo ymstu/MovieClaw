@@ -271,7 +271,10 @@
     "scopeListRequired": "{scope} conditions must be a list of objects",
     "scopeFieldUnsupported": "{scope} conditions contain an unsupported field: {field}",
     "scopeOperatorUnsupported": "{scope} conditions currently support only any_of matching",
-    "scopeValueRequired": "Select at least one value for \"{field}\" in the {scope} condition"
+    "scopeValueRequired": "Select at least one value for \"{field}\" in the {scope} condition",
+    "virtualUnsupported": "Virtual libraries only support TMDB movie or TV libraries",
+    "virtualRootsNotAllowed": "Virtual libraries do not use storage paths",
+    "virtualImmutable": "A library cannot switch between virtual and regular after creation"
   },
   "plugins": {
     "linkInvalid": "This link is invalid",
@@ -314,7 +317,11 @@
     "fileMissing": "This file does not exist",
     "noPlayableFile": "No playable file was found",
     "expiryInvalid": "The validity period must be {days}",
-    "rateLimited": "Too many incorrect password attempts. Try again in {seconds, plural, one {# second} other {# seconds}}."
+    "rateLimited": "Too many incorrect password attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "libraryUnsupported": "This library does not support importing share links (TMDB movie/TV libraries only)",
+    "accountRequired": "Select a 115 storage account first",
+    "linksRequired": "Provide at least one share link",
+    "tooManyLinks": "At most 20 share links can be imported at once"
   },
   "collections": {
     "missing": "This collection does not exist; it may have been deleted",
@@ -720,7 +727,14 @@
     "directoryUnknown": "No registered directory is named {name}",
     "clearForbidden": "\"{title}\" cannot be emptied as a whole",
     "orphanCleanupUnsupported": "\"{title}\" does not support orphan cleanup",
-    "cleanupModeUnknown": "Unknown cleanup mode: {mode}"
+    "cleanupModeUnknown": "Unknown cleanup mode: {mode}",
+    "cookieInvalid": "Invalid 115 cookie: {reason}",
+    "riskControl": "115 rate-limited the request, try again later: {reason}",
+    "shareInvalid": "The 115 share link is invalid or expired: {reason}",
+    "upstream": "115 request failed: {reason}",
+    "invalidRequest": "Invalid request payload",
+    "providerUnsupported": "Unsupported storage provider: {provider}",
+    "accountNotFound": "Storage account not found (id={id})"
   },
   "github": {
     "proxyHint": "Connecting through proxy {proxy}",

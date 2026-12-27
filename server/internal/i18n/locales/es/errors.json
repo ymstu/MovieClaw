@@ -271,7 +271,10 @@
     "scopeListRequired": "Las condiciones de «{scope}» deben ser una lista de objetos",
     "scopeFieldUnsupported": "Las condiciones de «{scope}» contienen un campo no compatible: {field}",
     "scopeOperatorUnsupported": "Las condiciones de «{scope}» actualmente solo admiten la coincidencia any_of",
-    "scopeValueRequired": "Selecciona al menos un valor para «{field}» en la condición de «{scope}»"
+    "scopeValueRequired": "Selecciona al menos un valor para «{field}» en la condición de «{scope}»",
+    "virtualUnsupported": "Las bibliotecas virtuales solo admiten bibliotecas TMDB de películas o series",
+    "virtualRootsNotAllowed": "Las bibliotecas virtuales no usan rutas de almacenamiento",
+    "virtualImmutable": "Una biblioteca no puede cambiar entre virtual y normal tras crearse"
   },
   "plugins": {
     "linkInvalid": "Este enlace no es válido",
@@ -314,7 +317,11 @@
     "fileMissing": "Este archivo no existe",
     "noPlayableFile": "No se encontró ningún archivo reproducible",
     "expiryInvalid": "El periodo de validez debe ser {days}",
-    "rateLimited": "Demasiados intentos de contraseña incorrectos. Inténtalo de nuevo en {seconds, plural, one {# segundo} other {# segundos}}."
+    "rateLimited": "Demasiados intentos de contraseña incorrectos. Inténtalo de nuevo en {seconds, plural, one {# segundo} other {# segundos}}.",
+    "libraryUnsupported": "Esta biblioteca no admite importar enlaces compartidos (solo bibliotecas TMDB de películas o series)",
+    "accountRequired": "Selecciona primero una cuenta de almacenamiento 115",
+    "linksRequired": "Indica al menos un enlace compartido",
+    "tooManyLinks": "Como máximo se pueden importar 20 enlaces a la vez"
   },
   "collections": {
     "missing": "Esta colección no existe; es posible que se haya eliminado",
@@ -720,7 +727,14 @@
     "directoryUnknown": "No hay ningún directorio registrado con el nombre {name}",
     "clearForbidden": "No se permite vaciar «{title}» por completo",
     "orphanCleanupUnsupported": "«{title}» no admite la limpieza de entradas huérfanas",
-    "cleanupModeUnknown": "Modo de limpieza desconocido: {mode}"
+    "cleanupModeUnknown": "Modo de limpieza desconocido: {mode}",
+    "cookieInvalid": "Cookie de 115 no válida: {reason}",
+    "riskControl": "115 limitó la solicitud, inténtalo más tarde: {reason}",
+    "shareInvalid": "El enlace de 115 no es válido o ha caducado: {reason}",
+    "upstream": "La solicitud a 115 falló: {reason}",
+    "invalidRequest": "Solicitud no válida",
+    "providerUnsupported": "Proveedor de almacenamiento no compatible: {provider}",
+    "accountNotFound": "Cuenta de almacenamiento no encontrada (id={id})"
   },
   "github": {
     "proxyHint": "Conectando a través del proxy {proxy}",

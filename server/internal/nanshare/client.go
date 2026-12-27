@@ -46,27 +46,165 @@ type SearchResult struct {
 // Re0Resource keeps the fields MovieClaw displays. Flexible fields stay as
 // generic JSON values because NanShare may return a string or an array.
 type Re0Resource struct {
-	Key                string `json:"key"`
-	Slug               string `json:"slug,omitempty"`
-	Source             string `json:"source,omitempty"`
-	Title              string `json:"title,omitempty"`
-	Name               string `json:"name,omitempty"`
-	PanType            string `json:"pan_type,omitempty"`
-	PanLabel           string `json:"pan_label,omitempty"`
-	ShareSize          string `json:"share_size,omitempty"`
-	VideoResolution    any    `json:"video_resolution,omitempty"`
-	SubtitleLanguage   any    `json:"subtitle_language,omitempty"`
-	SubtitleType       any    `json:"subtitle_type,omitempty"`
-	ResourceSources    any    `json:"resource_sources,omitempty"`
-	UnlockPoints       any    `json:"unlock_points,omitempty"`
-	IsUnlocked         bool   `json:"is_unlocked"`
-	ValidateStatus     string `json:"validate_status,omitempty"`
-	ValidateMessage    string `json:"validate_message,omitempty"`
-	MediaURL           string `json:"media_url,omitempty"`
-	Publisher          string `json:"publisher,omitempty"`
-	PublishTime        string `json:"publish_time,omitempty"`
-	IsOfficial         bool   `json:"is_official,omitempty"`
-	UnlockedUsersCount any    `json:"unlocked_users_count,omitempty"`
+	Key                string     `json:"key"`
+	Slug               string     `json:"slug,omitempty"`
+	Source             string     `json:"source,omitempty"`
+	Title              string     `json:"title,omitempty"`
+	Name               string     `json:"name,omitempty"`
+	PanType            string     `json:"pan_type,omitempty"`
+	PanLabel           string     `json:"pan_label,omitempty"`
+	ShareSize          string     `json:"share_size,omitempty"`
+	VideoResolution    any        `json:"video_resolution,omitempty"`
+	SubtitleLanguage   any        `json:"subtitle_language,omitempty"`
+	SubtitleType       any        `json:"subtitle_type,omitempty"`
+	ResourceSources    any        `json:"resource_sources,omitempty"`
+	UnlockPoints       any        `json:"unlock_points,omitempty"`
+	IsUnlocked         bool       `json:"is_unlocked"`
+	ValidateStatus     string     `json:"validate_status,omitempty"`
+	ValidateMessage    string     `json:"validate_message,omitempty"`
+	MediaURL           string     `json:"media_url,omitempty"`
+	Publisher          string     `json:"publisher,omitempty"`
+	PublishTime        string     `json:"publish_time,omitempty"`
+	IsOfficial         bool       `json:"is_official,omitempty"`
+	UnlockedUsersCount any        `json:"unlocked_users_count,omitempty"`
+	Links              StringList `json:"links,omitempty"`
+}
+
+// StringList unmarshals flexible string/array/object link fields.
+type StringList []string
+
+func (s *StringList) UnmarshalJSON(data []byte) error {
+	var raw any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	out := []string{}
+	appendLink := func(v any) {
+		switch x := v.(type) {
+		case string:
+			if t := strings.TrimSpace(x); t != "" {
+				out = append(out, t)
+			}
+		case map[string]any:
+			for _, key := range []string{"url", "link", "share_url", "href"} {
+				if t, ok := x[key].(string); ok && strings.TrimSpace(t) != "" {
+					out = append(out, strings.TrimSpace(t))
+					return
+				}
+			}
+		}
+	}
+	switch v := raw.(type) {
+	case string:
+		appendLink(v)
+	case []any:
+		for _, item := range v {
+			appendLink(item)
+		}
+	case map[string]any:
+		appendLink(v)
+	}
+	*s = out
+	return nil
+}
+
+// ShareFile is one file entry returned by NanShare's share-files endpoint.
+type ShareFile struct {
+	ID    any            `json:"id"`
+	Name  string         `json:"name"`
+	Size  any            `json:"size"`
+	Path  string         `json:"path"`
+	Extra map[string]any `json:"extra,omitempty"`
+}
+
+// ShareFilesResult is the normalized share-files response.
+type ShareFilesResult struct {
+	Success bool        `json:"success"`
+	Files   []ShareFile `json:"files"`
+}
+
+// ShareFiles calls NanShare's share-files endpoint, which unlocks the resource
+// when needed and returns the parsed file list.
+func (c *Client) ShareFiles(ctx context.Context, source, panType string, links []string, slug string) (*ShareFilesResult, error) {
+	source = strings.TrimSpace(source)
+	if source == "" {
+		source = "hdhive"
+	}
+	panType = strings.TrimSpace(panType)
+	if panType == "" {
+		panType = "115"
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"source":   source,
+		"pan_type": panType,
+		"links":    links,
+		"slug":     slug,
+	})
+	status, body, err := c.authorized(ctx, http.MethodPost, "/api/discover/resource/share-files", payload)
+	if err != nil {
+		return nil, err
+	}
+	if status < 200 || status >= 300 {
+		return nil, fmt.Errorf("nanshare: share-files failed (HTTP %d)", status)
+	}
+	var doc any
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return nil, errors.New("nanshare: invalid share-files response")
+	}
+	filesRaw, ok := findFiles(doc, 0)
+	if !ok {
+		return nil, errors.New("nanshare: share-files response has no files")
+	}
+	raw, err := json.Marshal(filesRaw)
+	if err != nil {
+		return nil, err
+	}
+	files := []ShareFile{}
+	if err := json.Unmarshal(raw, &files); err != nil {
+		return nil, errors.New("nanshare: invalid share-files list")
+	}
+	if files == nil {
+		files = []ShareFile{}
+	}
+	success := true
+	if m, ok := doc.(map[string]any); ok {
+		if v, ok := m["success"].(bool); ok {
+			success = v
+		}
+		if data, ok := m["data"].(map[string]any); ok {
+			if v, ok := data["success"].(bool); ok {
+				success = v
+			}
+		}
+	}
+	if !success && len(files) == 0 {
+		return nil, errors.New("nanshare: share-files returned success=false")
+	}
+	return &ShareFilesResult{Success: success, Files: files}, nil
+}
+
+func findFiles(doc any, depth int) (any, bool) {
+	if depth > 5 {
+		return nil, false
+	}
+	switch v := doc.(type) {
+	case map[string]any:
+		if child, ok := v["files"]; ok {
+			if arr, ok := child.([]any); ok {
+				return arr, true
+			}
+		}
+		for _, key := range []string{"data", "result"} {
+			if child, ok := v[key]; ok {
+				if arr, ok := findFiles(child, depth+1); ok {
+					return arr, true
+				}
+			}
+		}
+	case []any:
+		return v, true
+	}
+	return nil, false
 }
 
 type tokenCache struct {

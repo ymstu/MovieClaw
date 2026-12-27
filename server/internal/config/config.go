@@ -57,6 +57,11 @@ type Config struct {
 	UpdateDownloadMirror string
 	UpdateManifestPubKey string
 	UpdateRepo           string
+
+	// 115 protocol endpoints (overridable for local mock servers in tests).
+	Pan115WebAPIBase string
+	Pan115ProAPIBase string
+	Pan115MyAPIBase  string
 }
 
 // Load reads configuration from environment variables.
@@ -77,6 +82,9 @@ func Load() (Config, error) {
 		UpdateDownloadMirror: envOr("UPDATE_DOWNLOAD_MIRROR", ""),
 		UpdateManifestPubKey: envOr("UPDATE_MANIFEST_PUBKEY", ""),
 		UpdateRepo:           envOr("UPDATE_REPO", "movieclaw/movieclaw"),
+		Pan115WebAPIBase:     os.Getenv("PAN115_WEBAPI_BASE"),
+		Pan115ProAPIBase:     os.Getenv("PAN115_PROAPI_BASE"),
+		Pan115MyAPIBase:      os.Getenv("PAN115_MY_API_BASE"),
 		PprofAddr:            envOr("MOVIECLAW_PPROF_ADDR", ""),
 	}
 	cfg.HasMasterKey = cfg.MasterKey != ""

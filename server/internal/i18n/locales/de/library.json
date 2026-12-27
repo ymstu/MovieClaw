@@ -716,5 +716,11 @@
   },
   "episodes": {
     "siteSeasonNote": "Folgen {start}–{end}: Auf der Seite als „Staffel {site_season}“ veröffentlicht und automatisch dieser Staffel zugeordnet"
+  },
+  "shareImport": {
+    "subject": "Freigabelinks importieren",
+    "queued": "Warten auf Freigabelink-Import",
+    "done": "{imported} Dateien importiert ({skipped} übersprungen, insgesamt {files})",
+    "failed": "Freigabelink-Import fehlgeschlagen: {reason}"
   }
 }

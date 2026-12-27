@@ -556,3 +556,31 @@ func TestDoubanNeverUsesEgressProxy(t *testing.T) {
 		}
 	}
 }
+
+func TestLibraryTMDBClientUsesEgressProxy(t *testing.T) {
+	clearProxyEnv(t)
+	app := newAcceptanceTestApp(t)
+	ctx := context.Background()
+	if err := app.Store.SetRaw(ctx, networkEgressNamespace, `{"proxy_mode":"manual","proxy_url":"http://127.0.0.1:7890","proxy_services":["tmdb"]}`); err != nil {
+		t.Fatal(err)
+	}
+	client := app.libraryTMDBClient(ctx)
+	if client == nil || client.HTTP == nil {
+		t.Fatalf("library TMDB client not configured: %+v", client)
+	}
+	transport, ok := client.HTTP.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("transport=%T, want *http.Transport", client.HTTP.Transport)
+	}
+	req, err := http.NewRequest(http.MethodGet, "https://api.themoviedb.org/3/configuration", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxy, err := transport.Proxy(req)
+	if err != nil || proxy == nil || proxy.String() != "http://127.0.0.1:7890" {
+		t.Fatalf("proxy=%v err=%v, want http://127.0.0.1:7890", proxy, err)
+	}
+	if app.Library.TMDBClient == nil {
+		t.Fatal("library service TMDBClient hook not wired")
+	}
+}

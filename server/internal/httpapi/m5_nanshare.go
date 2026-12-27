@@ -17,6 +17,7 @@ import (
 func (a *App) registerNanShareRoutes(r chi.Router) {
 	r.Get("/api/v1/nanshare/status", a.handleNanShareStatus)
 	r.Post("/api/v1/nanshare/re0/search", a.handleNanShareRe0Search)
+	r.Post("/api/v1/nanshare/re0/share-files", a.handleNanShareRe0ShareFiles)
 }
 
 func (a *App) nanShareConfig(ctx context.Context) (nanshare.Config, bool, bool) {
@@ -123,6 +124,61 @@ func (a *App) handleNanShareRe0Search(w http.ResponseWriter, r *http.Request) {
 	}
 	client := nanshare.NewClient(cfg)
 	result, err := client.SearchRe0(r.Context(), req.TMDBID, req.MediaType)
+	if err != nil {
+		writeAppError(w, r, locale, apperr.New(http.StatusBadGateway, "NANSHARE_UPSTREAM_ERROR", "nanshare.errors.upstream", map[string]any{
+			"reason": truncateNanShareError(err.Error()),
+		}))
+		return
+	}
+	writeOK(w, result, "")
+}
+
+func (a *App) handleNanShareRe0ShareFiles(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	p, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return
+	}
+	if !requireAdminPrincipal(w, r, p) {
+		return
+	}
+	body, err := readBody(r)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	var req struct {
+		Source  string   `json:"source"`
+		PanType string   `json:"pan_type"`
+		Links   []string `json:"links"`
+		Slug    string   `json:"slug"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		writeAppError(w, r, locale, apperr.BadRequest("nanshare.errors.invalidRequest", nil))
+		return
+	}
+	links := make([]string, 0, len(req.Links))
+	for _, link := range req.Links {
+		if t := strings.TrimSpace(link); t != "" {
+			links = append(links, t)
+		}
+	}
+	slug := strings.TrimSpace(req.Slug)
+	if len(links) == 0 && slug == "" {
+		writeAppError(w, r, locale, apperr.BadRequest("nanshare.errors.invalidRequest", nil))
+		return
+	}
+	cfg, enabled, configured := a.nanShareConfig(r.Context())
+	if !enabled {
+		writeAppError(w, r, locale, apperr.New(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "nanshare.errors.disabled", nil))
+		return
+	}
+	if !configured {
+		writeAppError(w, r, locale, apperr.BadRequest("nanshare.errors.notConfigured", nil))
+		return
+	}
+	client := nanshare.NewClient(cfg)
+	result, err := client.ShareFiles(r.Context(), req.Source, req.PanType, links, slug)
 	if err != nil {
 		writeAppError(w, r, locale, apperr.New(http.StatusBadGateway, "NANSHARE_UPSTREAM_ERROR", "nanshare.errors.upstream", map[string]any{
 			"reason": truncateNanShareError(err.Error()),

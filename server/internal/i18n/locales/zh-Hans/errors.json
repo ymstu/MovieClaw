@@ -271,7 +271,10 @@
     "scopeListRequired": "{scope}条件必须是对象列表",
     "scopeFieldUnsupported": "{scope}条件包含不支持的字段：{field}",
     "scopeOperatorUnsupported": "{scope}条件目前只支持 any_of（任一匹配）",
-    "scopeValueRequired": "{scope}条件「{field}」的取值不能为空"
+    "scopeValueRequired": "{scope}条件「{field}」的取值不能为空",
+    "virtualUnsupported": "虚拟库仅支持 TMDB 电影库或剧集库",
+    "virtualRootsNotAllowed": "虚拟库不需要也不允许指定存储路径",
+    "virtualImmutable": "媒体库创建后不能切换是否为虚拟库"
   },
   "plugins": {
     "linkInvalid": "链接无效",
@@ -314,7 +317,11 @@
     "fileMissing": "文件不存在",
     "noPlayableFile": "没有找到可播放的文件",
     "expiryInvalid": "有效期只能是 {days}",
-    "rateLimited": "密码错误次数过多，请 {seconds} 秒后再试"
+    "rateLimited": "密码错误次数过多，请 {seconds} 秒后再试",
+    "libraryUnsupported": "该媒体库不支持导入分享链接（仅支持 TMDB 影视库）",
+    "accountRequired": "请先选择 115 存储账号",
+    "linksRequired": "请提供至少一个分享链接",
+    "tooManyLinks": "一次最多导入 20 个分享链接"
   },
   "collections": {
     "missing": "合集不存在（可能已被删除）",
@@ -720,7 +727,14 @@
     "directoryUnknown": "没有名为 {name} 的登记目录",
     "clearForbidden": "「{title}」不允许整体清空",
     "orphanCleanupUnsupported": "「{title}」不支持按孤儿条目清理",
-    "cleanupModeUnknown": "未知的清理模式：{mode}"
+    "cleanupModeUnknown": "未知的清理模式：{mode}",
+    "cookieInvalid": "115 Cookie 无效：{reason}",
+    "riskControl": "115 触发访问限制，请稍后再试：{reason}",
+    "shareInvalid": "115 分享链接无效或已失效：{reason}",
+    "upstream": "请求 115 失败：{reason}",
+    "invalidRequest": "请求参数无效",
+    "providerUnsupported": "不支持的存储类型：{provider}",
+    "accountNotFound": "存储账号不存在（id={id}）"
   },
   "github": {
     "proxyHint": "当前经代理 {proxy} 访问",

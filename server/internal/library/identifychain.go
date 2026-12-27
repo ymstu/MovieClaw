@@ -219,6 +219,18 @@ func unitName(filePath string, isDisc bool) string {
 // Every directory between the root and the file is a candidate source, so a
 // grouping layer ("剧集/大陆/风筝 (2017)/…") does not hide the entry name.
 func guessEvidence(kind, root, filePath string, isDisc bool, nowYear int) *LocalEvidence {
+	evidences := evidenceCandidates(kind, root, filePath, isDisc, nowYear)
+	if len(evidences) == 0 {
+		return nil
+	}
+	return evidences[0]
+}
+
+// evidenceCandidates returns every distinct (title, year) reading of the
+// path's names in priority order: the file name first for movies, entry
+// directories first for shows. The first element is the primary reading used
+// by guessEvidence; the rest are fallbacks when TMDB knows nothing about it.
+func evidenceCandidates(kind, root, filePath string, isDisc bool, nowYear int) []*LocalEvidence {
 	dirs := entryDirs(root, filePath)
 	dirNames := make([]string, 0, len(dirs))
 	for _, dir := range dirs {
@@ -256,10 +268,12 @@ func guessEvidence(kind, root, filePath string, isDisc bool, nowYear int) *Local
 			maxEpisode = parsed.Episode
 		}
 	}
-	var evidence *LocalEvidence
+	var evidences []*LocalEvidence
+	seenKey := map[string]bool{}
 	for _, text := range sources {
 		parsed := parseMediaText(text, nowYear)
 		plainTitle, plainYear, conventional := conventionalTitle(text)
+		var evidence *LocalEvidence
 		switch {
 		case conventional && parsed.Title != "" && normalizeTitle(plainTitle) != normalizeTitle(parsed.Title):
 			// The convention name is the整理 tool's product and wins as the
@@ -276,18 +290,21 @@ func guessEvidence(kind, root, filePath string, isDisc bool, nowYear int) *Local
 		case parsed.Title != "":
 			evidence = &LocalEvidence{Title: parsed.Title, Year: parsed.Year}
 		}
-		if evidence != nil {
-			break
+		if evidence == nil {
+			continue
 		}
+		if kind == "tv" {
+			evidence.Season = maxSeason
+			evidence.Episode = maxEpisode
+		}
+		key := normalizeTitle(evidence.Title) + "|" + strconv.Itoa(intOrZero(evidence.Year)) + "|" + normalizeTitle(evidence.AltTitle)
+		if seenKey[key] {
+			continue
+		}
+		seenKey[key] = true
+		evidences = append(evidences, evidence)
 	}
-	if evidence == nil {
-		return nil
-	}
-	if kind == "tv" {
-		evidence.Season = maxSeason
-		evidence.Episode = maxEpisode
-	}
-	return evidence
+	return evidences
 }
 
 // pinnedTMDBID returns an explicitly declared identity: a path tag wins over
@@ -462,8 +479,10 @@ func identifyFile(ctx context.Context, client *tmdb.Client, kind, root, filePath
 		declaredID, declaredSource = pinnedTMDBID(root, filePath, nfo)
 	}
 
-	evidence := guessEvidence(kind, root, filePath, isDisc, nowYear)
-	if evidence != nil {
+	evidences := evidenceCandidates(kind, root, filePath, isDisc, nowYear)
+	var evidence *LocalEvidence
+	if len(evidences) > 0 {
+		evidence = evidences[0]
 		evidence.DurationSeconds = durationSeconds
 		if kind == "tv" {
 			evidence.LocalEpisodes = localEpisodeCount(filepath.Dir(filePath))
@@ -508,6 +527,18 @@ func identifyFile(ctx context.Context, client *tmdb.Client, kind, root, filePath
 	}
 	if outcome.TMDBID > 0 {
 		return chainResult{TMDBID: outcome.TMDBID, Source: identityResolved, Evidence: evidence}
+	}
+	// A release name can be unsearchable ("FormuIa.1.The.Movie") while its
+	// entry directory still carries the title ("F1 2025 ..."). Only fall back
+	// when the primary reading produced no candidates at all, so an ambiguous
+	// filename is never silently overridden by a directory name.
+	if len(outcome.Candidates) == 0 {
+		for _, alt := range evidences[1:] {
+			altOutcome := ResolveIdentity(ctx, client, kind, alt, language)
+			if altOutcome.TMDBID > 0 {
+				return chainResult{TMDBID: altOutcome.TMDBID, Source: identityResolved, Evidence: alt}
+			}
+		}
 	}
 	detail := ""
 	if outcome.ReasonMessage != nil {

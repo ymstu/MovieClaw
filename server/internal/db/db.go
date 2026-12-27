@@ -141,7 +141,69 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 	if err := d.ensureColumn(ctx, "media_metadata", "thumb_file", "VARCHAR"); err != nil {
 		return fmt.Errorf("apply media_metadata.thumb_file extension: %w", err)
 	}
+	shareStmts, err := SplitSQL(ShareSchema)
+	if err != nil {
+		return fmt.Errorf("split share schema: %w", err)
+	}
+	for _, stmt := range shareStmts {
+		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
+			return fmt.Errorf("apply share schema: %w\nstatement: %.120s", err, stmt)
+		}
+	}
+	if err := d.ensureColumn(ctx, "library", "is_virtual", "BOOLEAN DEFAULT 0 NOT NULL"); err != nil {
+		return fmt.Errorf("apply library.is_virtual extension: %w", err)
+	}
+	for _, col := range []struct{ name, def string }{
+		{"origin_share_code", "VARCHAR"},
+		{"origin_receive_code", "VARCHAR"},
+		{"is_reshared", "BOOLEAN NOT NULL DEFAULT 0"},
+	} {
+		if err := d.ensureColumn(ctx, "library_share_source", col.name, col.def); err != nil {
+			return fmt.Errorf("apply library_share_source.%s extension: %w", col.name, err)
+		}
+	}
+	if _, err := d.SQL.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS ix_library_share_source_origin ON library_share_source(library_id, provider, origin_share_code)`); err != nil {
+		return fmt.Errorf("apply library_share_source origin index: %w", err)
+	}
+	if err := d.renameColumnIfExists(ctx, "storage_account", "cookie_encrypted", "credentials_encrypted"); err != nil {
+		return fmt.Errorf("apply storage_account.credentials_encrypted extension: %w", err)
+	}
 	return nil
+}
+
+// renameColumnIfExists migrates an older extension column in place so existing
+// databases keep their rows while fresh databases use the new name.
+func (d *DB) renameColumnIfExists(ctx context.Context, table, oldName, newName string) error {
+	rows, err := d.SQL.QueryContext(ctx, "PRAGMA table_info("+table+")")
+	if err != nil {
+		return err
+	}
+	hasOld, hasNew := false, false
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, typ string
+		var defaultValue any
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &pk); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		if strings.EqualFold(name, oldName) {
+			hasOld = true
+		}
+		if strings.EqualFold(name, newName) {
+			hasNew = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	_ = rows.Close()
+	if !hasOld || hasNew {
+		return nil
+	}
+	_, err = d.SQL.ExecContext(ctx, fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s", table, oldName, newName))
+	return err
 }
 
 func (d *DB) ensureColumn(ctx context.Context, table, column, definition string) error {

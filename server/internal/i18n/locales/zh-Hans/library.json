@@ -716,5 +716,11 @@
   },
   "episodes": {
     "siteSeasonNote": "第 {start}–{end} 集：站点按「第 {site_season} 季」发布，已自动归入本季"
+  },
+  "shareImport": {
+    "subject": "导入分享链接",
+    "queued": "等待导入分享链接",
+    "done": "已导入 {imported} 个文件（跳过 {skipped} 个，共 {files} 个）",
+    "failed": "导入分享链接失败：{reason}"
   }
 }

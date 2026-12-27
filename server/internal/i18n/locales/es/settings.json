@@ -65,7 +65,9 @@
       "smartSelectionDueTitle": "Resolver esperas vencidas de suscripciones inteligentes",
       "smartSelectionDueDescription": "Recupera las intenciones de envío inteligente y ejecuta las decisiones cuando vence un plazo fijo o una ventana de observación.",
       "backfillUpgradeSnapshotsTitle": "Rellenar líneas base de mejora de calidad",
-      "backfillUpgradeSnapshotsDescription": "Completa las instantáneas de calidad de las unidades ya importadas en suscripciones asociadas a conjuntos de reglas con objetivos de mejora de calidad. Estas instantáneas sirven como línea base para comparar mejoras. Se ejecuta gradualmente por lotes solo en la base de datos y deja de hacer trabajo al terminar."
+      "backfillUpgradeSnapshotsDescription": "Completa las instantáneas de calidad de las unidades ya importadas en suscripciones asociadas a conjuntos de reglas con objetivos de mejora de calidad. Estas instantáneas sirven como línea base para comparar mejoras. Se ejecuta gradualmente por lotes solo en la base de datos y deja de hacer trabajo al terminar.",
+      "shareHealthTitle": "Revisión de salud de enlaces compartidos",
+      "shareHealthDescription": "Comprobar periódicamente si los enlaces 115 de la biblioteca siguen siendo válidos y marcar los caducados"
     }
   },
   "importWatch": {

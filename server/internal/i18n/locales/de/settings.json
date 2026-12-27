@@ -65,7 +65,9 @@
       "smartSelectionDueTitle": "Abgelaufene Wartezeiten intelligenter Abos auflösen",
       "smartSelectionDueDescription": "Stellt vorgemerkte Entscheidungen intelligenter Abos wieder her und führt die Auswahl aus, sobald eine feste Frist oder ein Beobachtungsfenster abläuft.",
       "backfillUpgradeSnapshotsTitle": "Upgrade-Vergleichsbasis nachtragen",
-      "backfillUpgradeSnapshotsDescription": "Ergänzt Qualitäts-Snapshots für bereits importierte Einheiten in Abos, deren Regelgruppen ein Qualitäts-Upgrade-Ziel definiert haben. Diese Snapshots dienen als Vergleichsbasis für Upgrades. Läuft schrittweise in reinen Datenbank-Batches und geht nach Abschluss in den Leerlauf über."
+      "backfillUpgradeSnapshotsDescription": "Ergänzt Qualitäts-Snapshots für bereits importierte Einheiten in Abos, deren Regelgruppen ein Qualitäts-Upgrade-Ziel definiert haben. Diese Snapshots dienen als Vergleichsbasis für Upgrades. Läuft schrittweise in reinen Datenbank-Batches und geht nach Abschluss in den Leerlauf über.",
+      "shareHealthTitle": "Freigabelink-Zustandsprüfung",
+      "shareHealthDescription": "Regelmäßig prüfen, ob die 115-Freigabelinks der Bibliothek noch gültig sind, und tote Links markieren"
     }
   },
   "importWatch": {

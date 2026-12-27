@@ -104,7 +104,7 @@ func (s *Service) libraryScrapeSetting(ctx context.Context, meta *LibraryRoots) 
 // storeItemProfile fetches the TMDB profile and persists identity + display
 // tables in one transaction, reusing an existing anchor when present.
 func (s *Service) storeItemProfile(ctx context.Context, kind string, tmdbID int64, libraryID int64, setting scrapeconf.ScrapeSetting) (int64, *MediaProfile, error) {
-	client := tmdb.New()
+	client := s.tmdbClient(ctx)
 	profile, err := FetchProfile(ctx, client, kind, tmdbID, profileFetchOptions(setting))
 	if err != nil {
 		return 0, nil, err
@@ -217,7 +217,7 @@ func (s *Service) ScrapeItem(ctx context.Context, itemID int64, force bool, prog
 		return false, err
 	}
 	report(phaseFetch)
-	client := tmdb.New()
+	client := s.tmdbClient(ctx)
 	profile, err := FetchProfile(ctx, client, rec.Kind, rec.TMDBID, profileFetchOptions(setting))
 	if err != nil {
 		return false, err
@@ -605,7 +605,7 @@ func (s *Service) downloadItemAssets(ctx context.Context, itemID int64, rec *ite
 	for k, v := range sources {
 		saved[k] = v
 	}
-	client := tmdb.New()
+	client := s.tmdbClient(ctx)
 	posterSize, backdropSize, stillSize := scrapeconf.EffectiveAssetSizes(setting)
 	base := tmdb.ImageBaseURL()
 
@@ -1132,7 +1132,7 @@ func (s *Service) ListArtworkCandidates(ctx context.Context, itemID int64) (*Art
 	}
 	prefs := scrapeconf.EffectiveImagePrefs(setting)
 	language := scrapeconf.EffectiveLanguage(setting)
-	client := tmdb.New()
+	client := s.tmdbClient(ctx)
 
 	imagesData, err := client.GetJSON(ctx, rec.Kind+"/"+strconv.FormatInt(rec.TMDBID, 10)+"/images", map[string]string{
 		"include_image_language": scrapeconf.ImageLanguageParam(prefs, language),

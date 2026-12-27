@@ -716,5 +716,11 @@
   },
   "episodes": {
     "siteSeasonNote": "Episodios {start}–{end}: publicados en el sitio como «Temporada {site_season}»; se han asignado automáticamente a esta temporada"
+  },
+  "shareImport": {
+    "subject": "Importar enlaces compartidos",
+    "queued": "Esperando a importar enlaces compartidos",
+    "done": "Se importaron {imported} archivos (omitidos {skipped}, total {files})",
+    "failed": "Error al importar enlaces compartidos: {reason}"
   }
 }

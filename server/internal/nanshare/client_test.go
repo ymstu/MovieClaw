@@ -203,3 +203,48 @@ func TestSearchRe0Timeout(t *testing.T) {
 		t.Fatal("expected timeout error")
 	}
 }
+
+func TestStringListParsingAndShareFiles(t *testing.T) {
+	var raw StringList
+	if err := json.Unmarshal([]byte(`"https://115.com/s/a"`), &raw); err != nil || len(raw) != 1 {
+		t.Fatalf("string link=%v err=%v", raw, err)
+	}
+	raw = nil
+	if err := json.Unmarshal([]byte(`[{"url":"https://115.com/s/b"},"https://115.com/s/c"]`), &raw); err != nil || len(raw) != 2 || raw[0] != "https://115.com/s/b" {
+		t.Fatalf("mixed links=%v err=%v", raw, err)
+	}
+	var shareReq map[string]any
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/session/login":
+			_ = json.NewEncoder(w).Encode(map[string]any{"token": "tok"})
+		case "/api/discover/resource/share-files":
+			mu.Lock()
+			_ = json.NewDecoder(r.Body).Decode(&shareReq)
+			mu.Unlock()
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"success": true,
+				"files": []map[string]any{
+					{"id": "f1", "name": "Movie.mkv", "size": 123, "path": "/Movie.mkv", "extra": map[string]any{"share_code": "swx"}},
+				},
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	c := NewClient(Config{BaseURL: srv.URL, Username: "u", Password: "p", AccountName: "HDHive"})
+	res, err := c.ShareFiles(context.Background(), "hdhive", "115", []string{"https://115.com/s/swx"}, "slug-1")
+	if err != nil {
+		t.Fatalf("ShareFiles: %v", err)
+	}
+	if !res.Success || len(res.Files) != 1 || res.Files[0].Name != "Movie.mkv" {
+		t.Fatalf("result=%+v", res)
+	}
+	mu.Lock()
+	if shareReq["source"] != "hdhive" || shareReq["pan_type"] != "115" || shareReq["slug"] != "slug-1" {
+		t.Fatalf("request=%v", shareReq)
+	}
+	mu.Unlock()
+}

@@ -17,6 +17,8 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/events"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
+
+	"github.com/movieclaw/movieclaw/server/internal/tmdb"
 )
 
 // Capabilities mirrors LibraryCapabilitiesView.
@@ -84,6 +86,7 @@ type View struct {
 	CloudFolders          any             `json:"cloud_folders"`
 	CreatedAt             string          `json:"created_at"`
 	UpdatedAt             string          `json:"updated_at"`
+	IsVirtual             bool            `json:"is_virtual"`
 }
 
 // Service serves library reads.
@@ -99,6 +102,19 @@ type Service struct {
 	// Events is the domain event log; scan ingestion publishes
 	// library.files.added for media helper plugins such as STRM prefetch.
 	Events *events.Store
+	// TMDBClient creates the TMDB client used by scan/scrape. When nil the
+	// default direct client is used; httpapi wires the network egress proxy
+	// here so library scraping honors Settings → Network.
+	TMDBClient func(ctx context.Context) *tmdb.Client
+}
+
+func (s *Service) tmdbClient(ctx context.Context) *tmdb.Client {
+	if s.TMDBClient != nil {
+		if client := s.TMDBClient(ctx); client != nil {
+			return client
+		}
+	}
+	return tmdb.New()
 }
 
 // NewService creates the library service.
@@ -115,7 +131,7 @@ SELECT id, name, kind, source, source_config, last_source_sync_at, root_paths, i
        stats_item_count, stats_file_count, stats_total_size_bytes, stats_unidentified_count,
        stats_missing_count, stats_ignored_count, generate_thumbnails, extract_chapter_images,
        detect_media_segments, exclude_from_home, auto_series_collections, scrape_overrides,
-       created_at, updated_at
+       created_at, updated_at, COALESCE(is_virtual, 0)
 FROM library`
 	var args []any
 	if kind != "" {
@@ -136,14 +152,16 @@ FROM library`
 		var genThumb, extractCh, detectSeg, excludeHome, autoSeries, autoClear, realtime int64
 		var accessMode string
 		var adminVisible int64
+		var isVirtual int64
 		if err := rows.Scan(&v.ID, &v.Name, &v.Kind, &v.Source, &sourceConfig, &lastSync,
 			&rootPaths, &v.IsDefault, &matchRules, &autoClear, &realtime, &keepLocal,
 			&accessMode, &adminVisible, &v.Stats.ItemCount, &v.Stats.FileCount,
 			&v.Stats.TotalSizeBytes, &v.Stats.UnidentifiedCount, &v.Stats.MissingCount,
 			&v.Stats.IgnoredCount, &genThumb, &extractCh, &detectSeg, &excludeHome,
-			&autoSeries, &scrapeOverrides, &v.CreatedAt, &v.UpdatedAt); err != nil {
+			&autoSeries, &scrapeOverrides, &v.CreatedAt, &v.UpdatedAt, &isVirtual); err != nil {
 			return nil, err
 		}
+		v.IsVirtual = isVirtual != 0
 		v.GenerateThumbnails = genThumb != 0
 		v.ExtractChapterImages = extractCh != 0
 		v.DetectMediaSegments = detectSeg != 0
@@ -181,6 +199,9 @@ FROM library`
 		v.SourceConfigured = false
 		v.LastSourceSyncAt = nil
 		v.Capabilities = capabilitiesFor(v.Kind, v.Source)
+		if v.IsVirtual {
+			v.Capabilities = virtualCapabilities(v.Kind)
+		}
 		v.NetworkMount = onNetworkMount(v.RootPaths)
 		v.CustomCover = s.hasCustomCover(v.ID)
 		v.CreatedAt = formatAPI(v.CreatedAt)
@@ -366,6 +387,15 @@ func capabilitiesFor(kind, source string) Capabilities {
 		DefaultAspect:      aspect,
 		JellyfinCollection: collection,
 		Playable:           kind != "photo",
+	}
+}
+
+func virtualCapabilities(kind string) Capabilities {
+	return Capabilities{
+		Scraped: true, Episodic: kind == "tv", Naming: false, Subscribable: false,
+		WriteNFO: false, DefaultAspect: 0.6667,
+		JellyfinCollection: map[bool]string{true: "tvshows", false: "movies"}[kind == "tv"],
+		Playable:           true,
 	}
 }
 

@@ -1947,5 +1947,39 @@
     "decodeFailed": "Das Bild konnte nicht dekodiert werden. Versuche eine andere Datei.",
     "unsupported": "Dieser Browser unterstützt keine Bildverarbeitung",
     "encodeFailed": "Das Bild konnte nicht kodiert werden. Versuche es erneut."
+  },
+  "storageAccounts": {
+    "title": "Speicher",
+    "description": "Cloud-Speicherkonten zum Auflösen direkter Freigabelinks",
+    "listTitle": "Speicherkonten",
+    "listDescription": "Nach dem Hinzufügen eines Cloud-Kontos können Share-Links aus Re0-Ressourcen direkt zu einer Mediathek hinzugefügt und abgespielt werden",
+    "add": "Speicherkonto hinzufügen",
+    "empty": "Noch keine Speicherkonten",
+    "loading": "Speicherkonten werden geladen…",
+    "footnote": "Kontodaten werden verschlüsselt gespeichert. Welche Angaben nötig sind, hängt vom Speichertyp ab. Speichere dein Konto nicht auf öffentlichen Geräten.",
+    "name": "Name",
+    "namePlaceholder": "z. B. Mein 115",
+    "cookie": "115-Cookie",
+    "cookieReplace": "Cookie ersetzen (leer lassen zum Behalten)",
+    "cookieHint": "Kopiere den Cookie-Header aus einem angemeldeten 115-Browser; er muss UID, CID, SEID und KID enthalten.",
+    "cookieRequired": "Bitte den 115-Cookie eingeben",
+    "dialogTitle": "Speicherkonto",
+    "editTitle": "„{name}“ bearbeiten",
+    "saving": "Speichern…",
+    "check": "Prüfen",
+    "checking": "Prüfe…",
+    "checkedAt": "Zuletzt geprüft: {when}",
+    "statusOk": "OK",
+    "statusExpired": "Abgelaufen",
+    "statusError": "Fehler",
+    "deleteTitle": "Speicherkonto „{name}“ löschen?",
+    "deleteHint": "Mit diesem Konto verknüpfte Freigabequellen können nicht mehr abspielen. Bereits importierte Metadaten bleiben erhalten.",
+    "edit": "Bearbeiten",
+    "provider": "Speichertyp",
+    "provider115": "115 Cloud",
+    "field": {
+      "cookie": "Cookie"
+    },
+    "fieldRequired": "Bitte {field} eingeben"
   }
 }

@@ -271,7 +271,10 @@
     "scopeListRequired": "Die Bedingungen für „{scope}“ müssen eine Liste von Objekten sein",
     "scopeFieldUnsupported": "Die Bedingungen für „{scope}“ enthalten ein nicht unterstütztes Feld: {field}",
     "scopeOperatorUnsupported": "Die Bedingungen für „{scope}“ unterstützen derzeit nur den Abgleich per any_of",
-    "scopeValueRequired": "Wähle mindestens einen Wert für „{field}“ in der Bedingung für „{scope}“ aus"
+    "scopeValueRequired": "Wähle mindestens einen Wert für „{field}“ in der Bedingung für „{scope}“ aus",
+    "virtualUnsupported": "Virtuelle Bibliotheken unterstützen nur TMDB-Film- oder Serienbibliotheken",
+    "virtualRootsNotAllowed": "Virtuelle Bibliotheken benötigen und erlauben keine Speicherpfade",
+    "virtualImmutable": "Eine Bibliothek kann nach dem Erstellen nicht zwischen virtuell und regulär wechseln"
   },
   "plugins": {
     "linkInvalid": "Dieser Link ist ungültig",
@@ -314,7 +317,11 @@
     "fileMissing": "Diese Datei existiert nicht",
     "noPlayableFile": "Keine abspielbare Datei gefunden",
     "expiryInvalid": "Die Gültigkeitsdauer muss {days} betragen",
-    "rateLimited": "Zu viele falsche Passwortversuche. Versuche es in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut."
+    "rateLimited": "Zu viele falsche Passwortversuche. Versuche es in {seconds, plural, one {# Sekunde} other {# Sekunden}} erneut.",
+    "libraryUnsupported": "Diese Bibliothek unterstützt keinen Import von Freigabelinks (nur TMDB-Film-/Serienbibliotheken)",
+    "accountRequired": "Bitte zuerst ein 115-Speicherkonto auswählen",
+    "linksRequired": "Mindestens einen Freigabelink angeben",
+    "tooManyLinks": "Es können höchstens 20 Freigabelinks gleichzeitig importiert werden"
   },
   "collections": {
     "missing": "Diese Sammlung existiert nicht; sie wurde womöglich gelöscht",
@@ -720,7 +727,14 @@
     "directoryUnknown": "Es gibt kein registriertes Verzeichnis namens {name}",
     "clearForbidden": "„{title}“ darf nicht vollständig geleert werden",
     "orphanCleanupUnsupported": "„{title}“ unterstützt kein Aufräumen verwaister Einträge",
-    "cleanupModeUnknown": "Unbekannter Bereinigungsmodus: {mode}"
+    "cleanupModeUnknown": "Unbekannter Bereinigungsmodus: {mode}",
+    "cookieInvalid": "Ungültiges 115-Cookie: {reason}",
+    "riskControl": "115 hat die Anfrage eingeschränkt, bitte später erneut versuchen: {reason}",
+    "shareInvalid": "Der 115-Freigabelink ist ungültig oder abgelaufen: {reason}",
+    "upstream": "115-Anfrage fehlgeschlagen: {reason}",
+    "invalidRequest": "Ungültige Anfrage",
+    "providerUnsupported": "Nicht unterstützter Speicheranbieter: {provider}",
+    "accountNotFound": "Speicherkonto nicht gefunden (id={id})"
   },
   "github": {
     "proxyHint": "Verbindung läuft über Proxy {proxy}",

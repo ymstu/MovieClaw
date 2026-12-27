@@ -21,6 +21,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -1547,7 +1548,7 @@ func (a *App) handleLibraryItemDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pending := a.itemChaptersPending(ctx, li, itemID)
-	detail := a.buildItemDetail(li, libID, pending)
+	detail := a.buildItemDetail(ctx, li, libID, pending)
 	if paths, err := a.Library.LocalItemArtworks(ctx, libID, itemID, "extrafanart"); err == nil && len(paths) > 0 {
 		detail.LocalBackdrops = make([]string, 0, len(paths))
 		for i := range paths {
@@ -1839,7 +1840,131 @@ type itemDetailView struct {
 	AirStatus          *string          `json:"air_status"`
 }
 
-func (a *App) buildItemDetail(li *loadedItem, libID int64, chaptersPending bool) itemDetailView {
+type libraryActorView struct {
+	Name         string  `json:"name"`
+	Role         *string `json:"role"`
+	ThumbURL     *string `json:"thumb_url"`
+	TmdbPersonID *int64  `json:"tmdb_person_id"`
+}
+
+type libraryDirectorView struct {
+	Name         string  `json:"name"`
+	ThumbURL     *string `json:"thumb_url"`
+	TmdbPersonID int64   `json:"tmdb_person_id"`
+}
+
+// libraryPeopleAvatarURL resolves a TMDB profile path (or a TMDB image URL)
+// to a local /images/people asset when downloaded, otherwise to the effective
+// TMDB image base. Non-TMDB URLs are returned unchanged.
+func (a *App) libraryPeopleAvatarURL(ctx context.Context, raw string) *string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	v := raw
+	path := reelProfilePathOf(&v)
+	if path == "" {
+		if strings.HasPrefix(raw, "http://") || strings.HasPrefix(raw, "https://") {
+			u := raw
+			return &u
+		}
+		return nil
+	}
+	tier := "original"
+	if setting, err := scrapeconf.LoadScrape(ctx, a.Store); err == nil {
+		if size := scrapeconf.EffectiveProfileSize(setting); size != "" {
+			tier = size
+		}
+	}
+	root := a.Cfg.PeopleImagesDir
+	if root == "" {
+		root = filepath.Join(a.Cfg.MetadataDir, "people")
+	}
+	for _, candidate := range []string{tier, "original", "h632", "w185", "w45"} {
+		rel := reelAvatarRel(path, candidate)
+		if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err == nil && !info.IsDir() {
+			u := "/images/people/" + rel
+			return &u
+		}
+	}
+	base := strings.TrimRight(a.discoverEffectiveTMDBImageBaseURL(ctx), "/")
+	if base == "" {
+		return nil
+	}
+	u := base + "/" + tier + path
+	return &u
+}
+
+func (a *App) buildItemActors(ctx context.Context, castRaw string) []any {
+	actors := []any{}
+	for _, actor := range decodeCastRaw(castRaw) {
+		name, _ := actor["name"].(string)
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		view := libraryActorView{Name: name}
+		if character, ok := actor["character"].(string); ok && strings.TrimSpace(character) != "" {
+			role := strings.TrimSpace(character)
+			view.Role = &role
+		}
+		nfo, _ := actor["nfo_thumb"].(string)
+		if nfo == "" {
+			nfo, _ = actor["thumb"].(string)
+		}
+		profile, _ := actor["profile_path"].(string)
+		nfoPath := nfo
+		if nfo != "" && reelProfilePathOf(&nfoPath) == "" {
+			// Non-TMDB NFO avatar: hand it through as-is.
+			u := nfo
+			view.ThumbURL = &u
+		} else {
+			source := nfo
+			if source == "" {
+				source = profile
+			}
+			view.ThumbURL = a.libraryPeopleAvatarURL(ctx, source)
+		}
+		if id, ok := actor["tmdb_person_id"].(float64); ok && id > 0 {
+			pid := int64(id)
+			view.TmdbPersonID = &pid
+		} else if id, ok := actor["tmdb_person_id"].(int64); ok && id > 0 {
+			pid := id
+			view.TmdbPersonID = &pid
+		}
+		actors = append(actors, view)
+	}
+	return actors
+}
+
+func (a *App) buildItemDirectorCredits(ctx context.Context, itemID int64) []any {
+	out := []any{}
+	rows, err := a.DB.SQL.QueryContext(ctx, `
+SELECT p.name, COALESCE(p.profile_path, ''), p.tmdb_person_id
+FROM media_item_person mip
+JOIN person p ON p.id = mip.person_id
+WHERE mip.media_item_id = ? AND mip.department = 'director'
+ORDER BY mip.credit_order, mip.id`, itemID)
+	if err != nil {
+		return out
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var name, profile string
+		var tmdbID int64
+		if err := rows.Scan(&name, &profile, &tmdbID); err != nil {
+			continue
+		}
+		out = append(out, libraryDirectorView{
+			Name:         name,
+			ThumbURL:     a.libraryPeopleAvatarURL(ctx, profile),
+			TmdbPersonID: tmdbID,
+		})
+	}
+	return out
+}
+
+func (a *App) buildItemDetail(ctx context.Context, li *loadedItem, libID int64, chaptersPending bool) itemDetailView {
 	files := make([]fileDetailView, 0, len(li.files))
 	for i := range li.files {
 		var chapters any
@@ -1856,10 +1981,8 @@ func (a *App) buildItemDetail(li *loadedItem, libID int64, chaptersPending bool)
 	if li.metadata.Directors != nil {
 		directors = li.metadata.Directors
 	}
-	actors := []any{}
-	for _, actor := range decodeCastRaw(li.metadata.CastRaw) {
-		actors = append(actors, actor)
-	}
+	actors := a.buildItemActors(ctx, li.metadata.CastRaw)
+	directorCredits := a.buildItemDirectorCredits(ctx, li.view.MediaItemID)
 	detail := itemDetailView{
 		MediaItemID: li.view.MediaItemID, Kind: li.view.Kind, Source: li.view.Source,
 		TMDBID: li.view.TMDBID, IMDBID: li.imdbID, DoubanID: li.doubanID,
@@ -1883,7 +2006,7 @@ func (a *App) buildItemDetail(li *loadedItem, libID int64, chaptersPending bool)
 		detail.LocalMeta = &itemMetaView{
 			Plot: li.metadata.Overview, Rating: nullAPIFloat(li.metadata.VoteAverage),
 			RuntimeMinutes: li.metadata.RuntimeMinutes, Genres: genres,
-			Directors: directors, DirectorCredits: []any{}, Actors: actors,
+			Directors: directors, DirectorCredits: directorCredits, Actors: actors,
 			NFOName: li.metadata.NFOName, Source: source,
 		}
 	}

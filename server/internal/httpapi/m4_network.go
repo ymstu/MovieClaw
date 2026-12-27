@@ -841,3 +841,13 @@ func (a *App) handleNetworkTest(w http.ResponseWriter, r *http.Request) {
 }
 
 var _ = cryptox.IsEncrypted
+
+// libraryTMDBClient builds the TMDB client used by library scan/scrape so it
+// honors the "tmdb" egress proxy and base URL overrides from Settings → Network.
+func (a *App) libraryTMDBClient(ctx context.Context) *tmdb.Client {
+	return &tmdb.Client{
+		HTTP:         a.egressHTTPClient(ctx, "tmdb", 15*time.Second, true, nil),
+		BaseURL:      a.discoverEffectiveTMDBAPIBaseURL(ctx),
+		ImageBaseURL: a.discoverEffectiveTMDBImageBaseURL(ctx),
+	}
+}

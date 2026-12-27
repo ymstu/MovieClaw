@@ -63,10 +63,22 @@ func (a *App) registerSchedulerTasks() {
 			return err
 		},
 	})
+	scheduler.Register(scheduler.TaskDefinition{
+		Key: "share_health", Title: "分享链接健康巡检",
+		TitleKey:               "settings.scheduledTasks.catalog.shareHealthTitle",
+		Description:            "定期检查媒体库的 115 分享链接是否仍然有效，失效链接会被标记出来",
+		DescriptionKey:         "settings.scheduledTasks.catalog.shareHealthDescription",
+		DefaultTriggerType:     scheduler.Interval,
+		DefaultIntervalSeconds: 86400,
+		DefaultEnabled:         true,
+		Handler: func(ctx context.Context) error {
+			return a.runShareHealthCheck(ctx)
+		},
+	})
 }
 
 func (a *App) reconcileAllLibraries(ctx context.Context) error {
-	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT id FROM library ORDER BY sort_order, id")
+	rows, err := a.DB.SQL.QueryContext(ctx, "SELECT id FROM library WHERE COALESCE(is_virtual, 0) = 0 ORDER BY sort_order, id")
 	if err != nil {
 		return err
 	}

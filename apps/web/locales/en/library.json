@@ -591,7 +591,17 @@
     "coverGenEmpty": "No posters are available yet. Scan and scrape some titles first.",
     "coverGenLoadFailed": "Could not load library posters. Try again later.",
     "coverGenHint": "Applying replaces the current cover and takes effect immediately without saving.",
-    "coverGenEncodeFailed": "Could not create the image. Try again."
+    "coverGenEncodeFailed": "Could not create the image. Try again.",
+    "virtual": "Virtual library",
+    "virtualHint": "Uses no disk or long-term cloud storage: new share imports are transferred to your 115 drive and reshared with your own link, then the transferred copies are deleted automatically; playback 302-redirects to 115 CDN.",
+    "virtualBadge": "Virtual",
+    "virtualImmutable": "A virtual library cannot be switched to a regular library.",
+    "virtualNoRoots": "Virtual libraries do not need a storage path.",
+    "shareSources": "Share sources",
+    "shareSourceStatusActive": "Active",
+    "shareSourceStatusInvalid": "Invalid",
+    "shareSourceStatusError": "Error",
+    "shareSourceFiles": "{count} files"
   },
   "directory": {
     "title": "Choose a server folder",

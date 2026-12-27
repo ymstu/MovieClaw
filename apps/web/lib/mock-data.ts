@@ -129,6 +129,7 @@ export const settingsSectionGroups: SettingsGroupSpec[] = [
       { id: "subscription", label: "settings.subscription.title", description: "settings.subscription.description", icon: BookmarkIcon },
       { id: "sites", label: "settings.sites.title", description: "settings.sites.description", icon: ServerIcon },
       { id: "downloaders", label: "settings.downloaders.title", description: "settings.downloaders.description", icon: DownloadCircleIcon },
+      { id: "storage", label: "settings.storageAccounts.title", description: "settings.storageAccounts.description", icon: CloudDriveIcon },
       { id: "import-watch", label: "settings.importWatch.title", description: "settings.importWatch.description", icon: FolderGearIcon },
     ],
   },

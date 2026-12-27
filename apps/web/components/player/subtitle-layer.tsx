@@ -222,7 +222,14 @@ function usePgs(
       exemptNewCanvases();
       const bytes = await fetchSupBytes(track.url, abort.signal);
       if (disposed) return;
-      await created.append(bytes);
+      // libbitsub 的 PgsParser.feed 对超大单块会报 PENDING_LIMIT_EXCEEDED，
+      // 整条 59MB 的 .sup 一次 append 会解析出 0 条字幕；分块喂入与流式加载一致。
+      const view = new Uint8Array(bytes);
+      const chunkSize = 4 * 1024 * 1024;
+      for (let offset = 0; offset < view.byteLength; offset += chunkSize) {
+        if (disposed) return;
+        await created.append(view.subarray(offset, Math.min(view.byteLength, offset + chunkSize)));
+      }
       await created.flush();
       // 推送模式下 onLoaded 和 indexed 事件在字节到之前就会触发，到这里才算好了
       if (!disposed) setSettled({ url: track.url, status: "ready" });

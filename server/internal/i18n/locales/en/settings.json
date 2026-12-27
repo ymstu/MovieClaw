@@ -65,7 +65,9 @@
       "smartSelectionDueTitle": "Resolve smart subscription waits",
       "smartSelectionDueDescription": "Recover smart submission intents and make decisions when a fixed deadline or observation window expires.",
       "backfillUpgradeSnapshotsTitle": "Backfill upgrade baselines",
-      "backfillUpgradeSnapshotsDescription": "Fill quality snapshots for previously ingested units in subscriptions referenced by rule sets with upgrade targets. These snapshots are the baseline for upgrade comparisons. Runs gradually in database-only batches and becomes a no-op when complete."
+      "backfillUpgradeSnapshotsDescription": "Fill quality snapshots for previously ingested units in subscriptions referenced by rule sets with upgrade targets. These snapshots are the baseline for upgrade comparisons. Runs gradually in database-only batches and becomes a no-op when complete.",
+      "shareHealthTitle": "Share link health check",
+      "shareHealthDescription": "Periodically check whether library 115 share links are still valid and flag dead links"
     }
   },
   "importWatch": {

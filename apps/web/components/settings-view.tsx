@@ -38,6 +38,7 @@ import { NotificationsSection } from "@/components/notifications-section";
 import { RemoteTranscodeSection } from "@/components/remote-transcode-section";
 import { ScrapeSettingsSection } from "@/components/scrape-settings-section";
 import { SiteConfigSection, SitesSectionSubtitle } from "@/components/site-config-section";
+import { StorageSettingsSection } from "@/components/storage-settings-section";
 import { SubscriptionSettingsSection } from "@/components/subscription-settings-section";
 import { SystemLogsSection } from "@/components/system-logs-section";
 import { TranscodeCacheToggleRow } from "@/components/transcode-cache-toggle-section";
@@ -252,6 +253,8 @@ export function SettingsPanel({ active, item }: SettingsPanelProps) {
           <SiteConfigSection onSitesChange={setSites} />
         ) : section.id === "downloaders" ? (
           <DownloaderConfigSection />
+        ) : section.id === "storage" ? (
+          <StorageSettingsSection />
         ) : section.id === "import-watch" ? (
           <ImportWatchSection />
         ) : section.id === "scrape" ? (

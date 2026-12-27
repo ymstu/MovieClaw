@@ -18,7 +18,6 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
 )
 
 // ScanSummary mirrors the Python scan summary payload persisted on the job.
@@ -337,6 +336,15 @@ func (s *Service) RunScan(ctx context.Context, jctx *jobs.Context, libID int64) 
 		return nil
 	}
 	progress("walking", 0, 0, "library.scan.progressFound", map[string]any{"phase": "walking", "count": 0})
+
+	if meta.IsVirtual {
+		// Virtual libraries hold only share links; there is nothing on disk to
+		// walk. Re-importing shares is driven by the share import job.
+		if err := s.RefreshStats(ctx, libID); err != nil {
+			return nil, err
+		}
+		return summary.payload(), nil
+	}
 
 	nowYear := time.Now().UTC().Year()
 	var files []scanFile
@@ -727,7 +735,7 @@ func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f s
 			return err
 		}
 		sum.addedFiles = append(sum.addedFiles, scanAddedFile{ID: fileID, MediaItemID: itemID, Season: identified.Season, Episode: identified.Episode, Strm: container == "strm"})
-		if s.probeScannedFile(ctx, fileID, f.path, now) {
+		if !meta.IsVirtual && s.probeScannedFile(ctx, fileID, f.path, now) {
 			sum.Probed++
 		}
 		sum.Scanned++
@@ -749,7 +757,7 @@ func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f s
 		return err
 	}
 	sum.addedFiles = append(sum.addedFiles, scanAddedFile{ID: fileID, MediaItemID: itemID, Season: identified.Season, Episode: identified.Episode, Strm: container == "strm"})
-	if s.probeScannedFile(ctx, fileID, f.path, now) {
+	if !meta.IsVirtual && s.probeScannedFile(ctx, fileID, f.path, now) {
 		sum.Probed++
 	}
 	sum.Scanned++
@@ -760,6 +768,33 @@ func (s *Service) ingestScrapedFile(ctx context.Context, meta *LibraryRoots, f s
 	return nil
 }
 
+// ingestPinnedScrapedFile ingests a file under an explicitly chosen TMDB id
+// (the user added it from that TMDB detail page), skipping name resolution.
+// Season/episode still come from the path; if a show's season cannot be
+// resolved the regular chain gets a chance to place the file.
+func (s *Service) ingestPinnedScrapedFile(ctx context.Context, meta *LibraryRoots, f scanFile, container, now string, nowYear int, tmdbID int64, sum *ScanSummary) error {
+	isDisc := container == "bluray" || container == "dvd"
+	evidence := guessEvidence(meta.Kind, f.root, f.path, isDisc, nowYear)
+	knownSeasons, _ := s.knownSeasons(ctx, meta.Kind, tmdbID)
+	season, episode, ok := resolveUnit(meta.Kind, f.path, isDisc, evidence, knownSeasons)
+	if !ok {
+		return s.ingestScrapedFile(ctx, meta, f, container, now, nowYear, sum)
+	}
+	itemID, err := s.storeIdentifiedItem(ctx, meta, chainResult{TMDBID: tmdbID, Source: identityResolved, Evidence: evidence})
+	if err != nil {
+		return err
+	}
+	identified := scanIdentified{ItemID: itemID, IdentitySrc: identityResolved, Season: season, Episode: episode}
+	fileID, err := s.writeScannedFile(ctx, meta, f, container, identified, now)
+	if err != nil {
+		return err
+	}
+	sum.addedFiles = append(sum.addedFiles, scanAddedFile{ID: fileID, MediaItemID: itemID, Season: season, Episode: episode, Strm: container == "strm"})
+	sum.Scanned++
+	sum.Identified++
+	return nil
+}
+
 // identifyScanned runs the identification chain and decides the ledger unit.
 func (s *Service) identifyScanned(ctx context.Context, meta *LibraryRoots, f scanFile, container string, nowYear int) (scanIdentified, *chainResult, error) {
 	setting, err := s.libraryScrapeSetting(ctx, meta)
@@ -767,7 +802,7 @@ func (s *Service) identifyScanned(ctx context.Context, meta *LibraryRoots, f sca
 		return scanIdentified{}, nil, err
 	}
 	isDisc := container == "bluray" || container == "dvd"
-	result := identifyFile(ctx, tmdb.New(), meta.Kind, f.root, f.path, isDisc, setting, nowYear, nil)
+	result := identifyFile(ctx, s.tmdbClient(ctx), meta.Kind, f.root, f.path, isDisc, setting, nowYear, nil)
 	identified := scanIdentified{
 		Code: result.Code, Reason: result.Reason, ReasonMessage: result.ReasonMessage,
 		Candidates: result.Candidates, IdentitySrc: result.Source,
@@ -883,7 +918,7 @@ func (s *Service) storeIdentifiedItem(ctx context.Context, meta *LibraryRoots, r
 		if err != nil {
 			return 0, err
 		}
-		profile, err = FetchProfile(ctx, tmdb.New(), meta.Kind, result.TMDBID, profileFetchOptions(setting))
+		profile, err = FetchProfile(ctx, s.tmdbClient(ctx), meta.Kind, result.TMDBID, profileFetchOptions(setting))
 		if err != nil {
 			return 0, err
 		}
@@ -913,13 +948,17 @@ func (s *Service) storeIdentifiedItem(ctx context.Context, meta *LibraryRoots, r
 
 // writeScannedFile writes one ledger row for an already identified file.
 func (s *Service) writeScannedFile(ctx context.Context, meta *LibraryRoots, f scanFile, container string, in scanIdentified, now string) (int64, error) {
+	localBytes := 1
+	if meta.IsVirtual {
+		localBytes = 0
+	}
 	res, err := s.DB.SQL.ExecContext(ctx, `
 INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, season_number, episode_number,
   file_path, size_bytes, container, source, state, release_name, identity_source, local_bytes,
   file_mtime_ns, external_subtitles, resolved_version)
-VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,'[]',?)`,
+VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,?,?,'[]',?)`,
 		now, now, meta.ID, in.ItemID, in.Season, in.Episode, f.path, f.info.Size(), container,
-		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), in.IdentitySrc,
+		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), in.IdentitySrc, localBytes,
 		f.info.ModTime().UnixNano(), resolverVersion)
 	if err != nil {
 		return 0, err
@@ -975,15 +1014,19 @@ func (s *Service) writeLocalFile(ctx context.Context, meta *LibraryRoots, f scan
 	} else if in.ItemID > 0 || in.IdentitySrc != "" {
 		resolved = resolverVersion
 	}
+	localBytes := 1
+	if meta.IsVirtual {
+		localBytes = 0
+	}
 	res, err := tx.ExecContext(ctx, `
 INSERT INTO library_file (created_at, updated_at, library_id, media_item_id, season_number, episode_number,
   file_path, size_bytes, container, source, state, release_name, identity_source, local_bytes,
   file_mtime_ns, unidentified_code, unidentified_reason, unidentified_message,
   unidentified_candidates, resolved_version, external_subtitles)
-VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,1,?,?,?,?,?,?,'[]')`,
+VALUES (?,?,?,?,?,?,?,?,?,'scanned','in_place',?,?,?,?,?,?,?,?,?,'[]')`,
 		now, now, meta.ID, itemID, in.Season, in.Episode, f.path, f.info.Size(), container,
 		strings.TrimSuffix(filepath.Base(f.path), filepath.Ext(f.path)), identitySource,
-		f.info.ModTime().UnixNano(), code, reason, message, candidates, resolved)
+		localBytes, f.info.ModTime().UnixNano(), code, reason, message, candidates, resolved)
 	if err != nil {
 		return 0, 0, err
 	}

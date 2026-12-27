@@ -4997,6 +4997,96 @@
   "storage.ui.unregisteredHint": {
     "sourceHash": "c6b61566ea1300a4f16bd452ae31e4e910690fea856b9ca86b47458e756e1200"
   },
+  "storageAccounts.add": {
+    "sourceHash": "899006c9a379623971e0c2ab9368e9050ef8109e0ef3f4958bdc55a9f8d5b2c0"
+  },
+  "storageAccounts.check": {
+    "sourceHash": "41b0af8c5c9fbd4067ca2883c8e9b70ed7919910fa20f7ec015f68c1d22c3196"
+  },
+  "storageAccounts.checkedAt": {
+    "sourceHash": "12caefedac88cd34ca246f37928d451e4ce1cc1932eaadc4eac16ae92e140ece"
+  },
+  "storageAccounts.checking": {
+    "sourceHash": "fee0b2ceff3fc8283ebde6127b7503332f1814a0d05778ad6f5d452a4821879b"
+  },
+  "storageAccounts.cookie": {
+    "sourceHash": "2626e1dce75a3e1e8ee8b3067f2293b14ca49e682963358e1971047c417d484e"
+  },
+  "storageAccounts.cookieHint": {
+    "sourceHash": "ae5d623e81da808c4a9f368f1ab45d443526a139085e16a6d7287ad0e71c5243"
+  },
+  "storageAccounts.cookieReplace": {
+    "sourceHash": "abadf5ea34734f0ad068151f37522a423e8221d2a6627f12f61bc25a439c160f"
+  },
+  "storageAccounts.cookieRequired": {
+    "sourceHash": "f1973817ac1bf97a257264425fc5ba7dc70f5a1489ab46168e660470534d3f55"
+  },
+  "storageAccounts.deleteHint": {
+    "sourceHash": "d551129b24b2539dfd375641fc028ac1cf5fa712b3adea5ef574795997ff7b90"
+  },
+  "storageAccounts.deleteTitle": {
+    "sourceHash": "3c009c39c7202959674b42c7c3813357d7b39d3f0317f41ac2769a03f6584894"
+  },
+  "storageAccounts.description": {
+    "sourceHash": "4d6aada4b41ab215d81c5bfbda69a2d7a08e8235885ed7c8c274cc168a10b785"
+  },
+  "storageAccounts.dialogTitle": {
+    "sourceHash": "52b3572c3c0276bdc3460e0116b4e133bdfa62c558aa4e4937f2e32cbbcb9ab8"
+  },
+  "storageAccounts.edit": {
+    "sourceHash": "051836569928a9f91145a70e00b212b62a06c21a97d2d828cb75acd3fbe851b9"
+  },
+  "storageAccounts.editTitle": {
+    "sourceHash": "91c96374750c7d6e10b6813ccd854f9b56134661b6d39987ddf82424747ad562"
+  },
+  "storageAccounts.empty": {
+    "sourceHash": "fb13c390595c6c2210b076556e13ac9b31dfa921dabae05a2e8861f747ac686b"
+  },
+  "storageAccounts.field.cookie": {
+    "sourceHash": "45823eaac0c829b633f393ddf15c042d87fb1f1ce6a7b0a1fd0dc7e4f76126ea"
+  },
+  "storageAccounts.fieldRequired": {
+    "sourceHash": "ab3ec83fc241c78cb4b93ed48dc725a0869abcfddd9237640e2be3e19d14476f"
+  },
+  "storageAccounts.footnote": {
+    "sourceHash": "cb3032d33e03a596d2ce7220e594bf0c429e1c7066e78fa8d8a1c8125d044968"
+  },
+  "storageAccounts.listDescription": {
+    "sourceHash": "305927b07d1beb9aac8e5bc305d1d042170fc1018f6494dd7269524ffab93c0b"
+  },
+  "storageAccounts.listTitle": {
+    "sourceHash": "52b3572c3c0276bdc3460e0116b4e133bdfa62c558aa4e4937f2e32cbbcb9ab8"
+  },
+  "storageAccounts.loading": {
+    "sourceHash": "255e26ce556cda393060173f82f67533bdebae882a1327d7bb2793300d68d5a3"
+  },
+  "storageAccounts.name": {
+    "sourceHash": "d44e9b3d3b31d37b4f0cd94f7861383519f9ec0cf59b953596627a3e7706bfbc"
+  },
+  "storageAccounts.namePlaceholder": {
+    "sourceHash": "c9695d7cf53127bf9a6dce08a495d12e4e596280221c91097bd2abde495304cc"
+  },
+  "storageAccounts.provider": {
+    "sourceHash": "3e13a9f3f17a35590184ce64b23dc04a025b822eb70bb2c58327d5af9c4a319a"
+  },
+  "storageAccounts.provider115": {
+    "sourceHash": "330c17a3ba9091416e96e79c0578d808a4cf1b21f7a0c01682e28d44ada90163"
+  },
+  "storageAccounts.saving": {
+    "sourceHash": "ff509c9ba052a21c008c88b36ef5f13acc9cb693641689b35747be6daf11d9d6"
+  },
+  "storageAccounts.statusError": {
+    "sourceHash": "428fb8bfeecf7f9188c27cf685122d2d25e62bfea68d587a88a9f7637dc53e9e"
+  },
+  "storageAccounts.statusExpired": {
+    "sourceHash": "2fe5a8d0eee9f14c15f2cf96b421c932b6194ea4172d002b3676d0daf4651453"
+  },
+  "storageAccounts.statusOk": {
+    "sourceHash": "296de0e31f8c22d9343c1f07f7fcd2e88a425d769cb0c88d8b24cc865f2c0685"
+  },
+  "storageAccounts.title": {
+    "sourceHash": "a3434acddb75d8fbaaa4ab25df0f13e07e50d39b8d4e552c17cce1f25d326bd9"
+  },
   "subscription.description": {
     "sourceHash": "027d31efc737f56c489e12a3e068b4eb4f603273fd9eecf63daa20d7b417301d"
   },

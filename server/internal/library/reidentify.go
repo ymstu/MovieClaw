@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
 )
 
 // Identity reconciliation after an identifier upgrade. A row stamped with an
@@ -261,7 +261,7 @@ func (s *Service) PreviewReidentify(ctx context.Context, libraryID, itemID int64
 		return nil, err
 	}
 	currentItemID := itemID
-	client := tmdb.New()
+	client := s.tmdbClient(ctx)
 	nowYear := time.Now().UTC().Year()
 	grouped := map[string]*ReidentifyGroup{}
 	order := []string{}
@@ -276,6 +276,9 @@ func (s *Service) PreviewReidentify(ctx context.Context, libraryID, itemID int64
 				root = filepath.Clean(candidate)
 				break
 			}
+		}
+		if root == "" && meta.IsVirtual {
+			root = filepath.Join("/virtual", strconv.FormatInt(meta.ID, 10))
 		}
 		if root == "" {
 			root = filepath.Dir(row.FilePath)
@@ -382,7 +385,7 @@ func (s *Service) ReidentifyItem(ctx context.Context, libraryID, itemID int64) (
 	if err != nil {
 		return nil, err
 	}
-	client := tmdb.New()
+	client := s.tmdbClient(ctx)
 	nowYear := time.Now().UTC().Year()
 	now := settings.FormatDBTime(time.Now().UTC())
 	newIDs := map[int64]bool{}
@@ -399,6 +402,9 @@ func (s *Service) ReidentifyItem(ctx context.Context, libraryID, itemID int64) (
 				root = filepath.Clean(candidate)
 				break
 			}
+		}
+		if root == "" && meta.IsVirtual {
+			root = filepath.Join("/virtual", strconv.FormatInt(meta.ID, 10))
 		}
 		if root == "" {
 			root = filepath.Dir(row.FilePath)

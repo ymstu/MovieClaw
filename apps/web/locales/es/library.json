@@ -591,7 +591,17 @@
     "coverGenEmpty": "Aún no hay pósteres disponibles. Escanea y añade metadatos a algunos títulos primero.",
     "coverGenLoadFailed": "No se pudieron cargar los pósteres de la biblioteca. Inténtalo de nuevo más tarde.",
     "coverGenHint": "Al aplicarla se reemplaza la portada actual y surte efecto de inmediato, sin guardar.",
-    "coverGenEncodeFailed": "No se pudo crear la imagen. Inténtalo de nuevo."
+    "coverGenEncodeFailed": "No se pudo crear la imagen. Inténtalo de nuevo.",
+    "virtual": "Biblioteca virtual",
+    "virtualHint": "No usa disco ni almacenamiento en la nube a largo plazo: las nuevas importaciones de enlaces se transfieren a tu unidad 115 y se vuelven a compartir con tu propio enlace; después las copias transferidas se eliminan automáticamente. La reproducción redirige con 302 al CDN de 115.",
+    "virtualBadge": "Virtual",
+    "virtualImmutable": "Una biblioteca virtual no puede convertirse en normal.",
+    "virtualNoRoots": "Las bibliotecas virtuales no necesitan ruta de almacenamiento.",
+    "shareSources": "Orígenes compartidos",
+    "shareSourceStatusActive": "Activo",
+    "shareSourceStatusInvalid": "No válido",
+    "shareSourceStatusError": "Error",
+    "shareSourceFiles": "{count} archivos"
   },
   "directory": {
     "title": "Elegir carpeta del servidor",

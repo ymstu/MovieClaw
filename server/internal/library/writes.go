@@ -31,6 +31,8 @@ type WriteInput struct {
 	SourceConfig    map[string]any
 	HasSourceConfig bool
 
+	IsVirtual *bool
+
 	AutoClearMissing      *bool
 	RealtimeWatch         *bool
 	GenerateThumbnails    *bool
@@ -250,12 +252,23 @@ func (s *Service) Create(ctx context.Context, in WriteInput) (*View, error) {
 	if in.HasSourceConfig && in.SourceConfig != nil {
 		return nil, apperr.BadRequest("errors.library.sourceConfigUnsupported", map[string]any{"source": source})
 	}
-	roots, err := cleanRoots(in.Name, in.RootPaths, false)
+	virtual := in.IsVirtual != nil && *in.IsVirtual
+	if virtual {
+		if (in.Kind != "movie" && in.Kind != "tv") || source != "tmdb" {
+			return nil, apperr.BadRequest("errors.library.virtualUnsupported", nil)
+		}
+	}
+	roots, err := cleanRoots(in.Name, in.RootPaths, virtual)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.assertRootsClear(ctx, roots, 0); err != nil {
-		return nil, err
+	if virtual && len(roots) > 0 {
+		return nil, apperr.BadRequest("errors.library.virtualRootsNotAllowed", nil)
+	}
+	if !virtual {
+		if err := s.assertRootsClear(ctx, roots, 0); err != nil {
+			return nil, err
+		}
 	}
 	name := strings.TrimSpace(in.Name)
 	if err := s.assertNameAvailable(ctx, name, 0); err != nil {
@@ -295,6 +308,19 @@ func (s *Service) Create(ctx context.Context, in WriteInput) (*View, error) {
 	if realtime && onNetworkMount(roots) {
 		realtime = false
 	}
+	genThumbnails := boolOr(in.GenerateThumbnails, true)
+	extractChapters := boolOr(in.ExtractChapterImages, false)
+	detectSegments := boolOr(in.DetectMediaSegments, true)
+	autoClearMissing := boolOr(in.AutoClearMissing, false)
+	keepLocal := boolOr(in.KeepLocal, false)
+	if virtual {
+		realtime = false
+		genThumbnails = false
+		extractChapters = false
+		detectSegments = false
+		autoClearMissing = false
+		keepLocal = false
+	}
 	matchRules := in.MatchRules
 	if len(matchRules) == 0 {
 		matchRules = json.RawMessage("[]")
@@ -323,14 +349,14 @@ func (s *Service) Create(ctx context.Context, in WriteInput) (*View, error) {
 INSERT INTO library (created_at, updated_at, name, kind, root_paths, is_default, write_media_assets,
   match_rules, sort_order, auto_clear_missing, realtime_watch, scrape_overrides, source,
   generate_thumbnails, exclude_from_home, access_mode, admin_visible, extract_chapter_images,
-  auto_series_collections, detect_media_segments, keep_local, source_config)
-VALUES (?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  auto_series_collections, detect_media_segments, keep_local, source_config, is_virtual)
+VALUES (?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		now, now, name, in.Kind, string(rootsRaw), boolToInt(hasDefault == 0), string(matchRules),
-		maxSort+1, boolToInt(boolOr(in.AutoClearMissing, false)), boolToInt(realtime), ovParam, source,
-		boolToInt(boolOr(in.GenerateThumbnails, true)), boolToInt(boolOr(in.ExcludeFromHome, false)),
-		mode, boolToInt(boolOr(in.AdminVisible, true)), boolToInt(boolOr(in.ExtractChapterImages, false)),
-		boolToInt(boolOr(in.AutoSeriesCollections, true)), boolToInt(boolOr(in.DetectMediaSegments, true)),
-		boolToInt(boolOr(in.KeepLocal, false)), nil)
+		maxSort+1, boolToInt(autoClearMissing), boolToInt(realtime), ovParam, source,
+		boolToInt(genThumbnails), boolToInt(boolOr(in.ExcludeFromHome, false)),
+		mode, boolToInt(boolOr(in.AdminVisible, true)), boolToInt(extractChapters),
+		boolToInt(boolOr(in.AutoSeriesCollections, true)), boolToInt(detectSegments),
+		boolToInt(keepLocal), nil, boolToInt(virtual))
 	if err != nil {
 		return nil, err
 	}
@@ -374,12 +400,25 @@ func (s *Service) Update(ctx context.Context, id int64, in WriteInput) (*View, e
 	if in.HasSourceConfig && in.SourceConfig != nil {
 		return nil, apperr.BadRequest("errors.library.sourceConfigUnsupported", map[string]any{"source": row.source})
 	}
-	roots, err := cleanRoots(in.Name, in.RootPaths, false)
+	if in.IsVirtual != nil && *in.IsVirtual != row.isVirtual {
+		return nil, apperr.BadRequest("errors.library.virtualImmutable", nil)
+	}
+	roots, err := cleanRoots(in.Name, in.RootPaths, row.isVirtual)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.assertRootsClear(ctx, roots, id); err != nil {
-		return nil, err
+	if row.isVirtual && len(roots) > 0 {
+		return nil, apperr.BadRequest("errors.library.virtualRootsNotAllowed", nil)
+	}
+	if !row.isVirtual {
+		if err := s.assertRootsClear(ctx, roots, id); err != nil {
+			return nil, err
+		}
+	}
+	if row.isVirtual {
+		f := false
+		in.RealtimeWatch, in.GenerateThumbnails, in.ExtractChapterImages = &f, &f, &f
+		in.DetectMediaSegments, in.AutoClearMissing, in.KeepLocal = &f, &f, &f
 	}
 	name := strings.TrimSpace(in.Name)
 	if err := s.assertNameAvailable(ctx, name, id); err != nil {
@@ -489,6 +528,7 @@ type rawLibrary struct {
 	writeAssets  bool
 	genThumbs    bool
 	overridesRaw sql.NullString
+	isVirtual    bool
 }
 
 func (s *Service) rawLibrary(ctx context.Context, id int64) (*rawLibrary, error) {
@@ -496,8 +536,9 @@ func (s *Service) rawLibrary(ctx context.Context, id int64) (*rawLibrary, error)
 	var rootsRaw string
 	var isDef int
 	var writeAssets, genThumbs sql.NullInt64
-	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, is_default, write_media_assets, generate_thumbnails, scrape_overrides FROM library WHERE id = ?", id).
-		Scan(&r.id, &r.name, &r.kind, &r.source, &rootsRaw, &isDef, &writeAssets, &genThumbs, &r.overridesRaw)
+	var isVirtual int64
+	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, is_default, write_media_assets, generate_thumbnails, scrape_overrides, COALESCE(is_virtual, 0) FROM library WHERE id = ?", id).
+		Scan(&r.id, &r.name, &r.kind, &r.source, &rootsRaw, &isDef, &writeAssets, &genThumbs, &r.overridesRaw, &isVirtual)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -505,6 +546,7 @@ func (s *Service) rawLibrary(ctx context.Context, id int64) (*rawLibrary, error)
 		return nil, err
 	}
 	r.isDefault = isDef != 0
+	r.isVirtual = isVirtual != 0
 	r.writeAssets = !writeAssets.Valid || writeAssets.Int64 != 0
 	r.genThumbs = !genThumbs.Valid || genThumbs.Int64 != 0
 	_ = json.Unmarshal([]byte(rootsRaw), &r.roots)
@@ -524,6 +566,7 @@ type LibraryRoots struct {
 	ExtractChapterImages  bool
 	AutoSeriesCollections bool
 	ScrapeOverrides       map[string]any
+	IsVirtual             bool
 }
 
 // Playable reports whether the library's kind/source profile supports video
@@ -540,10 +583,10 @@ func (s *Service) Meta(ctx context.Context, id int64) (*LibraryRoots, error) {
 	var m LibraryRoots
 	var rootsRaw string
 	var autoClear, extractChapters int
-	var writeAssets, genThumbs, autoSeries int
+	var writeAssets, genThumbs, autoSeries, isVirtual int
 	var overridesRaw sql.NullString
-	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, auto_clear_missing, write_media_assets, generate_thumbnails, COALESCE(extract_chapter_images, 0), COALESCE(auto_series_collections, 1), scrape_overrides FROM library WHERE id = ?", id).
-		Scan(&m.ID, &m.Name, &m.Kind, &m.Source, &rootsRaw, &autoClear, &writeAssets, &genThumbs, &extractChapters, &autoSeries, &overridesRaw)
+	err := s.DB.SQL.QueryRowContext(ctx, "SELECT id, name, kind, source, root_paths, auto_clear_missing, write_media_assets, generate_thumbnails, COALESCE(extract_chapter_images, 0), COALESCE(auto_series_collections, 1), scrape_overrides, COALESCE(is_virtual, 0) FROM library WHERE id = ?", id).
+		Scan(&m.ID, &m.Name, &m.Kind, &m.Source, &rootsRaw, &autoClear, &writeAssets, &genThumbs, &extractChapters, &autoSeries, &overridesRaw, &isVirtual)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -555,6 +598,7 @@ func (s *Service) Meta(ctx context.Context, id int64) (*LibraryRoots, error) {
 	m.GenerateThumbs = genThumbs != 0
 	m.ExtractChapterImages = extractChapters != 0
 	m.AutoSeriesCollections = autoSeries != 0
+	m.IsVirtual = isVirtual != 0
 	_ = json.Unmarshal([]byte(rootsRaw), &m.RootPaths)
 	if overridesRaw.Valid && strings.TrimSpace(overridesRaw.String) != "" {
 		_ = json.Unmarshal([]byte(overridesRaw.String), &m.ScrapeOverrides)

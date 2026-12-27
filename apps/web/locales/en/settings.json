@@ -1947,5 +1947,39 @@
     "decodeFailed": "Could not decode the image. Try another file.",
     "unsupported": "This browser does not support image processing",
     "encodeFailed": "Could not encode the image. Try again."
+  },
+  "storageAccounts": {
+    "title": "Storage",
+    "description": "Cloud storage accounts used to resolve share direct links",
+    "listTitle": "Storage accounts",
+    "listDescription": "After adding a cloud drive account, share links can be added directly from Re0 resources to a library for playback",
+    "add": "Add storage account",
+    "empty": "No storage accounts yet",
+    "loading": "Loading storage accounts…",
+    "footnote": "Account credentials are stored encrypted. The information required depends on the storage provider. Do not save your account on a public device.",
+    "name": "Name",
+    "namePlaceholder": "e.g. My 115",
+    "cookie": "115 cookie",
+    "cookieReplace": "Replace cookie (leave blank to keep)",
+    "cookieHint": "Copy the Cookie header from a logged-in 115 browser session; it must contain UID, CID, SEID and KID.",
+    "cookieRequired": "Enter the 115 cookie",
+    "dialogTitle": "Storage account",
+    "editTitle": "Edit “{name}”",
+    "saving": "Saving…",
+    "check": "Check",
+    "checking": "Checking…",
+    "checkedAt": "Last checked: {when}",
+    "statusOk": "OK",
+    "statusExpired": "Expired",
+    "statusError": "Error",
+    "deleteTitle": "Delete storage account “{name}”?",
+    "deleteHint": "Share sources bound to this account can no longer play. Already-imported metadata is kept.",
+    "edit": "Edit",
+    "provider": "Storage provider",
+    "provider115": "115 Cloud",
+    "field": {
+      "cookie": "Cookie"
+    },
+    "fieldRequired": "Please enter {field}"
   }
 }

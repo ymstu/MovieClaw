@@ -46,17 +46,17 @@ func TestOpenAppliesBaselineAndVerifiesPragmas(t *testing.T) {
 	if wasmTables != 9 {
 		t.Errorf("wasm plugin extension tables = %d, want 9", wasmTables)
 	}
-	if tables != 87 {
-		t.Errorf("explicit tables = %d, want 87", tables)
+	if tables != 90 {
+		t.Errorf("explicit tables = %d, want 90", tables)
 	}
-	if domain != 82 {
-		t.Errorf("domain tables = %d, want 82", domain)
+	if domain != 85 {
+		t.Errorf("domain tables = %d, want 85", domain)
 	}
 	if triggers != 8 {
 		t.Errorf("triggers = %d, want 8", triggers)
 	}
-	if indexes != 222 {
-		t.Errorf("explicit indexes = %d, want 222", indexes)
+	if indexes != 226 {
+		t.Errorf("explicit indexes = %d, want 226", indexes)
 	}
 	if err := database.ApplyExtensions(ctx); err != nil {
 		t.Fatalf("ApplyExtensions second run: %v", err)

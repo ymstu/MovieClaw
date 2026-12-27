@@ -1947,5 +1947,39 @@
     "decodeFailed": "No se pudo decodificar la imagen. Prueba con otro archivo.",
     "unsupported": "Este navegador no admite el procesamiento de imágenes",
     "encodeFailed": "No se pudo codificar la imagen. Inténtalo de nuevo."
+  },
+  "storageAccounts": {
+    "title": "Almacenamiento",
+    "description": "Cuentas de almacenamiento en la nube para resolver enlaces directos compartidos",
+    "listTitle": "Cuentas de almacenamiento",
+    "listDescription": "Tras añadir una cuenta de nube, los enlaces compartidos de Re0 se pueden añadir directamente a una biblioteca para reproducirlos",
+    "add": "Añadir cuenta de almacenamiento",
+    "empty": "Aún no hay cuentas de almacenamiento",
+    "loading": "Cargando cuentas de almacenamiento…",
+    "footnote": "Las credenciales de la cuenta se guardan cifradas. La información necesaria depende del tipo de almacenamiento. No guardes tu cuenta en un dispositivo público.",
+    "name": "Nombre",
+    "namePlaceholder": "p. ej. Mi 115",
+    "cookie": "Cookie de 115",
+    "cookieReplace": "Sustituir cookie (vacío para conservarla)",
+    "cookieHint": "Copia la cabecera Cookie de una sesión de 115 iniciada en el navegador; debe contener UID, CID, SEID y KID.",
+    "cookieRequired": "Introduce la cookie de 115",
+    "dialogTitle": "Cuenta de almacenamiento",
+    "editTitle": "Editar «{name}»",
+    "saving": "Guardando…",
+    "check": "Comprobar",
+    "checking": "Comprobando…",
+    "checkedAt": "Última comprobación: {when}",
+    "statusOk": "Correcta",
+    "statusExpired": "Caducada",
+    "statusError": "Error",
+    "deleteTitle": "¿Eliminar la cuenta «{name}»?",
+    "deleteHint": "Los orígenes compartidos vinculados a esta cuenta dejarán de reproducirse. Los metadatos ya importados se conservan.",
+    "edit": "Editar",
+    "provider": "Proveedor",
+    "provider115": "115 Cloud",
+    "field": {
+      "cookie": "Cookie"
+    },
+    "fieldRequired": "Introduce {field}"
   }
 }

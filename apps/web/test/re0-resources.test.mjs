@@ -31,15 +31,25 @@ function dependenciesFor(locale, overrides = {}) {
     "@/lib/api/search": {
       searchTorrents: async () => ({ items: [], sites: [] }),
     },
+    "@/lib/session": { useSession: () => ({ session: { role: "member" } }) },
+    "@/lib/api/jobs": { getJob: async () => ({ status: "succeeded", result: {} }) },
+    "@/lib/api/libraries": {
+      listLibraries: async () => [],
+      importLibraryShare: async () => ({ job_id: "j1", created: true, library_id: 1 }),
+    },
+    "@/lib/api/storage-accounts": { listStorageAccounts: async () => [] },
+    "@/components/modal": {
+      Modal: ({ children }) => React.createElement("div", { "data-modal": "true" }, children),
+    },
     ...overrides,
   };
 }
 
-function load(locale, values = []) {
+function load(locale, values = [], overrides = {}) {
   const exports = {};
   let stateIndex = 0;
   const dependencies = {
-    ...dependenciesFor(locale),
+    ...dependenciesFor(locale, overrides),
     react: {
       ...React,
       useState: (initial) => [stateIndex < values.length ? values[stateIndex++] : initial, () => {}],
@@ -410,4 +420,33 @@ test("resource panel auto-searches built-in sites on mount without search histor
   assert.match(html, />资源<\/h2>/);
   assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/site-icons\/uhdc\.png"[^>]*>UHDC<span[^>]*>1<\/span>/);
   assert.match(html, /流浪地球2 4K/);
+});
+
+test("Re0 115 resource row exposes the add-to-library action for admins", () => {
+  const resources = [
+    { key: "115-1", name: "115 云盘 4K 原盘资源", pan_type: "115", pan_label: "115", is_unlocked: false, unlock_points: 3 },
+    { key: "q1", name: "夸克云盘资源", pan_type: "quark", pan_label: "夸克" },
+  ];
+  const zh = load("zh-Hans", ["ready", resources], {
+    "@/lib/session": { useSession: () => ({ session: { role: "admin" } }) },
+  });
+  const html = renderToStaticMarkup(
+    React.createElement(zh.Re0Resources, { tmdbId: 1368337, mediaType: "movie" }),
+  );
+  assert.equal((html.match(/添加到媒体库/g) ?? []).length, 1);
+  assert.match(html, /115 云盘 4K 原盘资源/);
+});
+
+test("Re0 share-files extra fields derive 115 share links", () => {
+  const { shareLinksFromRe0Files } = load("zh-Hans");
+  const links = shareLinksFromRe0Files([
+    { extra: { share_code: "swfc8dh3h0m", receive_code: "zc39" } },
+    { extra: { share_code: "swfc8dh3h0m", receive_code: "zc39" } },
+    { extra: { share_code: "swabc" } },
+    { extra: {} },
+  ]);
+  assert.deepEqual(Array.from(links), [
+    "https://115.com/s/swfc8dh3h0m?password=zc39",
+    "https://115.com/s/swabc",
+  ]);
 });

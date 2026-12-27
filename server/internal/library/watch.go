@@ -854,7 +854,7 @@ SELECT id, title FROM media_item WHERE source = 'tmdb' AND kind = ? AND external
 	if err != nil {
 		return "", err
 	}
-	profile, err := FetchProfile(ctx, tmdb.New(), kind, tmdbID, profileFetchOptions(setting))
+	profile, err := FetchProfile(ctx, s.tmdbClient(ctx), kind, tmdbID, profileFetchOptions(setting))
 	if err != nil {
 		return "", err
 	}

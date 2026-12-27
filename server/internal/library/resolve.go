@@ -45,6 +45,7 @@ const (
 
 var nonWordRe = regexp.MustCompile(`[^\p{L}\p{N}_]+`)
 var trailingYearRe = regexp.MustCompile(`^(?P<stem>.*\S)\s+(?P<year>(?:18|19|20)\d{2})$`)
+var trailingTheMovieRe = regexp.MustCompile(`(?i)\s+the\s+movie$`)
 
 // LocalEvidence is what the local file/dir names tell us about a work.
 type LocalEvidence struct {
@@ -645,11 +646,34 @@ func firstNonNil(values ...map[string]any) map[string]any {
 	return nil
 }
 
+// fixLookalikeTitle undoes the common release-name obfuscation that swaps a
+// lowercase "l" for a capital "I" inside a word (e.g. "FormuIa" → "Formula").
+func fixLookalikeTitle(text string) string {
+	runes := []rune(text)
+	for i := 1; i+1 < len(runes); i++ {
+		if runes[i] == 'I' && unicode.IsLower(runes[i-1]) && unicode.IsLower(runes[i+1]) {
+			runes[i] = 'l'
+		}
+	}
+	return string(runes)
+}
+
 // degradedEvidences are the fallback query forms tried when the primary title
-// yields nothing (trailing year split, doubled-name fold).
+// yields nothing (trailing year split, doubled-name fold, lookalike fixes).
 func degradedEvidences(evidence *LocalEvidence) []*LocalEvidence {
 	spaced := strings.TrimSpace(strings.NewReplacer(".", " ", "_", " ").Replace(evidence.Title))
 	var forms []*LocalEvidence
+	if fixed := fixLookalikeTitle(spaced); fixed != spaced {
+		form := *evidence
+		form.Title = fixed
+		form.AltTitle = ""
+		forms = append(forms, &form)
+		if trimmed := strings.TrimSpace(trailingTheMovieRe.ReplaceAllString(fixed, "")); trimmed != "" && trimmed != fixed {
+			short := form
+			short.Title = trimmed
+			forms = append(forms, &short)
+		}
+	}
 	if match := trailingYearRe.FindStringSubmatch(spaced); match != nil {
 		year, err := strconv.Atoi(match[2])
 		if err == nil && (evidence.Year == nil || *evidence.Year == year) {

@@ -698,7 +698,7 @@ func (a *App) shareLoadItemDetail(ctx context.Context, row *library.MediaShare, 
 		}
 		return itemDetailView{}, apperr.NotFound("errors.library.itemHasNoFiles", map[string]any{"title": title})
 	}
-	return a.buildItemDetail(li, libID, false), nil
+	return a.buildItemDetail(ctx, li, libID, false), nil
 }
 
 // -- collection / item / episodes -------------------------------------------

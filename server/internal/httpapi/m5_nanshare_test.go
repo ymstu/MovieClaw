@@ -27,6 +27,26 @@ func TestNanShareRe0SearchStatusAndSettings(t *testing.T) {
 				return
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"hdhive_account": "HDHive", "transfer": map[string]any{}})
+		case "/api/discover/resource/share-files":
+			if r.Header.Get("Authorization") != "Bearer nanshare-token" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			var req map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			if req["source"] != "hdhive" || req["pan_type"] != "115" || req["slug"] != "odyssey" {
+				t.Errorf("share-files request=%v", req)
+			}
+			links, _ := req["links"].([]any)
+			if len(links) != 0 {
+				t.Errorf("share-files links=%v", req["links"])
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"success": true,
+				"files": []map[string]any{
+					{"id": "f1", "name": "Movie.mkv", "size": 123, "path": "/Movie.mkv", "extra": map[string]any{"pan": "115", "share_code": "swx", "receive_code": "pw1"}},
+				},
+			})
 		case "/api/discover/resource/hdhive":
 			if r.Header.Get("Authorization") != "Bearer nanshare-token" {
 				w.WriteHeader(http.StatusUnauthorized)
@@ -163,6 +183,30 @@ func TestNanShareRe0SearchStatusAndSettings(t *testing.T) {
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("invalid body %q status=%d body=%s", body, rec.Code, rec.Body.String())
 		}
+	}
+
+	// Members cannot unlock/call share-files; admins can resolve by slug alone
+	// (real Re0 search responses do not include the 115 share link).
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/nanshare/re0/share-files", `{"source":"hdhive","pan_type":"115","links":[],"slug":"odyssey"}`, nil, member...)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("member share-files=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/nanshare/re0/share-files", `{"source":"hdhive","pan_type":"115","links":[],"slug":"odyssey"}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin share-files=%d body=%s", rec.Code, rec.Body.String())
+	}
+	shareData := dataMap(t, rec)
+	shareFiles, _ := shareData["files"].([]any)
+	if len(shareFiles) != 1 {
+		t.Fatalf("share-files data=%v", shareData)
+	}
+	extra := shareFiles[0].(map[string]any)["extra"].(map[string]any)
+	if extra["share_code"] != "swx" || extra["receive_code"] != "pw1" {
+		t.Fatalf("share-files extra=%v", extra)
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/nanshare/re0/share-files", `{"source":"hdhive","pan_type":"115","links":[],"slug":""}`, nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("empty share-files=%d body=%s", rec.Code, rec.Body.String())
 	}
 
 	// Disabled plugin rejects search with 503.

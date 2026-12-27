@@ -33,11 +33,14 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/pan115"
 	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
 	"github.com/movieclaw/movieclaw/server/internal/scheduler"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 	"github.com/movieclaw/movieclaw/server/internal/update"
+
+	"github.com/movieclaw/movieclaw/server/internal/storageprov"
 )
 
 // App bundles the M0 dependencies.
@@ -55,8 +58,11 @@ type App struct {
 	Scheduler  *scheduler.Service
 	PluginHost *pluginhost.Service
 	Update     *update.Service
-	WebDir     string
-	Router     chi.Router
+	Pan115     *pan115.Client
+	// StorageProviders is the registry backing Settings → Storage accounts.
+	StorageProviders *storageprov.Registry
+	WebDir           string
+	Router           chi.Router
 	// Restart is invoked when an update or rollback needs a full restart
 	// (convention exit code 43). The command entrypoint wires it to graceful
 	// shutdown and process exit; tests intercept it.
@@ -168,7 +174,12 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	schedSvc := scheduler.NewService(scheduler.NewStore(database))
 	app := &App{Cfg: cfg, DB: database, Box: box, Store: store, Auth: authSvc, Library: libSvc,
 		Events: eventStore, Jobs: jobStore, JobHub: hub, Dispatcher: dispatcher, Scheduler: schedSvc,
-		Update:        updateSvc,
+		Update: updateSvc,
+		Pan115: pan115.NewClient(pan115.Config{
+			WebAPIBase: cfg.Pan115WebAPIBase,
+			ProAPIBase: cfg.Pan115ProAPIBase,
+			MyAPIBase:  cfg.Pan115MyAPIBase,
+		}),
 		WebDir:        staticWebDir(),
 		procResources: newProcessResourceSampler(),
 		playActivity:  newPlaybackActivity(), sessions: map[string]*transcodeSession{},
@@ -181,6 +192,8 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		webhookDeliveries: newWebhookDeliveryStore(),
 		reaperStop:        make(chan struct{})}
 	app.clips = newReelClipManager(app)
+	app.Library.TMDBClient = app.libraryTMDBClient
+	app.StorageProviders = newStorageProviderRegistry(app)
 	app.closeCtx, app.closeCancel = context.WithCancel(context.Background())
 	updateSvc.Store = store
 	updateSvc.Box = box
@@ -217,6 +230,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		return err == nil && cfg.enabled && len(cfg.issueRefs()) == 0
 	}
 	app.registerJobHandlers()
+	app.registerShareImportJobHandlers()
 	app.registerReelClipJobHandler()
 	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()
@@ -333,6 +347,8 @@ func (a *App) routes() chi.Router {
 	a.registerWebhookRoutes(r)
 	a.registerWasmPluginRoutes(r)
 	a.registerNanShareRoutes(r)
+	a.registerStorageAccountRoutes(r)
+	a.registerShareImportRoutes(r)
 	a.registerUpdateRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerM4PlaybackRoutes(r)

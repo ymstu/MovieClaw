@@ -591,7 +591,17 @@
     "coverGenEmpty": "Noch keine Poster verfügbar. Scanne und scrape zuerst einige Titel.",
     "coverGenLoadFailed": "Die Poster der Mediathek konnten nicht geladen werden. Versuche es später erneut.",
     "coverGenHint": "Beim Übernehmen wird das aktuelle Cover ersetzt und sofort aktiv, ohne Speichern.",
-    "coverGenEncodeFailed": "Das Bild konnte nicht erstellt werden. Versuche es erneut."
+    "coverGenEncodeFailed": "Das Bild konnte nicht erstellt werden. Versuche es erneut.",
+    "virtual": "Virtuelle Bibliothek",
+    "virtualHint": "Belegt keinen Festplatten- oder dauerhaften Cloud-Speicher: Neu importierte Freigaben werden in deine 115-Cloud übertragen und mit einem eigenen Link neu geteilt; die übertragenen Kopien werden danach automatisch gelöscht. Die Wiedergabe leitet per 302 zum 115-CDN um.",
+    "virtualBadge": "Virtuell",
+    "virtualImmutable": "Eine virtuelle Bibliothek kann nicht in eine reguläre umgewandelt werden.",
+    "virtualNoRoots": "Virtuelle Bibliotheken benötigen keinen Speicherpfad.",
+    "shareSources": "Freigabequellen",
+    "shareSourceStatusActive": "Aktiv",
+    "shareSourceStatusInvalid": "Ungültig",
+    "shareSourceStatusError": "Fehler",
+    "shareSourceFiles": "{count} Dateien"
   },
   "directory": {
     "title": "Serverordner wählen",

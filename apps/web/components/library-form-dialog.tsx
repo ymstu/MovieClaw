@@ -43,8 +43,10 @@ import {
   type SourceProviderView,
   createLibrary,
   isExternalLibrarySource,
+  listLibraryShareSources,
   listSourceProviders,
   deleteLibraryCover,
+  type ShareSourceView,
   libraryCoverUrl,
   listLibraryRoutingOptions,
   updateLibrary,
@@ -794,6 +796,7 @@ function CreateLibraryDialog({
   const [kind, setKind] = useState<LibraryKind | null>(null);
   const [name, setName] = useState("");
   const [roots, setRoots] = useState<string[]>([]);
+  const [virtual, setVirtual] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<"add" | number | null>(null);
   const [cloud, setCloud] = useState<CloudRootDraft[]>([]);
   const [drivePicker, setDrivePicker] = useState(false);
@@ -821,7 +824,9 @@ function CreateLibraryDialog({
   const configReady =
     activeProvider === null ||
     (activeProvider.config_schema.required ?? []).every((f) => (sourceConfig[f] ?? "").trim().length > 0);
-  const ready = name.trim().length > 0 && (activeProvider ? configReady : roots.length > 0);
+  const virtualEligible = activeProvider === null && (kind === "movie" || kind === "tv");
+  const ready =
+    name.trim().length > 0 && (activeProvider ? configReady : virtual ? true : roots.length > 0);
   const scope = kind ? scopeSummary(kind, regions, genres, routingOptions) : null;
 
   const chooseKind = (next: LibraryKind) => {
@@ -835,6 +840,9 @@ function CreateLibraryDialog({
       setRegions([]);
       setGenres([]);
     }
+    if (next !== "movie" && next !== "tv") {
+      setVirtual(false);
+    }
     setStep(2);
   };
 
@@ -845,7 +853,8 @@ function CreateLibraryDialog({
     const payload: LibraryPayload = {
       name: name.trim(),
       kind,
-      root_paths: roots,
+      root_paths: virtual ? [] : roots,
+      ...(virtual ? { is_virtual: true } : {}),
       ...(activeProvider
         ? {
             source: activeProvider.source,
@@ -865,7 +874,7 @@ function CreateLibraryDialog({
       access_mode: accessMode,
       admin_visible: adminVisible,
       member_ids: accessMode === "selected" ? memberIds : [],
-      ...(cloudCapable && cloud.length > 0 ? { cloud_folders: cloudPayload(cloud) } : {}),
+      ...(cloudCapable && !virtual && cloud.length > 0 ? { cloud_folders: cloudPayload(cloud) } : {}),
     };
     void createLibrary(payload)
       .then(onSaved)
@@ -1064,7 +1073,26 @@ function CreateLibraryDialog({
                   className={INPUT_CLASS}
                 />
               </div>
-              {activeProvider === null && (
+              {virtualEligible && (
+                <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3">
+                  <SwitchRow
+                    title={t("library.form.virtual")}
+                    checked={virtual}
+                    onChange={(next) => {
+                      setVirtual(next);
+                      if (next) {
+                        setRoots([]);
+                        setCloud([]);
+                      }
+                    }}
+                    detail={t("library.form.virtualHint")}
+                  />
+                  <p className="border-t border-white/[0.06] py-2.5 text-caption leading-5 text-[var(--text-faint)]">
+                    {t("library.form.virtualHint")}
+                  </p>
+                </div>
+              )}
+              {activeProvider === null && !virtual && (
               <div>
                 <label className={LABEL_CLASS}>
                   {t("library.form.roots")}
@@ -1701,16 +1729,30 @@ function EditLibraryDialog({
   const [open, setOpen] = useState<EditSectionId | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shareSources, setShareSources] = useState<ShareSourceView[]>([]);
   const routingOptions = useRoutingOptions();
+
+  useEffect(() => {
+    let cancelled = false;
+    listLibraryShareSources(library.id)
+      .then((rows) => {
+        if (!cancelled) setShareSources(rows);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [library.id]);
 
   // 外部库源：内容在远程媒体服务器上，没有本地根目录（创建时也不要求）。
   // 仍按内置两个字面量判断与后端 BUILTIN_SOURCES 同口径——编辑面板不拉
   // providers 列表（插件停用后编辑改名/权限还必须能用）。
   const externalSource = isExternalLibrarySource(library.source);
-  const ready = name.trim().length > 0 && (externalSource || roots.length > 0);
+  const isVirtual = Boolean(library.is_virtual);
+  const ready = name.trim().length > 0 && (externalSource || isVirtual || roots.length > 0);
   const missing = [
     name.trim() ? null : t("library.form.name"),
-    externalSource || roots.length > 0 ? null : t("library.form.roots"),
+    externalSource || isVirtual || roots.length > 0 ? null : t("library.form.roots"),
   ].filter((v): v is string => v !== null);
   const scope = scopeSummary(library.kind, regions, genres, routingOptions);
   const scrapeText = scrapeOverrideSummary(scrapeOverrides);
@@ -1723,7 +1765,8 @@ function EditLibraryDialog({
     const payload: LibraryPayload = {
       name: name.trim(),
       kind: library.kind,
-      root_paths: roots,
+      root_paths: isVirtual ? [] : roots,
+      ...(isVirtual ? { is_virtual: true } : {}),
       match_rules: scraped ? buildMatchRules(validGenres(library.kind, genres, routingOptions), regions) : [],
       auto_clear_missing: autoClearMissing,
       realtime_watch: realtimeWatch,
@@ -1760,11 +1803,13 @@ function EditLibraryDialog({
         <>
           <span className="text-[var(--text)]">{name.trim() || t("library.form.unnamed")}</span>
           <span dir="rtl" className="min-w-0 truncate font-mono text-[var(--text-faint)]">
-            {roots[0]
-              ? "‎" + roots[0] + "‎"
-              : externalSource
-                ? (library.source_title ?? library.source)
-                : t("library.form.noRoot")}
+            {isVirtual
+              ? t("library.form.virtualBadge")
+              : roots[0]
+                ? "‎" + roots[0] + "‎"
+                : externalSource
+                  ? (library.source_title ?? library.source)
+                  : t("library.form.noRoot")}
           </span>
           {roots.length > 1 && <span className="text-[var(--text-faint)]">{t("library.form.rootCount", { count: roots.length })}</span>}
           {cloud.length > 0 && <span className="text-[var(--text-faint)]">{t("library.form.cloudRootCount", { count: cloud.length })}</span>}
@@ -1782,7 +1827,12 @@ function EditLibraryDialog({
               className={INPUT_CLASS}
             />
           </div>
-          {externalSource ? (
+          {isVirtual ? (
+            <div className="space-y-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-caption leading-5 text-[var(--text-muted)]">
+              <p>{t("library.form.virtualNoRoots")}</p>
+              <p className="text-[var(--text-faint)]">{t("library.form.virtualImmutable")}</p>
+            </div>
+          ) : externalSource ? (
             <p className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-caption leading-5 text-[var(--text-muted)]">
               {t("library.form.externalRootsHint", {
                 source: library.source_title ?? library.source,
@@ -1827,6 +1877,42 @@ function EditLibraryDialog({
                   {t("library.form.removedCloudFiles", { count: removedCloudFiles })}
                 </p>
               )}
+            </div>
+          )}
+          {shareSources.length > 0 && (
+            <div>
+              <label className={LABEL_CLASS}>{t("library.form.shareSources")}</label>
+              <ul className="space-y-1.5">
+                {shareSources.map((src) => (
+                  <li
+                    key={src.id}
+                    className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-caption"
+                    title={src.status_message || undefined}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-[var(--text)]">
+                      {src.title || src.share_code}
+                    </span>
+                    <span className="shrink-0 text-[var(--text-faint)]">
+                      {t("library.form.shareSourceFiles", { count: src.file_count })}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 font-medium ${
+                        src.status === "active"
+                          ? "bg-[var(--ok)]/15 text-[var(--ok)]"
+                          : src.status === "invalid"
+                            ? "bg-[var(--danger)]/15 text-[var(--danger)]"
+                            : "bg-[var(--warn)]/15 text-[var(--warn)]"
+                      }`}
+                    >
+                      {src.status === "active"
+                        ? t("library.form.shareSourceStatusActive")
+                        : src.status === "invalid"
+                          ? t("library.form.shareSourceStatusInvalid")
+                          : t("library.form.shareSourceStatusError")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </>
