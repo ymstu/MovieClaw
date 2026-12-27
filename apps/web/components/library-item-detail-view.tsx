@@ -791,7 +791,7 @@ export function LibraryItemDetailView({
       <div className="detail-lead">
       {/* —— 头部信息区：左侧竖版海报 + 右侧标题/元信息/操作/简介 —— */}
       <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
-        <div className="flex items-start gap-6 pb-1 max-md:gap-4">
+        <div className="flex max-w-[1440px] items-start gap-6 pb-1 max-md:gap-4">
           {posterSrc && (
             <div
               className={
@@ -1373,7 +1373,8 @@ export function PlayAction({
     : null;
 
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-3 max-md:mt-4">
+    <div className="mt-5 max-md:mt-4">
+      <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
         onClick={onPlay}
@@ -1441,8 +1442,14 @@ export function PlayAction({
         </div>
       )}
 
+      {/* 已看态已由对勾变绿表达；只有看过不止一次才值得多说一句 */}
+      {finished && !resumable && watched && watched.play_count > 1 && (
+        <p className="tnum text-caption text-white/55">{t("library.item.playCount", { count: watched.play_count })}</p>
+      )}
+      </div>
+
       {progressText && (
-        <div className="min-w-0 max-md:w-full">
+        <div className="mt-3 min-w-0 max-md:w-full">
           <div
             className="h-1 w-44 overflow-hidden rounded-full bg-white/[0.18] max-md:w-full"
             role="progressbar"
@@ -1455,11 +1462,6 @@ export function PlayAction({
           </div>
           <p className="tnum mt-1.5 text-caption text-white/60">{progressText}</p>
         </div>
-      )}
-
-      {/* 已看态已由对勾变绿表达；只有看过不止一次才值得多说一句 */}
-      {finished && !resumable && watched && watched.play_count > 1 && (
-        <p className="tnum text-caption text-white/55">{t("library.item.playCount", { count: watched.play_count })}</p>
       )}
     </div>
   );
@@ -1717,7 +1719,7 @@ function ExpandableTags({ tags }: { tags: string[] }) {
   }, [expanded, text]);
 
   return (
-    <section>
+    <section className="max-w-[1440px]">
       <h2 className="text-on-image mb-2 text-body-lg font-semibold tracking-[-0.01em] text-[var(--text)]">
         {t("library.item.tags")}
       </h2>

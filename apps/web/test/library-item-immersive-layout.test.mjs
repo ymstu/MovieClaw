@@ -55,13 +55,20 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   assert.doesNotMatch(libraryDetail, /w-full rounded-xl border border-white\/15 object-cover/);
   // 简介默认限制两行
   assert.match(libraryDetail, /text-white\/78 \$\{\s*expanded \? "" : "line-clamp-2"/);
-  // 信息区不再设宽度上限，铺满内容区；标签区与顶部信息区同宽
-  assert.match(libraryDetail, /flex items-start gap-6 pb-1 max-md:gap-4/);
+  // 信息区设置 1440px 宽度上限；标签区与顶部信息区同宽
+  assert.match(libraryDetail, /flex max-w-\[1440px\] items-start gap-6 pb-1 max-md:gap-4/);
   assert.doesNotMatch(libraryDetail, /max-w-7xl/);
   assert.doesNotMatch(libraryDetail, /max-w-5xl/);
-  assert.match(libraryDetail, /mt-5 flex flex-wrap items-center gap-3 max-md:mt-4/);
+  assert.match(libraryDetail, /<section className="max-w-\[1440px\]">/);
+  assert.match(libraryDetail, /mt-5 max-md:mt-4/);
   // 播放 / 外部播放器 / 收藏 / 已看 按钮间距统一为 12px
+  assert.match(libraryDetail, /<div className="flex flex-wrap items-center gap-3">/);
   assert.match(libraryDetail, /<div className="flex items-center gap-3">/);
+  // 播放进度在按钮行下方，不再挤到按钮右侧
+  const buttonRowIndex = libraryDetail.indexOf('<div className="flex flex-wrap items-center gap-3">');
+  const progressIndex = libraryDetail.indexOf('role="progressbar"');
+  assert.ok(buttonRowIndex > 0 && progressIndex > buttonRowIndex);
+  assert.match(libraryDetail, /<div className="mt-3 min-w-0 max-md:w-full">/);
   // 图片右侧的按钮与左上角返回键等高
   assert.match(libraryDetail, /media-cta inline-flex h-10 shrink-0/);
   assert.match(
