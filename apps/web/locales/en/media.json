@@ -30,11 +30,10 @@
     "number": "Episode {episode}"
   },
   "re0": {
-    "title": "Re0 resources",
-    "hint": "Read-only results from the Re0 account authorized in NanShare; no unlock or transfer",
-    "loading": "Searching Re0 resources…",
-    "empty": "No Re0 resources found",
-    "failed": "Could not load Re0 resources",
+    "title": "Resources",
+    "loading": "Searching resources…",
+    "empty": "No resources found",
+    "failed": "Could not load resources",
     "free": "Free",
     "points": "{points} points",
     "unlocked": "Unlocked",

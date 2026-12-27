@@ -17,6 +17,7 @@ type SiteConfig struct {
 	DisplayName        string
 	BaseURL            string
 	WebBaseURL         string
+	APIBaseURL         string
 	Framework          string
 	SupportedAuthTypes []string
 }
@@ -65,6 +66,8 @@ func parseSiteYAML(raw string) (SiteConfig, bool) {
 				cfg.BaseURL = val
 			case "web_base_url":
 				cfg.WebBaseURL = val
+			case "api_base_url":
+				cfg.APIBaseURL = val
 			case "framework":
 				cfg.Framework = val
 			}

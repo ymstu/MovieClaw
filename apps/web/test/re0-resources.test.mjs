@@ -8,20 +8,42 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { appTranslator } from "../lib/i18n/translate.ts";
 
+function dependenciesFor(locale, overrides = {}) {
+  const t = appTranslator(locale);
+  return {
+    "react/jsx-runtime": jsx,
+    "next-intl": { useLocale: () => locale, useTranslations: () => t },
+    "@/components/icons": { GlobeIcon: () => null },
+    "@/components/torrent-download-button": {
+      DownloadButton: ({ hit, className }) =>
+        React.createElement(
+          "button",
+          { type: "button", className, "data-download": hit.torrent_id },
+          t("search.download.idle"),
+        ),
+    },
+    "@/lib/format": { formatBytes: (bytes) => `${bytes} B` },
+    "@/lib/time": { formatRelativeTime: () => "2026-12-27" },
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: true, configured: true, account_name: "HDHive" }),
+      searchRe0: async () => ({ account_name: "HDHive", resources: [] }),
+    },
+    "@/lib/api/search": {
+      searchTorrents: async () => ({ items: [], sites: [] }),
+    },
+    ...overrides,
+  };
+}
+
 function load(locale, values = []) {
   const exports = {};
   let stateIndex = 0;
   const dependencies = {
-    "react/jsx-runtime": jsx,
+    ...dependenciesFor(locale),
     react: {
       ...React,
       useState: (initial) => [stateIndex < values.length ? values[stateIndex++] : initial, () => {}],
       useEffect: () => {},
-    },
-    "next-intl": { useTranslations: () => appTranslator(locale) },
-    "@/lib/api/nanshare": {
-      getNanShareStatus: async () => ({ enabled: true, configured: true, account_name: "HDHive" }),
-      searchRe0: async () => ({ account_name: "HDHive", resources: [] }),
     },
   };
   const source = readFileSync(new URL("../components/re0-resources.tsx", import.meta.url), "utf8");
@@ -29,9 +51,70 @@ function load(locale, values = []) {
     ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
     }).outputText,
-    { exports, require: (name) => dependencies[name] ?? {} },
+    { exports, require: (name) => dependencies[name] ?? {}, AbortController },
   );
   return exports;
+}
+
+/** 可运行 useEffect 的极简挂载器：渲染 → 执行副作用 → 等待异步 setState → 再渲染。 */
+function mountWithEffects(locale, overrides = {}) {
+  const exports = {};
+  const states = [];
+  const setters = [];
+  const effectDeps = [];
+  let cursor = 0;
+  let effectCursor = 0;
+  let pendingEffects = [];
+  const dependencies = {
+    ...dependenciesFor(locale, overrides),
+    react: {
+      ...React,
+      useState: (initial) => {
+        const index = cursor++;
+        if (!(index in states)) {
+          states[index] = typeof initial === "function" ? initial() : initial;
+        }
+        if (!setters[index]) {
+          setters[index] = (value) => {
+            states[index] = typeof value === "function" ? value(states[index]) : value;
+          };
+        }
+        return [states[index], setters[index]];
+      },
+      useEffect: (effect, deps) => {
+        const index = effectCursor++;
+        const previous = effectDeps[index];
+        const changed =
+          !previous ||
+          !deps ||
+          previous.length !== deps.length ||
+          deps.some((value, i) => value !== previous[i]);
+        if (changed) {
+          effectDeps[index] = deps;
+          pendingEffects.push(effect);
+        }
+      },
+    },
+  };
+  const source = readFileSync(new URL("../components/re0-resources.tsx", import.meta.url), "utf8");
+  vm.runInNewContext(
+    ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText,
+    { exports, require: (name) => dependencies[name] ?? {}, AbortController },
+  );
+  const render = (props) => {
+    cursor = 0;
+    effectCursor = 0;
+    pendingEffects = [];
+    const html = renderToStaticMarkup(React.createElement(exports.Re0Resources, props));
+    return html;
+  };
+  const runEffects = async () => {
+    for (const effect of pendingEffects) effect();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return { render, runEffects };
 }
 
 test("Re0 resources group by netdisk with stable order and fallback labels", () => {
@@ -61,18 +144,55 @@ test("Re0 resources group by netdisk with stable order and fallback labels", () 
   );
 });
 
+test("resource-site results group by site in backend order and skip empty sites", () => {
+  const { groupSiteResources } = load("zh-Hans");
+  const items = [
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "u1", title: "UHDC 1" },
+    { site_id: "btbtla", site_name: "BT影视", torrent_id: "b1", title: "BT 1" },
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "u2", title: "UHDC 2" },
+  ];
+  const statuses = [
+    { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 1 },
+    { site_id: "empty", site_name: "空站点", count: 0, error: null, elapsed_ms: 1 },
+    { site_id: "uhdc", site_name: "UHDC", count: 2, error: null, elapsed_ms: 1 },
+  ];
+  const groups = JSON.parse(JSON.stringify(groupSiteResources(items, statuses)));
+  assert.deepEqual(
+    groups.map((group) => [group.key, group.label, group.resources.map((item) => item.torrent_id)]),
+    [
+      ["site:btbtla", "BT影视", ["b1"]],
+      ["site:uhdc", "UHDC", ["u1", "u2"]],
+    ],
+  );
+});
+
 test("Re0 resource panel switches netdisk tabs and localizes fallback", () => {
   const resources = [
     { key: "q1", title: "夸克资源", name: "夸克云盘 4K REMUX 资源", pan_type: "quark", pan_label: "夸克", is_unlocked: true },
-    { key: "115-1", title: "115 资源", name: "115 云盘 4K 原盘资源", pan_type: "115", pan_label: "115", unlock_points: 3, validate_status: "valid" },
+    {
+      key: "115-1",
+      title: "115 资源",
+      name: "115 云盘 4K 原盘资源",
+      pan_type: "115",
+      pan_label: "115",
+      unlock_points: 3,
+      validate_status: "valid",
+      video_resolution: ["4K", "REMUX"],
+      resource_sources: ["Blu-ray"],
+      subtitle_type: "内封",
+      subtitle_language: ["中字"],
+    },
     { key: "ed2k-1", title: "ED2K 资源", name: "ED2K 资源标题", pan_type: "ed2k", pan_label: "ED2K" },
     { key: "unknown", title: "未知盘资源", name: "阿里云盘资源标题", pan_type: "aliyun", pan_label: "阿里云盘" },
     { key: "other", title: "无盘资源" },
   ];
-  const zh = load("zh-Hans", ["ready", "HDHive", resources]);
+  const zh = load("zh-Hans", ["ready", resources]);
   const html = renderToStaticMarkup(
     React.createElement(zh.Re0Resources, { tmdbId: 1368337, mediaType: "movie" }),
   );
+  assert.match(html, />资源<\/h2>/);
+  assert.doesNotMatch(html, /来自内置资源站点|HDHive/);
+  assert.match(html, /mt-1\.5 flex flex-wrap items-center gap-2/);
   assert.match(html, /role="tablist"/);
   assert.equal((html.match(/role="tab"/g) ?? []).length, 5);
   assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/pan-icons\/115\.png"[^>]*>115<span[^>]*>1<\/span>/);
@@ -89,8 +209,12 @@ test("Re0 resource panel switches netdisk tabs and localizes fallback", () => {
   assert.match(html, /资源有效/);
   assert.match(html, /3 积分/);
   assert.doesNotMatch(html, /夸克云盘 4K REMUX 资源/);
+  for (const label of ["4K", "REMUX", "Blu-ray", "内封", "中字"]) {
+    assert.match(html, new RegExp(`>${label}<`));
+  }
+  assert.match(html, /rounded-md bg-white\/\[0\.05\] px-2 py-0\.5 text-sub/);
 
-  const quark = load("zh-Hans", ["ready", "HDHive", resources, "type:quark"]);
+  const quark = load("zh-Hans", ["ready", resources, "disabled", [], [], "type:quark"]);
   const quarkHtml = renderToStaticMarkup(
     React.createElement(quark.Re0Resources, { tmdbId: 1368337, mediaType: "movie" }),
   );
@@ -100,11 +224,190 @@ test("Re0 resource panel switches netdisk tabs and localizes fallback", () => {
   assert.match(quarkHtml, /已解锁/);
   assert.doesNotMatch(quarkHtml, /115 云盘 4K 原盘资源/);
 
-  const en = load("en", ["ready", "HDHive", [{ key: "other", title: "Other resource" }]]);
+  const en = load("en", ["ready", [{ key: "other", title: "Other resource" }]]);
   const enHtml = renderToStaticMarkup(
     React.createElement(en.Re0Resources, { tmdbId: 1368337, mediaType: "movie" }),
   );
+  assert.match(enHtml, />Resources<\/h2>/);
   assert.match(enHtml, /aria-selected="true"[^>]*>Other storage<span[^>]*>1<\/span>/);
   assert.match(enHtml, /Other resource/);
   assert.doesNotMatch(enHtml, /[\u3400-\u9fff]/);
+});
+
+test("resource panel shows resource-site tabs alongside Re0 netdisk tabs", () => {
+  const panResources = [
+    { key: "q1", name: "夸克资源", pan_type: "quark", pan_label: "夸克" },
+  ];
+  const siteItems = [
+    {
+      site_id: "uhdc",
+      site_name: "UHDC",
+      torrent_id: "1-1",
+      title: "流浪地球2 4K",
+      subtitle: "2023 · 科幻",
+      size: "12 GB",
+      size_bytes: 0,
+      seeders: 0,
+      leechers: 0,
+      snatched: 0,
+      free: true,
+      upload_time: "2026-12-26T10:00:00Z",
+      detail_url: "https://www.uhdc.top/resource/detail?id=1-1",
+      download_url: "https://www.uhdc.top/resource/detail?id=1-1",
+      attrs: { site_labels: ["WebDL", "4K", "HEVC", "特效字幕"] },
+    },
+    {
+      site_id: "btbtla",
+      site_name: "BT影视",
+      torrent_id: "2-2",
+      title: "流浪地球2 1080p",
+      subtitle: "",
+      size: "8 GB",
+      size_bytes: 0,
+      seeders: 12,
+      leechers: 0,
+      snatched: 0,
+      free: false,
+      upload_time: null,
+      detail_url: "https://www.btbtla.com/detail/2.html",
+      download_url: "https://www.btbtla.com/tdown/2.html",
+      attrs: { site_labels: ["4K", "WEB-DL", "HEVC"] },
+    },
+    {
+      site_id: "uhdc",
+      site_name: "UHDC",
+      torrent_id: "1-2",
+      title: "流浪地球2 REMUX",
+      subtitle: "",
+      size: "60 GB",
+      size_bytes: 0,
+      seeders: 0,
+      leechers: 0,
+      snatched: 0,
+      free: false,
+      upload_time: null,
+      detail_url: "https://www.uhdc.top/resource/detail?id=1-2",
+      download_url: "https://www.uhdc.top/resource/detail?id=1-2",
+    },
+  ];
+  const siteStatuses = [
+    { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 10 },
+    { site_id: "uhdc", site_name: "UHDC", count: 2, error: null, elapsed_ms: 20 },
+  ];
+  const zh = load("zh-Hans", [
+    "ready",
+    panResources,
+    "ready",
+    siteItems,
+    siteStatuses,
+    "site:uhdc",
+  ]);
+  const html = renderToStaticMarkup(
+    React.createElement(zh.Re0Resources, {
+      tmdbId: 1368337,
+      mediaType: "movie",
+      keyword: "流浪地球2",
+      canSearch: true,
+    }),
+  );
+  assert.equal((html.match(/role="tab"/g) ?? []).length, 3);
+  assert.ok(html.indexOf(">夸克<span") < html.indexOf(">BT影视<span"));
+  assert.ok(html.indexOf(">BT影视<span") < html.indexOf(">UHDC<span"));
+  assert.match(html, /aria-selected="false"[^>]*><img[^>]*src="\/site-icons\/btbtla\.png"[^>]*>BT影视<span[^>]*>1<\/span>/);
+  assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/site-icons\/uhdc\.png"[^>]*>UHDC<span[^>]*>2<\/span>/);
+  assert.match(html, /流浪地球2 4K/);
+  assert.match(html, /流浪地球2 REMUX/);
+  assert.doesNotMatch(html, /流浪地球2 1080p/);
+  assert.doesNotMatch(html, />夸克资源</);
+  assert.match(html, /data-download="1-1"/);
+  assert.match(html, /12 GB/);
+  assert.match(html, /免费/);
+  for (const label of ["WebDL", "4K", "HEVC", "特效字幕"]) {
+    assert.match(html, new RegExp(`>${label}<`));
+  }
+
+  const bt = load("zh-Hans", [
+    "ready",
+    panResources,
+    "ready",
+    siteItems,
+    siteStatuses,
+    "site:btbtla",
+  ]);
+  const btHtml = renderToStaticMarkup(
+    React.createElement(bt.Re0Resources, {
+      tmdbId: 1368337,
+      mediaType: "movie",
+      keyword: "流浪地球2",
+      canSearch: true,
+    }),
+  );
+  assert.match(btHtml, /流浪地球2 1080p/);
+  for (const label of ["4K", "WEB-DL", "HEVC"]) {
+    assert.match(btHtml, new RegExp(`>${label}<`));
+  }
+});
+
+test("resource panel auto-searches built-in sites on mount without search history", async () => {
+  const calls = [];
+  const item = {
+    site_id: "uhdc",
+    site_name: "UHDC",
+    torrent_id: "1-517527",
+    title: "流浪地球2 4K",
+    subtitle: "",
+    category: "movie",
+    size: "12 GB",
+    size_bytes: 0,
+    seeders: 0,
+    leechers: 0,
+    snatched: 0,
+    upload_time: null,
+    free: true,
+    detail_url: "https://www.uhdc.top/resource/detail?id=1-517527",
+    download_url: "https://www.uhdc.top/resource/detail?id=1-517527",
+    attrs: null,
+  };
+  const mounted = mountWithEffects("zh-Hans", {
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
+      searchRe0: async () => ({ account_name: "", resources: [] }),
+    },
+    "@/lib/api/search": {
+      searchTorrents: async (params) => {
+        calls.push(params);
+        return {
+          keyword: params.keyword,
+          total: 1,
+          items: [item],
+          sites: [{ site_id: "uhdc", site_name: "UHDC", count: 1, error: null, elapsed_ms: 5 }],
+        };
+      },
+    },
+  });
+  const props = {
+    tmdbId: 1368337,
+    mediaType: "movie",
+    keyword: "流浪地球2",
+    also: ["The Wandering Earth II"],
+    canSearch: true,
+  };
+  mounted.render(props);
+  await mounted.runEffects();
+  const html = mounted.render(props);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), {
+    keyword: "流浪地球2",
+    also: ["The Wandering Earth II"],
+    scope: {
+      label: null,
+      categories: ["movie"],
+      siteIds: [],
+      posterMode: false,
+      skipHistory: true,
+    },
+  });
+  assert.match(html, />资源<\/h2>/);
+  assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/site-icons\/uhdc\.png"[^>]*>UHDC<span[^>]*>1<\/span>/);
+  assert.match(html, /流浪地球2 4K/);
 });

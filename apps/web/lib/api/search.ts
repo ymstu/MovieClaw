@@ -65,6 +65,8 @@ export interface TorrentAttrs {
   /** 流媒体来源平台（规范值，展示名见 lib/platforms.ts）；与 release_group 正交 */
   platforms?: string[];
   release_group: string | null;
+  /** 站点自己的结构化标记（如 UHDC 的 4K / HEVC / 特效字幕），原样展示 */
+  site_labels?: string[];
 }
 
 /**

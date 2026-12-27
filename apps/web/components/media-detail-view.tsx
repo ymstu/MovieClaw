@@ -13,7 +13,6 @@ import {
   FolderIcon,
   PhotoIcon,
   BellIcon,
-  SearchIcon,
   StarIcon,
 } from "@/components/icons";
 import { BrandLoader } from "@/components/brand-loader";
@@ -40,8 +39,7 @@ import { useSubscribeEntry } from "@/components/subscribe-entry";
 import { useBackNavigation } from "@/lib/back-navigation";
 import { useBackdrop } from "@/lib/backdrop";
 import { buildDiscoveryReturnPath } from "@/lib/discovery-return-path";
-import { scopeOfMediaKind } from "@/lib/categories";
-import { buildSearchPath, titleSearchAlso } from "@/lib/search-url";
+import { titleSearchAlso } from "@/lib/search-url";
 import { useDoubanAppHref } from "@/lib/douban-app-link";
 import { IMAGE_ASPECT, tmdbImageForWidth, tmdbTierWidth, withImageWidth } from "@/lib/image-proxy";
 import { useResolvedTheme } from "@/themes/registry";
@@ -373,15 +371,13 @@ export function MediaDetailView({
   const libraryReturnTo = buildDiscoveryReturnPath(source, type ?? item.type, id);
 
   const isMovie = item.type === "movie";
-  // 电影入库即完成：再摆「订阅追踪 / 搜索资源」等于邀请用户重下一遍已有的片子，
+  // 电影入库即完成：再摆「订阅追踪」等于邀请用户重下一遍已有的片子，
   // 隐藏后由上方的「在库」信息条接手（点库名直达条目，想看就去看）。
-  // 剧集不适用同一条规则——在库不等于收齐，缺集与未来新季仍要靠订阅追更或
-  // 手动找资源，所以剧集在库时两个按钮照常显示；口径与海报卡的
-  // libraryInventoryAction（电影 none、剧集 follow/backfill）一致。
+  // 剧集不适用同一条规则——在库不等于收齐，缺集与未来新季仍要靠订阅追更；
+  // 口径与海报卡的 libraryInventoryAction（电影 none、剧集 follow/backfill）一致。
   const ownedMovie = isMovie && libraryLinks.length > 0;
   // 已订阅的在库电影仍保留状态键：它是「管理 / 取消订阅」入口，不是再订一次的号召。
   const showSubscribeButton = canSubscribe && (Boolean(sub) || !ownedMovie);
-  const showSearchButton = canSearch && !ownedMovie;
   const directorCast =
     info?.directorCredits.length
       ? info.directorCredits.map((director) => ({
@@ -642,8 +638,8 @@ export function MediaDetailView({
           )}
 
           {/* 操作区：已订阅的影片主按钮变为状态展示（点击进入管理弹层可取消订阅）。
-              在库电影会把两个按钮都收掉，此时整行无内容就不渲染，免得留一段空白。 */}
-          {(showSubscribeButton || showSearchButton || sub) && (
+              在库电影会把按钮收掉，此时整行无内容就不渲染，免得留一段空白。 */}
+          {(showSubscribeButton || sub) && (
             <div className="mt-5 flex flex-wrap items-center gap-3 max-md:mt-3.5 max-md:gap-2">
               {showSubscribeButton && (sub ? (
                 <button
@@ -667,24 +663,6 @@ export function MediaDetailView({
                   {t("media.detail.subscribe")}
                 </button>
               ))}
-              {/* 搜索资源：不订阅、只想手动找种子下一次的直达口（此前只能回 ⌘K 重打片名）；
-                  按影片类型收窄到剧集/电影分类，免得同名的另一类资源混进来；
-                  英文名/原名一起搜（同订阅），只认英文名的站点也能搜到 */}
-              {showSearchButton && <Link
-                href={buildSearchPath({
-                  keyword: item.title,
-                  also: titleSearchAlso(
-                    detail?.info.englishTitle,
-                    item.originalTitle,
-                    detail?.info.chineseTitle,
-                  ),
-                  scope: scopeOfMediaKind(item.type),
-                }) as Route}
-                className={`btn-glass flex h-10 items-center gap-2 bg-white/10 px-5 text-ui font-medium backdrop-blur-md transition hover:bg-white/15 ${actionSize}`}
-              >
-                <SearchIcon className="size-4" />
-                {t("media.detail.search")}
-              </Link>}
               {sub && (
                 <span className="text-on-image flex items-center gap-1.5 text-sub text-[var(--text-muted)]">
                   <span
@@ -764,10 +742,20 @@ export function MediaDetailView({
         </div>
       )}
 
-      {/* —— Re0 资源（NanShare）：只读展示，不解锁不转存 —— */}
-      {source === "tmdb" && /^\d+$/.test(id) && (item.type === "movie" || item.type === "tv") && (
+      {/* —— 资源：内置资源站点按站点分类 + Re0 网盘（NanShare），只读展示 —— */}
+      {(item.type === "movie" || item.type === "tv") && (
         <div className="mt-9 content-inset">
-          <Re0Resources tmdbId={Number(id)} mediaType={item.type} />
+          <Re0Resources
+            tmdbId={source === "tmdb" && /^\d+$/.test(id) ? Number(id) : undefined}
+            mediaType={item.type}
+            keyword={item.title}
+            also={titleSearchAlso(
+              detail?.info.englishTitle,
+              item.originalTitle,
+              detail?.info.chineseTitle,
+            )}
+            canSearch={canSearch}
+          />
         </div>
       )}
 

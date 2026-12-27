@@ -546,7 +546,7 @@ func TestSearchBtbtlaAdapter(t *testing.T) {
 			</div>`))
 		case "/detail/111.html":
 			_, _ = w.Write([]byte(`<div class="module-downlist"><div class="module-row-one active">
-				<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="The Wandering Earth 2019 2160p"><h4>2160p <span>[7.95GB]</span></h4></a></div>
+				<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="The Wandering Earth 2019 2160p WEB-DL H265 HDR DDP5.1 Atmos"><h4>2160p <span>[7.95GB]</span></h4></a></div>
 			</div></div>`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
@@ -572,6 +572,13 @@ func TestSearchBtbtlaAdapter(t *testing.T) {
 		item["download_url"] != searchSrv.URL+"/tdown/222.html" || item["poster_url"] != "https://img.example/p.jpg" {
 		t.Fatalf("btbtla item=%v", item)
 	}
+	attrs, ok := item["attrs"].(map[string]any)
+	if !ok {
+		t.Fatalf("btbtla attrs=%v", item["attrs"])
+	}
+	if got, want := fmt.Sprint(attrs["site_labels"]), "[4K WEB-DL H.265 HDR Atmos DDP]"; got != want {
+		t.Fatalf("btbtla site_labels=%s want %s", got, want)
+	}
 
 	// Disabled site is skipped entirely.
 	rec = doRequest(t, app, http.MethodPatch, "/api/v1/sites/btbtla/status", `{"enabled":false}`, nil, admin...)
@@ -585,5 +592,26 @@ func TestSearchBtbtlaAdapter(t *testing.T) {
 	data = dataMap(t, rec)
 	if data["total"] != float64(0) || len(data["sites"].([]any)) != 0 {
 		t.Fatalf("disabled search data=%v", data)
+	}
+}
+
+func TestSiteSearchFallbackKeywords(t *testing.T) {
+	cases := []struct {
+		terms []string
+		want  string
+	}{
+		{[]string{"仙逆 年番5"}, "仙逆"},
+		{[]string{"仙逆 第六季"}, "仙逆"},
+		{[]string{"仙逆 第233-284集"}, "仙逆"},
+		{[]string{"仙逆（年番5）"}, "仙逆"},
+		{[]string{"Some Show Season 2"}, "Some Show"},
+		{[]string{"流浪地球2"}, ""},
+		{[]string{"The Wandering Earth II"}, ""},
+		{[]string{"仙逆 年番5", "仙逆"}, ""},
+	}
+	for _, tc := range cases {
+		if got := strings.Join(siteSearchFallbackKeywords(tc.terms), "|"); got != tc.want {
+			t.Errorf("terms=%v got=%q want=%q", tc.terms, got, tc.want)
+		}
 	}
 }

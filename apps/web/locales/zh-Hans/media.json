@@ -30,11 +30,10 @@
     "number": "第 {episode} 集"
   },
   "re0": {
-    "title": "Re0 资源",
-    "hint": "来自 NanShare 已授权的 Re0 账号，只读展示，不解锁不转存",
-    "loading": "正在查询 Re0 资源…",
-    "empty": "Re0 暂无资源",
-    "failed": "Re0 资源查询失败",
+    "title": "资源",
+    "loading": "正在查询资源…",
+    "empty": "暂无资源",
+    "failed": "资源查询失败",
     "free": "免费",
     "points": "{points} 积分",
     "unlocked": "已解锁",

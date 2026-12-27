@@ -29,7 +29,12 @@ import (
 )
 
 // siteSearchBaseURL is a test seam for site search requests.
-var siteSearchBaseURL = func(cfg sites.SiteConfig) string { return cfg.BaseURL }
+var siteSearchBaseURL = func(cfg sites.SiteConfig) string {
+	if cfg.APIBaseURL != "" {
+		return cfg.APIBaseURL
+	}
+	return cfg.BaseURL
+}
 
 // doubanSearchBaseURL is a test seam for Douban title search.
 var doubanSearchBaseURL = "https://m.douban.com"
@@ -802,6 +807,8 @@ func (a *App) fetchSiteSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 	switch cfg.SiteID {
 	case "btbtla":
 		return a.fetchBtbtlaSearch(ctx, cfg, keywords, page)
+	case "uhdc":
+		return a.fetchUhdcSearch(ctx, cfg, keywords, page)
 	default:
 		return nil, nil, fmt.Errorf("unsupported site: %s", cfg.SiteID)
 	}
@@ -847,7 +854,7 @@ func btSearchItem(cfg sites.SiteConfig, id, title, subtitle, sizeText string, si
 		"upload_time": uploadTime, "uploader": "", "poster_url": poster, "image_urls": []string{},
 		"free": false, "free_deadline": nil, "download_volume_factor": 1.0, "upload_volume_factor": 1.0,
 		"hit_and_run": nil, "detail_url": detailURL, "download_url": downloadURL,
-		"site_id": cfg.SiteID, "site_name": cfg.DisplayName, "attrs": nil,
+		"site_id": cfg.SiteID, "site_name": cfg.DisplayName, "attrs": siteSearchAttrs(btFormatLabels(title)),
 	}
 }
 
@@ -1107,6 +1114,9 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 }
 
 func (a *App) resolveSiteMagnet(ctx context.Context, cfg sites.SiteConfig, pageURL string) (string, error) {
+	if cfg.SiteID == "uhdc" {
+		return a.resolveUhdcMagnet(ctx, cfg, pageURL)
+	}
 	data, err := a.siteHTTPDo(ctx, cfg, http.MethodGet, pageURL, nil, "")
 	if err != nil {
 		return "", err
@@ -1287,6 +1297,55 @@ type searchSiteResult struct {
 	HasMore   *bool
 }
 
+var (
+	searchTrailingBracketRe = regexp.MustCompile(`\s*[（(\[【][^()（）\[\]【】]{1,24}[)）\]】]\s*$`)
+	searchSeasonSuffixRe    = regexp.MustCompile(`(?i)\s*(?:(?:年番|季番|半年番)\s*\d*|第\s*[0-9一二三四五六七八九十百零〇两]+\s*[-~—至]?\s*[0-9一二三四五六七八九十百零〇两]*\s*[季部期篇卷集话話]|(?:season|s)\s*\d{1,2}|part\s*\d{1,2}|cour\s*\d{1,2}|最终季|完结篇|完結篇)\s*$`)
+	searchTrailingSepRe     = regexp.MustCompile(`[\s:：·\-—–_,，、]+$`)
+)
+
+// siteSearchFallbackKeywords derives shorter base titles for a retry when the
+// exact title has no hits, e.g. "仙逆 年番5" -> "仙逆".
+func siteSearchFallbackKeywords(terms []string) []string {
+	seen := map[string]bool{}
+	for _, term := range terms {
+		if key := normalizeSearchKey(term); key != "" {
+			seen[key] = true
+		}
+	}
+	var out []string
+	add := func(text string) {
+		text = strings.TrimSpace(text)
+		text = strings.Trim(text, " \t\n\r-—–_:：·,，、")
+		key := normalizeSearchKey(text)
+		if key == "" || seen[key] {
+			return
+		}
+		seen[key] = true
+		out = append(out, text)
+	}
+	for _, term := range terms {
+		original := strings.TrimSpace(term)
+		if original == "" {
+			continue
+		}
+		base := original
+		for i := 0; i < 3; i++ {
+			next := searchTrailingBracketRe.ReplaceAllString(base, "")
+			next = searchSeasonSuffixRe.ReplaceAllString(next, "")
+			next = searchTrailingSepRe.ReplaceAllString(next, "")
+			next = strings.TrimSpace(next)
+			if next == base {
+				break
+			}
+			base = next
+		}
+		if base != "" && base != original {
+			add(base)
+		}
+	}
+	return out
+}
+
 func (a *App) searchOneSite(ctx context.Context, cfg sites.SiteConfig, keyword string, also []string, page int) searchSiteResult {
 	started := time.Now()
 	res := searchSiteResult{SiteID: cfg.SiteID, SiteName: cfg.DisplayName}
@@ -1297,6 +1356,13 @@ func (a *App) searchOneSite(ctx context.Context, cfg sites.SiteConfig, keyword s
 		terms = append(terms, also...)
 	}
 	found, hasMore, err := a.fetchSiteSearch(ctx, cfg, terms, page)
+	if err == nil && len(found) == 0 && page == 1 {
+		if fallback := siteSearchFallbackKeywords(terms); len(fallback) > 0 {
+			if more, moreHasMore, fallbackErr := a.fetchSiteSearch(ctx, cfg, fallback, page); fallbackErr == nil {
+				found, hasMore = more, moreHasMore
+			}
+		}
+	}
 	res.ElapsedMs = time.Since(started).Milliseconds()
 	if err != nil {
 		res.Err = err.Error()

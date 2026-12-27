@@ -30,11 +30,10 @@
     "number": "Folge {episode}"
   },
   "re0": {
-    "title": "Re0-Ressourcen",
-    "hint": "Schreibgeschützte Ergebnisse des in NanShare autorisierten Re0-Kontos; kein Entsperren oder Übertragen",
-    "loading": "Re0-Ressourcen werden gesucht…",
-    "empty": "Keine Re0-Ressourcen gefunden",
-    "failed": "Re0-Ressourcen konnten nicht geladen werden",
+    "title": "Ressourcen",
+    "loading": "Ressourcen werden gesucht…",
+    "empty": "Keine Ressourcen gefunden",
+    "failed": "Ressourcen konnten nicht geladen werden",
     "free": "Kostenlos",
     "points": "{points} Punkte",
     "unlocked": "Entsperrt",

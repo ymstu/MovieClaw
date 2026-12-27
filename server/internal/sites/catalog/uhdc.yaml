@@ -1,0 +1,7 @@
+# UHDC：影视资源聚合站，公开 API 仅接入免费磁力资源
+site_id: uhdc
+display_name: UHDC
+base_url: https://www.uhdc.top
+web_base_url: https://www.uhdc.top
+api_base_url: https://api.uhdc.top/api
+framework: uhdc
