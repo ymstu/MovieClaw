@@ -4760,29 +4760,71 @@
   "form.coverGenStyle": {
     "sourceHash": "b9041ef98836889fa3d0ac8970beadd95296bc3a9d72e356e49fb906dea21107"
   },
-  "form.coverGenStyleShelf": {
-    "sourceHash": "cfe8dbb21957b3a5314748e4221a51e9e1c0a6a2e557088b0d244f970443686f"
+  "form.coverGenStyleStatic1": {
+    "sourceHash": "3be755e413aa20f3249348056d27a7be49fcf7834fffaa1c2bd15207d2a5667c"
   },
-  "form.coverGenStyleGrid": {
-    "sourceHash": "31079b7280eba9cf6bc404afa30024842d9e29b3ec459829b72f83284588dc07"
+  "form.coverGenStyleStatic2": {
+    "sourceHash": "e1611cb0f99c84b3c86645d5b7f17e41d48f0c7eda11a953d0211dd873c9aa60"
   },
-  "form.coverGenStyleDiagonal": {
-    "sourceHash": "bb06c750f7f40f2cd4868bbe505c9b70d87655584a5bef73cc1b3b8b5581fe91"
+  "form.coverGenStyleStatic3": {
+    "sourceHash": "63384093d3c11f359ecf5bc105a5d40395a219c269cfa9863247d9da2da42626"
   },
-  "form.coverGenStyleSpotlight": {
-    "sourceHash": "57251ded0ac4e5049b2dd8ef8cb9a45b09f0a330b39999411307c320fe1a7924"
+  "form.coverGenStyleStatic4": {
+    "sourceHash": "a57b4e3461a562175ffbb0e49fdd2275c81e9ab85795ab57abf4f8932b64494e"
   },
-  "form.coverGenStyleSplit": {
-    "sourceHash": "9bb5c34dc67737ae1d723d9621004725a9794d155c10cdeb7776680a7f8beabf"
+  "form.coverGenStyleStatic5": {
+    "sourceHash": "6ddfa87cda42b2e92bcd56825ab833f56a70b2df1cd8e366d9fe303e6d6b8168"
   },
-  "form.coverGenStyleMinimal": {
-    "sourceHash": "5e54e0ae6b13e48153d18beb5c349f4af2ea99ee93358cd16b764f02d27ec29a"
+  "form.coverGenStyleStatic6": {
+    "sourceHash": "de97fc50d81c2f0fb001b78ec299c033f7dcff87bd3d8c2b2840e3f7e46ad0b6"
   },
-  "form.coverGenStyleMosaic": {
-    "sourceHash": "6f556675ef685290d6d9d064cc9c41c6fa4b00648842439952d51ca5b4d3c9c0"
+  "form.coverGenStyleStatic7": {
+    "sourceHash": "a48bf002b5f2ec13caaef9e800297afa96e6b08ab802a412c6e83e6c938f7036"
   },
-  "form.coverGenStyleCards": {
-    "sourceHash": "b8ab575ae04e9e3acaf8755e035c2f16001502b2e8452c27c3d794ecb2b3d6e3"
+  "form.coverGenStyleStatic8": {
+    "sourceHash": "8c23a89fe2e3bb09429791371e8f3ff348c96e9860eaa5802a2934f747be9d18"
+  },
+  "form.coverGenStyleStatic9": {
+    "sourceHash": "055cda7416b86659912f3fb550f9e0505c7a550d904428f878206390701cbedd"
+  },
+  "form.coverGenStyleStatic10": {
+    "sourceHash": "e6a4f68fc106423f9e594d34b1d0244ddce8720c0bc353dc29831af2089e3034"
+  },
+  "form.coverGenStyleStatic11": {
+    "sourceHash": "da97d1999c4f75291c161c87ea044ed9a5aa2f9ab978e1223076d7c5e42bf642"
+  },
+  "form.coverGenStyleStatic12": {
+    "sourceHash": "be6e312fbf3cb6a181370b1c3eed4d20ec39f4aab796e6f559d838f9b8a9fd78"
+  },
+  "form.coverGenStyleStatic13": {
+    "sourceHash": "3799a7b6dbc7bee563c55bbf58be40aaaefca0f4eaa3420edeeb35861053e100"
+  },
+  "form.coverGenStyleStatic14": {
+    "sourceHash": "5ab33584596a83881aa4e9da2fc8b47800a52fd74a30c16831962c3f90e97315"
+  },
+  "form.coverGenStyleStatic15": {
+    "sourceHash": "4dacf57097feab45c3daed03c87fb134d85a2d5d2d9f4b57b8202d0a88a25ba3"
+  },
+  "form.coverGenStyleStatic16": {
+    "sourceHash": "ed4cf71cff5bb33b2c096c5604d434f0650ee12cad67281ee7a5a2ad16c6ad0a"
+  },
+  "form.coverGenStyleStatic17": {
+    "sourceHash": "f5897e8a34558ce253bdf1c065fb95e750feff27116acbe8243bad556c10b3e9"
+  },
+  "form.coverGenStyleStatic18": {
+    "sourceHash": "dcf79b92b06d204fc1cae82bf9edf9a16a5ee6f1ef16d3ff8d48d9218dbe9c8b"
+  },
+  "form.coverGenStyleStatic19": {
+    "sourceHash": "5a2cc28ba76e38b13941c380c17581987fb838fc14ec1e040fba010c2ca687b5"
+  },
+  "form.coverGenStyleStatic20": {
+    "sourceHash": "55c97b8bbf739b943dcf791c2efcff42fdee3074fe58b188eb665b7e4c670770"
+  },
+  "form.coverGenStyleStatic21": {
+    "sourceHash": "e3e16f113c0c3afa57862f7902efbf1824142efa43a20acf2b7b905ed923214d"
+  },
+  "form.coverGenStyleStatic22": {
+    "sourceHash": "d7b30110a62a50b7bcb959dcdb674408a3258dc43f37c4861189ddcc92fd6f4e"
   },
   "form.coverGenTone": {
     "sourceHash": "2ae75e16812360be66b62f7f0356815ef69b0f86c4e8e170f88642f0418c4c71"
@@ -4811,14 +4853,14 @@
   "form.coverGenResolution": {
     "sourceHash": "b92421822c213c2b02eb15434c2002336b66b63de6a418b98fbb7f4f6872218b"
   },
-  "form.coverGenResolutionCompact": {
-    "sourceHash": "5d63d587b0b05a752ae482f1acb2c12f3c7b91976371fb9767375653d2c2d5fb"
+  "form.coverGenResolution480p": {
+    "sourceHash": "beaed8907c179d93b4f17dbe8bcc7dc955d07fbffb03c3945e9ad34543b3dbe2"
   },
-  "form.coverGenResolutionStandard": {
-    "sourceHash": "6bea77acefb364ac3d4024c2fd7d82b1426d931cf25274abdc9e2d77969e24d9"
+  "form.coverGenResolution720p": {
+    "sourceHash": "9c450588dc2c41beb28be0630376da6d068306da7d808fcad7bd642c4a93f58b"
   },
-  "form.coverGenResolutionLarge": {
-    "sourceHash": "40ab0013082f8076606c4a9df06abe349eaa4801fd6f7941e7d92d082e4580c0"
+  "form.coverGenResolution1080p": {
+    "sourceHash": "39614a476f396d0308cf0e8174eab9490c6efbe05d84aa591aa3a6eed53b3842"
   },
   "form.coverGenApply": {
     "sourceHash": "a59d38ea798bf1af046e386534d598aa5c3765868177565e9472f49362c78e05"

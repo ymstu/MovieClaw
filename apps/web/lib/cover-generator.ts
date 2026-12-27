@@ -1,34 +1,38 @@
 /**
  * 媒体库静态封面生成——纯 Canvas 2D 绘制逻辑。
  *
- * 不依赖 React / 网络 / 图片解码：调用方把已经加载好的海报图（以及可选的横版
- * 剧照）传进来，按选定风格、配色、标题和分辨率画到 canvas 上。这样同一套绘制
- * 既能用于弹窗里的实时预览，也能用于导出 JPEG 上传，还能在 node:test 里用
- * 假 context 验证每种模板都不会抛错。
- *
- * 画布比例固定 21:10，与现有媒体库封面（控制台卡片 / Jellyfin Primary 图）一致。
+ * 22 套模板对应 NanShare 的 static_1..static_22，画布固定 16:9（854×480 参考
+ * 坐标系，再按实际分辨率等比缩放）。不依赖 React / 网络 / 图片解码：调用方把
+ * 已经加载好的海报图（以及可选的横版剧照）传进来，按选定模板、标题、副标题和
+ * 分辨率画到 canvas 上。同一套绘制既用于弹窗里的实时预览，也用于导出 JPEG
+ * 上传，还能在 node:test 里用假 context 验证每种模板都不会抛错。
  */
 
 export type CoverStyleId =
-  | "shelf"
-  | "grid"
-  | "diagonal"
-  | "spotlight"
-  | "split"
-  | "minimal"
-  | "mosaic"
-  | "cards";
+  | "static_1"
+  | "static_2"
+  | "static_3"
+  | "static_4"
+  | "static_5"
+  | "static_6"
+  | "static_7"
+  | "static_8"
+  | "static_9"
+  | "static_10"
+  | "static_11"
+  | "static_12"
+  | "static_13"
+  | "static_14"
+  | "static_15"
+  | "static_16"
+  | "static_17"
+  | "static_18"
+  | "static_19"
+  | "static_20"
+  | "static_21"
+  | "static_22";
 
-export type CoverToneId =
-  | "auto"
-  | "midnight"
-  | "ember"
-  | "ocean"
-  | "forest"
-  | "rose"
-  | "mono";
-
-export type CoverResolutionId = "compact" | "standard" | "large";
+export type CoverResolutionId = "480p" | "720p" | "1080p";
 
 export interface CoverResolution {
   id: CoverResolutionId;
@@ -36,52 +40,41 @@ export interface CoverResolution {
   height: number;
 }
 
-export interface CoverTone {
-  id: CoverToneId;
-  /** 主背景色（暗部） */
-  base: string;
-  /** 渐变另一端 */
-  baseAlt: string;
-  /** 强调色：细线、光晕、色点 */
-  accent: string;
-  /** 主标题颜色 */
-  ink: string;
-  /** 副标题颜色 */
-  muted: string;
-}
-
 export const COVER_STYLES: readonly CoverStyleId[] = [
-  "shelf",
-  "grid",
-  "diagonal",
-  "spotlight",
-  "split",
-  "minimal",
-  "mosaic",
-  "cards",
+  "static_1",
+  "static_2",
+  "static_3",
+  "static_4",
+  "static_5",
+  "static_6",
+  "static_7",
+  "static_8",
+  "static_9",
+  "static_10",
+  "static_11",
+  "static_12",
+  "static_13",
+  "static_14",
+  "static_15",
+  "static_16",
+  "static_17",
+  "static_18",
+  "static_19",
+  "static_20",
+  "static_21",
+  "static_22",
 ];
 
 export const COVER_RESOLUTIONS: readonly CoverResolution[] = [
-  { id: "compact", width: 630, height: 300 },
-  { id: "standard", width: 1260, height: 600 },
-  { id: "large", width: 1600, height: 762 },
-];
-
-export const COVER_TONES: readonly CoverTone[] = [
-  { id: "auto", base: "#0b1020", baseAlt: "#1a2440", accent: "#f0c674", ink: "#ffffff", muted: "#cbd4e8" },
-  { id: "midnight", base: "#06101f", baseAlt: "#102650", accent: "#6ea8ff", ink: "#ffffff", muted: "#b9c9e6" },
-  { id: "ember", base: "#1a0b07", baseAlt: "#3d170c", accent: "#ff8a4c", ink: "#fff7f0", muted: "#e6c6b8" },
-  { id: "ocean", base: "#041c20", baseAlt: "#0b3844", accent: "#4fd6c8", ink: "#f2fffd", muted: "#b6dcd7" },
-  { id: "forest", base: "#07160d", baseAlt: "#113322", accent: "#8fe3a0", ink: "#f4fff6", muted: "#bfd9c6" },
-  { id: "rose", base: "#1d0714", baseAlt: "#3d112c", accent: "#ff7ab6", ink: "#fff5fa", muted: "#e6bfd3" },
-  { id: "mono", base: "#09090b", baseAlt: "#202027", accent: "#f4f4f5", ink: "#ffffff", muted: "#c4c4cc" },
+  { id: "480p", width: 854, height: 480 },
+  { id: "720p", width: 1280, height: 720 },
+  { id: "1080p", width: 1920, height: 1080 },
 ];
 
 export interface CoverRenderInput {
   width: number;
   height: number;
   style: CoverStyleId;
-  tone: CoverToneId;
   title: string;
   subtitle: string;
   /** 竖版海报（2:3）；不足时循环复用，空数组时只画底色与标题 */
@@ -90,22 +83,15 @@ export interface CoverRenderInput {
   backdrops?: CanvasImageSource[];
 }
 
-const SANS_FONT =
+const REF_W = 854;
+const REF_H = 480;
+const TITLE_SIZE = (170 * REF_H) / 1080;
+const SUBTITLE_SIZE = 36;
+const BG_BLUR = 30;
+
+const TITLE_FONT_FAMILY =
   '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif';
-
-function toneOf(id: CoverToneId): CoverTone {
-  return COVER_TONES.find((tone) => tone.id === id) ?? COVER_TONES[0];
-}
-
-function hexToRgba(hex: string, alpha: number): string {
-  const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!match) return hex;
-  const value = parseInt(match[1], 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
-}
+const SUBTITLE_FONT_FAMILY = 'Georgia, "Times New Roman", "Noto Serif", serif';
 
 function imageSize(image: CanvasImageSource): { width: number; height: number } {
   const candidate = image as unknown as {
@@ -143,6 +129,28 @@ function roundedRectPath(
   ctx.closePath();
 }
 
+function roundedPolygonPath(
+  ctx: CanvasRenderingContext2D,
+  points: Array<[number, number]>,
+  radius: number,
+): void {
+  const n = points.length;
+  if (n < 3) return;
+  ctx.beginPath();
+  const r = Math.max(0, radius);
+  const [sx, sy] = points[0];
+  const [lx, ly] = points[n - 1];
+  const startX = sx + ((lx - sx) * r) / Math.hypot(lx - sx, ly - sy || 1);
+  const startY = sy + ((ly - sy) * r) / Math.hypot(lx - sx, ly - sy || 1);
+  ctx.moveTo(startX, startY);
+  for (let i = 0; i < n; i += 1) {
+    const curr = points[i];
+    const next = points[(i + 1) % n];
+    ctx.arcTo(curr[0], curr[1], next[0], next[1], r);
+  }
+  ctx.closePath();
+}
+
 function drawImageCoverRaw(
   ctx: CanvasRenderingContext2D,
   image: CanvasImageSource,
@@ -161,129 +169,611 @@ function drawImageCoverRaw(
   ctx.drawImage(image, sx, sy, sw, sh, x, y, w, h);
 }
 
-function drawImageCover(
-  ctx: CanvasRenderingContext2D,
-  image: CanvasImageSource,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  radius = 0,
-): void {
-  ctx.save();
-  if (radius > 0) {
-    roundedRectPath(ctx, x, y, w, h, radius);
-    ctx.clip();
-  } else {
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-  }
-  drawImageCoverRaw(ctx, image, x, y, w, h);
-  ctx.restore();
+function pickAt(images: readonly CanvasImageSource[], index: number): CanvasImageSource | null {
+  if (!images.length) return null;
+  const normalized = ((index % images.length) + images.length) % images.length;
+  return images[normalized];
 }
 
-function drawPosterCard(
-  ctx: CanvasRenderingContext2D,
-  image: CanvasImageSource,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  radius: number,
-  shadow = true,
-): void {
-  ctx.save();
-  if (shadow) {
-    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-    ctx.shadowBlur = h * 0.09;
-    ctx.shadowOffsetY = h * 0.035;
-  }
-  roundedRectPath(ctx, x, y, w, h, radius);
-  ctx.fillStyle = "#0a0c12";
-  ctx.fill();
-  ctx.restore();
-
-  drawImageCover(ctx, image, x, y, w, h, radius);
-
-  ctx.save();
-  roundedRectPath(ctx, x, y, w, h, radius);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
-  ctx.lineWidth = Math.max(1, Math.min(w, h) * 0.012);
-  ctx.stroke();
-  ctx.restore();
+function posterAt(posters: readonly CanvasImageSource[], index: number): CanvasImageSource | null {
+  return pickAt(posters, index);
 }
 
-function fillToneBackground(
+function backdropAt(
+  backdrops: readonly CanvasImageSource[],
+  posters: readonly CanvasImageSource[],
+  index: number,
+): CanvasImageSource | null {
+  return pickAt(backdrops.length ? backdrops : posters, index);
+}
+
+interface BackgroundOptions {
+  blur?: number;
+  brightness?: number;
+  vignette?: number;
+  leftGradient?: number;
+}
+
+function createScratchCanvas(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  tone: CoverTone,
-): void {
-  const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, tone.base);
-  gradient.addColorStop(1, tone.baseAlt);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, width, height);
-
-  const glow = ctx.createRadialGradient(
-    width * 0.78,
-    height * 0.16,
-    0,
-    width * 0.78,
-    height * 0.16,
-    Math.max(width, height) * 0.72,
-  );
-  glow.addColorStop(0, hexToRgba(tone.accent, 0.2));
-  glow.addColorStop(1, hexToRgba(tone.accent, 0));
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
+): HTMLCanvasElement | OffscreenCanvas | null {
+  const canvas = (ctx as unknown as { canvas?: HTMLCanvasElement }).canvas;
+  const doc = canvas?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+  if (doc?.createElement) {
+    const scratch = doc.createElement("canvas");
+    scratch.width = Math.max(1, Math.round(width));
+    scratch.height = Math.max(1, Math.round(height));
+    return scratch;
+  }
+  if (typeof OffscreenCanvas !== "undefined") {
+    return new OffscreenCanvas(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+  }
+  return null;
 }
 
-function drawBlurredBackdrop(
+function getContextScale(ctx: CanvasRenderingContext2D): { sx: number; sy: number } {
+  const transform = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+  return {
+    sx: transform && transform.a ? Math.abs(transform.a) : 1,
+    sy: transform && transform.d ? Math.abs(transform.d) : 1,
+  };
+}
+
+function drawImageContainRaw(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
+  const { width: iw, height: ih } = imageSize(image);
+  if (!iw || !ih) return;
+  const scale = Math.min(w / iw, h / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+/** 把图片按 cover 铺满参考画布；可选模糊 / 亮度 / 透明度 / 额外 filter。 */
+function drawCoverLayer(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  options: { blur?: number; brightness?: number; alpha?: number; filter?: string } = {},
+): void {
+  const { blur = 0, brightness = 1, alpha = 1, filter } = options;
+  const filters: string[] = [];
+  if (blur > 0) filters.push(`blur(${blur}px)`);
+  if (brightness !== 1) filters.push(`brightness(${brightness})`);
+  if (filter) filters.push(filter);
+
+  const { width: iw, height: ih } = imageSize(image);
+
+  if (blur > 0 && iw && ih) {
+    const margin = Math.ceil(blur * 3 + 8);
+    const { sx: scaleX, sy: scaleY } = getContextScale(ctx);
+    const base = createScratchCanvas(
+      ctx,
+      (REF_W + margin * 2) * scaleX,
+      (REF_H + margin * 2) * scaleY,
+    );
+    const scratch = base
+      ? createScratchCanvas(
+          ctx,
+          (REF_W + margin * 2) * scaleX,
+          (REF_H + margin * 2) * scaleY,
+        )
+      : null;
+    const baseCtx = base?.getContext("2d") as CanvasRenderingContext2D | null;
+    const scratchCtx = scratch?.getContext("2d") as CanvasRenderingContext2D | null;
+    if (base && baseCtx && scratch && scratchCtx) {
+      baseCtx.save();
+      baseCtx.scale(scaleX, scaleY);
+      const scale = Math.max(REF_W / iw, REF_H / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const imgX = margin + (REF_W - dw) / 2;
+      const imgY = margin + (REF_H - dh) / 2;
+      baseCtx.drawImage(image, imgX, imgY, dw, dh);
+      // 用边缘像素向外延伸一圈，避免模糊在画布边缘采样到透明像素而发黑。
+      const edge = Math.max(1, margin);
+      baseCtx.drawImage(image, 0, 0, 1, ih, imgX - edge, imgY, edge, dh);
+      baseCtx.drawImage(image, iw - 1, 0, 1, ih, imgX + dw, imgY, edge, dh);
+      baseCtx.drawImage(image, 0, 0, iw, 1, imgX, imgY - edge, dw, edge);
+      baseCtx.drawImage(image, 0, ih - 1, iw, 1, imgX, imgY + dh, dw, edge);
+      baseCtx.drawImage(image, 0, 0, 1, 1, imgX - edge, imgY - edge, edge, edge);
+      baseCtx.drawImage(image, iw - 1, 0, 1, 1, imgX + dw, imgY - edge, edge, edge);
+      baseCtx.drawImage(image, 0, ih - 1, 1, 1, imgX - edge, imgY + dh, edge, edge);
+      baseCtx.drawImage(image, iw - 1, ih - 1, 1, 1, imgX + dw, imgY + dh, edge, edge);
+      baseCtx.restore();
+
+      scratchCtx.save();
+      scratchCtx.scale(scaleX, scaleY);
+      if (filters.length) scratchCtx.filter = filters.join(" ");
+      scratchCtx.drawImage(base, 0, 0, REF_W + margin * 2, REF_H + margin * 2);
+      scratchCtx.restore();
+
+      ctx.save();
+      if (alpha !== 1) ctx.globalAlpha *= alpha;
+      ctx.drawImage(scratch, -margin, -margin, REF_W + margin * 2, REF_H + margin * 2);
+      ctx.restore();
+      return;
+    }
+  }
+
+  ctx.save();
+  if (alpha !== 1) ctx.globalAlpha *= alpha;
+  if (filters.length) ctx.filter = filters.join(" ");
+  drawImageCoverRaw(ctx, image, 0, 0, REF_W, REF_H);
+  ctx.restore();
+}
+
+const dominantColorCache = new WeakMap<object, [number, number, number] | null>();
+
+function sampleDominantColor(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+): [number, number, number] | null {
+  if (typeof image !== "object" || image === null) return null;
+  const key = image as object;
+  const cached = dominantColorCache.get(key);
+  if (cached !== undefined) return cached;
+  const scratch = createScratchCanvas(ctx, 24, 24);
+  const scratchCtx = scratch?.getContext("2d") as CanvasRenderingContext2D | null;
+  let result: [number, number, number] | null = null;
+  if (scratch && scratchCtx) {
+    try {
+      drawImageCoverRaw(scratchCtx, image, 0, 0, 24, 24);
+      const data = scratchCtx.getImageData(0, 0, 24, 24).data;
+      const sr: number[] = [];
+      const sg: number[] = [];
+      const sb: number[] = [];
+      let ar = 0;
+      let ag = 0;
+      let ab = 0;
+      let an = 0;
+      let lr = 0;
+      let lg = 0;
+      let lb = 0;
+      let ln = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 128) continue;
+        const cr = data[i];
+        const cg = data[i + 1];
+        const cb = data[i + 2];
+        ar += cr;
+        ag += cg;
+        ab += cb;
+        an += 1;
+        const luma = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+        if (luma >= 25 && luma <= 235) {
+          lr += cr;
+          lg += cg;
+          lb += cb;
+          ln += 1;
+          const sat = Math.max(cr, cg, cb) - Math.min(cr, cg, cb);
+          if (sat >= 40) {
+            sr.push(cr);
+            sg.push(cg);
+            sb.push(cb);
+          }
+        }
+      }
+      const median = (values: number[]) => {
+        values.sort((a, b) => a - b);
+        return values[values.length >> 1];
+      };
+      if (sr.length > 0) result = [median(sr), median(sg), median(sb)];
+      else if (ln > 0) result = [lr / ln, lg / ln, lb / ln];
+      else if (an > 0) result = [ar / an, ag / an, ab / an];
+    } catch {
+      result = null;
+    }
+  }
+  dominantColorCache.set(key, result);
+  return result;
+}
+
+function rgbString(color: [number, number, number], factor = 1): string {
+  const clamp = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
+  return `rgb(${clamp(color[0] * factor)}, ${clamp(color[1] * factor)}, ${clamp(color[2] * factor)})`;
+}
+
+/** 椭圆径向暗角：t=0 中心、t=1 四角，alpha = strength * t^power。 */
+function applyEllipticalVignette(
+  ctx: CanvasRenderingContext2D,
+  stops: Array<[number, number]>,
+): void {
+  ctx.save();
+  ctx.translate(REF_W / 2, REF_H / 2);
+  ctx.scale(1, REF_H / REF_W);
+  const radius = (REF_W / 2) * Math.SQRT2;
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  for (const [t, alpha] of stops) {
+    gradient.addColorStop(t, `rgba(0, 0, 0, ${alpha})`);
+  }
+  ctx.fillStyle = gradient;
+  ctx.fillRect(-900, -900, 1800, 1800);
+  ctx.restore();
+}
+
+/** 覆盖整个参考画布的轻微胶片颗粒（仅背景使用）。 */
+function drawFilmGrain(
+  ctx: CanvasRenderingContext2D,
+  seed: number,
+  strength: number,
+): void {
+  if (!(strength > 0)) return;
+  const size = 128;
+  const tile = createScratchCanvas(ctx, size, size);
+  const tileCtx = tile?.getContext("2d") as CanvasRenderingContext2D | null;
+  if (!tile || !tileCtx) return;
+  let state = seed >>> 0;
+  const rand = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const image = tileCtx.createImageData(size, size);
+  const data = image.data;
+  // 噪声目标标准差约等于 strength；中等亮度下 0.577 * alpha * 130 ≈ strength。
+  const maxAlpha = Math.max(0, Math.min(1, strength / 75));
+  for (let i = 0; i < data.length; i += 4) {
+    const n = rand() * 2 - 1;
+    const value = n >= 0 ? 255 : 0;
+    data[i] = value;
+    data[i + 1] = value;
+    data[i + 2] = value;
+    data[i + 3] = Math.round(Math.abs(n) * maxAlpha * 255);
+  }
+  tileCtx.putImageData(image, 0, 0);
+  const pattern = ctx.createPattern?.(tile, "repeat");
+  if (!pattern) return;
+  ctx.save();
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, REF_W, REF_H);
+  ctx.restore();
+}
+
+/** 把灰度径向渐变以 multiply 方式压到已有画面上；k 为 0..1 的亮度系数。 */
+function applyRadialMultiplyAt(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  kAt: (rell: number) => number,
+): void {
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.translate(cx, cy);
+  ctx.scale(1, ry / rx);
+  const maxRel = Math.SQRT2;
+  const radius = rx * maxRel;
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  const steps = 14;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const k = Math.max(0, Math.min(1, kAt(t * maxRel)));
+    const value = Math.round(k * 255);
+    gradient.addColorStop(t, `rgb(${value}, ${value}, ${value})`);
+  }
+  ctx.fillStyle = gradient;
+  ctx.fillRect(-900, -900, 1800, 1800);
+  ctx.restore();
+}
+
+function applyRadialMultiply(
+  ctx: CanvasRenderingContext2D,
+  kAt: (rell: number) => number,
+): void {
+  applyRadialMultiplyAt(ctx, REF_W / 2, REF_H / 2, REF_W / 2, REF_H / 2, kAt);
+}
+
+/** 样式 2–4：主色底 + contain 矩形外叠加模糊 cover、矩形内叠加清晰 contain（加法混合）+ 可选白色叠层。 */
+function drawContainBlurBackground(
   ctx: CanvasRenderingContext2D,
   image: CanvasImageSource | null,
-  width: number,
-  height: number,
-  tone: CoverTone,
+  options: {
+    blur?: number;
+    blurWeight?: number;
+    baseFactor?: number;
+    containAlpha?: number;
+    whiteOverlay?: number;
+    grainSeed?: number;
+    grainStrength?: number;
+  } = {},
 ): void {
-  fillToneBackground(ctx, width, height, tone);
-  if (image) {
-    ctx.save();
-    ctx.filter = `blur(${Math.round(height * 0.06)}px) brightness(0.62) saturate(1.25)`;
-    drawImageCoverRaw(ctx, image, -width * 0.05, -height * 0.05, width * 1.1, height * 1.1);
-    ctx.restore();
-    // 滤镜不支持的浏览器也要压暗，保证前景文字对比度
-    ctx.fillStyle = hexToRgba(tone.base, 0.42);
-    ctx.fillRect(0, 0, width, height);
+  if (!image) return;
+  const {
+    blur = 30,
+    blurWeight = 0.2,
+    baseFactor = 0.67,
+    containAlpha = 0.2,
+    whiteOverlay = 0,
+    grainSeed = 1,
+    grainStrength = 0,
+  } = options;
+  const dominant = sampleDominantColor(ctx, image);
+  ctx.save();
+  if (dominant) {
+    // 颗粒噪声在亮/暗通道上的均值偏移不同，填充底色时做轻微补偿。
+    const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+    const r = clamp(dominant[0] * baseFactor + 0.5 * grainStrength);
+    const g = clamp(dominant[1] * baseFactor - 0.55 * grainStrength);
+    const b = clamp(dominant[2] * baseFactor - 0.65 * grainStrength);
+    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+  } else {
+    ctx.fillStyle = "rgb(153, 38, 36)";
   }
-  const shade = ctx.createLinearGradient(0, 0, 0, height);
-  shade.addColorStop(0, hexToRgba(tone.base, 0.18));
-  shade.addColorStop(0.55, hexToRgba(tone.base, 0.32));
-  shade.addColorStop(1, hexToRgba(tone.base, 0.9));
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, 0, REF_W, REF_H);
+  ctx.restore();
+
+  const { width: iw, height: ih } = imageSize(image);
+  if (iw && ih) {
+    const scale = Math.min(REF_W / iw, REF_H / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = (REF_W - dw) / 2;
+    const dy = (REF_H - dh) / 2;
+
+    // contain 矩形之外：加法叠加模糊 cover 图
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, REF_W, REF_H);
+    ctx.rect(dx, dy, dw, dh);
+    ctx.clip("evenodd");
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha *= blurWeight;
+    drawCoverLayer(ctx, image, { blur });
+    ctx.restore();
+
+    // contain 矩形之内：加法叠加清晰 contain 图
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(dx, dy, dw, dh);
+    ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha *= containAlpha;
+    drawImageContainRaw(ctx, image, 0, 0, REF_W, REF_H);
+    ctx.restore();
+
+    if (whiteOverlay > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 255, 255, ${whiteOverlay})`;
+      ctx.fillRect(dx, dy, dw, dh);
+      ctx.restore();
+    }
+  }
+  drawFilmGrain(ctx, grainSeed, grainStrength);
 }
 
-function drawVignette(
+/** 样式 11：轻微放大的锐利 cover 背景 + 强径向压暗（中心保持原亮度）。 */
+/** 样式 5–16 通用：主色底 + 模糊 cover 图（权重 weight）+ 椭圆暗角。 */
+function drawSoftBackground(
   ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  tone: CoverTone,
-  strength = 0.55,
+  image: CanvasImageSource | null,
+  options: {
+    blur?: number;
+    weight?: number;
+    colorFactor?: number;
+    vignette?: number;
+    grainSeed?: number;
+    grainStrength?: number;
+  } = {},
 ): void {
-  const vignette = ctx.createRadialGradient(
-    width / 2,
-    height / 2,
-    Math.min(width, height) * 0.2,
-    width / 2,
-    height / 2,
-    Math.max(width, height) * 0.68,
-  );
-  vignette.addColorStop(0, hexToRgba(tone.base, 0));
-  vignette.addColorStop(1, hexToRgba(tone.base, strength));
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, width, height);
+  if (!image) return;
+  const {
+    blur = 30,
+    weight = 0.35,
+    colorFactor = 0.35,
+    vignette = 0.65,
+    grainSeed = 1,
+    grainStrength = 0,
+  } = options;
+  const dominant = sampleDominantColor(ctx, image);
+  if (dominant) {
+    ctx.save();
+    ctx.fillStyle = rgbString(dominant, colorFactor);
+    ctx.fillRect(0, 0, REF_W, REF_H);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha *= weight;
+    drawCoverLayer(ctx, image, { blur });
+    ctx.restore();
+  } else {
+    drawCoverLayer(ctx, image, { blur, brightness: 0.55 });
+  }
+  const stops: Array<[number, number]> = [];
+  for (let i = 0; i <= 8; i += 1) {
+    const t = i / 8;
+    stops.push([t, vignette * t * t]);
+  }
+  applyEllipticalVignette(ctx, stops);
+  if (grainStrength > 0) drawFilmGrain(ctx, grainSeed, grainStrength);
+}
+
+/** 样式 13：主色纯色底 + 中心轻微提亮。 */
+function drawFlatColorBackground(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource | null,
+): void {
+  if (!image) return;
+  const dominant = sampleDominantColor(ctx, image);
+  ctx.save();
+  ctx.fillStyle = dominant ? rgbString(dominant, 0.3) : "rgb(68, 17, 16)";
+  ctx.fillRect(0, 0, REF_W, REF_H);
+  ctx.restore();
+  const stops: Array<[number, number]> = [];
+  for (let i = 0; i <= 8; i += 1) {
+    const t = i / 8;
+    stops.push([t, 0.17 * t ** 5]);
+  }
+  applyEllipticalVignette(ctx, stops);
+}
+
+/** 样式 1：放大 poster 主体 + 低透明度 contain 叠层 + 左侧压暗渐变。 */
+function drawStyle1Background(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource | null,
+): void {
+  if (!image) return;
+  const dominant = sampleDominantColor(ctx, image);
+  ctx.save();
+  ctx.fillStyle = dominant ? rgbString(dominant, 0.81) : "rgb(74, 20, 18)";
+  ctx.fillRect(0, 0, REF_W, REF_H);
+  ctx.restore();
+
+  const { width: iw, height: ih } = imageSize(image);
+  if (iw && ih) {
+    const scale = 999 / ih;
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const left = 547 - dw / 2;
+    const top = 238 - dh / 2;
+    ctx.save();
+    ctx.filter = "brightness(0.81)";
+    ctx.drawImage(image, left, top, dw, dh);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha *= 0.06;
+    ctx.filter = "brightness(0.81)";
+    drawImageContainRaw(ctx, image, 0, 0, REF_W, REF_H);
+    ctx.restore();
+  }
+
+  const gradient = ctx.createLinearGradient(0, 0, 510, 0);
+  const stops: Array<[number, number]> = [
+    [0, 0.89],
+    [0.2, 0.81],
+    [0.4, 0.7],
+    [0.51, 0.62],
+    [0.61, 0.56],
+    [0.71, 0.34],
+    [0.8, 0.18],
+    [0.9, 0.058],
+    [1, 0],
+  ];
+  for (const [t, alpha] of stops) gradient.addColorStop(t, `rgba(0, 0, 0, ${alpha})`);
+  ctx.save();
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 510, REF_H);
+  ctx.restore();
+}
+
+function drawBackground(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource | null,
+  options: BackgroundOptions = {},
+): void {
+  if (!image) return;
+  const { blur = 0, brightness = 1, vignette = 0, leftGradient = 0 } = options;
+  drawCoverLayer(ctx, image, { blur, brightness });
+
+  if (leftGradient > 0) {
+    const gradient = ctx.createLinearGradient(0, 0, 500, 0);
+    gradient.addColorStop(0, `rgba(0, 0, 0, ${leftGradient})`);
+    gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 500, REF_H);
+  }
+  if (vignette > 0) {
+    const stops: Array<[number, number]> = [];
+    for (let i = 0; i <= 8; i += 1) {
+      const t = i / 8;
+      stops.push([t, vignette * t * t]);
+    }
+    applyEllipticalVignette(ctx, stops);
+  }
+}
+
+interface CardShadow {
+  blur?: number;
+  offsetY?: number;
+  color?: string;
+}
+
+interface CardOptions {
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  radius?: number;
+  rotation?: number;
+  brightness?: number;
+  shadow?: boolean | CardShadow;
+  blur?: number;
+  filter?: string;
+  alpha?: number;
+  fit?: "cover" | "square";
+}
+
+function drawCard(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource | null,
+  options: CardOptions,
+): void {
+  if (!image) return;
+  const {
+    cx,
+    cy,
+    w,
+    h,
+    radius = 8,
+    rotation = 0,
+    brightness = 1,
+    shadow = true,
+    blur = 0,
+    filter,
+    alpha = 1,
+    fit = "cover",
+  } = options;
+
+  ctx.save();
+  if (alpha < 1) ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+  if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+
+  if (shadow) {
+    const config = typeof shadow === "object" ? shadow : {};
+    ctx.save();
+    ctx.shadowColor = config.color ?? "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = config.blur ?? 14;
+    ctx.shadowOffsetY = config.offsetY ?? 8;
+    ctx.fillStyle = "#000000";
+    roundedRectPath(ctx, -w / 2, -h / 2, w, h, radius);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
+  roundedRectPath(ctx, -w / 2, -h / 2, w, h, radius);
+  ctx.clip();
+  const filters: string[] = [];
+  if (blur > 0) filters.push(`blur(${blur}px)`);
+  if (filter) filters.push(filter);
+  if (filters.length) ctx.filter = filters.join(" ");
+  if (fit === "square") {
+    // 取源图居中正方形再拉伸填满卡片（窄卡片会等比压窄字形）。
+    const { width: iw, height: ih } = imageSize(image);
+    if (iw && ih) {
+      const side = Math.min(iw, ih);
+      ctx.drawImage(image, (iw - side) / 2, (ih - side) / 2, side, side, -w / 2, -h / 2, w, h);
+    }
+  } else {
+    drawImageCoverRaw(ctx, image, -w / 2, -h / 2, w, h);
+  }
+  ctx.filter = "none";
+  if (brightness < 1) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${Math.max(0, Math.min(1, 1 - brightness))})`;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+  }
+  ctx.restore();
+  ctx.restore();
 }
 
 /**
@@ -359,632 +849,1091 @@ export function fitCoverLines(
   return { lines, size };
 }
 
-function fitSpacedText(
+function fitSingleLine(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
   maxSize: number,
   minSize: number,
-  spacingRatio: number,
-  weight: number,
-): { text: string; size: number; width: number } {
+  setFont: (size: number) => void,
+): { text: string; size: number } {
   const cleaned = text.replace(/\s+/g, " ").trim();
-  if (!cleaned) return { text: "", size: maxSize, width: 0 };
-  const measureLine = (value: string, size: number) => {
-    ctx.font = `${weight} ${Math.round(size)}px ${SANS_FONT}`;
-    const chars = Array.from(value);
-    let width = 0;
-    for (const char of chars) width += ctx.measureText(char).width + size * spacingRatio;
-    return Math.max(0, width - size * spacingRatio);
-  };
-  const high = Math.max(8, Math.round(maxSize));
-  const low = Math.max(8, Math.min(high, Math.round(minSize)));
-  const step = Math.max(1, Math.ceil((high - low) / 20));
-  let size = low;
-  for (let candidate = high; candidate >= low; candidate -= step) {
-    size = candidate;
-    if (measureLine(cleaned, candidate) <= maxWidth) break;
-  }
-  let output = cleaned;
-  if (measureLine(output, size) > maxWidth) {
-    while (Array.from(output).length > 1 && measureLine(output + "…", size) > maxWidth) {
-      output = Array.from(output).slice(0, -1).join("");
+  if (!cleaned) return { text: "", size: maxSize };
+  const low = Math.max(8, Math.min(maxSize, minSize));
+  setFont(maxSize);
+  if (ctx.measureText(cleaned).width <= maxWidth) return { text: cleaned, size: maxSize };
+
+  let lo = low;
+  let hi = maxSize;
+  let best = low;
+  for (let i = 0; i < 22; i += 1) {
+    const mid = (lo + hi) / 2;
+    setFont(mid);
+    if (ctx.measureText(cleaned).width <= maxWidth) {
+      best = mid;
+      lo = mid;
+    } else {
+      hi = mid;
     }
-    output += "…";
   }
-  return { text: output, size, width: measureLine(output, size) };
+  setFont(best);
+  if (ctx.measureText(cleaned).width <= maxWidth) return { text: cleaned, size: best };
+
+  let output = cleaned;
+  while (Array.from(output).length > 1) {
+    const next = Array.from(output).slice(0, -1).join("");
+    setFont(best);
+    if (ctx.measureText(next + "…").width <= maxWidth) {
+      output = next + "…";
+      break;
+    }
+    output = next;
+  }
+  return { text: output, size: best };
 }
 
-function drawSpacedLine(
+interface CoverTextOptions {
+  x: number;
+  top: number;
+  align?: "left" | "center";
+  maxWidth: number;
+  color?: string;
+  glow?: boolean;
+  shadow?: boolean | CardShadow;
+}
+
+function applyTextShadow(
+  ctx: CanvasRenderingContext2D,
+  shadow: boolean | CardShadow | undefined,
+): void {
+  if (shadow === false) {
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    return;
+  }
+  const config = typeof shadow === "object" ? shadow : {};
+  ctx.shadowColor = config.color ?? "rgba(0, 0, 0, 0.55)";
+  ctx.shadowBlur = config.blur ?? 10;
+  ctx.shadowOffsetY = config.offsetY ?? 3;
+}
+
+function drawTitleText(
   ctx: CanvasRenderingContext2D,
   text: string,
-  x: number,
-  y: number,
-  size: number,
-  spacingRatio: number,
-  align: CanvasTextAlign,
-  width: number,
+  options: CoverTextOptions,
 ): void {
-  const chars = Array.from(text);
-  const spacing = size * spacingRatio;
-  let cursor = align === "center" ? x - width / 2 : align === "right" ? x - width : x;
-  for (const char of chars) {
-    ctx.fillText(char, cursor, y);
-    cursor += ctx.measureText(char).width + spacing;
-  }
-}
-
-interface TitleStackOptions {
-  x: number;
-  y: number;
-  maxWidth: number;
-  align?: CanvasTextAlign;
-  anchor?: "top" | "middle" | "bottom";
-  titleSize: number;
-  titleMinSize?: number;
-  titleMaxLines?: number;
-  subtitleSize?: number;
-  titleColor?: string;
-  subtitleColor?: string;
-  accent?: string;
-  shadow?: boolean;
-}
-
-function drawTitleStack(
-  ctx: CanvasRenderingContext2D,
-  input: CoverRenderInput,
-  tone: CoverTone,
-  options: TitleStackOptions,
-): number {
-  const align = options.align ?? "left";
-  const titleMaxSize = options.titleSize;
-  const titleMinSize = options.titleMinSize ?? Math.max(10, titleMaxSize * 0.5);
-  const maxLines = options.titleMaxLines ?? 2;
-  const titleFit = fitCoverLines(
-    input.title,
+  const fit = fitSingleLine(
+    ctx,
+    text,
     options.maxWidth,
-    maxLines,
-    titleMaxSize,
-    titleMinSize,
+    TITLE_SIZE,
+    TITLE_SIZE * 0.45,
     (size) => {
-      ctx.font = `700 ${Math.round(size)}px ${SANS_FONT}`;
+      ctx.font = `900 ${size}px ${TITLE_FONT_FAMILY}`;
     },
-    (text) => ctx.measureText(text).width,
   );
-  const titleLineHeight = titleFit.size * 1.14;
-  const titleHeight = titleFit.lines.length * titleLineHeight;
-
-  const subtitleText = input.subtitle.trim();
-  const subtitleMaxSize = options.subtitleSize ?? titleFit.size * 0.36;
-  const subtitleMinSize = Math.max(9, subtitleMaxSize * 0.55);
-  const subtitleFit = subtitleText
-    ? fitSpacedText(ctx, subtitleText, options.maxWidth, subtitleMaxSize, subtitleMinSize, 0.14, 500)
-    : null;
-  const subtitleHeight = subtitleFit ? subtitleFit.size * 1.3 : 0;
-  const gap = titleHeight && subtitleFit ? subtitleFit.size * 0.65 : 0;
-
-  const hasText = titleFit.lines.length > 0 || subtitleFit !== null;
-  const accentHeight = options.accent && hasText ? Math.max(2, Math.round(input.height * 0.006)) : 0;
-  const accentGap = accentHeight ? Math.max(6, input.height * 0.024) : 0;
-  const total = accentHeight + accentGap + titleHeight + gap + subtitleHeight;
-  if (total <= 0) return 0;
-
-  const anchor = options.anchor ?? "top";
-  let top =
-    anchor === "bottom" ? options.y - total : anchor === "middle" ? options.y - total / 2 : options.y;
-
+  if (!fit.text) return;
+  const size = fit.size;
   ctx.save();
-  if (accentHeight) {
-    const accentWidth = Math.max(input.height * 0.1, 28);
-    const accentX =
-      align === "center"
-        ? options.x - accentWidth / 2
-        : align === "right"
-          ? options.x - accentWidth
-          : options.x;
-    ctx.fillStyle = options.accent ?? tone.accent;
-    roundedRectPath(ctx, accentX, top, accentWidth, accentHeight, accentHeight / 2);
-    ctx.fill();
-    top += accentHeight + accentGap;
-  }
-
-  if (titleFit.lines.length) {
-    ctx.font = `700 ${Math.round(titleFit.size)}px ${SANS_FONT}`;
-    ctx.textAlign = align;
-    ctx.textBaseline = "top";
-    ctx.fillStyle = options.titleColor ?? tone.ink;
-    if (options.shadow) {
-      ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
-      ctx.shadowBlur = titleFit.size * 0.35;
-      ctx.shadowOffsetY = titleFit.size * 0.08;
-    }
-    let cursorY = top;
-    for (const line of titleFit.lines) {
-      ctx.fillText(line, options.x, cursorY);
-      cursorY += titleLineHeight;
-    }
-    ctx.shadowColor = "transparent";
-    ctx.shadowBlur = 0;
+  ctx.font = `900 ${size}px ${TITLE_FONT_FAMILY}`;
+  ctx.textBaseline = "top";
+  ctx.textAlign = options.align ?? "left";
+  ctx.fillStyle = options.color ?? "#ffffff";
+  const inkDx = size * 0.0265;
+  const x = options.align === "center" ? options.x : options.x - inkDx;
+  const y = options.top - inkDx;
+  if (options.glow) {
+    ctx.shadowColor = "rgba(255, 255, 255, 0.65)";
+    ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 0;
-    top += titleHeight + gap;
-  }
-
-  if (subtitleFit) {
-    ctx.font = `500 ${Math.round(subtitleFit.size)}px ${SANS_FONT}`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = options.subtitleColor ?? tone.muted;
-    if (options.shadow) {
-      ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-      ctx.shadowBlur = subtitleFit.size * 0.4;
-      ctx.shadowOffsetY = subtitleFit.size * 0.1;
-    }
-    drawSpacedLine(
-      ctx,
-      subtitleFit.text,
-      options.x,
-      top,
-      subtitleFit.size,
-      0.14,
-      align,
-      subtitleFit.width,
-    );
-    ctx.shadowColor = "transparent";
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
+    ctx.fillText(fit.text, x, y);
+    ctx.shadowColor = "rgba(255, 255, 255, 0.35)";
+    ctx.shadowBlur = 4;
+    ctx.fillText(fit.text, x, y);
+  } else {
+    applyTextShadow(ctx, options.shadow);
+    ctx.fillText(fit.text, x, y);
   }
   ctx.restore();
-  return total;
 }
 
-function drawShelfStyle(
+function drawSubtitleText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  options: CoverTextOptions,
+): void {
+  const fit = fitSingleLine(
+    ctx,
+    text,
+    options.maxWidth,
+    SUBTITLE_SIZE,
+    SUBTITLE_SIZE * 0.45,
+    (size) => {
+      ctx.font = `italic 700 ${size}px ${SUBTITLE_FONT_FAMILY}`;
+    },
+  );
+  if (!fit.text) return;
+  const size = fit.size;
+  ctx.save();
+  ctx.font = `italic 700 ${size}px ${SUBTITLE_FONT_FAMILY}`;
+  ctx.textBaseline = "top";
+  ctx.textAlign = options.align ?? "left";
+  ctx.fillStyle = options.color ?? "#ffffff";
+  const inkDx = size * 0.0556;
+  const x = options.align === "center" ? options.x : options.x - inkDx;
+  const y = options.top;
+  // 系统衬线斜体比 NanShare 的展示字体略高，纵向轻微压缩以对齐字高与基线。
+  const squash = 0.88;
+  const inkTop = size / 12;
+  ctx.translate(0, (y + inkTop) * (1 - squash));
+  ctx.scale(1, squash);
+  if (options.glow) {
+    ctx.shadowColor = "rgba(255, 255, 255, 0.65)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 0;
+    ctx.fillText(fit.text, x, y);
+    ctx.shadowColor = "rgba(255, 255, 255, 0.35)";
+    ctx.shadowBlur = 4;
+    ctx.fillText(fit.text, x, y);
+  } else {
+    applyTextShadow(ctx, options.shadow);
+    ctx.fillText(fit.text, x, y);
+  }
+  ctx.restore();
+}
+
+function drawStandardText(
   ctx: CanvasRenderingContext2D,
   input: CoverRenderInput,
-  tone: CoverTone,
+  variant: "standard" | "bottom" | "style13" = "standard",
+): void {
+  const top = variant === "bottom" ? 295 : variant === "style13" ? 77 : 75;
+  const subtitleTop = variant === "bottom" ? 400 : 180;
+  drawTitleText(ctx, input.title, {
+    x: 48,
+    top,
+    maxWidth: 760,
+    align: "left",
+  });
+  drawSubtitleText(ctx, input.subtitle, {
+    x: 49,
+    top: subtitleTop,
+    maxWidth: 760,
+    align: "left",
+  });
+}
+
+function drawRoundedBar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string,
+): void {
+  ctx.save();
+  ctx.fillStyle = color;
+  roundedRectPath(ctx, x, y, w, h, 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function style1(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+): void {
+  drawStyle1Background(ctx, posterAt(posters, 0));
+  const centersX = [97, 232, 367, 502, 637, 772];
+  const centersY = [350, 354, 355, 353, 348, 346];
+  for (let i = 0; i < 6; i += 1) {
+    drawCard(ctx, posterAt(posters, i + 1), {
+      cx: centersX[i],
+      cy: centersY[i],
+      w: 119,
+      h: 181,
+      radius: 8,
+      shadow: { blur: 16, offsetY: 10, color: "rgba(0, 0, 0, 0.5)" },
+    });
+  }
+  drawStandardText(ctx, input);
+}
+
+function style2(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
   posters: CanvasImageSource[],
   backdrops: CanvasImageSource[],
 ): void {
-  const W = input.width;
-  const H = input.height;
-  const M = H * 0.075;
-  drawBlurredBackdrop(ctx, backdrops[0] ?? posters[0] ?? null, W, H, tone);
-
-  if (posters.length) {
-    const count = Math.min(5, Math.max(1, posters.length));
-    let cardHeight = (count >= 3 ? 0.62 : 0.68) * H;
-    const radius = H * 0.018;
-    const gapRatio = 0.16;
-    const fitWidth = () => {
-      const cardWidth = cardHeight * (2 / 3);
-      const gap = cardWidth * gapRatio;
-      return count * cardWidth + (count - 1) * gap;
-    };
-    const available = W * 0.88;
-    if (fitWidth() > available) {
-      cardHeight *= available / fitWidth();
-    }
-    const cardWidth = cardHeight * (2 / 3);
-    const gap = cardWidth * gapRatio;
-    const totalWidth = count * cardWidth + (count - 1) * gap;
-    const startX = (W - totalWidth) / 2;
-    const top = H * 0.08 + (H * 0.66 - cardHeight) / 2;
-    for (let i = 0; i < count; i += 1) {
-      const image = posters[i % posters.length];
-      drawPosterCard(ctx, image, startX + i * (cardWidth + gap), top, cardWidth, cardHeight, radius);
+  drawContainBlurBackground(ctx, backdropAt(backdrops, posters, 0), {
+    blurWeight: 0.2,
+    baseFactor: 0.67,
+    containAlpha: 0.2,
+    whiteOverlay: 0.1,
+    grainSeed: 2,
+    grainStrength: 4.6,
+  });
+  const gridMap: Record<number, number[]> = {
+    [-1]: [3, 4, 9],
+    0: [1, 2, 8],
+    1: [5, 6, 7],
+  };
+  for (let row = 1; row >= -1; row -= 1) {
+    for (let col = 2; col >= 0; col -= 1) {
+      const cx = 456.6 + col * 204 + row * 76 + (col === 2 ? 17 : 0);
+      const cy = 253 + row * 267 - (col === 2 ? 70 : 0);
+      drawCard(ctx, backdropAt(backdrops, posters, gridMap[row][col]), {
+        cx,
+        cy,
+        w: 182,
+        h: 267,
+        radius: 14,
+        rotation: -15.8,
+        shadow: { blur: 18, offsetY: 10, color: "rgba(0, 0, 0, 0.45)" },
+      });
     }
   }
-
-  const shade = ctx.createLinearGradient(0, H * 0.42, 0, H);
-  shade.addColorStop(0, "rgba(0, 0, 0, 0)");
-  shade.addColorStop(1, "rgba(0, 0, 0, 0.86)");
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, H * 0.42, W, H * 0.58);
-
-  drawTitleStack(ctx, input, tone, {
-    x: M,
-    y: H - M * 0.85,
-    maxWidth: W * 0.62,
-    align: "left",
-    anchor: "bottom",
-    titleSize: H * 0.125,
-    titleMinSize: H * 0.06,
-    titleMaxLines: 2,
-    subtitleSize: H * 0.034,
-    accent: tone.accent,
-    shadow: true,
-  });
+  drawTitleText(ctx, input.title, { x: 35, top: 208, maxWidth: 360, align: "left" });
+  drawRoundedBar(ctx, 35, 300, 10, 40, "#a767b5");
+  drawSubtitleText(ctx, input.subtitle, { x: 58, top: 302, maxWidth: 360, align: "left" });
 }
 
-function drawGridStyle(
+function style3(
   ctx: CanvasRenderingContext2D,
   input: CoverRenderInput,
-  tone: CoverTone,
   posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
 ): void {
-  const W = input.width;
-  const H = input.height;
-  fillToneBackground(ctx, W, H, tone);
-
-  if (posters.length) {
-    const rows = 3;
-    const tileHeight = H / rows;
-    const tileWidth = tileHeight * (2 / 3);
-    const cols = Math.ceil(W / tileWidth) + 1;
-    const offsetX = -(tileWidth * 0.4);
-    const gap = H * 0.008;
-    let index = 0;
-    for (let row = 0; row < rows; row += 1) {
-      for (let col = 0; col < cols; col += 1) {
-        const x = offsetX + col * tileWidth;
-        const y = row * tileHeight;
-        const image = posters[index % posters.length];
-        index += 1;
-        drawImageCover(ctx, image, x + gap / 2, y + gap / 2, tileWidth - gap, tileHeight - gap);
-      }
-    }
+  drawContainBlurBackground(ctx, backdropAt(backdrops, posters, 0), {
+    blurWeight: 0.2,
+    baseFactor: 0.67,
+    containAlpha: 0.2,
+    grainSeed: 3,
+    grainStrength: 4.5,
+  });
+  const mainImage = backdropAt(backdrops, posters, 1);
+  const rotations = [22.8, 14.6, -4.8, -62.3, 36.6];
+  for (const rotation of rotations) {
+    drawCard(ctx, mainImage, {
+      cx: 623,
+      cy: 250,
+      w: 364,
+      h: 344,
+      radius: 49,
+      rotation,
+      blur: 12,
+      alpha: 0.65,
+      shadow: false,
+    });
   }
-
-  const overlay = ctx.createLinearGradient(0, 0, 0, H);
-  overlay.addColorStop(0, hexToRgba(tone.base, 0.5));
-  overlay.addColorStop(0.5, hexToRgba(tone.base, 0.62));
-  overlay.addColorStop(1, hexToRgba(tone.base, 0.86));
-  ctx.fillStyle = overlay;
-  ctx.fillRect(0, 0, W, H);
-  drawVignette(ctx, W, H, tone, 0.45);
-
-  drawTitleStack(ctx, input, tone, {
-    x: W / 2,
-    y: H / 2,
-    maxWidth: W * 0.72,
+  drawCard(ctx, mainImage, {
+    cx: 633,
+    cy: 263,
+    w: 336,
+    h: 340,
+    radius: 34,
+    brightness: 0.95,
+    shadow: { blur: 20, offsetY: 12, color: "rgba(0, 0, 0, 0.5)" },
+  });
+  drawCard(ctx, mainImage, {
+    cx: 613,
+    cy: 242,
+    w: 336,
+    h: 340,
+    radius: 34,
+    shadow: { blur: 20, offsetY: 12, color: "rgba(0, 0, 0, 0.55)" },
+  });
+  drawTitleText(ctx, input.title, { x: 213, top: 168, maxWidth: 420, align: "center" });
+  drawSubtitleText(ctx, input.subtitle, {
+    x: 213,
+    top: 296,
+    maxWidth: 420,
     align: "center",
-    anchor: "middle",
-    titleSize: H * 0.145,
-    titleMinSize: H * 0.065,
-    titleMaxLines: 2,
-    subtitleSize: H * 0.036,
-    accent: tone.accent,
-    shadow: true,
   });
 }
 
-function drawDiagonalStyle(
+function style4(
   ctx: CanvasRenderingContext2D,
   input: CoverRenderInput,
-  tone: CoverTone,
   posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
 ): void {
-  const W = input.width;
-  const H = input.height;
-  fillToneBackground(ctx, W, H, tone);
-
-  if (posters.length) {
+  drawContainBlurBackground(ctx, backdropAt(backdrops, posters, 0), {
+    blurWeight: 0.2,
+    baseFactor: 0.67,
+    containAlpha: 0.2,
+    grainSeed: 4,
+    grainStrength: 7.3,
+  });
+  const panelImage = backdropAt(backdrops, posters, 1);
+  if (panelImage) {
     ctx.save();
-    ctx.translate(W / 2, H / 2);
-    ctx.rotate((-10 * Math.PI) / 180);
-    ctx.scale(1.28, 1.28);
-    const localW = W * 1.22;
-    const localH = H * 1.22;
-    const rows = 3;
-    const tileHeight = localH / rows;
-    const tileWidth = tileHeight * (2 / 3);
-    const cols = Math.ceil(localW / tileWidth) + 1;
-    const gap = H * 0.007;
-    const startX = -localW / 2 - tileWidth * 0.35;
-    const startY = -localH / 2;
-    let index = 0;
-    for (let row = 0; row < rows; row += 1) {
-      for (let col = 0; col < cols; col += 1) {
-        const x = startX + col * tileWidth;
-        const y = startY + row * tileHeight;
-        const image = posters[index % posters.length];
-        index += 1;
-        drawImageCover(ctx, image, x + gap / 2, y + gap / 2, tileWidth - gap, tileHeight - gap);
-      }
+    ctx.beginPath();
+    ctx.moveTo(482, 0);
+    ctx.lineTo(REF_W, 0);
+    ctx.lineTo(REF_W, REF_H);
+    ctx.lineTo(350, REF_H);
+    ctx.closePath();
+    ctx.clip();
+    const { width: iw, height: ih } = imageSize(panelImage);
+    if (iw && ih) {
+      const scale = REF_H / ih;
+      const w = iw * scale;
+      const x = 630 - w / 2;
+      ctx.drawImage(panelImage, x, 0, w, REF_H);
     }
     ctx.restore();
   }
-
-  const shade = ctx.createLinearGradient(0, 0, W, H);
-  shade.addColorStop(0, hexToRgba(tone.base, 0.86));
-  shade.addColorStop(0.55, hexToRgba(tone.base, 0.42));
-  shade.addColorStop(1, hexToRgba(tone.base, 0.78));
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, W, H);
-
-  drawTitleStack(ctx, input, tone, {
-    x: H * 0.075,
-    y: H - H * 0.064,
-    maxWidth: W * 0.6,
-    align: "left",
-    anchor: "bottom",
-    titleSize: H * 0.13,
-    titleMinSize: H * 0.06,
-    titleMaxLines: 2,
-    subtitleSize: H * 0.034,
-    accent: tone.accent,
-    shadow: true,
+  drawTitleText(ctx, input.title, { x: 213, top: 168, maxWidth: 420, align: "center" });
+  drawSubtitleText(ctx, input.subtitle, {
+    x: 213,
+    top: 296,
+    maxWidth: 420,
+    align: "center",
   });
 }
 
-function drawSpotlightStyle(
+function style5(
   ctx: CanvasRenderingContext2D,
   input: CoverRenderInput,
-  tone: CoverTone,
   posters: CanvasImageSource[],
   backdrops: CanvasImageSource[],
 ): void {
-  const W = input.width;
-  const H = input.height;
-  const M = H * 0.075;
-  drawBlurredBackdrop(ctx, backdrops[0] ?? posters[0] ?? null, W, H, tone);
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 0), {
+    weight: 0.5,
+    colorFactor: 0.36,
+    vignette: 0.7,
+    grainSeed: 5,
+    grainStrength: 2.4,
+  });
+  const pivotX = 427;
+  const pivotY = 640;
+  const radius = 239.5;
+  const order = [0, 8, 1, 7, 2, 6, 3, 5, 4];
+  for (const i of order) {
+    const k = i - 4;
+    const positionAngle = (k * 6.8 * Math.PI) / 180;
+    const cx = pivotX + radius * Math.sin(positionAngle);
+    const cy = pivotY - radius * Math.cos(positionAngle);
+    drawCard(ctx, posterAt(posters, i), {
+      cx,
+      cy,
+      w: 134,
+      h: 191,
+      radius: 8,
+      rotation: k * 8,
+      shadow: { blur: 16, offsetY: 10, color: "rgba(0, 0, 0, 0.5)" },
+    });
+  }
+  drawStandardText(ctx, input);
+}
 
-  const cardHeight = H * 0.76;
-  const cardWidth = cardHeight * (2 / 3);
-  const cardX = W * 0.075;
-  const cardY = (H - cardHeight) / 2;
+function style6(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 0), {
+    weight: 0.4,
+    colorFactor: 0.4,
+    vignette: 0.7,
+    grainSeed: 6,
+    grainStrength: 2.4,
+  });
+  const cell = 133;
+  const gap = 13;
+  const originX = 231;
+  const originY = 27;
+  const gridMap = [1, 2, 3, 4, 5, 7, 8, 9, 10];
+  let index = 0;
+  for (let row = 0; row < 3; row += 1) {
+    for (let col = 0; col < 3; col += 1) {
+      let width = cell;
+      if (row === 1 && col === 1) width = 83;
+      if (row === 1 && col === 2) width = 47;
+      const cellX = originX + col * (cell + gap);
+      const cellY = originY + row * (cell + gap);
+      const cx = cellX + cell / 2;
+      const cy = cellY + cell / 2;
+      drawCard(ctx, posterAt(posters, gridMap[index]), {
+        cx,
+        cy,
+        w: width,
+        h: cell,
+        radius: 8,
+        fit: "square",
+        shadow: { blur: 14, offsetY: 8, color: "rgba(0, 0, 0, 0.45)" },
+      });
+      index += 1;
+    }
+  }
+  drawStandardText(ctx, input);
+}
 
-  if (posters.length) {
+function style7(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 0), {
+    weight: 0.4,
+    colorFactor: 0.26,
+    vignette: 0.6,
+    grainSeed: 7,
+    grainStrength: 2.4,
+  });
+  for (let i = 4; i >= 0; i -= 1) {
+    drawCard(ctx, posterAt(posters, i), {
+      cx: 427 - i * 16,
+      cy: 249 + i * 16,
+      w: 231,
+      h: 326,
+      radius: 8,
+      brightness: i === 0 ? 1 : 0.9,
+      shadow: { blur: 16, offsetY: 10, color: "rgba(0, 0, 0, 0.5)" },
+    });
+  }
+  drawStandardText(ctx, input);
+}
+
+function style8(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 0), {
+    weight: 0.35,
+    colorFactor: 0.4,
+    vignette: 0.7,
+    grainSeed: 8,
+    grainStrength: 2.4,
+  });
+  drawCard(ctx, posterAt(posters, 5), {
+    cx: 73,
+    cy: 245,
+    w: 149,
+    h: 223,
+    radius: 8,
+    brightness: 0.7,
+    shadow: { blur: 14, offsetY: 8, color: "rgba(0, 0, 0, 0.45)" },
+  });
+  drawCard(ctx, posterAt(posters, 1), {
+    cx: 780,
+    cy: 245,
+    w: 149,
+    h: 223,
+    radius: 8,
+    brightness: 0.7,
+    shadow: { blur: 14, offsetY: 8, color: "rgba(0, 0, 0, 0.45)" },
+  });
+  drawCard(ctx, posterAt(posters, 0), {
+    cx: 434,
+    cy: 228,
+    w: 178,
+    h: 252,
+    radius: 8,
+    shadow: { blur: 18, offsetY: 10, color: "rgba(0, 0, 0, 0.5)" },
+  });
+  drawStandardText(ctx, input);
+}
+
+function style9(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 5), {
+    weight: 0.25,
+    colorFactor: 0.5,
+    vignette: 0.6,
+    grainSeed: 9,
+    grainStrength: 2.4,
+  });
+  const lefts = [12, 225, 438, 651];
+  const tops = [45, 209];
+  let index = 0;
+  for (let row = 0; row < 2; row += 1) {
+    for (let col = 0; col < 4; col += 1) {
+      drawCard(ctx, backdropAt(backdrops, posters, row === 0 ? index : index + 3), {
+        cx: lefts[col] + 100,
+        cy: tops[row] + 66.5,
+        w: 200,
+        h: 133,
+        radius: 8,
+        brightness: row === 0 ? 1 : 0.8,
+        shadow: { blur: 12, offsetY: 7, color: "rgba(0, 0, 0, 0.45)" },
+      });
+      index += 1;
+    }
+  }
+  drawStandardText(ctx, input, "bottom");
+}
+
+function style10(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 0), {
+    weight: 0.35,
+    colorFactor: 0.32,
+    vignette: 0.6,
+    grainSeed: 10,
+    grainStrength: 2.4,
+  });
+  const cards: Array<{
+    poster: number;
+    cx: number;
+    cy: number;
+    w: number;
+    h: number;
+    rotation: number;
+    brightness: number;
+  }> = [
+    { poster: 4, cx: 427, cy: 138.5, w: 114, h: 162, rotation: 0, brightness: 0.5 },
+    { poster: 3, cx: 596, cy: 167, w: 121, h: 167, rotation: -8.5, brightness: 0.5 },
+    { poster: 5, cx: 258, cy: 167, w: 121, h: 167, rotation: 8.5, brightness: 0.5 },
+    { poster: 2, cx: 664, cy: 244, w: 142, h: 206, rotation: -11, brightness: 0.75 },
+    { poster: 6, cx: 190, cy: 243, w: 139, h: 203, rotation: 10, brightness: 0.75 },
+    { poster: 1, cx: 597, cy: 320, w: 172, h: 246, rotation: -8, brightness: 0.9 },
+    { poster: 7, cx: 257, cy: 321, w: 172, h: 246, rotation: 8, brightness: 0.9 },
+    { poster: 0, cx: 427, cy: 346.5, w: 172, h: 246, rotation: 0, brightness: 1 },
+  ];
+  for (const card of cards) {
+    drawCard(ctx, posterAt(posters, card.poster), {
+      cx: card.cx,
+      cy: card.cy,
+      w: card.w,
+      h: card.h,
+      radius: 8,
+      rotation: card.rotation,
+      brightness: card.brightness,
+      shadow: { blur: 14, offsetY: 8, color: "rgba(0, 0, 0, 0.45)" },
+    });
+  }
+  drawStandardText(ctx, input);
+}
+
+function style11(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  const background = backdropAt(backdrops, posters, 0);
+  if (background) {
+    const { width: iw, height: ih } = imageSize(background);
+    if (iw && ih) {
+      const scale = Math.max(REF_W / iw, REF_H / ih) * 1.013;
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(background, REF_W / 2 - dw / 2, REF_H / 2 - 3.5 - dh / 2, dw, dh);
+    }
+  }
+  const color = "#c8c3c3";
+  const shadow = { color: "rgba(0, 0, 0, 0.85)", blur: 12, offsetY: 4 };
+  drawTitleText(ctx, input.title, {
+    x: 48,
+    top: 295,
+    maxWidth: 760,
+    align: "left",
+    color,
+    shadow,
+  });
+  drawSubtitleText(ctx, input.subtitle, {
+    x: 49,
+    top: 400,
+    maxWidth: 760,
+    align: "left",
+    color,
+    shadow,
+  });
+  applyRadialMultiply(ctx, (rell) =>
+    Math.max(0.5, 1 - 0.52 * Math.max(rell - 0.16, 0)),
+  );
+}
+
+function style12(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  const background = backdropAt(backdrops, posters, 0);
+  const dominant = background ? sampleDominantColor(ctx, background) : null;
+  if (dominant && background) {
+    const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
     ctx.save();
-    roundedRectPath(ctx, cardX - H * 0.014, cardY - H * 0.014, cardWidth + H * 0.028, cardHeight + H * 0.028, H * 0.032);
-    ctx.fillStyle = hexToRgba(tone.accent, 0.22);
+    ctx.fillStyle = `rgb(${clamp(dominant[0] * 0.403 + 3.457 + 1.35)}, ${clamp(dominant[1] * 0.403 + 3.457 - 1.49)}, ${clamp(dominant[2] * 0.403 + 3.457 - 1.76)})`;
+    ctx.fillRect(0, 0, REF_W, REF_H);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha *= 0.313;
+    drawCoverLayer(ctx, background, { blur: 30 });
+    ctx.restore();
+  } else if (background) {
+    drawCoverLayer(ctx, background, { blur: 30, brightness: 0.6 });
+  }
+  applyRadialMultiply(ctx, (rell) =>
+    Math.max(0.5, 1 - 0.5 * Math.max(rell - 0.15, 0)),
+  );
+  drawFilmGrain(ctx, 12, 2.7);
+  const quads: Array<[number, number][]> = [
+    [
+      [112.6, 197.7],
+      [283.9, 188.8],
+      [269.5, 468.8],
+      [126.8, 475.9],
+    ],
+    [
+      [288.9, 187.4],
+      [431.5, 195.2],
+      [445.8, 474.9],
+      [274.6, 467.6],
+    ],
+    [
+      [436.5, 195.1],
+      [608.9, 188.7],
+      [594.5, 468.5],
+      [450.8, 474.7],
+    ],
+    [
+      [612.8, 189.3],
+      [811.4, 197.3],
+      [797.1, 476.2],
+      [598.6, 467.5],
+    ],
+  ];
+  const imageCenters: Array<[number, number]> = [
+    [219.8, 331.3],
+    [380.9, 332.1],
+    [543.3, 331.7],
+    [705.0, 332.25],
+  ];
+  const imageAngles = [-0.0512, 0.0512, -0.0512, 0.0512];
+  for (let i = 0; i < 4; i += 1) {
+    const image = posterAt(posters, i);
+    if (!image) continue;
+    ctx.save();
+    roundedPolygonPath(ctx, quads[i], 5);
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = "#000";
     ctx.fill();
     ctx.restore();
-    drawPosterCard(ctx, posters[0], cardX, cardY, cardWidth, cardHeight, H * 0.022);
-  }
-
-  const textX = cardX + cardWidth + W * 0.06;
-  drawTitleStack(ctx, input, tone, {
-    x: textX,
-    y: H / 2,
-    maxWidth: W - textX - M,
-    align: "left",
-    anchor: "middle",
-    titleSize: H * 0.115,
-    titleMinSize: H * 0.055,
-    titleMaxLines: 3,
-    subtitleSize: H * 0.032,
-    accent: tone.accent,
-    shadow: true,
-  });
-}
-
-function drawSplitStyle(
-  ctx: CanvasRenderingContext2D,
-  input: CoverRenderInput,
-  tone: CoverTone,
-  posters: CanvasImageSource[],
-): void {
-  const W = input.width;
-  const H = input.height;
-  const M = H * 0.075;
-  fillToneBackground(ctx, W, H, tone);
-  const splitX = W * 0.44;
-
-  if (posters.length) {
-    const gap = H * 0.02;
-    const margin = H * 0.045;
-    const areaX = splitX + margin;
-    const areaWidth = W - areaX - margin;
-    const cellWidth = (areaWidth - gap) / 2;
-    const cellHeight = (H - margin * 2 - gap) / 2;
-    const radius = H * 0.016;
-    for (let row = 0; row < 2; row += 1) {
-      for (let col = 0; col < 2; col += 1) {
-        const index = row * 2 + col;
-        const x = areaX + col * (cellWidth + gap);
-        const y = margin + row * (cellHeight + gap);
-        drawPosterCard(
-          ctx,
-          posters[index % posters.length],
-          x,
-          y,
-          cellWidth,
-          cellHeight,
-          radius,
-          false,
-        );
-      }
-    }
-    const blend = ctx.createLinearGradient(splitX - H * 0.04, 0, splitX + H * 0.18, 0);
-    blend.addColorStop(0, hexToRgba(tone.base, 1));
-    blend.addColorStop(1, hexToRgba(tone.base, 0));
-    ctx.fillStyle = blend;
-    ctx.fillRect(splitX - H * 0.04, 0, H * 0.22, H);
-  }
-
-  ctx.fillStyle = tone.accent;
-  ctx.fillRect(splitX - Math.max(1, H * 0.002), 0, Math.max(1, H * 0.004), H);
-
-  drawTitleStack(ctx, input, tone, {
-    x: M,
-    y: H / 2,
-    maxWidth: splitX - M * 1.7,
-    align: "left",
-    anchor: "middle",
-    titleSize: H * 0.105,
-    titleMinSize: H * 0.05,
-    titleMaxLines: 3,
-    subtitleSize: H * 0.03,
-    accent: tone.accent,
-    shadow: false,
-  });
-}
-
-function drawMinimalStyle(
-  ctx: CanvasRenderingContext2D,
-  input: CoverRenderInput,
-  tone: CoverTone,
-  posters: CanvasImageSource[],
-  backdrops: CanvasImageSource[],
-): void {
-  const W = input.width;
-  const H = input.height;
-  fillToneBackground(ctx, W, H, tone);
-  const image = backdrops[0] ?? posters[0] ?? null;
-  if (image) {
     ctx.save();
-    drawImageCoverRaw(ctx, image, 0, 0, W, H);
+    roundedPolygonPath(ctx, quads[i], 5);
+    ctx.clip();
+    ctx.translate(imageCenters[i][0], imageCenters[i][1]);
+    ctx.rotate(imageAngles[i]);
+    ctx.drawImage(image, -100, -150, 200, 300);
     ctx.restore();
   }
-  const shade = ctx.createLinearGradient(0, 0, 0, H);
-  shade.addColorStop(0, hexToRgba(tone.base, 0.45));
-  shade.addColorStop(0.5, hexToRgba(tone.base, 0.6));
-  shade.addColorStop(1, hexToRgba(tone.base, 0.88));
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, W, H);
-  drawVignette(ctx, W, H, tone, 0.6);
 
-  drawTitleStack(ctx, input, tone, {
-    x: W / 2,
-    y: H / 2,
-    maxWidth: W * 0.7,
-    align: "center",
-    anchor: "middle",
-    titleSize: H * 0.16,
-    titleMinSize: H * 0.07,
-    titleMaxLines: 2,
-    subtitleSize: H * 0.038,
-    accent: tone.accent,
-    shadow: true,
-  });
-}
-
-function drawMosaicStyle(
-  ctx: CanvasRenderingContext2D,
-  input: CoverRenderInput,
-  tone: CoverTone,
-  posters: CanvasImageSource[],
-): void {
-  const W = input.width;
-  const H = input.height;
-  fillToneBackground(ctx, W, H, tone);
-
-  if (posters.length) {
-    const m = H * 0.055;
-    const gap = H * 0.03;
-    const radius = H * 0.02;
-    const contentWidth = W - m * 2 - gap * 2;
-    const leftWidth = contentWidth * 0.4;
-    const middleWidth = contentWidth * 0.24;
-    const rightWidth = contentWidth - leftWidth - middleWidth;
-    const leftX = m;
-    const middleX = leftX + leftWidth + gap;
-    const rightX = middleX + middleWidth + gap;
-    const middleHeight = (H - m * 2 - gap) / 2;
-
-    drawPosterCard(ctx, posters[0], leftX, m, leftWidth, H - m * 2, radius);
-    drawPosterCard(
-      ctx,
-      posters[1 % posters.length],
-      middleX,
-      m,
-      middleWidth,
-      middleHeight,
-      radius,
-    );
-    drawPosterCard(
-      ctx,
-      posters[2 % posters.length],
-      middleX,
-      m + middleHeight + gap,
-      middleWidth,
-      middleHeight,
-      radius,
-    );
-    drawPosterCard(
-      ctx,
-      posters[3 % posters.length],
-      rightX,
-      m,
-      rightWidth,
-      H - m * 2,
-      radius,
-    );
+  // 斜向柔光扫过卡片和背景（顶部 x≈625 → 底部 x≈471）
+  ctx.save();
+  ctx.translate(548, 240);
+  ctx.rotate(Math.atan2(480, -154.57));
+  const beam = ctx.createLinearGradient(0, -70, 0, 70);
+  for (let i = 0; i <= 20; i += 1) {
+    const t = i / 20;
+    const d = (t - 0.5) * 140;
+    const alpha = 0.357 * Math.exp(-((d / 17) ** 2));
+    beam.addColorStop(t, `rgba(255, 255, 255, ${alpha.toFixed(4)})`);
   }
+  ctx.fillStyle = beam;
+  ctx.fillRect(-420, -70, 840, 140);
+  ctx.restore();
 
-  const shade = ctx.createLinearGradient(0, H * 0.5, 0, H);
-  shade.addColorStop(0, hexToRgba(tone.base, 0));
-  shade.addColorStop(1, hexToRgba(tone.base, 0.88));
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, H * 0.5, W, H * 0.5);
-
-  drawTitleStack(ctx, input, tone, {
-    x: H * 0.085,
-    y: H - H * 0.075,
-    maxWidth: W * 0.6,
-    align: "left",
-    anchor: "bottom",
-    titleSize: H * 0.11,
-    titleMinSize: H * 0.055,
-    titleMaxLines: 2,
-    subtitleSize: H * 0.032,
-    accent: tone.accent,
-    shadow: true,
-  });
+  drawStandardText(ctx, input);
 }
 
-function drawCardsStyle(
+function style13(
   ctx: CanvasRenderingContext2D,
   input: CoverRenderInput,
-  tone: CoverTone,
   posters: CanvasImageSource[],
   backdrops: CanvasImageSource[],
 ): void {
-  const W = input.width;
-  const H = input.height;
-  const M = H * 0.075;
-  drawBlurredBackdrop(ctx, backdrops[0] ?? posters[0] ?? null, W, H, tone);
+  drawFlatColorBackground(ctx, backdropAt(backdrops, posters, 0));
+  const applyCardVignette = (
+    x0: number,
+    y0: number,
+    w: number,
+    h: number,
+    isTop: boolean,
+  ): void => {
+    ctx.save();
+    roundedRectPath(ctx, x0, y0, w, h, 6);
+    ctx.clip();
+    applyRadialMultiplyAt(ctx, 430, 230, 427, 240, (r) => {
+      const rp = Math.pow(r, 1.3);
+      let k = 1.0224 - 0.501 * rp;
+      if (isTop) k += -0.2462 + 0.1157 * rp;
+      return k;
+    });
+    ctx.restore();
+  };
+  const topLefts = [52, 201, 351, 500, 649];
+  for (let i = 0; i < 5; i += 1) {
+    const y0 = 40 + (i === 4 ? 4 : 0);
+    drawCard(ctx, backdropAt(backdrops, posters, i + 1), {
+      cx: topLefts[i] + 75,
+      cy: y0 + 104,
+      w: 150,
+      h: 208,
+      radius: 6,
+      filter: "blur(1px)",
+      shadow: { blur: 12, offsetY: 7, color: "rgba(0, 0, 0, 0.45)" },
+    });
+    applyCardVignette(topLefts[i], y0, 150, 208, true);
+  }
+  const bottomLefts = [123, 329, 535];
+  for (let i = 0; i < 3; i += 1) {
+    drawCard(ctx, backdropAt(backdrops, posters, i + 6), {
+      cx: bottomLefts[i] + 100,
+      cy: 190 + 136.5,
+      w: 200,
+      h: 273,
+      radius: 6,
+      shadow: { blur: 16, offsetY: 9, color: "rgba(0, 0, 0, 0.5)" },
+    });
+    applyCardVignette(bottomLefts[i], 190, 200, 273, false);
+  }
+  drawStandardText(ctx, input, "style13");
+}
 
-  if (posters.length) {
-    const count = Math.min(5, Math.max(1, posters.length));
-    const cardHeight = H * 0.58;
-    const cardWidth = cardHeight * (2 / 3);
-    const radius = H * 0.02;
-    const centerX = W / 2;
-    const centerY = H * 0.4;
-    const middle = (count - 1) / 2;
-    const order = Array.from({ length: count }, (_, i) => i).sort(
-      (a, b) => Math.abs(b - middle) - Math.abs(a - middle),
-    );
-    for (const i of order) {
-      const offset = i - middle;
-      const angle = offset * 0.1;
-      const x = centerX + offset * cardWidth * 0.78;
-      const y = centerY + Math.abs(offset) * H * 0.035;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      drawPosterCard(
-        ctx,
-        posters[i % posters.length],
-        -cardWidth / 2,
-        -cardHeight / 2,
-        cardWidth,
-        cardHeight,
-        radius,
-      );
-      ctx.restore();
+function style14(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 0), {
+    weight: 0.3,
+    colorFactor: 0.36,
+    vignette: 0.6,
+    grainSeed: 14,
+    grainStrength: 2.4,
+  });
+  const cards: Array<{
+    cx: number;
+    cy: number;
+    w: number;
+    h: number;
+    rotation: number;
+    shadowBlur: number;
+  }> = [
+    { cx: 188, cy: 145, w: 145, h: 204, rotation: -5, shadowBlur: 18 },
+    { cx: 393, cy: 117, w: 157, h: 216, rotation: 5, shadowBlur: 16 },
+    { cx: 598, cy: 140, w: 140, h: 197, rotation: 5, shadowBlur: 20 },
+    { cx: 256, cy: 292, w: 132, h: 184, rotation: 8, shadowBlur: 14 },
+    { cx: 495, cy: 291, w: 150, h: 205, rotation: -7, shadowBlur: 18 },
+  ];
+  cards.forEach((card, i) => {
+    drawCard(ctx, posterAt(posters, i), {
+      cx: card.cx,
+      cy: card.cy,
+      w: card.w,
+      h: card.h,
+      radius: 8,
+      rotation: card.rotation,
+      shadow: { blur: card.shadowBlur, offsetY: 10, color: "rgba(0, 0, 0, 0.5)" },
+    });
+  });
+  drawStandardText(ctx, input, "bottom");
+}
+
+function style15(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  const background = backdropAt(backdrops, posters, 0);
+  if (background) {
+    drawCoverLayer(ctx, background, { brightness: 1 });
+  }
+  const radius = 260;
+  const image = backdropAt(backdrops, posters, 1);
+  if (image) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(427, 240, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    drawCoverLayer(ctx, image, { brightness: 1 });
+    ctx.restore();
+  }
+  applyRadialMultiply(ctx, (rell) =>
+    Math.max(0.55, 1 - 0.48 * Math.max(rell - 0.18, 0)),
+  );
+  drawFilmGrain(ctx, 15, 2.4);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(427, 240, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255, 215, 195, 0.6)";
+  ctx.lineWidth = 5;
+  ctx.shadowColor = "rgba(255, 150, 205, 0.8)";
+  ctx.shadowBlur = 10;
+  ctx.stroke();
+  ctx.restore();
+  drawStandardText(ctx, input, "bottom");
+}
+
+function style16(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawSoftBackground(ctx, backdropAt(backdrops, posters, 0), {
+    weight: 0.35,
+    colorFactor: 0.34,
+    vignette: 0.6,
+    grainSeed: 16,
+    grainStrength: 2.4,
+  });
+  const centersX = [72, 190, 308, 426, 544, 662, 780];
+  const centersY = [241, 235, 229, 223, 231, 241, 252];
+  const rotations = [-1, -1.5, -4.5, -4.2, -3.6, -1.6, -1];
+  for (let i = 0; i < 7; i += 1) {
+    drawCard(ctx, posterAt(posters, i), {
+      cx: centersX[i],
+      cy: centersY[i],
+      w: 150,
+      h: 212,
+      radius: 8,
+      rotation: rotations[i],
+      shadow: { blur: 14, offsetY: 8, color: "rgba(0, 0, 0, 0.45)" },
+    });
+  }
+  drawStandardText(ctx, input);
+}
+
+function style17(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawBackground(ctx, backdropAt(backdrops, posters, 0), {
+    blur: BG_BLUR,
+    brightness: 0.78,
+  });
+  const cards = [
+    { cx: 95, cy: 473, w: 86, h: 135, rotation: -45.4 },
+    { cx: 155, cy: 419, w: 91, h: 152, rotation: -34 },
+    { cx: 227, cy: 377, w: 97, h: 178, rotation: -23 },
+    { cx: 309, cy: 346, w: 102, h: 200, rotation: -11.8 },
+    { cx: 426.5, cy: 338, w: 160, h: 239, rotation: 0 },
+    { cx: 543, cy: 346, w: 102, h: 200, rotation: 11.8 },
+    { cx: 626, cy: 377, w: 97, h: 178, rotation: 23 },
+    { cx: 700, cy: 419, w: 91, h: 152, rotation: 34 },
+    { cx: 759, cy: 473, w: 86, h: 135, rotation: 45.4 },
+  ];
+  const order = [0, 8, 1, 7, 2, 6, 3, 5, 4];
+  for (const i of order) {
+    const card = cards[i];
+    drawCard(ctx, posterAt(posters, (i + 5) % 9), {
+      cx: card.cx,
+      cy: card.cy,
+      w: card.w,
+      h: card.h,
+      radius: 8,
+      rotation: card.rotation,
+      shadow: { blur: 16, offsetY: 10, color: "rgba(0, 0, 0, 0.5)" },
+    });
+  }
+  drawTitleText(ctx, input.title, {
+    x: 427,
+    top: 80,
+    maxWidth: 760,
+    align: "center",
+    glow: true,
+  });
+  drawSubtitleText(ctx, input.subtitle, {
+    x: 427,
+    top: 171,
+    maxWidth: 760,
+    align: "center",
+    glow: true,
+  });
+}
+
+function style18(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawBackground(ctx, backdropAt(backdrops, posters, 0), {
+    blur: BG_BLUR,
+    brightness: 0.78,
+  });
+  drawCard(ctx, posterAt(posters, 1), {
+    cx: 585,
+    cy: 245,
+    w: 320,
+    h: 320,
+    radius: 26,
+    rotation: -15,
+    brightness: 0.9,
+    shadow: { blur: 18, offsetY: 10, color: "rgba(0, 0, 0, 0.45)" },
+  });
+  drawCard(ctx, posterAt(posters, 2), {
+    cx: 585,
+    cy: 245,
+    w: 320,
+    h: 320,
+    radius: 26,
+    rotation: 15,
+    brightness: 0.9,
+    shadow: { blur: 18, offsetY: 10, color: "rgba(0, 0, 0, 0.45)" },
+  });
+  drawCard(ctx, posterAt(posters, 0), {
+    cx: 585,
+    cy: 245,
+    w: 320,
+    h: 320,
+    radius: 26,
+    shadow: { blur: 22, offsetY: 12, color: "rgba(0, 0, 0, 0.55)" },
+  });
+  drawTitleText(ctx, input.title, { x: 53, top: 200, maxWidth: 360, align: "left" });
+  drawSubtitleText(ctx, input.subtitle, { x: 54, top: 270, maxWidth: 360, align: "left" });
+}
+
+function style19(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawBackground(ctx, backdropAt(backdrops, posters, 2), {
+    blur: BG_BLUR,
+    brightness: 0.78,
+  });
+  const baseX = 618;
+  const baseY = 320;
+  const colX = 178;
+  const colY = -33;
+  const rowX = -88;
+  const rowY = 266;
+  for (let row = -1; row <= 1; row += 1) {
+    for (let col = -1; col <= 1; col += 1) {
+      const cx = baseX + row * rowX + col * colX;
+      const cy = baseY + row * rowY + col * colY;
+      const k = (col + 1) * 3 + (row + 1);
+      drawCard(ctx, posterAt(posters, (4 + k) % 9), {
+        cx,
+        cy,
+        w: 162,
+        h: 270,
+        radius: 8,
+        rotation: 15.6,
+        shadow: { blur: 16, offsetY: 9, color: "rgba(0, 0, 0, 0.45)" },
+      });
     }
   }
+  drawTitleText(ctx, input.title, { x: 44, top: 209, maxWidth: 340, align: "left" });
+  drawRoundedBar(ctx, 44, 283, 12, 37, "#32d6c6");
+  drawSubtitleText(ctx, input.subtitle, { x: 70, top: 284, maxWidth: 300, align: "left" });
+}
 
-  const shade = ctx.createLinearGradient(0, H * 0.45, 0, H);
-  shade.addColorStop(0, "rgba(0, 0, 0, 0)");
-  shade.addColorStop(1, "rgba(0, 0, 0, 0.86)");
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, H * 0.45, W, H * 0.55);
+function style20(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawBackground(ctx, backdropAt(backdrops, posters, 0), {
+    blur: BG_BLUR,
+    brightness: 0.78,
+  });
+  for (let i = 5; i >= 0; i -= 1) {
+    const scale = 1 - 0.09 * i;
+    drawCard(ctx, posterAt(posters, i), {
+      cx: 559.5 + i * 48,
+      cy: 350,
+      w: 147 * scale,
+      h: 220 * scale,
+      radius: 6,
+      shadow: { blur: 14, offsetY: 8, color: "rgba(0, 0, 0, 0.45)" },
+    });
+  }
+  drawTitleText(ctx, input.title, { x: 20, top: 186, maxWidth: 440, align: "left" });
+  drawSubtitleText(ctx, input.subtitle, { x: 24, top: 244, maxWidth: 440, align: "left" });
+}
 
-  drawTitleStack(ctx, input, tone, {
-    x: M,
-    y: H - M * 0.85,
-    maxWidth: W * 0.65,
-    align: "left",
-    anchor: "bottom",
-    titleSize: H * 0.12,
-    titleMinSize: H * 0.06,
-    titleMaxLines: 2,
-    subtitleSize: H * 0.034,
-    accent: tone.accent,
-    shadow: true,
+function style21(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawBackground(ctx, backdropAt(backdrops, posters, 2), {
+    blur: BG_BLUR,
+    brightness: 0.78,
+  });
+  const centersX = [52, 159, 266, 373, 479, 587, 694, 801];
+  for (let i = 0; i < 8; i += 1) {
+    drawCard(ctx, posterAt(posters, i), {
+      cx: centersX[i],
+      cy: i === 4 ? 390 : 396,
+      w: 75,
+      h: 112,
+      radius: 5,
+      shadow: { blur: 10, offsetY: 6, color: "rgba(0, 0, 0, 0.45)" },
+    });
+  }
+  drawTitleText(ctx, input.title, { x: 45, top: 118, maxWidth: 760, align: "left" });
+  drawSubtitleText(ctx, input.subtitle, { x: 45, top: 171, maxWidth: 760, align: "left" });
+}
+
+function style22(
+  ctx: CanvasRenderingContext2D,
+  input: CoverRenderInput,
+  posters: CanvasImageSource[],
+  backdrops: CanvasImageSource[],
+): void {
+  drawBackground(ctx, backdropAt(backdrops, posters, 0), {
+    blur: BG_BLUR,
+    brightness: 0.78,
+  });
+  const widths = [65, 72, 80, 87, 161, 87, 80, 72, 65];
+  const lefts = [43, 108, 179, 259, 347, 508, 595, 675, 747];
+  const tops = [291, 274, 254, 232, 205, 232, 254, 274, 291];
+  const heights = [160, 177, 197, 219, 246, 219, 197, 177, 160];
+  const brightness = [0.374, 0.528, 0.685, 0.84, 1, 0.84, 0.685, 0.528, 0.374];
+  for (let i = 0; i < 9; i += 1) {
+    drawCard(ctx, posterAt(posters, (i + 5) % 9), {
+      cx: lefts[i] + widths[i] / 2,
+      cy: tops[i] + heights[i] / 2,
+      w: widths[i],
+      h: heights[i],
+      radius: 4,
+      brightness: brightness[i],
+      shadow: { blur: 12, offsetY: 7, color: "rgba(0, 0, 0, 0.45)" },
+    });
+  }
+  drawTitleText(ctx, input.title, {
+    x: 427,
+    top: 86,
+    maxWidth: 760,
+    align: "center",
+    glow: true,
+  });
+  drawSubtitleText(ctx, input.subtitle, {
+    x: 427,
+    top: 148,
+    maxWidth: 760,
+    align: "center",
+    glow: true,
   });
 }
 
@@ -992,41 +1941,82 @@ function drawCardsStyle(
 export function renderCover(ctx: CanvasRenderingContext2D, input: CoverRenderInput): void {
   const width = Math.max(1, Math.round(input.width));
   const height = Math.max(1, Math.round(input.height));
-  const normalized: CoverRenderInput = { ...input, width, height };
-  const tone = toneOf(input.tone);
   const posters = input.posters.filter(Boolean);
   const backdrops = (input.backdrops ?? []).filter(Boolean);
 
   ctx.save();
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = tone.base;
+  ctx.fillStyle = "#0d0d10";
   ctx.fillRect(0, 0, width, height);
+  ctx.scale(width / REF_W, height / REF_H);
 
   switch (input.style) {
-    case "grid":
-      drawGridStyle(ctx, normalized, tone, posters);
+    case "static_2":
+      style2(ctx, input, posters, backdrops);
       break;
-    case "diagonal":
-      drawDiagonalStyle(ctx, normalized, tone, posters);
+    case "static_3":
+      style3(ctx, input, posters, backdrops);
       break;
-    case "spotlight":
-      drawSpotlightStyle(ctx, normalized, tone, posters, backdrops);
+    case "static_4":
+      style4(ctx, input, posters, backdrops);
       break;
-    case "split":
-      drawSplitStyle(ctx, normalized, tone, posters);
+    case "static_5":
+      style5(ctx, input, posters, backdrops);
       break;
-    case "minimal":
-      drawMinimalStyle(ctx, normalized, tone, posters, backdrops);
+    case "static_6":
+      style6(ctx, input, posters, backdrops);
       break;
-    case "mosaic":
-      drawMosaicStyle(ctx, normalized, tone, posters);
+    case "static_7":
+      style7(ctx, input, posters, backdrops);
       break;
-    case "cards":
-      drawCardsStyle(ctx, normalized, tone, posters, backdrops);
+    case "static_8":
+      style8(ctx, input, posters, backdrops);
       break;
-    case "shelf":
+    case "static_9":
+      style9(ctx, input, posters, backdrops);
+      break;
+    case "static_10":
+      style10(ctx, input, posters, backdrops);
+      break;
+    case "static_11":
+      style11(ctx, input, posters, backdrops);
+      break;
+    case "static_12":
+      style12(ctx, input, posters, backdrops);
+      break;
+    case "static_13":
+      style13(ctx, input, posters, backdrops);
+      break;
+    case "static_14":
+      style14(ctx, input, posters, backdrops);
+      break;
+    case "static_15":
+      style15(ctx, input, posters, backdrops);
+      break;
+    case "static_16":
+      style16(ctx, input, posters, backdrops);
+      break;
+    case "static_17":
+      style17(ctx, input, posters, backdrops);
+      break;
+    case "static_18":
+      style18(ctx, input, posters, backdrops);
+      break;
+    case "static_19":
+      style19(ctx, input, posters, backdrops);
+      break;
+    case "static_20":
+      style20(ctx, input, posters, backdrops);
+      break;
+    case "static_21":
+      style21(ctx, input, posters, backdrops);
+      break;
+    case "static_22":
+      style22(ctx, input, posters, backdrops);
+      break;
+    case "static_1":
     default:
-      drawShelfStyle(ctx, normalized, tone, posters, backdrops);
+      style1(ctx, input, posters);
       break;
   }
   ctx.restore();

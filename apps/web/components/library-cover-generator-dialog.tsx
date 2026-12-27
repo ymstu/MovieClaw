@@ -3,7 +3,7 @@
 /**
  * 媒体库静态封面生成弹窗（编辑库 → 封面 → 生成封面）。
  *
- * 参考 NanShare 的静态封面生成页：从当前库取作品海报，选择模板风格、配色、
+ * 参考 NanShare 的静态封面生成页：从当前库取作品海报，选择 22 套模板之一、
  * 标题与分辨率，实时预览后直接应用为自定义封面。生成完全在浏览器 Canvas
  * 完成，应用时复用现有的 `POST /api/v1/libraries/{id}/cover` 上传接口，服务端
  * 不需要新增图片/字体依赖，也能直接使用系统里的中英文字体。
@@ -25,11 +25,9 @@ import {
 import {
   COVER_RESOLUTIONS,
   COVER_STYLES,
-  COVER_TONES,
   renderCover,
   type CoverResolutionId,
   type CoverStyleId,
-  type CoverToneId,
 } from "@/lib/cover-generator";
 import { imageUrl } from "@/lib/image-proxy";
 
@@ -39,36 +37,40 @@ const INPUT_CLASS =
 const LABEL_CLASS = "mb-1.5 block text-sub font-medium text-[var(--text-muted)]";
 
 const MAX_POSTERS = 16;
-const MAX_BACKDROPS = 4;
+const MAX_BACKDROPS = 12;
 const ITEM_POOL_LIMIT = 200;
 
 type SourceMode = "latest" | "random";
 
 const STYLE_LABEL_KEYS = {
-  shelf: "library.form.coverGenStyleShelf",
-  grid: "library.form.coverGenStyleGrid",
-  diagonal: "library.form.coverGenStyleDiagonal",
-  spotlight: "library.form.coverGenStyleSpotlight",
-  split: "library.form.coverGenStyleSplit",
-  minimal: "library.form.coverGenStyleMinimal",
-  mosaic: "library.form.coverGenStyleMosaic",
-  cards: "library.form.coverGenStyleCards",
+  static_1: "library.form.coverGenStyleStatic1",
+  static_2: "library.form.coverGenStyleStatic2",
+  static_3: "library.form.coverGenStyleStatic3",
+  static_4: "library.form.coverGenStyleStatic4",
+  static_5: "library.form.coverGenStyleStatic5",
+  static_6: "library.form.coverGenStyleStatic6",
+  static_7: "library.form.coverGenStyleStatic7",
+  static_8: "library.form.coverGenStyleStatic8",
+  static_9: "library.form.coverGenStyleStatic9",
+  static_10: "library.form.coverGenStyleStatic10",
+  static_11: "library.form.coverGenStyleStatic11",
+  static_12: "library.form.coverGenStyleStatic12",
+  static_13: "library.form.coverGenStyleStatic13",
+  static_14: "library.form.coverGenStyleStatic14",
+  static_15: "library.form.coverGenStyleStatic15",
+  static_16: "library.form.coverGenStyleStatic16",
+  static_17: "library.form.coverGenStyleStatic17",
+  static_18: "library.form.coverGenStyleStatic18",
+  static_19: "library.form.coverGenStyleStatic19",
+  static_20: "library.form.coverGenStyleStatic20",
+  static_21: "library.form.coverGenStyleStatic21",
+  static_22: "library.form.coverGenStyleStatic22",
 } as const satisfies Record<CoverStyleId, string>;
 
-const TONE_LABEL_KEYS = {
-  auto: "library.form.coverGenToneAuto",
-  midnight: "library.form.coverGenToneMidnight",
-  ember: "library.form.coverGenToneEmber",
-  ocean: "library.form.coverGenToneOcean",
-  forest: "library.form.coverGenToneForest",
-  rose: "library.form.coverGenToneRose",
-  mono: "library.form.coverGenToneMono",
-} as const satisfies Record<CoverToneId, string>;
-
 const RESOLUTION_LABEL_KEYS = {
-  compact: "library.form.coverGenResolutionCompact",
-  standard: "library.form.coverGenResolutionStandard",
-  large: "library.form.coverGenResolutionLarge",
+  "480p": "library.form.coverGenResolution480p",
+  "720p": "library.form.coverGenResolution720p",
+  "1080p": "library.form.coverGenResolution1080p",
 } as const satisfies Record<CoverResolutionId, string>;
 
 function posterUrlOf(item: LibraryItem): string | null {
@@ -137,9 +139,8 @@ export function LibraryCoverGeneratorDialog({
   const imageSeq = useRef(0);
 
   const [source, setSource] = useState<SourceMode>("latest");
-  const [style, setStyle] = useState<CoverStyleId>("shelf");
-  const [tone, setTone] = useState<CoverToneId>("auto");
-  const [resolutionId, setResolutionId] = useState<CoverResolutionId>("standard");
+  const [style, setStyle] = useState<CoverStyleId>("static_1");
+  const [resolutionId, setResolutionId] = useState<CoverResolutionId>("480p");
   const [title, setTitle] = useState(libraryName);
   const [subtitle, setSubtitle] = useState("");
   const [pool, setPool] = useState<LibraryItem[] | null>(null);
@@ -153,7 +154,7 @@ export function LibraryCoverGeneratorDialog({
   const [error, setError] = useState<string | null>(null);
 
   const resolution =
-    COVER_RESOLUTIONS.find((item) => item.id === resolutionId) ?? COVER_RESOLUTIONS[1];
+    COVER_RESOLUTIONS.find((item) => item.id === resolutionId) ?? COVER_RESOLUTIONS[0];
   const busy = loadingPool || loadingImages;
   const hasPosters = posters.length > 0;
   const isEmpty = !busy && !loadError && pool !== null && pool.length === 0;
@@ -189,9 +190,8 @@ export function LibraryCoverGeneratorDialog({
   useEffect(() => {
     if (!open) return;
     setSource("latest");
-    setStyle("shelf");
-    setTone("auto");
-    setResolutionId("standard");
+    setStyle("static_1");
+    setResolutionId("480p");
     setTitle(libraryName);
     setSubtitle("");
     setShuffleNonce(0);
@@ -260,7 +260,6 @@ export function LibraryCoverGeneratorDialog({
         width: resolution.width,
         height: resolution.height,
         style,
-        tone,
         title,
         subtitle,
         posters,
@@ -268,7 +267,7 @@ export function LibraryCoverGeneratorDialog({
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, resolution.width, resolution.height, style, tone, title, subtitle, posters, backdrops]);
+  }, [open, resolution.width, resolution.height, style, title, subtitle, posters, backdrops]);
 
   const chooseSource = (mode: SourceMode) => {
     if (mode === source) return;
@@ -299,7 +298,6 @@ export function LibraryCoverGeneratorDialog({
       width: resolution.width,
       height: resolution.height,
       style,
-      tone,
       title,
       subtitle,
       posters,
@@ -366,7 +364,7 @@ export function LibraryCoverGeneratorDialog({
             ref={canvasRef}
             role="img"
             aria-label={t("library.form.coverGenPreview")}
-            className="block aspect-[21/10] w-full"
+            className="block aspect-video w-full"
           />
           {busy && (
             <div className="absolute inset-0 grid place-items-center bg-black/35">
@@ -505,33 +503,6 @@ export function LibraryCoverGeneratorDialog({
           </div>
         </div>
 
-        <div>
-          <span className={LABEL_CLASS}>{t("library.form.coverGenTone")}</span>
-          <div className="flex flex-wrap gap-2">
-            {COVER_TONES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={tone === item.id}
-                onClick={() => setTone(item.id)}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sub font-medium transition ${
-                  tone === item.id
-                    ? "border-[var(--accent-2)] bg-white/[0.12] text-white"
-                    : "border-white/[0.08] bg-white/[0.04] text-[var(--text-muted)] hover:border-white/20"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-3 rounded-full border border-white/20"
-                  style={{
-                    background: `linear-gradient(135deg, ${item.accent}, ${item.baseAlt})`,
-                  }}
-                />
-                {t(TONE_LABEL_KEYS[item.id])}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
       <div className="border-t border-white/[0.08] px-6 py-4 max-md:px-5">

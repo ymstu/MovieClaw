@@ -4,7 +4,6 @@ import test from "node:test";
 import {
   COVER_RESOLUTIONS,
   COVER_STYLES,
-  COVER_TONES,
   fitCoverLines,
   renderCover,
   wrapCoverText,
@@ -34,6 +33,7 @@ function fakeContext() {
     moveTo() {},
     lineTo() {},
     arcTo() {},
+    arc() {},
     rect() {},
     clip() {},
     translate() {},
@@ -71,14 +71,19 @@ const posters = [
 ];
 const backdrops = [{ width: 1280, height: 720 }];
 
-test("cover presets cover the expected styles, tones and 21:10 resolutions", () => {
-  assert.equal(COVER_STYLES.length, 8);
+test("cover presets cover the expected 22 styles and 16:9 resolutions", () => {
+  assert.equal(COVER_STYLES.length, 22);
   assert.equal(new Set(COVER_STYLES).size, COVER_STYLES.length);
-  assert.equal(COVER_TONES.length, 7);
-  assert.equal(new Set(COVER_TONES.map((tone) => tone.id)).size, COVER_TONES.length);
+  for (let i = 1; i <= 22; i += 1) {
+    assert.ok(COVER_STYLES.includes(`static_${i}`));
+  }
   assert.equal(COVER_RESOLUTIONS.length, 3);
+  assert.deepEqual(
+    COVER_RESOLUTIONS.map((resolution) => resolution.id),
+    ["480p", "720p", "1080p"],
+  );
   for (const resolution of COVER_RESOLUTIONS) {
-    assert.ok(Math.abs(resolution.width / resolution.height - 2.1) < 0.01);
+    assert.ok(Math.abs(resolution.width / resolution.height - 16 / 9) < 0.01);
   }
 });
 
@@ -120,23 +125,20 @@ test("fitCoverLines shrinks the font to fit and ellipsizes overflow", () => {
   assert.ok(measure(long.lines[0]) <= 100);
 });
 
-test("renderCover draws every style and tone without throwing", () => {
+test("renderCover draws every style without throwing", () => {
   for (const style of COVER_STYLES) {
-    for (const tone of COVER_TONES) {
-      const ctx = fakeContext();
-      renderCover(ctx, {
-        width: 1260,
-        height: 600,
-        style,
-        tone: tone.id,
-        title: "电影收藏",
-        subtitle: "Movie Library",
-        posters,
-        backdrops,
-      });
-      assert.ok(ctx.calls.fillText > 0, `${style}/${tone.id} should draw text`);
-      assert.ok(ctx.calls.drawImage > 0, `${style}/${tone.id} should draw images`);
-    }
+    const ctx = fakeContext();
+    renderCover(ctx, {
+      width: 854,
+      height: 480,
+      style,
+      title: "电影收藏",
+      subtitle: "Movie Library",
+      posters,
+      backdrops,
+    });
+    assert.ok(ctx.calls.fillText > 0, `${style} should draw text`);
+    assert.ok(ctx.calls.drawImage > 0, `${style} should draw images`);
   }
 });
 
@@ -144,10 +146,9 @@ test("renderCover still draws a readable cover without posters", () => {
   for (const style of COVER_STYLES) {
     const ctx = fakeContext();
     renderCover(ctx, {
-      width: 630,
-      height: 300,
+      width: 854,
+      height: 480,
       style,
-      tone: "midnight",
       title: "空库封面",
       subtitle: "",
       posters: [],
@@ -158,10 +159,9 @@ test("renderCover still draws a readable cover without posters", () => {
 
   const empty = fakeContext();
   renderCover(empty, {
-    width: 630,
-    height: 300,
-    style: "shelf",
-    tone: "auto",
+    width: 854,
+    height: 480,
+    style: "static_1",
     title: "",
     subtitle: "",
     posters: [],
