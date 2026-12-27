@@ -9,7 +9,6 @@
     "pending": "待处理"
   },
   "update": {
-    "appVersion": "新版本 v{version}",
-    "modelVersion": "新识别模型 {version}"
+    "appVersion": "新版本 v{version}"
   }
 }

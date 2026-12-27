@@ -24,8 +24,6 @@ import zhHome from "../../locales/zh-Hans/home.json" with { type: "json" };
 import enHome from "../../locales/en/home.json" with { type: "json" };
 import zhNav from "../../locales/zh-Hans/nav.json" with { type: "json" };
 import enNav from "../../locales/en/nav.json" with { type: "json" };
-import zhAgent from "../../locales/zh-Hans/agent.json" with { type: "json" };
-import enAgent from "../../locales/en/agent.json" with { type: "json" };
 import zhNotify from "../../locales/zh-Hans/notify.json" with { type: "json" };
 import enNotify from "../../locales/en/notify.json" with { type: "json" };
 import zhErrors from "../../locales/zh-Hans/errors.json" with { type: "json" };
@@ -45,7 +43,6 @@ import deSettings from "../../locales/de/settings.json" with { type: "json" };
 import deUnits from "../../locales/de/units.json" with { type: "json" };
 import deHome from "../../locales/de/home.json" with { type: "json" };
 import deNav from "../../locales/de/nav.json" with { type: "json" };
-import deAgent from "../../locales/de/agent.json" with { type: "json" };
 import deNotify from "../../locales/de/notify.json" with { type: "json" };
 import deErrors from "../../locales/de/errors.json" with { type: "json" };
 import deActivity from "../../locales/de/activity.json" with { type: "json" };
@@ -62,14 +59,13 @@ import esSettings from "../../locales/es/settings.json" with { type: "json" };
 import esUnits from "../../locales/es/units.json" with { type: "json" };
 import esHome from "../../locales/es/home.json" with { type: "json" };
 import esNav from "../../locales/es/nav.json" with { type: "json" };
-import esAgent from "../../locales/es/agent.json" with { type: "json" };
 import esNotify from "../../locales/es/notify.json" with { type: "json" };
 import esErrors from "../../locales/es/errors.json" with { type: "json" };
 import esActivity from "../../locales/es/activity.json" with { type: "json" };
 import type { AppLocale } from "./negotiate.ts";
 
-export const zhHans = { download: zhDownload, player: zhPlayer, media: zhMedia, library: zhLibrary, subscription: zhSubscription, auth: zhAuth, setup: zhSetup, common: zhCommon, settings: zhSettings, units: zhUnits, home: zhHome, nav: zhNav, search: zhSearch, agent: zhAgent, notify: zhNotify, errors: zhErrors, activity: zhActivity };
-const en = { download: enDownload, player: enPlayer, media: enMedia, library: enLibrary, subscription: enSubscription, auth: enAuth, setup: enSetup, common: enCommon, settings: enSettings, units: enUnits, home: enHome, nav: enNav, search: enSearch, agent: enAgent, notify: enNotify, errors: enErrors, activity: enActivity };
+export const zhHans = { download: zhDownload, player: zhPlayer, media: zhMedia, library: zhLibrary, subscription: zhSubscription, auth: zhAuth, setup: zhSetup, common: zhCommon, settings: zhSettings, units: zhUnits, home: zhHome, nav: zhNav, search: zhSearch, notify: zhNotify, errors: zhErrors, activity: zhActivity };
+const en = { download: enDownload, player: enPlayer, media: enMedia, library: enLibrary, subscription: enSubscription, auth: enAuth, setup: enSetup, common: enCommon, settings: enSettings, units: enUnits, home: enHome, nav: enNav, search: enSearch, notify: enNotify, errors: enErrors, activity: enActivity };
 
 // Merge by leaf, keeping the Chinese source as a migration fallback.
 function merge(source: Record<string, unknown>, translated: Record<string, unknown>): Record<string, unknown> {
@@ -80,8 +76,8 @@ function merge(source: Record<string, unknown>, translated: Record<string, unkno
   ]));
 }
 
-const de = { download: deDownload, search: deSearch, player: dePlayer, media: deMedia, library: deLibrary, subscription: deSubscription, auth: deAuth, setup: deSetup, common: deCommon, settings: deSettings, units: deUnits, home: deHome, nav: deNav, agent: deAgent, notify: deNotify, errors: deErrors, activity: deActivity };
-const es = { download: esDownload, search: esSearch, player: esPlayer, media: esMedia, library: esLibrary, subscription: esSubscription, auth: esAuth, setup: esSetup, common: esCommon, settings: esSettings, units: esUnits, home: esHome, nav: esNav, agent: esAgent, notify: esNotify, errors: esErrors, activity: esActivity };
+const de = { download: deDownload, search: deSearch, player: dePlayer, media: deMedia, library: deLibrary, subscription: deSubscription, auth: deAuth, setup: deSetup, common: deCommon, settings: deSettings, units: deUnits, home: deHome, nav: deNav, notify: deNotify, errors: deErrors, activity: deActivity };
+const es = { download: esDownload, search: esSearch, player: esPlayer, media: esMedia, library: esLibrary, subscription: esSubscription, auth: esAuth, setup: esSetup, common: esCommon, settings: esSettings, units: esUnits, home: esHome, nav: esNav, notify: esNotify, errors: esErrors, activity: esActivity };
 
 const english = merge(zhHans, en) as typeof zhHans;
 // German and Spanish fall back to English (then Chinese) for any key not yet translated.

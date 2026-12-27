@@ -16,19 +16,15 @@
     "issuerAdd": "这个中继要签发方的令牌，这里还不能添加",
     "issuerUse": "这个中继要签发方的令牌，这里还不能用",
     "neverConnected": "还没连上过这个中继",
-    "missingToken": "缺少中继令牌"
+    "missingToken": "缺少中继令牌",
+    "networkTimeout": "连接超时",
+    "networkConnect": "连不上，检查地址、端口和网络",
+    "networkUnknown": "网络出错"
   },
   "channels": {
-    "official": "MovieClaw 官方推送",
     "disabled": "已停用",
-    "disconnected": "未连接 MovieClaw Cloud",
-    "connecting": "正在连接 MovieClaw Cloud",
-    "noEndpoints": "MovieClaw Cloud 没有给出推送中继地址",
-    "noScope": "MovieClaw Cloud 没有授予推送权限",
-    "expired": "令牌已过期：连不上 MovieClaw Cloud，官方推送暂停",
     "quotaExhausted": "今天的推送额度已经用完",
     "lastFailure": "最近一次推送失败：{reason}",
-    "unreachable": "暂时连不上 MovieClaw Cloud",
     "ok": "正常",
     "topicNotAllowed": "中继不推这个 App"
   },

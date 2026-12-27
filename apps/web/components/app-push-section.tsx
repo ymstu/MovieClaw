@@ -5,17 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 /**
  * 「App 推送」设置分区（docs/design/cloud-push.md §3、§7.2、§8）。
  *
- * 只管通道：官方推送（来自 MovieClaw Cloud）+ 管理员加的自建中继，每个通道一行，
- * 带启用开关和「N 台设备」。设备只在「账号 → 设备」一个地方管，这里不再列设备；
- * 有 App 版本登记了推送却没有任何可用通道时，顶部才出一条提示，没缺口就什么都不说。
- *
- * 官方通道在服务器没连接 MovieClaw Cloud 时显示「未激活」并引导去连接，不隐藏：
- * 让管理员知道有这条路。连接云在「系统 → MovieClaw Cloud」，自建中继的用户可以
- * 完全不碰云（§0.1）。所有写接口都返回整份 PushChannelsView，拿到就整页重画。
+ * 只管通道：管理员加的自建中继，每个通道一行，带启用开关和「N 台设备」。
+ * 设备只在「账号 → 设备」一个地方管，这里不再列设备；有 App 版本登记了推送
+ * 却没有任何可用通道时，顶部才出一条提示，没缺口就什么都不说。
+ * 所有写接口都返回整份 PushChannelsView，拿到就整页重画。
  */
 
 import type { Route } from "next";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -26,7 +22,7 @@ import {
 } from "@/components/app-push/relay-dialogs";
 import { Banner, ErrorBanner, LINK_CLASS, StatusPill, Toggle } from "@/components/cloud-push-ui";
 import { useConfirm, useToast } from "@/components/feedback";
-import { CloudIcon, PlusIcon, ServerIcon } from "@/components/icons";
+import { PlusIcon, ServerIcon } from "@/components/icons";
 import {
   SETTINGS_PRIMARY_BUTTON_CLASS,
   SettingsList,
@@ -40,7 +36,6 @@ import {
   deleteRelay,
   getPushChannels,
   refreshRelay,
-  setOfficialChannelEnabled,
   updateRelay,
 } from "@/lib/api/push";
 import {
@@ -48,7 +43,6 @@ import {
   channelDetails,
   channelDeviceCount,
   channelPill,
-  officialAwaitingCloud,
   quotaLabel,
   quotaPercent,
   quotaTone,
@@ -121,11 +115,7 @@ function ChannelList({
     setToggling((prev) => ({ ...prev, [channel.id]: enabled }));
     setError(null);
     try {
-      onView(
-        channel.kind === "official"
-          ? await setOfficialChannelEnabled(enabled)
-          : await updateRelay(channel.id, { enabled }),
-      );
+      onView(await updateRelay(channel.id, { enabled }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -145,7 +135,7 @@ function ChannelList({
       onView(next);
       const updated = next.channels.find((c) => c.id === channel.id);
       if (updated) {
-        const message = t("settings.pushChannels.statusReceipt", { name: updated.name, status: channelPill(updated, next.cloud_state, locale).label });
+        const message = t("settings.pushChannels.statusReceipt", { name: updated.name, status: channelPill(updated, locale).label });
         if (updated.state === "error") toast.error(message);
         else toast.success(message);
       }
@@ -239,11 +229,15 @@ function ChannelList({
         }
       >
         <SettingsList>
+          {view.channels.length === 0 && (
+            <p className="px-4 py-3 text-sub leading-6 text-[var(--text-muted)]">
+              {t("settings.pushChannels.empty")}
+            </p>
+          )}
           {view.channels.map((channel) => (
             <ChannelRow
               key={channel.id}
               channel={channel}
-              cloudState={view.cloud_state}
               enabled={toggling[channel.id] ?? channel.enabled}
               busy={busyId === channel.id || channel.id in toggling}
               onToggle={(next) => void toggle(channel, next)}
@@ -282,11 +276,10 @@ function ChannelList({
 
 /**
  * 一个通道：名称 + 状态胶囊 + 设备数、地址 · 鉴权方式 · Bundle ID、额度条、最近的错误、
- * 启用开关；自建中继另有「⋯」菜单：编辑 / 重新检测 / 删除。
+ * 启用开关；「⋯」菜单：编辑 / 重新检测 / 删除。
  */
 function ChannelRow({
   channel,
-  cloudState,
   enabled,
   busy,
   onToggle,
@@ -295,7 +288,6 @@ function ChannelRow({
   onDelete,
 }: {
   channel: PushChannelView;
-  cloudState: string;
   enabled: boolean;
   busy: boolean;
   onToggle: (next: boolean) => void;
@@ -305,9 +297,7 @@ function ChannelRow({
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const official = channel.kind === "official";
-  const pill = channelPill(channel, cloudState, locale);
-  const awaitingCloud = officialAwaitingCloud(channel, cloudState);
+  const pill = channelPill(channel, locale);
   const details = channelDetails(channel, locale);
   const deviceCount = channelDeviceCount(channel.device_count, locale);
 
@@ -316,7 +306,7 @@ function ChannelRow({
     // 窄屏上开关不再整列占着右侧，地址和 Bundle ID 不会被挤成一截一截
     <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-4 px-4 py-3">
       <span className="icon-chip row-span-2 size-10 !rounded-xl">
-        {official ? <CloudIcon className="size-5" /> : <ServerIcon className="size-5" />}
+        <ServerIcon className="size-5" />
       </span>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 self-center">
         <p className={`min-w-0 ${locale !== "zh-Hans" ? "break-words" : "truncate"} text-body font-medium text-[var(--text)]`}>{channel.name}</p>
@@ -325,45 +315,30 @@ function ChannelRow({
           <span className="text-caption text-[var(--text-faint)]">{deviceCount}</span>
         )}
       </div>
-      {/* 官方通道跟着云连接走：没连接时开关关着、按不动，连上之后才由管理员决定开关 */}
       <div className="flex items-center gap-2 self-center">
-        {!official && (
-          <SettingsMoreMenu
-            label={t("settings.pushChannels.more", { name: channel.name })}
-            disabled={busy}
-            items={[
-              { label: t("settings.pushChannels.edit"), onSelect: onEdit },
-              { label: t("settings.pushChannels.refresh"), onSelect: onRefresh },
-              { label: t("common.delete"), onSelect: onDelete, danger: true },
-            ]}
-          />
-        )}
+        <SettingsMoreMenu
+          label={t("settings.pushChannels.more", { name: channel.name })}
+          disabled={busy}
+          items={[
+            { label: t("settings.pushChannels.edit"), onSelect: onEdit },
+            { label: t("settings.pushChannels.refresh"), onSelect: onRefresh },
+            { label: t("common.delete"), onSelect: onDelete, danger: true },
+          ]}
+        />
         <Toggle
-          checked={awaitingCloud ? false : enabled}
+          checked={enabled}
           label={t("settings.pushChannels.enable", { name: channel.name })}
-          disabled={busy || awaitingCloud}
+          disabled={busy}
           onChange={onToggle}
         />
       </div>
       <div className="col-span-2 col-start-2 min-w-0">
-        {official && (
-          <p className="mt-0.5 text-caption leading-5 text-[var(--text-muted)]">
-            {t("settings.pushChannels.officialHint")}
-          </p>
-        )}
         {details && (
           <p
             title={channel.software ?? undefined}
             className="mt-0.5 break-words font-mono text-caption leading-5 text-[var(--text-faint)]"
           >
             {details}
-          </p>
-        )}
-        {awaitingCloud && (
-          <p className="mt-1 text-caption leading-5 text-[var(--text-muted)]">
-            {t("settings.pushChannels.connectHint")}{locale !== "zh-Hans" && " "}<Link href="/settings/cloud" className={LINK_CLASS}>
-              {t("settings.pushChannels.connect")}
-            </Link>
           </p>
         )}
         {channel.quota && <QuotaMeter quota={channel.quota} />}
@@ -379,7 +354,7 @@ function ChannelRow({
 
 /**
  * 今日额度：比例条 + 读数，剩不到 5% 转黄（这时实例只发提醒类通知）。
- * 只知道上限（官方通道还没推送过）或只知道用量时只写读数，不画条。
+ * 只知道上限或只知道用量时只写读数，不画条。
  */
 function QuotaMeter({ quota }: { quota: PushQuota }) {
   const locale = useLocale();

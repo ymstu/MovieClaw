@@ -26,9 +26,6 @@ import (
 
 const (
 	pushChannelsNamespace = "push.channels"
-	pushCloudNamespace    = "cloud"
-	pushOfficialID        = "official"
-	pushOfficialTopic     = "io.movieclaw.app"
 	pushSupportedProtocol = 1
 	pushOutboxMaxPending  = 200
 	pushOutboxRetention   = 7 * 24 * time.Hour
@@ -67,21 +64,8 @@ type pushRelaySetting struct {
 }
 
 type pushChannelsSetting struct {
-	OfficialEnabled bool               `json:"official_enabled"`
-	OfficialInfo    *pushRelayInfo     `json:"official_info"`
-	Relays          []pushRelaySetting `json:"relays"`
-	CollapseKey     string             `json:"collapse_key"`
-}
-
-type pushCloudConfig struct {
-	Connected          bool
-	Pairing            bool
-	InstanceName       string
-	AccessToken        string
-	Scopes             []string
-	UnsupportedMessage string
-	Endpoints          []string
-	Limits             map[string]int
+	Relays      []pushRelaySetting `json:"relays"`
+	CollapseKey string             `json:"collapse_key"`
 }
 
 type pushChannel struct {
@@ -103,9 +87,6 @@ type pushChannel struct {
 func (c pushChannel) topics() []string {
 	if c.Info != nil && len(c.Info.Topics) > 0 {
 		return append([]string(nil), c.Info.Topics...)
-	}
-	if c.Kind == "official" {
-		return []string{pushOfficialTopic}
 	}
 	return []string{}
 }
@@ -297,7 +278,7 @@ func pushResetRuntime() {
 func pushIsEncrypted(value string) bool { return strings.HasPrefix(value, "enc::") }
 
 func (a *App) loadPushChannels(ctx context.Context) (pushChannelsSetting, error) {
-	cfg := pushChannelsSetting{OfficialEnabled: true, Relays: []pushRelaySetting{}}
+	cfg := pushChannelsSetting{Relays: []pushRelaySetting{}}
 	raw, ok, err := a.Store.GetRaw(ctx, pushChannelsNamespace)
 	if err != nil || !ok {
 		return cfg, err
@@ -340,48 +321,6 @@ func (a *App) savePushChannels(ctx context.Context, cfg pushChannelsSetting) err
 	return a.Store.SetRaw(ctx, pushChannelsNamespace, string(raw))
 }
 
-func (a *App) loadPushCloud(ctx context.Context) pushCloudConfig {
-	cfg := pushCloudConfig{Limits: map[string]int{}}
-	raw, ok, err := a.Store.GetRaw(ctx, pushCloudNamespace)
-	if err != nil || !ok {
-		return cfg
-	}
-	var obj map[string]any
-	if err := json.Unmarshal([]byte(raw), &obj); err != nil {
-		return cfg
-	}
-	secret, _ := obj["instance_secret"].(string)
-	instanceID, _ := obj["instance_id"].(string)
-	cfg.Connected = secret != "" && instanceID != ""
-	cfg.InstanceName, _ = obj["instance_name"].(string)
-	cfg.AccessToken, _ = obj["access_token"].(string)
-	cfg.UnsupportedMessage, _ = obj["unsupported_message"].(string)
-	if scopes, ok := obj["scopes"].([]any); ok {
-		for _, s := range scopes {
-			if str, ok := s.(string); ok {
-				cfg.Scopes = append(cfg.Scopes, str)
-			}
-		}
-	}
-	if limits, ok := obj["limits"].(map[string]any); ok {
-		for k, v := range limits {
-			if n, ok := decodeJSONNumberInt(v); ok {
-				cfg.Limits[k] = int(n)
-			}
-		}
-	}
-	if disc, ok := obj["discovery"].(map[string]any); ok {
-		if eps, ok := disc["push_endpoints"].([]any); ok {
-			for _, e := range eps {
-				if s, ok := e.(string); ok && strings.TrimSpace(s) != "" {
-					cfg.Endpoints = append(cfg.Endpoints, s)
-				}
-			}
-		}
-	}
-	return cfg
-}
-
 func pushNeedsToken(authMode string) bool {
 	return authMode != "none" && authMode != "issuer" && authMode != ""
 }
@@ -407,74 +346,13 @@ func pushMaskToken(token string) *string {
 	return &v
 }
 
-func pushPopulateI18nError(locale, key string, params map[string]any) string {
-	return i18n.T(locale, key, params)
-}
-
-// loadPushChannelList builds the official + custom channel list.
-func (a *App) loadPushChannelList(ctx context.Context, locale string) ([]pushChannel, pushCloudConfig, error) {
-	cloud := a.loadPushCloud(ctx)
+// loadPushChannelList builds the custom self-hosted relay channel list.
+func (a *App) loadPushChannelList(ctx context.Context, locale string) ([]pushChannel, error) {
 	config, err := a.loadPushChannels(ctx)
 	if err != nil {
-		return nil, cloud, err
+		return nil, err
 	}
-	var problemKey string
-	var problemParams map[string]any
-	authMode := ""
-	if config.OfficialInfo != nil {
-		authMode = config.OfficialInfo.AuthMode
-	}
-	openRelay := authMode == "none"
-	connected := cloud.Connected
-	bearer := cloud.AccessToken
-	switch {
-	case !connected:
-		if cloud.Pairing {
-			problemKey = "push.channels.connecting"
-		} else {
-			problemKey = "push.channels.disconnected"
-		}
-	case openRelay:
-		if len(cloud.Endpoints) == 0 {
-			problemKey = "push.channels.noEndpoints"
-		}
-	case cloud.UnsupportedMessage != "":
-		problemKey = ""
-	case !pushStrInSlice("push", cloud.Scopes):
-		problemKey = "push.channels.noScope"
-	case bearer == "":
-		problemKey = "push.channels.expired"
-	case len(cloud.Endpoints) == 0:
-		problemKey = "push.channels.noEndpoints"
-	}
-	problem := ""
-	if problemKey != "" {
-		problem = pushPopulateI18nError(locale, problemKey, problemParams)
-	} else if cloud.UnsupportedMessage != "" {
-		problem = cloud.UnsupportedMessage
-	}
-	urls := []string{}
-	if connected {
-		urls = append(urls, cloud.Endpoints...)
-	}
-	official := pushChannel{
-		ID:            pushOfficialID,
-		Kind:          "official",
-		Name:          i18n.T(locale, "push.channels.official", nil),
-		Enabled:       config.OfficialEnabled,
-		URLs:          urls,
-		Bearer:        bearer,
-		Info:          config.OfficialInfo,
-		LAN:           false,
-		Usable:        config.OfficialEnabled && problemKey == "" && cloud.UnsupportedMessage == "",
-		Problem:       problem,
-		ProblemKey:    problemKey,
-		ProblemParams: problemParams,
-	}
-	if openRelay {
-		official.Bearer = ""
-	}
-	channels := []pushChannel{official}
+	channels := []pushChannel{}
 	for _, r := range config.Relays {
 		relayInfo := r.Info
 		var rk string
@@ -518,7 +396,7 @@ func (a *App) loadPushChannelList(ctx context.Context, locale string) ([]pushCha
 			TokenHint:     pushMaskToken(r.Token),
 		})
 	}
-	return channels, cloud, nil
+	return channels, nil
 }
 
 func pushStrInSlice(v string, list []string) bool {
@@ -732,9 +610,6 @@ func pushDeviceStatus(d *pushDeviceRow, channels []pushChannel, locale string) (
 	}
 	channel := candidates[0]
 	name := channel.Name
-	if channel.Kind == "official" {
-		name = i18n.T(locale, "push.channels.official", nil)
-	}
 	return "ok", i18n.T(locale, "auth.devicePush.ready", nil), name
 }
 
@@ -766,7 +641,6 @@ var pushEventSpecs = []pushEventSpec{
 	{"system.alert.resolved", "notify.preferences.alertResolvedTitle", "notify.preferences.alertResolvedDescription", "notify.groups.admin", true, true},
 	{"system.update.available", "notify.preferences.updateTitle", "notify.preferences.updateDescription", "notify.groups.admin", true, true},
 	{"system.tip.suggested", "notify.preferences.tipTitle", "notify.preferences.tipDescription", "notify.groups.admin", true, true},
-	{"agent.run.finished", "notify.preferences.agentFinishedTitle", "notify.preferences.agentFinishedDescription", "notify.groups.agent", true, true},
 }
 
 var pushLegacyKeys = map[string]string{
@@ -964,9 +838,6 @@ func (a *App) pushServerIdentity(ctx context.Context) map[string]any {
 				name = compat.ServerName
 			}
 		}
-	}
-	if cloud := a.loadPushCloud(ctx); cloud.InstanceName != "" {
-		name = cloud.InstanceName
 	}
 	return map[string]any{"id": id, "name": name}
 }

@@ -48,7 +48,7 @@ func (a *App) staticFrontendRequest(r *http.Request) bool {
 		return false
 	}
 	p := r.URL.Path
-	if p == "/api" || strings.HasPrefix(p, "/api/") || p == "/mcp" || strings.HasPrefix(p, "/mcp/") {
+	if p == "/api" || strings.HasPrefix(p, "/api/") {
 		return false
 	}
 	if _, ok := jellyfinRest(p); ok && backendJellyfinPath(p) {
@@ -80,7 +80,7 @@ func (a *App) serveStatic(w http.ResponseWriter, r *http.Request) bool {
 	if p == "" {
 		p = "/"
 	}
-	if p == "/api" || strings.HasPrefix(p, "/api/") || p == "/mcp" || strings.HasPrefix(p, "/mcp/") {
+	if p == "/api" || strings.HasPrefix(p, "/api/") {
 		return false
 	}
 	root := filepath.Clean(a.WebDir)

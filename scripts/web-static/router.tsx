@@ -1,7 +1,6 @@
 import { Fragment, useEffect, type ReactNode } from "react";
 
 import { ActivityView } from "@/components/activity-view";
-import { AgentConversationView } from "@/components/agent-conversation-view";
 import { AllCollectionsView } from "@/components/all-collections-view";
 import { CollectionGridView } from "@/components/collection-grid-view";
 import { DiscoverView } from "@/components/discover-view";
@@ -15,7 +14,6 @@ import { LibraryItemDetailView } from "@/components/library-item-detail-view";
 import { LibraryManageView } from "@/components/library-manage-view";
 import { LibraryPageBody } from "@/components/library-page";
 import { MediaDetailView } from "@/components/media-detail-view";
-import { NewTask } from "@/components/new-task";
 import { PersonDetailView } from "@/components/person-detail-view";
 import { PlayerPage } from "@/components/player/player-page";
 import { PluginAppFrame } from "@/components/plugin-app-frame";
@@ -314,13 +312,6 @@ function matchRoute(pathname: string, searchParams: URLSearchParams): RouteResul
     return { layout: "app", element: <PersonDetailView tmdbPersonId={second} /> };
   }
 
-  if (first === "sessions" && second) {
-    return {
-      layout: "app",
-      element: <AgentConversationView key={second} conversationId={second} />,
-    };
-  }
-
   if (first === "apps" && second) {
     return { layout: "app", element: <PluginAppFrame appId={second} /> };
   }
@@ -422,10 +413,6 @@ function matchRoute(pathname: string, searchParams: URLSearchParams): RouteResul
       layout: "app",
       element: <Redirect to={`/activity${suffix ? `?${suffix}` : ""}`} />,
     };
-  }
-
-  if (first === "new") {
-    return { layout: "app", element: <NewTask /> };
   }
 
   if (first === "my") {

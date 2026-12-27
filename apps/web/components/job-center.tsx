@@ -3,13 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import {
-  jobTypeLabel, detailStrings, subtitleLanguageLabel, subtitleUsageSummary,
-  formatInteger, formatModelDuration, originLabel, progressAmount,
+  jobTypeLabel, detailStrings, originLabel, progressAmount,
   jobDetailItems, jobPhaseLabel, jobStatusLabel,
 } from "@/lib/job-presentation";
 import { useMessageState } from "@/lib/i18n/use-message-state";
 
-import type { AppMessageKey } from "@/lib/i18n/translate";
 
 import { useState } from "react";
 
@@ -22,11 +20,8 @@ import {
   ChevronRightIcon,
   MoreIcon,
 } from "@/components/icons";
-import { useLlmCapability } from "@/components/llm-gate";
 import { Modal } from "@/components/modal";
 import { OverflowText } from "@/components/overflow-text";
-import { useAgentConversations } from "@/lib/agent-conversations";
-import { fetchHandoffPrompt } from "@/lib/api/handoff";
 import {
   cancelJob,
   dismissJob,
@@ -37,7 +32,6 @@ import {
   type JobView,
 } from "@/lib/api/jobs";
 import { isDismissed, jobCancellable } from "@/lib/job-attention";
-import { HttpError } from "@/lib/http";
 
 import { useJobs } from "@/lib/jobs";
 import { taskActivityBadge, useTaskActivity } from "@/lib/task-activity";
@@ -69,7 +63,6 @@ const SUPPORTED_ACTIONS = new Set([
   "open_settings",
   "inspect_logs",
   "update_runtime",
-  "handoff_agent",
 ]);
 
 /** 任务中心统一状态点：紧贴标题展示状态，完整文字通过 title 与无障碍标签保留。 */
@@ -190,12 +183,9 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
   const t = useTranslations();
 
   const router = useRouter();
-  const { start: startAgent } = useAgentConversations();
   const { upsert } = useJobs();
-  const { state: llmState } = useLlmCapability();
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionError, setActionError] = useMessageState();
-  const [usageExpanded, setUsageExpanded] = useState(false);
   const [dismissOpen, setDismissOpen] = useState(false);
   const executing = job.status === "running" || job.status === "cancelling";
   const waitingProgress = job.progress.mode === "waiting";
@@ -218,7 +208,6 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
       ? detailStrings(job.progress.details, "imported_files")
       : [];
   const hasDomainAlert = details.some((item) => item.alert);
-  const subtitleUsage = subtitleUsageSummary(job);
   const compact =
     (job.status === "succeeded" || job.status === "cancelled") && !hasDomainAlert;
   const cardBorder =
@@ -239,19 +228,11 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
       : null;
   const typeLabel = jobTypeLabel(job, locale);
   const title = job.subject || typeLabel;
-  const completedSubtitleLanguage =
-    job.status === "succeeded" ? subtitleLanguageLabel(job, locale) : null;
   const completedLibraryScan =
     job.job_type === "library.scan" && job.status === "succeeded";
-  const summaryMessage = completedSubtitleLanguage
-    ? t("activity.jobs.generatedSubtitles", { language: completedSubtitleLanguage })
-    : job.error?.message ?? job.progress.message;
-  const actions = (job.error?.actions ?? []).filter(
-    (action) =>
-      SUPPORTED_ACTIONS.has(action.type) &&
-      (action.type !== "handoff_agent" ||
-        llmState === "configured" ||
-        llmState === "unavailable"),
+  const summaryMessage = job.error?.message ?? job.progress.message;
+  const actions = (job.error?.actions ?? []).filter((action) =>
+    SUPPORTED_ACTIONS.has(action.type),
   );
   if (
     job.status === "cancelled" &&
@@ -269,15 +250,6 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
         upsert(await retryJob(job.id));
         return;
       }
-      if (type === "handoff_agent") {
-        // 工单由后端组装：带任务事件时间线、关联条目/种子的现场自检、与界面
-        // 一致的动作清单。前端只拼标题的话，Agent 看到的和用户一样少
-        const { prompt } = await fetchHandoffPrompt("job", job.id);
-        const sessionId = await startAgent(prompt);
-        onNavigate();
-        router.push(`/sessions/${sessionId}` as Route);
-        return;
-      }
       const section =
         type === "inspect_logs"
           ? "logs"
@@ -287,21 +259,17 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
       onNavigate();
       router.push(`/settings/${section}` as Route);
     } catch (error) {
-      setActionError(
-        type === "handoff_agent" && error instanceof HttpError && error.status === 422
-          ? t("agent.handoff.failed")
-          : (error as Error).message || { key: "activity.jobs.actionFailed" },
-      );
+      setActionError((error as Error).message || { key: "activity.jobs.actionFailed" });
     } finally {
       setBusyAction(null);
     }
   }
 
-  async function dismissCurrentJob(muteSource: boolean) {
+  async function dismissCurrentJob() {
     setBusyAction("dismiss");
     setActionError(null);
     try {
-      upsert(await dismissJob(job.id, muteSource));
+      upsert(await dismissJob(job.id));
       setDismissOpen(false);
     } catch (error) {
       setActionError((error as Error).message || { key: "activity.jobs.dismissFailed" });
@@ -349,7 +317,7 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
       label: busyAction === action.type ? t("activity.jobs.processingAction") : action.label,
       onSelect: () => void runAction(action.type, action.target),
     })),
-    // 「忽略」排在补救动作之后：先给出路（重试 / 看日志 / 交给 Agent），
+    // 「忽略」排在补救动作之后：先给出路（重试 / 看日志），
     // 最后才给出口。这是用户在此前唯一缺的那一项——失败任务没有任何办法
     // 从「需要处理」里下架，红角标于是永不熄灭（issue #221）。
     ...(dismissable
@@ -496,48 +464,6 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
           </div>
         )}
 
-        {subtitleUsage && (
-          <div className="mt-3 border-t border-white/[0.06] pt-2.5">
-            <button
-              type="button"
-              aria-expanded={usageExpanded}
-              onClick={() => setUsageExpanded((expanded) => !expanded)}
-              className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-1 text-caption text-white/50 transition hover:text-white/75"
-            >
-              <span className="flex items-center gap-1.5 font-medium">
-                <ChevronRightIcon
-                  className={`size-3.5 transition-transform ${usageExpanded ? "rotate-90" : ""}`}
-                />
-                {usageExpanded ? t("activity.jobs.collapseUsage") : t("activity.jobs.expandUsage")}
-              </span>
-              <OverflowText focusable={false} className="tnum text-right text-white/35">
-                {t("activity.jobs.usageSummary", { tokens: formatInteger(subtitleUsage.totalTokens, locale), count: subtitleUsage.requests })}
-              </OverflowText>
-            </button>
-            {usageExpanded && (
-              <div className="mt-2.5 rounded-xl border border-white/[0.07] bg-black/15 p-3">
-                <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
-                  <UsageMetric label={t("activity.jobs.totalTokens")} value={formatInteger(subtitleUsage.totalTokens, locale)} />
-                  <UsageMetric label={t("activity.jobs.inputTokens")} value={formatInteger(subtitleUsage.promptTokens, locale)} />
-                  <UsageMetric label={t("activity.jobs.outputTokens")} value={formatInteger(subtitleUsage.completionTokens, locale)} />
-                  <UsageMetric label={t("activity.jobs.cacheTokens")} value={formatInteger(subtitleUsage.cacheReadTokens, locale)} />
-                </div>
-                <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-white/[0.06] pt-2.5 text-caption text-white/35">
-                  {job.provider_ref && <span>{job.provider_ref}</span>}
-                  <span>{t("activity.jobs.modelRequests", { count: subtitleUsage.requests })}</span>
-                  {subtitleUsage.failedRequests > 0 && (
-                    <span className="text-amber-200/70">
-                      {t("activity.jobs.failedRequests", { count: subtitleUsage.failedRequests })}
-                    </span>
-                  )}
-                  <span>{t("activity.jobs.totalResponseTime", { duration: formatModelDuration(subtitleUsage.totalDurationMs, locale) })}</span>
-                  <span>{t("activity.jobs.maxResponseTime", { duration: formatModelDuration(subtitleUsage.maxDurationMs, locale) })}</span>
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-
         {actionError && (
           // 错误文字保留 #ff9f9f 浅红字面量：:root --danger=#ff6b6b 与之不同值，
           // 收口会让银玻璃可见变化，待设计决策（与上方菜单危险项的同值收口
@@ -567,30 +493,18 @@ export function JobCard({ job, onNavigate }: { job: JobView; onNavigate: () => v
           onClose={() => {
             if (busyAction !== "dismiss") setDismissOpen(false);
           }}
-          onConfirm={(muteSource) => void dismissCurrentJob(muteSource)}
+          onConfirm={() => void dismissCurrentJob()}
         />
       )}
     </article>
   );
 }
 
-/** 有自动来源的任务类型：系统会周期性地重新建同样的任务，光忽略一次不管用。 */
-const AUTO_RECREATED_JOB_TYPES: Record<string, AppMessageKey> = {
-  "subtitle.generate": "activity.jobs.muteSubtitle",
-};
-
 /**
  * 忽略的二次确认。
  *
- * 这个弹窗真正要问的不是"你确定吗"，而是**忽略到哪一层**：
- *
- * - 只忽略这一条：任务从「需要处理」下架，但下一次入库扫描收尾还会为同一个
- *   文件建一条新的字幕任务、再失败一次——因为"本进程只自动试一次"是内存
- *   集合，重启即清零。用户会觉得忽略根本没生效（issue #221 的真实体验）。
- * - 连自动来源一起静音：这个决定写进数据库，跨重启有效。
- *
- * 因此对有自动来源的任务类型默认勾上——用户既然说了不处理，多半也不想每周
- * 再被同一件事叫醒一次；手动触发始终不受影响，随时可以自己再试。
+ * 忽略后任务从「需要处理」下架，移到「已结束」；任务记录、失败原因和重试入口
+ * 都还在，随时可以撤销忽略。
  */
 function DismissJobDialog({
   job,
@@ -601,13 +515,11 @@ function DismissJobDialog({
   job: JobView;
   busy: boolean;
   onClose: () => void;
-  onConfirm: (muteSource: boolean) => void;
+  onConfirm: () => void;
 }) {
   const locale = useLocale();
   const t = useTranslations();
 
-  const muteLabel = Object.hasOwn(AUTO_RECREATED_JOB_TYPES, job.job_type) ? AUTO_RECREATED_JOB_TYPES[job.job_type] : undefined;
-  const [muteSource, setMuteSource] = useState(muteLabel != null);
   const title = job.subject || jobTypeLabel(job, locale);
 
   return (
@@ -619,27 +531,6 @@ function DismissJobDialog({
         <p className="mt-3 break-words rounded-xl border border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-sub leading-6 text-white/75">
           {title}
         </p>
-        {muteLabel && (
-          <label
-            className={`mt-4 flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition ${
-              muteSource
-                ? "border-white/[0.16] bg-white/[0.07]"
-                : "border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.045]"
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={muteSource}
-              onChange={(event) => setMuteSource(event.target.checked)}
-              className="mt-1 size-4 shrink-0 accent-white/70"
-            />
-            <span className="min-w-0">
-              <span className="block text-ui font-semibold text-white/90">{t(muteLabel)}</span>
-              <span className="mt-0.5 block text-caption leading-5 text-white/50">
-                {t("activity.jobs.muteHint")}</span>
-            </span>
-          </label>
-        )}
         <div className="mt-5 flex justify-end gap-2.5">
           <button
             type="button"
@@ -650,7 +541,7 @@ function DismissJobDialog({
             {t("activity.jobs.cancel")}</button>
           <button
             type="button"
-            onClick={() => onConfirm(muteSource)}
+            onClick={() => onConfirm()}
             disabled={busy}
             className="rounded-lg bg-white/90 px-4 py-2 text-ui font-medium text-black transition hover:bg-white disabled:opacity-40"
           >
@@ -690,15 +581,6 @@ function IngestImportedFiles({ files }: { files: string[] }) {
         ))}
       </ul>
     </details>
-  );
-}
-
-function UsageMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-micro text-white/30">{label}</p>
-      <p className="tnum mt-1 text-sub font-semibold text-white/70">{value}</p>
-    </div>
   );
 }
 

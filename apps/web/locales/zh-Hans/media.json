@@ -240,7 +240,6 @@
     "mono": "单声道",
     "unknownFormat": "未知格式",
     "subtitle": "字幕",
-    "aiExternal": "AI 外挂",
     "pgsConverted": "PGS 转换",
     "external": "外挂",
     "externalSubtitle": "外挂字幕",
@@ -271,14 +270,7 @@
     "countTitle": "{kind} · 共 {count} 条",
     "sources": "内封 {embedded} · 外挂 {external}",
     "preview": "预览字幕：{language} · {format} · {primary} · {secondary}",
-    "deleteFile": "删除字幕文件：{file}",
-    "asrExternal": "语音识别"
-  },
-  "subtitles": {
-    "generateBadge": "AI 生成字幕",
-    "checkingBadge": "正在检查",
-    "unfinishedBadge": "AI 未完成",
-    "generationFeature": "生成字幕能力"
+    "deleteFile": "删除字幕文件：{file}"
   },
   "sources": {
     "lowestManual": "最低档（人工标注）",

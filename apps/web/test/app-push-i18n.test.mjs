@@ -25,7 +25,7 @@ function load(name, locale, values = []) {
     "@/components/cloud-push-ui": { Banner: section, ErrorBanner: node, StatusPill: ({ label }) => label, Toggle: ({ label }) => label },
     "@/components/feedback": { useConfirm: () => () => {}, useToast: () => ({}) },
     "@/components/modal": { Modal: node },
-    "@/components/icons": { CloudIcon: () => null, ServerIcon: () => null, PlusIcon: () => null, CheckIcon: () => null },
+    "@/components/icons": { ServerIcon: () => null, PlusIcon: () => null, CheckIcon: () => null },
     "@/components/settings-ui": { SettingsSection: section, SettingsList: node,
       SettingsMoreMenu: ({ label, items }) => React.createElement("div", null, label, items.map((item) => item.label).join("|")) },
     "@/lib/api/push": {}, "@/lib/cloud-push-display": display,
@@ -42,9 +42,9 @@ const probe = { reachable: true, error: null, software: "fixture-relay/1", proto
 
 test("push channel helpers use explicit languages, plural counts and unchanged upstream values", () => {
   const before = structuredClone(channel);
-  assert.equal(display.channelPill(channel, "disconnected", "en").label, "Working");
-  assert.equal(display.channelPill({ ...channel, status_text: "上游原文" }, "connected", "en").label, "上游原文");
-  assert.equal(display.channelPill({ ...channel, kind: "official", state: "inactive" }, "disconnected", "en").label, "Inactive");
+  assert.equal(display.channelPill(channel, "en").label, "Working");
+  assert.equal(display.channelPill({ ...channel, status_text: "上游原文" }, "en").label, "上游原文");
+  assert.equal(display.channelPill({ ...channel, state: "inactive" }, "en").label, "Not enabled");
   assert.equal(display.authModeLabel("constructor", "en"), "constructor");
   assert.equal(display.authModeLabel("none", "en"), "No authentication");
   assert.match(display.channelDetails(channel, "en"), /Token/);
@@ -62,6 +62,7 @@ test("push channel helpers use explicit languages, plural counts and unchanged u
 test("push management and relay dialogs render English while preserving IDs, URLs and names", () => {
   const code = load("app-push-section", "en");
   const outputs = [render(code.ChannelList, { view: { channels: [channel], cloud_state: "disconnected", uncovered: [] } }),
+    render(code.ChannelList, { view: { channels: [], cloud_state: "disconnected", uncovered: [] } }),
     render(code.QuotaMeter, { quota: channel.quota }),
     render(load("app-push/relay-dialogs", "en").AddRelayDialog),
     render(load("app-push/relay-dialogs", "en", [channel.url, probe, channel.url, "fixture-token", "Fixture relay", null, null]).AddRelayDialog),
@@ -69,6 +70,7 @@ test("push management and relay dialogs render English while preserving IDs, URL
   ].join("");
   assert.doesNotMatch(outputs, /[\u3400-\u9fff]/);
   assert.match(outputs, /Add your own relay/);
+  assert.match(outputs, /No push channels yet/);
   assert.match(outputs, /Protocol v1/);
   assert.match(outputs, /1 device/);
   assert.match(outputs, /Fixture relay/);

@@ -10,7 +10,6 @@ import { formatTimelineDayLabel, timelineDayKey } from "./time.ts";
 
 
 const ACTIVE_JOB_ACTIONS: Record<string, AppMessageKey> = {
-  "subtitle.generate": "activity.runningJobs.subtitles",
   "library.scan": "activity.runningJobs.scan",
   "library.metadata.refresh": "activity.runningJobs.libraryMetadata",
   "media.metadata.refresh": "activity.runningJobs.mediaMetadata",
@@ -26,7 +25,6 @@ const ACTIVE_JOB_ACTIONS: Record<string, AppMessageKey> = {
 
 
 const COMPLETED_JOB_ACTIONS: Record<string, AppMessageKey> = {
-  "subtitle.generate": "activity.finishedJobs.subtitles",
   "library.scan": "activity.finishedJobs.scan",
   "library.metadata.refresh": "activity.finishedJobs.metadata",
   "media.metadata.refresh": "activity.finishedJobs.metadata",
@@ -68,7 +66,7 @@ export function jobFeedIdentity(job: JobView, locale: AppLocale = requestLocale(
   if (job.job_type === "library.duplicate-scan" && title === "重复文件") return t("library.manage.duplicates");
   if (/^[《「].+[》」]$/.test(title)) return title;
   if (job.job_type === "library.scan") return t("activity.tasks.libraryTitle", { title });
-  if (job.job_type === "library.ingest" || job.job_type === "subtitle.generate" || job.job_type.includes("metadata.refresh")) return t("activity.tasks.mediaTitle", { title });
+  if (job.job_type === "library.ingest" || job.job_type.includes("metadata.refresh")) return t("activity.tasks.mediaTitle", { title });
   return title;
 }
 
@@ -78,7 +76,7 @@ export function jobProgressAmount(job: JobView, locale: AppLocale = requestLocal
   const { current, total } = job.progress;
   if (current == null || total == null) return null;
   if (job.job_type === "library.ingest") return t("activity.tasks.processedBytes", { current: formatBytes(current), total: formatBytes(total) });
-  const unit = job.job_type === "subtitle.generate" ? "subtitles" : job.job_type === "library.scan" ? "files" : job.job_type === "media.metadata.refresh" ? "images" : job.job_type === "library.metadata.refresh" ? "items" : "other";
+  const unit = job.job_type === "library.scan" ? "files" : job.job_type === "media.metadata.refresh" ? "images" : job.job_type === "library.metadata.refresh" ? "items" : "other";
   return t("activity.tasks.processedProgress", { current, total, unit });
 }
 
@@ -88,11 +86,9 @@ export function jobOriginLabel(job: JobView, locale: AppLocale = requestLocale()
   const origin =
     job.origin === "cli"
       ? t("activity.tasks.originCli")
-      : job.origin === "agent"
-        ? t("activity.tasks.originAgent")
-        : job.origin === "scheduler" || job.origin === "system"
-          ? t("activity.jobs.originSystem")
-          : t("activity.tasks.originWeb");
+      : job.origin === "scheduler" || job.origin === "system"
+        ? t("activity.jobs.originSystem")
+        : t("activity.tasks.originWeb");
   return job.actor_name ? `${origin} · ${job.actor_name}` : origin;
 }
 

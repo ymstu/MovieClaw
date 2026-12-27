@@ -86,12 +86,8 @@ func TestPushChannelsAndRelayLifecycle(t *testing.T) {
 		t.Fatalf("cloud_state=%v", view["cloud_state"])
 	}
 	channels := view["channels"].([]any)
-	if len(channels) != 1 {
+	if len(channels) != 0 {
 		t.Fatalf("channels=%v", channels)
-	}
-	official := channels[0].(map[string]any)
-	if official["id"] != "official" || official["state"] != "inactive" || official["auth_mode"] != nil {
-		t.Fatalf("official=%v", official)
 	}
 
 	relay := fakePushRelay(t, "mcpush_abcd_secret")
@@ -123,10 +119,10 @@ func TestPushChannelsAndRelayLifecycle(t *testing.T) {
 	}
 	created := dataMap(t, createRec)
 	list := created["channels"].([]any)
-	if len(list) != 2 {
+	if len(list) != 1 {
 		t.Fatalf("channels after create=%v", list)
 	}
-	custom := list[1].(map[string]any)
+	custom := list[0].(map[string]any)
 	id, _ := custom["id"].(string)
 	if !strings.HasPrefix(id, "r_") || len(id) != 14 {
 		t.Fatalf("relay id=%q", id)
@@ -159,7 +155,7 @@ func TestPushChannelsAndRelayLifecycle(t *testing.T) {
 	if patchRec.Code != http.StatusOK {
 		t.Fatalf("patch status=%d body=%s", patchRec.Code, patchRec.Body.String())
 	}
-	patched := dataMap(t, patchRec)["channels"].([]any)[1].(map[string]any)
+	patched := dataMap(t, patchRec)["channels"].([]any)[0].(map[string]any)
 	if patched["enabled"] != false || patched["state"] != "inactive" || patched["name"] != "Home 2" {
 		t.Fatalf("patched=%v", patched)
 	}
@@ -173,7 +169,7 @@ func TestPushChannelsAndRelayLifecycle(t *testing.T) {
 	if delRec.Code != http.StatusOK {
 		t.Fatalf("delete status=%d body=%s", delRec.Code, delRec.Body.String())
 	}
-	if len(dataMap(t, delRec)["channels"].([]any)) != 1 {
+	if len(dataMap(t, delRec)["channels"].([]any)) != 0 {
 		t.Fatalf("delete did not remove relay")
 	}
 	missingRec := doRequest(t, app, http.MethodDelete, "/api/v1/push/relays/"+id, "", nil, admin...)

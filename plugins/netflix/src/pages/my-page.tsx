@@ -14,11 +14,9 @@ import {
   LogoutIcon,
   MovieclawMark,
   NoticeCenter,
-  PlusIcon,
   signOut,
   taskActivityBadge,
   type TaskActivityBadge,
-  useAgentConversations,
   usePermissions,
   usePluginNavItems,
   UsersIcon,
@@ -41,8 +39,8 @@ import {
  *     页顶返回键逐级回来，见 NetflixSettingsNav 与 settings-index.tsx）；
  *   - 银玻璃主题不使用本页（它的同等入口在抽屉侧栏），直达时跳回首页。
  *
- * 内容分区对齐 Netflix App 的 My Netflix：用户头 + 快捷入口 + AI 会话 +
- * 账号操作。行皮肤用 glass-row（Netflix 主题下自动换实色卡 + 4px 方角）。
+ * 内容分区对齐 Netflix App 的 My Netflix：用户头 + 快捷入口 + 账号操作。
+ * 行皮肤用 glass-row（Netflix 主题下自动换实色卡 + 4px 方角）。
  */
 export function NetflixMyPage() {
   const t = useAppTranslations();
@@ -55,7 +53,6 @@ export function NetflixMyPage() {
   const { theme, loading } = useThemeState();
   const { session } = useSession();
   const { isAdmin, canSubscribe } = usePermissions();
-  const { conversations } = useAgentConversations();
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   // 银玻璃主题的同等入口在抽屉侧栏里，本页只在 Netflix 结构下存在
@@ -105,12 +102,6 @@ export function NetflixMyPage() {
           {/* 待处理事项：Netflix 主题没有侧栏，银玻璃侧栏里的告警入口由本行
               承接（组件自轮询自鉴权，无事时整行不渲染） */}
           <NoticeCenter collapsed={false} />
-          {/* 新任务是 Agent 入口，管理员专属——银玻璃侧栏用 memberNavItems 把
-              「新会话」整条摘掉，这里必须同口径，否则成员点进去是一个后端
-              全 403 的页面（安全边界在后端 require_admin，这里是界面裁剪） */}
-          {isAdmin && (
-            <MyRow Icon={PlusIcon} label={t("nav.cinema.newTask")} onClick={() => router.push("/new" as Route)} />
-          )}
           {canSubscribe && (
             <MyRow
               Icon={BookmarkFillIcon}
@@ -133,26 +124,6 @@ export function NetflixMyPage() {
             onOpen={() => router.push("/settings/app" as Route)}
           />
         </nav>
-
-        {/* AI 会话：与原「我的」面板同源（管理员可见），点击直达会话页 */}
-        {isAdmin && (
-          <nav aria-label={t("nav.cinema.sessions")} className="nf:mt-6 nf:space-y-0.5">
-            <p className="group-label nf:px-3 nf:pb-1.5">{t("nav.cinema.sessions")}</p>
-            {conversations.length === 0 ? (
-              <p className="nf:px-3 nf:py-1.5 nf:text-caption nf:leading-5 nf:text-[var(--text-faint)]">
-                {t("nav.cinema.emptySessions")}</p>
-            ) : (
-              conversations.map((c) => (
-                <MyRow
-                  key={c.id}
-                  label={c.title}
-                  running={c.running}
-                  onClick={() => router.push(`/sessions/${c.id}` as Route)}
-                />
-              ))
-            )}
-          </nav>
-        )}
 
         {/* 账号操作 */}
         {pluginItems.length > 0 && (
@@ -201,14 +172,12 @@ function MyRow({
   label,
   onClick,
   danger = false,
-  running = false,
   badge,
 }: {
   Icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   label: string;
   onClick: () => void;
   danger?: boolean;
-  running?: boolean;
   /** 右缘状态角标（活动行的任务计数：alert 红 / 否则提示蓝） */
   badge?: TaskActivityBadge;
 }) {
@@ -221,9 +190,6 @@ function MyRow({
         danger ? "nf:!text-[var(--danger)] nf:hover:!bg-[rgba(255,107,107,0.12)]" : ""
       }`}
     >
-      {running && (
-        <span aria-hidden="true" className="nf:size-1.5 nf:shrink-0 nf:animate-pulse nf:rounded-full nf:bg-[var(--info)]" />
-      )}
       {Icon && <Icon className="nf:size-[18px] nf:max-md:size-[22px] nf:shrink-0" />}
       <span className="nf:min-w-0 nf:flex-1 nf:truncate nf:text-left">{label}</span>
       {badge && badge.count > 0 && (

@@ -22,17 +22,13 @@ import { ScheduledTasksSection } from "@/components/scheduled-tasks-section";
 import { AppUpdateDot, usePendingUpdate } from "@/components/app-update-entry";
 import { AppUpdateSection } from "@/components/app-update-section";
 import { AvatarBadge } from "@/components/avatar-badge";
-import { CloudSection } from "@/components/cloud-section";
 import { DevicesSection } from "@/components/devices-section";
 import { DownloaderConfigSection } from "@/components/downloader-config-section";
 import { ErrorBanner } from "@/components/cloud-push-ui";
 import { useConfirm, useToast } from "@/components/feedback";
 import { ImportWatchSection } from "@/components/import-watch-section";
 import { SettingsOverviewSection } from "@/components/settings-overview-section";
-import { McpSection } from "@/components/mcp-section";
 import { MembersSection } from "@/components/members-section";
-import { AiSettingsSection } from "@/components/ai-settings-section";
-import { LlmConfigSection } from "@/components/llm-config-section";
 import { CloudStreamModeSection } from "@/components/cloud-stream-mode-section";
 import { PlaybackCompletionSection } from "@/components/playback-completion-section";
 import { DrivesSection } from "@/components/drives-section";
@@ -181,7 +177,7 @@ export function SettingsPanel({ active, item }: SettingsPanelProps) {
   const { session } = useSession();
   const router = useRouter();
   // 内容列在设置 main 区（右侧分区菜单之后的剩余空间）内水平居中，两主题一致；
-  // 银玻璃无分区菜单，居中即全宽居中（mx-auto px-6）。分区菜单固定 300px 宽
+  // 银玻璃无分区菜单，居中即全宽居中（mx-auto px-6）。分区菜单固定 260px 宽
   // （见 app-shell 的设置分支），列不与菜单重叠
   const cinema = useLayout() === "cinema";
   const allowed = settingsSectionGroupsFor(session.role, "all", locale).flatMap((g) => g.items);
@@ -204,16 +200,14 @@ export function SettingsPanel({ active, item }: SettingsPanelProps) {
     // 背景透明，让蒙版透上来。沉浸式深色底，不再有圆角/描边/透出雪原的大卡片。
     // 头部与内容同列（同一 max-w 容器内），避免「标题贴左上、内容居中」的割裂感。
     <div className="scroll-thin scroll-safe h-full overflow-y-auto">
-      {/* 分区按信息密度给宽度：日志行最密（4xl）；MCP 服务是开发者控制台形态——
-          端点表格要并排放工具数/令牌/最近活跃，详情页是「配置 + 实时预览」两栏，
-          2xl 会把两栏压成竖排（4xl）；资源站点一行要放名称 + 状态 + 地址 +
-          操作，2xl 太挤（3xl）；下载器展开后是地址/目录长值 +
-          路径映射对照表，同给 3xl；其余表单类分区维持 2xl 的舒适阅读宽度 */}
+      {/* 分区按信息密度给宽度：日志行最密（4xl）；资源站点一行要放名称 + 状态 +
+          地址 + 操作，2xl 太挤（3xl）；下载器展开后是地址/目录长值 + 路径映射
+          对照表，同给 3xl；其余表单类分区维持 2xl 的舒适阅读宽度 */}
       <div
         className={`w-full pb-20 pt-12 max-md:pb-12 max-md:pt-6 ${
           cinema ? "mx-auto pl-12 pr-12 max-md:px-4" : "mx-auto px-6 max-md:px-4"
         } ${
-          section.id === "logs" || section.id === "mcp"
+          section.id === "logs"
             ? "max-w-4xl"
             : section.id === "sites" || section.id === "downloaders"
               ? "max-w-3xl"
@@ -266,10 +260,6 @@ export function SettingsPanel({ active, item }: SettingsPanelProps) {
           <PlaybackSection />
         ) : section.id === "drives" ? (
           <DrivesSection />
-        ) : section.id === "llm" ? (
-          <LlmConfigSection />
-        ) : section.id === "ai" ? (
-          <AiSettingsSection />
         ) : section.id === "im-push" ? (
           <ImPushSection />
         ) : section.id === "app-push" ? (
@@ -280,14 +270,10 @@ export function SettingsPanel({ active, item }: SettingsPanelProps) {
           <DevicesSection />
         ) : section.id === "notifications" ? (
           <NotificationsSection />
-        ) : section.id === "cloud" ? (
-          <CloudSection />
         ) : section.id === "app" ? (
           <AppSection />
         ) : section.id === "plugins" ? (
           item ? <PluginDetailView id={item} /> : <PluginsPage />
-        ) : section.id === "mcp" ? (
-          <McpSection />
         ) : section.id === "webhook" ? (
           <WebhookSection />
         ) : section.id === "network" ? (
@@ -642,7 +628,7 @@ function WatchHistoryCard() {
 /**
  * —— 更新与维护分区：三类设置，SettingsTabs 页签切换 ——
  *
- *   - 版本与更新：当前版本、检查/执行更新、NER 模型、回退、重启应用
+ *   - 版本与更新：当前版本、检查/执行更新、回退、重启应用
  *     （AppUpdateSection）；
  *   - 缓存管理：data/ 各目录的占用与清理（AppStorageSection，内容来自后端登记表）；
  *   - 定时任务：后台任务的周期与启停（ScheduledTasksSection）。

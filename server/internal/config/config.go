@@ -41,9 +41,6 @@ type Config struct {
 	PlaybackCuesCacheDir string
 	AudioFingerprintDir  string
 	SiteConfigsDir       string
-	AgentWorkspaceDir    string
-	AgentSessionsDir     string
-	AgentSkillsDir       string
 	UpdatesDir           string
 	WebPortFile          string
 	WasmDir              string
@@ -122,9 +119,6 @@ func Load() (Config, error) {
 	cfg.PlaybackCuesCacheDir = envOr("MOVIECLAW_PLAYBACK_CUES_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback_cues"))
 	cfg.AudioFingerprintDir = envOr("MOVIECLAW_AUDIO_FINGERPRINT_DIR", filepath.Join(cfg.DataDir, "cache", "audio-fingerprints"))
 	cfg.SiteConfigsDir = envOr("SITE_CONFIGS_DIR", filepath.Join(cfg.DataDir, "site-configs"))
-	cfg.AgentWorkspaceDir = envOr("AGENT_WORKSPACE_DIR", filepath.Join(cfg.DataDir, "agent-workspace"))
-	cfg.AgentSessionsDir = envOr("AGENT_SESSIONS_DIR", filepath.Join(cfg.DataDir, "agent-sessions"))
-	cfg.AgentSkillsDir = envOr("AGENT_SKILLS_DIR", filepath.Join(cfg.DataDir, "agent-skills"))
 	cfg.UpdatesDir = envOr("MOVIECLAW_UPDATES_DIR", filepath.Join(cfg.DataDir, "updates"))
 	cfg.WebPortFile = envOr("MOVIECLAW_WEB_PORT_FILE", filepath.Join(cfg.DataDir, "config", "web-port"))
 	cfg.WasmDir = envOr("MOVIECLAW_WASM_PLUGINS_DIR", filepath.Join(cfg.DataDir, "wasm-plugins"))

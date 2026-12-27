@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 「MovieClaw Cloud」「App 推送」「通知」三个分区共用的小件：状态胶囊、提示横幅、
+ * 「App 推送」「通知」等设置分区共用的小件：状态胶囊、提示横幅、
  * 开关、错误条、输入框与行内链接的样式。
  *
  * 外观全部照搬设置页既有语言（IM 推送、Webhook 分区的胶囊与错误条），两个主题
@@ -51,8 +51,7 @@ const BANNER_TONE_CLASS: Record<Tone, string> = {
 
 /**
  * 提示横幅：图标取状态色，正文用常规文字色——整段话染成黄/红读起来刺眼，
- * 信号交给图标和底色就够了。action 放在右侧（如「立即同步」），onDismiss
- * 给一个关闭键（云端的服务通知）。
+ * 信号交给图标和底色就够了。action 放在右侧，onDismiss 给一个关闭键。
  */
 export function Banner({
   tone,
@@ -138,15 +137,5 @@ export function Toggle({
     >
       <span className="sr-only">{checked ? t("settings.controls.enabled") : t("settings.controls.disabled")}</span>
     </LiquidGlassButton>
-  );
-}
-
-/** 按钮里的微型转圈（等待批准、检测中）。 */
-export function Spinner({ className = "size-3.5" }: { className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={`inline-block shrink-0 animate-spin rounded-full border-2 border-white/20 border-t-[var(--text-muted)] ${className}`}
-    />
   );
 }

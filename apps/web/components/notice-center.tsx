@@ -22,7 +22,6 @@ import { useSession } from "@/lib/session";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
-import { HandoffButton } from "@/components/handoff-button";
 import { BellIcon, ChevronRightIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
 import {
@@ -168,12 +167,6 @@ function NoticeCenterInner({
                 className="rounded-lg px-2.5 py-1.5 text-sub text-[var(--text-faint)] transition-colors hover:bg-white/[0.06] hover:text-[var(--text-muted)] max-md:py-2"
               >
                 {t("notify.center.ignore")}</button>
-              {/* 第二出口：不知道怎么办就交给 AI——后端带着现场自检组装工单 */}
-              <HandoffButton
-                kind="notice"
-                refId={String(notice.id)}
-                onBeforeNavigate={() => setOpen(false)}
-              />
               <button
                 type="button"
                 onClick={() => goto(notice)}

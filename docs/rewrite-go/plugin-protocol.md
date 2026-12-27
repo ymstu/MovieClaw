@@ -8,7 +8,7 @@
 1. **旧 `.mcplugin` / Python 插件不兼容**：不加载 Python 源码、不解析 `plugins.yaml`、不安装 Python 依赖、不提供旧插件包/市场/安全模式路由（旧路由永久 404，见 `contract-delta.md`）。
 2. **纯 Go 宿主**：运行时使用 `wazero`（纯 Go，无 cgo，符合 `CGO_ENABLED=0`），不依赖 Python/Node/系统动态库。
 3. **默认拒绝**：插件只能调用宿主显式授予的 capability；无文件系统/网络/环境变量/时钟外泄，除非权限声明被用户批准。
-4. **内置插件 Go 化**：内置 7 个插件中，qBittorrent、Transmission、STRM 预取已用 Go 编写并编入主二进制；Discord、Telegram、飞书、微信通知通道依赖通道绑定/Agent 会话，随暂缓线路延后。内置插件不是 WASM 包，不能卸载，只保留启用/设置。
+4. **内置插件 Go 化**：内置 3 个插件（qBittorrent、Transmission、STRM 预取）已用 Go 编写并编入主二进制；Discord、Telegram、飞书、微信通知通道随通道绑定/Agent 能力一并永久移除。内置插件不是 WASM 包，不能卸载，只保留启用/设置。
 5. **可签名、可回滚**：第三方包必须带签名清单与 sha256；安装/升级先进入待批准，失败自动回滚。
 6. **无隐藏开关**：不使用环境变量绕过签名/权限（旧 `PLUGIN_CATALOG_ALLOW_UNSIGNED` 已移除）；开发调试通过显式测试配置与测试包完成。
 
@@ -106,21 +106,17 @@
 
 永久移除的旧能力：`.mcplugin` 上传、Python 依赖安装/重试、本地 `plugins.yaml` 插件、旧安全模式入口、旧插件市场 catalog 格式、旧 `plugin_callback`/`plugin_data` 读写接口、旧插件 web 路径 `/api/v1/plugins/{entry_id}/web`。
 
-## 7. 内置 7 插件（M5 Go 化，当前主线 3 个已实现）
+## 7. 内置 3 插件（M5 Go 化）
 
 | 插件 | 类型 | 权限最小集 | 说明 |
 |------|------|-----------|------|
-| Discord | 通知/通道 | `http`（discord.com）、`push` | Webhook/ Bot 通知，配置存加密设置 |
-| Telegram | 通知/通道 | `http`（api.telegram.org）、`push` | Bot token 加密存储 |
-| 飞书 | 通知/通道 | `http`（open.feishu.cn）、`push` | Webhook/应用消息 |
-| 微信 | 通知/通道 | `http`（企业微信/公众号域名）、`push` | 模板消息/Webhook |
 | qBittorrent | 下载器驱动 | `http`（用户配置地址）、`downloader` | WebUI API 适配 |
 | Transmission | 下载器驱动 | `http`（用户配置地址）、`downloader` | RPC API 适配 |
 | STRM 预取 | 媒体辅助 | `http`（用户配置网盘地址）、`settings`、`schedule`、`push` | 预取/探测，不涉及插件市场 |
 
 内置插件直接调用 Go 内部服务接口，不走 WASM ABI，但沿用同一权限声明/设置 schema/审计模型；第三方 WASM 插件通过上表 capability 获得等价能力。旧 Python 版内置插件（含插件市场/回调/死信管理）不迁移、不兼容。
 
-实现状态（M5.4）：qBittorrent（`qbittorrent-downloader`）、Transmission（`transmission-downloader`）与 STRM 预取（`strm-prefetch`）已 Go 化并经 `/api/v1/wasm-plugins` 统一管理，默认启用、不可卸载，只可停用/恢复默认设置；Discord/Telegram/飞书/微信通知通道依赖通道绑定/Agent 会话，随暂缓线路延后，当前不注册、不伪造。
+实现状态（M5.4）：qBittorrent（`qbittorrent-downloader`）、Transmission（`transmission-downloader`）与 STRM 预取（`strm-prefetch`）已 Go 化并经 `/api/v1/wasm-plugins` 统一管理，默认启用、不可卸载，只可停用/恢复默认设置；Discord/Telegram/飞书/微信通知通道随通道绑定/Agent 能力永久移除，不注册、不伪造。
 
 ## 8. 安全与测试要求（M5 验收）
 

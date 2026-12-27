@@ -69,7 +69,6 @@ const EXPECTED = [
   "TodayArrivalGroup",
   "UpNextItem",
   "useActiveExtensionPoints",
-  "useAgentConversations",
   "useAppLocale",
   "useAppNavLinks",
   "useAppTranslations",

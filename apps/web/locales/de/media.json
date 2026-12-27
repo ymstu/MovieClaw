@@ -240,7 +240,6 @@
     "mono": "Mono",
     "unknownFormat": "Unbekanntes Format",
     "subtitle": "Untertitel",
-    "aiExternal": "Externer KI-Untertitel",
     "pgsConverted": "Konvertiertes PGS",
     "external": "Extern",
     "externalSubtitle": "Externer Untertitel",
@@ -271,14 +270,7 @@
     "countTitle": "{kind} · insgesamt {count, plural, one {# Spur} other {# Spuren}}",
     "sources": "{embedded, number} eingebettet · {external, number} extern",
     "preview": "Untertitel-Vorschau: {language} · {format} · {primary} · {secondary}",
-    "deleteFile": "Untertiteldatei löschen: {file}",
-    "asrExternal": "Aus dem Ton transkribiert"
-  },
-  "subtitles": {
-    "generateBadge": "KI-Untertitel erzeugen",
-    "checkingBadge": "Wird geprüft",
-    "unfinishedBadge": "KI-Untertitel unvollständig",
-    "generationFeature": "die Untertitelerzeugung"
+    "deleteFile": "Untertiteldatei löschen: {file}"
   },
   "sources": {
     "lowestManual": "Niedrigste Stufe (manuell markiert)",

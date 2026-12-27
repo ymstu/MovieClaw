@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
  * 每个人只管自己收哪些通知，以及给自己发一条测试通知。手机 App 和绑定的 IM 都按这里的开关推
  * （IM 只是一个渠道，docs/design/cloud-push.md §5）。设备只在「账号 → 设备」
  * 一个地方管：这里不列设备，只有自己有设备收不到时顶部出一条提示，点进设备页。
- * 成员只有这一个入口，不需要知道云、中继这些概念。
+ * 成员只有这一个入口，不需要知道中继这些概念。
  *
  * 开关存在服务器上、按人一份，网页和 App 改的是同一份。服务器还没有任何可用
  * 通道时开关照样能改，顶部说明一句：成员看到「管理员还没有开启」，管理员看到
@@ -183,7 +183,7 @@ export function NotificationsSection() {
             title={t("settings.notificationPreferences.notReadyTitle")}
             action={
               <Link
-                href="/settings/cloud"
+                href="/settings/app-push"
                 className="btn-accent inline-flex rounded-full px-4 py-1.5 text-sub font-semibold"
               >
                 {t("settings.notificationPreferences.enable")}

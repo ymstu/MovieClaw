@@ -161,7 +161,7 @@ func (a *App) pushAlertDevices(ctx context.Context, memberID *int64) ([]*pushDev
 }
 
 func (a *App) buildMyPushView(ctx context.Context, p *auth.Principal, locale string) (myPushView, error) {
-	channels, _, err := a.loadPushChannelList(ctx, locale)
+	channels, err := a.loadPushChannelList(ctx, locale)
 	if err != nil {
 		return myPushView{}, err
 	}
@@ -780,7 +780,7 @@ func (a *App) handlePushRegistrationPut(w http.ResponseWriter, r *http.Request) 
 		writeAppError(w, r, locale, err)
 		return
 	}
-	channels, _, err := a.loadPushChannelList(ctx, locale)
+	channels, err := a.loadPushChannelList(ctx, locale)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return

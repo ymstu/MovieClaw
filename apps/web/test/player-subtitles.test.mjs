@@ -39,16 +39,6 @@ test("内封轨与外挂轨一视同仁——PT 片源的字幕绝大多数是�
   assert.equal(options[1].url, "/b&format=vtt");
 });
 
-test("AI 生成的轨要带标记，普通轨不带——两者可信度不一样", () => {
-  const { options } = planSubtitleTracks(
-    [plan("external:a.srt", "vtt", { is_ai: true }), plan("external:b.srt", "vtt")],
-    ["/a", "/b"],
-  );
-  assert.equal(options[0].isAi, true);
-  // 老版本服务端不带这个字段，缺省必须是 false 而不是 undefined
-  assert.equal(options[1].isAi, false);
-});
-
 test("没有语言标记时内封轨按序号命名，不至于几条长得一样", () => {
   const { options } = planSubtitleTracks(
     [plan("embedded:0", "vtt"), plan("embedded:2", "vtt")],
@@ -179,14 +169,13 @@ test("标题与语言、序号分开：同名轨、分隔符和标记不会影�
   const { options } = planSubtitleTracks([
     plan("embedded:3", "pgs", { title: `  ${title}  `, language: "chi", is_forced: true }),
     plan("embedded:4", "pgs", { title, language: "chi", is_default: true }),
-    plan("external:film.ai.chs.srt", "vtt", { title: "AI 简体中文", language: "chs", is_ai: true }),
+    plan("external:film.chs.srt", "vtt", { title: "简体中文", language: "chs" }),
   ], ["/a", "/b", "/c"]);
   assert.equal(options[0].title, title);
   assert.equal(options[1].title, title);
   assert.equal(options[0].detail, "中文 · PGS 图形 · 内封轨 4 · 强制");
   assert.equal(options[1].detail, "中文 · PGS 图形 · 内封轨 5 · 默认");
   assert.equal(options[2].detail, "简体中文 · WebVTT · 外挂");
-  assert.equal(options[2].isAi, true);
   assert.equal(pickInitialSubtitle(options, null), "embedded:4");
   assert.equal(pickInitialSubtitle(options, "embedded:3"), "embedded:3");
   const renamed = planSubtitleTracks([

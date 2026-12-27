@@ -1,23 +1,4 @@
 {
-  "llm": {
-    "agentScope": "智能体",
-    "subtitleScope": "字幕处理",
-    "chatgptConnected": "ChatGPT 已连接，正在验证模型",
-    "connectionSaved": "已保存，正在测试模型连接",
-    "connectionRetested": "已重新发起连接测试",
-    "connectionDeleted": "已删除",
-    "remoteRevocationPending": "本地接入已删除；远端撤销未确认，请在 ChatGPT 设置中断开此 App",
-    "modelWithProvider": "{model}（{provider}）",
-    "preset": {
-      "bailian": "阿里云百炼",
-      "chatgpt": "ChatGPT 订阅（预览）",
-      "deepseek": "DeepSeek 官方",
-      "glm": "智谱 GLM 官方",
-      "kimi": "Kimi 官方（月之暗面）",
-      "openai": "OpenAI",
-      "openaiCompat": "OpenAI 兼容端点"
-    }
-  },
   "updates": {
     "applicationScope": "应用更新",
     "clientScope": "客户端更新"
@@ -34,9 +15,6 @@
     "disabled": "成员已停用，其所有设备已下线",
     "devicesSignedOut": "已让 {name} 在全部设备上下线（{count} 台）",
     "noActiveDevices": "{name} 目前没有登录着的设备"
-  },
-  "cloud": {
-    "disconnected": "已断开 MovieClaw Cloud"
   },
   "appearance": {
     "preferencesSaved": "界面设置已保存"
@@ -87,19 +65,8 @@
       "smartSelectionDueTitle": "智能订阅等待到期",
       "smartSelectionDueDescription": "恢复智能提交意图，并执行固定截止或观察窗口到期决策",
       "backfillUpgradeSnapshotsTitle": "洗版基线回填",
-      "backfillUpgradeSnapshotsDescription": "为已配置洗版目标的规则组所引用订阅，补齐历史已入库单元的质量快照（洗版比较的基线）。纯数据库变换、分批慢跑，补完即空转。",
-      "llmCatalogRefreshTitle": "更新模型目录",
-      "llmCatalogRefreshDescription": "从各模型服务商拉取最新的可用模型列表，并从 models.dev 更新模型参数。距上次更新不足 24 小时的会跳过；没有接入任何模型服务时什么也不做。"
+      "backfillUpgradeSnapshotsDescription": "为已配置洗版目标的规则组所引用订阅，补齐历史已入库单元的质量快照（洗版比较的基线）。纯数据库变换、分批慢跑，补完即空转。"
     }
-  },
-  "ai": {
-    "saved": "AI 设定已保存"
-  },
-  "imPush": {
-    "bindingStarted": "绑定已发起",
-    "pairingSubmitted": "配对码已提交，正在校验",
-    "unbound": "已解绑",
-    "groupConnected": "接入成功，欢迎消息已发送到群聊"
   },
   "importWatch": {
     "updated": "已更新",
@@ -126,7 +93,7 @@
       "cacheImagesDescription": "海报、剧照、站点图片等远程图片的本地副本与缩略图（含 Jellyfin 客户端的缩放变体）。超过容量上限会自动淘汰最久未访问的条目；清空后下次访问重新从外网下载。",
       "cachePlaybackSubsTitle": "内封字幕缓存",
       "cachePlaybackSubsSummary": "从视频内封轨抽出来的字幕与字体",
-      "cachePlaybackSubsDescription": "从视频内封轨抽取出来的字幕与字体文件，网页播放器、字幕预览与 AI 字幕生成共用同一份（抽一次谁都能用）。清空后下次播放或预览会重新抽取，大文件要重新通读整个容器，需要等一会儿。",
+      "cachePlaybackSubsDescription": "从视频内封轨抽取出来的字幕与字体文件，网页播放器与字幕预览共用同一份（抽一次谁都能用）。清空后下次播放或预览会重新抽取，大文件要重新通读整个容器，需要等一会儿。",
       "cacheAudioFingerprintsTitle": "片头片尾指纹",
       "cacheAudioFingerprintsSummary": "剧集每一集开头与结尾的声音指纹，用来认出片头片尾",
       "cacheAudioFingerprintsDescription": "识别片头片尾时，每集开头 10 分钟、结尾 7 分钟的声音会被算成一份很小的指纹（一集约 33 KB），同一季的指纹互相比对就能认出片头片尾。清空后已经认出的片头片尾不受影响，播放照常给「跳过片头」；但之后这一季再来新集时，要把旧集重新读一遍（每集约 6 秒、几百 MB 的读取），所以只建议在磁盘紧张时清理。这里还存着片尾几帧画面的文字识别结果（用来核对演职员表），清掉后重新识别时补抽。",
@@ -142,9 +109,6 @@
       "cachePlaybackCuesTitle": "MKV 精简索引",
       "cachePlaybackCuesSummary": "MKV 片子只含视频关键帧的索引，让手机起播时少下一段数据",
       "cachePlaybackCuesDescription": "字幕轨多的 MKV 片子，文件尾的索引可能有一两 MB，外网慢时起播要先把它下完。服务端从中挑出视频关键帧，存成几 KB 到几十 KB 的精简版，播放时随会话一起发给手机。一个文件一份。清空后播放照常，只是再次播放这部片时会在后台重新生成一次（零点几秒）。",
-      "cacheSubtitleGenTitle": "AI 字幕中间品",
-      "cacheSubtitleGenSummary": "AI 字幕生成的图片字幕识别结果与翻译断点",
-      "cacheSubtitleGenDescription": "AI 字幕生成过程中的图片字幕（PGS）识别结果与翻译断点（内封轨的抽取产物，包括 PGS 图片，都在「内封字幕缓存」里，与播放器共用）。正在运行的字幕任务所属文件会被跳过；已完成任务的中间品可放心清理。",
       "cacheTrickplayTitle": "进度条预览图",
       "cacheTrickplaySummary": "播放器拖动进度条的缩略图",
       "cacheTrickplayDescription": "网页播放器拖动进度条时显示的缩略图。重新生成需要通读整部影片抽帧，建议只清理媒体库里已不存在的文件对应的孤儿目录。",
@@ -172,21 +136,9 @@
       "updatesTitle": "应用更新",
       "updatesSummary": "应用内更新的版本代码与数据库备份",
       "updatesDescription": "应用内更新下载的版本代码、启动状态标记与更新前的数据库自动备份。版本数量在「版本与更新」标签的「本地保留版本数」里调整；备份是回退时恢复数据的来源，不提供删除。",
-      "modelsTitle": "模型文件",
-      "modelsSummary": "NER 模型、语音检测与画面文字识别模型",
-      "modelsDescription": "种子命名识别（NER）模型与字幕同步用的语音检测模型，由应用内更新维护；本地开发时片头片尾识别用的画面文字识别（PP-OCR）模型也放在这里（镜像里已内置）。",
       "siteConfigsTitle": "站点配置",
       "siteConfigsSummary": "用户自行适配的站点 YAML",
       "siteConfigsDescription": "用户自行适配的站点 YAML，无法重建。",
-      "agentWorkspaceTitle": "Agent 工作区",
-      "agentWorkspaceSummary": "Agent 文件操作的工作目录",
-      "agentWorkspaceDescription": "Agent 执行文件操作的工作目录，可能包含它替你生成的文件。",
-      "agentSessionsTitle": "Agent 会话记录",
-      "agentSessionsSummary": "Agent 对话转录与附件",
-      "agentSessionsDescription": "Agent 对话转录与附件，是会话历史的事实源，删除即丢失对话。",
-      "agentSkillsTitle": "Agent 技能",
-      "agentSkillsSummary": "管理员放入的自定义技能",
-      "agentSkillsDescription": "管理员放入的自定义 Agent 技能。",
       "configTitle": "应用配置文件",
       "configSummary": "对外端口等数据库之外的设置文件",
       "configDescription": "对外端口等需要在数据库之外读取的设置文件。",
@@ -212,16 +164,6 @@
     "relayAdded": "已添加自建中继",
     "relayDeleted": "已删除自建中继"
   },
-  "webSearch": {
-    "saved": "网页搜索已验证并保存",
-    "disabled": "已关闭网页搜索",
-    "proxyHint": "到「设置 → 网络」为「网页搜索」打开代理后再试",
-    "connected": "连接成功",
-    "connectedSample": "连接成功，示例结果：{title}",
-    "noteTavily": "专为 AI 智能体设计的搜索，结果自带摘要",
-    "noteExa": "按语义检索，适合找相关文章和资料",
-    "noteBrave": "独立索引的通用网页搜索"
-  },
   "app": {
     "updateStarted": "更新已开始，可通过进度接口跟踪",
     "warningAcknowledged": "已确认，该告警不再展示",
@@ -242,15 +184,11 @@
       "validKey": "网络连通，API Key 有效",
       "invalidTmdbKey": "网络连通，但 TMDB API Key 无效或未配置",
       "http": "网络连通（HTTP {status}）",
-      "invalidKey": "网络连通，但 API Key 无效",
       "missingFanartKey": "网络连通（尚未填写 Fanart.tv API Key）",
       "invalidFanartKey": "网络连通，但 Fanart.tv API Key 无效",
-      "search": "网络连通（HTTP {status}）。密钥是否有效请到「设置 → AI 设定」里测试连接",
       "updates": "网络连通，可正常检查更新",
       "githubLimit": "网络连通，但 GitHub 接口限流中（稍后自动恢复，不影响每日自动检查）",
-      "cloud": "网络连通，可正常访问 MovieClaw Cloud",
       "push": "网络连通，可正常访问推送中继",
-      "bot": "网络连通，但 {channel} bot Token 无效",
       "timeout": "连接超时（10 秒无响应），当前出口无法访问该服务",
       "failed": "连接失败：{kind}（{error}）"
     },
@@ -269,22 +207,10 @@
       "fanartHint": "Fanart.tv 图片来源：接口 webservice.fanart.tv 与图床 assets.fanart.tv",
       "doubanLabel": "豆瓣",
       "doubanHint": "豆瓣榜单与搜索（国内网络通常可直连）",
-      "llmLabel": "AI 模型",
-      "llmHint": "大语言模型供应商接口",
-      "webSearchLabel": "网页搜索",
-      "webSearchHint": "智能体的网页搜索（Tavily / Exa / Brave）。这些接口多在海外，国内网络通常需要代理",
-      "telegramLabel": "Telegram 推送",
-      "telegramHint": "Telegram bot 收发消息（api.telegram.org），国内网络需代理",
-      "discordLabel": "Discord 推送",
-      "discordHint": "Discord bot 收发消息（discord.com / gateway），国内网络需代理",
-      "feishuLabel": "飞书推送",
-      "feishuHint": "飞书群自定义机器人 Webhook（open.feishu.cn），国内网络通常可直连；国际版 Lark（open.larksuite.com）可能需要代理",
       "webhookLabel": "事件 Webhook",
       "webhookHint": "向外部服务推送播放、收藏等事件；目标多在内网，endpoint 可单独选择直连（默认）或走代理",
-      "movieclawCloudLabel": "MovieClaw Cloud",
-      "movieclawCloudHint": "连接、续签与上报（api.movieclaw.io）；未连接时不发任何请求",
       "movieclawPushLabel": "App 推送",
-      "movieclawPushHint": "推送中继（官方 push.movieclaw.io 与公网上的自建中继）；局域网里的自建中继总是直连",
+      "movieclawPushHint": "公网上的自建推送中继；局域网里的自建中继总是直连",
       "pypiLabel": "插件依赖下载",
       "pypiHint": "第三方插件要装的 Python 包（默认 pypi.org，可在下方换成清华镜像）",
       "githubLabel": "GitHub 更新",
@@ -294,7 +220,6 @@
   "webhook": {
     "events": {
       "accountDeviceSignedIn": "设备登录",
-      "agentRunFinished": "AI 回复完成",
       "downloadCompleted": "订阅的种子下载完成",
       "downloadImported": "手动下载已入库",
       "libraryFilesAdded": "媒体库新入账了文件",
@@ -334,7 +259,6 @@
     },
     "groups": {
       "account": "账号",
-      "agent": "AI 助手",
       "download": "下载",
       "library": "媒体库",
       "favorites": "收藏",

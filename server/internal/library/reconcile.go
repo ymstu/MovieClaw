@@ -3,15 +3,11 @@ package library
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
-
-	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
 // Root path reconciliation ports the ledger-repair side of Python scan.py:
@@ -783,62 +779,6 @@ WHERE job_id = ? AND resource_type = 'library_file' AND resource_id = ? AND rela
 				return err
 			}
 		}
-		var jobType string
-		var inputRaw string
-		var dedupeRaw sql.NullString
-		err = tx.QueryRowContext(ctx, `SELECT job_type, input_data, dedupe_key FROM job WHERE id = ?`, rr.jobID).
-			Scan(&jobType, &inputRaw, &dedupeRaw)
-		if err == sql.ErrNoRows {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if jobType != "subtitle.generate" {
-			continue
-		}
-		var input map[string]any
-		if json.Unmarshal([]byte(inputRaw), &input) != nil {
-			continue
-		}
-		if fmtSprint(input["file_id"]) != strconv.FormatInt(duplicateID, 10) {
-			continue
-		}
-		input["file_id"] = survivorID
-		raw, _ := json.Marshal(input)
-		dedupe := dedupeRaw
-		prefix := "subtitle.generate:" + strconv.FormatInt(duplicateID, 10) + ":"
-		if dedupe.Valid && strings.HasPrefix(dedupe.String, prefix) {
-			dedupe.String = "subtitle.generate:" + survivorKey + ":" + strings.TrimPrefix(dedupe.String, prefix)
-		}
-		var dedupeArg any
-		if dedupe.Valid {
-			dedupeArg = dedupe.String
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE job SET input_data = ?, dedupe_key = ?, updated_at = ? WHERE id = ?`,
-			string(raw), dedupeArg, settings.FormatDBTime(time.Now().UTC()), rr.jobID); err != nil {
-			return err
-		}
 	}
 	return nil
-}
-
-func fmtSprint(v any) string {
-	switch x := v.(type) {
-	case nil:
-		return ""
-	case string:
-		return x
-	case float64:
-		if x == float64(int64(x)) {
-			return strconv.FormatInt(int64(x), 10)
-		}
-		return strconv.FormatFloat(x, 'f', -1, 64)
-	case int:
-		return strconv.Itoa(x)
-	case int64:
-		return strconv.FormatInt(x, 10)
-	default:
-		return ""
-	}
 }

@@ -19,9 +19,6 @@ function load(path, locale, options = {}) {
     "next/navigation": { useRouter: () => ({ push: (path) => calls.push(["route", path]) }) },
     "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
     "@/components/feedback": { useToast: () => ({ error: (message) => calls.push(["error", message]) }) },
-    "@/components/llm-gate": { useLlmCapability: () => ({ state: options.capability ?? "configured" }) },
-    "@/lib/agent-conversations": { useAgentConversations: () => ({ start: async (prompt) => { if (options.fail) throw new Error(""); calls.push(["prompt", prompt]); return "raw-session-id"; } }) },
-    "@/lib/api/handoff": { fetchHandoffPrompt: async (kind, ref) => { calls.push(["handoff", kind, ref]); return { prompt: "作者现场" }; } },
     "@/lib/i18n/translate": { appTranslator: () => appTranslator(locale) },
     "@/lib/env": { publicEnv: { apiBaseUrl: "http://127.0.0.1/api/v1" } },
     "@/lib/permissions": { usePermissions: () => ({ isAdmin: options.admin ?? true }) },
@@ -58,18 +55,7 @@ test("schema placeholders translate without changing field names, option tokens 
   assert.equal(JSON.stringify(schema), before);
 });
 
-test("handoff labels, failure fallback and missing-plugin guidance preserve routes and source evidence", async () => {
-  const calls = [];
-  const loaded = load("../components/handoff-button.tsx", "en", { calls });
-  const props = { kind: "notice", refId: "17" };
-  assert.match(render(loaded.HandoffButton, props), />Ask AI</);
-  await loaded.HandoffButton(props).props.onClick();
-  assert.deepEqual(calls, [["handoff", "notice", "17"], ["prompt", "作者现场"], ["route", "/sessions/raw-session-id"]]);
-  const errors = [];
-  await load("../components/handoff-button.tsx", "en", { calls: errors, fail: true }).HandoffButton(props).props.onClick();
-  assert.deepEqual(errors.at(-1), ["error", "Could not start AI analysis"]);
-  assert.match(render(load("../components/handoff-button.tsx", "en", { busy: true }).HandoffButton, props), /disabled="".*Preparing context…/);
-  assert.equal(render(load("../components/handoff-button.tsx", "en", { capability: "unconfigured" }).HandoffButton, props), "");
+test("missing-plugin guidance links admins to plugin settings", () => {
   for (const admin of [true, false]) {
     const html = render(load("../components/plugin-app-frame.tsx", "en", { admin }).Missing);
     assert.match(html, /This page is unavailable/);
@@ -101,13 +87,11 @@ test("image processing reports all owned failures in the reader language without
   assert.equal((await compress(file)).type, "image/jpeg");
   assert.equal(canvas.width, 2560); assert.equal(canvas.height, 1280);
   assert.equal(file.name, "作者.png");
-  await assert.rejects(load("../lib/agent-attachments.ts", "en").prepareImageAttachment({ name: "作者.txt", type: "text/plain" }), /Unsupported image format/);
 });
 
 test("empty SSE bodies and missing diagnostics credentials fail with localized errors before requests continue", async () => {
   for (const locale of ["en", "zh-Hans"]) {
     const expected = appTranslator(locale)("common.streamUnsupported");
-    await assert.rejects(load("../lib/api/agent.ts", locale).streamSession("raw-id", noop), (error) => error.message === expected && error.status === 204);
     await assert.rejects(load("../lib/api/search.ts", locale).streamSearchTorrents({ keyword: "作者" }, noop), (error) => error.message === expected && error.status === 204);
     await assert.rejects(load("../lib/api/playback.ts", locale).fetchPlaybackDiagnostics("raw-id", "/stream.m3u8"), (error) => error.message === appTranslator(locale)("player.diagnostics.missingCredentials"));
   }

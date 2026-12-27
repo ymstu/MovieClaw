@@ -6,7 +6,7 @@
 #   - nginx 监听对外唯一端口（默认 3000，可经环境变量 MOVIECLAW_WEB_PORT 或
 #     应用内「设置 → 应用设置」改，解析规则见 docker/resolve-web-port.sh），
 #     容器启动第一件事就是拉起它，并在容器整个生命周期内常驻。路由见
-#     docker/nginx.conf.template：/api/v1、/mcp 与 Jellyfin 命名空间直达
+#     docker/nginx.conf.template：/api/v1 与 Jellyfin 命名空间直达
 #     Go 后端，其余页面与静态资源也由 Go 进程托管（MOVIECLAW_WEB_DIR）；
 #     启动/重启窗口内 nginx 回「正在启动」占位页与 503，端口永不消失。
 #   - Go 后端（movieclaw 单二进制）监听容器内 127.0.0.1:8000，可经

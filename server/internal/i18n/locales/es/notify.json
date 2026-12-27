@@ -28,12 +28,6 @@
     "docker": "Esta versión requiere actualizar la imagen de Docker. Consulta los pasos en Ajustes → Actualizaciones y mantenimiento.",
     "title": "MovieClaw {version} está disponible"
   },
-  "agent": {
-    "replied": "Respuesta lista. Toca para verla.",
-    "failed": "No se pudo completar: {reason}",
-    "unknown": "Motivo desconocido",
-    "title": "Asistente de IA"
-  },
   "tips": {
     "prewarmTitle": "Prepara clips para ver tráileres y clips con más fluidez",
     "prewarmBody": "En casa ya se han visto clips o tráileres en el televisor. Activa «Preparar clips» en Ajustes → Reproducción para un inicio más rápido y una reproducción más fluida."
@@ -66,16 +60,13 @@
     "updateTitle": "Nueva versión disponible",
     "updateDescription": "Avisar una sola vez por cada nueva versión de MovieClaw",
     "tipTitle": "Recomendaciones",
-    "tipDescription": "Avisar una sola vez cuando un ajuste pueda mejorar tu experiencia, como preparar clips para explorar y ver tráileres en TV",
-    "agentFinishedTitle": "Respuesta de IA lista",
-    "agentFinishedDescription": "Cuando el asistente de IA termina de responder o falla en la app o el navegador, incluso si cambiaste de aplicación; las conversaciones de mensajería ya reciben sus respuestas en el chat"
+    "tipDescription": "Avisar una sola vez cuando un ajuste pueda mejorar tu experiencia, como preparar clips para explorar y ver tráileres en TV"
   },
   "groups": {
     "subscriptions": "Mis suscripciones",
     "library": "Biblioteca",
     "security": "Seguridad de la cuenta",
-    "admin": "Administrador",
-    "agent": "Asistente de IA"
+    "admin": "Administrador"
   },
   "alert": {
     "resolvedTitle": "Resuelto: {title}",
@@ -204,20 +195,6 @@
   },
   "details": {
     "separator": "; "
-  },
-  "cloudRevoked": {
-    "title": "Este servidor se ha desconectado de MovieClaw Cloud",
-    "body": "{reason}. Se han detenido las notificaciones push oficiales en el móvil. Vuelve a conectarte en Ajustes → MovieClaw Cloud para reanudarlas.",
-    "reason": "Este servidor se ha desconectado de la cuenta de MovieClaw"
-  },
-  "cloudVersion": {
-    "title": "Notificaciones push oficiales en pausa: actualización necesaria",
-    "body": "{reason}. Las notificaciones push se reanudarán automáticamente tras actualizar, sin necesidad de volver a conectar.",
-    "reason": "Esta versión ya no es compatible con las notificaciones push oficiales de MovieClaw. Actualiza la aplicación."
-  },
-  "cloudUnreachable": {
-    "title": "No se puede conectar con MovieClaw Cloud",
-    "body": "{reason}. {expired, select, yes {El token ha caducado y las notificaciones push oficiales están en pausa.} other {El token caducará pronto, tras lo cual se pausarán las notificaciones push oficiales.}} Comprueba la conexión a internet de este servidor o configura un proxy para MovieClaw Cloud en Ajustes → Red."
   },
   "notices": {
     "dismissed": "Se ha descartado este aviso"

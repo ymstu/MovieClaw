@@ -97,7 +97,7 @@ test("列表标注同样是实话：成员的命令行不是完全权限", () =>
 
 test("形态名称给人看，未知值不泄漏内部标识", () => {
   assert.equal(clientTypeLabel("worker"), "转码器");
-  assert.equal(clientTypeLabel("cli"), "命令行 / Agent");
+  assert.equal(clientTypeLabel("cli"), "命令行");
   assert.equal(clientTypeLabel("manual"), "手工令牌");
   assert.equal(clientTypeLabel("weird"), "未知类型");
 });

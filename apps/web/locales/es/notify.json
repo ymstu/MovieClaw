@@ -9,7 +9,6 @@
     "pending": "Pendientes"
   },
   "update": {
-    "appVersion": "Nueva versión v{version}",
-    "modelVersion": "Nuevo modelo de reconocimiento {version}"
+    "appVersion": "Nueva versión v{version}"
   }
 }

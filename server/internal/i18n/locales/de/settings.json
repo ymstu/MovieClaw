@@ -1,23 +1,4 @@
 {
-  "llm": {
-    "agentScope": "Agent",
-    "subtitleScope": "Untertitelverarbeitung",
-    "chatgptConnected": "ChatGPT verbunden; Modelle werden geprüft",
-    "connectionSaved": "Gespeichert; Modellverbindung wird getestet",
-    "connectionRetested": "Verbindungstest erneut gestartet",
-    "connectionDeleted": "Gelöscht",
-    "remoteRevocationPending": "Lokale Verbindung gelöscht. Der Widerruf auf der Gegenseite wurde nicht bestätigt; trenne diese App bitte in den ChatGPT-Einstellungen.",
-    "modelWithProvider": "{model} ({provider})",
-    "preset": {
-      "bailian": "Alibaba Cloud Model Studio",
-      "chatgpt": "ChatGPT-Abo (Vorschau)",
-      "deepseek": "DeepSeek (offiziell)",
-      "glm": "Zhipu GLM (offiziell)",
-      "kimi": "Kimi (offiziell, Moonshot AI)",
-      "openai": "OpenAI",
-      "openaiCompat": "OpenAI-kompatibler Endpunkt"
-    }
-  },
   "updates": {
     "applicationScope": "Anwendungs-Updates",
     "clientScope": "Client-Updates"
@@ -34,9 +15,6 @@
     "disabled": "Mitglied deaktiviert; alle zugehörigen Geräte wurden abgemeldet",
     "devicesSignedOut": "{name} wurde auf allen Geräten abgemeldet ({count, plural, one {# Gerät} other {# Geräte}})",
     "noActiveDevices": "{name} hat derzeit keine angemeldeten Geräte"
-  },
-  "cloud": {
-    "disconnected": "Von MovieClaw Cloud getrennt"
   },
   "appearance": {
     "preferencesSaved": "Oberflächeneinstellungen gespeichert"
@@ -87,19 +65,8 @@
       "smartSelectionDueTitle": "Abgelaufene Wartezeiten intelligenter Abos auflösen",
       "smartSelectionDueDescription": "Stellt vorgemerkte Entscheidungen intelligenter Abos wieder her und führt die Auswahl aus, sobald eine feste Frist oder ein Beobachtungsfenster abläuft.",
       "backfillUpgradeSnapshotsTitle": "Upgrade-Vergleichsbasis nachtragen",
-      "backfillUpgradeSnapshotsDescription": "Ergänzt Qualitäts-Snapshots für bereits importierte Einheiten in Abos, deren Regelgruppen ein Qualitäts-Upgrade-Ziel definiert haben. Diese Snapshots dienen als Vergleichsbasis für Upgrades. Läuft schrittweise in reinen Datenbank-Batches und geht nach Abschluss in den Leerlauf über.",
-      "llmCatalogRefreshTitle": "Modellkatalog aktualisieren",
-      "llmCatalogRefreshDescription": "Ruft von jedem Modellanbieter die aktuelle Modellliste ab und aktualisiert Modellparameter über models.dev. Überspringt Einträge, die in den letzten 24 Stunden aktualisiert wurden, und tut nichts, wenn kein Modellanbieter verbunden ist."
+      "backfillUpgradeSnapshotsDescription": "Ergänzt Qualitäts-Snapshots für bereits importierte Einheiten in Abos, deren Regelgruppen ein Qualitäts-Upgrade-Ziel definiert haben. Diese Snapshots dienen als Vergleichsbasis für Upgrades. Läuft schrittweise in reinen Datenbank-Batches und geht nach Abschluss in den Leerlauf über."
     }
-  },
-  "ai": {
-    "saved": "KI-Einstellungen gespeichert"
-  },
-  "imPush": {
-    "bindingStarted": "Verknüpfung gestartet",
-    "pairingSubmitted": "Kopplungscode gesendet; wird geprüft",
-    "unbound": "Verknüpfung aufgehoben",
-    "groupConnected": "Verbunden; eine Willkommensnachricht wurde in den Gruppenchat gesendet"
   },
   "importWatch": {
     "updated": "Aktualisiert",
@@ -126,7 +93,7 @@
       "cacheImagesDescription": "Lokale Kopien und Vorschaubilder von Postern, Szenenbildern und Tracker-Bildern einschließlich skalierter Jellyfin-Varianten. Wird das Größenlimit überschritten, werden die am längsten nicht genutzten Einträge automatisch entfernt. Nach dem Leeren werden Bilder beim nächsten Abruf erneut heruntergeladen.",
       "cachePlaybackSubsTitle": "Cache für eingebettete Untertitel",
       "cachePlaybackSubsSummary": "Aus Videospuren extrahierte Untertitel und Schriftarten",
-      "cachePlaybackSubsDescription": "Aus eingebetteten Videospuren extrahierte Untertitel- und Schriftdateien werden gemeinsam vom Webplayer, der Untertitelvorschau und der KI-Untertitelerzeugung genutzt. Nach dem Leeren werden sie bei der nächsten Wiedergabe oder Vorschau erneut extrahiert. Bei großen Dateien muss dafür der gesamte Container neu eingelesen werden, was etwas dauern kann.",
+      "cachePlaybackSubsDescription": "Aus eingebetteten Videospuren extrahierte Untertitel- und Schriftdateien werden gemeinsam vom Webplayer und der Untertitelvorschau genutzt. Nach dem Leeren werden sie bei der nächsten Wiedergabe oder Vorschau erneut extrahiert. Bei großen Dateien muss dafür der gesamte Container neu eingelesen werden, was etwas dauern kann.",
       "cacheAudioFingerprintsTitle": "Audio-Fingerabdrücke für Intro und Abspann",
       "cacheAudioFingerprintsSummary": "Audio-Fingerabdrücke zur Erkennung von Intros und Abspännen bei Serienfolgen",
       "cacheAudioFingerprintsDescription": "Bei der Intro-Erkennung wird aus den ersten 10 und letzten 7 Minuten jeder Folge ein kleiner Audio-Fingerabdruck berechnet (rund 33 KB pro Folge). Durch den Vergleich innerhalb einer Staffel werden Intro und Abspann erkannt. Beim Leeren bleiben bereits erkannte Markierungen und „Intro überspringen“ bei der Wiedergabe erhalten. Kommen später jedoch neue Folgen zu dieser Staffel hinzu, müssen ältere Folgen erneut eingelesen werden (ca. 6 Sekunden und mehrere Hundert MB pro Folge); leere diesen Cache daher nur bei knappem Speicherplatz. Hier liegen außerdem Texterkennungsergebnisse einzelner Abspann-Frames, die bei einer Neuerkennung wieder extrahiert werden.",
@@ -142,9 +109,6 @@
       "cachePlaybackCuesTitle": "Kompakte MKV-Indizes",
       "cachePlaybackCuesSummary": "Video-Keyframe-Indizes für weniger Datenverbrauch beim Wiedergabestart",
       "cachePlaybackCuesDescription": "MKV-Dateien mit vielen Untertitelspuren können am Dateiende einen 1–2 MB großen Index enthalten, der den Start über langsame Verbindungen verzögert. Der Server extrahiert daraus die Video-Keyframes in einen kompakten Index von wenigen bis einigen Dutzend KB und sendet ihn mit der Wiedergabesitzung an das Smartphone – ein Eintrag pro Datei. Nach dem Leeren funktioniert die Wiedergabe weiterhin; beim nächsten Abspielen wird der Index im Hintergrund meist im Bruchteil einer Sekunde neu erzeugt.",
-      "cacheSubtitleGenTitle": "Zwischendateien der KI-Untertitel",
-      "cacheSubtitleGenSummary": "Erkennungsergebnisse für Bilduntertitel und Übersetzungs-Zwischenstände",
-      "cacheSubtitleGenDescription": "Erkennungsergebnisse für Bilduntertitel (PGS) und Übersetzungs-Zwischenstände aus der KI-Untertitelerzeugung. Extrahierte Spurdateien einschließlich PGS-Bildern liegen im „Cache für eingebettete Untertitel“ und werden mit dem Player geteilt. Dateien laufender Untertitelaufgaben werden übersprungen; Zwischendateien abgeschlossener Aufgaben lassen sich bedenkenlos bereinigen.",
       "cacheTrickplayTitle": "Vorschaubilder der Zeitleiste",
       "cacheTrickplaySummary": "Vorschaubilder beim Spulen im Player",
       "cacheTrickplayDescription": "Vorschaubilder, die beim Spulen im Webplayer angezeigt werden. Für eine Neuerstellung muss das gesamte Video zum Extrahieren von Einzelbildern eingelesen werden; bereinige daher am besten nur verwaiste Ordner zu Dateien, die nicht mehr in einer Mediathek vorhanden sind.",
@@ -172,21 +136,9 @@
       "updatesTitle": "Anwendungs-Updates",
       "updatesSummary": "Versionscode und Datenbank-Backups für In-App-Updates",
       "updatesDescription": "Heruntergeladene Anwendungsversionen, Startstatus-Markierungen und automatische Datenbank-Backups vor einem Update. Die Anzahl stellst du unter „Version und Updates → Lokal aufbewahrte Versionen“ ein. Backups dienen bei einem Rollback zur Datenwiederherstellung und können hier nicht gelöscht werden.",
-      "modelsTitle": "Modelldateien",
-      "modelsSummary": "Modelle für NER, Spracherkennung und Texterkennung im Bild",
-      "modelsDescription": "Modelle zur Torrent-Namenserkennung (NER) sowie zur Spracherkennung für die Untertitelsynchronisierung werden über In-App-Updates gepflegt. Bei lokaler Entwicklung liegen hier außerdem die PP-OCR-Modelle zur Texterkennung für Intro und Abspann (in Container-Images bereits enthalten).",
       "siteConfigsTitle": "Tracker-Konfigurationen",
       "siteConfigsSummary": "Vom Nutzer gepflegte Tracker-YAML-Dateien",
       "siteConfigsDescription": "Vom Nutzer angepasste Tracker-YAML-Dateien lassen sich nicht wiederherstellen.",
-      "agentWorkspaceTitle": "Agent-Arbeitsbereich",
-      "agentWorkspaceSummary": "Arbeitsverzeichnis für Dateioperationen des Agenten",
-      "agentWorkspaceDescription": "Das Arbeitsverzeichnis für Dateioperationen des Agenten kann Dateien enthalten, die er für dich erstellt hat.",
-      "agentSessionsTitle": "Agent-Unterhaltungen",
-      "agentSessionsSummary": "Gesprächsprotokolle und Anhänge des Agenten",
-      "agentSessionsDescription": "Gesprächsprotokolle und Anhänge des Agenten bilden die Quelle des Unterhaltungsverlaufs. Beim Löschen gehen die Unterhaltungen verloren.",
-      "agentSkillsTitle": "Agent-Skills",
-      "agentSkillsSummary": "Von einem Administrator hinzugefügte benutzerdefinierte Skills",
-      "agentSkillsDescription": "Von einem Administrator hinzugefügte benutzerdefinierte Agent-Skills.",
       "configTitle": "Anwendungskonfiguration",
       "configSummary": "Außerhalb der Datenbank gespeicherte Einstellungen, etwa der externe Port",
       "configDescription": "Einstellungsdateien, die außerhalb der Datenbank gelesen werden müssen, etwa der externe Port.",
@@ -212,16 +164,6 @@
     "relayAdded": "Eigenes Relay hinzugefügt",
     "relayDeleted": "Eigenes Relay gelöscht"
   },
-  "webSearch": {
-    "saved": "Websuche geprüft und gespeichert",
-    "disabled": "Websuche deaktiviert",
-    "proxyHint": "Aktiviere unter „Einstellungen → Netzwerk“ den Proxy für „Websuche“ und versuche es erneut",
-    "connected": "Verbindung erfolgreich",
-    "connectedSample": "Verbindung erfolgreich. Beispielergebnis: {title}",
-    "noteTavily": "Speziell für KI-Agenten entwickelte Suche mit integrierten Zusammenfassungen in den Ergebnissen",
-    "noteExa": "Semantische Suche für verwandte Artikel und Nachschlagematerial",
-    "noteBrave": "Allgemeine Websuche mit eigenständigem Index"
-  },
   "app": {
     "updateStarted": "Update gestartet. Den Fortschritt kannst du über den Fortschritts-Endpunkt verfolgen.",
     "warningAcknowledged": "Bestätigt; diese Warnung wird nicht mehr angezeigt",
@@ -242,15 +184,11 @@
       "validKey": "Verbunden; API-Schlüssel ist gültig",
       "invalidTmdbKey": "Verbunden, aber der TMDB-API-Schlüssel ist ungültig oder fehlt",
       "http": "Verbunden (HTTP {status})",
-      "invalidKey": "Verbunden, aber der API-Schlüssel ist ungültig",
       "missingFanartKey": "Verbunden (Fanart.tv-API-Schlüssel ist nicht konfiguriert)",
       "invalidFanartKey": "Verbunden, aber der Fanart.tv-API-Schlüssel ist ungültig",
-      "search": "Verbunden (HTTP {status}). Um den Schlüssel zu prüfen, teste die Verbindung unter Einstellungen → KI-Einstellungen.",
       "updates": "Verbunden; Update-Prüfungen sind möglich",
       "githubLimit": "Verbunden, aber GitHub begrenzt die Anfragen. Der Zugriff erholt sich automatisch; die tägliche Update-Prüfung ist nicht betroffen.",
-      "cloud": "Verbunden; MovieClaw Cloud ist erreichbar",
       "push": "Verbunden; das Push-Relay ist erreichbar",
-      "bot": "Verbunden, aber das Bot-Token für {channel} ist ungültig",
       "timeout": "Zeitüberschreitung der Verbindung nach 10 Sekunden. Dieser Dienst ist über den aktuellen Netzwerkweg nicht erreichbar.",
       "failed": "Verbindung fehlgeschlagen: {kind} ({error})"
     },
@@ -269,22 +207,10 @@
       "fanartHint": "Bilder von Fanart.tv: API webservice.fanart.tv und Bild-Host assets.fanart.tv",
       "doubanLabel": "Douban",
       "doubanHint": "Charts und Suche von Douban; in China funktioniert meist der direkte Zugriff",
-      "llmLabel": "KI-Modelle",
-      "llmHint": "APIs der Anbieter großer Sprachmodelle",
-      "webSearchLabel": "Websuche",
-      "webSearchHint": "Websuche des Agenten über Tavily, Exa oder Brave. In China brauchen diese Dienste oft einen Proxy",
-      "telegramLabel": "Telegram-Nachrichten",
-      "telegramHint": "Nachrichten des Telegram-Bots über api.telegram.org senden und empfangen; in China ist ein Proxy nötig",
-      "discordLabel": "Discord-Nachrichten",
-      "discordHint": "Nachrichten des Discord-Bots über discord.com und dessen Gateway senden und empfangen; in China ist ein Proxy nötig",
-      "feishuLabel": "Feishu-Nachrichten",
-      "feishuHint": "Webhooks eigener Feishu-Bots unter open.feishu.cn funktionieren in China meist direkt. Das internationale Lark unter open.larksuite.com braucht womöglich einen Proxy",
       "webhookLabel": "Ereignis-Webhook",
       "webhookHint": "Wiedergabe-, Favoriten- und andere Ereignisse an externe Dienste senden. Die Ziele liegen oft im lokalen Netzwerk; jeder Endpunkt kann direkt (Standard) oder über den Proxy zugreifen",
-      "movieclawCloudLabel": "MovieClaw Cloud",
-      "movieclawCloudHint": "Verbindung, Verlängerung und Berichte über api.movieclaw.io. Ohne Verbindung werden keine Anfragen gesendet",
       "movieclawPushLabel": "Push-Benachrichtigungen der App",
-      "movieclawPushHint": "Offizielles push.movieclaw.io und selbst gehostete öffentliche Relays. Selbst gehostete Relays im lokalen Netzwerk verbinden sich immer direkt",
+      "movieclawPushHint": "Selbst gehostete öffentliche Push-Relays. Selbst gehostete Relays im lokalen Netzwerk verbinden sich immer direkt",
       "pypiLabel": "Plugin-Abhängigkeiten",
       "pypiHint": "Python-Pakete, die Plugins von Drittanbietern benötigen, standardmäßig von pypi.org. Unten kannst du den Tsinghua-Mirror wählen",
       "githubLabel": "GitHub-Updates",
@@ -294,7 +220,6 @@
   "webhook": {
     "events": {
       "accountDeviceSignedIn": "Gerät angemeldet",
-      "agentRunFinished": "KI-Antwort abgeschlossen",
       "downloadCompleted": "Download eines abonnierten Torrents abgeschlossen",
       "downloadImported": "Manueller Download importiert",
       "libraryFilesAdded": "Dateien zur Mediathek hinzugefügt",
@@ -334,7 +259,6 @@
     },
     "groups": {
       "account": "Konto",
-      "agent": "KI-Assistent",
       "download": "Downloads",
       "library": "Mediathek",
       "favorites": "Favoriten",

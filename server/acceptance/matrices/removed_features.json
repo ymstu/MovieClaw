@@ -6,7 +6,7 @@
     "ner": "NER seed-title parsing model (movieclaw_enrich/onnxruntime/tokenizers). Basic rule parsing stays; release title parsing keeps deterministic rules only.",
     "asr": "Local ASR speech-recognition subtitle generation (sherpa-onnx/SenseVoice/VAD). Existing subtitle translation and PGS conversion stay; no audio ASR candidate or retranscribe flag.",
     "pp_ocr": "PP-OCR screen text recognition for intro/outro/credits. Audio-based skip-segment detection stays; PGS subtitle conversion via seconv/Tesseract stays.",
-    "plugins": "Old .mcplugin/Python plugin ecosystem is incompatible. Built-in 7 plugins become Go built-ins; third-party plugins use WASM (wazero) with a language-neutral protocol."
+    "plugins": "Old .mcplugin/Python plugin ecosystem is incompatible. Built-in 3 plugins (qBittorrent, Transmission, STRM prefetch) become Go built-ins; third-party plugins use WASM (wazero) with a language-neutral protocol."
   },
   "api": {
     "routes": [
@@ -227,8 +227,8 @@
   "pending_reconciliation": [
     {
       "id": "AMB-001",
-      "title": "Web/Apple/Android/CLI still reference removed NER model routes/fields",
-      "detail": "Plan says Web/clients/CLI stay unchanged, but apps/web/components/app-update-section.tsx, app-update-entry.tsx, settings-overview-section.tsx, lib/api/app.ts; Apple Generated/Endpoints.swift + Models.swift; Android McApi.kt/Maintenance.kt; and CLI overlay plugin references still mention /app/update/model/check|apply, model_tag, or .mcplugin/plugin deps. Either keep backwards-compatible omitted fields/404 handling without placeholders, or explicitly update client code in a separate approved scope. M0 must record which client surfaces are allowed to degrade.",
+      "title": "Apple/Android/CLI still reference removed NER model routes/fields",
+      "detail": "Web already removed NER model UI/API references in the current cleanup; Apple Generated/Endpoints.swift + Models.swift, Android McApi.kt/Maintenance.kt, and CLI overlay plugin references still mention /app/update/model/check|apply, model_tag, or .mcplugin/plugin deps. Either keep backwards-compatible omitted fields/404 handling without placeholders, or explicitly update client code in a separate approved scope. M0 must record which client surfaces are allowed to degrade.",
       "owner": "coordinator/dev"
     },
     {

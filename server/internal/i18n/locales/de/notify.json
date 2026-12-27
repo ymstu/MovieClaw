@@ -28,12 +28,6 @@
     "docker": "Für diese Version muss das Docker-Image aktualisiert werden. Die Anleitung findest du unter Einstellungen → Updates und Wartung.",
     "title": "MovieClaw {version} ist verfügbar"
   },
-  "agent": {
-    "replied": "Antwort bereit. Zum Lesen antippen.",
-    "failed": "Konnte nicht abgeschlossen werden: {reason}",
-    "unknown": "Unbekannter Grund",
-    "title": "KI-Assistent"
-  },
   "tips": {
     "prewarmTitle": "Clips vorbereiten für flüssigere Trailer und Clips",
     "prewarmBody": "Zu Hause wurden bereits Clips oder Trailer auf dem Fernseher angeschaut. Aktiviere „Clips vorbereiten“ unter Einstellungen → Wiedergabe für schnelleren Start und flüssigere Wiedergabe."
@@ -66,16 +60,13 @@
     "updateTitle": "Neue Version verfügbar",
     "updateDescription": "Einmalige Benachrichtigung für jede neue Version von MovieClaw",
     "tipTitle": "Tipps",
-    "tipDescription": "Einmalig benachrichtigen, wenn eine Einstellung das Erlebnis verbessern kann, etwa „Clips vorbereiten“ für Clips und TV-Trailer",
-    "agentFinishedTitle": "KI-Antwort bereit",
-    "agentFinishedDescription": "Wenn der KI-Assistent eine Anfrage in der App oder im Browser abgeschlossen hat (oder ein Fehler auftritt), auch nach einem App-Wechsel; Unterhaltungen im Messenger erhalten ihre Antworten direkt im Chat"
+    "tipDescription": "Einmalig benachrichtigen, wenn eine Einstellung das Erlebnis verbessern kann, etwa „Clips vorbereiten“ für Clips und TV-Trailer"
   },
   "groups": {
     "subscriptions": "Meine Abos",
     "library": "Mediathek",
     "security": "Kontosicherheit",
-    "admin": "Administrator",
-    "agent": "KI-Assistent"
+    "admin": "Administrator"
   },
   "alert": {
     "resolvedTitle": "Behoben: {title}",
@@ -204,20 +195,6 @@
   },
   "details": {
     "separator": "; "
-  },
-  "cloudRevoked": {
-    "title": "Dieser Server ist von MovieClaw Cloud getrennt",
-    "body": "{reason}. Offizielle Push-Benachrichtigungen auf Mobilgeräten wurden gestoppt. Verbinde den Server unter Einstellungen → MovieClaw Cloud erneut, um sie wieder zu nutzen.",
-    "reason": "Dieser Server wurde vom MovieClaw-Konto getrennt"
-  },
-  "cloudVersion": {
-    "title": "Offizielle Push-Benachrichtigungen pausiert: Update erforderlich",
-    "body": "{reason}. Nach dem Update werden Push-Benachrichtigungen automatisch fortgesetzt. Eine erneute Verbindung ist nicht nötig.",
-    "reason": "Diese Version wird von den offiziellen MovieClaw-Push-Benachrichtigungen nicht mehr unterstützt. Bitte aktualisiere."
-  },
-  "cloudUnreachable": {
-    "title": "Keine Verbindung zu MovieClaw Cloud",
-    "body": "{reason}. {expired, select, yes {Das Token ist abgelaufen und offizielle Push-Benachrichtigungen sind pausiert.} other {Das Token läuft bald ab; danach werden offizielle Push-Benachrichtigungen pausiert.}} Prüfe die Internetverbindung dieses Servers oder richte unter Einstellungen → Netzwerk einen Proxy für MovieClaw Cloud ein."
   },
   "notices": {
     "dismissed": "Dieser Hinweis wurde ausgeblendet"

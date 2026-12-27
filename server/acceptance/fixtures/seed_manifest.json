@@ -389,17 +389,6 @@
       "cookie": "legacy-plaintext-secret",
       "enabled": true,
       "status": "PENDING"
-    },
-    {
-      "table": "llm_provider",
-      "id": 1,
-      "provider_type": "openai",
-      "base_url": "http://127.0.0.1:18080/v1",
-      "api_key": "enc::gAAAAABrKW7ISVvaL3gWasdbzSVMacFgCEoBWm2aeKvWNWdRtLEY0vwodcwq_vTRzmfQL6a2ixf8tfuAIeQmPyK5iSlWa-_jy_6_ro7i5HczgoIXOn94MYE=",
-      "default_model": "fixture-model",
-      "status": "OK",
-      "name": "Acceptance OpenAI",
-      "api_protocol": "chat_completions"
     }
   ],
   "assertions": {
@@ -413,14 +402,12 @@
       "media_episode": 1,
       "library_file": 2,
       "playback_state": 1,
-      "site_credential": 2,
-      "llm_provider": 1
+      "site_credential": 2
     },
     "alembic_version": "c4e8a1d7f293",
     "ciphertext_prefix": "enc::",
     "plaintext_absent_in_db": [
-      "fixture-site-password-9b2c",
-      "fixture-llm-api-key-7f3a"
+      "fixture-site-password-9b2c"
     ],
     "argon2_prefix": "$argon2id$",
     "library_ids": {

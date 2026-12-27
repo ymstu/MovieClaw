@@ -6,7 +6,7 @@
 ## 1. 目标与原则
 
 - 纯 Go 重写不保留 Python sidecar。测试侧负责：既有 Python 测试盘点与分类、分阶段验收清单、可执行的契约/鉴权/Jellyfin 守护、确定性种子与假外部服务数据方案、Python 参考 vs Go 候选差分方法、4C8G 性能门槛。
-- 移除功能：NER 种子名解析模型、本地 ASR 语音识别、PP-OCR 画面文字识别、旧 `.mcplugin`/Python 插件生态（方案 2：WASM `wazero` + 7 个内置插件 Go 化，旧 `.mcplugin` 不兼容）。移除功能不得留下路由、字段、配置、占位响应或环境变量。
+- 移除功能：NER 种子名解析模型、本地 ASR 语音识别、PP-OCR 画面文字识别、旧 `.mcplugin`/Python 插件生态（方案 2：WASM `wazero` + 3 个内置插件 Go 化，旧 `.mcplugin` 不兼容）、LLM/Agent/MCP/通道 59 条冻结操作（M5 永久移除，`contracts.RemovedRoutes` 返回 404）。移除功能不得留下路由、字段、配置、占位响应或环境变量。
 - 保留范围：Web/客户端/CLI 行为不变；PGS 字幕转换（seconv/Tesseract）、字幕翻译、基础规则标题解析、音频路径的跳过片头片尾、应用更新/回滚、数据与密钥兼容。
 - 验收资产只用 Python 3 标准库，不依赖 pip/pytest；可直接在 CI 或临时容器中运行。live 探测只允许对一次性种子库运行，禁止指向生产数据。
 
@@ -55,7 +55,7 @@
 1. **黑盒 E2E 保留（`e2e-blackbox`）**：`tests/e2e/**` 全部、`tests/api/*_e2e.py`、`tests/playback/*_e2e.py` + `test_windows_transcoder_browser.py`。继续驱动不变的真实 Web/客户端/CLI 对 Go 后端跑 Playwright/进程级黑盒；不 import Python 服务内部实现。需要把 Python 测试里的 monkeypatch 替换为明确的环境/假上游接缝（见 §9.1、AMB-008）。
 2. **Go table-driven（`go-table-driven`）**：其余纯逻辑/API/迁移/单元用例。按 domain 映射到 `server/internal/...` 包内 Go 表驱动测试；测试数据来自既有 fixtures 或从 Python 输出冻结的 golden 文件。保留契约守护、鉴权、密码/加密、迁移、数据校验、通知/推送/下载器/Windows 转码器等行为。
 3. **差分 oracle（`differential-oracle`）**：`tests/matcher/**`、`tests/tracker/**`、`tests/jellyfin/**`、`tests/media/**`，以及播放决策/字幕解析/数据迁移/密钥兼容/API 播放状态类用例。开发期临时运行 v0.54 Python 参考服务（不进生产镜像），同种子库 + `fake_upstream.py` 回放请求，归一化时间/随机 ID/签名后比对；或把纯函数输出固化为 golden 语料供 Go 比对。
-4. **退役（`retire`）**：随移除功能删除的测试，不得以 `t.Skip` 或空壳保留；其中插件部分仅允许新增 WASM 宿主/7 个内置插件的 Go 测试作为替代。
+4. **退役（`retire`）**：随移除功能删除的测试，不得以 `t.Skip` 或空壳保留；其中插件部分仅允许新增 WASM 宿主/3 个内置插件的 Go 测试作为替代。
 
 ### 2.2 退役与拆分清单
 
@@ -87,18 +87,18 @@
 | `route_auth_probe.py` | 黑盒鉴权/移除路由探测 | `anonymous`：非公开操作 401；`member`：默认成员仅白名单可用，越权 401/403；`removed`：已移除路由 404；登出类路由后自动重登 |
 | `jellyfin_probe.py` | 黑盒 Jellyfin 兼容探测 | 根挂载与 `/emby` 别名；公开形状；设备 token 路由匿名空 401；6 种 token 位置；无效 token；同 DeviceId 重登吊销旧 token |
 | `seed_db_probe.py` | 种子 SQLite 只读体检 | 完整性/WAL/外键/Alembic head/表索引触发器对比/行数/Argon2/Fernet 前缀/明文扫描 |
-| `fake_upstream.py` + `fixtures/fake_upstream_fixtures.json` | 确定性假外部服务（26 条路由） | 覆盖 TMDB/图片/更新/LLM（流式规则先于普通规则）/站点/推送等，JSONL 记录请求 |
-| `fixtures/seed_manifest.json` | 种子库计划 | 87 显式表（82 域表 + 3 搜索表 + `alembic_version` + 1 虚拟 FTS）、Alembic head、PRAGMA、17 张种子表行、2 条 `app_setting`、账号/密码哈希/密文、`data/models` 不创建 |
+| `fake_upstream.py` + `fixtures/fake_upstream_fixtures.json` | 确定性假外部服务（22 条路由） | 覆盖 TMDB/图片/更新/站点/下载器/插件目录/推送等，JSONL 记录请求 |
+| `fixtures/seed_manifest.json` | 种子库计划 | 87 显式表（82 域表 + 3 搜索表 + `alembic_version` + 1 虚拟 FTS）、Alembic head、PRAGMA、16 张种子表行、2 条 `app_setting`、账号/密码哈希/密文、`data/models` 不创建 |
 | `fixtures/secrets_fixtures.json` | 可复现密钥/哈希夹具 | `acceptance-master-key-v1`、Argon2id（m=65536,t=3,p=4）哈希、Fernet `enc::` 密文 |
 | `matrices/auth_matrix.json` | 路由鉴权矩阵 | 47 公开、192 成员白名单（含 47 公开重叠）、145 仅成员、355 受限 = 547 个 spec 操作 |
 | `matrices/jellyfin_matrix.json` | Jellyfin 路由矩阵 | 85 个 method+path 模板 / 70 个唯一路径；13 公开模板；72 设备 token 保护模板（与计划“79 个端点”的口径差异见 AMB-006） |
 | `matrices/removed_features.json` | 移除功能契约 | 严格移除的 API/字段/参数/环境变量/设置/存储键/插件路由 + 8 条待对账歧义（AMB-001..008） |
 | `differential/` | 差分 harness（22 请求、m0 17 / m1 7） | 见 `differential/README.md` |
 | `perf/` | 4C8G 门槛（8 条延迟 + 资源门槛） | 见 `perf/README.md` |
-| `selftest_acceptance.py` | 合成自测（20 个用例） | 覆盖契约/矩阵/探针/差分/性能/种子/假上游/总控；不依赖运行中后端 |
+| `selftest_acceptance.py` | 合成自测（21 个用例） | 覆盖契约/矩阵/探针/差分/性能/种子/假上游/总控；不依赖运行中后端 |
 | `build_test_inventory.py` + `test_inventory.json` | 759 文件分类盘点 | `--check` 检测 `tests/` 变化后的漂移 |
 
-当前自测结果：`python3 server/acceptance/selftest_acceptance.py` **20/20 通过**。用 dev M0 导出的 `openapi.json`（467 paths / 547 ops，规范 SHA-256 前 16 位 `dc322d18334ee750`）运行静态总控时，除预期中的 12 条移除功能契约错误和 3 条对应 smoke 请求错误外，矩阵/夹具/盘点均通过。冻结前不得把该哈希写入 CI 门槛。
+当前自测结果：`python3 server/acceptance/selftest_acceptance.py` **21/21 通过**。用 dev M0 导出的 `openapi.json`（467 paths / 547 ops，规范 SHA-256 前 16 位 `dc322d18334ee750`）运行静态总控时，除预期中的 12 条移除功能契约错误和 3 条对应 smoke 请求错误外，矩阵/夹具/盘点均通过。冻结前不得把该哈希写入 CI 门槛。
 
 ## 4. M0 验收清单
 
@@ -119,13 +119,13 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 - [ ] **Schema 基线**：`server/contracts/schema-baseline.sql` 对应 Alembic head `c4e8a1d7f293`、82 域表、87 显式表（含 3 搜索表、`alembic_version`、1 虚拟 FTS）、8 触发器、222 索引；无 NER/ASR/PP-OCR 专属表/列（`removed_features.json` 已确认现有 schema 无此类表列，不要臆造删除）。
 - [ ] **夹具与盘点一致**：`run_m0_static.py` 结合 spec/schema 对 `seed_manifest` 行/列、secrets 前缀、fake upstream 路由顺序、differential 请求/spec/移除路由、perf 路径/阈值、`test_inventory.json` 全部通过。  
   命令：`python3 server/acceptance/run_m0_static.py --spec server/contracts/openapi.json --schema server/contracts/schema-baseline.sql --expected-version 0.54.0 --json`
-- [ ] **测试脚本自测**：`python3 server/acceptance/selftest_acceptance.py` 20/20 通过；`python3 server/acceptance/build_test_inventory.py --check` 通过。
-- [ ] **E2E 接缝**：Go 后端提供测试所需 env/fixture 接缝（TMDB 基地址、UPDATE 基地址、LLM provider base_url、`SCHEDULER_ENABLED`、假上游端口、时钟/随机种子或可归一化输出），不引入 hidden production-only flag；Web/客户端/CLI 源码未改。
+- [ ] **测试脚本自测**：`python3 server/acceptance/selftest_acceptance.py` 21/21 通过；`python3 server/acceptance/build_test_inventory.py --check` 通过。
+- [ ] **E2E 接缝**：Go 后端提供测试所需 env/fixture 接缝（TMDB 基地址、UPDATE 基地址、`SCHEDULER_ENABLED`、假上游端口、时钟/随机种子或可归一化输出），不引入 hidden production-only flag；Web 端 AI 入口已清理，原生客户端/CLI 源码未改。
 
 ### 4.2 种子库与数据/密钥兼容（live，一次性副本）
 
 - [ ] 按 `seed_manifest.json` 生成一次性 `data/`：SQLite（WAL、`busy_timeout=5000`、`foreign_keys=ON`、`synchronous=NORMAL`、`cache_size=-32768`）、`.secret_key`（0600）或 `MASTER_KEY=acceptance-master-key-v1`、目录布局；不创建 `data/models`；已有 v0.54 `data/models` 被 Go 忽略且保留供回滚。
-- [ ] `seed_db_probe.py --db <path> --manifest ... --schema ...` 通过：`integrity_check=ok`、`journal_mode=wal`、外键检查空、Alembic head `c4e8a1d7f293`、表/索引/触发器集合匹配、期望行数（`app_setting=2`、`member=1`、`library=2`、`media_item=2`、`media_metadata=2`、`media_season=1`、`media_episode=1`、`library_file=2`、`playback_state=1`、`site_credential=2`、`llm_provider=1`）、`$argon2id$` 哈希、`enc::` 密文、`jellyfin.compat` server_id 固定值、已知明文秘密不在库中。
+- [ ] `seed_db_probe.py --db <path> --manifest ... --schema ...` 通过：`integrity_check=ok`、`journal_mode=wal`、外键检查空、Alembic head `c4e8a1d7f293`、表/索引/触发器集合匹配、期望行数（`app_setting=2`、`member=1`、`library=2`、`media_item=2`、`media_metadata=2`、`media_season=1`、`media_episode=1`、`library_file=2`、`playback_state=1`、`site_credential=2`）、`$argon2id$` 哈希、`enc::` 密文、`jellyfin.compat` server_id 固定值、已知明文秘密不在库中。
 - [ ] **连接级 PRAGMA**：通过运行中后端或一次写事务/查询确认 `foreign_keys=1`、`busy_timeout=5000`、`synchronous=1`、`cache_size=-32768`；只读探针只报告观察值，不能替代此项。
 - [ ] **加密数据兼容**：用种子库启动 Go 后端，`admin/s3cret-pass` 与 `family/family-pass-1` 可登录；Fernet `enc::` 密文可解密并回写后仍可由 v0.54 读取（开发期参考）；Argon2id 参数不变；时间字段（含 NULL/空串/ISO UTC）序列化形状与参考一致（`normalize_rules.json` 之外的语义无差异）。
 - [ ] **存储键移除**：`GET /api/v1/app/storage`（管理员）不列出 `models` 键；旧 `data/models` 不导致启动错误或被扫描进资产；`settings.storage.directories.models` 不存在。
@@ -182,7 +182,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 | 数据/密钥兼容 | `tests/api/test_credential_encryption.py`、`test_db_pragmas.py`、`test_schema_foreign_keys.py`、`test_migration_atomicity.py`、`test_migrations_unknown_revision.py`、`test_content_translations_migration.py`、其余 `*_migration.py`、`test_datetime_contract.py`、`test_library_file_json_tristate.py` | `seed_db_probe.py`、`secrets_fixtures.json`、`seed_manifest.json`、schema baseline | SQLite PRAGMA/WAL/FK；Alembic head/未知 revision；Fernet `enc::`、Argon2id 参数、密钥轮换/回滚；时间/JSON 三态兼容 |
 | 升级/回滚 | `tests/api/test_upgrade_*.py`、`test_app_update.py`、`test_client_update.py`、`tests/e2e/test_app_update_snapshot_process.py`、`tests/docker/**` | 种子库升级/回滚脚本 + 上述守护 | v0.54 数据升级/回滚可逆；未知数据保留；容器入口/端口/监督 |
 | E2E 与客户端契约 | `tests/e2e/**`（125 文件 195 测试）、`tests/api/*_e2e.py`、`tests/playback/*_e2e.py`、`tests/windows_transcoder*` | Playwright/真实后端环境、`fake_upstream.py`、launcher 接缝 | 不改 Web/客户端/CLI；覆盖首页/海报墙/搜索/播放器/字幕/订阅/设置/i18n/Apple/AndroidTV/Windows 转码器；Python monkeypatch 改为环境/假上游接缝 |
-| 插件 | `tests/kernel/**`、`tests/api/test_plugin_*.py`、`tests/unit/test_plugin_deps_lock.py` 等 | 退役清单 + WASM 宿主新测试矩阵 | 旧 Python 进程/本地/包/依赖测试退役；7 个内置插件（Discord、Telegram、飞书、微信、qBittorrent、Transmission、STRM 预取）Go 化行为测试（当前主线 qBittorrent/Transmission/STRM 预取已实现，Discord/Telegram/飞书/微信随暂缓线路）；WASM 权限声明（HTTP/代理、KV/设置、定时任务、推送、下载器驱动、设置页 UI）、签名商店目录、`.mcplugin` 不兼容 |
+| 插件 | `tests/kernel/**`、`tests/api/test_plugin_*.py`、`tests/unit/test_plugin_deps_lock.py` 等 | 退役清单 + WASM 宿主新测试矩阵 | 旧 Python 进程/本地/包/依赖测试退役；3 个内置插件（qBittorrent、Transmission、STRM 预取）Go 化行为测试，Discord/Telegram/飞书/微信通知通道随 AI/通道能力永久移除；WASM 权限声明（HTTP/代理、KV/设置、定时任务、推送、下载器驱动、设置页 UI）、签名商店目录、`.mcplugin` 不兼容 |
 | 性能 | `scripts/perf/*`、`docs/perf/*` | `perf/thresholds.json`、`perf_gate.py` | 4C8G 基线、SQLite 驱动对比、长稳 RSS/cgroup/Next、回归红线 |
 
 ## 6. 种子数据与假外部服务方案
@@ -190,7 +190,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 ### 6.1 确定性种子库（`fixtures/seed_manifest.json`）
 
 - 基线：v0.54.0 / `main@eef01afc8` / Alembic `c4e8a1d7f293`；由 `server/contracts/schema-baseline.sql` 重放或 v0.54 迁移得到表结构。
-- 内容：管理员 `admin/s3cret-pass`（Argon2id 哈希），成员 `family/family-pass-1`（默认能力：可订阅、不可搜索、不可直接下载、可视频下载）；2 个媒体库（电影/剧集）、2 条目/元数据、1 季 1 集 2 文件、1 条播放状态、2 条站点凭据、1 个 LLM provider、2 条 `app_setting`（含 `jellyfin.compat` 的固定 `server_id=0123456789abcdef0123456789abcdef`）。
+- 内容：管理员 `admin/s3cret-pass`（Argon2id 哈希），成员 `family/family-pass-1`（默认能力：可订阅、不可搜索、不可直接下载、可视频下载）；2 个媒体库（电影/剧集）、2 条目/元数据、1 季 1 集 2 文件、1 条播放状态、2 条站点凭据、2 条 `app_setting`（含 `jellyfin.compat` 的固定 `server_id=0123456789abcdef0123456789abcdef`）。
 - 种子行的列名必须与 schema 匹配（`build_test_inventory`/`run_m0_static.py` 已校验扁平列，不用嵌套 `capabilities`）。
 - 数据目录：`data/movieclaw.db`、`data/.secret_key`（0600）或 `MASTER_KEY`、`cache/`、`uploads/`、`updates/`、`plugins/`、`logs/`；不创建 `data/models`。
 - 断言：行数、固定键值、`$argon2id$`/`enc::` 前缀、`plaintext_absent_in_db`（`legacy-plaintext-secret` 等已知明文不得出现）；所有探针后数据库可重复重建。
@@ -202,8 +202,8 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 
 ### 6.3 假外部服务（`fake_upstream.py` + `fixtures/fake_upstream_fixtures.json`）
 
-- 26 条确定性路由覆盖 TMDB 电影/搜索/图片、更新检查、LLM（`/v1/chat/completions` 流式规则排在通用 JSON 规则之前）、站点/推送/元数据等；支持 query 匹配条件（`query_contains`/`query_equals`/`query_present`）与固定响应体/base64。
-- 通过环境变量把后端指向假服务：`TMDB_API_BASE_URL=http://127.0.0.1:<port>/3`、`TMDB_IMAGE_BASE_URL=http://127.0.0.1:<port>/t/p`、`UPDATE_API_BASE_URL=http://127.0.0.1:<port>`、插件市场/LLM provider base_url 指向同端口对应路径。
+- 22 条确定性路由覆盖 TMDB 电影/搜索/图片、更新检查、站点/下载器/插件目录/元数据等；支持 query 匹配条件（`query_contains`/`query_equals`/`query_present`）与固定响应体/base64。
+- 通过环境变量把后端指向假服务：`TMDB_API_BASE_URL=http://127.0.0.1:<port>/3`、`TMDB_IMAGE_BASE_URL=http://127.0.0.1:<port>/t/p`、`UPDATE_API_BASE_URL=http://127.0.0.1:<port>`、插件市场 base_url 指向同端口对应路径。
 - `--log requests.jsonl` 记录每次请求的方法、路径、query、headers/body；差分测试据此断言外部调用形状一致。
 - 假服务只用于验收，不替代真实客户端矩阵；M1 仍需真实 Jellyfin 客户端（Infuse/Swiftfin）验证。
 
@@ -231,7 +231,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 
 | ID | 问题 | 当前测试侧处理 | 需要决定 |
 |---|---|---|---|
-| AMB-001 | Web/Apple/Android/CLI 仍引用已移除 NER 路由/字段（`/app/update/model/check` 与 `/app/update/model/apply`、`model_tag`、`.mcplugin`/插件依赖） | 契约守护按移除处理；混合测试拆分保留应用更新 | 允许客户端降级/404，还是另立变更范围更新客户端；M0 记录 |
+| AMB-001 | Apple/Android/CLI 仍引用已移除 NER 路由/字段（`/app/update/model/check` 与 `/app/update/model/apply`、`model_tag`、`.mcplugin`/插件依赖；Web 已清理） | 契约守护按移除处理；混合测试拆分保留应用更新 | 允许客户端降级/404，还是另立变更范围更新客户端；M0 记录 |
 | AMB-002 | 插件包/依赖路由、`/app/plugins/packages` 上传、safe-mode、`data/plugins` 本地目录语义 | 严格移除依赖 retry 路由；上传/safe-mode/market 标记为待对账；相关 Python 运行时测试退役 | `contract-delta.md` 冻结 WASM 包格式/路由/目录/market 描述 |
 | AMB-003 | ASR 移除 vs VAD 仍用于字幕同步质量/时间校准 | 移除 `MOVIECLAW_VAD_DIR` 列为待对账；`retranscribe`/ASR 候选/任务字段严格移除 | VAD 去留（能量回退保留？）及对应 env/存储键/测试 |
 | AMB-004 | PP-OCR 移除 vs `test_credits.py` 音频/画面混合 | `test_ocr.py`/`test_credits.py` 退役；`test_skip_segments*` 拆分保留音频路径 | 拆分后的音频跳过片头片尾断言清单；PGS Tesseract OCR 保留 |

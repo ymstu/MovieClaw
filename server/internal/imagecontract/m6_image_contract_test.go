@@ -1402,7 +1402,7 @@ func TestImageNginxTemplateContract(t *testing.T) {
 			t.Fatalf("websocket location missing %s", directive)
 		}
 	}
-	if !strings.Contains(text, "location ~* ^/mcp(/|$)") {
-		t.Fatal("nginx template missing /mcp location")
+	if strings.Contains(text, "^/mcp") {
+		t.Fatal("nginx template must not expose removed /mcp location")
 	}
 }

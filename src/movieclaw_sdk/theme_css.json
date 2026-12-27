@@ -75,7 +75,6 @@
     "--keyboard-inset": "软键盘占高"
   },
   "parts": [
-    "ai-chip",
     "ambient-fallback",
     "backdrop-override",
     "brand-badge",

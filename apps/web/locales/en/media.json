@@ -240,7 +240,6 @@
     "mono": "Mono",
     "unknownFormat": "Unknown format",
     "subtitle": "Subtitles",
-    "aiExternal": "External AI subtitle",
     "pgsConverted": "Converted PGS",
     "external": "External",
     "externalSubtitle": "External subtitle",
@@ -271,14 +270,7 @@
     "countTitle": "{kind} · {count, plural, one {# track} other {# tracks}} total",
     "sources": "{embedded, number} embedded · {external, number} external",
     "preview": "Preview subtitle: {language} · {format} · {primary} · {secondary}",
-    "deleteFile": "Delete subtitle file: {file}",
-    "asrExternal": "Transcribed from audio"
-  },
-  "subtitles": {
-    "generateBadge": "Generate AI subtitles",
-    "checkingBadge": "Checking",
-    "unfinishedBadge": "AI subtitles incomplete",
-    "generationFeature": "subtitle generation"
+    "deleteFile": "Delete subtitle file: {file}"
   },
   "sources": {
     "lowestManual": "Lowest tier (manually annotated)",

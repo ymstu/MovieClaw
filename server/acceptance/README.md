@@ -58,7 +58,7 @@ python3 server/acceptance/run_m0_static.py \
 **安全约束：** 所有 live 脚本会对路由发真实请求（`route_auth_probe` 对写接口发空 body），只能对按 `fixtures/seed_manifest.json` 生成的一次性数据库/临时 `data/` 运行，绝不能指向生产实例。
 
 ```bash
-# 假外部服务（可选，回放 TMDB/LLM 等上游）
+# 假外部服务（可选，回放 TMDB/站点/更新等上游）
 python3 server/acceptance/fake_upstream.py --port 18080 --log /tmp/fake-upstream.jsonl
 
 # 种子库只读检查

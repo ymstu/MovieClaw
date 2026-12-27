@@ -240,7 +240,6 @@
     "mono": "Mono",
     "unknownFormat": "Formato desconocido",
     "subtitle": "Subtítulos",
-    "aiExternal": "Subtítulo externo por IA",
     "pgsConverted": "PGS convertido",
     "external": "Externo",
     "externalSubtitle": "Subtítulo externo",
@@ -271,14 +270,7 @@
     "countTitle": "{kind} · {count, plural, one {# pista} other {# pistas}} en total",
     "sources": "{embedded, plural, one {# integrado} other {# integrados}} · {external, plural, one {# externo} other {# externos}}",
     "preview": "Previsualizar subtítulo: {language} · {format} · {primary} · {secondary}",
-    "deleteFile": "Eliminar archivo de subtítulos: {file}",
-    "asrExternal": "Transcrito del audio"
-  },
-  "subtitles": {
-    "generateBadge": "Generar subtítulos con IA",
-    "checkingBadge": "Comprobando",
-    "unfinishedBadge": "Subtítulos con IA incompletos",
-    "generationFeature": "la generación de subtítulos"
+    "deleteFile": "Eliminar archivo de subtítulos: {file}"
   },
   "sources": {
     "lowestManual": "Nivel más bajo (marcado manualmente)",

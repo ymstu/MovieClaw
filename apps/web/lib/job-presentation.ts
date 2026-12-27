@@ -1,11 +1,9 @@
 import type { JobView } from "./api/jobs";
 import { appTranslator, type AppMessageKey } from "./i18n/translate.ts";
 import { requestLocale, type AppLocale } from "./i18n/negotiate.ts";
-import { formatNumber } from "./i18n/format.ts";
-import { formatBytes, formatDuration } from "./format.ts";
+import { formatBytes } from "./format.ts";
 
 const JOB_TYPE_LABELS: Record<string, AppMessageKey> = {
-  "subtitle.generate": "activity.jobTypes.subtitleGenerate",
   "library.scan": "activity.jobTypes.libraryScan",
   "library.metadata.refresh": "activity.jobTypes.libraryMetadata",
   "media.metadata.refresh": "activity.jobTypes.mediaMetadata",
@@ -40,13 +38,6 @@ const JOB_STATUS_LABELS: Record<string, AppMessageKey> = {
 const JOB_PHASE_LABELS: Record<string, AppMessageKey> = {
   queued: "activity.jobPhase.queued",
   preparing: "activity.jobPhase.preparing",
-  ocr: "activity.jobPhase.ocr",
-  syncing: "activity.jobPhase.syncing",
-  glossary: "activity.jobPhase.glossary",
-  translating: "activity.jobPhase.translating",
-  validating: "activity.jobPhase.validating",
-  compressing: "activity.jobPhase.compressing",
-  writing: "activity.jobPhase.writing",
   refreshing: "activity.jobPhase.refreshing",
   walking: "activity.jobPhase.walking",
   ingesting: "activity.jobPhase.ingesting",
@@ -63,21 +54,6 @@ const JOB_PHASE_LABELS: Record<string, AppMessageKey> = {
   blocked: "activity.jobPhase.blocked",
   completed: "activity.jobPhase.completed",
   cancelled: "activity.jobPhase.cancelled",
-};
-
-const LANGUAGE_LABELS: Record<string, AppMessageKey> = {
-  chs: "activity.jobLanguages.chs",
-  cht: "activity.jobLanguages.cht",
-  eng: "activity.jobLanguages.eng",
-  jpn: "activity.jobLanguages.jpn",
-  kor: "activity.jobLanguages.kor",
-  fre: "activity.jobLanguages.fre",
-  ger: "activity.jobLanguages.ger",
-  spa: "activity.jobLanguages.spa",
-  ita: "activity.jobLanguages.ita",
-  por: "activity.jobLanguages.por",
-  rus: "activity.jobLanguages.rus",
-  tha: "activity.jobLanguages.tha",
 };
 
 function detailNumber(details: Record<string, unknown>, key: string): number | null {
@@ -102,74 +78,16 @@ function detailCount(details: Record<string, unknown>, key: string): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
-function jobString(job: JobView, key: string): string | null {
-  return detailString(job.progress.details, key) ?? detailString(job.input_data, key);
-}
-
-/** 字幕任务的目标语言来自已确认输入，运行期 details 只作为更新后的优先快照。 */
-export function subtitleLanguageLabel(job: JobView, locale: AppLocale = requestLocale() ?? "zh-Hans"): string | null {
-  const t = appTranslator(locale);
-  if (job.job_type !== "subtitle.generate") return null;
-  const target = jobString(job, "target_language");
-  if (!target) return null;
-  const primary = languageLabel(target, locale);
-  const secondary = jobString(job, "secondary_language");
-  return secondary
-    ? t("activity.jobs.bilingual", { primary, secondary: languageLabel(secondary, locale) })
-    : primary;
-}
-
-interface SubtitleUsageSummary {
-  requests: number;
-  failedRequests: number;
-  promptTokens: number;
-  completionTokens: number;
-  totalTokens: number;
-  cacheReadTokens: number;
-  totalDurationMs: number;
-  maxDurationMs: number;
-}
-
-export function subtitleUsageSummary(job: JobView): SubtitleUsageSummary | null {
-  if (job.job_type !== "subtitle.generate") return null;
-  const summary = {
-    requests: detailNumber(job.usage, "request_count") ?? 0,
-    failedRequests: detailNumber(job.usage, "failed_request_count") ?? 0,
-    promptTokens: detailNumber(job.usage, "prompt_tokens") ?? 0,
-    completionTokens: detailNumber(job.usage, "completion_tokens") ?? 0,
-    totalTokens: detailNumber(job.usage, "total_tokens") ?? 0,
-    cacheReadTokens: detailNumber(job.usage, "cache_read_tokens") ?? 0,
-    totalDurationMs: detailNumber(job.usage, "total_duration_ms") ?? 0,
-    maxDurationMs: detailNumber(job.usage, "max_duration_ms") ?? 0,
-  };
-  return summary.requests > 0 || summary.totalTokens > 0 || summary.totalDurationMs > 0
-    ? summary
-    : null;
-}
-
-export function formatInteger(value: number, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
-  return formatNumber(value, undefined, locale);
-}
-
-export function formatModelDuration(milliseconds: number, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
-  const t = appTranslator(locale);
-  if (milliseconds <= 0) return "—";
-  if (milliseconds < 1000) return t("activity.jobs.milliseconds", { count: Math.round(milliseconds) });
-  return formatDuration(Math.max(1, Math.round(milliseconds / 1000)), locale);
-}
-
 export function originLabel(job: JobView, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
   const t = appTranslator(locale);
   const origin =
     job.origin === "cli"
       ? "CLI"
-      : job.origin === "agent"
-        ? t("activity.jobs.originAgent")
-        : job.origin === "plugin"
-          ? t("activity.jobs.originPlugin")
-          : job.origin === "scheduler" || job.origin === "system"
-            ? t("activity.jobs.originSystem")
-            : t("activity.jobs.originWeb");
+      : job.origin === "plugin"
+        ? t("activity.jobs.originPlugin")
+        : job.origin === "scheduler" || job.origin === "system"
+          ? t("activity.jobs.originSystem")
+          : t("activity.jobs.originWeb");
   return job.actor_name ? `${origin} · ${job.actor_name}` : origin;
 }
 
@@ -181,11 +99,10 @@ export function progressAmount(job: JobView, locale: AppLocale = requestLocale()
     return `${formatBytes(current)} / ${formatBytes(total)}`;
   }
   const unit =
-    job.job_type === "subtitle.generate" ? "subtitles"
-      : job.job_type === "library.scan" || job.job_type === "library.organize" ? "files"
-        : job.job_type === "media.metadata.refresh" ? "images"
-          : job.job_type === "library.metadata.refresh" ? "items"
-            : job.job_type === "library.transfer" ? "paths" : "other";
+    job.job_type === "library.scan" || job.job_type === "library.organize" ? "files"
+      : job.job_type === "media.metadata.refresh" ? "images"
+        : job.job_type === "library.metadata.refresh" ? "items"
+          : job.job_type === "library.transfer" ? "paths" : "other";
   return t("activity.jobs.progress", { current, total, unit });
 }
 
@@ -210,21 +127,7 @@ export function jobDetailItems(job: JobView, locale: AppLocale = requestLocale()
   const details = job.progress.details;
   const items: Array<{ label: string; alert?: boolean }> = [];
 
-  if (job.job_type === "subtitle.generate") {
-    const language = subtitleLanguageLabel(job, locale);
-    const doneEvents = detailNumber(details, "done_events");
-    const totalEvents = detailNumber(details, "total_events");
-    const parallelism = detailNumber(details, "parallelism");
-    const rateLimits = detailNumber(details, "rate_limit_count");
-    // subtitleLanguageLabel 出来的已经是翻译后的标签，不要再拿去查一次语言码表
-    if (language) items.push({ label: language });
-    if (doneEvents != null && totalEvents) {
-      items.push({ label: t("activity.jobs.subtitleEvents", { current: doneEvents, total: totalEvents }) });
-    }
-    if (details.uses_ocr === true) items.push({ label: "PGS OCR" });
-    if (parallelism && parallelism > 1) items.push({ label: t("activity.jobs.parallelism", { count: parallelism }) });
-    if (rateLimits) items.push({ label: t("activity.jobs.rateLimitRetries", { count: rateLimits }), alert: true });
-  } else if (job.job_type === "library.scan") {
+  if (job.job_type === "library.scan") {
     const identified = detailNumber(details, "identified");
     const unidentified = detailNumber(details, "unidentified");
     const probed = detailNumber(details, "probed");
@@ -271,7 +174,4 @@ export function jobStatusLabel(status: string, locale: AppLocale = requestLocale
 }
 export function jobPhaseLabel(phase: string, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
   return Object.hasOwn(JOB_PHASE_LABELS, phase) ? appTranslator(locale)(JOB_PHASE_LABELS[phase]) : phase;
-}
-function languageLabel(code: string, locale: AppLocale): string {
-  return Object.hasOwn(LANGUAGE_LABELS, code) ? appTranslator(locale)(LANGUAGE_LABELS[code]) : code;
 }

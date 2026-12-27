@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"crypto/tls"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,8 +29,6 @@ const (
 	networkEgressNamespace = "network.egress"
 	defaultPypiIndex       = "https://pypi.org/simple"
 	tsinghuaPypiIndex      = "https://pypi.tuna.tsinghua.edu.cn/simple"
-	defaultCloudURL        = "https://api.movieclaw.io"
-	defaultPushEndpoint    = "https://push.movieclaw.io"
 )
 
 type networkEgressSetting struct {
@@ -65,13 +62,7 @@ var networkBuiltinServices = []struct {
 	{"tmdb", "settings.network.services.tmdbLabel", "settings.network.services.tmdbHint"},
 	{"image", "settings.network.services.imageLabel", "settings.network.services.imageHint"},
 	{"fanart", "settings.network.services.fanartLabel", "settings.network.services.fanartHint"},
-	{"llm", "settings.network.services.llmLabel", "settings.network.services.llmHint"},
-	{"web_search", "settings.network.services.webSearchLabel", "settings.network.services.webSearchHint"},
-	{"telegram", "settings.network.services.telegramLabel", "settings.network.services.telegramHint"},
-	{"discord", "settings.network.services.discordLabel", "settings.network.services.discordHint"},
-	{"feishu", "settings.network.services.feishuLabel", "settings.network.services.feishuHint"},
 	{"webhook", "settings.network.services.webhookLabel", "settings.network.services.webhookHint"},
-	{"movieclaw_cloud", "settings.network.services.movieclawCloudLabel", "settings.network.services.movieclawCloudHint"},
 	{"movieclaw_push", "settings.network.services.movieclawPushLabel", "settings.network.services.movieclawPushHint"},
 	{"pypi", "settings.network.services.pypiLabel", "settings.network.services.pypiHint"},
 	{"github", "settings.network.services.githubLabel", "settings.network.services.githubHint"},
@@ -169,7 +160,7 @@ func (a *App) loadNetworkEgressSetting(ctx context.Context) (networkEgressSettin
 func filterProxyServices(list []string) []string {
 	out := make([]string, 0, len(list))
 	for _, service := range list {
-		if service == "douban" {
+		if service == "douban" || service == "movieclaw_cloud" {
 			continue
 		}
 		out = append(out, service)
@@ -461,7 +452,7 @@ func (a *App) handleNetworkConfigPut(w http.ResponseWriter, r *http.Request) {
 	deduped := map[string]bool{}
 	services := make([]string, 0, len(proxyServices))
 	for _, s := range proxyServices {
-		if s == "douban" || deduped[s] {
+		if s == "douban" || s == "movieclaw_cloud" || deduped[s] {
 			continue
 		}
 		deduped[s] = true
@@ -587,148 +578,6 @@ func (a *App) effectivePypiIndexURL(ctx context.Context) string {
 	return defaultPypiIndex
 }
 
-func (a *App) effectiveCloudURL() string {
-	if v := strings.TrimSpace(os.Getenv("MOVIECLAW_CLOUD_URL")); v != "" {
-		return strings.TrimRight(v, "/")
-	}
-	return defaultCloudURL
-}
-
-func (a *App) channelAccountCredentials(ctx context.Context, channelID string) (map[string]string, bool, error) {
-	var token sql.NullString
-	var baseURL string
-	err := a.DB.SQL.QueryRowContext(ctx,
-		"SELECT token, COALESCE(base_url, '') FROM channel_account WHERE channel_id = ? ORDER BY created_at LIMIT 1",
-		channelID,
-	).Scan(&token, &baseURL)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, err
-	}
-	rawToken := ""
-	if token.Valid {
-		rawToken = token.String
-	}
-	plain, err := a.Box.Decrypt(rawToken)
-	if err != nil {
-		return nil, true, err
-	}
-	var parsed map[string]any
-	if json.Unmarshal([]byte(plain), &parsed) == nil && parsed != nil {
-		out := make(map[string]string, len(parsed))
-		for k, v := range parsed {
-			if s, ok := v.(string); ok {
-				out[k] = s
-			} else {
-				out[k] = fmt.Sprint(v)
-			}
-		}
-		return out, true, nil
-	}
-	legacy := map[string]string{"token": plain}
-	if baseURL != "" {
-		legacy["base_url"] = baseURL
-	}
-	return legacy, true, nil
-}
-
-func webSearchProbeURL(ctx context.Context, store interface {
-	GetRaw(context.Context, string) (string, bool, error)
-}) string {
-	provider := ""
-	if store != nil {
-		if raw, ok, err := store.GetRaw(ctx, "agent.web_search"); err == nil && ok {
-			var obj map[string]any
-			if json.Unmarshal([]byte(raw), &obj) == nil {
-				if s, ok := obj["provider"].(string); ok {
-					provider = strings.ToLower(strings.TrimSpace(s))
-				}
-			}
-		}
-	}
-	switch provider {
-	case "exa":
-		return "https://api.exa.ai/search"
-	case "brave":
-		return "https://api.search.brave.com/res/v1/web/search"
-	default:
-		return "https://api.tavily.com/search"
-	}
-}
-
-var llmProviderPresetBaseURL = map[string]string{
-	"bailian":       "https://dashscope.aliyuncs.com/compatible-mode/v1",
-	"deepseek":      "https://api.deepseek.com",
-	"glm":           "https://open.bigmodel.cn/api/paas/v4",
-	"kimi":          "https://api.moonshot.cn/v1",
-	"openai":        "https://api.openai.com/v1",
-	"openai_compat": "",
-}
-
-func (a *App) llmProbeTarget(ctx context.Context) (string, map[string]string, error) {
-	rows, err := a.DB.SQL.QueryContext(ctx, `SELECT name, provider_type, COALESCE(base_url, ''), api_key, COALESCE(user_agent, '') FROM llm_provider ORDER BY id`)
-	if err != nil {
-		return "", nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	type llmProviderRow struct {
-		name, providerType, baseURL, apiKey, userAgent string
-	}
-	var list []llmProviderRow
-	for rows.Next() {
-		var row llmProviderRow
-		if err := rows.Scan(&row.name, &row.providerType, &row.baseURL, &row.apiKey, &row.userAgent); err != nil {
-			return "", nil, err
-		}
-		list = append(list, row)
-	}
-	if err := rows.Err(); err != nil {
-		return "", nil, err
-	}
-	if len(list) == 0 {
-		return "", nil, apperr.BadRequest("errors.llm.providerRequired", nil)
-	}
-	chosen := list[0]
-	if raw, ok, err := a.Store.GetRaw(ctx, "llm.defaults"); err == nil && ok && strings.TrimSpace(raw) != "" {
-		var defaults struct {
-			AgentModel *string `json:"agent_model"`
-		}
-		if json.Unmarshal([]byte(raw), &defaults) == nil && defaults.AgentModel != nil {
-			ref := strings.TrimSpace(*defaults.AgentModel)
-			if idx := strings.Index(ref, "/"); idx > 0 {
-				providerName := ref[:idx]
-				for _, row := range list {
-					if row.name == providerName {
-						chosen = row
-						break
-					}
-				}
-			}
-		}
-	}
-	if chosen.providerType == "chatgpt" {
-		return "", nil, apperr.BadRequest("errors.llm.chatgptNetworkProbe", nil)
-	}
-	base := strings.TrimSpace(chosen.baseURL)
-	if base == "" {
-		base = llmProviderPresetBaseURL[chosen.providerType]
-	}
-	if base == "" {
-		return "", nil, apperr.BadRequest("errors.llm.endpointMissing", map[string]any{"name": chosen.name})
-	}
-	apiKey, err := a.Box.Decrypt(chosen.apiKey)
-	if err != nil {
-		return "", nil, err
-	}
-	headers := map[string]string{"Authorization": "Bearer " + apiKey}
-	if ua := strings.TrimSpace(chosen.userAgent); ua != "" {
-		headers["User-Agent"] = ua
-	}
-	return strings.TrimRight(base, "/") + "/models", headers, nil
-}
-
 func (a *App) networkProbeTarget(ctx context.Context, service string) (string, map[string]string, error) {
 	switch service {
 	case "tmdb":
@@ -760,61 +609,12 @@ func (a *App) networkProbeTarget(ctx context.Context, service string) (string, m
 			headers["api-key"] = key
 		}
 		return "https://webservice.fanart.tv/v3/movies/550", headers, nil
-	case "web_search":
-		return webSearchProbeURL(ctx, a.Store), map[string]string{}, nil
-	case "llm":
-		return a.llmProbeTarget(ctx)
-	case "telegram", "discord":
-		channelName := "Telegram"
-		if service == "discord" {
-			channelName = "Discord"
-		}
-		creds, found, err := a.channelAccountCredentials(ctx, service)
-		if !found {
-			return "", nil, apperr.BadRequest("errors.network.botMissing", map[string]any{"channel": channelName})
-		}
-		if err != nil {
-			return "", nil, apperr.BadRequest("errors.network.botCredentialsInvalid", map[string]any{"channel": channelName})
-		}
-		token := creds["token"]
-		if service == "telegram" {
-			return "https://api.telegram.org/bot" + token + "/getMe", map[string]string{}, nil
-		}
-		return "https://discord.com/api/v10/users/@me", map[string]string{"Authorization": "Bot " + token}, nil
-	case "feishu":
-		host := "open.feishu.cn"
-		creds, found, err := a.channelAccountCredentials(ctx, "feishu")
-		if found {
-			if err != nil {
-				return "", nil, apperr.BadRequest("errors.network.feishuCredentialsInvalid", nil)
-			}
-			webhookURL := creds["webhook_url"]
-			if webhookURL == "" && creds["app_id"] == "" {
-				webhookURL = creds["token"]
-			}
-			if parsed, perr := url.Parse(webhookURL); perr == nil && parsed.Hostname() != "" {
-				host = parsed.Hostname()
-			} else if strings.ToLower(creds["domain"]) == "lark" {
-				host = "open.larksuite.com"
-			}
-		}
-		return "https://" + host + "/", map[string]string{}, nil
-	case "movieclaw_cloud":
-		return a.effectiveCloudURL() + "/.well-known/movieclaw-cloud", map[string]string{}, nil
 	case "movieclaw_push":
 		channels, err := a.loadPushChannels(ctx)
 		if err != nil {
 			return "", nil, err
 		}
 		var urls []string
-		if channels.OfficialEnabled {
-			cloud := a.loadPushCloud(ctx)
-			if len(cloud.Endpoints) > 0 {
-				urls = append(urls, cloud.Endpoints...)
-			} else if strings.TrimSpace(os.Getenv("MOVIECLAW_CLOUD_URL")) == "" || strings.TrimRight(strings.TrimSpace(os.Getenv("MOVIECLAW_CLOUD_URL")), "/") == defaultCloudURL {
-				urls = append(urls, defaultPushEndpoint)
-			}
-		}
 		for _, relay := range channels.Relays {
 			if relay.Enabled && strings.TrimSpace(relay.URL) != "" && !pushIsLANURL(relay.URL) {
 				urls = append(urls, relay.URL)
@@ -898,15 +698,6 @@ func (a *App) classifyNetworkProbe(ctx context.Context, service string, status i
 		default:
 			return httpResult("settings.network.responses.http", map[string]any{"status": status})
 		}
-	case "llm":
-		switch status {
-		case 200:
-			return httpResult("settings.network.responses.validKey", nil)
-		case 401, 403:
-			return httpResult("settings.network.responses.invalidKey", nil)
-		default:
-			return httpResult("settings.network.responses.http", map[string]any{"status": status})
-		}
 	case "fanart":
 		key := ""
 		if setting, err := scrapeconf.LoadFanart(ctx, a.Store); err == nil {
@@ -922,8 +713,6 @@ func (a *App) classifyNetworkProbe(ctx context.Context, service string, status i
 		default:
 			return httpResult("settings.network.responses.http", map[string]any{"status": status})
 		}
-	case "web_search":
-		return httpResult("settings.network.responses.search", map[string]any{"status": status})
 	case "github":
 		switch status {
 		case 200:
@@ -933,21 +722,9 @@ func (a *App) classifyNetworkProbe(ctx context.Context, service string, status i
 		default:
 			return httpResult("settings.network.responses.http", map[string]any{"status": status})
 		}
-	case "movieclaw_cloud":
-		if status == 200 {
-			return httpResult("settings.network.responses.cloud", nil)
-		}
 	case "movieclaw_push":
 		if status == 200 {
 			return httpResult("settings.network.responses.push", nil)
-		}
-	case "telegram", "discord":
-		if status == 401 || status == 403 || status == 404 {
-			channel := "Telegram"
-			if service == "discord" {
-				channel = "Discord"
-			}
-			return httpResult("settings.network.responses.bot", map[string]any{"channel": channel})
 		}
 	}
 	return httpResult("settings.network.responses.http", map[string]any{"status": status})

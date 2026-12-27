@@ -25,7 +25,7 @@ export const WEB_PAGE_RISK = "settings.plugins.webRisk" as const;
 
 /**
  * 设置 → 插件 → 插件网页（docs/design/plugin-web-pages.md §5）：带网页的插件包与本地插件。
- * 本地插件（常由 Agent 写出来）要在这里同意一次才托管、才进侧边栏；已同意的可以改
+ * 本地插件要在这里同意一次才托管、才进侧边栏；已同意的可以改
  * 「加到侧边栏」「成员也能看到」，或撤销。插件包的同意在批准安装时就给了，这里只管后续调整。
  */
 export function PluginWebPagesSection({ reloadKey }: { reloadKey: number }) {

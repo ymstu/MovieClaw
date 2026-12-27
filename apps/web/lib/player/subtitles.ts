@@ -40,15 +40,6 @@ export interface SubtitleOption {
   url: string;
   language: string | null;
   isDefault: boolean;
-  /**
-   * 本机 AI 生成的字幕（翻译 / 双语）。
-   *
-   * 菜单要把它标出来：AI 字幕的译文与时间轴都可能有偏差，同一部片里它常常
-   * 和发行方的字幕并排列着，不标的话用户选中之后才发现，还以为是播放器的
-   * 字幕功能不准。判定在服务端（按台账里解析好的命名段，见
-   * movieclaw_playback/subtitles.py 的 is_ai_generated）。
-   */
-  isAi: boolean;
 }
 
 /** 一条拿不到的字幕轨，连同面向用户的中文原因。 */
@@ -129,7 +120,6 @@ export function planSubtitleTracks(
       url: plan.kind === "vtt" ? `${url}&format=vtt` : url,
       language: plan.language,
       isDefault: plan.is_default,
-      isAi: plan.is_ai === true,
     });
   });
 

@@ -158,9 +158,6 @@
   "subtitles.background": {
     "sourceHash": "f4b669c55756180ee9457b358a5132c298359a5dd46896e00a2aab9cb86b74e2"
   },
-  "subtitles.ai": {
-    "sourceHash": "7714c1cdc14aba262f8bb62e4558423a5f879fd7b4dfb512cec617d79d374365"
-  },
   "subtitles.text": {
     "sourceHash": "dd81861811e57bf7d235568e929fd62cac6a2aefa0743e141ae8af8862dea346"
   },
@@ -196,6 +193,30 @@
   },
   "subtitles.forced": {
     "sourceHash": "dbbae07255459cfb5cf0c979c8471c223624cdb0ea2ae6e67fc14a68f0ade2ac"
+  },
+  "subtitles.overlayHint": {
+    "sourceHash": "db8769f4cd696ff1695bea47896b9acd88c227822f381cef863a741910444bcd"
+  },
+  "subtitles.burn": {
+    "sourceHash": "1dcffc8733da4adb192d55385f36f80a66d6bfa1384af4210a993b1aaa53cbd3"
+  },
+  "subtitles.burned": {
+    "sourceHash": "f61871080672b01605f8c919ed53bc9849f085e7970db27012661b0cba579531"
+  },
+  "subtitles.unburn": {
+    "sourceHash": "f59df7009f0e17d45e8e8b83dd42f593c3ff2683ad8aaefe264ee14576cff71a"
+  },
+  "subtitles.burnUnavailable": {
+    "sourceHash": "cf4e2486a0e512a1c056a03bdc54b3674681cc364b09f91d3402320b335072ed"
+  },
+  "subtitles.burnCheckFailed": {
+    "sourceHash": "9a4e4ef1a1aef210afe292e152178bf510e5554d29a68f5ac549fcbb0c4eb8f3"
+  },
+  "subtitles.preparing": {
+    "sourceHash": "130ba8cf486fdcd918029814d6f93bda1b83d21989cc672e4317fe6bd40089d1"
+  },
+  "subtitles.loadFailed": {
+    "sourceHash": "0a0ca72939b5e7f31a489e8fbde0800b9703d6bc5f1f98aa1225aeec9fb18818"
   },
   "tracks.mono": {
     "sourceHash": "d64650de26d2e470d79a1f63bce90619d3733d724b77e3bdaa5c31c9cf9d63b9"
@@ -433,6 +454,9 @@
   },
   "errors.serverStall": {
     "sourceHash": "55207367565c91642da3becc92926db60203f837ca53da25aa7a8e4f2ea79d2d"
+  },
+  "errors.frameDrops": {
+    "sourceHash": "3aed3820f54aa448a4ec4b428b19336fb70078c8c52a0b0b0cd6dc40b7a4356c"
   },
   "busy.deciding": {
     "sourceHash": "d27e8c2be9155dcfac790948b25cd87113fa912cac0b03827969b8d8af97a759"
@@ -713,35 +737,8 @@
   "diagnostics.lastSegmentWait": {
     "sourceHash": "c20618db02258dd159000c40e59055dce785f537dcbe8474065675ec26941167"
   },
-  "errors.frameDrops": {
-    "sourceHash": "3aed3820f54aa448a4ec4b428b19336fb70078c8c52a0b0b0cd6dc40b7a4356c"
-  },
   "diagnostics.missingCredentials": {
     "sourceHash": "3e283dbd6d6e279c176e8b6eea79e797e4037c992bc7b5ebe7b3827fb0afbf58"
-  },
-  "subtitles.overlayHint": {
-    "sourceHash": "db8769f4cd696ff1695bea47896b9acd88c227822f381cef863a741910444bcd"
-  },
-  "subtitles.burn": {
-    "sourceHash": "1dcffc8733da4adb192d55385f36f80a66d6bfa1384af4210a993b1aaa53cbd3"
-  },
-  "subtitles.burned": {
-    "sourceHash": "f61871080672b01605f8c919ed53bc9849f085e7970db27012661b0cba579531"
-  },
-  "subtitles.unburn": {
-    "sourceHash": "f59df7009f0e17d45e8e8b83dd42f593c3ff2683ad8aaefe264ee14576cff71a"
-  },
-  "subtitles.burnUnavailable": {
-    "sourceHash": "cf4e2486a0e512a1c056a03bdc54b3674681cc364b09f91d3402320b335072ed"
-  },
-  "subtitles.burnCheckFailed": {
-    "sourceHash": "9a4e4ef1a1aef210afe292e152178bf510e5554d29a68f5ac549fcbb0c4eb8f3"
-  },
-  "subtitles.preparing": {
-    "sourceHash": "130ba8cf486fdcd918029814d6f93bda1b83d21989cc672e4317fe6bd40089d1"
-  },
-  "subtitles.loadFailed": {
-    "sourceHash": "0a0ca72939b5e7f31a489e8fbde0800b9703d6bc5f1f98aa1225aeec9fb18818"
   },
   "burnPrompt.title": {
     "sourceHash": "b3049f480c61c33daefba34d9bc805993b35f5a143b6ff62c51ecda7d1c88af5"

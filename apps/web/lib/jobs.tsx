@@ -12,7 +12,6 @@ import {
 } from "react";
 
 import { ACTIVE_JOB_STATUSES, listJobs, type JobView } from "@/lib/api/jobs";
-import { selectLatestResourceJob } from "@/lib/job-attention";
 import { resolveRequestUrl } from "@/lib/http";
 import { useSession } from "@/lib/session";
 
@@ -21,7 +20,6 @@ interface JobsContextValue {
   activeJobs: JobView[];
   refresh: () => void;
   upsert: (job: JobView) => void;
-  latestFor: (resourceType: string, resourceId: string | number, jobType?: string) => JobView | null;
 }
 
 const JobsContext = createContext<JobsContextValue | null>(null);
@@ -29,7 +27,7 @@ const FALLBACK_POLL_MS = 15_000;
 
 /**
  * 全站唯一后台任务数据源：首次进页面取快照，之后 SSE 即时刷新；反代不支持
- * 流式传输或网络断开时，用低频轮询兜底。任一入口（Web、CLI、Agent、调度器）
+ * 流式传输或网络断开时，用低频轮询兜底。任一入口（Web、CLI、调度器）
  * 创建的任务都会进入这里，业务组件不再各自猜测何时开始轮询。
  */
 export function JobsProvider({ children }: { children: React.ReactNode }) {
@@ -123,14 +121,9 @@ export function JobsProvider({ children }: { children: React.ReactNode }) {
     () => jobs.filter((job) => ACTIVE_JOB_STATUSES.has(job.status)),
     [jobs],
   );
-  const latestFor = useCallback(
-    (resourceType: string, resourceId: string | number, jobType?: string) =>
-      selectLatestResourceJob(jobs, resourceType, resourceId, jobType),
-    [jobs],
-  );
   const value = useMemo(
-    () => ({ jobs, activeJobs, refresh, upsert, latestFor }),
-    [jobs, activeJobs, refresh, upsert, latestFor],
+    () => ({ jobs, activeJobs, refresh, upsert }),
+    [jobs, activeJobs, refresh, upsert],
   );
   return <JobsContext.Provider value={value}>{children}</JobsContext.Provider>;
 }

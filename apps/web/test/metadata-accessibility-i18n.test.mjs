@@ -32,7 +32,6 @@ const render = (component, props) => renderToStaticMarkup(React.createElement(co
 const pages = [
   ["../app/(app)/apps/[plugin]/layout.tsx", "插件页面"],
   ["../app/(app)/my/page.tsx", "我的"],
-  ["../app/(app)/new/page.tsx", "新任务"],
   ["../app/(app)/people/[id]/page.tsx", "影人"],
   ["../app/(app)/subscriptions/[id]/page.tsx", "订阅详情"],
   ["../app/(app)/subscriptions/page.tsx", "我的订阅"],

@@ -19,7 +19,6 @@ import {
 } from "@/components/job-center";
 import { BrandLoader } from "@/components/brand-loader";
 import { useToast } from "@/components/feedback";
-import { HandoffButton } from "@/components/handoff-button";
 import {
   ArrowDownIcon,
   ChevronRightIcon,
@@ -221,7 +220,7 @@ export type TaskCenterActions = ReturnType<typeof useTaskCenterActions>;
 
 /**
  * 「需要处理」的完整卡片（下载组卡片 + 作业卡片）：每种故障的补救动作不同（换种、重试、
- * 交给 AI、删除、忽略），压成一行反而要多点一层，所以任务视角与活动总览都用完整卡片。
+ * 删除、忽略），压成一行反而要多点一层，所以任务视角与活动总览都用完整卡片。
  */
 export function TaskAttentionCards({ actions }: { actions: TaskCenterActions }) {
   const { ingestJobsByHash, attentionDownloadGroups, standaloneAttentionJobs } = useTaskActivity();
@@ -1471,21 +1470,17 @@ function DownloadTaskCard({
           （landing_error）时同理：修路径映射是首选，实在找不回文件就删掉重下。
           任务缺失（missing）时下载器里已经没有它，巡检会自动退回工单，不需要
           用户动手，因此不再给任何按钮 */}
-      {/* 需要处理的任务一律给「交给 AI 分析」作为第二出口：确定性动作（删除/换种）
-          仍是第一按钮；用户不知道该选哪个时，AI 拿到的是带现场自检的完整工单 */}
-      {downloadTaskNeedsAttention(task, ingestJob) && (
+      {/* 出错的是下载器里的**这条任务**：给删除入口，删掉后订阅任务会退回重新寻找资源 */}
+      {(task.state === "error" || task.landing_error != null) && task.downloader_id != null && (
         <footer className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.06] pt-3">
-          <HandoffButton kind="download" refId={task.info_hash} className="text-caption" />
-          {(task.state === "error" || task.landing_error != null) && task.downloader_id != null && (
-            <button
-              type="button"
-              onClick={() => onDelete(task)}
-              disabled={deleting}
-              className="rounded-lg border border-[var(--danger)]/25 bg-[var(--danger)]/[0.07] px-3 py-1.5 text-caption font-medium text-[var(--danger)] transition hover:bg-[var(--danger)]/[0.14] disabled:cursor-wait disabled:opacity-55"
-            >
-              {deleting ? t("activity.taskCenter.deletingShort") : t("activity.taskCenter.deleteDownload")}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onDelete(task)}
+            disabled={deleting}
+            className="rounded-lg border border-[var(--danger)]/25 bg-[var(--danger)]/[0.07] px-3 py-1.5 text-caption font-medium text-[var(--danger)] transition hover:bg-[var(--danger)]/[0.14] disabled:cursor-wait disabled:opacity-55"
+          >
+            {deleting ? t("activity.taskCenter.deletingShort") : t("activity.taskCenter.deleteDownload")}
+          </button>
         </footer>
       )}
     </article>
@@ -1803,7 +1798,7 @@ export function ActiveDownloadRow({
   );
 }
 
-/** 进行中的后台作业（扫描、生成字幕、整理入库……） */
+/** 进行中的后台作业（扫描、整理入库……） */
 export function ActiveJobRow({ job }: { job: JobView }) {
   const locale = useLocale();
 

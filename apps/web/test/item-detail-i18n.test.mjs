@@ -29,7 +29,7 @@ test("track labels translate without changing references, preferred order, or or
   ];
   const subtitles = [
     { codec: "subrip", language: "eng", default: true, external: false },
-    { codec: "ass", language: null, title: "ai-chs", external: true, file_name: "Clip.ai.chs.ass" },
+    { codec: "ass", language: "chs", title: "简体标题", external: true, file_name: "Clip.chs.ass" },
     { codec: "subrip", language: null, external: false },
   ];
   const before = structuredClone({ audio, subtitles });

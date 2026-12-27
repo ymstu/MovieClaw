@@ -26,9 +26,9 @@ const inter = localFont({
 });
 
 /**
- * 全站标题规范：主页（新任务）就是品牌名本身；子页面用「{页面名} · 品牌名」。
+ * 全站标题规范：默认标题就是品牌名本身；子页面用「{页面名} · 品牌名」。
  * 静态子页在各自 page.tsx 里 export metadata（走这里的 template）；
- * 数据驱动的子页（库名/片名/会话名/搜索词）由 lib/use-page-title.ts 在
+ * 数据驱动的子页（库名/片名/搜索词）由 lib/use-page-title.ts 在
  * 数据就绪后写 document.title，格式与 template 保持一致。
  */
 const metadata: Metadata = {
@@ -97,13 +97,8 @@ export const viewport: Viewport = {
  * 这段内联脚本在首帧绘制前从 localStorage 恢复上次的背景变量（缓存由
  * lib/backdrop.tsx 在每次换图时写入；图片 URL 带版本号且强缓存，恢复是瞬时的）。
  * 只接受站内相对路径，缓存被篡改也注入不了外部地址。
- *
- * 沉浸路由（/sessions/[id]，Agent 对话页）：首帧绘制前给 <html> 打 immersive-route
- * 标记——背景大图的伪元素整个不渲染（也就不会发起图片请求），纯色层免淡入，
- * 强刷时不会闪出背景图。此时也无需恢复背景变量。客户端路由切换后的同步由
- * AppShell 的 effect 负责（见 components/app-shell.tsx）。
  */
-const RESTORE_BACKDROP_SCRIPT = `try{if(location.pathname.indexOf("/sessions/")===0){document.documentElement.classList.add("immersive-route")}else{var u=localStorage.getItem("movieclaw.backdrop");if(u&&u.charAt(0)==="/")document.documentElement.style.setProperty("--backdrop-image",'url("'+u+'")')}}catch(e){}`;
+const RESTORE_BACKDROP_SCRIPT = `try{var u=localStorage.getItem("movieclaw.backdrop");if(u&&u.charAt(0)==="/")document.documentElement.style.setProperty("--backdrop-image",'url("'+u+'")')}catch(e){}`;
 
 /**
  * 主题防闪烁（FOUC）：与 next-themes 的标准做法同构——首帧绘制前读 ui.prefs

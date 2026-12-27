@@ -16,19 +16,15 @@
     "issuerAdd": "Dieses Relay erfordert ein Issuer-Token und kann hier noch nicht hinzugefügt werden",
     "issuerUse": "Dieses Relay erfordert ein Issuer-Token und kann hier noch nicht verwendet werden",
     "neverConnected": "Dieses Relay wurde bisher noch nicht erreicht",
-    "missingToken": "Relay-Token fehlt"
+    "missingToken": "Relay-Token fehlt",
+    "networkTimeout": "Zeitüberschreitung der Verbindung",
+    "networkConnect": "Keine Verbindung möglich; prüfe Adresse, Port und Netzwerk",
+    "networkUnknown": "Netzwerkfehler"
   },
   "channels": {
-    "official": "Offizieller MovieClaw-Push",
     "disabled": "Deaktiviert",
-    "disconnected": "Nicht mit MovieClaw Cloud verbunden",
-    "connecting": "Verbinde mit MovieClaw Cloud",
-    "noEndpoints": "MovieClaw Cloud hat keine Push-Relay-Adresse bereitgestellt",
-    "noScope": "MovieClaw Cloud hat keine Push-Berechtigung erteilt",
-    "expired": "Token abgelaufen: MovieClaw Cloud ist nicht erreichbar, der offizielle Push ist pausiert",
     "quotaExhausted": "Das heutige Push-Kontingent ist aufgebraucht",
     "lastFailure": "Letzter Push fehlgeschlagen: {reason}",
-    "unreachable": "MovieClaw Cloud ist vorübergehend nicht erreichbar",
     "ok": "Funktioniert",
     "topicNotAllowed": "Das Relay unterstützt diese App nicht"
   },

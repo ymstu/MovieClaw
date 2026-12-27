@@ -23,7 +23,7 @@ export interface NavOrderable {
 /**
  * 按保存的顺序重排导航项：排过的在前，其余按传入的内置默认顺序追加在后。
  *
- * `items` 传的是**当前用户可见**的那部分（成员没有「新会话」、无订阅权限时
+ * `items` 传的是**当前用户可见**的那部分（成员没有管理员导航项、无订阅权限时
  * 没有「我的订阅」），因此不可见项自然不会因为在 order 里就被排出来。
  */
 export function applyNavOrder<T extends NavOrderable>(items: T[], order: string[]): T[] {

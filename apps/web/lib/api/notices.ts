@@ -24,7 +24,6 @@ export type NoticeSource =
   | "ingest"
   | "downloader"
   | "site"
-  | "cloud"
   | "plugin"
   | "channel";
 
@@ -63,16 +62,13 @@ export function noticeHref(notice: SystemNotice): string {
     }
     case "ingest":
       return "/settings/import-watch";
-    // IM 通道账号的凭据失效，通知与 AI 对话断了（重新绑定后自动消退）
+    // IM 通道账号的凭据失效，通知断了（重新绑定后自动消退）
     case "channel":
       return "/settings/im-push";
     case "downloader":
       return "/settings/downloaders";
     case "site":
       return "/settings/sites";
-    // 和 MovieClaw Cloud 断开、连不上、版本不受支持（docs/design/cloud-push.md §2.4）
-    case "cloud":
-      return "/settings/cloud";
     // 某个插件启动失败（docs/design/plugin-kernel.md §9）；插件运行中报告的
     // 降级可以带一个站内路径，指向能修它的地方（docs/design/plugin-phase2b.md §5）
     case "plugin": {

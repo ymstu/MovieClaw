@@ -490,10 +490,10 @@ body {
  *    不影响桌面观感。用 :where() 保持 0 优先级，组件仍可按需覆盖。
  * 2) 触摸设备没有 hover：Tailwind v4 的 hover: 变体只在支持悬停的设备上
  *    生效，于是所有「悬停才浮现」的操作（列表行的下载/详情按钮、卡片上的
- *    订阅入口、会话行的更多菜单）在手机上永远点不到。给这些元素补一个
+ *    订阅入口、列表行的更多菜单）在手机上永远点不到。给这些元素补一个
  *    .touch-reveal，在无悬停设备上恒定可见——这是移动端可用性的硬要求。
  * 3) 触控目标 44pt：iOS HIG 的最小可点面积。视觉上不便放大到 44px 的小按钮
- *    （会话行的 ⋯、composer 的发送键等）挂 .touch-target，用伪元素在移动端
+ *    （列表行的 ⋯ 等）挂 .touch-target，用伪元素在移动端
  *    把命中区悄悄撑到 44×44——伪元素参与父按钮的点击判定，外观不变。
  */
 
@@ -795,7 +795,7 @@ body::before {
 /*
  * 全屏背景蒙版：铺在背景大图之上、内容之下的深色模糊层，
  * z-index 介于 body::before(0) 与 .app-shell(10) 之间：压住背景、托住其上的内容与侧栏。
- * 全站统一只有这一档（除「新任务」首页大图直出外，所有页面一律铺它，
+ * 全站统一只有这一档（所有页面一律铺它，
  * 显隐由 app-shell 统一控制，新增页面自动继承、无需登记）。
  * 模糊度与压暗程度由用户偏好驱动（ui.preferences.scrim → --scrim-blur /
  * --scrim-dark，见 lib/ui-prefs.tsx），设置里的滑杆全站即时生效；
@@ -846,6 +846,16 @@ html.detail-preblur[data-scrim-no-blur] body::before {
   filter: none;
 }
 
+/* 主题 CSS 契约公开部件（src/movieclaw_sdk/theme_css.json）：页面实底蒙版，保留类名与基础样式以兼容已发布主题。 */
+.page-solid {
+  position: fixed;
+  inset: 0 0 calc(-1 * var(--vp-overshoot)) 0;
+  z-index: 5;
+  pointer-events: none;
+  background: #0f0f10;
+  animation: page-scrim-in 240ms ease both;
+}
+
 
 .toast-item {
   animation: toast-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
@@ -869,55 +879,6 @@ html.detail-preblur[data-scrim-no-blur] body::before {
   }
 }
 
-
-.page-solid {
-  position: fixed;
-  inset: 0 0 calc(-1 * var(--vp-overshoot)) 0;
-  z-index: 5;
-  pointer-events: none;
-  background: #0f0f10;
-  animation: page-scrim-in 240ms ease both;
-}
-
-/*
- * 沉浸页蒙版（Agent 对话页）：与 .page-scrim 同层同显隐逻辑，但完全不透明——
- * 密集文本页整页不允许透出背景大图。底色用中性近黑（不带全站的冷蓝调），
- * 对齐桌面端 AI 产品的阅读配色（见下方 .immersive-theme）。
- */
-/* 沉浸路由标记（immersive-route）：layout.tsx 的内联脚本在首帧绘制前打上、
-   AppShell 在客户端路由切换时同步。/sessions/[id] 下背景大图的伪元素整个不渲染
-   （不渲染 = 浏览器不会下载这张图），纯色层直接实底、不做淡入——
-   强刷对话页时不会闪出背景图。 */
-html.immersive-route body::before {
-  content: none;
-  /* 仅 content:none 不够——Chromium 仍会解析未生成伪元素的 background 并
-     预取图片（包括 --backdrop-image 变量更新时）。置空才真正不发请求 */
-  background: none;
-}
-
-html.immersive-route .page-solid {
-  animation: none;
-}
-
-
-.immersive-theme {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", ui-sans-serif, system-ui,
-    "PingFang SC", "Segoe UI", sans-serif;
-  --text: #ececec;
-  --text-muted: rgba(236, 236, 236, 0.6);
-  --text-faint: rgba(236, 236, 236, 0.38);
-  /* 工具调用标签：中性主题下去掉银蓝调，用浅灰承接 code 质感 */
-  --accent-2: #c9cdd3;
-  color: var(--text);
-}
-
-/*
- * —— 沉浸页阅读主题（Agent 对话容器） ——
- * 模仿 ChatGPT/Codex 桌面端的阅读版式：中性灰阶文字（去掉全站冷白的蓝调）、
- * 系统字体栈（Latin 走 SF Pro/Segoe，中文照旧 PingFang）。只在对话页容器内
- * 覆盖文字变量，全站其他页面的冷调玻璃语言不受影响。
- */
 
 @layer base {
   a {
@@ -963,7 +924,7 @@ html.immersive-route .page-solid {
 /*
  * 统一的键盘聚焦环（去色的冷光，借鉴 Bing 蓝环手法）。
  * 注意：不含 input/textarea —— 文本输入的聚焦指示改由其外层容器承载
- * （见 .field-shell / .composer-shell），避免「框中又套一个内环」的双环问题。
+ * （见 .field-shell），避免「框中又套一个内环」的双环问题。
  */
 
 .field-shell {
@@ -979,21 +940,7 @@ html.immersive-route .page-solid {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ring) 55%, transparent);
 }
 
-/* composer 静止即带投影，聚焦时叠加指示环并加深投影（保留投影不闪断） */
-.composer-shell {
-  transition: box-shadow 160ms ease;
-  /* 玻璃 composer 折射任意背景图，正文/占位字统一垫一层极淡暗影托底：
-     暗图下几乎不可见，亮图、花图下把字从纹理里托出来（text-shadow 可继承） */
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-
-.composer-shell:focus-within {
-  box-shadow:
-    0 8px 30px rgba(0, 0, 0, 0.32),
-    inset 0 0 0 1px color-mix(in srgb, var(--accent-ring) 55%, transparent);
-}
-
-
+/* 主题 CSS 契约公开部件：行内 token 标签，保留类名与基础样式以兼容已发布主题。 */
 .skill-token-chip {
   background: rgba(255, 255, 255, 0.09);
   border-radius: 8px;
@@ -1003,9 +950,6 @@ html.immersive-route .page-solid {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   white-space: nowrap;
 }
-
-/* composer 输入框里的技能 token（Lexical SkillTokenNode）：
-   与会话气泡里的技能 chip 同一视觉语言，行内原子实体、整体删除 */
 
 .tnum {
   font-variant-numeric: tabular-nums;
@@ -1083,8 +1027,7 @@ html.immersive-route .page-solid {
 }
 
 /*
- * —— AI 回复正文的 Markdown 排版（components/markdown.tsx） ——
- * 颜色全部走 CSS 变量，在 .immersive-theme 内自动切到中性灰阶。
+ * —— Markdown 正文排版（components/markdown.tsx） ——
  * 字号走语义 token 的阅读正文档（桌面 15px / 移动 17px），行高 28px 两档通用
  * （15px 下约 1.85、17px 下约 1.65，均在舒适阅读区间），保证切换渲染器不跳版式。
  */
@@ -1291,13 +1234,12 @@ html.discover-immersive .panel--sidebar {
   z-index: 1;
 }
 
-/* 内容区（Composer 输入框、登录卡片等）仍由 GlassPanel 的 WebGL 玻璃承载。 */
+/* 内容区仍由 GlassPanel 的 WebGL 玻璃承载。 */
 .panel--main {
   background: rgba(9, 11, 17, 0.72);
 }
 
-/* 沉浸页（Agent 对话）的实色侧栏：不透玻璃、不折射背景大图，
-   中性灰（与 .page-solid 同调）略抬一档 + 发丝描边，保留浮起卡片的形状语言 */
+/* 主题 CSS 契约公开部件：实色侧栏，保留类名与基础样式以兼容已发布主题。 */
 .panel--sidebar-flat {
   background: #171719;
   border-radius: 16px;
@@ -1401,11 +1343,11 @@ html.discover-immersive .panel--sidebar {
      （black/85 压亮视频才有对比）会与深色界面顺色；按暗色 elevation 惯例
      大幅提亮（30 33 40）又发灰、丢了沉稳质感。21 23 29 介于两者之间，
      配 8% 发丝线，边界清楚且保留暗色气质。
-     由此形成两层设计语言：玻璃 = 界面结构（composer/侧栏/面板），
+     由此形成两层设计语言：玻璃 = 界面结构（侧栏/面板），
      纯色 = 临时浮层（菜单、弹窗）。 */
   background: rgb(21 23 29 / 0.96);
   /* 单层外投影负责「浮起」；一条 6% 发丝内线负责深底叠深底（菜单压在
-     侧栏/composer 上）时的边界分离——播放器菜单不需要它是因为视频画面
+     侧栏上）时的边界分离——播放器菜单不需要它是因为视频画面
      自带对比，站内深叠深场景值得这一线。比旧版 10% 描边细一半、无渐变 */
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.5),
@@ -1439,7 +1381,7 @@ html.discover-immersive .panel--sidebar {
 }
 
 /*
- * 直接压在背景大图上的文字提示条（首页 LLM 引导、创建失败错误等）。
+ * 直接压在背景大图上的文字提示条（创建失败错误等）。
  *
  * 背景图是用户上传的任意图片，亮度与纹理完全不可控——文字可读性不能押注
  * 在「图恰好够暗/够素」上（与 .menu-surface 的取舍同理）：给一个足够实的
@@ -1508,78 +1450,16 @@ html.discover-immersive .panel--sidebar {
     rgba(255, 255, 255, 0.16),
     rgba(255, 255, 255, 0.085)
   );
-  /* 背景只画到 padding-box：默认 border-box + background-origin: padding-box
-     会让渐变在边框下重复平铺（顶部露出渐变末端、底部露出渐变开头），
-     导致下边框比上边框亮。裁到 padding-box 后四边描边亮度一致。 */
+  /* 背景只画到 padding-box：避免渐变在边框下重复平铺，四边描边亮度一致。 */
   background-clip: padding-box;
-  /* 激活背景顶部是更亮的渐变，0.12 白边在顶部几乎融进填充里；提到 0.30 让四边描边都清晰可见。 */
+  /* 保留 0.30 白边，让激活项四周有一圈清晰的白色描边（不加外阴影）。 */
   border-color: rgba(255, 255, 255, 0.3);
-  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.45);
 }
 
 /*
  * 导航激活态（对齐参考站 liquid-glass-oss 的选中项）：一块「浮起的圆角亮胶囊」——
- * 更亮的竖向渐变填充 + 一圈极淡描边 + 顶部内高光 + 柔和外投影，
- * 在同色列表里明确「抬升」出选中项，靠色块与阴影表达，不用左侧指示条。
+ * 更亮的竖向渐变填充 + 一圈白色描边，在同色列表里明确「抬升」出选中项，不用左侧指示条。
  */
-
-.ai-chip {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 3px;
-  overflow: hidden;
-  padding: 1px 7px;
-  border-radius: 9999px;
-  background: linear-gradient(115deg, #7c5cff, #22d3ee);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.02em;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14) inset;
-}
-
-/* ---- AI 生成标记 -----------------------------------------------------------
-   同一部片里 AI 字幕常常和发行方字幕并排列着，而两者的可信度不一样（译文与
-   时间轴都可能有偏差）。所以这个标记要**抢眼**：紫青渐变胶囊 + 一道每隔几秒
-   扫过的高光，在一列灰白文字里一眼就能挑出来，同时不占多少宽度。
-
-   高光用 ::after 的位移而不是 background-position 动画：位移只动合成层，
-   background-position 每帧都要重绘渐变——这块标记会长时间挂在播放器上，
-   而播放器正是全站最不能白烧 GPU 的地方。 */
-.ai-chip::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    transparent 34%,
-    rgb(255 255 255 / 0.5) 50%,
-    transparent 66%
-  );
-  translate: -110% 0;
-  animation: ai-chip-sheen 3.6s ease-in-out infinite;
-}
-
-@keyframes ai-chip-sheen {
-  0%,
-  62% {
-    translate: -110% 0;
-  }
-  100% {
-    translate: 110% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-chip::after {
-    animation: none;
-    opacity: 0;
-  }
-}
-
 
 .icon-chip {
   display: grid;
@@ -1679,7 +1559,7 @@ html.discover-immersive .panel--sidebar {
 
 /*
  * 次级玻璃胶囊按钮：设置页的「编辑 / 刷新 / 取消」等次要操作。
- * 与侧栏「新任务」同一语言：极暗半透填充 + 发丝描边 + 一线内高光，
+ * 与侧栏按钮同一语言：极暗半透填充 + 发丝描边 + 一线内高光，
  * 比无边框的 .glass-row 多一圈可见轮廓，在深色底上能被一眼认出是按钮。
  * 主操作则用亮银 .btn-accent，二者构成明确的主次层级。
  */
@@ -1694,32 +1574,6 @@ html.discover-immersive .panel--sidebar {
 }
 
 
-.lg-nav-cta,
-.lg-send {
-  transition:
-    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    filter 160ms ease;
-}
-
-/* —— 液态玻璃动作按钮（新任务 / 发送）的悬停反馈 ——
-   组件本身只有按下(scale .96)和焦点态，没有 hover。这里补一层：
-   1) 轻微上浮，给出「可点」的即时反馈；
-   2) 借用组件自带的白色高光面(__active-surface)做一层极弱的提亮，
-      模拟玻璃在指针下被点亮的质感（这两个按钮平时不进入 active 态，
-      所以这层高光只在 hover 时出现，不会与选中态冲突）。 */
-.lg-nav-cta:hover:not(.is-pressed),
-.lg-send:hover:not(.is-pressed) {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
-}
-
-.lg-nav-cta:hover .lg-icon-button__active-surface,
-.lg-send:hover .lg-icon-button__active-surface {
-  opacity: 0.1;
-  transform: scale(1);
-}
-
-
 .lg-command-overlay {
   z-index: 50;
 }
@@ -1727,13 +1581,13 @@ html.discover-immersive .panel--sidebar {
 /* 命令面板层级：vendor 默认 z-index:8，但本应用外壳 (.app-shell) 是 z-10，
    若不抬高，Portal 到 body 后的浮层仍会被外壳内容盖住。抬到 50 稳压全站之上。 */
 
-/* 侧栏当前宽度由 AppShell 内联写在 .app-shell 上，供沉浸页大图 / 内容让位（--immersive-inset）
+/* 侧栏当前宽度由 AppShell 内联写在 .app-shell 上，供大图 / 内容让位（--immersive-inset）
    计算使用。注册成 <length> 才能随侧栏宽度一起过渡：未注册的自定义属性变化永远瞬时生效，
    展开侧栏时 aside 在 300ms 内变宽，而内容区左缘会先瞬间左移再滑回来，看起来就是「闪」一下。 */
 @property --sidebar-w {
   syntax: "<length>";
   inherits: true;
-  initial-value: 300px;
+  initial-value: 260px;
 }
 
 .app-shell {
@@ -1803,7 +1657,7 @@ body.cmdk-open .app-shell {
 /*
  * —— 移动端顶栏 ——
  * 不做成实心 header 色块，而是与 PageNav 同一套「向下渐隐的雾」：顶边最浓、
- * 到底部完全化开。这样「新任务」这类大图直出的氛围页不会被一条硬边框拦腰截断，
+ * 到底部完全化开。这样大图直出的页面不会被一条硬边框拦腰截断，
  * 而密集内容页向上滚动时文字又能被雾压住、不糊在一起。
  * 顶部内边距吃安全区，刘海屏上图标不会被状态栏压住。
  */

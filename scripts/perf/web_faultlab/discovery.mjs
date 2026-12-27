@@ -98,7 +98,7 @@ if (process.argv.includes('--serve-fixtures')) {
   const iconShapes = new Map();
   const settingsLabels = ['概览', '个人信息', '设备', '通知', '外观', '成员', '订阅规则',
     '资源站点', '下载器', '自动入库', '刮削与整理', '播放', 'App 推送', 'IM 推送',
-    'Webhook', '模型接入', 'MCP 服务', 'AI 设定', 'MovieClaw Cloud', '更新与维护', '网络', '系统日志'];
+    'Webhook', '模型接入', 'MCP 服务', 'AI 设定', '更新与维护', '网络', '系统日志'];
   const checkIcon = async (locator, key) => {
     const svg = locator.locator('svg').first();
     const actual = await svg.evaluate((el) => {

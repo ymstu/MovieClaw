@@ -264,7 +264,7 @@ func storageRegistry(cfg config.Config) []storageDirSpec {
 		{
 			Key: "cache.playback_subs", Title: "内封字幕缓存",
 			Summary:     "从视频内封轨抽出来的字幕与字体",
-			Description: "从视频内封轨抽取出来的字幕与字体文件，网页播放器、字幕预览与 AI 字幕生成共用同一份（抽一次谁都能用）。清空后下次播放或预览会重新抽取，大文件要重新通读整个容器，需要等一会儿。",
+			Description: "从视频内封轨抽取出来的字幕与字体文件，网页播放器与字幕预览共用同一份（抽一次谁都能用）。清空后下次播放或预览会重新抽取，大文件要重新通读整个容器，需要等一会儿。",
 			Path:        cfg.PlaybackSubsCacheDir, Group: storageGroupCache, RebuildCost: storageCostCheap, Clearable: true,
 			Orphans: storageOrphansLibraryFile, Busy: storageBusyFontsWithStaging,
 		},
@@ -365,24 +365,6 @@ func storageRegistry(cfg config.Config) []storageDirSpec {
 			Summary:     "用户自行适配的站点 YAML",
 			Description: "用户自行适配的站点 YAML，无法重建。",
 			Path:        cfg.SiteConfigsDir, Group: storageGroupData, RebuildCost: storageCostNone,
-		},
-		{
-			Key: "agent.workspace", Title: "Agent 工作区",
-			Summary:     "Agent 文件操作的工作目录",
-			Description: "Agent 执行文件操作的工作目录，可能包含它替你生成的文件。",
-			Path:        cfg.AgentWorkspaceDir, Group: storageGroupData, RebuildCost: storageCostNone,
-		},
-		{
-			Key: "agent.sessions", Title: "Agent 会话记录",
-			Summary:     "Agent 对话转录与附件",
-			Description: "Agent 对话转录与附件，是会话历史的事实源，删除即丢失对话。",
-			Path:        cfg.AgentSessionsDir, Group: storageGroupData, RebuildCost: storageCostNone,
-		},
-		{
-			Key: "agent.skills", Title: "Agent 技能",
-			Summary:     "管理员放入的自定义技能",
-			Description: "管理员放入的自定义 Agent 技能。",
-			Path:        cfg.AgentSkillsDir, Group: storageGroupData, RebuildCost: storageCostNone,
 		},
 		{
 			Key: "config", Title: "应用配置文件",

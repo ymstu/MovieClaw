@@ -18,7 +18,6 @@ import {
   signOut,
   taskActivityBadge,
   type TaskActivityBadge,
-  useAgentConversations,
   useAppNavLinks,
   usePermissions,
   UsersIcon,
@@ -39,8 +38,7 @@ import {
  * - 左：品牌字标（回媒体库）+ 导航链接（激活 = 品牌红加粗——红只用于品牌
  *   标识与激活指示的 §4 纪律，未激活 = #e5e5e5、悬停变白）；
  *   <1100px 收敛为「浏览 ▾」下拉（Netflix 同款断点）。
- * - 右：「＋ 新任务」（白底黑字，AI 是本站差异能力，给一个 Netflix 没有但
- *   不破坏画面的入口）· 搜索（复用 SearchCommand 命令面板）· 通知铃 · 头像下拉。
+ * - 右：搜索（复用 SearchCommand 命令面板）· 通知铃 · 头像下拉。
  * - 侧栏的 nav.order 个人排序不作用于顶栏（记录在案的取舍）：顶栏链接是
  *   全局固定五项，权限过滤对齐侧栏的可见性判定（useVisibleNavItems 同口径）。
  *   插件网页的项（docs/design/plugin-web-pages.md）追加在固定项后面，同样尊重「移出侧边栏」。
@@ -71,7 +69,6 @@ export function NetflixTopNav({
   onOpenSettings: (sectionId?: string) => void;
 }) {
   const t = useAppTranslations();
-  const router = useRouter();
   const pathname = usePathname();
   const { canSubscribe, isAdmin } = usePermissions();
   // 搜索入口按「任一搜索分区可用」露出（影视 / 资源 / 媒体库），不只看资源搜索开关
@@ -181,36 +178,12 @@ export function NetflixTopNav({
         <BrowseDropdown links={visibleLinks} active={active} />
 
         <div className="nf:ml-auto nf:flex nf:shrink-0 nf:items-center nf:gap-1.5">
-          {/* ＋ 新任务：白底黑字主操作（§4 用色纪律：红只给品牌字标 / 进度条 /
-              匹配度 / 激活指示，主按钮走 Netflix 生产主键语言——白底黑字，
-              三态透明度 1 / hover 0.75 / 按下 0.5，与 .btn-accent 的主题覆盖
-              同一款；白钮在纯黑顶栏上依旧是最醒目的一处）。
-              管理员专属——银玻璃侧栏用 memberNavItems 把「新会话」整条摘掉，
-              这里必须同口径，否则成员会看到一个后端全 403 的入口。 */}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => router.push("/new")}
-              className="nf:flex nf:h-9 nf:items-center nf:gap-1.5 nf:rounded-[4px] nf:bg-white nf:px-3 nf:text-[14px] nf:font-semibold nf:text-black nf:transition-colors nf:hover:bg-white/75 nf:active:bg-white/50"
-            >
-              <PlusGlyph />
-              {t("nav.cinema.newTask")}</button>
-          )}
           {canOpenSearch && <SearchCommand onSearch={onSearch} triggerClassName="icon-btn" />}
           <NoticeCenter collapsed variant="bell" />
           <NetflixAvatarMenu onOpenSettings={onOpenSettings} isAdmin={isAdmin} />
         </div>
       </div>
     </header>
-  );
-}
-
-/** 「＋」字符字形：与文本基线对齐的一次性加号，不为此引入图标档位 */
-function PlusGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="nf:size-4" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true">
-      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-    </svg>
   );
 }
 
@@ -260,7 +233,7 @@ function BrowseDropdown({
           className="menu-surface nf:absolute nf:left-0 nf:top-full nf:z-50 nf:mt-2 nf:w-44 nf:p-1.5"
           // .menu-surface 的无层 CSS position:relative 会压过 absolute 工具类
           // （无层规则优先于 @layer utilities），菜单因此脱离按钮锚点、被顶栏
-          // flex 居中推出窗口——内联覆盖才能赢（同 composer.tsx / user-menu.tsx）
+          // flex 居中推出窗口——内联覆盖才能赢（同 user-menu.tsx）
           style={{ position: "absolute" }}
         >
           {links.map((link) => (
@@ -282,11 +255,10 @@ function BrowseDropdown({
 }
 
 /**
- * 方角小头像下拉：设置 / 活动 / AI 会话 / 切换账号 / 退出。
+ * 方角小头像下拉：设置 / 活动 / 切换账号 / 退出。
  *
  * Netflix 原版头像菜单没有「设置」项——这是有意的偏离（功能需要，见设计
- * 文档 §2.5）；「AI 会话」是侧栏「最近会话」列表的收拢：顶栏放不下，收敛
- * 进头像下拉的一节（滚动列表而非真正的二级浮层，触达路径更短）。
+ * 文档 §2.5）。
  */
 function NetflixAvatarMenu({
   onOpenSettings,
@@ -298,7 +270,6 @@ function NetflixAvatarMenu({
   const t = useAppTranslations();
   const router = useRouter();
   const { session } = useSession();
-  const { conversations } = useAgentConversations();
   const [open, setOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -372,24 +343,6 @@ function NetflixAvatarMenu({
                 router.push(href as Route);
               }}
             />
-          )}
-          {isAdmin && conversations.length > 0 && (
-            <>
-              <p className="group-label nf:px-3 nf:pb-1 nf:pt-2.5">{t("nav.cinema.sessions")}</p>
-              <div className="scroll-thin nf:max-h-56 nf:overflow-y-auto">
-                {conversations.map((c) => (
-                  <MenuRow
-                    key={c.id}
-                    label={c.title}
-                    running={c.running}
-                    onClick={() => {
-                      setOpen(false);
-                      router.push(`/sessions/${c.id}`);
-                    }}
-                  />
-                ))}
-              </div>
-            </>
           )}
           <div className="nf:my-1 nf:h-px nf:bg-white/[0.08]" />
           <MenuRow

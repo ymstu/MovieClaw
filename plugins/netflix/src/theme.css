@@ -185,12 +185,6 @@ html[data-theme="netflix"] .range-glass::-moz-range-thumb {
 }
 
 
-html[data-theme="netflix"] .page-solid {
-  background: #000;
-}
-
-/* 沉浸层（AI 会话页）取 Netflix 播放器/沉浸语言的纯黑（§5.7） */
-
 html[data-theme="netflix"] .glass-panel {
   box-shadow: none;
 }
@@ -210,12 +204,6 @@ html[data-theme="netflix"] .panel--sidebar,
 html[data-theme="netflix"] .panel--main {
   background: var(--surface-raised);
 }
-
-html[data-theme="netflix"] .panel--sidebar-flat {
-  background: #181818;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
 
 html[data-theme="netflix"] .surface-raised,
 html[data-theme="netflix"] .menu-surface {
@@ -384,25 +372,8 @@ html[data-theme="netflix"] .lg-button__thumb {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
-/* composer 发送键（.lg-icon-button）：玻璃画布停用后给同位银玻璃低配兜底
-   （composer.tsx 里 bg-white/[0.1] 那颗按钮）同款实底；圆角随 shape 类保留 */
-html[data-theme="netflix"] .lg-icon-button {
-  background: rgb(255 255 255 / 0.1);
-}
-
-html[data-theme="netflix"] .lg-icon-button:hover {
-  background: rgb(255 255 255 / 0.16);
-}
-
-
-html[data-theme="netflix"] .panel--sidebar-flat {
-  border-radius: 8px;
-}
-
 /* —— 零散控件收尾（§5.7 换皮缺口：基础规则里未消费 token 的硬编码） —— */
-/* AI 会话页实色侧栏：底色/描边已随基础 .panel--sidebar-flat 的 netflix 覆盖
-   换过，这里把遗留的 16px 圆角压到 8px 大面档 */
-/* markdown 正文（AI 会话 / 更新说明）链接：冷蓝 #8ab4ff 是银玻璃残留，
+/* markdown 正文（更新说明等）链接：冷蓝 #8ab4ff 是银玻璃残留，
    Netflix 文字语言是白字下划线 */
 html[data-theme="netflix"] .markdown a {
   color: #ffffff;
@@ -414,28 +385,10 @@ html[data-theme="netflix"] .markdown pre {
   border-radius: 4px;
 }
 
-/* AI 徽章：紫青渐变 + 循环流光 → 白系实底胶囊。红不给徽章——红色是品牌与
-   状态信号，滥用会稀释；灰白胶囊足够表达「AI 标注」 */
-html[data-theme="netflix"] .ai-chip {
-  background: rgb(255 255 255 / 0.14);
-  box-shadow: none;
-}
-
-html[data-theme="netflix"] .ai-chip::after {
-  content: none;
-}
-
 /* 设置面板标题的银白渐变字 → 纯白实色 */
 html[data-theme="netflix"] .text-sheen {
   background: none;
   color: #ffffff;
-}
-
-/* composer 技能 token：白透明内嵌 → 实线描边 + 4px 档 */
-html[data-theme="netflix"] .skill-token-chip {
-  border-radius: 4px;
-  background: rgb(255 255 255 / 0.08);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 /* 设置分区头下的发丝分隔线（仅桌面可见的那条 <div>）：白渐变「受光」隐喻

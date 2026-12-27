@@ -4,156 +4,38 @@ import test from "node:test";
 import {
   attentionLine,
   authModeLabel,
-  capabilityRows,
   channelDetails,
   channelDeviceCount,
   channelPill,
-  cloudInstancesUrl,
-  cloudReportsInfoUrl,
-  cloudSiteOrigin,
-  connectedAccountLine,
   devicePushNote,
-  displayHost,
-  displayUrl,
-  formatCountdown,
   groupEvents,
-  healthMessage,
-  healthTone,
   libraryChecked,
   myDeviceTone,
-  noticeTone,
-  pairingFailureText,
   quotaLabel,
   quotaPercent,
   quotaTone,
   relayAddBlocker,
   relayNameFromUrl,
-  secondsLeft,
   summarizePushTest,
   testTargetHint,
   toggleLibrary,
   uncoveredSummary,
 } from "../lib/cloud-push-display.ts";
 
-test("官网地址：云端 API 地址去掉开头的 api.，协议和端口保留", () => {
-  assert.equal(cloudSiteOrigin("https://api.movieclaw.io"), "https://movieclaw.io");
-  assert.equal(cloudSiteOrigin("https://api.movieclaw.io/"), "https://movieclaw.io");
-  assert.equal(cloudSiteOrigin("https://api.staging.example.com/v1"), "https://staging.example.com");
-  assert.equal(cloudSiteOrigin("http://api.localhost:8787"), "http://localhost:8787");
-  // 不是 api. 开头的（开发者自己的云端）原样用
-  assert.equal(cloudSiteOrigin("http://192.168.1.20:8080"), "http://192.168.1.20:8080");
-  // 只去掉开头那一段，中间的 api 不动
-  assert.equal(cloudSiteOrigin("https://myapi.example.com"), "https://myapi.example.com");
-});
-
-test("官网地址：解析不出来时回落到 movieclaw.io", () => {
-  assert.equal(cloudSiteOrigin(""), "https://movieclaw.io");
-  assert.equal(cloudSiteOrigin(null), "https://movieclaw.io");
-  assert.equal(cloudSiteOrigin("不是地址"), "https://movieclaw.io");
-  assert.equal(cloudSiteOrigin("javascript:alert(1)"), "https://movieclaw.io");
-});
-
-test("「在官网管理」指向官网的服务器列表", () => {
-  assert.equal(cloudInstancesUrl("https://api.movieclaw.io"), "https://movieclaw.io/instances");
-  assert.equal(
-    cloudReportsInfoUrl("https://api.movieclaw.io"),
-    "https://movieclaw.io/zh/privacy#server-reports",
-  );
-});
-
-test("链接给人读的样子去掉协议头和末尾斜杠", () => {
-  assert.equal(displayUrl("https://movieclaw.io/activate"), "movieclaw.io/activate");
-  assert.equal(displayUrl("https://movieclaw.io/"), "movieclaw.io");
-  assert.equal(displayHost("https://movieclaw.io/activate?code=WDJB-MJHT"), "movieclaw.io");
-});
-
-test("账号标识为空时不硬造账号名，也绝不说「登录」「绑定」", () => {
-  assert.equal(
-    connectedAccountLine("y•••@gmail.com"),
-    "已连接到 y•••@gmail.com 的 MovieClaw 账号",
-  );
-  assert.equal(connectedAccountLine(""), "已连接到你的 MovieClaw 账号");
-  assert.equal(connectedAccountLine(null), "已连接到你的 MovieClaw 账号");
-  for (const line of [connectedAccountLine("a"), connectedAccountLine(null)]) {
-    assert.ok(!line.includes("登录") && !line.includes("绑定"), line);
-  }
-});
-
-test("配对码倒计时：向上取整到秒，过期为 0，读数是 分:秒", () => {
-  const now = Date.parse("2026-10-03T08:00:00Z");
-  assert.equal(secondsLeft("2026-10-03T08:09:41Z", now), 581);
-  assert.equal(secondsLeft("2026-10-03T08:00:00.400Z", now), 1);
-  assert.equal(secondsLeft("2026-10-03T07:59:00Z", now), 0);
-  assert.equal(secondsLeft("坏时间", now), 0);
-  assert.equal(formatCountdown(581), "9:41");
-  assert.equal(formatCountdown(60), "1:00");
-  assert.equal(formatCountdown(5), "0:05");
-  assert.equal(formatCountdown(-3), "0:00");
-});
-
-test("配对失败：优先用服务端的话，没有再按状态补", () => {
-  assert.equal(pairingFailureText("denied", "管理员拒绝了这次连接"), "管理员拒绝了这次连接");
-  assert.equal(pairingFailureText("expired", null), "配对码已过期。");
-  assert.ok(pairingFailureText("denied", "  ").includes("拒绝"));
-  assert.ok(pairingFailureText("error", null).includes("重新获取配对码"));
-});
-
-test("连接健康：续签失败但令牌有效是黄，过期和版本不受支持是红，正常不出横幅", () => {
-  assert.equal(healthTone("ok"), null);
-  assert.equal(healthTone(null), null);
-  assert.equal(healthTone("unreachable"), "warn");
-  assert.equal(healthTone("expired"), "danger");
-  assert.equal(healthTone("unsupported"), "danger");
-  assert.equal(healthMessage("expired", "令牌已过期"), "令牌已过期");
-  assert.ok(healthMessage("unsupported", null).includes("升级"));
-  assert.equal(healthMessage("ok", null), "");
-});
-
-test("服务通知只有 info / warning 两档", () => {
-  assert.equal(noticeTone("warning"), "warn");
-  assert.equal(noticeTone("info"), "info");
-  assert.equal(noticeTone("别的"), "info");
-});
-
-test("能力清单完全按数据渲染：官方推送打头，没授予的标即将推出，云端没有的不写", () => {
-  assert.deepEqual(capabilityRows(["push"], ["push"]), [
-    { id: "push", label: "官方推送", granted: true },
-  ]);
-  assert.deepEqual(capabilityRows(["push"], ["push", "remote"]), [
-    { id: "push", label: "官方推送", granted: true },
-    { id: "remote", label: "远程访问", granted: false },
-  ]);
-  // 官方推送没授予也要写明
-  assert.deepEqual(capabilityRows([], []), [{ id: "push", label: "官方推送", granted: false }]);
-  // 不认识的能力原样显示 id，不重复
+test("通道状态用后端的状态文字和对应色调，缺了用状态兜底", () => {
+  assert.deepEqual(channelPill({ state: "inactive", status_text: "已停用" }), {
+    tone: "neutral",
+    label: "已停用",
+  });
   assert.deepEqual(
-    capabilityRows(["push", "x"], ["x", "push", "y"]).map((r) => [r.id, r.granted]),
-    [
-      ["push", true],
-      ["x", true],
-      ["y", false],
-    ],
-  );
-});
-
-test("官方通道没连接云时显示「未激活」，其余用后端的状态文字和对应色调", () => {
-  const official = { kind: "official", state: "inactive", status_text: "未连接 MovieClaw Cloud" };
-  assert.deepEqual(channelPill(official, "disconnected"), { tone: "neutral", label: "未激活" });
-  assert.deepEqual(channelPill(official, "pairing"), { tone: "neutral", label: "未激活" });
-  // 已连接但停用：用后端的话
-  assert.deepEqual(
-    channelPill({ kind: "official", state: "inactive", status_text: "已停用" }, "connected"),
-    { tone: "neutral", label: "已停用" },
-  );
-  assert.deepEqual(
-    channelPill({ kind: "custom", state: "warning", status_text: "今天的 5000 条已用完" }, "connected"),
+    channelPill({ state: "warning", status_text: "今天的 5000 条已用完" }),
     { tone: "warn", label: "今天的 5000 条已用完" },
   );
-  assert.deepEqual(channelPill({ kind: "custom", state: "error", status_text: "" }, "connected"), {
+  assert.deepEqual(channelPill({ state: "error", status_text: "" }), {
     tone: "danger",
     label: "出错了",
   });
-  assert.deepEqual(channelPill({ kind: "custom", state: "ok", status_text: "正常" }, "connected"), {
+  assert.deepEqual(channelPill({ state: "ok", status_text: "正常" }), {
     tone: "ok",
     label: "正常",
   });
@@ -162,7 +44,6 @@ test("官方通道没连接云时显示「未激活」，其余用后端的状�
 test("通道细节：地址 · 鉴权方式 · Bundle ID，缺的段不写", () => {
   assert.equal(
     channelDetails({
-      kind: "custom",
       url: "https://push.home.example",
       auth_mode: "static",
       topics: ["com.yi.movieclaw"],
@@ -170,18 +51,8 @@ test("通道细节：地址 · 鉴权方式 · Bundle ID，缺的段不写", () 
     "https://push.home.example\u00a0· 令牌\u00a0· com.yi.movieclaw",
   );
   assert.equal(
-    channelDetails({ kind: "custom", url: "http://192.168.1.2:8080", auth_mode: null, topics: [] }),
+    channelDetails({ url: "http://192.168.1.2:8080", auth_mode: null, topics: [] }),
     "http://192.168.1.2:8080",
-  );
-  // 官方通道的地址、鉴权和 Bundle ID 都由云端决定，不展示
-  assert.equal(
-    channelDetails({
-      kind: "official",
-      url: "https://push.movieclaw.io",
-      auth_mode: "issuer",
-      topics: ["io.movieclaw.app"],
-    }),
-    "",
   );
   assert.equal(authModeLabel("issuer"), "签发方令牌");
   assert.equal(authModeLabel("none"), "无鉴权");
@@ -200,7 +71,7 @@ test("额度条：按比例画，用过就至少 1%，最多 100%；剩不到 5%
 });
 
 test("额度缺一半时只写读数不画条，都没有就整块不显示", () => {
-  // 官方通道还没推送过：只有云端给的每日上限
+  // 只知道每日上限
   assert.equal(quotaPercent({ limit: 5000, used: null }), null);
   assert.equal(quotaLabel({ limit: 5000, used: null }), "每天最多 5000 条");
   assert.equal(quotaTone({ limit: 5000, used: null }), null);

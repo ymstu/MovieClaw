@@ -104,8 +104,6 @@ export interface UpdateStatusView {
   previous_version: string | null;
   /** 曾连续启动失败被自动回落的坏版本列表 */
   bad_versions: string[];
-  /** 当前生效的 NER 模型 Release tag（如 torrent-ner-v1）；无法识别时为 null */
-  model_tag: string | null;
   /** 盘上已安装但未在运行的 overlay 版本（runtime 不匹配/坏版本回落/等待重启） */
   inactive_overlay_version: string | null;
   /** 上述版本未生效的中文原因 */
@@ -161,8 +159,6 @@ export interface PendingUpdateView {
   /** 该版本的 Release 说明（Markdown 原文） */
   app_changelog: string;
   app_published_at: string;
-  /** 可更新的 NER 模型 Release tag；null = 无可用更新 */
-  model_tag: string | null;
   /** 最近一次检查完成时间；null = 从未检查过 */
   checked_at: string | null;
 }
@@ -264,29 +260,6 @@ export function saveGithubToken(token: string): Promise<GithubTokenView> {
       method: "PUT",
       body: JSON.stringify({ token }),
     }),
-  );
-}
-
-/** 检查 NER 模型更新的结果（POST /app/update/model/check）。 */
-export interface ModelUpdateCheckView {
-  /** 当前生效的模型 Release tag；老镜像无记录时为 null（显示「无法识别」） */
-  current_tag: string | null;
-  latest_tag: string;
-  update_available: boolean;
-  /** 最新模型发布是否携带更新清单（没带则无法应用内安装） */
-  installable: boolean;
-  published_at: string;
-}
-
-export function checkModelUpdate(): Promise<ModelUpdateCheckView> {
-  return unwrap(
-    request<ApiEnvelope<ModelUpdateCheckView>>("/app/update/model/check", { method: "POST" }),
-  );
-}
-
-export function applyModelUpdate(): Promise<UpdateProgressView> {
-  return unwrap(
-    request<ApiEnvelope<UpdateProgressView>>("/app/update/model/apply", { method: "POST" }),
   );
 }
 

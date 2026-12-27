@@ -1,6 +1,5 @@
 import { AppShell } from "@/components/app-shell";
 import { AuthGate } from "@/components/auth-gate";
-import { LlmCapabilityProvider } from "@/components/llm-gate";
 import { DownloadTasksProvider } from "@/lib/download-tasks";
 import { JobsProvider } from "@/lib/jobs";
 import { PluginAppsProvider } from "@/lib/plugin-apps-context";
@@ -14,15 +13,13 @@ import { PluginAppsProvider } from "@/lib/plugin-apps-context";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGate>
-      <LlmCapabilityProvider>
-        <JobsProvider>
-          <DownloadTasksProvider>
-            <PluginAppsProvider>
-              <AppShell>{children}</AppShell>
-            </PluginAppsProvider>
-          </DownloadTasksProvider>
-        </JobsProvider>
-      </LlmCapabilityProvider>
+      <JobsProvider>
+        <DownloadTasksProvider>
+          <PluginAppsProvider>
+            <AppShell>{children}</AppShell>
+          </PluginAppsProvider>
+        </DownloadTasksProvider>
+      </JobsProvider>
     </AuthGate>
   );
 }

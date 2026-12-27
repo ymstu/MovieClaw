@@ -28,12 +28,6 @@
     "docker": "This version requires updating the Docker image. See Settings > Updates and maintenance for instructions.",
     "title": "MovieClaw {version} is available"
   },
-  "agent": {
-    "replied": "Reply ready. Tap to read.",
-    "failed": "Could not finish: {reason}",
-    "unknown": "Unknown reason",
-    "title": "AI assistant"
-  },
   "tips": {
     "prewarmTitle": "Precut clips for smoother trailers and browsing",
     "prewarmBody": "People are already browsing clips or watching trailers on your TV. Enable precut clips under Settings > Playback for faster starts and smoother playback."
@@ -66,16 +60,13 @@
     "updateTitle": "New version available",
     "updateDescription": "Notify once for each new MovieClaw version",
     "tipTitle": "Tips",
-    "tipDescription": "Notify once when a setting could improve your experience, such as precutting clips for browsing and TV trailers",
-    "agentFinishedTitle": "AI reply ready",
-    "agentFinishedDescription": "When the AI assistant finishes or fails in the app or browser, even if you switched apps; IM conversations already receive their replies in chat"
+    "tipDescription": "Notify once when a setting could improve your experience, such as precutting clips for browsing and TV trailers"
   },
   "groups": {
     "subscriptions": "My subscriptions",
     "library": "Library",
     "security": "Account security",
-    "admin": "Administrator",
-    "agent": "AI assistant"
+    "admin": "Administrator"
   },
   "alert": {
     "resolvedTitle": "Resolved: {title}",
@@ -204,20 +195,6 @@
   },
   "details": {
     "separator": "; "
-  },
-  "cloudRevoked": {
-    "title": "This server is disconnected from MovieClaw Cloud",
-    "body": "{reason}. Official push notifications to phones have stopped. Reconnect in Settings → MovieClaw Cloud to resume.",
-    "reason": "This server has been disconnected from the MovieClaw account"
-  },
-  "cloudVersion": {
-    "title": "Official push paused: update required",
-    "body": "{reason}. Push notifications will resume automatically after the update. There is no need to reconnect.",
-    "reason": "This version no longer supports MovieClaw official push notifications. Please update."
-  },
-  "cloudUnreachable": {
-    "title": "Cannot connect to MovieClaw Cloud",
-    "body": "{reason}. {expired, select, yes {The token has expired and official push notifications are paused.} other {The token will expire soon, which will pause official push notifications.}} Check this server’s internet connection or configure a proxy for MovieClaw Cloud in Settings → Network."
   },
   "notices": {
     "dismissed": "This issue was dismissed"

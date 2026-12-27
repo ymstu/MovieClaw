@@ -1,7 +1,4 @@
 {
-  "jobTypes.subtitleGenerate": {
-    "sourceHash": "c3cc6b881a1d1e395603ba84a3bd6932fa5d617011b339af09501b22ca2aca76"
-  },
   "jobTypes.libraryScan": {
     "sourceHash": "c6c7a2a4a21e41bde3e2b357b94f94da5d3c5b243ad11f5ace66c0ac8237f320"
   },
@@ -65,27 +62,6 @@
   "jobPhase.preparing": {
     "sourceHash": "ddcf6e77b0ee10007e0bf80e63260487ac3ab725d0e0d842e89f3f3b4e5d8ddd"
   },
-  "jobPhase.ocr": {
-    "sourceHash": "adf6e101cae69fec7d2d24a90f519c24d6763b4ec562fd83362c5c0118e22638"
-  },
-  "jobPhase.syncing": {
-    "sourceHash": "e671d55d76920257bb5f91f95d1af14e417c9424ad0f384e0e11a2fec2de4c07"
-  },
-  "jobPhase.glossary": {
-    "sourceHash": "15f389e3728a062fa5060b2bfb9708ff30519fa0a42dd4b6286ba7642f1bdca3"
-  },
-  "jobPhase.translating": {
-    "sourceHash": "96dd88617e672350623d517be92e144fa3411526c1fa7f68e92726fdf99961ac"
-  },
-  "jobPhase.validating": {
-    "sourceHash": "12878b45031409e840ebd209a30edb91b716c423a09b2e66dba75aaf6ad73ec2"
-  },
-  "jobPhase.compressing": {
-    "sourceHash": "c68f68fca09676370011abcbadd180de98473ed5ff4baab8e8f25fc610dbad1f"
-  },
-  "jobPhase.writing": {
-    "sourceHash": "7ed80e44eaf9c51ca83bfaa61c356008f8fa6a402c813a277b5914f19057a7e6"
-  },
   "jobPhase.refreshing": {
     "sourceHash": "722c76c85c480661ff752bd781bd10c165110aeaa56d810cd8e4fe28da68730c"
   },
@@ -122,44 +98,17 @@
   "jobPhase.blocked": {
     "sourceHash": "8fb3a3261b4386457f8adef2ca3a95ddfaa88faeadc9bbb4e9967532cf3101fc"
   },
-  "jobLanguages.chs": {
-    "sourceHash": "9937e365aaf3a0854053a3179584ad9cd82e1164ea8535b50c1e6ae7102b373c"
+  "jobPhase.retryWait": {
+    "sourceHash": "2575219eec281bc1f8381f54ddfe8278d314a4a2641e63ee99b40bb7d6990b83"
   },
-  "jobLanguages.cht": {
-    "sourceHash": "7bf7a60617de1a5da9d96c0b77ec574ddb527f199694571d4cb234af2c2625ed"
+  "jobPhase.completed": {
+    "sourceHash": "f28461bb49c8564716309d575f90f72cf15b5c4667e40c2d037434bedb54a01a"
   },
-  "jobLanguages.eng": {
-    "sourceHash": "d1648bacbc1630a60ebc0091fa7a4cb7d831c4696a80f302dcacfc59838895a0"
+  "jobPhase.cancelled": {
+    "sourceHash": "a37778f17c5f3ee5e7c3561c4a7e82f3e8936aca7161071add9c2adac6123564"
   },
-  "jobLanguages.jpn": {
-    "sourceHash": "3a944ddb3868f4b21ed515205ad6a7e0177451af2549a6f55f1996fc5a3d7045"
-  },
-  "jobLanguages.kor": {
-    "sourceHash": "259cdcf751996c6c1d43b2bdcf714f2f24783c08180979dfd842e9750757ab4b"
-  },
-  "jobLanguages.fre": {
-    "sourceHash": "99cdf164a8140865a706489a5fe02f38319be7d8dd030963575f5b568a800bca"
-  },
-  "jobLanguages.ger": {
-    "sourceHash": "7566092dce7261d0feb9f7987b8d9ac297b352b81f5f74c5de37e3370cf20b8f"
-  },
-  "jobLanguages.spa": {
-    "sourceHash": "6c872d27f8359dc7a5aba0230d9dbbbe2b9288c019638711664f9674b2a87635"
-  },
-  "jobLanguages.ita": {
-    "sourceHash": "5bdde8257c53cfbc321499906fefbee23ea59d9eabc92a4fa4e26c02302ae3a7"
-  },
-  "jobLanguages.por": {
-    "sourceHash": "6ce072a79389aa68ce3e81d881ba94d3e05ba3634ebc3f6d12b9876a26642362"
-  },
-  "jobLanguages.rus": {
-    "sourceHash": "bdb6608a4dc8d212b92d2a651215ac3b9a6eb95e7b4f89d973c13680598f879c"
-  },
-  "jobLanguages.tha": {
-    "sourceHash": "a15fb0d0595f0bf84942ffe6726ca7d3ac4eafeda3ea973b3e28db08d8c209b3"
-  },
-  "jobs.originAgent": {
-    "sourceHash": "2df7697dbb6128781c7871082454bcfa03686558e5afe7f28f6ca66ecc3b2d1d"
+  "jobPhase.analyzing": {
+    "sourceHash": "0940fba7e9069a012fbe5cccc8ce4292ed0b19d4cb787c1daca517493f131e38"
   },
   "jobs.originPlugin": {
     "sourceHash": "e806fbbe8ec6e82d06a9159025db9cdb0f664fe56cce96181d192fd1242e4a09"
@@ -218,29 +167,8 @@
   "jobs.processing": {
     "sourceHash": "694b71bc8013ff4330dca5be5c64a62d51798ac0958e3e9b135dad1b69e8bb84"
   },
-  "jobs.collapseUsage": {
-    "sourceHash": "347c7f3581e94689253cad8236e3859de447c149dadbdded9f82288953f66dc1"
-  },
-  "jobs.expandUsage": {
-    "sourceHash": "154c1003f2c7a660d4282f0419bb7d6b75c318b76f6a384f03d73727dd93ca1c"
-  },
-  "jobs.totalTokens": {
-    "sourceHash": "9638021caee5231a5a62efb829fb25466b04408d04c699e1daabb16d0e608332"
-  },
-  "jobs.inputTokens": {
-    "sourceHash": "2087c777c06fefe5b85ee362b7bfb5220c587191fa4b3bf1f713cc6ceb32ebd2"
-  },
-  "jobs.outputTokens": {
-    "sourceHash": "fb04addb4c2654f51feb55712992205a3c4a1a552f284f0a7534b2a712fea793"
-  },
-  "jobs.cacheTokens": {
-    "sourceHash": "ac7ee524579b7f10a801ce41efc39ed913c3d6f8a839b8896c572ba6ff0d6eb6"
-  },
   "jobs.dismissed": {
     "sourceHash": "c9bb70bcaaa3bee1f1a6031886a12270c0cdabafbba9e845513a76e3959dac3f"
-  },
-  "jobs.muteSubtitle": {
-    "sourceHash": "6f9339582ddbf2b63c32186250b89072305a91a5ef5b6ddf18ae27495cc84bef"
   },
   "jobs.dismissDialog": {
     "sourceHash": "ea027ace0366c1de2f5fa6a8debf6ff7e0e512fdcd85e6330b85cb7b7b511a53"
@@ -250,9 +178,6 @@
   },
   "jobs.dismissHint": {
     "sourceHash": "6934af1c84b17498a18b4b6ada4f2edd17d9277d2926570e4b066f24bb350461"
-  },
-  "jobs.muteHint": {
-    "sourceHash": "43b90dfefc3947416c1324bcec9aa48dbd1a8fdb6428dcff2a41393f54fd772f"
   },
   "jobs.cancel": {
     "sourceHash": "2cd0f3be8738a86cede1a1452f874f31d569864bbb00cacd4130990f4610cb5c"
@@ -266,23 +191,8 @@
   "jobs.importedFile": {
     "sourceHash": "528f50d743a7c0a4a0f12495d2d2be861768dc592f9113fd7d73551d7f591d49"
   },
-  "jobs.bilingual": {
-    "sourceHash": "32c28b9230d0808ae9db112971fbc42cd440fc137eef0590e706f8fbcaa4ac98"
-  },
-  "jobs.milliseconds": {
-    "sourceHash": "6b6404c0e80c48395f5ac1aba8248414db2990a28891caf9825b27477a20efcd"
-  },
   "jobs.progress": {
-    "sourceHash": "a9442dbf081b9a2c7dd54ba3901c951cd6249be9ce554cb5051083a8a6317bf2"
-  },
-  "jobs.subtitleEvents": {
-    "sourceHash": "ebca101e3ef0814615d71c595c02b02646bb6596371106accca1492dea8228d3"
-  },
-  "jobs.parallelism": {
-    "sourceHash": "030dd86299bd17f9ce4947c021a92c4619bb8b4342be94f9236452e0b3c1faa8"
-  },
-  "jobs.rateLimitRetries": {
-    "sourceHash": "fb510bc2fb7c06a6bc40c190478d49f2d9ed08f197bf15b4b8a56ff621d0aca9"
+    "sourceHash": "41d538ba0b3e02268ded9fc8229d039a1179d0fa66ba2ded1ed9e22b18214fe7"
   },
   "jobs.identified": {
     "sourceHash": "67faf7a0b1be18e230e81c79bd6c34a7bafc1fdd75b3f623089c43230a274f8d"
@@ -329,9 +239,6 @@
   "jobs.statusAria": {
     "sourceHash": "159d1362307c8afc918307a89ca821de02c9ae241845b8f9e81ab254d2aa27a8"
   },
-  "jobs.generatedSubtitles": {
-    "sourceHash": "a603934eb6030dc98a31e0cbcd151955bc8166472594f12bfa6f7e311f365d1b"
-  },
   "jobs.moreActions": {
     "sourceHash": "5f7c338e7a9e4cbf198b3dc36b7ff0693e7c2da27edbbeb8392a4be570c49345"
   },
@@ -341,38 +248,8 @@
   "jobs.attempt": {
     "sourceHash": "d214bebcef6983c0ae9a2fe007b0785acedd3d5db59adc0bdb64158edd33f40e"
   },
-  "jobs.usageSummary": {
-    "sourceHash": "edf8cb09cc0c07eeb926cdfcc2dfc9512eb5724bef00750710efa84e58b880c0"
-  },
-  "jobs.modelRequests": {
-    "sourceHash": "26f3ec44c148facb68750e758e6852ad22b21a5b031ed904873938c4e0467c77"
-  },
-  "jobs.failedRequests": {
-    "sourceHash": "ba3bb774e24ebcf2b83b5c2604230a7c83053cdf6bd7b5867e4163d8e1e44146"
-  },
-  "jobs.totalResponseTime": {
-    "sourceHash": "501d4a32a6989e376fdeffb9c4089edc8f5d528aa2d123e613f1e098367988ae"
-  },
-  "jobs.maxResponseTime": {
-    "sourceHash": "e308c183b2ff5c20d339f8c2b45be796061101ec9382cbc7dcb6b215a0682f8b"
-  },
   "jobs.importedFiles": {
     "sourceHash": "d7a027f2c4ef9861bac60143bcbdccda6662df361119351e6ca04edc69219b86"
-  },
-  "jobPhase.retryWait": {
-    "sourceHash": "2575219eec281bc1f8381f54ddfe8278d314a4a2641e63ee99b40bb7d6990b83"
-  },
-  "jobPhase.completed": {
-    "sourceHash": "f28461bb49c8564716309d575f90f72cf15b5c4667e40c2d037434bedb54a01a"
-  },
-  "jobPhase.cancelled": {
-    "sourceHash": "a37778f17c5f3ee5e7c3561c4a7e82f3e8936aca7161071add9c2adac6123564"
-  },
-  "jobPhase.analyzing": {
-    "sourceHash": "0940fba7e9069a012fbe5cccc8ce4292ed0b19d4cb787c1daca517493f131e38"
-  },
-  "runningJobs.subtitles": {
-    "sourceHash": "4637fe3760a6909ef2f0d5735fc5bdb49b113a8ef858539e56b5f5484924816b"
   },
   "runningJobs.scan": {
     "sourceHash": "2e7eebdf89461c2755f2daab8b8be8ce1c691800754d2b446b12a4d7e6afad85"
@@ -403,9 +280,6 @@
   },
   "runningJobs.upload": {
     "sourceHash": "e800746287983b3a688f8bd87f68e50ec0c1e843de184dc3e52cf6d8751f2a39"
-  },
-  "finishedJobs.subtitles": {
-    "sourceHash": "ede47cb1c1b0e0b52c649a9404969466c827b8797c1ad1c3d6e4cb7e41a88ba3"
   },
   "finishedJobs.scan": {
     "sourceHash": "c2a291b64f6bfdddf24986dd8604af724d786324cc45ccd971d76f7350a0a3e6"
@@ -488,9 +362,6 @@
   "tasks.originCli": {
     "sourceHash": "2db846e1c572208ea8e60b051e92fa97b697b659d46336dc93797e171b54357d"
   },
-  "tasks.originAgent": {
-    "sourceHash": "2d92181d8b873464f4ae6836b631c4452fc7e954020ef1ec64b724c3941672c1"
-  },
   "tasks.originWeb": {
     "sourceHash": "2f47269ae8266ccfc35c2f8985e4589cdbfab1ffe94bb96d8c904b9eedbec8d8"
   },
@@ -508,6 +379,30 @@
   },
   "tasks.downloader": {
     "sourceHash": "19c3857aba1b0d88fbf50b66335a5ec0e2e958fababde6bb7faac04a0d7b3e85"
+  },
+  "tasks.processedBytes": {
+    "sourceHash": "71d9744afd1afddc9857e181a4e9d6ee1e401a7d4ebc20d72777efea520d7413"
+  },
+  "tasks.processedProgress": {
+    "sourceHash": "7c7daf633e0f01de5277c280787ce892fcaa26078508e16de985c2cd7a51b36a"
+  },
+  "tasks.historicalTitle": {
+    "sourceHash": "a95fc22c2dc83354cfac58223c25767e209fa2787e513a2ed566cb3f0c668a63"
+  },
+  "tasks.libraryTitle": {
+    "sourceHash": "527bb192e1df35395a89f2093e6d9ddd8a019c09cf16b76cf790e5f57b2a5ba7"
+  },
+  "tasks.mediaTitle": {
+    "sourceHash": "a22d8a07d09a29d3817ae370d75f9672ca6cde4284d289e3e15cc87ecd54a596"
+  },
+  "tasks.missingUnits": {
+    "sourceHash": "470cb8d718bf3812fbc5eff9129cc99dbafe997d7d1ba352f628c498c1eef501"
+  },
+  "tasks.moreEpisodes": {
+    "sourceHash": "cb0ce2b75e71010891e1644d989f7e745dc562debee1af41dbec49dc8c74001b"
+  },
+  "tasks.refreshSearchIndex": {
+    "sourceHash": "797d9edac2e2953a9ee834b9cd54d6939e152fc957a89e72df0cd61a2669c3e8"
   },
   "lifecycle.waitImport": {
     "sourceHash": "f8b62f7e7071411179f35bc1c1673cb97256d67ca4003eec2bc6f45453e742f5"
@@ -659,21 +554,6 @@
   "lifecycle.unknownTaskHint": {
     "sourceHash": "9a725acbcd4ef934cb07368e2315da791f56bb39c9d2c6a380688af1fe519262"
   },
-  "tasks.processedBytes": {
-    "sourceHash": "71d9744afd1afddc9857e181a4e9d6ee1e401a7d4ebc20d72777efea520d7413"
-  },
-  "tasks.processedProgress": {
-    "sourceHash": "7c7daf633e0f01de5277c280787ce892fcaa26078508e16de985c2cd7a51b36a"
-  },
-  "tasks.historicalTitle": {
-    "sourceHash": "a95fc22c2dc83354cfac58223c25767e209fa2787e513a2ed566cb3f0c668a63"
-  },
-  "tasks.libraryTitle": {
-    "sourceHash": "527bb192e1df35395a89f2093e6d9ddd8a019c09cf16b76cf790e5f57b2a5ba7"
-  },
-  "tasks.mediaTitle": {
-    "sourceHash": "a22d8a07d09a29d3817ae370d75f9672ca6cde4284d289e3e15cc87ecd54a596"
-  },
   "lifecycle.partialUnits": {
     "sourceHash": "6684c54e65b72c7572ac5cfde56a0246bb7d1c810409eb4578d35b7d8ef27833"
   },
@@ -719,12 +599,6 @@
   "lifecycle.rescueError": {
     "sourceHash": "925ca29c7a54ffbeb177106a628159efe62a26eca7adba5a38516b5522c6a53a"
   },
-  "tasks.missingUnits": {
-    "sourceHash": "470cb8d718bf3812fbc5eff9129cc99dbafe997d7d1ba352f628c498c1eef501"
-  },
-  "tasks.moreEpisodes": {
-    "sourceHash": "cb0ce2b75e71010891e1644d989f7e745dc562debee1af41dbec49dc8c74001b"
-  },
   "nav.all": {
     "sourceHash": "5c55a67935af8f4508ba05d6d81c9eb240a2ea0ba886d8428b985e305470da3f"
   },
@@ -751,6 +625,18 @@
   },
   "nav.stats": {
     "sourceHash": "8370241cffbb9e0011cf47db408d4b1a7a095e477234605eaaf564d43595932a"
+  },
+  "nav.taskAttentionCount": {
+    "sourceHash": "de1cf48075ebcc0e09fb42fa4bbd95303b2bf91f8d78777496f89b92435c00e3"
+  },
+  "nav.taskActiveCount": {
+    "sourceHash": "6f31013314254d9b03793bdfaf6b02893e4eab7dfe71c0c0272654bd3304b79d"
+  },
+  "nav.watchHint": {
+    "sourceHash": "d952ccf6c87cbfbbc127c9c825f7421d09e2a8c10cf4112fea225402be636d7e"
+  },
+  "nav.taskHint": {
+    "sourceHash": "f4c28bc2692e8e0ce218a939f9203b7911e086ce0c21d4e614056e769f362396"
   },
   "taskCenter.removedFiles": {
     "sourceHash": "2db2bf821b6d084101d76231e5d2160e8f0fe05c47f15be1713381a1518e6bc6"
@@ -995,17 +881,8 @@
   "taskCenter.episodeCoverageAria": {
     "sourceHash": "35320e53552601f5e7eb0413c12300afcff9ccc2d5042823e53fd765260f4625"
   },
-  "nav.taskAttentionCount": {
-    "sourceHash": "de1cf48075ebcc0e09fb42fa4bbd95303b2bf91f8d78777496f89b92435c00e3"
-  },
-  "nav.taskActiveCount": {
-    "sourceHash": "6f31013314254d9b03793bdfaf6b02893e4eab7dfe71c0c0272654bd3304b79d"
-  },
-  "nav.watchHint": {
-    "sourceHash": "d952ccf6c87cbfbbc127c9c825f7421d09e2a8c10cf4112fea225402be636d7e"
-  },
-  "nav.taskHint": {
-    "sourceHash": "f4c28bc2692e8e0ce218a939f9203b7911e086ce0c21d4e614056e769f362396"
+  "taskCenter.downloadsLoadFailed": {
+    "sourceHash": "a7146c552599ce72e53406d6c0d7dc17af214baaca32af49a252ecf356aa06b1"
   },
   "ingestHistory.target": {
     "sourceHash": "d5b2a5ee988d09c5aaf3fe66d9d0ffe24bda906de68e1443a4925203df98c104"
@@ -1157,8 +1034,26 @@
   "overview.days": {
     "sourceHash": "cde10eb29dead304beaf65f40657c743865dc41b08d21e70353011558d4a23c3"
   },
-  "tasks.refreshSearchIndex": {
-    "sourceHash": "797d9edac2e2953a9ee834b9cd54d6939e152fc957a89e72df0cd61a2669c3e8"
+  "overview.resourcesTitle": {
+    "sourceHash": "b81112cb611cca852c33a6971815838542658abf90deeb2bb5b92edb90315d2e"
+  },
+  "overview.resourcesLabel": {
+    "sourceHash": "d9dc5edca975499c2edee8ed69930978484fe9963d6bc3743cb443eea10feac5"
+  },
+  "overview.resourcesWindow": {
+    "sourceHash": "af32c2baf16b5c5d0fa87a738ca327e76fcb28f21c54416b627d9dfb16bc23db"
+  },
+  "overview.cpuCardTitle": {
+    "sourceHash": "db9a4c7d4c195ebf80068dd04120accce1cbfbef342bb43a53cbd651eb96e37b"
+  },
+  "overview.memoryCardTitle": {
+    "sourceHash": "7d8f8c37ec7885bc3cd90e66666050c7e5383519b5b5600cbc9d268fc047df81"
+  },
+  "overview.cpuUsage": {
+    "sourceHash": "412f494ead7783db6f1a687156f0af4a91dd610a5cfc9c86e9aabc4f167f7a5b"
+  },
+  "overview.memoryUsage": {
+    "sourceHash": "7f305bdc191e877b15775bec2c1b4e269dfaf109d0bc86d1fb4c4bdb52634dc9"
   },
   "watch.loadFailed": {
     "sourceHash": "45ceb4093d54f0680922a120298f27310aa04a1dff9b0ca7f8aade1326315e35"
@@ -1271,6 +1166,36 @@
   "watch.watchStats": {
     "sourceHash": "8370241cffbb9e0011cf47db408d4b1a7a095e477234605eaaf564d43595932a"
   },
+  "watch.playingCount": {
+    "sourceHash": "a9556f22b38f7de0b200d0de6bb9a29186b7da6fcf1bdcd448f3c0cbe9538ccd"
+  },
+  "watch.downloadingCount": {
+    "sourceHash": "2cd94219dc0b94128b3effecbcb1436e682bc9b74ec6c63e6f97601dc439d3b8"
+  },
+  "watch.deviceActions": {
+    "sourceHash": "91f9eff140145c185f162d5a7cf9f9dd1525fa13355778b7b7ea822c2a127cd4"
+  },
+  "watch.whyDelivery": {
+    "sourceHash": "db8a9ae93a82eac7fdf093fe08d4fdebc7becc4acb905851f89e3feb802f53ad"
+  },
+  "watch.deliveryAria": {
+    "sourceHash": "c1e8c3617697d902669d2dd53eeab60171daf8cb0547efb32f930be25fb83f6b"
+  },
+  "watch.remaining": {
+    "sourceHash": "ad03cf73d14fcdba715be09f59f2552c86657382c4f0447db613a496c2b0e0aa"
+  },
+  "watch.connectionCount": {
+    "sourceHash": "a8b8d0fa2756d785906e03da0e5633b036867e2c924589c4125ce5d425a33c25"
+  },
+  "watch.endTitle": {
+    "sourceHash": "45fd9ac7a86b72147f856648632ea8a945395dfa0991a72dc4261398bd75f250"
+  },
+  "watch.revokeHint": {
+    "sourceHash": "ce7f8fca026ab0e43f51f29b614414588c47a987eca607c49152defd3890f4fc"
+  },
+  "watch.transferredSize": {
+    "sourceHash": "244cb1baad7fb70e90812c1682f9f77953a2ed58badfbe749c4cf5afc2ecea56"
+  },
   "watchHistory.clear": {
     "sourceHash": "1ef3de06b32e521bd52421e0fcc282ff33c8d4866268bf79e26831e4382f3ce1"
   },
@@ -1364,33 +1289,6 @@
   "watchHistory.earliest": {
     "sourceHash": "6674107a8c2429832e342079cdcff1cd4c8efbe94cac577704398102c8ed2d89"
   },
-  "watch.playingCount": {
-    "sourceHash": "a9556f22b38f7de0b200d0de6bb9a29186b7da6fcf1bdcd448f3c0cbe9538ccd"
-  },
-  "watch.downloadingCount": {
-    "sourceHash": "2cd94219dc0b94128b3effecbcb1436e682bc9b74ec6c63e6f97601dc439d3b8"
-  },
-  "watch.deviceActions": {
-    "sourceHash": "91f9eff140145c185f162d5a7cf9f9dd1525fa13355778b7b7ea822c2a127cd4"
-  },
-  "watch.whyDelivery": {
-    "sourceHash": "db8a9ae93a82eac7fdf093fe08d4fdebc7becc4acb905851f89e3feb802f53ad"
-  },
-  "watch.deliveryAria": {
-    "sourceHash": "c1e8c3617697d902669d2dd53eeab60171daf8cb0547efb32f930be25fb83f6b"
-  },
-  "watch.remaining": {
-    "sourceHash": "ad03cf73d14fcdba715be09f59f2552c86657382c4f0447db613a496c2b0e0aa"
-  },
-  "watch.connectionCount": {
-    "sourceHash": "a8b8d0fa2756d785906e03da0e5633b036867e2c924589c4125ce5d425a33c25"
-  },
-  "watch.endTitle": {
-    "sourceHash": "45fd9ac7a86b72147f856648632ea8a945395dfa0991a72dc4261398bd75f250"
-  },
-  "watch.revokeHint": {
-    "sourceHash": "ce7f8fca026ab0e43f51f29b614414588c47a987eca607c49152defd3890f4fc"
-  },
   "watchHistory.clearTitle": {
     "sourceHash": "5dd1273064c761d893e8d73174b8ca9deffdaca34ef74a87ef7dd8604e3973c4"
   },
@@ -1420,9 +1318,6 @@
   },
   "watchHistory.days": {
     "sourceHash": "7c833fb3e406fa4eef93c2e79929dc23202dbf3e8d72ba7db36d77c272c6247e"
-  },
-  "watch.transferredSize": {
-    "sourceHash": "244cb1baad7fb70e90812c1682f9f77953a2ed58badfbe749c4cf5afc2ecea56"
   },
   "upNext.continueWatching": {
     "sourceHash": "f7d87e8ab8741df40763540619b9ea571c988a9d9ae44658a99874595379f5b4"
@@ -1672,29 +1567,5 @@
   },
   "watchStats.playsCompleted": {
     "sourceHash": "a82451811617f56aa2a77417ec87cf602e5f8f897ebe74ae441301506c5c560f"
-  },
-  "taskCenter.downloadsLoadFailed": {
-    "sourceHash": "a7146c552599ce72e53406d6c0d7dc17af214baaca32af49a252ecf356aa06b1"
-  },
-  "overview.resourcesTitle": {
-    "sourceHash": "b81112cb611cca852c33a6971815838542658abf90deeb2bb5b92edb90315d2e"
-  },
-  "overview.resourcesLabel": {
-    "sourceHash": "d9dc5edca975499c2edee8ed69930978484fe9963d6bc3743cb443eea10feac5"
-  },
-  "overview.cpuUsage": {
-    "sourceHash": "412f494ead7783db6f1a687156f0af4a91dd610a5cfc9c86e9aabc4f167f7a5b"
-  },
-  "overview.memoryUsage": {
-    "sourceHash": "7f305bdc191e877b15775bec2c1b4e269dfaf109d0bc86d1fb4c4bdb52634dc9"
-  },
-  "overview.resourcesWindow": {
-    "sourceHash": "af32c2baf16b5c5d0fa87a738ca327e76fcb28f21c54416b627d9dfb16bc23db"
-  },
-  "overview.cpuCardTitle": {
-    "sourceHash": "db9a4c7d4c195ebf80068dd04120accce1cbfbef342bb43a53cbd651eb96e37b"
-  },
-  "overview.memoryCardTitle": {
-    "sourceHash": "7d8f8c37ec7885bc3cd90e66666050c7e5383519b5b5600cbc9d268fc047df81"
   }
 }

@@ -14,72 +14,56 @@ import (
 
 // expectedUnmountedOperations freezes the M4 contract: every OpenAPI operation
 // outside this allowlist must be mounted on the chi router. Entries are grouped
-// by why they remain unregistered (M5 deferred LLM/Agent/MCP/channels, M6,
-// deferred M2 patches, auth self-service and device pairing, or removed
-// features kept in the frozen spec). The 59 deferred M5 entries are annotated
-// 暂缓（LLM/Agent/MCP/通道） and stay frozen until the deferred line resumes.
+// by why they remain unregistered (M6, deferred M2 patches, auth self-service
+// and device pairing, or removed features kept in the frozen spec). Removed
+// LLM/Agent/MCP/channel/session operations live in contracts.RemovedRoutes.
 var expectedUnmountedOperations = map[string]bool{
-	"app.clients.apk":                            true, // GET /api/v1/app/clients/{product}/apk
-	"app.clients.latest":                         true, // GET /api/v1/app/clients/{product}/latest
-	"app.features.set":                           true, // PUT /api/v1/app/features/{key}
-	"app.plugins.bundled.restore":                true, // POST /api/v1/app/plugins/{entry_id}/bundled/restore
-	"app.plugins.bundled.uninstall":              true, // DELETE /api/v1/app/plugins/{entry_id}/bundled
-	"app.plugins.callbacks.list":                 true, // GET /api/v1/app/plugins/callbacks
-	"app.plugins.callbacks.revoke":               true, // DELETE /api/v1/app/plugins/callbacks/{key_id}
-	"app.plugins.callbacks.rotate":               true, // POST /api/v1/app/plugins/callbacks/{key_id}/rotate
-	"app.plugins.dead-letters.dismiss":           true, // POST /api/v1/app/plugins/dead-letters/{letter_id}/dismiss
-	"app.plugins.dead-letters.replay":            true, // POST /api/v1/app/plugins/dead-letters/{letter_id}/replay
-	"app.plugins.list":                           true, // GET /api/v1/app/plugins
-	"app.plugins.market.icon":                    true, // GET /api/v1/app/plugins/market/{plugin_id}/icon
-	"app.plugins.market.install":                 true, // POST /api/v1/app/plugins/market/{plugin_id}/install
-	"app.plugins.market.list":                    true, // GET /api/v1/app/plugins/market
-	"app.plugins.market.refresh":                 true, // POST /api/v1/app/plugins/market/refresh
-	"app.plugins.market.screenshot":              true, // GET /api/v1/app/plugins/market/{plugin_id}/screenshots/{index}
-	"app.plugins.market.show":                    true, // GET /api/v1/app/plugins/market/{plugin_id}
-	"app.plugins.packages.approve":               true, // POST /api/v1/app/plugins/packages/{entry_id}/approve
-	"app.plugins.packages.discard":               true, // DELETE /api/v1/app/plugins/packages/{entry_id}/pending
-	"app.plugins.packages.list":                  true, // GET /api/v1/app/plugins/packages
-	"app.plugins.packages.retry-dependencies":    true, // POST /api/v1/app/plugins/packages/{entry_id}/dependencies/retry
-	"app.plugins.packages.rollback":              true, // POST /api/v1/app/plugins/packages/{entry_id}/rollback
-	"app.plugins.packages.uninstall":             true, // DELETE /api/v1/app/plugins/packages/{entry_id}
-	"app.plugins.packages.upload":                true, // POST /api/v1/app/plugins/packages
-	"app.plugins.pages.list":                     true, // GET /api/v1/app/plugins/pages
-	"app.plugins.safe-mode.exit":                 true, // POST /api/v1/app/plugins/safe-mode/exit
-	"app.plugins.settings.show":                  true, // GET /api/v1/app/plugins/{entry_id}/settings
-	"app.plugins.settings.update":                true, // PUT /api/v1/app/plugins/{entry_id}/settings
-	"app.plugins.show":                           true, // GET /api/v1/app/plugins/{entry_id}
-	"app.plugins.switch":                         true, // PUT /api/v1/app/plugins/{entry_id}/enabled
-	"app.plugins.web.revoke":                     true, // DELETE /api/v1/app/plugins/{entry_id}/web
-	"app.plugins.web.update":                     true, // PUT /api/v1/app/plugins/{entry_id}/web
-	"app.update.model-apply":                     true, // POST /api/v1/app/update/model/apply
-	"app.update.model-check":                     true, // POST /api/v1/app/update/model/check
-	"auth.avatar.download":                       true, // GET /api/v1/auth/avatar
-	"auth.avatar.upload":                         true, // POST /api/v1/auth/avatar
-	"auth.device.authorize":                      true, // POST /api/v1/auth/device/authorize
-	"auth.device.login":                          true, // POST /api/v1/auth/device/login
-	"auth.device.token":                          true, // POST /api/v1/auth/device/token
-	"auth.devices.approve":                       true, // POST /api/v1/auth/devices/requests/{user_code}/approve
-	"auth.devices.deny":                          true, // POST /api/v1/auth/devices/requests/{user_code}/deny
-	"auth.devices.request":                       true, // GET /api/v1/auth/devices/requests/{user_code}
-	"auth.password.update":                       true, // PUT /api/v1/auth/password
-	"auth.profile.update":                        true, // PUT /api/v1/auth/profile
-	"auth.tokens.create":                         true, // POST /api/v1/auth/tokens
-	"channels.accounts.unbind":                   true, // DELETE /api/v1/channels/{channel_id}/accounts/{account_id}；暂缓（LLM/Agent/MCP/通道）
-	"channels.bindings.input":                    true, // POST /api/v1/channels/bindings/{binding_id}/input；暂缓（LLM/Agent/MCP/通道）
-	"channels.bindings.start":                    true, // POST /api/v1/channels/bindings；暂缓（LLM/Agent/MCP/通道）
-	"channels.bindings.status":                   true, // GET /api/v1/channels/bindings/{binding_id}；暂缓（LLM/Agent/MCP/通道）
-	"channels.im.accounts.list":                  true, // GET /api/v1/channels/im/{channel}/accounts；暂缓（LLM/Agent/MCP/通道）
-	"channels.im.accounts.unbind":                true, // DELETE /api/v1/channels/im/{channel}/accounts/{account_id}；暂缓（LLM/Agent/MCP/通道）
-	"channels.im.bindings.start":                 true, // POST /api/v1/channels/im/{channel}/bindings；暂缓（LLM/Agent/MCP/通道）
-	"channels.im.bindings.status":                true, // GET /api/v1/channels/im/{channel}/bindings/{challenge_id}；暂缓（LLM/Agent/MCP/通道）
-	"channels.im.feishu.bind":                    true, // POST /api/v1/channels/im/feishu/bindings；暂缓（LLM/Agent/MCP/通道）
-	"channels.im.push.test":                      true, // POST /api/v1/channels/im/push-test；暂缓（LLM/Agent/MCP/通道）
-	"channels.list":                              true, // GET /api/v1/channels；暂缓（LLM/Agent/MCP/通道）
-	"channels.weixin.accounts.list":              true, // GET /api/v1/channels/weixin/accounts；暂缓（LLM/Agent/MCP/通道）
-	"channels.weixin.accounts.unbind":            true, // DELETE /api/v1/channels/weixin/accounts/{account_id}；暂缓（LLM/Agent/MCP/通道）
-	"channels.weixin.bindings.start":             true, // POST /api/v1/channels/weixin/bindings；暂缓（LLM/Agent/MCP/通道）
-	"channels.weixin.bindings.status":            true, // GET /api/v1/channels/weixin/bindings/{challenge_id}；暂缓（LLM/Agent/MCP/通道）
-	"channels.weixin.bindings.verify":            true, // POST /api/v1/channels/weixin/bindings/{challenge_id}/verify-code；暂缓（LLM/Agent/MCP/通道）
+	"app.clients.apk":                         true, // GET /api/v1/app/clients/{product}/apk
+	"app.clients.latest":                      true, // GET /api/v1/app/clients/{product}/latest
+	"app.features.set":                        true, // PUT /api/v1/app/features/{key}
+	"app.plugins.bundled.restore":             true, // POST /api/v1/app/plugins/{entry_id}/bundled/restore
+	"app.plugins.bundled.uninstall":           true, // DELETE /api/v1/app/plugins/{entry_id}/bundled
+	"app.plugins.callbacks.list":              true, // GET /api/v1/app/plugins/callbacks
+	"app.plugins.callbacks.revoke":            true, // DELETE /api/v1/app/plugins/callbacks/{key_id}
+	"app.plugins.callbacks.rotate":            true, // POST /api/v1/app/plugins/callbacks/{key_id}/rotate
+	"app.plugins.dead-letters.dismiss":        true, // POST /api/v1/app/plugins/dead-letters/{letter_id}/dismiss
+	"app.plugins.dead-letters.replay":         true, // POST /api/v1/app/plugins/dead-letters/{letter_id}/replay
+	"app.plugins.list":                        true, // GET /api/v1/app/plugins
+	"app.plugins.market.icon":                 true, // GET /api/v1/app/plugins/market/{plugin_id}/icon
+	"app.plugins.market.install":              true, // POST /api/v1/app/plugins/market/{plugin_id}/install
+	"app.plugins.market.list":                 true, // GET /api/v1/app/plugins/market
+	"app.plugins.market.refresh":              true, // POST /api/v1/app/plugins/market/refresh
+	"app.plugins.market.screenshot":           true, // GET /api/v1/app/plugins/market/{plugin_id}/screenshots/{index}
+	"app.plugins.market.show":                 true, // GET /api/v1/app/plugins/market/{plugin_id}
+	"app.plugins.packages.approve":            true, // POST /api/v1/app/plugins/packages/{entry_id}/approve
+	"app.plugins.packages.discard":            true, // DELETE /api/v1/app/plugins/packages/{entry_id}/pending
+	"app.plugins.packages.list":               true, // GET /api/v1/app/plugins/packages
+	"app.plugins.packages.retry-dependencies": true, // POST /api/v1/app/plugins/packages/{entry_id}/dependencies/retry
+	"app.plugins.packages.rollback":           true, // POST /api/v1/app/plugins/packages/{entry_id}/rollback
+	"app.plugins.packages.uninstall":          true, // DELETE /api/v1/app/plugins/packages/{entry_id}
+	"app.plugins.packages.upload":             true, // POST /api/v1/app/plugins/packages
+	"app.plugins.pages.list":                  true, // GET /api/v1/app/plugins/pages
+	"app.plugins.safe-mode.exit":              true, // POST /api/v1/app/plugins/safe-mode/exit
+	"app.plugins.settings.show":               true, // GET /api/v1/app/plugins/{entry_id}/settings
+	"app.plugins.settings.update":             true, // PUT /api/v1/app/plugins/{entry_id}/settings
+	"app.plugins.show":                        true, // GET /api/v1/app/plugins/{entry_id}
+	"app.plugins.switch":                      true, // PUT /api/v1/app/plugins/{entry_id}/enabled
+	"app.plugins.web.revoke":                  true, // DELETE /api/v1/app/plugins/{entry_id}/web
+	"app.plugins.web.update":                  true, // PUT /api/v1/app/plugins/{entry_id}/web
+	"app.update.model-apply":                  true, // POST /api/v1/app/update/model/apply
+	"app.update.model-check":                  true, // POST /api/v1/app/update/model/check
+	"auth.avatar.download":                    true, // GET /api/v1/auth/avatar
+	"auth.avatar.upload":                      true, // POST /api/v1/auth/avatar
+	"auth.device.authorize":                   true, // POST /api/v1/auth/device/authorize
+	"auth.device.login":                       true, // POST /api/v1/auth/device/login
+	"auth.device.token":                       true, // POST /api/v1/auth/device/token
+	"auth.devices.approve":                    true, // POST /api/v1/auth/devices/requests/{user_code}/approve
+	"auth.devices.deny":                       true, // POST /api/v1/auth/devices/requests/{user_code}/deny
+	"auth.devices.request":                    true, // GET /api/v1/auth/devices/requests/{user_code}
+	"auth.password.update":                    true, // PUT /api/v1/auth/password
+	"auth.profile.update":                     true, // PUT /api/v1/auth/profile
+	"auth.tokens.create":                      true, // POST /api/v1/auth/tokens
+	// Removed MovieClaw Cloud connection and official push channel (see contracts.RemovedRoutes).
 	"cloud.disconnect":                           true, // POST /api/v1/cloud/disconnect
 	"cloud.notices.dismiss":                      true, // POST /api/v1/cloud/notices/{notice_id}/dismiss
 	"cloud.pairing.cancel":                       true, // DELETE /api/v1/cloud/pairing
@@ -87,43 +71,15 @@ var expectedUnmountedOperations = map[string]bool{
 	"cloud.renew":                                true, // POST /api/v1/cloud/renew
 	"cloud.settings.set":                         true, // PUT /api/v1/cloud/settings
 	"cloud.status":                               true, // GET /api/v1/cloud
+	"push.channels.official.set":                 true, // PUT /api/v1/push/channels/official
 	"library.items.get-transfer-status":          true, // GET /api/v1/libraries/{library_id}/item-transfer-status
 	"library.items.preview-transfer":             true, // GET /api/v1/libraries/{library_id}/items/{media_item_id}/transfer-preview
 	"library.items.relax":                        true, // GET /api/v1/libraries/{library_id}/relax
 	"library.items.transfer":                     true, // POST /api/v1/libraries/{library_id}/items/{media_item_id}/transfers
 	"library.subtitles.generate":                 true, // POST /api/v1/libraries/files/{file_id}/subtitles/generations
 	"library.subtitles.preview-generation":       true, // GET /api/v1/libraries/files/{file_id}/subtitles/generation-preview
-	"llm.catalog.providers":                      true, // GET /api/v1/llm/catalog/providers；暂缓（LLM/Agent/MCP/通道）
-	"llm.chatgpt.authorize":                      true, // POST /api/v1/llm/chatgpt/authorize；暂缓（LLM/Agent/MCP/通道）
-	"llm.chatgpt.complete":                       true, // POST /api/v1/llm/chatgpt/complete；暂缓（LLM/Agent/MCP/通道）
-	"llm.defaults.show":                          true, // GET /api/v1/llm/defaults；暂缓（LLM/Agent/MCP/通道）
-	"llm.defaults.update":                        true, // PUT /api/v1/llm/defaults；暂缓（LLM/Agent/MCP/通道）
-	"llm.models":                                 true, // GET /api/v1/llm/models；暂缓（LLM/Agent/MCP/通道）
-	"llm.models.discover":                        true, // POST /api/v1/llm/models/discover；暂缓（LLM/Agent/MCP/通道）
-	"llm.presets":                                true, // GET /api/v1/llm/presets；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.create":                       true, // POST /api/v1/llm/providers；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.delete":                       true, // DELETE /api/v1/llm/providers/{provider_id}；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.list":                         true, // GET /api/v1/llm/providers；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.models":                       true, // GET /api/v1/llm/providers/{provider_id}/models；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.models.refresh":               true, // POST /api/v1/llm/providers/{provider_id}/models/refresh；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.models.visibility":            true, // POST /api/v1/llm/providers/{provider_id}/models/visibility；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.show":                         true, // GET /api/v1/llm/providers/{provider_id}；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.update":                       true, // PUT /api/v1/llm/providers/{provider_id}；暂缓（LLM/Agent/MCP/通道）
-	"llm.providers.verify":                       true, // POST /api/v1/llm/providers/{provider_id}/verify；暂缓（LLM/Agent/MCP/通道）
-	"llm.web-search.clear":                       true, // DELETE /api/v1/llm/web-search；暂缓（LLM/Agent/MCP/通道）
-	"llm.web-search.show":                        true, // GET /api/v1/llm/web-search；暂缓（LLM/Agent/MCP/通道）
-	"llm.web-search.test":                        true, // POST /api/v1/llm/web-search/test；暂缓（LLM/Agent/MCP/通道）
-	"llm.web-search.update":                      true, // PUT /api/v1/llm/web-search；暂缓（LLM/Agent/MCP/通道）
 	"logs.days":                                  true, // GET /api/v1/system/logs
 	"logs.read":                                  true, // GET /api/v1/system/logs/{day}
-	"mcp.endpoints.check":                        true, // POST /api/v1/mcp/endpoints/{endpoint_id}/check；暂缓（LLM/Agent/MCP/通道）
-	"mcp.endpoints.create":                       true, // POST /api/v1/mcp/endpoints；暂缓（LLM/Agent/MCP/通道）
-	"mcp.endpoints.delete":                       true, // DELETE /api/v1/mcp/endpoints/{endpoint_id}；暂缓（LLM/Agent/MCP/通道）
-	"mcp.endpoints.preview":                      true, // POST /api/v1/mcp/endpoints/preview；暂缓（LLM/Agent/MCP/通道）
-	"mcp.endpoints.rotate-token":                 true, // POST /api/v1/mcp/endpoints/{endpoint_id}/token；暂缓（LLM/Agent/MCP/通道）
-	"mcp.endpoints.update":                       true, // PUT /api/v1/mcp/endpoints/{endpoint_id}；暂缓（LLM/Agent/MCP/通道）
-	"mcp.status":                                 true, // GET /api/v1/mcp/status；暂缓（LLM/Agent/MCP/通道）
-	"mcp.toggle":                                 true, // PUT /api/v1/mcp/status；暂缓（LLM/Agent/MCP/通道）
 	"offline.exports.content":                    true, // GET /api/v1/offline/exports/{export_id}/content
 	"offline.exports.create":                     true, // POST /api/v1/offline/exports
 	"offline.exports.get":                        true, // GET /api/v1/offline/exports/{export_id}
@@ -132,20 +88,6 @@ var expectedUnmountedOperations = map[string]bool{
 	"offline.manifest":                           true, // GET /api/v1/offline/manifest
 	"offline.profiles":                           true, // POST /api/v1/offline/profiles
 	"people.show":                                true, // GET /api/v1/people/{tmdb_person_id}
-	"session.attachments.download":               true, // GET /api/v1/sessions/{session_id}/attachments/{attachment_id}；暂缓（LLM/Agent/MCP/通道）
-	"session.attachments.upload":                 true, // POST /api/v1/sessions/attachments；暂缓（LLM/Agent/MCP/通道）
-	"session.compact-context":                    true, // POST /api/v1/sessions/{session_id}/compact-context；暂缓（LLM/Agent/MCP/通道）
-	"session.delete":                             true, // DELETE /api/v1/sessions/{session_id}；暂缓（LLM/Agent/MCP/通道）
-	"session.follow":                             true, // GET /api/v1/sessions/{session_id}/events；暂缓（LLM/Agent/MCP/通道）
-	"session.fork":                               true, // POST /api/v1/sessions/{session_id}/fork；暂缓（LLM/Agent/MCP/通道）
-	"session.get-transcript":                     true, // GET /api/v1/sessions/{session_id}；暂缓（LLM/Agent/MCP/通道）
-	"session.handoff.prompt":                     true, // POST /api/v1/agent-handoff；暂缓（LLM/Agent/MCP/通道）
-	"session.list":                               true, // GET /api/v1/sessions；暂缓（LLM/Agent/MCP/通道）
-	"session.rename":                             true, // PATCH /api/v1/sessions/{session_id}；暂缓（LLM/Agent/MCP/通道）
-	"session.retry":                              true, // POST /api/v1/sessions/{session_id}/retry；暂缓（LLM/Agent/MCP/通道）
-	"session.start":                              true, // POST /api/v1/sessions；暂缓（LLM/Agent/MCP/通道）
-	"session.stop":                               true, // POST /api/v1/sessions/{session_id}/stop；暂缓（LLM/Agent/MCP/通道）
-	"skills.list":                                true, // GET /api/v1/skills；暂缓（LLM/Agent/MCP/通道）
 	"system.spec":                                true, // GET /api/v1/spec
 	"ui.apps.errors.report":                      true, // POST /api/v1/ui/apps/{entry_id}/errors
 	"ui.apps.file":                               true, // GET /api/v1/plugins/{entry_id}/web/{path}
@@ -174,6 +116,67 @@ var expectedUnmountedOperations = map[string]bool{
 	"extension.token.show":    true, // GET /api/v1/extension/token
 	"extension.token.create":  true, // POST /api/v1/extension/token
 	"extension.token.revoke":  true, // DELETE /api/v1/extension/token
+	// Removed AI/LLM/Agent/MCP/channel/session endpoints (see contracts.RemovedRoutes).
+	"channels.accounts.unbind":        true, // DELETE /api/v1/channels/{channel_id}/accounts/{account_id}
+	"channels.bindings.input":         true, // POST /api/v1/channels/bindings/{binding_id}/input
+	"channels.bindings.start":         true, // POST /api/v1/channels/bindings
+	"channels.bindings.status":        true, // GET /api/v1/channels/bindings/{binding_id}
+	"channels.im.accounts.list":       true, // GET /api/v1/channels/im/{channel}/accounts
+	"channels.im.accounts.unbind":     true, // DELETE /api/v1/channels/im/{channel}/accounts/{account_id}
+	"channels.im.bindings.start":      true, // POST /api/v1/channels/im/{channel}/bindings
+	"channels.im.bindings.status":     true, // GET /api/v1/channels/im/{channel}/bindings/{challenge_id}
+	"channels.im.feishu.bind":         true, // POST /api/v1/channels/im/feishu/bindings
+	"channels.im.push.test":           true, // POST /api/v1/channels/im/push-test
+	"channels.list":                   true, // GET /api/v1/channels
+	"channels.weixin.accounts.list":   true, // GET /api/v1/channels/weixin/accounts
+	"channels.weixin.accounts.unbind": true, // DELETE /api/v1/channels/weixin/accounts/{account_id}
+	"channels.weixin.bindings.start":  true, // POST /api/v1/channels/weixin/bindings
+	"channels.weixin.bindings.status": true, // GET /api/v1/channels/weixin/bindings/{challenge_id}
+	"channels.weixin.bindings.verify": true, // POST /api/v1/channels/weixin/bindings/{challenge_id}/verify-code
+	"llm.catalog.providers":           true, // GET /api/v1/llm/catalog/providers
+	"llm.chatgpt.authorize":           true, // POST /api/v1/llm/chatgpt/authorize
+	"llm.chatgpt.complete":            true, // POST /api/v1/llm/chatgpt/complete
+	"llm.defaults.show":               true, // GET /api/v1/llm/defaults
+	"llm.defaults.update":             true, // PUT /api/v1/llm/defaults
+	"llm.models":                      true, // GET /api/v1/llm/models
+	"llm.models.discover":             true, // POST /api/v1/llm/models/discover
+	"llm.presets":                     true, // GET /api/v1/llm/presets
+	"llm.providers.create":            true, // POST /api/v1/llm/providers
+	"llm.providers.delete":            true, // DELETE /api/v1/llm/providers/{provider_id}
+	"llm.providers.list":              true, // GET /api/v1/llm/providers
+	"llm.providers.models":            true, // GET /api/v1/llm/providers/{provider_id}/models
+	"llm.providers.models.refresh":    true, // POST /api/v1/llm/providers/{provider_id}/models/refresh
+	"llm.providers.models.visibility": true, // POST /api/v1/llm/providers/{provider_id}/models/visibility
+	"llm.providers.show":              true, // GET /api/v1/llm/providers/{provider_id}
+	"llm.providers.update":            true, // PUT /api/v1/llm/providers/{provider_id}
+	"llm.providers.verify":            true, // POST /api/v1/llm/providers/{provider_id}/verify
+	"llm.web-search.clear":            true, // DELETE /api/v1/llm/web-search
+	"llm.web-search.show":             true, // GET /api/v1/llm/web-search
+	"llm.web-search.test":             true, // POST /api/v1/llm/web-search/test
+	"llm.web-search.update":           true, // PUT /api/v1/llm/web-search
+	"mcp.endpoints.check":             true, // POST /api/v1/mcp/endpoints/{endpoint_id}/check
+	"mcp.endpoints.create":            true, // POST /api/v1/mcp/endpoints
+	"mcp.endpoints.delete":            true, // DELETE /api/v1/mcp/endpoints/{endpoint_id}
+	"mcp.endpoints.preview":           true, // POST /api/v1/mcp/endpoints/preview
+	"mcp.endpoints.rotate-token":      true, // POST /api/v1/mcp/endpoints/{endpoint_id}/token
+	"mcp.endpoints.update":            true, // PUT /api/v1/mcp/endpoints/{endpoint_id}
+	"mcp.status":                      true, // GET /api/v1/mcp/status
+	"mcp.toggle":                      true, // PUT /api/v1/mcp/status
+	"session.attachments.download":    true, // GET /api/v1/sessions/{session_id}/attachments/{attachment_id}
+	"session.attachments.upload":      true, // POST /api/v1/sessions/attachments
+	"session.compact-context":         true, // POST /api/v1/sessions/{session_id}/compact-context
+	"session.delete":                  true, // DELETE /api/v1/sessions/{session_id}
+	"session.follow":                  true, // GET /api/v1/sessions/{session_id}/events
+	"session.fork":                    true, // POST /api/v1/sessions/{session_id}/fork
+	"session.get-transcript":          true, // GET /api/v1/sessions/{session_id}
+	"session.handoff.prompt":          true, // POST /api/v1/agent-handoff
+	"session.list":                    true, // GET /api/v1/sessions
+	"session.rename":                  true, // PATCH /api/v1/sessions/{session_id}
+	"session.retry":                   true, // POST /api/v1/sessions/{session_id}/retry
+	"session.start":                   true, // POST /api/v1/sessions
+	"session.stop":                    true, // POST /api/v1/sessions/{session_id}/stop
+	"skills.list":                     true, // GET /api/v1/skills
+
 }
 
 func contractSegmentMatches(routeSeg, specSeg string) bool {

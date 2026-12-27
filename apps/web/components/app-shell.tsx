@@ -18,7 +18,6 @@ import { SearchCommand, type SearchSubmitOptions } from "@/components/search-com
 import { Sidebar } from "@/components/sidebar";
 import { SubscribeEntryProvider } from "@/components/subscribe-entry";
 import { MovieclawMark } from "@/components/brand";
-import { AgentConversationsProvider } from "@/lib/agent-conversations";
 import { useAppNavigationTracking, useBackNavigation } from "@/lib/back-navigation";
 import { BackdropProvider } from "@/lib/backdrop";
 import type { SearchScope, SearchVertical } from "@/lib/categories";
@@ -42,16 +41,13 @@ import { useSession } from "@/lib/session";
  * 应用外壳：全站骨架布局，所有导航态由 URL 驱动。
  *
  * 每个页面都是真实路由——刷新保留、可分享、前进后退可用：
- *   /                    银玻璃=新任务氛围页；Netflix 无首页（replace 到 /library，
- *                        原内容首页 Billboard 已并入媒体库页，2026-09 修订）
+ *   /                    replace 到 /library（旧书签与 PWA 冷启动入口）
  *   /library             媒体库（内容的一等入口；Netflix 主题顶部带 Billboard）
- *   /new                 AI 新任务（Netflix 顶栏「＋ 新任务」与银玻璃手机「更多 → 新会话」的落点）
  *   /discover/movie|tv   发现电影 / 剧集
  *   /subscriptions       我的订阅
  *   /activity            活动（观看 / 任务）
  *   /media/[type]/[id]   影片详情
  *   /search?q=…          跨站搜索结果（范围/快照都在查询参数里）
- *   /sessions/[id]       AI 会话
  *   /settings/[section]  设置各分区
  *
  * 外壳按主题分两副骨架（docs/design/web-themes.md）：
@@ -74,9 +70,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       应用启动各拉取一次、Context 共享，设置页的改动即时同步到所有消费页面。 */}
     <SearchPrefsProvider>
     <UiPrefsProvider>
-    {/* AgentConversationsProvider：AI 会话的全站状态（侧栏最近会话 +
-      /sessions/[id] 会话页共用），刷新后按会话编号自动回放未完成任务。 */}
-    <AgentConversationsProvider>
     {/* SubscribeEntryProvider：海报卡片「订阅影片」按钮的全站入口，
       订阅弹层只在这里挂一份（见 components/subscribe-entry.tsx）。 */}
     <SubscribeEntryProvider>
@@ -84,7 +77,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <AppShellBody>{children}</AppShellBody>
     </ThemeGate>
     </SubscribeEntryProvider>
-    </AgentConversationsProvider>
     </UiPrefsProvider>
     </SearchPrefsProvider>
     </FeedbackProvider>
@@ -133,7 +125,7 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
     setTopBarActionsState(node);
     return () => setTopBarActionsState((current) => (current === node ? null : current));
   }, []);
-  // 页面标题顶替顶栏字标（如会话页），见 lib/page-chrome.tsx 的 setTopBarTitle。
+  // 页面标题顶替顶栏字标（如订阅页），见 lib/page-chrome.tsx 的 setTopBarTitle。
   // 存 token 对象而非裸字符串：撤销时按引用比对，新旧页面短暂共存且标题恰好
   // 相同时，先卸载那个的清理不会误清新页面刚挂上的标题。
   const [topBarTitle, setTopBarTitleState] = useState<
@@ -236,10 +228,10 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
   };
 
   // 全站布局规范：默认所有页面都铺一层模糊蒙版（.page-scrim）压住背景大图、
-  // 突出页面主题内容；例外是「氛围页」——「新任务」首页（路由 /）与两个影片
-  // 详情页（媒体库条目 /library/x/item/y 与发现页条目 /media/...）。两类详情都用
-  // 页面内部的有限高度剧照，并由自身渐变保证内容可读。新增路由无需登记，
-  // 自动继承蒙版。Netflix 主题是纯色平铺设计，蒙版整体不渲染（§3.5）。
+  // 突出页面主题内容；例外是「氛围页」——两个影片详情页（媒体库条目
+  // /library/x/item/y 与发现页条目 /media/...）。两类详情都用页面内部的有限高度
+  // 剧照，并由自身渐变保证内容可读。新增路由无需登记，自动继承蒙版。
+  // Netflix 主题是纯色平铺设计，蒙版整体不渲染（§3.5）。
   // Netflix 主题的 /library 顶部是原内容首页并入的全出血 Billboard
   // （plugins/netflix/src/components/library-hero.tsx），同为大图直出的氛围页：
   // 不加顶栏让位，让画面从透明顶栏底下穿过（银玻璃的 /library 不在此列）。
@@ -247,13 +239,6 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
   // 同一份判定短路（Netflix 桌面全出血页渲染 PageNav 会被 z-40 顶栏盖住），
   // 两处必须同源，改动路由清单时只动一处。
   const isHome = isHomeRoute(pathname, slots.libraryHero != null);
-  // Agent 对话页走沉浸模式：蒙版换成完全不透明的 .page-solid，整页盖掉
-  // 背景大图（密集文本页不允许透图）；侧栏切换为实色形态。
-  // 银玻璃手机上 /new 同样沉浸：新会话是一张「还没有消息的会话页」（顶栏标题
-  // + 返回、空白正文、贴底输入条，见 components/new-task.tsx），发出第一条后
-  // 原地变成 /sessions/[id]，两页外观必须同构才不会跳变。
-  const isImmersive =
-    pathname.startsWith("/sessions/") || (isMobile && !cinema && pathname === "/new");
   // 银玻璃桌面沉浸页（发现页 /discover/...、发现页详情 /media/... 与媒体库条目
   // /library/x/item/y）：这层蒙版背后只有静态背景图，模糊直接烘到 body::before 上，
   // 避免滚动时全屏 backdrop-filter 整窗重算（见 globals.css 的 html.detail-preblur）。
@@ -267,13 +252,6 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
       pathname.startsWith("/media/") ||
       /^\/library\/\d+\/item\/\d+/.test(pathname));
 
-  // 沉浸路由标记：强刷时由 layout.tsx 的内联脚本在首帧绘制前打上（避免闪出
-  // 背景大图），这里负责客户端路由切换时的双向同步——进入 /sessions/[id] 关掉背景
-  // 大图伪元素，离开时恢复其他页面的大图。
-  useEffect(() => {
-    document.documentElement.classList.toggle("immersive-route", isImmersive);
-  }, [isImmersive]);
-
   useEffect(() => {
     document.documentElement.classList.toggle("detail-preblur", desktopDetailScrim);
     document.documentElement.classList.toggle("discover-immersive", desktopDiscover);
@@ -286,9 +264,8 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
   // 移动端顶栏归属：详情类页面自带 PageNav（返回 + 标题 + 页面操作），
   // 全局顶栏再叠一条就成了两层顶栏，于是把这一行让给页面自己（见 lib/page-chrome.tsx）。
   const showMobileTopBar = isMobile && pageNavCount === 0;
-  // 银玻璃移动端的液态玻璃底栏：Agent 会话页（沉浸路由）不显示——页底是会话
-  // 输入行，底栏压上去就挡住了；iOS 信息的会话页同样收起标签栏。
-  const showGlassTabBar = isMobile && !cinema && !isImmersive;
+  // 银玻璃移动端的液态玻璃底栏。
+  const showGlassTabBar = isMobile && !cinema;
   const pageChrome = useMemo(
     () => ({
       registerPageNav,
@@ -356,7 +333,6 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
       onOpenSettings={openSettings}
       collapsed={sidebarCollapsed}
       onToggleCollapse={toggleSidebar}
-      flat={isImmersive}
     />
   );
 
@@ -381,7 +357,7 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
               />
             )}
             <main className="absolute inset-0">{mobileMainContent}</main>
-            {!isImmersive && <slots.mobileTabBar />}
+            <slots.mobileTabBar />
           </div>
         ) : (
           /* —— Netflix 桌面：顶栏 + 全宽内容 ——
@@ -395,7 +371,7 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
             {isSettings ? (
               <div className="topnav-offset absolute inset-0 flex">
                 {/* 分区菜单贴全站 4vw 左基线（与顶栏字标同一条线），内容区随后左锚定 */}
-                <aside className="h-full w-[300px] shrink-0 pl-[var(--page-inset)]">
+                <aside className="h-full w-[260px] shrink-0 pl-[var(--page-inset)]">
                   {sidebarNode}
                 </aside>
                 <main className="h-full min-w-0 flex-1">{children}</main>
@@ -417,12 +393,11 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
     {/* 全屏背景蒙版（.page-scrim）：作为 .app-shell 的兄弟节点、
       z 介于 body::before(0) 与 app-shell(10) 之间：压住背景大图、托住内容。
       全站统一一档，模糊度/暗度由「设置 → 外观 → 界面质感」的滑杆驱动
-      （--scrim-blur / --scrim-dark，见 lib/ui-prefs.tsx）；例外是「新任务」
-      首页大图直出的氛围页门面（见 isHome），以及银玻璃桌面影片详情
-      （发现页 /media/... 与媒体库条目 /library/x/item/y）：它们与发现页同款
+      （--scrim-blur / --scrim-dark，见 lib/ui-prefs.tsx）；例外是银玻璃桌面影片
+      详情（发现页 /media/... 与媒体库条目 /library/x/item/y）：它们与发现页同款
       沉浸外框（页内剧照层 + 窗口背景模糊），同样铺这层蒙版。 */}
     {(!isHome || desktopDetailScrim) && (
-      <div className={isImmersive ? "page-solid" : "page-scrim"} aria-hidden="true" />
+      <div className="page-scrim" aria-hidden="true" />
     )}
     {isMobile ? (
       /* —— 移动端骨架：单栏 + 顶栏 + 液态玻璃底栏（docs/design/web-themes-mobile/04） ——
@@ -468,14 +443,14 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
         className="app-shell viewport-app-height relative z-10 flex w-full gap-3.5 p-3.5"
         // 侧栏当前宽度：沉浸页（发现 / 订阅首页有 Hero 时）的大图从侧栏底下铺到窗口左沿，
         // 文字与海报行按它让出侧栏（components/immersive-hero.tsx 的 DESKTOP_IMMERSIVE_FRAME）
-        style={{ "--sidebar-w": !isSettings && sidebarCollapsed ? "68px" : "300px" } as React.CSSProperties}
+        style={{ "--sidebar-w": !isSettings && sidebarCollapsed ? "68px" : "260px" } as React.CSSProperties}
       >
         {/* —— 左栏：浮起的玻璃侧栏卡片 ——
           宽度随折叠态动画（仅工作台可折叠；设置模式的分区菜单始终全宽）。 */}
         {/* relative z-20：沉浸页的大图从侧栏底下穿过，侧栏要压在主区之上 */}
         <aside
           className={`relative z-20 h-full shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
-            !isSettings && sidebarCollapsed ? "w-[68px]" : "w-[300px]"
+            !isSettings && sidebarCollapsed ? "w-[68px]" : "w-[260px]"
           }`}
         >
           {sidebarNode}
@@ -496,20 +471,16 @@ function AppShellBody({ children }: { children: React.ReactNode }) {
 
 /** pathname → 侧栏选中项 id（找不到对应项时返回空串，侧栏无高亮） */
 function navIdFromPath(pathname: string): string {
-  if (pathname === "/" || pathname === "/new") return "new";
-  if (pathname.startsWith("/library")) return "library";
+  if (pathname === "/" || pathname.startsWith("/library")) return "library";
   if (pathname.startsWith("/subscriptions")) return "subscriptions";
   if (pathname.startsWith("/activity")) return "tasks";
   if (pathname.startsWith("/discover/")) return "discover";
-  const session = /^\/sessions\/([^/]+)$/.exec(pathname);
-  return session ? session[1] : "";
+  return "";
 }
 
 /** 侧栏项 id → 路由地址（与 navIdFromPath 互逆） */
 function pathOfNavId(id: string): Route {
   switch (id) {
-    case "new":
-      return "/";
     case "library":
       return "/library" as Route;
     case "subscriptions":
@@ -519,7 +490,7 @@ function pathOfNavId(id: string): Route {
     case "discover":
       return "/discover/movie" as Route;
     default:
-      return `/sessions/${id}` as Route;
+      return "/library" as Route;
   }
 }
 
@@ -530,11 +501,10 @@ function pathOfNavId(id: string): Route {
  *   - 标签根页（媒体库 / 订阅 / 活动 / 我的）挂大字标题（setTopBarTitle 的 large），
  *     即 iOS 标签根页的 `.inlineLarge`：一行粗体大字就在顶栏这 52px 里，不另占一行；
  *   - 发现页挂的是标题菜单节点（setTopBarLeading：大字「电影 / 剧集」+ 数据源小字 + ⌄）；
- *   - 深层页（会话页）挂正文字号的小标题，左侧带返回键。
+ *   - 深层页挂正文字号的小标题，左侧带返回键。
  * Netflix 手机顶栏形态不动：没有标题时是 M 标回媒体库。
  *
- * 右侧：页面注入的控件 → 搜索（最右）。原先管理员在搜索左边还有一颗「+」新会话，
- * 随原生 App 一起去掉（用户拍板），新会话入口在「我的 → 最近会话」首行。
+ * 右侧：页面注入的控件 → 搜索（最右）。
  * 搜索按所在标签预选模式（同 App 的 AppTopBar）：发现 / 订阅 → 影视，媒体库 → 媒体库，
  * 活动 → 资源；只作用于这一次打开，不改写面板记住的上次模式。
  *
@@ -558,7 +528,7 @@ function MobileTopBar({
   leading?: React.ReactNode;
   /** 当前页面挂上来的标题：有则显示在左侧（见 setTopBarTitle） */
   title?: string;
-  /** 标题的附加选项：返回落点、大字、隐藏搜索 */
+  /** 标题的附加选项：返回落点、大字 */
   titleOptions?: TopBarTitleOptions;
 }) {
   const t = useTranslations();
@@ -578,7 +548,7 @@ function MobileTopBar({
           <div className="flex min-w-0 shrink items-center pl-1">{leading}</div>
         ) : title ? (
           <>
-            {/* 返回键（银玻璃）：会话页这类深层页在手机上底栏收起，
+            {/* 返回键（银玻璃）：深层页在手机上底栏收起，
                 顶栏是唯一能离开的地方；能回就按历史回，回不了落到页面给的地址。
                 Netflix 主题的顶栏形态不动。 */}
             {backHref && !cinema && (
@@ -626,7 +596,7 @@ function MobileTopBar({
           {actions}
           {/* 搜索固定在最右（右上角）。SearchCommand 自带全局 ⌘K 监听，全站只能挂一份：
               详情页的 PageNav 认领顶栏时本组件不渲染，搜索键改由 PageNav 挂 */}
-          {canOpenSearch && !(titleOptions?.hideSearch && !cinema) && (
+          {canOpenSearch && (
             <div className="shrink-0">
               <SearchCommand
                 onSearch={onSearch}

@@ -44,10 +44,8 @@ export function SettingsOverviewSection() {
  */
 function UpdateNoticeCard({ pending }: { pending: PendingUpdateView }) {
   const t = useTranslations();
-  // 应用与模型可能同时有更新：只说更要紧的那个（应用版本），与侧栏入口同款
-  const label = pending.app_version
-    ? t("settings.overview.appUpdate", { version: pending.app_version })
-    : t("settings.overview.modelUpdate", { tag: pending.model_tag ?? "" });
+  if (!pending.app_version) return null;
+  const label = t("settings.overview.appUpdate", { version: pending.app_version });
   return (
     <Link
       href="/settings/app"

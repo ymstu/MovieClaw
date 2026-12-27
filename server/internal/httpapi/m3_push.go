@@ -44,12 +44,12 @@ func pushRelayErrorText(locale string, e *pushRelayCallError) string {
 }
 
 func pushNetworkError(locale string, err error) *pushRelayCallError {
-	reasonKey := "cloud.network.unknown"
+	reasonKey := "push.relay.networkUnknown"
 	var ne interface{ Timeout() bool }
 	if errors.As(err, &ne) && ne.Timeout() {
-		reasonKey = "cloud.network.timeout"
+		reasonKey = "push.relay.networkTimeout"
 	} else if strings.Contains(strings.ToLower(err.Error()), "connect") {
-		reasonKey = "cloud.network.connect"
+		reasonKey = "push.relay.networkConnect"
 	}
 	return &pushRelayCallError{
 		Key:     "push.relay.network",
@@ -270,15 +270,9 @@ func pushStrPtr(s string) *string {
 }
 
 func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushChannelsView, error) {
-	channels, cloud, err := a.loadPushChannelList(ctx, locale)
+	channels, err := a.loadPushChannelList(ctx, locale)
 	if err != nil {
 		return pushChannelsView{}, err
-	}
-	cloudState := "disconnected"
-	if cloud.Connected {
-		cloudState = "connected"
-	} else if cloud.Pairing {
-		cloudState = "pairing"
 	}
 	devices, err := a.pushRegisteredDevices(ctx, nil)
 	if err != nil {
@@ -292,14 +286,7 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 	for t := range byTopic {
 		topics = append(topics, t)
 	}
-	sort.Slice(topics, func(i, j int) bool {
-		oi := topics[i] == pushOfficialTopic
-		oj := topics[j] == pushOfficialTopic
-		if oi != oj {
-			return oi
-		}
-		return topics[i] < topics[j]
-	})
+	sort.Strings(topics)
 	deviceCount := map[string]int{}
 	uncovered := []pushUncoveredAppView{}
 	for _, topic := range topics {
@@ -312,7 +299,7 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 	}
 	views := make([]pushChannelView, 0, len(channels))
 	for _, ch := range channels {
-		state, text := pushChannelState(ch, cloudState, locale)
+		state, text := pushChannelState(ch, locale)
 		rs := pushRuntimeStateFor(ch.ID)
 		var lastSuccessStr *string
 		if rs.LastSuccessAt != nil {
@@ -333,7 +320,7 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 			authModePtr = pushStrPtr(ch.Info.AuthMode)
 			softwarePtr = pushStrPtr(ch.Info.Software)
 		}
-		quota := pushQuotaView(ch, cloud.Limits, rs.Quota)
+		quota := pushQuotaView(rs.Quota)
 		views = append(views, pushChannelView{
 			ID: ch.ID, Kind: ch.Kind, Name: ch.Name, Enabled: ch.Enabled,
 			State: state, StatusText: text, URL: urlPtr, AuthMode: authModePtr,
@@ -342,20 +329,15 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 			DeviceCount: deviceCount[ch.ID],
 		})
 	}
-	return pushChannelsView{CloudState: cloudState, Channels: views, Uncovered: uncovered}, nil
+	// cloud_state stays "disconnected" for older native clients that still
+	// decode the field; MovieClaw Cloud itself has been removed.
+	return pushChannelsView{CloudState: "disconnected", Channels: views, Uncovered: uncovered}, nil
 }
 
-func pushChannelState(ch pushChannel, cloudState, locale string) (string, string) {
+func pushChannelState(ch pushChannel, locale string) (string, string) {
 	rs := pushRuntimeStateFor(ch.ID)
 	if !ch.Enabled {
 		return "inactive", i18n.T(locale, "push.channels.disabled", nil)
-	}
-	if ch.Kind == "official" && cloudState != "connected" {
-		text := ch.Problem
-		if text == "" {
-			text = i18n.T(locale, "push.channels.disconnected", nil)
-		}
-		return "inactive", text
 	}
 	if ch.Problem != "" {
 		return "error", ch.Problem
@@ -383,7 +365,7 @@ func pushQuotaIntOrNil(v any) any {
 	return nil
 }
 
-func pushQuotaView(ch pushChannel, cloudLimits map[string]int, quota map[string]any) map[string]any {
+func pushQuotaView(quota map[string]any) map[string]any {
 	if quota != nil {
 		if day, ok := quota["day"].(map[string]any); ok {
 			expired := false
@@ -402,11 +384,6 @@ func pushQuotaView(ch pushChannel, cloudLimits map[string]int, quota map[string]
 					"reset_at":  resetAt,
 				}
 			}
-		}
-	}
-	if ch.Kind == "official" {
-		if lim, ok := cloudLimits["day"]; ok {
-			return map[string]any{"limit": lim, "used": nil, "remaining": nil, "reset_at": nil}
 		}
 	}
 	return nil
@@ -502,7 +479,6 @@ func (a *App) pushProbeRelay(ctx context.Context, rawURL, locale string) relayPr
 
 func (a *App) registerPushRoutes(r chi.Router) {
 	r.Get("/api/v1/push/channels", a.handlePushChannelsGet)
-	r.Put("/api/v1/push/channels/official", a.handlePushOfficialSet)
 	r.Post("/api/v1/push/relays/probe", a.handlePushRelayProbe)
 	r.Post("/api/v1/push/relays", a.handlePushRelayCreate)
 	r.Patch("/api/v1/push/relays/{relay_id}", a.handlePushRelayUpdate)
@@ -533,58 +509,6 @@ func (a *App) handlePushChannelsGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view, err := a.buildPushChannelsView(r.Context(), locale)
-	if err != nil {
-		writeAppError(w, r, locale, err)
-		return
-	}
-	writeOK(w, view, "success")
-}
-
-func (a *App) handlePushOfficialSet(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	locale := localeFrom(r)
-	if _, ok := a.requirePushAdmin(w, r, locale); !ok {
-		return
-	}
-	obj, _, err := readJSONObjectBody(r)
-	if err != nil {
-		jsonInvalid(w, r, locale)
-		return
-	}
-	var details []map[string]any
-	raw, present := obj["enabled"]
-	var enabled bool
-	if !present {
-		details = append(details, detail("missing", []string{"body", "enabled"}, "Field required", obj))
-	} else if b, ok := raw.(bool); ok {
-		enabled = b
-	} else {
-		details = append(details, detail("bool_parsing", []string{"body", "enabled"}, "Input should be a valid boolean", raw))
-	}
-	if len(details) > 0 {
-		validationError(w, r, locale, details)
-		return
-	}
-	cfg, err := a.loadPushChannels(ctx)
-	if err != nil {
-		writeAppError(w, r, locale, err)
-		return
-	}
-	cfg.OfficialEnabled = enabled
-	if err := a.savePushChannels(ctx, cfg); err != nil {
-		writeAppError(w, r, locale, err)
-		return
-	}
-	if enabled {
-		cloud := a.loadPushCloud(ctx)
-		if cloud.Connected && len(cloud.Endpoints) > 0 {
-			if info, cerr := pushFetchRelayInfo(ctx, cloud.Endpoints[0], "", locale); cerr == nil {
-				cfg.OfficialInfo = info
-				_ = a.savePushChannels(ctx, cfg)
-			}
-		}
-	}
-	view, err := a.buildPushChannelsView(ctx, locale)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
@@ -899,22 +823,6 @@ func (a *App) handlePushRelayRefresh(w http.ResponseWriter, r *http.Request) {
 	cfg, err := a.loadPushChannels(ctx)
 	if err != nil {
 		writeAppError(w, r, locale, err)
-		return
-	}
-	if relayID == pushOfficialID {
-		cloud := a.loadPushCloud(ctx)
-		if cloud.Connected && len(cloud.Endpoints) > 0 {
-			if info, cerr := pushFetchRelayInfo(ctx, cloud.Endpoints[0], "", locale); cerr == nil {
-				cfg.OfficialInfo = info
-				_ = a.savePushChannels(ctx, cfg)
-			}
-		}
-		view, verr := a.buildPushChannelsView(ctx, locale)
-		if verr != nil {
-			writeAppError(w, r, locale, verr)
-			return
-		}
-		writeOK(w, view, "success")
 		return
 	}
 	idx := -1

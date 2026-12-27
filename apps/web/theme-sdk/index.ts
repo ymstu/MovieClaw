@@ -51,7 +51,6 @@ export { useSearchAccess } from "@/lib/search-access";
 export { NoticeCenter } from "@/components/notice-center";
 export { AppUpdateDot, AppUpdateEntry, usePendingUpdate } from "@/components/app-update-entry";
 export { taskActivityBadge, useTaskActivity, type TaskActivityBadge } from "@/lib/task-activity";
-export { useAgentConversations } from "@/lib/agent-conversations";
 
 // —— 媒体与图片 ——
 export { PosterImage } from "@/components/poster-image";

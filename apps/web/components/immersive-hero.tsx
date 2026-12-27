@@ -51,7 +51,7 @@ import { useTapGuard } from "@/lib/use-tap-guard";
  * - 卡片：没有 Hero（豆瓣视角、筛选结果、加载失败）时是一张深色圆角卡片。
  */
 export const DESKTOP_IMMERSIVE_FRAME =
-  "md:-my-3.5 md:-mr-3.5 md:-ml-[calc(var(--sidebar-w,300px)+28px)] md:[--immersive-inset:calc(var(--sidebar-w,300px)+28px)]";
+  "md:-my-3.5 md:-mr-3.5 md:-ml-[calc(var(--sidebar-w,260px)+28px)] md:[--immersive-inset:calc(var(--sidebar-w,260px)+28px)]";
 /** 沉浸外框里给侧栏让位的左内边距（手机与卡片外框下变量不存在，等于 0） */
 export const IMMERSIVE_INSET = "pl-[var(--immersive-inset,0px)]";
 

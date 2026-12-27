@@ -7,7 +7,7 @@
     "workerScope": "Las credenciales del transcodificador solo pueden usarse para transcodificar",
     "workerRequired": "Se requieren credenciales de worker de transcodificación. Completa la vinculación en la aplicación Worker.",
     "adminRequired": "Se requieren permisos de administrador",
-    "interactiveRequired": "Completa esta acción en la web o en la aplicación. Las credenciales de línea de comandos, transcodificador o Agent no pueden ejecutarla.",
+    "interactiveRequired": "Completa esta acción en la web o en la aplicación. Las credenciales de línea de comandos o transcodificador no pueden ejecutarla.",
     "credentialInteractive": "Inicia sesión en MovieClaw como administrador desde la web o la aplicación para emitir credenciales.",
     "searchPermission": "Pide a tu administrador que habilite la búsqueda en trackers para tu cuenta",
     "subscriptionPermission": "Pide a tu administrador que habilite las suscripciones para tu cuenta",
@@ -28,8 +28,6 @@
     "alreadyInitialized": "La configuración inicial ya se completó; no se puede crear otra cuenta de administrador",
     "accountDisabled": "Tu cuenta está desactivada. Contacta con tu administrador.",
     "sessionInvalid": "Tu sesión no es válida. Inicia sesión de nuevo.",
-    "agentTokenExpired": "El token del Agent ha caducado. Inicia una nueva ejecución del Agent.",
-    "mcpTokenExpired": "El token de invocación de MCP ha caducado",
     "pairingSourceQueueFull": "Hay demasiadas solicitudes pendientes desde este origen. Gestiónalas en la página «Dispositivos» o espera a que caduquen.",
     "deviceMissing": "Este dispositivo no existe o ha sido revocado",
     "imageUnsupported": "Sube una imagen en formato JPG, PNG, WebP, GIF o AVIF",
@@ -54,14 +52,6 @@
     "notDirectory": "Esta ruta existe, pero es un archivo y no un directorio. Corrige el lado local de la asignación de rutas.",
     "missing": "Este directorio no existe en MovieClaw. El volumen de descargas no está montado en MovieClaw o el lado local de la asignación de rutas es incorrecto.",
     "unmapped": "Ninguna asignación de rutas cubre el directorio indicado por el descargador. MovieClaw no puede traducirlo a una ubicación accesible."
-  },
-  "cloud": {
-    "renewRejected": "MovieClaw Cloud rechazó la renovación: {detail}",
-    "notLinked": "Este servidor aún no está vinculado a una cuenta de MovieClaw",
-    "alreadyLinked": "Este servidor ya está vinculado a una cuenta de MovieClaw. Desconéctalo antes de cambiar de cuenta.",
-    "nameTooLong": "El nombre del servidor puede tener como máximo 64 caracteres",
-    "pairingThrottled": "Se han solicitado códigos de vinculación con demasiada frecuencia. Inténtalo de nuevo más tarde.",
-    "pairingRejected": "MovieClaw Cloud rechazó la solicitud de conexión (HTTP {status})"
   },
   "playback": {
     "fileOrItemRequired": "Indica file_id o media_item_id",
@@ -294,7 +284,7 @@
     "deliveryStopped": "El plugin de entrega fiable de eventos no está en ejecución",
     "safeModeInactive": "El modo seguro no está activo",
     "callbackDisabled": "El endpoint de callback del plugin está desactivado",
-    "webConsentInteractive": "Las páginas de plugins actúan en nombre del usuario que ha iniciado sesión. Solo un administrador puede otorgar el consentimiento desde la web en Ajustes → Plugins; las credenciales del agente o de la línea de comandos no pueden otorgarlo.",
+    "webConsentInteractive": "Las páginas de plugins actúan en nombre del usuario que ha iniciado sesión. Solo un administrador puede otorgar el consentimiento desde la web en Ajustes → Plugins; las credenciales de la línea de comandos no pueden otorgarlo.",
     "webMissing": "El plugin {id} no tiene página web",
     "replayFailed": "Error al reintentar el evento: {error}",
     "pageMissing": "Esta página de plugin no existe",
@@ -349,21 +339,6 @@
     "historySnapshotMissing": "Este historial de búsqueda aún no tiene una instantánea de resultados. Vuelve a buscar para generarla.",
     "presetSitesMissing": "La categoría personalizada «{name}» selecciona sitios que no existen: {sites}"
   },
-  "webSearch": {
-    "providerRequired": "Elige primero un proveedor de búsqueda",
-    "providerUnsupported": "Proveedor de búsqueda no compatible",
-    "invalidKey": "La clave de API no es válida o no tiene permisos. Compruébala y vuelve a pegarla.",
-    "keyForProvider": "Introduce una clave de API. Al cambiar de proveedor se requiere una clave nueva.",
-    "keyPaste": "Pega primero una clave de API",
-    "authFailed": "La clave de API de búsqueda no es válida o no tiene permisos. Compruébala en Ajustes → Preferencias de IA → Búsqueda web. No sigas reintentando con la misma clave.",
-    "rateLimited": "El servicio de búsqueda alcanzó su límite de frecuencia o cuota. Inténtalo más tarde sin repetir de inmediato la misma búsqueda.",
-    "timedOut": "El servicio de búsqueda agotó el tiempo de espera tras 12 segundos. Inténtalo más tarde. Si el servidor está en China continental, activa un proxy para Búsqueda web en Ajustes → Red.",
-    "connectFailed": "No se pudo conectar con el servicio de búsqueda. Comprueba la red. Si el servidor está en China continental, activa un proxy para Búsqueda web en Ajustes → Red y vuelve a intentarlo.",
-    "paused": "Debido a fallos de conexión repetidos, las solicitudes de búsqueda se han pausado brevemente y se reanudarán de forma automática. Si el problema persiste, prueba la conectividad de Búsqueda web en Ajustes → Red.",
-    "invalidResponse": "El servicio de búsqueda devolvió contenido que no se pudo analizar.",
-    "http": "El servicio de búsqueda devolvió HTTP {status}.",
-    "httpDetail": "El servicio de búsqueda devolvió HTTP {status}: {detail}"
-  },
   "downloaders": {
     "testing": "El descargador «{name}» está probando su conexión. Espera a que termine.",
     "missing": "El descargador id={id} no existe",
@@ -405,61 +380,6 @@
     "downloaderDisabled": "El descargador «{name}» está desactivado. Actívalo en Ajustes → Descargadores o elige otro.",
     "connectionFailed": "No se pudo conectar con el sitio: {error}",
     "accessDisabled": "Sitio desactivado: {site}"
-  },
-  "agent": {
-    "negativeCursor": "El cursor de eventos SSE no puede ser negativo",
-    "runMissing": "Esta ejecución del agente no existe o su historial de eventos ha caducado",
-    "noActiveRun": "Esta sesión no tiene ninguna ejecución activa que seguir o detener",
-    "cursorOutOfRange": "El cursor de eventos SSE {cursor} está fuera del rango de eventos disponibles",
-    "transcriptMissing": "Esta sesión del agente no existe o su transcripción se ha eliminado",
-    "noInheritedContext": "La sesión de origen no tiene contexto que heredar",
-    "recordMissing": "Este registro ya no está en la sesión; es posible que se haya reescrito",
-    "retryUserOnly": "Solo se pueden reintentar los mensajes del usuario",
-    "transcriptInvalid": "El archivo de sesión del agente está vacío o su cabecera está dañada",
-    "attachmentIdInvalid": "Formato de identificador de adjunto no válido",
-    "imageEmpty": "La imagen subida está vacía. Elige otra imagen.",
-    "imageTooLarge": "La imagen es demasiado grande. Mantenla por debajo de {limit} MB.",
-    "imageFormatUnsupported": "Sube una imagen en formato JPG, PNG, WebP o GIF",
-    "imageDimensions": "Las dimensiones de la imagen ({width}x{height}) superan la longitud máxima de borde de {limit} px. Redimensiónala y vuelve a subirla.",
-    "messageImageLimit": "Un mensaje puede incluir como máximo {limit, plural, one {# imagen} other {# imágenes}}",
-    "sessionImageLimit": "Esta sesión ha alcanzado el límite de {limit, plural, one {# imagen} other {# imágenes}}. Inicia una nueva sesión para enviar más.",
-    "attachmentMissing": "Este archivo adjunto no existe o se ha limpiado",
-    "imageDecodeFailed": "No se pudo decodificar la imagen y es posible que esté dañada: {error}",
-    "attachmentUnavailable": "Este archivo adjunto no existe, ha caducado o se está usando en otra sesión. Vuelve a subirlo.",
-    "nestedRunForbidden": "Un espacio de trabajo del agente no puede iniciar otra ejecución del agente (la recursión no está permitida)",
-    "workspaceUploadForbidden": "Un espacio de trabajo del agente no puede subir archivos adjuntos de sesión",
-    "sessionMissing": "Esta sesión del agente no existe",
-    "nestedSessionForbidden": "Un espacio de trabajo del agente no puede crear otra sesión del agente (la recursión no está permitida)",
-    "sourceRunning": "La sesión de origen está en ejecución. Detenla o espera a que termine antes de crear una nueva sesión.",
-    "compressWhileRunning": "Esta sesión está en ejecución. Espera a que termine antes de compactarla.",
-    "nothingToCompress": "Esta sesión no tiene contenido para compactar",
-    "compressionFailed": "Error al compactar porque el modelo no generó un resumen. Inténtalo más tarde.",
-    "retryWhileRunning": "Esta sesión está en ejecución. Detén la ejecución antes de reintentar.",
-    "emptyMessage": "El texto del mensaje y las imágenes adjuntas no pueden estar vacíos al mismo tiempo",
-    "deleteWhileRunning": "Esta sesión está en ejecución. Detenla antes de eliminar la sesión.",
-    "stopOwnSession": "El agente actual no puede detener la sesión que lo aloja",
-    "sessionBusy": "Esta sesión ya tiene una ejecución activa. Detenla o espera a que termine. Si el servidor acaba de reiniciarse, su estado se restablecerá automáticamente en un máximo de 30 segundos.",
-    "run": {
-      "modelFailed": "La solicitud al modelo falló por un motivo desconocido.",
-      "noResult": "El flujo del modelo terminó inesperadamente sin devolver ningún resultado.",
-      "emptyTwice": "No pude generar una respuesta tras dos intentos seguidos. Puede deberse a un fallo temporal; intenta enviar tu mensaje de nuevo más tarde.",
-      "stepLimit": "La ejecución se detuvo tras alcanzar el límite de {limit, plural, one {# paso} other {# pasos}} sin finalizar. Divide la tarea en partes más pequeñas o comprueba si ha entrado en un bucle.",
-      "noTerminal": "La ejecución del agente terminó inesperadamente sin un evento final.",
-      "unexpected": "Se produjo un error inesperado durante la ejecución del agente: {error}",
-      "noTerminalRecord": "La ejecución no dejó ningún evento final.",
-      "unknown": "La ejecución falló por un motivo desconocido."
-    },
-    "specCorrupt": "La especificación base de la CLI del servidor está dañada ({path}): {detail}. El asistente no está disponible. Esto suele deberse a una imagen o paquete incompleto; actualiza a una nueva imagen y vuelve a desplegar."
-  },
-  "mcp": {
-    "endpointMissing": "Este endpoint no existe o se ha eliminado",
-    "slugInvalid": "El slug de URL solo puede contener letras minúsculas, números y guiones, sin empezar ni terminar con un guion (por ejemplo, home-assistant)",
-    "slugInUse": "El slug de URL «{slug}» ya está en uso por otro endpoint. Elige otro.",
-    "servicesMissing": "Estos servicios no existen: {services}",
-    "servicesRequired": "Selecciona al menos un servicio para que este endpoint disponga de herramientas",
-    "toolsMissing": "Estas herramientas no existen: {tools}",
-    "timeoutRange": "El tiempo de espera debe estar entre 5 y {maximum} segundos",
-    "nameRequired": "Introduce un nombre para el endpoint"
   },
   "notices": {
     "missing": "El elemento pendiente id={id} no existe"
@@ -510,12 +430,9 @@
     "serviceUnknown": "Etiqueta de servicio desconocida: {service}",
     "proxyRequired": "Introduce una dirección de proxy para el modo de proxy manual",
     "httpUrlRequired": "{name} debe ser una dirección http(s)",
-    "botMissing": "Aún no se ha vinculado ningún bot de {channel}; no se puede probar",
     "relayNotAffected": "Ningún relay push utiliza esta ruta de salida. Los relays propios en la red local siempre se conectan directamente y no se ven afectados por este ajuste, por lo que no se puede probar.",
     "webhookMissing": "Aún no se ha configurado ningún endpoint de Webhook disponible; no se puede probar",
-    "botCredentialsInvalid": "Las credenciales del bot de {channel} no están disponibles. Vincúlalo de nuevo.",
     "siteUnknown": "Sitio desconocido: {id}",
-    "feishuCredentialsInvalid": "Las credenciales del bot de Feishu no están disponibles. Conéctalo de nuevo.",
     "proxySchemeInvalid": "Protocolo de proxy no compatible: {scheme}. Compatibles: {supported}"
   },
   "playbackSync": {
@@ -543,7 +460,6 @@
     "referenceMissing": "El subtítulo de referencia seleccionado ya no existe. Elige otro.",
     "referenceExcluded": "El subtítulo de referencia seleccionado no se puede usar para traducir: {reason}",
     "pgsChanged": "La pista PGS confirmada ha cambiado. Ejecuta de nuevo la comprobación previa e inténtalo otra vez.",
-    "modelUnavailable": "La configuración del modelo de IA utilizada por esta tarea no está disponible: {error}. Restaura la configuración y vuelve a intentar la tarea.",
     "externalMissing": "No se encontró el archivo de subtítulos externo: {name}",
     "deleteNotAttached": "«{subtitle}» no es un subtítulo externo de «{video}»; se rechazó la eliminación",
     "fileOffDisk": "Este archivo de subtítulos ya no está en el disco: {path}",
@@ -658,20 +574,6 @@
     "selectionConflict": "Proporciona exactamente uno de los parámetros ids o filter",
     "idsRequired": "ids no puede estar vacío"
   },
-  "channels": {
-    "modelRequired": "Conecta primero un proveedor de modelos de IA en «Ajustes → Proveedores de IA» antes de vincular un canal",
-    "unknown": "Canal desconocido: {channel}",
-    "pairingExpired": "Esta solicitud de vinculación no existe o ha caducado. Iníciala de nuevo.",
-    "accountUnlinked": "Esta cuenta no existe o se ha desvinculado",
-    "feishuSaveFailed": "No se pudo conectar Feishu: la cuenta no se guardó",
-    "feishuWebhookRequired": "El canal de Feishu no admite códigos de vinculación. Pega la dirección de Webhook del bot del grupo para conectarlo.",
-    "pairingFailed": "No se pudo iniciar la vinculación: {error}",
-    "pairingEnded": "Esta solicitud de vinculación no existe o ya ha finalizado. Iníciala de nuevo.",
-    "hubStopped": "El centro de canales de mensajería no se está ejecutando. Consulta el motivo en «Ajustes → Plugins → Incluido».",
-    "bindingExpired": "Esta vinculación no existe o ha caducado. Iníciala de nuevo.",
-    "accountMissing": "Esta cuenta no existe",
-    "noPushAccount": "Ninguna cuenta de canal puede recibir notificaciones. Vincula una cuenta y asegúrate de que su canal esté en ejecución."
-  },
   "people": {
     "missing": "No hay ningún registro de esta persona en la biblioteca",
     "worksMissing": "No hay títulos de esta persona en la biblioteca"
@@ -732,18 +634,6 @@
     "assetMissing": "A la versión {tag} le falta {name}",
     "metadataInvalid": "La versión {tag} tiene metadatos de paquete no válidos"
   },
-  "chatgpt": {
-    "nameInvalid": "El nombre de la conexión del modelo no puede estar vacío ni contener una barra (/)",
-    "callbackInvalid": "La URL de retorno de ChatGPT debe usar http://127.0.0.1:'<puerto>'/auth/callback de este equipo",
-    "identityMismatch": "ChatGPT devolvió una identidad de cliente diferente. Vuelve a conectarte.",
-    "noModels": "No hay modelos disponibles para esta cuenta de ChatGPT. Comprueba su suscripción o los permisos del espacio de trabajo.",
-    "noTextModels": "No hay modelos de chat de texto disponibles para esta cuenta de ChatGPT",
-    "callbackPortInvalid": "Puerto de retorno de ChatGPT no válido",
-    "connectionMissing": "No se encontró esta conexión de ChatGPT",
-    "tooManyAuthorizations": "Hay demasiadas autorizaciones de ChatGPT pendientes. Inténtalo de nuevo más tarde.",
-    "authorizationExpired": "La autorización de ChatGPT ha caducado. Vuelve a conectarte desde tu equipo.",
-    "callbackVerificationFailed": "La verificación del retorno de ChatGPT falló. Vuelve a conectarte."
-  },
   "torrent": {
     "downloadUrlMissing": "Este torrent no tiene URL de descarga",
     "defaultDownloaderMissing": "No hay ningún descargador predeterminado disponible. Añade uno en «Ajustes → Descargadores» y establécelo como predeterminado.",
@@ -801,79 +691,6 @@
     "signatureDownloadFailed": "No se pudo descargar la firma del manifiesto de actualización. Inténtalo de nuevo más tarde.",
     "rollbackDatabaseUnverified": "No se pudo verificar la base de datos SQLite actual ni el historial de migraciones de la versión de destino. Detén la aplicación, verifica la versión y la instantánea correspondiente y restáurala sin conexión.",
     "rollbackRequiresBackup": "La versión de destino no reconoce el esquema actual de la base de datos. Restaura una copia de seguridad compatible o detén la aplicación y restaura la instantánea previa a la actualización."
-  },
-  "llm": {
-    "providerRequired": "Aún no se ha configurado ningún proveedor de modelos de IA; no se puede probar la conexión",
-    "chatgptNetworkProbe": "Las suscripciones de ChatGPT no usan sondeos de red con clave de API. Prueba la conexión en «Proveedores de IA».",
-    "endpointMissing": "El proveedor «{name}» no tiene configurada una dirección de endpoint de API",
-    "connectionRequired": "Conecta primero un proveedor de modelos en «Ajustes → Proveedores de IA»",
-    "testing": "«{name}» está probando la conexión del modelo. Espera a que termine.",
-    "providerMissing": "Esta instancia de proveedor de modelos no existe",
-    "endpointRequired": "Introduce una dirección de endpoint de API para «{name}»",
-    "apiKeyRequired": "Introduce una clave de API",
-    "modelNotInCatalog": "El modelo «{id}» no está en el catálogo de modelos de «{name}». Elige un modelo de la lista.",
-    "modelParametersRequired": "El modelo «{id}» no está en el catálogo predefinido. Completa sus parámetros (como la longitud de contexto y la salida máxima) antes de guardar.",
-    "customModelParameters": "Al modelo personalizado «{id}» le faltan parámetros obligatorios: se requieren la longitud de contexto y la salida máxima",
-    "thinkingBudgetRequired": "El modelo personalizado «{id}» utiliza un presupuesto de razonamiento y requiere indicar su límite máximo",
-    "chatgptEndpointOnly": "Las suscripciones de ChatGPT solo pueden usar el endpoint oficial de Responses API",
-    "protocolUnsupported": "«{name}» no admite el protocolo «{protocol}». Protocolos disponibles: {available}",
-    "responsesRequired": "Las llamadas a herramientas de este modelo requieren Responses API. Cambia el protocolo de API.",
-    "modelResponsesRequired": "Las llamadas a herramientas del modelo «{id}» requieren Responses API",
-    "nameInUse": "El nombre de instancia «{name}» ya está en uso. Elige otro nombre.",
-    "chatgptDeleteRequired": "Crea un proveedor con clave de API por separado. Para desconectar ChatGPT, elimina su conexión.",
-    "apiKeyRefreshRequired": "El tipo de proveedor o el endpoint de API ha cambiado. Vuelve a introducir la clave de API.",
-    "chatgptConnectFirst": "Conecta primero tu suscripción de ChatGPT antes de consultar los modelos de la cuenta conectada",
-    "notChatgpt": "Esta instancia no es una suscripción de ChatGPT",
-    "modelListFailed": "No se pudo obtener la lista de modelos: {error}. Puedes añadir modelos manualmente siguiendo la documentación del endpoint.",
-    "modelEntryRequired": "Añade al menos un modelo para «{name}» con su longitud de contexto, salida máxima y demás parámetros",
-    "defaultModelMissing": "El modelo predeterminado «{ref}» ({scope}) no figura en la lista de modelos de ningún proveedor conectado. Elige otro modelo.",
-    "connection": {
-      "auth": "Error de autenticación. Comprueba si la clave de API es válida: {detail}",
-      "rate": "Se alcanzó el límite de solicitudes del proveedor. Inténtalo de nuevo más tarde: {detail}",
-      "connect": "No se pudo conectar con el servicio de modelos. Comprueba la red y la configuración de base_url: {detail}",
-      "filter": "El contenido fue bloqueado por los controles de seguridad del proveedor: {detail}",
-      "request": "Parámetros de solicitud no válidos: {detail}{hint}",
-      "server": "El servicio de modelos no está disponible temporalmente (HTTP {status}): {detail}",
-      "http": "El servicio de modelos devolvió un error (HTTP {status}): {detail}",
-      "unknown": "Se produjo un error inesperado al llamar al servicio de modelos: {detail}",
-      "invalidGrant": "La autorización de ChatGPT no es válida. Vuelve a conectarte desde tu equipo.",
-      "subscriptionGrant": "No se ha autorizado el acceso a la suscripción de ChatGPT. Vuelve a conectarte y permite el uso de la suscripción.",
-      "identity": "No se pudo verificar tu identidad de inicio de sesión en ChatGPT. Vuelve a conectarte.",
-      "renew": "La autorización de ChatGPT ha caducado o no se puede renovar en este momento. Reinténtalo o vuelve a conectarte.",
-      "revoked": "Se ha revocado el acceso a la suscripción de ChatGPT. Vuelve a conectarte.",
-      "responsesTools": "El modelo «{model}» requiere Responses API para las llamadas a herramientas. Cambia el protocolo de API en los ajustes avanzados del proveedor.",
-      "chatToolsNoReasoning": "El modelo «{model}» requiere desactivar el razonamiento para usar herramientas en Chat Completions. Cambia a Responses API si deseas usar razonamiento.",
-      "protocolUnknown": "La instancia de proveedor «{name}» hace referencia a un protocolo no implementado «{protocol}».",
-      "noProviders": "No hay ningún proveedor de modelos activado. Conecta uno primero en Ajustes.",
-      "noDefault": "El proveedor «{name}» no tiene ningún modelo predeterminado configurado. Especifica un modelo en la solicitud o completa la configuración.",
-      "disabled": "El proveedor «{name}» está desactivado.",
-      "providerMissing": "No se encontró ninguna instancia de proveedor llamada «{name}».",
-      "modelMissing": "El modelo «{model}» no figura en el catálogo de ningún proveedor activado. Si el endpoint lo admite, especifícalo explícitamente como «instancia/id-de-modelo».",
-      "typeUnknown": "Tipo de proveedor desconocido «{type}». Disponibles: {available}",
-      "responsesHint": ". Este modelo requiere Responses API. Edita este proveedor en «Ajustes → Proveedores de IA» y cambia el protocolo de API en Ajustes avanzados a Responses API.",
-      "toolMissing": "No se encontró la herramienta especificada: {name}",
-      "chatgptIncomplete": "La respuesta de ChatGPT no se completó. Inténtalo de nuevo.",
-      "chatgptCatalog": "No se pudo leer el catálogo de modelos de la cuenta de ChatGPT. Vuelve a conectarte.",
-      "failedResponse": "El servicio de modelos informó de un fallo: {reason}",
-      "failedUnknown": "El servicio de modelos informó de un fallo por motivo desconocido.",
-      "providerError": "[{provider}] {error}",
-      "verificationUnknown": "Se produjo un error inesperado durante la verificación ({type}): {error}",
-      "credentialUnavailable": "La autorización de ChatGPT no está disponible. Vuelve a conectarte.",
-      "connectionRemoved": "Se eliminó la conexión de ChatGPT. Vuelve a conectarte.",
-      "accountUpdated": "La cuenta de ChatGPT ha cambiado. Vuelve a enviar la solicitud.",
-      "allowUsage": "Permite el uso de la suscripción en la página de autorización de ChatGPT.",
-      "differentAccount": "Este inicio de sesión usa una cuenta de ChatGPT diferente. Añade una nueva conexión.",
-      "authUnavailable": "El servicio de autorización de ChatGPT no está disponible temporalmente. Vuelve a conectarte."
-    },
-    "stream": {
-      "serviceError": "El servicio de modelos informó de un error: {reason}",
-      "unknown": "Error desconocido",
-      "subscriptionIncomplete": "La respuesta de ChatGPT no se completó. Inténtalo de nuevo; es posible que se haya alcanzado el límite de uso de la suscripción.",
-      "chatgptFailed": "La solicitud a ChatGPT falló."
-    },
-    "catalogUnknown": "La fuente de datos de modelos «{id}» no está en el catálogo público de modelos",
-    "catalogModelMissing": "El catálogo de este proveedor no incluye el modelo «{id}»",
-    "modelParamsUnknown": "Se desconocen los parámetros del modelo «{id}». Añade su ventana de contexto y demás parámetros como modelo personalizado antes de mostrarlo."
   },
   "webhook": {
     "endpointMissing": "El endpoint de webhook {id} no existe",
@@ -1020,11 +837,6 @@
     "backslash": "La ruta no puede contener barras invertidas",
     "control": "La ruta no puede contener caracteres de control"
   },
-  "llmInput": {
-    "instanceSlash": "El nombre de la instancia no puede contener una barra (/)",
-    "endpointScheme": "El endpoint de la API debe empezar por http:// o https://",
-    "userAgent": "User-Agent solo puede contener caracteres ASCII imprimibles (sin saltos de línea ni caracteres no ASCII)"
-  },
   "subscriptionInput": {
     "languageOneChange": "Cambia un solo idioma o elimina una sola preferencia cada vez",
     "languageUnderstood": "Indica si entiendes este idioma",
@@ -1035,10 +847,6 @@
     "scheme": "La dirección debe empezar por http:// o https://",
     "credentials": "La dirección no puede incluir nombre de usuario ni contraseña",
     "port": "Puerto no válido"
-  },
-  "agentInput": {
-    "thinkingLevel": "El nivel de razonamiento «{value}» no es compatible; usa uno de estos valores: {choices}",
-    "emptyMessage": "El mensaje debe incluir texto o una imagen adjunta"
   },
   "libraryInput": {
     "imagePath": "Ruta de imagen no válida: solo se aceptan rutas de imagen de TMDB o URL de imagen de Fanart.tv"

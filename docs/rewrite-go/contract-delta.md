@@ -13,20 +13,24 @@
 
 ## 1. 明确移除的功能
 
-M0 起 Go 服务端不实现、不注册、不读取以下四类功能：
+M0 起 Go 服务端不实现、不注册、不读取以下六类功能：
 
 1. **NER 种子名解析模型**（`movieclaw_enrich` / onnxruntime / tokenizers）。
 2. **本地 ASR 语音识别生成字幕**（sherpa-onnx / SenseVoice / VAD）。
 3. **PP-OCR 画面文字识别**（PP-OCRv4，片头片尾演职员表 / 广告角标 / 下集预告识别）。
 4. **旧 `.mcplugin` / Python 插件生态**（进程内 Python 插件、本地 `plugins.yaml`、旧插件包与依赖管理）。
+5. **LLM / Agent / MCP 与通道绑定**（M5 永久移除 59 条冻结操作：LLM 21、Session/Agent 14、MCP 8、Channels 16，明细见 `m5-plan.md`）。
+6. **MovieClaw Cloud 连接与官方推送通道**（8 条冻结操作：`cloud.status`、`cloud.disconnect`、`cloud.renew`、`cloud.settings.set`、`cloud.pairing.start|cancel`、`cloud.notices.dismiss`、`push.channels.official.set`；同时移除 `MOVIECLAW_CLOUD_URL`、官方推送端点与网络探测、云设置页/文案；保留自建 App 推送中继与 IM 推送）。
 
 实现约束：不注册对应路由（请求走正常 404），不返回假响应，不留占位接口 / 空实现 / 抽象层 / feature flag / 隐藏开关 / TODO 注释。
 
 ---
 
-## 2. 移除的 API 路由（共 54 条）
+## 2. 移除的 API 路由（共 121 条：M0 冻结 54 条 + M5 永久移除 59 条 + MovieClaw Cloud 8 条）
 
-这些路由仍存在于冻结的 v0.54.0 OpenAPI 文档中（用于保持客户端兼容与导出可复现），但 Go 路由表**故意不注册**它们。任何方法/路径组合均返回统一 404：`{"detail":"Not Found"}`，响应仍带 `X-Movieclaw-Spec-Hash: dc322d18334ee750` 与安全响应头。
+这些路由仍存在于冻结的 v0.54.0 OpenAPI 文档中（用于保持客户端兼容与导出可复现），但 Go 路由表**故意不注册**它们。任何方法/路径组合均返回统一 404：`{"detail":"Not Found"}`，响应仍带 `X-Movieclaw-Spec-Hash: dc322d18334ee750` 与安全响应头。下表为 M0 冻结的 54 条；M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 MovieClaw Cloud 连接/官方推送通道操作同样登记在 `server/contracts/removed.go`，明细见 `m5-plan.md` 与本文件第 1 节。
+
+> **MovieClaw Cloud 兼容字段**：`GET /api/v1/push/channels` 仍返回 `cloud_state` 字段且恒为 `"disconnected"`，供尚未更新的原生客户端解码（Apple `PushChannelsView.cloudState` 为 required）；官方通道行不再返回，`PUT /api/v1/push/channels/official` 返回 plain 404。自建推送中继与 IM 推送不受影响。
 
 | # | 方法 | 路径 | operationId | 所属移除功能 |
 |---|------|------|-------------|--------------|
@@ -87,11 +91,11 @@ M0 起 Go 服务端不实现、不注册、不读取以下四类功能：
 
 > 站点目录已改为 1 个内置公开 BT 站点（`btbtla`），只保留 `GET /api/v1/sites/catalog`、`GET /api/v1/sites`、`GET /api/v1/sites/{site_id}`、`PATCH /api/v1/sites/{site_id}/status`、`POST /api/v1/sites/{site_id}/verify` 5 条路由；站点启停/验证状态存 `app_setting` 的 `sites.bt`。`site_credential` 表仅保留在冻结 schema baseline 与验收 seed 中，Go 不再读写。
 
-冻结 OpenAPI 统计：547 operations - 54 removed = 493 个主 API operation 留给后续 Go 实现。Jellyfin 兼容 API 不在该 OpenAPI 中（见 AMB-006）。
+冻结 OpenAPI 统计：547 operations - 121 removed = 426 个主 API operation 留给 Go 实现（M5 新增 `/api/v1/wasm-plugins` 独立命名空间）。Jellyfin 兼容 API 不在该 OpenAPI 中（见 AMB-006）。
 
 ### 2.1 移除功能相关的冻结 spec schema 字段与查询参数
 
-> **仅在冻结 spec 保留以维持 v0.54 字节兼容；Go 不实现、不读写、不暴露 UI。** 本 PR 不修改 `server/contracts/openapi.json`（不删除字段、不删除组件、不加回路由），也不修改 `server/contracts/removed.go` 的 54 条路由；下列字段/参数/组件只在冻结的 v0.54.0 OpenAPI 中存在，供旧客户端与导出复现使用，不代表 Go 侧实现契约或 UI 入口。
+> **仅在冻结 spec 保留以维持 v0.54 字节兼容；Go 不实现、不读写、不暴露 UI。** 本 PR 不修改 `server/contracts/openapi.json`（不删除字段、不删除组件、不加回路由），也不修改 `server/contracts/removed.go` 的 121 条路由；下列字段/参数/组件只在冻结的 v0.54.0 OpenAPI 中存在，供旧客户端与导出复现使用，不代表 Go 侧实现契约或 UI 入口。
 
 **直接字段与查询参数（逐条）：**
 
@@ -246,7 +250,7 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 2. **无字幕片不再自动转写字幕**：没有可用文本/图形字幕时，不再从音轨做 ASR 识别生成字幕；AI 字幕生成预检与发起接口 404；VAD 相关配置/实现全部移除。已有外挂/生成字幕仍可播放、预览、删除、校准时间轴。
 3. **片头片尾识别只保留音频路径**：跳过片头/片尾只使用音频指纹与音频分析，不再抽帧做 PP-OCR 文字/角标识别；`library.detect_media_segments` 与 `media_segment` 保留给音频路径；OCR 模型目录与 OCR 端点/配置删除；相关 Python OCR 测试在测试盘点中标弃用（测试 Bot 文档范围）。
 4. **PGS 字幕转换保留**：PGS 图片字幕转文本（seconv / Tesseract）继续保留；它与被移除的 PP-OCR 画面文字识别是不同管线。
-5. **旧插件不兼容**：`.mcplugin` / Python 插件包、本地 `plugins.yaml` 插件、插件依赖安装、插件安全模式全部移除；旧插件管理/网页/市场路由 404。内置 7 个插件在 M5 以 Go 代码实现；第三方插件走新的 WASM 协议（见 `plugin-protocol.md`）。
+5. **旧插件不兼容**：`.mcplugin` / Python 插件包、本地 `plugins.yaml` 插件、插件依赖安装、插件安全模式全部移除；旧插件管理/网页/市场路由 404。内置 3 个插件（qBittorrent、Transmission、STRM 预取）在 M5 以 Go 代码实现，Discord/Telegram/飞书/微信通知通道永久移除；第三方插件走新的 WASM 协议（见 `plugin-protocol.md`）。
 6. **旧客户端降级**：Web/Apple/Android/Go CLI 调用被移除路由时收到正常 404，不返回假成功、不返回占位对象；客户端应隐藏对应入口或按 404 降级。旧 CLI 内嵌 spec 仍包含这些 operation 时会看到 404，需要按第 6 节 AMB-007 处理。
 
 ---
@@ -255,9 +259,9 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 
 ### AMB-001：被移除的 NER 路由/字段在服务端的降级方式
 
-**结论**：服务端直接不注册相关路由，返回正常 404 `{"detail":"Not Found"}`；不保留兼容占位路由、不返回假响应、不加 feature flag / 隐藏开关。冻结 OpenAPI 保留 v0.54.0 文档用于客户端兼容与导出复现，移除清单由 `contracts/removed.go` 和本文件记录。Web/Apple/Android/Go CLI 若仍引用旧 NER 路由/字段，服务端按普通 404 处理；客户端据此隐藏或降级，不要求服务端提供假数据。
+**结论**：服务端直接不注册相关路由，返回正常 404 `{"detail":"Not Found"}`；不保留兼容占位路由、不返回假响应、不加 feature flag / 隐藏开关。冻结 OpenAPI 保留 v0.54.0 文档用于客户端兼容与导出复现，移除清单由 `contracts/removed.go` 和本文件记录。Web 已移除 NER 模型更新 UI/API 引用；Apple/Android/Go CLI 若仍引用旧 NER 路由/字段，服务端按普通 404 处理；客户端据此隐藏或降级，不要求服务端提供假数据。
 
-**实现/守护**：`server/contracts/removed.go` 冻结 54 条路由；`TestErrorEnvelopesValidationAndRemovedRoutes` 对移除路由逐条请求并断言 404、精确 body、spec hash 响应头；`TestRemovedConfigAndSourceTokensAbsent` 扫描 `server/internal`、`server/cmd` 的非测试 Go/JSON 文件，确保无移除路由、环境变量、表名、`mcplugin`、`ppocr`、`models/ner`、`models/asr`、`SAFE_MODE` 等 token 残留；`diff_python_reference.py` 额外实机验证 54 条路由在 Go 为 plain 404、在 Python oracle 仍可服务（记录为预期契约差异）。
+**实现/守护**：`server/contracts/removed.go` 冻结 121 条路由（含 M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 MovieClaw Cloud/官方推送操作）；`TestErrorEnvelopesValidationAndRemovedRoutes` 对移除路由逐条请求并断言 404、精确 body、spec hash 响应头；`TestRemovedConfigAndSourceTokensAbsent` 扫描 `server/internal`、`server/cmd` 的非测试 Go/JSON 文件，确保无移除路由、环境变量、表名、`mcplugin`、`ppocr`、`models/ner`、`models/asr`、`SAFE_MODE` 等 token 残留；`diff_python_reference.py` 额外实机验证 121 条路由在 Go 为 plain 404、在 Python oracle 仍可服务（记录为预期契约差异）。
 
 ### AMB-002：旧 `.mcplugin` 与旧插件管理路由；新 WASM 管理面
 
@@ -266,13 +270,13 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 新 WASM 插件管理面在 M5 定义（M0 不注册任何插件路由，避免占位）：
 - **保留的管理能力（新命名空间 `/api/v1/wasm-plugins/...`，M5 草案）**：列出/查看插件、启用/停用、通用设置读写、安装/批准/卸载/回滚已签名的 `.wasm` 包、权限声明查看与授权、诊断/日志、插件设置页与同源网页托管入口。
 - **永久移除**：`.mcplugin` 上传、Python 依赖解析/安装/重试、本地 `plugins.yaml` 受信 Python 插件、旧安全模式（`SAFE_MODE` / 进程隔离 UID）、旧插件市场格式与旧 bundled Python 插件卸载/恢复；旧插件回调/死信路由不在 M0 恢复。
-- 内置 7 个插件（Discord、Telegram、飞书、微信、qBittorrent、Transmission、STRM 预取）在 M5 以 Go 内置实现，仅保留启用/设置能力，不再以“插件包”形式存在。
+- 内置 3 个插件（qBittorrent、Transmission、STRM 预取）在 M5 以 Go 内置实现，仅保留启用/设置能力，不再以“插件包”形式存在；Discord、Telegram、飞书、微信通知通道随通道/Agent 能力永久移除。
 
 **实现/守护**：`contracts.RemovedEnvVars` 含 `PLUGIN_CATALOG_URL`、`PLUGIN_CATALOG_ALLOW_UNSIGNED`、`MOVIECLAW_SAFE_MODE`、`MOVIECLAW_PLUGIN_UID`；token 扫描覆盖 `/api/v1/app/plugins`、`/api/v1/plugins/`、`/api/v1/ui/apps`、`plugin_callback`、`plugin_data`、`mcplugin`、`plugins.yaml`、`SAFE_MODE`；配置结构守护禁止 `plugin` / `safemode` 字段。
 
 ### AMB-003：VAD 边界
 
-**结论**：ASR 已整体暂缓，**VAD 相关路由、字段、配置、实现全部移除**。v0.54.0 没有独立 VAD HTTP 路由；VAD 仅作为 ASR 字幕生成管线内部组件存在（silero-vad / 能量法兜底），随字幕生成路由与 `MOVIECLAW_VAD_DIR`、`MOVIECLAW_ASR_DIR`、`MOVIECLAW_SUBTITLE_GEN_CACHE_DIR` 一并移除。Go 配置、表、代码中不保留 VAD 开关或字段。`subtitle_auto_mute` 是播放器字幕静音偏好，与 VAD 无关，保留。
+**结论**：ASR 已整体移除，**VAD 相关路由、字段、配置、实现全部移除**。v0.54.0 没有独立 VAD HTTP 路由；VAD 仅作为 ASR 字幕生成管线内部组件存在（silero-vad / 能量法兜底），随字幕生成路由与 `MOVIECLAW_VAD_DIR`、`MOVIECLAW_ASR_DIR`、`MOVIECLAW_SUBTITLE_GEN_CACHE_DIR` 一并移除。Go 配置、表、代码中不保留 VAD 开关或字段。`subtitle_auto_mute` 是播放器字幕静音偏好，与 VAD 无关，保留。
 
 **实现/守护**：`MOVIECLAW_VAD_DIR` 在 `RemovedEnvVars`；`TestRemovedConfigAndSourceTokensAbsent` 检查 Config 字段名不含 `asr`/`vad` 类字段并扫描 token；种子数据/数据布局不创建 ASR/VAD 目录。
 
@@ -297,19 +301,19 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 ### AMB-007：spec hash 冻结时机、算法与 CLI 偏斜行为
 
 **结论**：
-- **冻结时机**：M0 以 v0.54.0（`eef01afc8`）为基线冻结 `server/contracts/openapi.json`，不删除其中已移除路由（保持与 Python v0.54.0 导出字节级一致、客户端兼容、导出脚本可复现）。移除路由由 `contracts/removed.go` + `contract-delta.md` 记录；未来 Go 主 API 实际路由数为 493。
+- **冻结时机**：M0 以 v0.54.0（`eef01afc8`）为基线冻结 `server/contracts/openapi.json`，不删除其中已移除路由（保持与 Python v0.54.0 导出字节级一致、客户端兼容、导出脚本可复现）。移除路由由 `contracts/removed.go` + `contract-delta.md` 记录；未来 Go 主 API 实际路由数为 426。
 - **算法**：对去掉末尾 `\n` 的规范 JSON 字节做 SHA-256，取前 16 个十六进制字符；当前值 `dc322d18334ee750`，与 Python live server `/api/v1/health` 及 `X-Movieclaw-Spec-Hash` 一致。
 - **Go 对齐**：Go 嵌入同一份 `openapi.json`，`contracts.SpecHash` 由同一算法计算；`/api/v1/health` 的 `spec_hash` 与所有 `/api/v1` 响应的 `X-Movieclaw-Spec-Hash` 使用该值。测试 `TestSpecHashMatchesFrozenContract` 守护 hash，`TestHealthProofAndHeaders` 守护响应头/字段。
 - **后续变更**：M1+ 若新增/调整 API，必须重新导出并更新冻结文件、hash、路由矩阵与契约测试；不得手改 spec。
-- **CLI 旧 spec 偏斜**：旧 Go CLI 内嵌的 spec 仍包含 54 条移除 operation；调用这些 operation 时服务端返回正常 404（不返回假数据），CLI 应把 404 作为“服务端不支持/功能已移除”处理并提示升级 CLI；CLI 不因 404 崩溃或重试。新 CLI 从更新后的 spec 生成，不再暴露这些命令。
+- **CLI 旧 spec 偏斜**：旧 Go CLI 内嵌的 spec 仍包含 121 条移除 operation；调用这些 operation 时服务端返回正常 404（不返回假数据），CLI 应把 404 作为“服务端不支持/功能已移除”处理并提示升级 CLI；CLI 不因 404 崩溃或重试。新 CLI 从更新后的 spec 生成，不再暴露这些命令。
 
 **实现/守护**：`server/contracts/contracts_test.go`（hash、JSON 有效、移除路由存在于冻结 spec、移除清单数量）；`server/internal/httpapi/httpapi_test.go`（health/headers/removed 404）；`server/scripts/export_openapi.py --check` 在 CI contract job 中验证冻结文件与 v0.54.0 导出字节一致；`diff_python_reference.py` 对比 Go 与 Python live `/health` hash。
 
 ### AMB-008：Go 测试的 fake 上游 / 环境 seam
 
-**结论**：兼容现有 Python 测试的 fake TMDB/LLM/下载器/站点方式，Go 侧统一采用**可配置 base URL + 可注入 HTTP client/transport** 的 seam：
+**结论**：兼容现有 Python 测试的 fake TMDB/下载器/站点方式，Go 侧统一采用**可配置 base URL + 可注入 HTTP client/transport** 的 seam：
 - 环境变量 / 配置字段（`internal/config`）：`TMDB_API_BASE_URL`、`TMDB_IMAGE_BASE_URL`、`DOUBAN_API_BASE_URL`、`UPDATE_API_BASE_URL`、`UPDATE_DOWNLOAD_MIRROR`、`UPDATE_MANIFEST_PUBKEY`（以及既有 `APP_HOST`、`APP_PORT`、`MOVIECLAW_DATA_DIR`、`DATABASE_URL`、`SECRET_KEY_FILE`、`MASTER_KEY`、`SESSION_COOKIE_SECURE` 等）。默认值保持与 Python v0.54.0 一致，部署可用自建反代覆盖。
-- 后续外部客户端（TMDB/豆瓣/LLM/更新/下载器/站点）在构造函数接收配置中的 base URL 与 `*http.Client`（测试可传 `httptest.Server` 的 client 或自定义 `RoundTripper`），不得在包内硬编码公网地址或使用全局单例；下载器/站点驱动通过接口注入，测试用 fake 实现或本地 `httptest` / fake HTTP server。
+- 后续外部客户端（TMDB/豆瓣/更新/下载器/站点）在构造函数接收配置中的 base URL 与 `*http.Client`（测试可传 `httptest.Server` 的 client 或自定义 `RoundTripper`），不得在包内硬编码公网地址或使用全局单例；下载器/站点驱动通过接口注入，测试用 fake 实现或本地 `httptest` / fake HTTP server。
 - Python 的 fake 上游 fixture 可以复用同一套本地 HTTP 假服务；差分脚本已使用相同种子数据目录、独立端口、真实 Go 与 Python 进程进行对照。
 - M0 不发起任何外部上游请求；配置 seam 与测试已就位，供 M1+ 直接使用。
 

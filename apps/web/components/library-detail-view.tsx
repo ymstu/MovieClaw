@@ -903,7 +903,7 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
     () => new Map((metaRefresh?.active ?? []).map((a) => [a.media_item_id, a.phase])),
     [metaRefresh],
   );
-  // 统一 Job 资源索引让 CLI / Agent 发起的任务也能直接点亮海报格，不依赖
+  // 统一 Job 资源索引让 CLI 等入口发起的任务也能直接点亮海报格，不依赖
   // 详情组件是否已经挂载。一个任务关联剧集条目时只显示一枚聚合状态。
   const jobPhaseById = useMemo(() => {
     const mapped = new Map<number, string>();

@@ -44,7 +44,7 @@ export function usePendingUpdate(enabled: boolean = true): PendingUpdateView | n
 
   const refresh = useCallback(() => {
     getPendingUpdate()
-      .then((view) => setPending(view.app_version || view.model_tag ? view : null))
+      .then((view) => setPending(view.app_version ? view : null))
       .catch(() => {
         // 拉取失败（离线/后端重启）不打扰：保留上次结果，下轮轮询自愈
       });
@@ -82,13 +82,9 @@ export function AppUpdateEntry({
   // 更新是管理员的事：成员看不到入口，也不发起轮询（接口是管理员专属）
   const { session } = useSession();
   const pending = usePendingUpdate(session.role !== "member");
-  if (!pending) return null;
+  if (!pending?.app_version) return null;
 
-  // 应用与模型可能同时有更新：标题只说更要紧的那个（应用版本），
-  // 模型单独有更新时才退化为模型文案——一行入口不塞两件事
-  const label = pending.app_version
-    ? t("notify.update.appVersion", { version: pending.app_version })
-    : t("notify.update.modelVersion", { version: pending.model_tag! });
+  const label = t("notify.update.appVersion", { version: pending.app_version });
 
   return (
     <button

@@ -3,15 +3,14 @@ import { requestLocale, type AppLocale } from "./i18n/negotiate.ts";
 import { formatList } from "./i18n/format.ts";
 
 /**
- * 「MovieClaw Cloud」「App 推送」「通知」三个设置分区的展示口径
- * （docs/design/cloud-push.md §1、§7、§8）。
+ * 「App 推送」「通知」两个设置分区的展示口径
+ * （docs/design/cloud-push.md §7、§8）。
  *
- * 单独成文件：状态 → 颜色、配对码倒计时、官网地址推导、限额读数这些规则
- * 三个分区共用，而且是能用测试锁住的纯逻辑（test/cloud-push-display.test.mjs）。
+ * 单独成文件：状态 → 颜色、限额读数这些规则两个分区共用，
+ * 而且是能用测试锁住的纯逻辑（test/cloud-push-display.test.mjs）。
  * 这里的措辞直接上屏，改之前先想清楚它在页面上读起来是什么样。
  */
 
-import type { CloudHealth } from "@/lib/api/cloud";
 import type {
   DevicePushState,
   MyDeviceStatus,
@@ -35,149 +34,6 @@ export const TONE_COLOR: Record<Tone, string> = {
   neutral: "#c0c4cc",
 };
 
-/* —— MovieClaw Cloud —— */
-
-/** 官网默认地址：cloud_url 解析不出来时用它。 */
-export const DEFAULT_CLOUD_SITE = "https://movieclaw.io";
-
-/**
- * 由云端 API 地址推出官网地址：host 去掉开头的 `api.`，协议和端口原样保留。
- * https://api.movieclaw.io → https://movieclaw.io；
- * 开发者自己的云端（MOVIECLAW_CLOUD_URL）照同一条规则走。
- */
-export function cloudSiteOrigin(cloudUrl: string | null | undefined): string {
-  if (!cloudUrl) return DEFAULT_CLOUD_SITE;
-  let url: URL;
-  try {
-    url = new URL(cloudUrl);
-  } catch {
-    return DEFAULT_CLOUD_SITE;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return DEFAULT_CLOUD_SITE;
-  const host = url.host.startsWith("api.") ? url.host.slice("api.".length) : url.host;
-  return `${url.protocol}//${host}`;
-}
-
-/** 「在官网管理」：官网上这个账号名下的服务器列表。 */
-export function cloudInstancesUrl(cloudUrl: string | null | undefined): string {
-  return `${cloudSiteOrigin(cloudUrl)}/instances`;
-}
-
-/** 官网隐私政策里「你的服务器会发给我们什么」那一节：连接后上报什么、为什么、能不能关。 */
-export function cloudReportsInfoUrl(cloudUrl: string | null | undefined,
-  locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
-  return `${cloudSiteOrigin(cloudUrl)}/${locale === "zh-Hans" ? "zh" : "en"}/privacy#server-reports`;
-}
-
-/** 链接给人读的样子：去掉协议头和末尾斜杠，如 movieclaw.io/activate。 */
-export function displayUrl(uri: string): string {
-  return uri.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/\/+$/, "");
-}
-
-/** 链接的主机名（按钮文案「打开 movieclaw.io 批准」用）。 */
-export function displayHost(uri: string): string {
-  return displayUrl(uri).split("/")[0];
-}
-
-/** 「已连接到 y•••@gmail.com 的 MovieClaw 账号」；云端给的是空串时不硬造一个账号名。 */
-export function connectedAccountLine(accountDisplay: string | null | undefined,
-  locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
-  const display = accountDisplay?.trim();
-  const t = appTranslator(locale);
-  return display ? t("settings.cloudConnect.accountLine", { account: display }) : t("settings.cloudConnect.ownAccountLine");
-}
-
-/** 距 expiresAt 还剩多少秒（向上取整，过期为 0）；解析不出来按已过期算。 */
-export function secondsLeft(expiresAt: string, now: number): number {
-  const at = Date.parse(expiresAt);
-  if (Number.isNaN(at)) return 0;
-  return Math.max(0, Math.ceil((at - now) / 1000));
-}
-
-/** 倒计时读数：581 → 「9:41」。 */
-export function formatCountdown(totalSeconds: number): string {
-  const seconds = Math.max(0, Math.floor(totalSeconds));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-/**
- * 配对没走完时的说明：优先用服务端的话，没有就按状态给一句。
- * 倒计时走完而服务端还没来得及改状态时，调用方按 expired、不带 message 传进来。
- */
-export function pairingFailureText(status: string, message: string | null | undefined,
-  locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
-  if (message?.trim()) return message.trim();
-  const t = appTranslator(locale);
-  if (status === "denied") return t("settings.cloudConnect.failureDenied");
-  if (status === "expired") return t("settings.cloudConnect.failureExpired");
-  return t("settings.cloudConnect.failureIncomplete");
-}
-
-/**
- * 连接异常时的横幅色调：续签失败但令牌还有效是「系统在自己处理」（warn）；
- * 令牌过期、版本不受支持时官方推送已经停了，要人处理（danger）。正常不出横幅。
- */
-export function healthTone(health: CloudHealth | null | undefined): Tone | null {
-  if (!health || health === "ok") return null;
-  return health === "unreachable" ? "warn" : "danger";
-}
-
-const HEALTH_FALLBACK: Record<Exclude<CloudHealth, "ok">, AppMessageKey> = {
-  unreachable: "settings.cloudConnect.healthUnreachable",
-  expired: "settings.cloudConnect.healthExpired",
-  unsupported: "settings.cloudConnect.healthUnsupported",
-};
-
-export function healthMessage(
-  health: CloudHealth | null | undefined,
-  message: string | null | undefined,
-  locale: AppLocale = requestLocale() ?? "zh-Hans",
-): string {
-  if (message?.trim()) return message.trim();
-  if (!health || health === "ok") return "";
-  return Object.hasOwn(HEALTH_FALLBACK, health) ? appTranslator(locale)(HEALTH_FALLBACK[health]) : "";
-}
-
-/** 云端服务通知只有 info / warning 两档。 */
-export function noticeTone(level: string): Tone {
-  return level === "warning" ? "warn" : "info";
-}
-
-const CAPABILITY_LABEL: Record<string, AppMessageKey> = {
-  push: "settings.cloudConnect.capabilityPush",
-  remote: "settings.cloudConnect.capabilityRemote",
-  control: "settings.cloudConnect.capabilityControl",
-};
-
-export function capabilityLabel(id: string, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
-  return Object.hasOwn(CAPABILITY_LABEL, id) ? appTranslator(locale)(CAPABILITY_LABEL[id]) : id;
-}
-
-export interface CapabilityRow {
-  id: string;
-  label: string;
-  granted: boolean;
-}
-
-/**
- * 「权限和能力」清单，完全按数据渲染：官方推送打头（这一期的主角，没授予也要
- * 写明），其余已授予的随后；云端提供了、这台服务器还没授予的排最后，标「即将推出」。
- * 云端没提供的能力一个字也不写——不替云端预告它还没有的东西。
- */
-export function capabilityRows(scopes: string[], capabilities: string[],
-  locale: AppLocale = requestLocale() ?? "zh-Hans"): CapabilityRow[] {
-  const ordered = [
-    "push",
-    ...scopes.filter((id) => id !== "push"),
-    ...capabilities.filter((id) => id !== "push" && !scopes.includes(id)),
-  ];
-  return [...new Set(ordered)].map((id) => ({
-    id,
-    label: capabilityLabel(id, locale),
-    granted: scopes.includes(id),
-  }));
-}
-
 /* —— App 推送：通道 —— */
 
 export function channelTone(state: string): Tone {
@@ -194,21 +50,11 @@ const CHANNEL_STATE_FALLBACK: Record<string, AppMessageKey> = {
   inactive: "settings.pushChannels.stateInactive",
 };
 
-/** 官方通道因为没连接 MovieClaw Cloud 而未激活：行内写「未激活」并引导去连接。 */
-export function officialAwaitingCloud(
-  channel: Pick<PushChannelView, "kind" | "state">,
-  cloudState: string,
-): boolean {
-  return channel.kind === "official" && channel.state === "inactive" && cloudState !== "connected";
-}
-
 export function channelPill(
-  channel: Pick<PushChannelView, "kind" | "state" | "status_text">,
-  cloudState: string,
+  channel: Pick<PushChannelView, "state" | "status_text">,
   locale: AppLocale = requestLocale() ?? "zh-Hans",
 ): { tone: Tone; label: string } {
   const t = appTranslator(locale);
-  if (officialAwaitingCloud(channel, cloudState)) return { tone: "neutral", label: t("settings.pushChannels.stateUnactivated") };
   return {
     tone: channelTone(channel.state),
     label: channel.status_text?.trim() || (Object.hasOwn(CHANNEL_STATE_FALLBACK, channel.state) ? t(CHANNEL_STATE_FALLBACK[channel.state]) : channel.state),
@@ -231,13 +77,11 @@ export function authModeLabel(mode: string | null | undefined,
 /**
  * 通道行的细节：地址 · 鉴权方式 · 能推送的 Bundle ID。分隔点前用不换行空格，
  * 窄屏折行时点留在上一行行尾，不会有哪一行以「·」开头。
- * 官方通道不写：地址、鉴权方式和官方 App 的 Bundle ID 都由 MovieClaw Cloud 决定，对用户没有意义。
  */
 export function channelDetails(
-  channel: Pick<PushChannelView, "kind" | "url" | "auth_mode" | "topics">,
+  channel: Pick<PushChannelView, "url" | "auth_mode" | "topics">,
   locale: AppLocale = requestLocale() ?? "zh-Hans",
 ): string {
-  if (channel.kind === "official") return "";
   return [channel.url, authModeLabel(channel.auth_mode, locale), channel.topics.join(", ")]
     .filter((part) => part)
     .join("\u00a0· ");
@@ -256,8 +100,8 @@ export function quotaPercent(quota: Pick<PushQuota, "limit" | "used">): number |
 }
 
 /**
- * 额度读数：「今天已用 132 / 5000 条」，用完时直说用完了。官方通道还没推送过时
- * 只有云端给的上限（「每天最多 5000 条」）；两样都没有返回 null，整块不显示。
+ * 额度读数：「今天已用 132 / 5000 条」，用完时直说用完了。
+ * 两样都没有返回 null，整块不显示。
  */
 export function quotaLabel(quota: Pick<PushQuota, "limit" | "used">,
   locale: AppLocale = requestLocale() ?? "zh-Hans"): string | null {

@@ -299,7 +299,7 @@ def build_report(
 
         cipher_prefix = assertions.get("ciphertext_prefix") or "enc::"
         cipher_values: list[str] = []
-        for table, column in (("site_credential", "cookie"), ("llm_provider", "api_key")):
+        for table, column in (("site_credential", "cookie"),):
             try:
                 for row in conn.execute(
                     f'SELECT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL'
@@ -315,7 +315,7 @@ def build_report(
             "legacy_plaintext_count": len(cipher_values) - len(encrypted),
         }
         if not encrypted:
-            errors.append(f"no stored site/LLM secret starts with ciphertext prefix {cipher_prefix!r}")
+            errors.append(f"no stored site secret starts with ciphertext prefix {cipher_prefix!r}")
 
         # Plaintext secret scan
         if skip_secret_scan:
@@ -327,7 +327,7 @@ def build_report(
             for acct in accounts.values():
                 if isinstance(acct, dict) and acct.get("password"):
                     needles.append(str(acct["password"]))
-            needles.extend(["fixture-plugin-token-4d8e", "fixture-site-password-9b2c", "fixture-llm-api-key-7f3a"])
+            needles.extend(["fixture-plugin-token-4d8e", "fixture-site-password-9b2c"])
             needles = sorted(set(n for n in needles if n))
             skip_tables = set()
             found, scanned = scan_plaintext_substrings(conn, needles, skip_tables)

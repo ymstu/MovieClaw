@@ -11,9 +11,7 @@ import {
   BellBadgeIcon,
   BookmarkIcon,
   ChatBubblesIcon,
-  CloudIcon,
   CloudDriveIcon,
-  SparklesIcon,
   DiscoverCompassIcon,
   LaptopPhoneIcon,
   DownloadCircleIcon,
@@ -28,9 +26,7 @@ import {
   ServerIcon,
   MembersKeyIcon,
   TerminalIcon,
-  WandIcon,
   UserCircleIcon,
-  PlugIcon,
   PuzzleIcon,
 } from "@/components/icons";
 
@@ -46,68 +42,6 @@ export interface ExploreItem {
 export const exploreItems = [
   { id: "discover", label: "nav.main.discover", icon: DiscoverCompassIcon },
 ] as const;
-
-/** 最近会话（类 Codex / ChatGPT 的会话列表） */
-export type RunStatus = "running" | "done" | "failed";
-
-export interface RecentRun {
-  id: string;
-  title: string;
-  preview: string;
-  status: RunStatus;
-  time: string;
-}
-
-export const recentRuns: RecentRun[] = [
-  {
-    id: "run-1",
-    title: "追踪《沙丘 2》4K 资源",
-    preview: "已在 3 个站点命中，正在校验做种健康度…",
-    status: "running",
-    time: "刚刚",
-  },
-  {
-    id: "run-2",
-    title: "订阅《幕府将军》全季",
-    preview: "第 10 集已入库，等待字幕匹配。",
-    status: "done",
-    time: "12 分钟前",
-  },
-  {
-    id: "run-3",
-    title: "补齐《绝命毒师》缺失剧集",
-    preview: "S02E07 未找到合适资源。",
-    status: "failed",
-    time: "1 小时前",
-  },
-  {
-    id: "run-4",
-    title: "每周热门电影自动巡检",
-    preview: "已生成 8 条候选，全部确认入库。",
-    status: "done",
-    time: "昨天",
-  },
-  {
-    id: "run-5",
-    title: "订阅《怪奇物语》最终季",
-    preview: "全季 8 集已入库，字幕匹配完成。",
-    status: "done",
-    time: "2 天前",
-  },
-  {
-    id: "run-6",
-    title: "清理低做种历史种子",
-    preview: "已归档 23 个种子，释放 180GB。",
-    status: "done",
-    time: "3 天前",
-  },
-];
-
-export const runStatusMeta: Record<RunStatus, { label: string; color: string }> = {
-  running: { label: "运行中", color: "#6aa7ff" },
-  done: { label: "已完成", color: "#4ade80" },
-  failed: { label: "失败", color: "#ff6b6b" },
-};
 
 /** 设置页的分区（进入设置后替换左侧菜单） */
 export interface SettingsSection {
@@ -160,7 +94,7 @@ export const settingsSectionGroups: SettingsGroupSpec[] = [
     // 「设备」是每个人自己的登录设备（浏览器、App、命令行、转码器），属于
     // 「我在哪些地方登录着」，所以跟个人信息放在一起、对成员同样开放
     // （docs/design/login-devices.md §8）。「通知」同理：每个人自己选收哪些
-    // 手机通知，成员只需要这一个入口，不用知道云和中继（docs/design/cloud-push.md §1）。
+    // 手机通知，成员只需要这一个入口。
     label: "settings.groups.account",
     items: [
       { id: "profile", label: "settings.profile.title", description: "settings.profile.description", icon: UserCircleIcon },
@@ -216,10 +150,7 @@ export const settingsSectionGroups: SettingsGroupSpec[] = [
     ],
   },
   {
-    // 推人（App 推送、IM 推送）、推服务（Webhook）、AI 供应商接入，都是对外集成；
-    // AI 紧挨着它最大的消费方（推送里的 AI 对话）。接入与设定是两件事：
-    // 「模型接入」回答怎么连上，「AI 设定」回答什么场景用哪个模型。
-    // App 推送管通道与设备覆盖，连接 MovieClaw Cloud 在「系统」组（cloud-push.md §0.1）。
+    // 推人（App 推送、IM 推送）、推服务（Webhook）都是对外集成。
     label: "settings.groups.integrations",
     items: [
       {
@@ -230,24 +161,14 @@ export const settingsSectionGroups: SettingsGroupSpec[] = [
       },
       { id: "im-push", label: "settings.imPush.title", description: "settings.imPush.description", icon: ChatBubblesIcon },
       { id: "webhook", label: "settings.webhook.title", description: "settings.webhook.description", icon: PaperplaneIcon },
-      { id: "llm", label: "settings.llm.title", description: "settings.llm.description", icon: SparklesIcon },
-      { id: "mcp", label: "settings.mcp.title", description: "settings.mcp.description", icon: PlugIcon },
-      { id: "ai", label: "settings.ai.title", description: "settings.ai.description", icon: WandIcon },
     ],
   },
   {
-    // 装完配一次/出问题才碰的低频运维项，沉底。MovieClaw Cloud 是整台服务器的一次性
-    // 连接，以后云端的能力（远程访问等）都挂在它下面，所以放这里而不是推送旁边。
+    // 装完配一次/出问题才碰的低频运维项，沉底。
     // 「插件」独立成分区：第三方插件的安装管理与内置插件的运行状态都在这里，
     // 不再藏在「更新与维护」的页签里（概念见 lib/plugins-display.ts 文件头）
     label: "settings.groups.system",
     items: [
-      {
-        id: "cloud",
-        label: "settings.cloud.title",
-        description: "settings.cloud.description",
-        icon: CloudIcon,
-      },
       { id: "app", label: "settings.app.title", description: "settings.app.description", icon: GearsIcon },
       {
         id: "plugins",

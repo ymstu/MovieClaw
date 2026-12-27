@@ -37,26 +37,9 @@ export const MinusIcon = (p: IconProps) => (
   </Base>
 );
 
-/** 插头：对外开放的接入点（MCP 服务端点），与 SparkIcon 的「AI 能力」区分开 */
-export const PlugIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-5 5 5 5 0 0 1-5-5V8ZM12 16v5" />
-  </Base>
-);
-
 export const SparkIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />
-  </Base>
-);
-
-/** 魔法棒：业界通用的「AI 生成」手势，用在会产出新内容的入口上（区别于
- *  SparkIcon 那种表示「AI 能力/模型」的星芒）。 */
-export const WandIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M4 20 14.5 9.5" />
-    <path d="m17.5 6.5-2 2-2-2 2-2 2 2Z" />
-    <path d="M18 13v3M16.5 14.5h3M6.5 3v3M5 4.5h3" />
   </Base>
 );
 
@@ -321,7 +304,7 @@ export const DiscoverCompassIcon = (p: IconProps) => (
   </svg>
 );
 
-/** 发现 / 模型接入：三枚闪光，对齐 iPhone 的 sparkles。 */
+/** 发现：三枚闪光，对齐 iPhone 的 sparkles。 */
 export const SparklesIcon = (p: IconProps) => (
   <Base {...p} fill="currentColor" stroke="none">
     <path d="M14 5c1.2 5 2.5 6.3 7.5 7.5-5 1.2-6.3 2.5-7.5 7.5-1.2-5-2.5-6.3-7.5-7.5C11.5 11.3 12.8 10 14 5ZM5.5 1.5c.6 2.6 1.4 3.4 4 4-2.6.6-3.4 1.4-4 4-.6-2.6-1.4-3.4-4-4 2.6-.6 3.4-1.4 4-4ZM5 16c.5 2.2 1.1 2.8 3.3 3.3C6.1 19.8 5.5 20.4 5 22.6c-.5-2.2-1.1-2.8-3.3-3.3C3.9 18.8 4.5 18.2 5 16Z" />
@@ -437,23 +420,6 @@ export const PencilIcon = (p: IconProps) => (
   </Base>
 );
 
-/** 方框加笔（新会话撰写；SF Symbols square.and.pencil） */
-export const ComposeIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
-    <path d="M17.6 3.4a2 2 0 0 1 2.9 2.9L12 14.8l-3.6.8.8-3.6Z" />
-  </Base>
-);
-
-/** 分叉箭头（在新会话中继续；SF Symbols arrow.triangle.branch） */
-export const BranchIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M6 21V11a5 5 0 0 1 5-5h9" />
-    <path d="M16 2l4 4-4 4" />
-    <path d="M6 13c0 3 2 5 5 5h3" />
-  </Base>
-);
-
 export const TrashIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M4 7h16" />
@@ -486,14 +452,7 @@ export const PhoneIcon = (p: IconProps) => (
   </Base>
 );
 
-/** 云：MovieClaw Cloud（服务器连接到 MovieClaw 账号） */
-export const CloudIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-  </Base>
-);
-
-/** 网盘：媒体库放在网盘上（与 MovieClaw Cloud 的云区分：云下面一块盘） */
+/** 网盘：媒体库放在网盘上 */
 export const CloudDriveIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M16.5 12H9a5 5 0 1 1 4.8-6.4h1.2a3.2 3.2 0 1 1 1.5 6.4Z" />

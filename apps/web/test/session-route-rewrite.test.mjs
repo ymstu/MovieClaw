@@ -3,7 +3,7 @@ import test from "node:test";
 
 import nextConfig from "../next.config.ts";
 
-test("应用会话详情不被 Jellyfin Sessions rewrite 劫持", async () => {
+test("Jellyfin Sessions rewrite 列表保持精确，不额外劫持 /sessions/:path*", async () => {
   const rewrites = await nextConfig.rewrites();
   const sessionSources = rewrites
     .map((rule) => rule.source)

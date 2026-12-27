@@ -22,8 +22,5 @@
   },
   "update.appVersion": {
     "sourceHash": "b93b3a6fa59086c05e0a8a2ecfe6ae0f0e0a86c297ccdf60e013329d455d61aa"
-  },
-  "update.modelVersion": {
-    "sourceHash": "f2a423ce885bc7b86fcdc17be36e1daa12db36c38e275b28a70773e27b18bd60"
   }
 }

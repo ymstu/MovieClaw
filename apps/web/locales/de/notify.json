@@ -9,7 +9,6 @@
     "pending": "Offen"
   },
   "update": {
-    "appVersion": "Neue Version v{version}",
-    "modelVersion": "Neues Erkennungsmodell {version}"
+    "appVersion": "Neue Version v{version}"
   }
 }

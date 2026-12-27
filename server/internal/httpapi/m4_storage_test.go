@@ -73,14 +73,15 @@ func pollStorageUsage(t *testing.T, app *App, cookies ...*http.Cookie) map[strin
 func TestM4StorageRegistryMatchesI18nAndPolicy(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	specs := storageRegistry(app.Cfg)
-	if len(specs) != 22 {
-		t.Fatalf("registry entries = %d, want 22", len(specs))
+	if len(specs) != 19 {
+		t.Fatalf("registry entries = %d, want 19", len(specs))
 	}
 	seen := map[string]bool{}
 	forbidden := map[string]bool{
 		"models": true, "cache.subtitle_gen": true, "plugins.patch": true,
 		"plugins.local": true, "plugins.boot": true, "plugins.features": true,
 		"plugins.safe_mode": true,
+		"agent.workspace":   true, "agent.sessions": true, "agent.skills": true,
 	}
 	zh, en := i18n.Messages("zh-Hans"), i18n.Messages("en")
 	for _, spec := range specs {
@@ -225,11 +226,11 @@ func TestM4StorageUsageSnapshotAndUnregisteredE2E(t *testing.T) {
 		t.Fatalf("data_bytes = %v, want %d", usage["data_bytes"], dataSum+12)
 	}
 	dirKeys := storageDirKeys(usage)
-	if len(dirKeys) != 22 {
-		t.Fatalf("usage dirs = %d, want 22: %v", len(dirKeys), dirKeys)
+	if len(dirKeys) != 19 {
+		t.Fatalf("usage dirs = %d, want 19: %v", len(dirKeys), dirKeys)
 	}
 	keys := strings.Join(dirKeys, ",")
-	for _, removed := range []string{"models", "cache.subtitle_gen", "plugins.patch", "plugins.local", "plugins.boot", "plugins.features", "plugins.safe_mode"} {
+	for _, removed := range []string{"models", "cache.subtitle_gen", "plugins.patch", "plugins.local", "plugins.boot", "plugins.features", "plugins.safe_mode", "agent.workspace", "agent.sessions", "agent.skills"} {
 		if strings.Contains(keys, removed) {
 			t.Fatalf("storage dirs contain removed key %q: %s", removed, keys)
 		}
@@ -306,8 +307,7 @@ func TestM4StorageSizeAndSidecarSemantics(t *testing.T) {
 		"PEOPLE_IMAGES_DIR", "MOVIECLAW_TRANSCODE_DIR", "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR",
 		"MOVIECLAW_TRICKPLAY_CACHE_DIR", "MOVIECLAW_REELS_CACHE_DIR", "MOVIECLAW_REELS_CLIPS_DIR",
 		"IMAGE_CACHE_DIR", "MOVIECLAW_OFFLINE_EXPORTS_DIR", "MOVIECLAW_PLAYBACK_CUES_CACHE_DIR",
-		"MOVIECLAW_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "AGENT_WORKSPACE_DIR",
-		"AGENT_SESSIONS_DIR", "AGENT_SKILLS_DIR", "MOVIECLAW_UPDATES_DIR", "MOVIECLAW_WEB_PORT_FILE",
+		"MOVIECLAW_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "MOVIECLAW_UPDATES_DIR", "MOVIECLAW_WEB_PORT_FILE",
 		"MOVIECLAW_WEB_DIR",
 	} {
 		t.Setenv(key, "")
@@ -583,7 +583,7 @@ func TestM4StorageCleanLeavesRemovedPathsAlone(t *testing.T) {
 	}
 	usage := pollStorageUsage(t, app, admin...)
 	keys := strings.Join(storageDirKeys(usage), ",")
-	for _, removed := range []string{"models", "cache.subtitle_gen", "plugins.patch", "plugins.local", "plugins.boot", "plugins.features", "plugins.safe_mode"} {
+	for _, removed := range []string{"models", "cache.subtitle_gen", "plugins.patch", "plugins.local", "plugins.boot", "plugins.features", "plugins.safe_mode", "agent.workspace", "agent.sessions", "agent.skills"} {
 		if strings.Contains(keys, removed) {
 			t.Fatalf("storage dirs contain removed key %q: %s", removed, keys)
 		}

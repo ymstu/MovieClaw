@@ -4,7 +4,7 @@
  * 条目页的音轨 / 字幕摘要区（电影与剧集共用）。
  *
  * 为什么不是一排徽章：
- * - 一个文件可能带十几条同语言字幕（内封 + 外挂 + AI 生成）。逐条铺徽章时，
+ * - 一个文件可能带十几条同语言字幕（内封 + 外挂）。逐条铺徽章时，
  *   摘要行只是把同一个答案（「有中文字幕」）重复十遍；真正有区分度的格式、
  *   来源、文件名反而全埋在 Tooltip 里，一次只能看一条，移动端还悬不出来。
  * - 所以折叠态按**语言**去重成芯片（`简体中文 ×4`），完整轨道下沉到一个
@@ -44,7 +44,6 @@ import {
 import { useConfirm, useToast } from "@/components/feedback";
 import { PlayIcon, TrashIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
-import { SubtitleGenPanel } from "@/components/subtitle-gen-panel";
 import { SubtitlePreviewDialog } from "@/components/subtitle-preview-dialog";
 import {
   type AudioStream,
@@ -105,7 +104,7 @@ const SUBTITLE_CODEC_LABELS: Record<string, string> = {
  * 语言组的排序权重，越小越靠前。
  *
  * 这是一款中文软件，中文优先于其他语言；简繁刻意不合并——它们正是用户
- * 真正要区分的东西。未在表内的语言统一落到 OTHER，双语与未标语言垫底。
+ * 真正要区分的东西。未在表内的语言统一落到 OTHER，未标语言垫底。
  */
 const LANGUAGE_RANK: Record<string, number> = {
   chs: 1,
@@ -119,7 +118,6 @@ const LANGUAGE_RANK: Record<string, number> = {
   kor: 7,
 };
 const OTHER_LANGUAGE_RANK = 40;
-const BILINGUAL_RANK = 80;
 const UNKNOWN_LANGUAGE_RANK = 90;
 
 function languageRank(code: string | null): number {
@@ -193,24 +191,9 @@ function topAudioSpec(streams: AudioStream[], locale: AppLocale = requestLocale(
   return [codec, channelsLabel(best, locale)].filter(Boolean).join(" ") || null;
 }
 
-/** AI 生成字幕的标题里编了目标语言，翻译回中文读法（双语保留两个语言）。 */
-function generatedSubtitleLabel(stream: SubtitleStream, locale: AppLocale = requestLocale() ?? "zh-Hans"): string | null {
-  const title = stream.title?.toLowerCase();
-  if (!title) return null;
-  if (title.startsWith("ai-bilingual-")) {
-    const languages = title.slice("ai-bilingual-".length).split("-");
-    if (languages.length === 2) {
-      return `${languageLabel(languages[0], locale) ?? languages[0]} + ${languageLabel(languages[1], locale) ?? languages[1]}`;
-    }
-  }
-  if (title === "ai-chs") return languageLabel("chs", locale)!;
-  if (title === "ai-cht") return languageLabel("cht", locale)!;
-  return null;
-}
-
-/** 字幕 → 分组用的语言名（AI 产物的语言写在标题里，优先认它）。 */
+/** 字幕 → 分组用的语言名。 */
 function subtitleLanguageName(stream: SubtitleStream, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
-  return generatedSubtitleLabel(stream, locale) ?? languageLabel(stream.language, locale) ?? appTranslator(locale)("media.tracks.unknownLanguage");
+  return languageLabel(stream.language, locale) ?? appTranslator(locale)("media.tracks.unknownLanguage");
 }
 
 function subtitleFormatToken(stream: SubtitleStream, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
@@ -226,7 +209,6 @@ enum TrackTone {
   Pgs = "pgs",
   VobSub = "vobsub",
   Text = "text",
-  Ai = "ai",
   Other = "other",
 }
 
@@ -236,23 +218,10 @@ const TRACK_TONE_CLASS: Record<TrackTone, string> = {
   [TrackTone.Pgs]: "bg-amber-300/[0.1] text-amber-100/90",
   [TrackTone.VobSub]: "bg-orange-300/[0.1] text-orange-100/90",
   [TrackTone.Text]: "bg-cyan-300/[0.1] text-cyan-100/90",
-  // AI 产物沿用主按钮的冷银色，与其他格式色块保持同一层级
-  [TrackTone.Ai]: "bg-[#cdd6e6]/[0.12] text-[#eef2f8]/90",
   [TrackTone.Other]: "bg-white/[0.065] text-white/75",
 };
 
-function isAiSubtitle(stream: SubtitleStream): boolean {
-  const title = stream.title?.toLowerCase() ?? "";
-  const fileTokens = stream.file_name?.toLowerCase().split(".") ?? [];
-  return (
-    title.startsWith("ai-") ||
-    // asr = 本地语音模型从音轨识别出来的，与 AI 字幕同属机器产物
-    fileTokens.some((token) => token === "ai" || token === "asr" || token.startsWith("ai-"))
-  );
-}
-
 function subtitleTone(stream: SubtitleStream): TrackTone {
-  if (isAiSubtitle(stream)) return TrackTone.Ai;
   switch (stream.codec?.toLowerCase()) {
     case "subrip":
     case "srt":
@@ -300,9 +269,7 @@ function audioTone(stream: AudioStream): TrackTone {
 function externalSubtitleSuffix(stream: SubtitleStream, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
   const t = appTranslator(locale);
   const tokens = stream.file_name?.toLowerCase().split(".") ?? [];
-  if (tokens.some((token) => token === "ai" || token.startsWith("ai-"))) return t("media.tracks.aiExternal");
   if (tokens.includes("pgs-ocr")) return t("media.tracks.pgsConverted");
-  if (tokens.includes("asr")) return t("media.tracks.asrExternal");
   return t("media.tracks.external");
 }
 
@@ -311,7 +278,7 @@ function externalSubtitleSuffix(stream: SubtitleStream, locale: AppLocale = requ
  *
  * 同一部影片的外挂字幕**全都**以视频文件名开头（发现规则就是这么定的），
  * 完整文件名放进列表行里，一列截断下来几条长得一模一样——真正的区分信息
- * （chs / ai-chs / 简体.default）全在被截掉的尾部。手机抽屉里尤其致命：
+ * （chs / zh-Hans / 简体.default）全在被截掉的尾部。手机抽屉里尤其致命：
  * 删除要的就是"我删的是哪一条"。完整路径仍会在删除确认框里给全。
  */
 function externalSubtitleLabel(fileName: string | null, videoStem: string, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
@@ -351,13 +318,13 @@ interface TrackEntry {
   tone: TrackTone;
   /** 主文案（会截断的那一列）：音轨给规格，字幕给文件名或内封轨号 */
   primary: string;
-  /** 次文案：音轨给轨号，字幕给来源（内封 / 外挂 / AI 外挂） */
+  /** 次文案：音轨给轨号，字幕给来源（内封 / 外挂） */
   secondary: string;
   /** 属性标记：默认 / 强制 */
   flags: string[];
   /** 是否外挂文件；音轨没有内封/外挂之分，恒为 null */
   external: boolean | null;
-  /** 组内排序：默认 → 内封 → 外挂 → AI 生成 */
+  /** 组内排序：默认 → 内封 → 外挂 */
   order: number;
   /** 可删除的外挂字幕文件名；内封轨与音轨为 null（长在容器里，删不掉） */
   deletable: string | null;
@@ -430,9 +397,8 @@ function subtitleEntries(
         (flag): flag is string => flag !== null,
       ),
       external,
-      order: isDefault ? 0 : isAiSubtitle(stream) ? 3 : external ? 2 : 1,
-      // 外挂（含 AI 生成）是磁盘上的独立文件，可以单独删；内封轨要删得
-      // 重封装视频本体，不给入口
+      order: isDefault ? 0 : external ? 2 : 1,
+      // 外挂是磁盘上的独立文件，可以单独删；内封轨要删得重封装视频本体，不给入口
       deletable: external ? (stream.file_name ?? null) : null,
       preview: track ? { stream, track, label } : null,
     }];
@@ -453,13 +419,8 @@ function defaultNote(defaults: TrackDefaults, kind: "audio" | "subtitle", locale
 }
 
 function subtitleRank(stream: SubtitleStream, language: string, locale: AppLocale = requestLocale() ?? "zh-Hans"): number {
-  if (language.includes(" + ")) return BILINGUAL_RANK;
   if (language === appTranslator(locale)("media.tracks.unknownLanguage")) return UNKNOWN_LANGUAGE_RANK;
-  const byCode = languageRank(stream.language);
-  if (byCode !== UNKNOWN_LANGUAGE_RANK) return byCode;
-  // AI 产物的 language 字段常常是空的，语言只写在标题里，按中文名反查权重
-  const code = Object.keys(LANGUAGE_RANK).find((key) => languageLabel(key, locale) === language);
-  return code ? languageRank(code) : OTHER_LANGUAGE_RANK;
+  return languageRank(stream.language);
 }
 
 interface LanguageGroup {
@@ -473,7 +434,7 @@ interface LanguageGroup {
  * 按语言分组并排序。
  *
  * 语言组：默认轨所在语言 → 简中 → 繁中 → 中文/粤语 → 其余按条数降序 →
- * 双语与未标语言垫底。组内：默认 → 内封 → 外挂 → AI 生成。
+ * 未标语言垫底。组内：默认 → 内封 → 外挂。
  * ffprobe 的原始顺序本身就是"看起来乱"的一部分，这里统一重排。
  */
 function groupByLanguage(entries: TrackEntry[], locale: AppLocale = requestLocale() ?? "zh-Hans"): LanguageGroup[] {
@@ -634,14 +595,6 @@ export function MediaTrackRows({
             setPreviewTarget({ file: selectedFile, ...entry.preview });
           }}
           onDelete={canManageLibraries ? (entry) => void requestDelete(entry) : undefined}
-          // 生成入口紧跟在语言芯片后面，而不是像音轨行的规格标签那样贴到行尾：
-          // 它是对「这一行的字幕」动手，挨着它作用的对象才读得通；行尾那个位置
-          // 在音轨行放的是只读规格，动作跑过去反而像另一件事。
-          trailing={
-            <div className={`flex items-center ${locale === "zh-Hans" ? "shrink-0" : "min-w-0 max-w-full"}`}>
-              <SubtitleGenPanel key={selectedFile.id} file={selectedFile} onChanged={onChanged} />
-            </div>
-          }
           empty={t("media.tracks.noSubtitles")}
         />
       </div>
@@ -665,7 +618,7 @@ export function MediaTrackRows({
  * 只读的音轨 / 字幕两行（影片分享页用，docs/design/media-share.md §5.2）。
  *
  * 与 MediaTrackRows 同一套分组、标签与折叠交互，只是没有版本选择、字幕预览、
- * 删除与生成入口——访客没有账号，这些动作对他不存在；也因此不依赖会话 /
+ * 删除入口——访客没有账号，这些动作对他不存在；也因此不依赖会话 /
  * 权限 / 提示上下文，可以在裸路由里直接渲染。
  */
 export function ReadOnlyTrackRows({
@@ -716,7 +669,7 @@ const CHIP_CLASS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-2)]";
 
 /**
- * 一行轨道摘要：左侧行名，中间语言芯片，右侧挂行级尾件（最高规格 / AI 生成）。
+ * 一行轨道摘要：左侧行名，中间语言芯片，右侧挂行级尾件（最高规格）。
  *
  * 展开态在桌面是锚在整行芯片下方的浮层，在移动端是底部抽屉（复用 Modal 的
  * max-md 抽屉形态）。两种承载共用同一份 TrackList，只有外壳不同。
@@ -1030,7 +983,7 @@ function TrackList({
  * 音轨没有可点动作，渲染成 div 而不是禁用按钮——禁用态对读屏是"这里本来
  * 有个操作但你用不了"，而它本来就只是一条信息。
  *
- * 删除键只挂在外挂字幕（含 AI 生成）上：内封轨要删得重封装视频本体，与
+ * 删除键只挂在外挂字幕上：内封轨要删得重封装视频本体，与
  * "删一个 sidecar 文件"完全不是一回事，索性不给入口。它是独立按钮而不是
  * 整行的第二种点击语义——预览与删除挨在一起，误触的代价不对称。
  */

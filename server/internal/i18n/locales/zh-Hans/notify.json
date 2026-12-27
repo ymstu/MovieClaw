@@ -28,12 +28,6 @@
     "docker": "这个版本要更新 Docker 镜像，步骤见「设置 → 更新与维护」",
     "title": "MovieClaw {version} 可以更新了"
   },
-  "agent": {
-    "replied": "已回复，点开查看",
-    "failed": "没能完成：{reason}",
-    "unknown": "原因未知",
-    "title": "AI 助手"
-  },
   "tips": {
     "prewarmTitle": "开启片段预切，预告和刷片更流畅",
     "prewarmBody": "家里已经有人在刷片或看电视大图预告了。在「设置 → 播放」打开片段预切，起播更快、不卡顿。"
@@ -66,16 +60,13 @@
     "updateTitle": "有新版本",
     "updateDescription": "MovieClaw 发布了新版本时，每个版本只提醒一次",
     "tipTitle": "使用建议",
-    "tipDescription": "发现有设置能改善体验时（比如家里有人在用刷片、电视大图预告，建议开启片段预切），每条只提醒一次",
-    "agentFinishedTitle": "AI 回复完成",
-    "agentFinishedDescription": "AI 助手回答完你在 App、网页里的提问（或运行出错）时提醒，切到别的 App 也能知道；在 IM 里聊的回复本来就在聊天里，不另外提醒"
+    "tipDescription": "发现有设置能改善体验时（比如家里有人在用刷片、电视大图预告，建议开启片段预切），每条只提醒一次"
   },
   "groups": {
     "subscriptions": "我的订阅",
     "library": "媒体库",
     "security": "账号安全",
-    "admin": "管理员",
-    "agent": "AI 助手"
+    "admin": "管理员"
   },
   "alert": {
     "resolvedTitle": "已恢复：{title}",
@@ -204,20 +195,6 @@
   },
   "details": {
     "separator": "；"
-  },
-  "cloudRevoked": {
-    "title": "这台服务器已和 MovieClaw Cloud 断开",
-    "body": "{reason}。手机上的官方推送已停止；要继续使用，请在「设置 → MovieClaw Cloud」重新连接。",
-    "reason": "这台服务器已经和 MovieClaw 账号断开"
-  },
-  "cloudVersion": {
-    "title": "官方推送已暂停：需要升级",
-    "body": "{reason}。升级后会自动恢复，不用重新连接。",
-    "reason": "这个版本已不再受 MovieClaw 官方推送支持，请升级"
-  },
-  "cloudUnreachable": {
-    "title": "连不上 MovieClaw Cloud",
-    "body": "{reason}。{expired, select, yes {令牌已经过期，官方推送暂停；} other {令牌快要过期，过期后官方推送会暂停；}}请检查这台服务器能不能上网，或在「设置 → 网络」里让 MovieClaw Cloud 走代理。"
   },
   "notices": {
     "dismissed": "已忽略该事项"

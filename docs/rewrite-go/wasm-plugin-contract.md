@@ -141,4 +141,4 @@
 | `transmission-downloader` | 启用 | `http`、`downloader(transmission)` | 同上，复用 M3 Transmission 客户端 |
 | `strm-prefetch` | 启用 | `http`、`settings`、`schedule`、`push` | 设置：`on_demand_only`（默认 false）、`interval_seconds`（0.5–120，默认 3）、`next_episodes`（1–5 整数，默认 1）、`on_view_limit`（1–10 整数，默认 1）、`skip_containers`（默认 `ts,m2ts,iso`）。调度 `strm-prefetch:backfill`（每轮最长 600s），事件 `library.files.added`/`playback.started`/`library.item.favorited`/`library.item.viewed` 触发插队（播放下一集→收藏→详情，最多 20 个，收藏最多 30 个）；按需模式只处理观看信号，不做整库补探。 |
 
-Discord / Telegram / 飞书 / 微信通知通道依赖通道绑定与 Agent 会话，属于暂缓线路；当前不注册、不出现在内置插件列表，也不返回占位成功。
+Discord / Telegram / 飞书 / 微信通知通道随通道绑定与 Agent 会话能力永久移除；不注册、不出现在内置插件列表，也不返回占位成功。

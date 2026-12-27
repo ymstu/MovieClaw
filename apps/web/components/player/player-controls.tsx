@@ -1332,7 +1332,6 @@ function SubtitleMenu({
           <MenuItem
             key={option.ref}
             active={selected === option.ref}
-            badge={option.isAi ? <AiChip /> : null}
             multiline
             onClick={() => {
               onSelect(option.ref);
@@ -1476,7 +1475,6 @@ function MenuPanel({
 function MenuItem({
   active,
   icon,
-  badge,
   onClick,
   children,
   multiline = false,
@@ -1485,8 +1483,6 @@ function MenuItem({
   /** 可选的行首小图标。必须与文字**并列**，不能塞进 truncate 的 span 里——
    *  Tailwind preflight 把 svg 设成 display:block，塞进去会自己换一行。 */
   icon?: React.ReactNode;
-  /** 可选的行尾标记（AI 生成…）。靠右贴边，长文案截断时它不跟着被切掉 */
-  badge?: React.ReactNode;
   onClick: () => void;
   children: React.ReactNode;
   multiline?: boolean;
@@ -1506,31 +1502,9 @@ function MenuItem({
       {icon}
       <span className={multiline ? "min-w-0 break-words [overflow-wrap:anywhere]" : "truncate"}>{children}</span>
       <span className="ml-auto flex shrink-0 items-center gap-2">
-        {badge}
         {active ? <CheckIcon className="size-4 text-white" /> : null}
       </span>
     </button>
-  );
-}
-
-/**
- * 「AI 生成」标记。
- *
- * 值得一个渐变胶囊 + 扫光（样式在 globals.css 的 .ai-chip）：AI 字幕的译文与
- * 时间轴都可能有偏差，而它在菜单里就挤在发行方字幕中间，一行灰白小字根本
- * 分不出来。用户有权在**选中之前**就知道这条是机器产的。
- */
-function AiChip() {
-  const t = useTranslations();
-  return (
-    <span className="ai-chip">
-      {/* 四角星：业界通用的「AI」手势（站内 WandIcon 在 10px 下糊成一团） */}
-      <svg viewBox="0 0 24 24" className="size-[9px] fill-current" aria-hidden>
-        <path d="M12 1.5c.9 4.6 2.9 6.7 8 7.6-5.1.9-7.1 3-8 7.6-.9-4.6-2.9-6.7-8-7.6 5.1-.9 7.1-3 8-7.6Z" />
-        <path d="M18.6 15c.45 2.3 1.45 3.35 4 3.8-2.55.45-3.55 1.5-4 3.8-.45-2.3-1.45-3.35-4-3.8 2.55-.45 3.55-1.5 4-3.8Z" />
-      </svg>
-      {t("player.subtitles.ai")}
-    </span>
   );
 }
 

@@ -737,7 +737,6 @@ func (d *Dispatcher) execute(execCtx context.Context, jobID, lease, jobType stri
 	}
 	if !supportsVersion(def, job.DefinitionVersion) {
 		failErr := &ControlError{Kind: "failed", Code: "JOB_DEFINITION_UNSUPPORTED", MessageKey: "activity.jobs.definitionUnsupported",
-			Actions: []map[string]any{{"type": "handoff_agent", "label": "交给 Agent", "label_key": "activity.jobs.agent"}},
 			Details: map[string]any{"definition_version": job.DefinitionVersion, "supported_versions": def.DefinitionVersions}}
 		d.finishControlled(context.Background(), jobID, lease, Failed, failErr)
 		return
@@ -1135,7 +1134,6 @@ func (d *Dispatcher) finishUnexpected(ctx context.Context, jobID, lease string) 
 	errObj["actions"] = []map[string]any{
 		{"type": "retry_job", "label": "重试", "label_key": "activity.jobs.retry"},
 		{"type": "inspect_logs", "label": "查看日志", "label_key": "activity.jobs.logs"},
-		{"type": "handoff_agent", "label": "交给 Agent", "label_key": "activity.jobs.agent"},
 	}
 	progress := cloneMap(j.Progress)
 	if j.Attempt < j.MaxAttempts {

@@ -24,15 +24,12 @@ import {
 } from "@/components/settings-ui";
 import {
   type GithubTokenView,
-  type ModelUpdateCheckView,
   type RollbackOptionsView,
   type RollbackTargetView,
   type UpdateCheckView,
   type UpdateProgressView,
   type UpdateStatusView,
-  applyModelUpdate,
   applyUpdate,
-  checkModelUpdate,
   checkUpdate,
   dismissLastAbnormalExit,
   getGithubToken,
@@ -119,13 +116,9 @@ export function AppUpdateSection() {
   const [checkError, setCheckError] = useState<string | null>(null);
   const [progress, setProgress] = useState<UpdateProgressView | null>(null);
   const [actionError, setActionError] = useMessageState();
-  const [modelCheck, setModelCheck] = useState<ModelUpdateCheckView | null>(null);
-  const [modelChecking, setModelChecking] = useState(false);
-  const [modelError, setModelError] = useState<string | null>(null);
-  // 服务端待更新快照（进页预填的数据源）。一旦用户手动检查过，改由 check /
-  // modelCheck 接管——手动检查的结论更新，不能被这份旧快照盖回去
+  // 服务端待更新快照（进页预填的数据源）。一旦用户手动检查过，改由 check
+  // 接管——手动检查的结论更新，不能被这份旧快照盖回去
   const [pendingVersion, setPendingVersion] = useState<AvailableUpdate | null>(null);
-  const [pendingModelTag, setPendingModelTag] = useState<string | null>(null);
   const [restartWait, setRestartWait] = useState<RestartWait>("idle");
   const [restartKind, setRestartKind] = useState<RestartKind>("version");
   const confirm = useConfirm();
@@ -268,7 +261,6 @@ export function AppUpdateSection() {
               }
             : null,
         );
-        setPendingModelTag(p.model_tag);
       })
       .catch(() => undefined); // 快照读不到就退回"手动点检查更新"的老路径
     // 回退候选与保留策略（纯本地读盘）；失败不打扰——回退区自然不显示
@@ -301,29 +293,6 @@ export function AppUpdateSection() {
       pollProgress();
     } catch (e) {
       setActionError((e as Error).message);
-    }
-  };
-
-  const doModelCheck = async () => {
-    setModelChecking(true);
-    setModelError(null);
-    setModelCheck(null);
-    try {
-      setModelCheck(await checkModelUpdate());
-    } catch (e) {
-      setModelError((e as Error).message);
-    } finally {
-      setModelChecking(false);
-    }
-  };
-
-  const doModelApply = async () => {
-    setModelError(null);
-    try {
-      setProgress(await applyModelUpdate());
-      pollProgress();
-    } catch (e) {
-      setModelError((e as Error).message);
     }
   };
 
@@ -444,12 +413,6 @@ export function AppUpdateSection() {
         }
       : null
     : pendingVersion;
-  // 模型侧同理：手动检查结果优先，否则用快照
-  const availableModelTag = modelCheck
-    ? modelCheck.update_available && modelCheck.installable
-      ? modelCheck.latest_tag
-      : null
-    : pendingModelTag;
   const sourceLabel =
     status.code_source === "overlay"
       ? t("settings.update.ui.overlaySource", {version: status.overlay_version ? ` v${status.overlay_version}` : ""})
@@ -572,8 +535,8 @@ export function AppUpdateSection() {
             </SettingsCard>
           )}
           {actionError && <ErrorBanner>{actionError}</ErrorBanner>}
-          {/* 上一次更新（应用或模型）异步失败的统一外显：失败可能发生在任一区
-              发起的后台任务里，放在共享位置避免归属混乱 */}
+          {/* 上一次更新异步失败的统一外显：失败可能发生在更新区发起的后台任务里，
+              放在共享位置避免归属混乱 */}
           {progress?.phase === "failed" && progress.error && (
             <ErrorBanner>
               {t("settings.update.ui.updateFailed", {version: progress.target_version ? t("settings.update.ui.failedVersion", {version: progress.target_version}) : "", error: progress.error})}
@@ -581,60 +544,6 @@ export function AppUpdateSection() {
           )}
         </div>
       </SettingsSection>
-
-      {/* —— NER 模型 ——（独立于代码更新；生效需重新解析模型指针，走全量重启） */}
-      {status.can_update && (
-        <SettingsSection
-          title={t("settings.update.ui.modelTitle")}
-          description={t("settings.update.ui.modelHint")}
-        >
-          <SettingsList>
-            <SettingsRow
-              stackOnMobile={locale !== "zh-Hans"}
-              label={t("settings.update.ui.currentModel", {tag: status.model_tag ?? t("settings.update.ui.unknownModel")})}
-              description={
-                // 手动检查后的两种"装不了"的结论：只有点过按钮才说，避免进页就
-                // 冒出一句无从触发的结论
-                modelCheck && !availableModelTag ? (
-                  !modelCheck.update_available ? (
-                    <span className="text-emerald-300/90">
-                      {t("settings.update.ui.modelLatest", {tag: modelCheck.latest_tag})}
-                    </span>
-                  ) : (
-                    <span className="text-amber-300/90">
-                      {t("settings.update.ui.modelUnavailable", {tag: modelCheck.latest_tag})}
-                    </span>
-                  )
-                ) : undefined
-              }
-              error={modelError}
-            >
-              {!updating && (
-                <button
-                  type="button"
-                  onClick={doModelCheck}
-                  disabled={modelChecking}
-                  className={SETTINGS_BUTTON_CLASS}
-                >
-                  {modelChecking ? t("settings.update.ui.checking") : t("settings.update.ui.checkModel")}
-                </button>
-              )}
-            </SettingsRow>
-            {/* 有可装的新模型：进页就摆出来（快照预填），手动检查后以检查结果为准 */}
-            {availableModelTag && (
-              <SettingsRow stackOnMobile={locale !== "zh-Hans"} label={t("settings.update.ui.modelAvailable", {tag: availableModelTag})}>
-                <button
-                  type="button"
-                  onClick={doModelApply}
-                  disabled={updating}
-                  className={SETTINGS_PRIMARY_BUTTON_CLASS}
-                >
-                  {t("settings.update.ui.applyModel")}</button>
-              </SettingsRow>
-            )}
-          </SettingsList>
-        </SettingsSection>
-      )}
 
       {/* —— 回退与版本保留 ——（有候选版本才出现回退入口；保留数设置常驻） */}
       {status.can_update && rollback && (

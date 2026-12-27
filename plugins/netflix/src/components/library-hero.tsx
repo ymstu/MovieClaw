@@ -17,11 +17,9 @@ import {
   PlayIcon,
   PosterImage,
   responsiveImage,
-  SparkIcon,
   tmdbImageForWidth,
   type UpNextItem,
   useElementCoverWidth,
-  usePermissions,
   withImageWidth,
 } from "@movieclaw/theme-sdk";
 
@@ -119,7 +117,7 @@ export function NetflixLibraryHero() {
  * （移动 40vh，自家决策值）；画面层（.nf-billboard-art）与详情页沉浸剧照
  * 同一套语言（globals.css）：左侧多段缓变黑遮罩、底部渐隐入画布纯黑、下滚
  * 渐暗 + 模糊退场。左下文案块（标题 / 元数据 / 按钮）与「▶ 播放（白底黑字）
- * · ⓘ 详情（灰底）· ✦ 问 AI」。
+ * · ⓘ 详情（灰底）」。
  */
 function NetflixBillboard({
   upNextItem,
@@ -131,8 +129,6 @@ function NetflixBillboard({
   const t = useAppTranslations();
   const locale = useAppLocale();
   const router = useRouter();
-  // 「问 AI」跳 Agent 新会话：Agent 只对超管开放，成员不给入口（手输 /new 也会被改道）
-  const { isAdmin } = usePermissions();
   const title = upNextItem?.title ?? libraryItem?.title ?? "";
   const meta = upNextItem
     ? [
@@ -284,9 +280,9 @@ function NetflixBillboard({
         {addedLabel && (
           <p className="text-on-image nf:mt-1 nf:text-caption nf:text-[var(--text-muted)]">{addedLabel}</p>
         )}
-        {/* 按钮组：▶ 播放（品牌红）· ⓘ 详情（灰底）· ✦ 问 AI（ghost）。
-            移动端可换行（320px 视口三颗排不下）且保持 44px 触控高度——
-            billboard 按钮组是最高频的操作区，max-md:h-9 的 36px 偏小 */}
+        {/* 按钮组：▶ 播放（品牌红）· ⓘ 详情（灰底）。
+            移动端可换行且保持 44px 触控高度——billboard 按钮组是最高频的
+            操作区，max-md:h-9 的 36px 偏小 */}
         <div className="nf:mt-4 nf:flex nf:items-center nf:gap-2.5 nf:max-md:mt-3.5 nf:max-md:flex-wrap">
           {playHref && (
             <button
@@ -306,17 +302,6 @@ function NetflixBillboard({
             >
               <InfoIcon className="nf:size-5" />
               {t("library.hero.moreInfo")}
-            </button>
-          )}
-          {/* AI 是本站差异能力：Netflix 没有但至少不破坏画面的第三个入口 */}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => router.push("/new")}
-              className="text-on-image nf:flex nf:h-10 nf:items-center nf:gap-1.5 nf:rounded-[4px] nf:px-3 nf:text-[15px] nf:font-medium nf:text-[var(--text-muted)] nf:transition-colors nf:hover:text-white nf:max-md:h-11"
-            >
-              <SparkIcon className="nf:size-4" />
-              {t("library.hero.askAi")}
             </button>
           )}
         </div>

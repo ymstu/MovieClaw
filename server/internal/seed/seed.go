@@ -598,9 +598,6 @@ VALUES (1, ?, ?, 0, 1, 0, 0, 60000, 0, 0, 1, '2026-01-01 00:00:00.000000', '2026
 VALUES (1, ?, ?, 'acceptance-cookie', 'COOKIE', 'enc::gAAAAABrKW7IBXCQZ3jfSrTEy0cSgSGvtafbDr3nHyV0FN7BbVDlFM33s4idQ1hpfOjqb-K6fu6AUoXOHCMee2-ri6augdH5kYRty9cU56OnFrSwau8JLUM=', 1, 'PENDING'),
        (2, ?, ?, 'acceptance-legacy', 'COOKIE', 'legacy-plaintext-secret', 1, 'PENDING')`,
 			[]any{ts, ts, ts, ts}},
-		{`INSERT INTO llm_provider (id, created_at, updated_at, provider_type, base_url, api_key, default_model, status, name, api_protocol)
-VALUES (1, ?, ?, 'openai', 'http://127.0.0.1:18080/v1', 'enc::gAAAAABrKW7ISVvaL3gWasdbzSVMacFgCEoBWm2aeKvWNWdRtLEY0vwodcwq_vTRzmfQL6a2ixf8tfuAIeQmPyK5iSlWa-_jy_6_ro7i5HczgoIXOn94MYE=', 'fixture-model', 'OK', 'Acceptance OpenAI', 'chat_completions')`,
-			[]any{ts, ts}},
 		{`INSERT INTO library_search_document (id, entity_kind, entity_id, index_version) VALUES (1, 'media', 1, 2), (2, 'media', 2, 2)`, nil},
 		{`INSERT INTO library_search_name (document_id, source_field, raw_name, normalized, pinyin, initials) VALUES
 (1, 'title', '某电影', '某电影', 'moudianying', 'mdy'),

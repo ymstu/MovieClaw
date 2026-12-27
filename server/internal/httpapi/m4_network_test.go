@@ -79,12 +79,12 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 			t.Fatalf("btbtla label=%v", obj["label"])
 		}
 	}
-	for _, id := range []string{"tmdb", "image", "fanart", "llm", "web_search", "github", "site:btbtla"} {
+	for _, id := range []string{"tmdb", "image", "fanart", "github", "site:btbtla"} {
 		if !ids[id] {
 			t.Fatalf("missing service catalog id %q in %v", id, ids)
 		}
 	}
-	for _, removed := range []string{"site:clm17", "site:cilisousuo"} {
+	for _, removed := range []string{"site:clm17", "site:cilisousuo", "llm", "web_search", "telegram", "discord", "feishu", "movieclaw_cloud"} {
 		if ids[removed] {
 			t.Fatalf("removed service catalog id %q still present", removed)
 		}
@@ -295,137 +295,27 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 		t.Fatalf("fanart key header=%q", last().Header.Get("api-key"))
 	}
 
-	// Web search provider probe URL.
-	probe("web_search")
-	if got := last().URL.String(); got != "https://api.tavily.com/search" {
-		t.Fatalf("web_search default=%q", got)
-	}
-	if err := app.Store.SetRaw(context.Background(), "agent.web_search", `{"provider":"exa","api_key":""}`); err != nil {
-		t.Fatal(err)
-	}
-	probe("web_search")
-	if got := last().URL.String(); got != "https://api.exa.ai/search" {
-		t.Fatalf("web_search exa=%q", got)
-	}
-
-	// LLM probe requires a provider; the seeded fixture's key is not decryptable.
-	if _, err := app.DB.SQL.Exec(`DELETE FROM llm_provider`); err != nil {
-		t.Fatal(err)
-	}
-	rec := doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"llm"}`, nil, admin...)
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("llm unconfigured status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	if _, _, key := errorFields(t, rec); key != "errors.llm.providerRequired" {
-		t.Fatalf("llm unconfigured key=%q", key)
-	}
-	encKey, err := app.Box.Encrypt("llm-secret")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.DB.SQL.Exec(`INSERT INTO llm_provider (id, created_at, updated_at, provider_type, base_url, api_key, default_model, status, name, api_protocol)
-		VALUES (9, '2026-01-01 00:00:00.000000', '2026-01-01 00:00:00.000000', 'deepseek', '', ?, 'deepseek-chat', 'OK', 'DS', 'chat_completions')`, encKey); err != nil {
-		t.Fatal(err)
-	}
-	probe("llm")
-	if got := last().URL.String(); got != "https://api.deepseek.com/models" || last().Header.Get("Authorization") != "Bearer llm-secret" {
-		t.Fatalf("llm preset url=%q auth=%q", got, last().Header.Get("Authorization"))
-	}
-	if _, err := app.DB.SQL.Exec(`UPDATE llm_provider SET provider_type='chatgpt' WHERE id=9`); err != nil {
-		t.Fatal(err)
-	}
-	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"llm"}`, nil, admin...)
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("llm chatgpt status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	if _, _, key := errorFields(t, rec); key != "errors.llm.chatgptNetworkProbe" {
-		t.Fatalf("llm chatgpt key=%q", key)
-	}
-
-	// Telegram/Discord accounts.
-	for _, service := range []string{"telegram", "discord"} {
+	// Removed AI/LLM/MCP/IM-channel/cloud probe services are rejected as unknown.
+	var rec *httptest.ResponseRecorder
+	for _, service := range []string{"llm", "web_search", "telegram", "discord", "feishu", "movieclaw_cloud"} {
 		rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"`+service+`"}`, nil, admin...)
 		if rec.Code != http.StatusBadRequest {
-			t.Fatalf("%s missing status=%d", service, rec.Code)
+			t.Fatalf("%s removed status=%d body=%s", service, rec.Code, rec.Body.String())
 		}
-		if _, _, key := errorFields(t, rec); key != "errors.network.botMissing" {
-			t.Fatalf("%s missing key=%q", service, key)
+		if _, _, key := errorFields(t, rec); key != "errors.network.serviceUnknown" {
+			t.Fatalf("%s removed key=%q", service, key)
 		}
-	}
-	tokenEnc, err := app.Box.Encrypt(`{"token":"test-bot-token"}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, service := range []string{"telegram", "discord"} {
-		if _, err := app.DB.SQL.Exec(`INSERT INTO channel_account (id, created_at, updated_at, channel_id, account_id, token, base_url, status)
-			VALUES (?, '2026-01-01 00:00:00.000000', '2026-01-01 00:00:00.000000', ?, 'acc', ?, '', 'active')`, map[string]int{"telegram": 1, "discord": 2}[service], service, tokenEnc); err != nil {
-			t.Fatal(err)
-		}
-	}
-	probe("telegram")
-	if got := last().URL.String(); got != "https://api.telegram.org/bottest-bot-token/getMe" {
-		t.Fatalf("telegram url=%q", got)
-	}
-	probe("discord")
-	if got := last().URL.String(); got != "https://discord.com/api/v10/users/@me" || last().Header.Get("Authorization") != "Bot test-bot-token" {
-		t.Fatalf("discord url=%q auth=%q", got, last().Header.Get("Authorization"))
 	}
 
-	// Feishu host selection and malformed credentials.
-	probe("feishu")
-	if got := last().URL.String(); got != "https://open.feishu.cn/" {
-		t.Fatalf("feishu default url=%q", got)
-	}
-	feishuEnc, err := app.Box.Encrypt(`{"webhook_url":"https://open.larksuite.com/open-apis/bot/v2/hook/token-123"}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.DB.SQL.Exec(`INSERT INTO channel_account (id, created_at, updated_at, channel_id, account_id, token, base_url, status)
-		VALUES (3, '2026-01-01 00:00:00.000000', '2026-01-01 00:00:00.000000', 'feishu', 'acc', ?, '', 'active')`, feishuEnc); err != nil {
-		t.Fatal(err)
-	}
-	probe("feishu")
-	if got := last().URL.String(); got != "https://open.larksuite.com/" {
-		t.Fatalf("feishu lark url=%q", got)
-	}
-	badEnc, err := app.Box.Encrypt(`{"app_id":"cli_app","app_secret":"app-secret","domain":"lark"}`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.DB.SQL.Exec(`UPDATE channel_account SET token=? WHERE id=3`, badEnc); err != nil {
-		t.Fatal(err)
-	}
-	probe("feishu")
-	if got := last().URL.String(); got != "https://open.larksuite.com/" {
-		t.Fatalf("feishu app lark url=%q", got)
-	}
-	if _, err := app.DB.SQL.Exec(`UPDATE channel_account SET token='enc::broken' WHERE id=3`); err != nil {
-		t.Fatal(err)
-	}
-	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"feishu"}`, nil, admin...)
+	// Push: only self-hosted public relays are probed.
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"movieclaw_push"}`, nil, admin...)
 	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("feishu broken status=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("push no-relay status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if _, _, key := errorFields(t, rec); key != "errors.network.feishuCredentialsInvalid" {
-		t.Fatalf("feishu broken key=%q", key)
+	if _, _, key := errorFields(t, rec); key != "errors.network.relayNotAffected" {
+		t.Fatalf("push no-relay key=%q", key)
 	}
-
-	// Cloud and push.
-	probe("movieclaw_cloud")
-	if got := last().URL.String(); got != "https://api.movieclaw.io/.well-known/movieclaw-cloud" {
-		t.Fatalf("cloud url=%q", got)
-	}
-	t.Setenv("MOVIECLAW_CLOUD_URL", "https://cloud.example.com/")
-	probe("movieclaw_cloud")
-	if got := last().URL.String(); got != "https://cloud.example.com/.well-known/movieclaw-cloud" {
-		t.Fatalf("custom cloud url=%q", got)
-	}
-	t.Setenv("MOVIECLAW_CLOUD_URL", "")
-	probe("movieclaw_push")
-	if got := last().URL.String(); got != "https://push.movieclaw.io/v1/info" || last().Header.Get("Authorization") != "" {
-		t.Fatalf("push default url=%q headers=%v", got, last().Header)
-	}
-	if err := app.Store.SetRaw(context.Background(), pushChannelsNamespace, `{"official_enabled":false,"relays":[
+	if err := app.Store.SetRaw(context.Background(), pushChannelsNamespace, `{"relays":[
 		{"id":"lan","url":"http://192.168.1.5:8080","enabled":true},
 		{"id":"off","url":"https://off.example.com","enabled":false},
 		{"id":"wan","url":"https://relay.example.com","enabled":true}
@@ -433,10 +323,10 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 		t.Fatal(err)
 	}
 	probe("movieclaw_push")
-	if got := last().URL.String(); got != "https://relay.example.com/v1/info" {
-		t.Fatalf("push relay url=%q", got)
+	if got := last().URL.String(); got != "https://relay.example.com/v1/info" || last().Header.Get("Authorization") != "" {
+		t.Fatalf("push relay url=%q headers=%v", got, last().Header)
 	}
-	if err := app.Store.SetRaw(context.Background(), pushChannelsNamespace, `{"official_enabled":false,"relays":[{"id":"lan","url":"http://192.168.1.5:8080","enabled":true}]}`); err != nil {
+	if err := app.Store.SetRaw(context.Background(), pushChannelsNamespace, `{"relays":[{"id":"lan","url":"http://192.168.1.5:8080","enabled":true}]}`); err != nil {
 		t.Fatal(err)
 	}
 	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"movieclaw_push"}`, nil, admin...)
@@ -446,7 +336,7 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 	if _, _, key := errorFields(t, rec); key != "errors.network.relayNotAffected" {
 		t.Fatalf("push lan key=%q", key)
 	}
-	if err := app.Store.SetRaw(context.Background(), pushChannelsNamespace, `{"official_enabled":true,"relays":[]}`); err != nil {
+	if err := app.Store.SetRaw(context.Background(), pushChannelsNamespace, `{"relays":[{"id":"wan","url":"https://relay.example.com","enabled":true}]}`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -557,27 +447,9 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 		t.Fatalf("github 403 result=%v", result)
 	}
 	status = http.StatusOK
-	_, result = probe("movieclaw_cloud")
-	if result["message_key"] != "settings.network.responses.cloud" {
-		t.Fatalf("cloud result=%v", result)
-	}
 	_, result = probe("movieclaw_push")
 	if result["message_key"] != "settings.network.responses.push" {
 		t.Fatalf("push result=%v", result)
-	}
-	_, result = probe("telegram")
-	if result["message_key"] != "settings.network.responses.http" {
-		t.Fatalf("telegram 200 result=%v", result)
-	}
-	status = http.StatusUnauthorized
-	_, result = probe("telegram")
-	if result["message_key"] != "settings.network.responses.bot" {
-		t.Fatalf("telegram 401 result=%v", result)
-	}
-	status = http.StatusOK
-	_, result = probe("web_search")
-	if result["message_key"] != "settings.network.responses.search" {
-		t.Fatalf("web_search result=%v", result)
 	}
 	status = http.StatusTooManyRequests
 	_, result = probe("github")

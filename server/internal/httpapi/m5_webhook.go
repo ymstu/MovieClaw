@@ -160,7 +160,6 @@ type webhookEventSpec struct {
 
 var webhookEventSpecs = []webhookEventSpec{
 	{"account.device.signed_in", "accountDeviceSignedIn", "account", "1.0", false},
-	{"agent.run.finished", "agentRunFinished", "agent", "1.2", false},
 	{"download.completed", "downloadCompleted", "download", "2.0", false},
 	{"download.imported", "downloadImported", "download", "1.0", false},
 	{"library.files.added", "libraryFilesAdded", "library", "2.0", false},

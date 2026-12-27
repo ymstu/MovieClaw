@@ -13,7 +13,7 @@ Environment variables can point the backend at this server:
     TMDB_API_BASE_URL=http://127.0.0.1:<port>/3
     TMDB_IMAGE_BASE_URL=http://127.0.0.1:<port>/t/p
     UPDATE_API_BASE_URL=http://127.0.0.1:<port>
-    plugin catalog URL / LLM provider base_url -> http://127.0.0.1:<port>/...
+    plugin catalog URL -> http://127.0.0.1:<port>/...
 """
 
 from __future__ import annotations

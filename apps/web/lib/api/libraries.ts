@@ -535,7 +535,7 @@ export function listLibraryRoutingOptions(locale: AppLocale = requestLocale() ??
  *
  * 网页是管理台，始终按 `scope=all` 取全量：超管不在浏览范围内的库带
  * `viewer_access=false` 回来，首页据此过滤、管理页据此渲染带锁的管理卡片。
- * 接口的默认口径（只列可浏览的库）留给 CLI / Agent，它们没有「带锁卡片」
+ * 接口的默认口径（只列可浏览的库）留给 CLI，它们没有「带锁卡片」
  * 这种形态，列出来的库必须是随后能访问的库。成员两种口径结果相同。
  */
 /** 外部库源（外部媒体服务器插件登记的来源）在来源列表端点的形态。 */
@@ -1488,6 +1488,17 @@ export interface SubtitleStream {
   file_name: string | null;
 }
 
+/** 外挂字幕时间轴校准的结果。 */
+export interface CalibrateResult {
+  ok: boolean;
+  message: string;
+  scale: number | null;
+  offset_ms: number | null;
+  score: number | null;
+  message_key?: string | null;
+  params?: Record<string, unknown>;
+}
+
 /** 字幕预览中的一条时间轴对白。 */
 export interface SubtitleCue {
   start_ms: number;
@@ -1939,6 +1950,23 @@ export function getSubtitlePreview(
   );
 }
 
+/** 一键校准外挂字幕时间轴（校准后覆盖写回）。 */
+export function calibrateSubtitleTiming(
+  fileId: number,
+  filename: string,
+): Promise<CalibrateResult> {
+  return unwrap(
+    request<ApiEnvelope<CalibrateResult>>(
+      `/libraries/files/${fileId}/subtitles/timing-calibration`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename }),
+      },
+    ),
+  );
+}
+
 /** 删除一个外挂字幕文件后的回执。 */
 export interface SubtitleDeleteResult {
   /** 已删除的字幕文件完整路径 */
@@ -1947,7 +1975,7 @@ export interface SubtitleDeleteResult {
 }
 
 /**
- * 从磁盘删除一个**外挂**字幕文件（AI 生成的字幕同样是外挂 sidecar）。
+ * 从磁盘删除一个**外挂**字幕文件。
  * 内封轨长在视频容器里，不走这条路径；调用前必须把文件名列给用户确认。
  */
 export function deleteExternalSubtitle(

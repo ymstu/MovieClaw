@@ -5,6 +5,8 @@ packages:
   # 网页主题插件（docs/design/theme-plugins.md）：源码在 plugins/<id>/，构建进随带插件包
   - "plugins/netflix"
 allowBuilds:
+  '@parcel/watcher': set this to true or false
+  '@swc/core': set this to true or false
   "@tailwindcss/oxide": true
   esbuild: true
   lfa-ponyfill: false

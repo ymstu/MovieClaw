@@ -77,7 +77,7 @@ const SUBSCRIPTION_TAB = {
   Icon: BookmarkFillIcon,
 } as const;
 /** 活动（任务中心）：高频入口，从「更多」页提到底栏（2026-09-24 用户要求）；
- *  Agent 能力，管理员专属——与侧栏 memberNavItems 同口径。iOS 标签栏上限 5 个，
+ *  管理员专属——与侧栏 memberNavItems 同口径。iOS 标签栏上限 5 个，
  *  管理员加上头像正好 5 格；搜索挪到顶栏后胶囊铺满整宽，375pt 机型上每格约 65pt。 */
 const ACTIVITY_TAB = { id: "activity", label: "nav.main.activity", href: "/activity", Icon: ActivityIcon } as const;
 

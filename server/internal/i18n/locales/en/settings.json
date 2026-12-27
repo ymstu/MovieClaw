@@ -1,23 +1,4 @@
 {
-  "llm": {
-    "agentScope": "Agent",
-    "subtitleScope": "Subtitle processing",
-    "chatgptConnected": "ChatGPT connected; verifying models",
-    "connectionSaved": "Saved; testing the model connection",
-    "connectionRetested": "Connection test restarted",
-    "connectionDeleted": "Deleted",
-    "remoteRevocationPending": "Local connection deleted. Remote revocation is unconfirmed; disconnect this app in ChatGPT settings.",
-    "modelWithProvider": "{model} ({provider})",
-    "preset": {
-      "bailian": "Alibaba Cloud Model Studio",
-      "chatgpt": "ChatGPT subscription (preview)",
-      "deepseek": "Official DeepSeek",
-      "glm": "Official Zhipu GLM",
-      "kimi": "Official Kimi (Moonshot AI)",
-      "openai": "OpenAI",
-      "openaiCompat": "OpenAI-compatible endpoint"
-    }
-  },
   "updates": {
     "applicationScope": "application updates",
     "clientScope": "client updates"
@@ -34,9 +15,6 @@
     "disabled": "Member disabled; all their devices have been signed out",
     "devicesSignedOut": "Signed {name} out on all devices ({count, plural, one {# device} other {# devices}})",
     "noActiveDevices": "{name} has no signed-in devices"
-  },
-  "cloud": {
-    "disconnected": "Disconnected from MovieClaw Cloud"
   },
   "appearance": {
     "preferencesSaved": "Interface settings saved"
@@ -87,19 +65,8 @@
       "smartSelectionDueTitle": "Resolve smart subscription waits",
       "smartSelectionDueDescription": "Recover smart submission intents and make decisions when a fixed deadline or observation window expires.",
       "backfillUpgradeSnapshotsTitle": "Backfill upgrade baselines",
-      "backfillUpgradeSnapshotsDescription": "Fill quality snapshots for previously ingested units in subscriptions referenced by rule sets with upgrade targets. These snapshots are the baseline for upgrade comparisons. Runs gradually in database-only batches and becomes a no-op when complete.",
-      "llmCatalogRefreshTitle": "Update model catalog",
-      "llmCatalogRefreshDescription": "Fetches the latest model list from each model provider and refreshes model parameters from models.dev. Skips anything updated within the last 24 hours, and does nothing when no model provider is connected."
+      "backfillUpgradeSnapshotsDescription": "Fill quality snapshots for previously ingested units in subscriptions referenced by rule sets with upgrade targets. These snapshots are the baseline for upgrade comparisons. Runs gradually in database-only batches and becomes a no-op when complete."
     }
-  },
-  "ai": {
-    "saved": "AI settings saved"
-  },
-  "imPush": {
-    "bindingStarted": "Binding started",
-    "pairingSubmitted": "Pairing code submitted; verifying",
-    "unbound": "Unbound",
-    "groupConnected": "Connected; a welcome message was sent to the group chat"
   },
   "importWatch": {
     "updated": "Updated",
@@ -126,7 +93,7 @@
       "cacheImagesDescription": "Local copies and thumbnails of posters, stills and site images, including resized Jellyfin variants. When the size limit is exceeded, the least recently accessed items are evicted automatically. Clearing this cache downloads images again when next requested.",
       "cachePlaybackSubsTitle": "Embedded subtitle cache",
       "cachePlaybackSubsSummary": "Subtitles and fonts extracted from video tracks",
-      "cachePlaybackSubsDescription": "Subtitles and fonts extracted from embedded video tracks are shared by the web player, subtitle previews and AI subtitle generation. Clearing this cache extracts them again on the next playback or preview. Large files require reading the entire container again, which can take a while.",
+      "cachePlaybackSubsDescription": "Subtitles and fonts extracted from embedded video tracks are shared by the web player and subtitle previews. Clearing this cache extracts them again on the next playback or preview. Large files require reading the entire container again, which can take a while.",
       "cacheAudioFingerprintsTitle": "Intro and credits fingerprints",
       "cacheAudioFingerprintsSummary": "Audio fingerprints used to recognize episode intros and credits",
       "cacheAudioFingerprintsDescription": "Intro detection creates a small audio fingerprint from the first 10 and last 7 minutes of each episode (about 33 KB per episode). Comparing fingerprints within a season identifies intros and credits. Clearing them preserves existing markers and Skip intro playback. However, adding new episodes requires reading older episodes again (about 6 seconds and several hundred MB per episode), so clear only when disk space is low. This cache also holds text recognized from a few end-credit frames; it is extracted again when recognition runs.",
@@ -142,9 +109,6 @@
       "cachePlaybackCuesTitle": "Compact MKV indexes",
       "cachePlaybackCuesSummary": "Video keyframe indexes that reduce data needed to start playback",
       "cachePlaybackCuesDescription": "MKV files with many subtitle tracks can have a 1–2 MB index at the end, delaying startup over a slow connection. The server extracts video keyframes into a compact index of a few to tens of KB, sent to the phone with the playback session. There is one per file. Playback still works after clearing; the index is recreated in the background on the next play, usually in a fraction of a second.",
-      "cacheSubtitleGenTitle": "AI subtitle intermediates",
-      "cacheSubtitleGenSummary": "Image subtitle recognition results and translation checkpoints",
-      "cacheSubtitleGenDescription": "Image subtitle (PGS) recognition results and translation checkpoints created during AI subtitle generation. Extracted track files, including PGS images, are in Embedded subtitle cache and shared with the player. Files belonging to running subtitle jobs are skipped. Intermediates from completed jobs can be cleared safely.",
       "cacheTrickplayTitle": "Seek preview thumbnails",
       "cacheTrickplaySummary": "Thumbnails shown when seeking in the player",
       "cacheTrickplayDescription": "Thumbnails displayed when seeking in the web player. Recreating them requires reading the entire video to extract frames. Prefer clearing only orphan directories for files no longer in a library.",
@@ -172,21 +136,9 @@
       "updatesTitle": "Application updates",
       "updatesSummary": "Version code and database backups for in-app updates",
       "updatesDescription": "Downloaded application versions, startup markers and automatic pre-update database backups. Set the number of retained versions under Versions and updates → Local versions to retain. Backups restore data during rollback and cannot be deleted here.",
-      "modelsTitle": "Model files",
-      "modelsSummary": "NER, voice detection and screen text recognition models",
-      "modelsDescription": "Torrent naming recognition (NER) and subtitle synchronization voice detection models are maintained by in-app updates. In local development, PP-OCR models used for intro and credits detection are also stored here; container images already include them.",
       "siteConfigsTitle": "Site configuration",
       "siteConfigsSummary": "User-maintained site YAML files",
       "siteConfigsDescription": "User-maintained site YAML files cannot be recreated.",
-      "agentWorkspaceTitle": "Agent workspace",
-      "agentWorkspaceSummary": "Working directory for agent file operations",
-      "agentWorkspaceDescription": "The working directory for agent file operations may contain files generated for you.",
-      "agentSessionsTitle": "Agent conversations",
-      "agentSessionsSummary": "Conversation transcripts and attachments",
-      "agentSessionsDescription": "Agent conversation transcripts and attachments are the source of conversation history. Deleting them loses the conversations.",
-      "agentSkillsTitle": "Agent skills",
-      "agentSkillsSummary": "Custom skills added by an administrator",
-      "agentSkillsDescription": "Custom agent skills added by an administrator.",
       "configTitle": "Application configuration",
       "configSummary": "Settings stored outside the database, such as the public port",
       "configDescription": "Settings files that must be read outside the database, such as the public port.",
@@ -212,16 +164,6 @@
     "relayAdded": "Custom relay added",
     "relayDeleted": "Custom relay deleted"
   },
-  "webSearch": {
-    "saved": "Web search verified and saved",
-    "disabled": "Web search disabled",
-    "proxyHint": "Enable a proxy for Web search in Settings > Network and retry",
-    "connected": "Connected successfully",
-    "connectedSample": "Connected successfully. Sample result: {title}",
-    "noteTavily": "Search designed for AI agents, with summaries included in results",
-    "noteExa": "Semantic search for related articles and reference material",
-    "noteBrave": "General web search with an independent index"
-  },
   "app": {
     "updateStarted": "Update started. Track it using the progress endpoint.",
     "warningAcknowledged": "Acknowledged; this warning will no longer appear",
@@ -242,15 +184,11 @@
       "validKey": "Connected; API key is valid",
       "invalidTmdbKey": "Connected, but the TMDB API key is invalid or missing",
       "http": "Connected (HTTP {status})",
-      "invalidKey": "Connected, but the API key is invalid",
       "missingFanartKey": "Connected (Fanart.tv API key is not configured)",
       "invalidFanartKey": "Connected, but the Fanart.tv API key is invalid",
-      "search": "Connected (HTTP {status}). To verify the key, test the connection under Settings → AI settings.",
       "updates": "Connected; update checks are available",
       "githubLimit": "Connected, but GitHub is rate limiting requests. Access will recover automatically; daily update checks are unaffected.",
-      "cloud": "Connected; MovieClaw Cloud is reachable",
       "push": "Connected; the push relay is reachable",
-      "bot": "Connected, but the {channel} bot token is invalid",
       "timeout": "Connection timed out after 10 seconds. This service is unreachable through the current network route.",
       "failed": "Connection failed: {kind} ({error})"
     },
@@ -269,22 +207,10 @@
       "fanartHint": "Fanart.tv images: webservice.fanart.tv API and assets.fanart.tv image host",
       "doubanLabel": "Douban",
       "doubanHint": "Douban charts and search; direct access usually works within China",
-      "llmLabel": "AI models",
-      "llmHint": "Large language model provider APIs",
-      "webSearchLabel": "Web search",
-      "webSearchHint": "Agent web search using Tavily, Exa or Brave. These services often require a proxy within China",
-      "telegramLabel": "Telegram messaging",
-      "telegramHint": "Send and receive Telegram bot messages through api.telegram.org; requires a proxy within China",
-      "discordLabel": "Discord messaging",
-      "discordHint": "Send and receive Discord bot messages through discord.com and its gateway; requires a proxy within China",
-      "feishuLabel": "Feishu messaging",
-      "feishuHint": "Feishu custom bot webhooks at open.feishu.cn usually work directly within China. International Lark at open.larksuite.com may require a proxy",
       "webhookLabel": "Event webhook",
       "webhookHint": "Send playback, favorite and other events to external services. Targets are often on a local network; each endpoint can use direct access (default) or the proxy",
-      "movieclawCloudLabel": "MovieClaw Cloud",
-      "movieclawCloudHint": "Connection, renewal and reporting through api.movieclaw.io. No requests are sent when disconnected",
       "movieclawPushLabel": "App push notifications",
-      "movieclawPushHint": "Official push.movieclaw.io and self-hosted public relays. Self-hosted local network relays always connect directly",
+      "movieclawPushHint": "Self-hosted public push relays. Self-hosted local network relays always connect directly",
       "pypiLabel": "Plugin dependencies",
       "pypiHint": "Python packages needed by third-party plugins, from pypi.org by default. You can select the Tsinghua mirror below",
       "githubLabel": "GitHub updates",
@@ -294,7 +220,6 @@
   "webhook": {
     "events": {
       "accountDeviceSignedIn": "Device signed in",
-      "agentRunFinished": "AI reply finished",
       "downloadCompleted": "Subscribed torrent download completed",
       "downloadImported": "Manual download imported",
       "libraryFilesAdded": "Files added to the library",
@@ -334,7 +259,6 @@
     },
     "groups": {
       "account": "Account",
-      "agent": "AI assistant",
       "download": "Downloads",
       "library": "Library",
       "favorites": "Favorites",

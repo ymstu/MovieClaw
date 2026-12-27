@@ -1,23 +1,4 @@
 {
-  "llm": {
-    "agentScope": "Agente",
-    "subtitleScope": "Procesamiento de subtítulos",
-    "chatgptConnected": "ChatGPT conectado; verificando modelos",
-    "connectionSaved": "Guardado; probando la conexión con el modelo",
-    "connectionRetested": "Prueba de conexión reiniciada",
-    "connectionDeleted": "Eliminado",
-    "remoteRevocationPending": "Conexión local eliminada. No se pudo confirmar la revocación remota; desconecta esta aplicación en los ajustes de ChatGPT.",
-    "modelWithProvider": "{model} ({provider})",
-    "preset": {
-      "bailian": "Alibaba Cloud Model Studio",
-      "chatgpt": "Suscripción de ChatGPT (vista previa)",
-      "deepseek": "DeepSeek oficial",
-      "glm": "Zhipu GLM oficial",
-      "kimi": "Kimi oficial (Moonshot AI)",
-      "openai": "OpenAI",
-      "openaiCompat": "Punto de conexión compatible con OpenAI"
-    }
-  },
   "updates": {
     "applicationScope": "actualizaciones de la aplicación",
     "clientScope": "actualizaciones de clientes"
@@ -34,9 +15,6 @@
     "disabled": "Miembro desactivado; se ha cerrado la sesión en todos sus dispositivos",
     "devicesSignedOut": "Se cerró la sesión de {name} en todos los dispositivos ({count, plural, one {# dispositivo} other {# dispositivos}})",
     "noActiveDevices": "{name} no tiene ningún dispositivo con sesión iniciada"
-  },
-  "cloud": {
-    "disconnected": "Desconectado de MovieClaw Cloud"
   },
   "appearance": {
     "preferencesSaved": "Ajustes de la interfaz guardados"
@@ -87,19 +65,8 @@
       "smartSelectionDueTitle": "Resolver esperas vencidas de suscripciones inteligentes",
       "smartSelectionDueDescription": "Recupera las intenciones de envío inteligente y ejecuta las decisiones cuando vence un plazo fijo o una ventana de observación.",
       "backfillUpgradeSnapshotsTitle": "Rellenar líneas base de mejora de calidad",
-      "backfillUpgradeSnapshotsDescription": "Completa las instantáneas de calidad de las unidades ya importadas en suscripciones asociadas a conjuntos de reglas con objetivos de mejora de calidad. Estas instantáneas sirven como línea base para comparar mejoras. Se ejecuta gradualmente por lotes solo en la base de datos y deja de hacer trabajo al terminar.",
-      "llmCatalogRefreshTitle": "Actualizar catálogo de modelos",
-      "llmCatalogRefreshDescription": "Obtiene la lista más reciente de modelos disponibles de cada proveedor y actualiza los parámetros desde models.dev. Omite lo que se haya actualizado en las últimas 24 horas y no hace nada si no hay ningún proveedor conectado."
+      "backfillUpgradeSnapshotsDescription": "Completa las instantáneas de calidad de las unidades ya importadas en suscripciones asociadas a conjuntos de reglas con objetivos de mejora de calidad. Estas instantáneas sirven como línea base para comparar mejoras. Se ejecuta gradualmente por lotes solo en la base de datos y deja de hacer trabajo al terminar."
     }
-  },
-  "ai": {
-    "saved": "Ajustes de IA guardados"
-  },
-  "imPush": {
-    "bindingStarted": "Vinculación iniciada",
-    "pairingSubmitted": "Código de vinculación enviado; verificando",
-    "unbound": "Desvinculado",
-    "groupConnected": "Conectado; se ha enviado un mensaje de bienvenida al chat grupal"
   },
   "importWatch": {
     "updated": "Actualizado",
@@ -126,7 +93,7 @@
       "cacheImagesDescription": "Copias locales y miniaturas de pósteres, fotogramas e imágenes de sitios, incluidas las variantes redimensionadas para Jellyfin. Al superar el límite de tamaño, se descartan automáticamente los elementos menos consultados recientemente. Si vacías esta caché, las imágenes se volverán a descargar cuando se soliciten.",
       "cachePlaybackSubsTitle": "Caché de subtítulos incrustados",
       "cachePlaybackSubsSummary": "Subtítulos y fuentes extraídos de las pistas de vídeo",
-      "cachePlaybackSubsDescription": "Los subtítulos y las fuentes extraídos de pistas de vídeo incrustadas se comparten entre el reproductor web, la vista previa de subtítulos y la generación de subtítulos con IA. Si vacías esta caché, se volverán a extraer en la siguiente reproducción o vista previa. En archivos grandes habrá que volver a leer todo el contenedor, lo que puede tardar un poco.",
+      "cachePlaybackSubsDescription": "Los subtítulos y las fuentes extraídos de pistas de vídeo incrustadas se comparten entre el reproductor web y la vista previa de subtítulos. Si vacías esta caché, se volverán a extraer en la siguiente reproducción o vista previa. En archivos grandes habrá que volver a leer todo el contenedor, lo que puede tardar un poco.",
       "cacheAudioFingerprintsTitle": "Huellas de audio de intro y créditos",
       "cacheAudioFingerprintsSummary": "Huellas de audio usadas para reconocer la intro y los créditos de cada episodio",
       "cacheAudioFingerprintsDescription": "La detección de intros calcula una pequeña huella de audio a partir de los primeros 10 minutos y los últimos 7 minutos de cada episodio (unos 33 KB por episodio). Al comparar las huellas de una misma temporada se identifican la intro y los créditos. Si vacías esta caché, se conservan las marcas ya detectadas y el botón «Saltar intro» durante la reproducción. Sin embargo, cuando lleguen episodios nuevos de esa temporada habrá que volver a leer los anteriores (unos 6 segundos y varios cientos de MB por episodio), por lo que solo se recomienda limpiarla si falta espacio en disco. También guarda el texto reconocido en algunos fotogramas de los créditos finales, que se vuelve a extraer al ejecutar el reconocimiento.",
@@ -142,9 +109,6 @@
       "cachePlaybackCuesTitle": "Índices MKV compactos",
       "cachePlaybackCuesSummary": "Índices de fotogramas clave de vídeo que reducen los datos necesarios al iniciar la reproducción",
       "cachePlaybackCuesDescription": "Los archivos MKV con muchas pistas de subtítulos pueden tener un índice de 1–2 MB al final, lo que retrasa el inicio en conexiones lentas. El servidor extrae los fotogramas clave de vídeo en un índice compacto de unos pocos a decenas de KB y lo envía al móvil junto con la sesión de reproducción (uno por archivo). Si vacías esta caché, la reproducción sigue funcionando con normalidad y el índice se regenera en segundo plano la próxima vez en una fracción de segundo.",
-      "cacheSubtitleGenTitle": "Archivos intermedios de subtítulos con IA",
-      "cacheSubtitleGenSummary": "Resultados de reconocimiento de subtítulos de imagen y puntos de control de traducción",
-      "cacheSubtitleGenDescription": "Resultados de reconocimiento de subtítulos en imagen (PGS) y puntos de control de traducción generados al crear subtítulos con IA. Los archivos extraídos de pistas incrustadas, incluidas las imágenes PGS, se guardan en «Caché de subtítulos incrustados» y se comparten con el reproductor. Los archivos de tareas en curso se omiten; los intermedios de tareas completadas se pueden limpiar sin problema.",
       "cacheTrickplayTitle": "Miniaturas de vista previa al avanzar",
       "cacheTrickplaySummary": "Miniaturas mostradas al desplazar la barra de progreso en el reproductor",
       "cacheTrickplayDescription": "Miniaturas que se muestran al mover la barra de progreso en el reproductor web. Volver a generarlas requiere leer todo el vídeo para extraer fotogramas, por lo que se recomienda limpiar únicamente los directorios huérfanos de archivos que ya no estén en ninguna biblioteca.",
@@ -172,21 +136,9 @@
       "updatesTitle": "Actualizaciones de la aplicación",
       "updatesSummary": "Código de versiones y copias de seguridad de la base de datos para actualizaciones integradas",
       "updatesDescription": "Versiones descargadas de la aplicación, marcadores de estado de arranque y copias de seguridad automáticas de la base de datos previas a actualizar. Ajusta la cantidad en «Versión y actualizaciones → Versiones conservadas localmente». Las copias de seguridad permiten restaurar los datos al revertir una versión y no se pueden eliminar aquí.",
-      "modelsTitle": "Archivos de modelos",
-      "modelsSummary": "Modelos NER, de detección de voz y de reconocimiento de texto en pantalla",
-      "modelsDescription": "Los modelos de reconocimiento de nombres de torrents (NER) y de detección de voz para sincronizar subtítulos se mantienen mediante actualizaciones integradas. En desarrollo local también se guardan aquí los modelos PP-OCR de reconocimiento de texto en pantalla para detectar intros y créditos (las imágenes de contenedor ya los incluyen).",
       "siteConfigsTitle": "Configuración de trackers",
       "siteConfigsSummary": "Archivos YAML de trackers adaptados por el usuario",
       "siteConfigsDescription": "Los archivos YAML de trackers adaptados por el usuario no se pueden regenerar.",
-      "agentWorkspaceTitle": "Espacio de trabajo del agente",
-      "agentWorkspaceSummary": "Directorio de trabajo para operaciones de archivos del agente",
-      "agentWorkspaceDescription": "El directorio de trabajo donde el agente realiza operaciones con archivos; puede contener archivos que haya generado para ti.",
-      "agentSessionsTitle": "Conversaciones del agente",
-      "agentSessionsSummary": "Transcripciones de conversaciones y archivos adjuntos",
-      "agentSessionsDescription": "Las transcripciones y los archivos adjuntos de las conversaciones del agente son la fuente del historial de conversaciones. Si se eliminan, las conversaciones se pierden.",
-      "agentSkillsTitle": "Habilidades del agente",
-      "agentSkillsSummary": "Habilidades personalizadas añadidas por un administrador",
-      "agentSkillsDescription": "Habilidades personalizadas del agente añadidas por un administrador.",
       "configTitle": "Configuración de la aplicación",
       "configSummary": "Ajustes guardados fuera de la base de datos, como el puerto externo",
       "configDescription": "Archivos de ajustes que deben leerse fuera de la base de datos, como el puerto externo.",
@@ -212,16 +164,6 @@
     "relayAdded": "Relay personalizado añadido",
     "relayDeleted": "Relay personalizado eliminado"
   },
-  "webSearch": {
-    "saved": "Búsqueda web verificada y guardada",
-    "disabled": "Búsqueda web desactivada",
-    "proxyHint": "Activa el proxy para “Búsqueda web” en “Ajustes → Red” y vuelve a intentarlo",
-    "connected": "Conectado correctamente",
-    "connectedSample": "Conectado correctamente. Resultado de ejemplo: {title}",
-    "noteTavily": "Búsqueda diseñada para agentes de IA, con resúmenes incluidos en los resultados",
-    "noteExa": "Búsqueda semántica ideal para encontrar artículos relacionados y material de referencia",
-    "noteBrave": "Búsqueda web general con índice independiente"
-  },
   "app": {
     "updateStarted": "Actualización iniciada. Puedes seguirla mediante el endpoint de progreso.",
     "warningAcknowledged": "Confirmado; esta advertencia ya no volverá a mostrarse",
@@ -242,15 +184,11 @@
       "validKey": "Conectado; la clave de API es válida",
       "invalidTmdbKey": "Conectado, pero la clave de API de TMDB no es válida o falta",
       "http": "Conectado (HTTP {status})",
-      "invalidKey": "Conectado, pero la clave de API no es válida",
       "missingFanartKey": "Conectado (la clave de API de Fanart.tv no está configurada)",
       "invalidFanartKey": "Conectado, pero la clave de API de Fanart.tv no es válida",
-      "search": "Conectado (HTTP {status}). Para verificar la clave, prueba la conexión en Configuración → Preferencias de IA.",
       "updates": "Conectado; la comprobación de actualizaciones está disponible",
       "githubLimit": "Conectado, pero GitHub está limitando las solicitudes. El acceso se recuperará automáticamente; las comprobaciones diarias de actualizaciones no se ven afectadas.",
-      "cloud": "Conectado; MovieClaw Cloud está accesible",
       "push": "Conectado; el relay push está accesible",
-      "bot": "Conectado, pero el token del bot de {channel} no es válido",
       "timeout": "La conexión agotó el tiempo de espera tras 10 segundos. Este servicio no es accesible a través de la ruta de red actual.",
       "failed": "Error de conexión: {kind} ({error})"
     },
@@ -269,22 +207,10 @@
       "fanartHint": "Imágenes de Fanart.tv: API webservice.fanart.tv y servidor de imágenes assets.fanart.tv",
       "doubanLabel": "Douban",
       "doubanHint": "Listas y búsqueda de Douban; el acceso directo suele funcionar en China",
-      "llmLabel": "Modelos de IA",
-      "llmHint": "APIs de proveedores de modelos de lenguaje",
-      "webSearchLabel": "Búsqueda web",
-      "webSearchHint": "Búsqueda web del agente con Tavily, Exa o Brave. Estos servicios suelen requerir un proxy en China",
-      "telegramLabel": "Mensajería de Telegram",
-      "telegramHint": "Envío y recepción de mensajes del bot de Telegram a través de api.telegram.org; requiere un proxy en China",
-      "discordLabel": "Mensajería de Discord",
-      "discordHint": "Envío y recepción de mensajes del bot de Discord a través de discord.com y su pasarela; requiere un proxy en China",
-      "feishuLabel": "Mensajería de Feishu",
-      "feishuHint": "Los webhooks de bots personalizados de Feishu en open.feishu.cn suelen funcionar directamente en China. La versión internacional Lark en open.larksuite.com puede requerir un proxy",
       "webhookLabel": "Webhook de eventos",
       "webhookHint": "Envía eventos de reproducción, favoritos y otros a servicios externos. Los destinos suelen estar en la red local; cada endpoint puede usar acceso directo (predeterminado) o el proxy",
-      "movieclawCloudLabel": "MovieClaw Cloud",
-      "movieclawCloudHint": "Conexión, renovación e informes a través de api.movieclaw.io. No se envían solicitudes cuando no está conectado",
       "movieclawPushLabel": "Notificaciones push de la app",
-      "movieclawPushHint": "El servicio oficial push.movieclaw.io y los relays públicos autohospedados. Los relays autohospedados en la red local siempre se conectan directamente",
+      "movieclawPushHint": "Relays push públicos autohospedados. Los relays autohospedados en la red local siempre se conectan directamente",
       "pypiLabel": "Dependencias de plugins",
       "pypiHint": "Paquetes de Python necesarios para los plugins de terceros, desde pypi.org de forma predeterminada. Puedes seleccionar el espejo de Tsinghua más abajo",
       "githubLabel": "Actualizaciones desde GitHub",
@@ -294,7 +220,6 @@
   "webhook": {
     "events": {
       "accountDeviceSignedIn": "Inicio de sesión de dispositivo",
-      "agentRunFinished": "Respuesta de IA completada",
       "downloadCompleted": "Descarga de torrent suscrito completada",
       "downloadImported": "Descarga manual importada",
       "libraryFilesAdded": "Archivos añadidos a la biblioteca",
@@ -334,7 +259,6 @@
     },
     "groups": {
       "account": "Cuenta",
-      "agent": "Asistente de IA",
       "download": "Descargas",
       "library": "Biblioteca",
       "favorites": "Favoritos",

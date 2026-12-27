@@ -887,11 +887,6 @@ CREATE TABLE site_credential (
     cookie VARCHAR,
     PRIMARY KEY (id)
 );
-CREATE TABLE llm_provider (
-    id INTEGER NOT NULL,
-    api_key VARCHAR,
-    PRIMARY KEY (id)
-);
 CREATE INDEX ix_app_setting_namespace ON app_setting (namespace);
 CREATE TRIGGER trg_member AFTER INSERT ON member BEGIN UPDATE member SET token_version = token_version WHERE id = NEW.id; END;
 """
@@ -922,7 +917,6 @@ CREATE TRIGGER trg_member AFTER INSERT ON member BEGIN UPDATE member SET token_v
             (ts, ts, 1, "family", "$argon2id$v=19$m=65536,t=3,p=4$c2FsdA$hashfamily", "active", 0),
         )
         conn.execute("INSERT INTO site_credential VALUES (1, ?)", ("enc::sitecipher",))
-        conn.execute("INSERT INTO llm_provider VALUES (1, ?)", ("enc::llmcipher",))
         conn.commit()
         conn.close()
         schema_path = root / "schema.sql"
@@ -932,7 +926,7 @@ CREATE TRIGGER trg_member AFTER INSERT ON member BEGIN UPDATE member SET token_v
                 "pragma": {"journal_mode": "wal"},
                 "search_tables": [],
                 "virtual_tables": [],
-                "domain_table_count": 4,
+                "domain_table_count": 3,
             },
             "accounts": {
                 "admin": {"username": "admin", "password": "admin-pass-123"},
@@ -942,7 +936,7 @@ CREATE TRIGGER trg_member AFTER INSERT ON member BEGIN UPDATE member SET token_v
                 "alembic_head": "head1",
                 "row_counts": {
                     "alembic_version": 1, "app_setting": 2, "member": 1,
-                    "site_credential": 1, "llm_provider": 1,
+                    "site_credential": 1,
                 },
                 "argon2_prefix": "$argon2id$",
                 "ciphertext_prefix": "enc::",
@@ -973,7 +967,7 @@ CREATE TRIGGER trg_member AFTER INSERT ON member BEGIN UPDATE member SET token_v
         with tempfile.TemporaryDirectory() as tmp:
             db, schema_path, manifest_path = self._build_db(Path(tmp))
             conn = sqlite3.connect(db)
-            conn.execute("UPDATE llm_provider SET api_key='secret-plain' WHERE id=1")
+            conn.execute("UPDATE site_credential SET cookie='secret-plain' WHERE id=1")
             conn.commit()
             conn.close()
             report = seed_db_probe.build_report(db, manifest_path, schema_path)
@@ -991,26 +985,17 @@ class FakeUpstreamTests(unittest.TestCase):
             thread.start()
             try:
                 base = f"http://127.0.0.1:{server.server_address[1]}"
-                self.assertEqual(len(routes), 26)
+                self.assertEqual(len(routes), 22)
                 with urllib.request.urlopen(base + "/3/movie/300") as resp:
                     movie = json.loads(resp.read())
                 self.assertEqual(movie["id"], 300)
-                req = urllib.request.Request(
-                    base + "/v1/chat/completions",
-                    data=json.dumps({"model": "fixture-model", "stream": True}).encode(),
-                    headers={"Content-Type": "application/json"}, method="POST",
-                )
-                with urllib.request.urlopen(req) as resp:
-                    self.assertTrue(resp.headers.get("Content-Type", "").startswith("text/event-stream"))
-                    self.assertIn(b"data: [DONE]", resp.read())
                 try:
                     urllib.request.urlopen(base + "/no/such/route")
                     self.fail("expected 404")
                 except urllib.error.HTTPError as exc:
                     self.assertEqual(exc.code, 404)
                 entries = [json.loads(line) for line in log_path.read_text().splitlines()]
-                self.assertEqual([e["service"] for e in entries[:2]], ["tmdb", "llm"])
-                self.assertTrue(entries[1]["body"])
+                self.assertEqual(entries[0]["service"], "tmdb")
             finally:
                 server.shutdown()
                 server.server_close()

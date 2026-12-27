@@ -261,7 +261,7 @@ func (a *App) pushDeliver(ctx context.Context, items []*pushOutgoing, attempt in
 	if len(items) == 0 {
 		return nil, nil
 	}
-	channels, _, err := a.loadPushChannelList(ctx, "zh-Hans")
+	channels, err := a.loadPushChannelList(ctx, "zh-Hans")
 	if err != nil {
 		return nil, err
 	}

@@ -377,12 +377,9 @@ func (a *App) handleJobCancel(w http.ResponseWriter, r *http.Request) {
 }
 
 func clientOrigin(r *http.Request, p *auth.Principal) string {
-	if p.Kind == "agent" {
-		return "agent"
-	}
 	name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-MovieClaw-Client")))
 	switch name {
-	case "cli", "web", "agent", "scheduler":
+	case "cli", "web", "scheduler":
 		return name
 	}
 	if p.Device != nil && (p.Device.Kind == "cli" || p.Device.Kind == "manual") {

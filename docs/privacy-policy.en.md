@@ -40,9 +40,7 @@ The AI assistant is optional. It works only after your server administrator conn
 - Before you first use the assistant on a device, the app explains where this information goes and names the current provider. It sends content only after you agree.
 - The provider's privacy policy governs its handling of this information. Your administrator can change or remove the provider at any time. Conversation history is stored on your server and can be deleted in the app.
 
-## MovieClaw accounts
-
-Connecting MovieClaw Cloud for official push notifications is optional. A server administrator signs in on the website with Apple, Google or email, creating a MovieClaw account. The website's privacy policy explains how that account's information is handled: https://movieclaw.io/en/privacy . You can delete the account at any time from the website's Account page. The app provides a direct link under Server settings > MovieClaw Cloud.
+## MovieClaw server accounts
 
 Your account on a MovieClaw server is created and deleted by its administrator, without going through the developer. Contact the administrator if you want it deleted.
 

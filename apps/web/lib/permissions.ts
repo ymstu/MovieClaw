@@ -52,17 +52,12 @@ export function roleLabel(session: SessionView, locale: AppLocale = "zh-Hans"): 
 
 /**
  * 把登录后的目标地址收敛到当前身份可进入的页面。除了登录落点，AuthGate
- * 也复用它拦截手输 URL，避免成员短暂看到 Agent 页面再收到后端 403。
+ * 也复用它拦截手输 URL，避免成员短暂看到管理页面再收到后端 403。
  */
 export function accessiblePathFor(session: SessionView, requestedPath: string): string {
   if (session.role === "member") {
-    // Agent 入口（首页输入台 / 直达页 / 会话页）一律挡在成员之外：界面上已经
-    // 不给入口，手输 URL 也不该看到一个后端全 403 的空壳页
-    if (
-      requestedPath === "/" ||
-      requestedPath === "/new" ||
-      requestedPath.startsWith("/sessions/")
-    ) {
+    // 根路由（旧书签 / PWA 冷启动）直接落媒体库
+    if (requestedPath === "/") {
       return "/library";
     }
     // 观看活动与媒体库管理是超管页面，成员界面上没有入口，手输 URL 同样改道

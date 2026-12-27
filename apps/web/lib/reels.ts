@@ -146,7 +146,6 @@ export function reelSubtitleTrack(subtitle: ReelSubtitle | null): SubtitleOption
     url: kind === "vtt" ? `${subtitle.url}&format=vtt` : subtitle.url,
     language: subtitle.language,
     isDefault: true,
-    isAi: false,
   };
 }
 

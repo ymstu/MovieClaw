@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** 客户端形态 → 给人看的说法。内部值不上屏。 */
 const CLIENT_TYPE_LABEL: Record<string, import("./i18n/translate.ts").AppMessageKey> = {
   worker: "settings.devices.labels.worker",
-  cli: "settings.devices.labels.cli",
+  cli: "settings.devices.labels.cliOnly",
   tvos: "settings.devices.labels.tvos",
   macos: "settings.devices.labels.macos",
   windows: "settings.devices.labels.windows",

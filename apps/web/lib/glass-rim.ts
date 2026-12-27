@@ -337,7 +337,7 @@ export class GlassRim {
     const root = getComputedStyle(document.documentElement);
     const url = cssUrl(root.getPropertyValue("--backdrop-image")) ?? "/backdrop-neutral.jpg";
     const overshoot = parseFloat(root.getPropertyValue("--vp-overshoot")) || 0;
-    const scrim = document.querySelector<HTMLElement>(".page-scrim, .page-solid");
+    const scrim = document.querySelector<HTMLElement>(".page-scrim");
     const scrimColor = scrim ? getComputedStyle(scrim).backgroundColor : "";
     const vw = window.innerWidth;
     const vh = window.innerHeight + overshoot;

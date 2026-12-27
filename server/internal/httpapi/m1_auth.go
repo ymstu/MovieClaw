@@ -135,11 +135,9 @@ type featureView struct {
 func featureList() []featureView {
 	str := func(s string) *string { return &s }
 	return []featureView{
-		{Key: "subtitle-gen", Title: "AI 字幕生成", Description: "没有中文字幕时，用模型把其他语言的字幕翻译成中文外挂字幕", Entries: []string{"subtitle.gen", "subtitle.pgs-warm"}, SettingsHref: str("/settings/ai"), Switchable: false, Enabled: true},
 		{Key: "ingest-watch", Title: "自动入库", Description: "监听下载目录，下载完成后自动整理进媒体库", Entries: []string{"library.ingest-watch"}, SettingsHref: str("/settings/import-watch"), Switchable: true, Enabled: true},
 		{Key: "library-watch", Title: "媒体库实时监控", Description: "媒体库目录有变化时自动增量扫描；在每个媒体库的编辑里开关", Entries: []string{"library.watch"}, SettingsHref: str("/library/manage"), Switchable: true, Enabled: true},
 		{Key: "arrivals", Title: "新片到达通知", Description: "媒体库有新片入库时推送通知", Entries: []string{"push.arrivals"}, SettingsHref: str("/settings/notifications"), Switchable: true, Enabled: true},
-		{Key: "cloud", Title: "MovieClaw Cloud", Description: "把这台服务器连到你的 MovieClaw 账号，使用官方推送等云端服务", Entries: []string{"cloud", "push.channels-refresh"}, SettingsHref: str("/settings/cloud"), Switchable: false, Enabled: true},
 		{Key: "jellyfin-discovery", Title: "局域网发现", Description: "让 MovieClaw 各端 App 和 Infuse 等 Jellyfin 客户端在局域网里自动找到这台服务器", Entries: []string{"jellyfin.discovery"}, SettingsHref: nil, Switchable: true, Enabled: true},
 	}
 }

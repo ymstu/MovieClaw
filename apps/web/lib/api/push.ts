@@ -1,4 +1,3 @@
-import type { CloudState } from "@/lib/api/cloud";
 import { request } from "@/lib/http";
 import type { AppLocale } from "@/lib/i18n/negotiate";
 
@@ -16,15 +15,14 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
 
 /* —— App 推送（管理员，docs/design/cloud-push.md §7.2） —— */
 
-/** inactive = 官方通道没连云或已停用；warning = 限额用完、版本将不受支持、最近失败过；error = 连不上、令牌无效、版本不受支持 */
+/** inactive = 通道已停用；warning = 限额用完、最近失败过；error = 连不上、令牌无效等 */
 export type PushChannelState = "inactive" | "ok" | "warning" | "error";
 
 /** 中继 /v1/info 声明的鉴权方式；null = 还没拉到过 /v1/info */
 export type RelayAuthMode = "issuer" | "static" | "none";
 
 /**
- * 中继最近一次返回的当日额度。官方通道还没推送过时只有云端给的每日上限
- * （used 为 null）；不限额的中继没有 limit。
+ * 中继最近一次返回的当日额度；不限额的中继没有 limit。
  */
 export interface PushQuota {
   limit: number | null;
@@ -34,9 +32,9 @@ export interface PushQuota {
 }
 
 export interface PushChannelView {
-  /** 官方通道固定为 official，自建中继是它自己的 id */
+  /** 自建中继自己的 id */
   id: string;
-  kind: "official" | "custom";
+  kind: "custom";
   name: string;
   enabled: boolean;
   state: PushChannelState;
@@ -63,7 +61,8 @@ export interface PushUncoveredApp {
 }
 
 export interface PushChannelsView {
-  cloud_state: CloudState;
+  /** Legacy compatibility field; MovieClaw Cloud is removed and this is always "disconnected". */
+  cloud_state: "disconnected";
   channels: PushChannelView[];
   /** 空 = 没有缺口，页面不提示 */
   uncovered: PushUncoveredApp[];
@@ -90,15 +89,6 @@ export function getPushChannels(locale?: AppLocale): Promise<PushChannelsView> {
   return unwrap(request<ApiEnvelope<PushChannelsView>>("/push/channels", locale ? {
     headers: { "Accept-Language": locale },
   } : undefined));
-}
-
-export function setOfficialChannelEnabled(enabled: boolean): Promise<PushChannelsView> {
-  return unwrap(
-    request<ApiEnvelope<PushChannelsView>>("/push/channels/official", {
-      method: "PUT",
-      body: JSON.stringify({ enabled }),
-    }),
-  );
 }
 
 export function probeRelay(url: string): Promise<RelayProbeView> {

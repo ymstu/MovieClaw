@@ -59,12 +59,12 @@ func m5RouteMounted(mounted map[string]bool, method, path string) bool {
 	return false
 }
 
-func isDeferredM5Operation(op string) bool {
+func isRemovedM5Operation(op string) bool {
 	return strings.HasPrefix(op, "llm.") || strings.HasPrefix(op, "mcp.") ||
 		strings.HasPrefix(op, "channels.") || strings.HasPrefix(op, "session.") || op == "skills.list"
 }
 
-func TestM5MainlineContractAndDeferredAllowlist(t *testing.T) {
+func TestM5MainlineContractAndRemovedAllowlist(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	mounted := map[string]bool{}
 	if err := chi.Walk(app.Router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -94,17 +94,29 @@ func TestM5MainlineContractAndDeferredAllowlist(t *testing.T) {
 		}
 	}
 
-	deferred := 0
+	removed := map[string]bool{}
+	for _, route := range contracts.RemovedRoutes {
+		removed[route.OperationID] = true
+	}
+	removedCount := 0
 	for id := range expectedUnmountedOperations {
 		if mainlineSet[id] {
 			t.Errorf("mainline operation %s should not be allowlisted", id)
 		}
-		if isDeferredM5Operation(id) {
-			deferred++
+		if isRemovedM5Operation(id) && !mainlineSet[id] && !removed[id] {
+			t.Errorf("removed M5 operation %s missing from contracts.RemovedRoutes", id)
 		}
 	}
-	if deferred != 59 {
-		t.Fatalf("deferred M5 allowlist entries = %d, want 59", deferred)
+	for id := range ops {
+		if isRemovedM5Operation(id) && !mainlineSet[id] {
+			if !removed[id] {
+				t.Errorf("removed M5 operation %s missing from contracts.RemovedRoutes", id)
+			}
+			removedCount++
+		}
+	}
+	if removedCount != 59 {
+		t.Fatalf("removed M5 operations = %d, want 59", removedCount)
 	}
 
 	wasmRoutes := []string{
