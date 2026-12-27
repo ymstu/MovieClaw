@@ -94,6 +94,11 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
     libraryDetail,
     /<div className="tnum mt-3\.5 flex items-center gap-2 text-ui text-white\/80 max-md:mt-2 max-md:text-sub">[\s\S]*?<span className=\{`shrink-0 \$\{locale === "zh-Hans" \? "w-10" : "w-\[72px\]"\}`\}>\s*\{itemYear\}\s*<\/span>/,
   );
+  // 系列 / 合集行与片长、分辨率、字幕按钮共用同一值列左缘
+  assert.match(
+    libraryDetail,
+    /function MetaLinkRow\([\s\S]*?const widthClass = locale === "zh-Hans" \? "w-10" : "w-\[72px\]";[\s\S]*?flex items-baseline gap-2 text-ui leading-6 text-white\/72 max-md:text-sub[\s\S]*?\$\{labelClassName \?\? widthClass\}/,
+  );
   // 展开全文按钮在第二行末尾，不再单独占一行
   assert.match(libraryDetail, /float-right mt-7 flex h-7 items-center gap-1 \[shape-outside:inset\(28px_0_0_0\)\]/);
   assert.match(libraryDetail, /\{!expanded && hasOverflow && \([\s\S]*?expandPlot/);

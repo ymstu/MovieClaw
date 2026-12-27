@@ -3749,7 +3749,7 @@ const COLLECTION_ROW_LIMIT = 3;
 /**
  * 元数据区的一行「标签 + 若干链接」：系列、合集共用。
  *
- * 标签列宽与紧随其后的音轨 / 字幕行**逐字同款**（`w-10` + `gap-4` +
+ * 标签列宽与紧随其后的音轨 / 字幕行**逐字同款**（`w-10` + `gap-2` +
  * `text-sub text-[var(--text-faint)]`）——这四行是连着排的，标签列差几个像素
  * 就会看出来。第一版自作主张用了另一套间距，截图上四行分成两段，一眼就歪。
  *
@@ -3758,7 +3758,7 @@ const COLLECTION_ROW_LIMIT = 3;
 function MetaLinkRow({
   label,
   children,
-  labelClassName = "w-10",
+  labelClassName,
   marginClassName = "mt-2",
 }: {
   label: string;
@@ -3766,10 +3766,12 @@ function MetaLinkRow({
   labelClassName?: string;
   marginClassName?: string;
 }) {
+  const locale = useLocale();
   const items = Children.toArray(children);
+  const widthClass = locale === "zh-Hans" ? "w-10" : "w-[72px]";
   return (
-    <div className={`text-on-image ${marginClassName} flex items-baseline gap-4 text-ui leading-6 text-white/72 max-md:text-sub`}>
-      <span className={`shrink-0 text-sub text-[var(--text-faint)] ${labelClassName}`}>{label}</span>
+    <div className={`text-on-image ${marginClassName} flex items-baseline gap-2 text-ui leading-6 text-white/72 max-md:text-sub`}>
+      <span className={`shrink-0 text-sub text-[var(--text-faint)] ${labelClassName ?? widthClass}`}>{label}</span>
       <span className="min-w-0">
         {items.map((child, index) => (
           <Fragment key={index}>
