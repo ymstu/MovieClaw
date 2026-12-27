@@ -796,14 +796,14 @@ export function LibraryItemDetailView({
             <div
               className={
                 landscapeImage
-                  ? "w-[320px] shrink-0 max-md:w-[220px] xl:w-[360px]"
-                  : "w-[152px] shrink-0 max-md:w-[126px] xl:w-[164px]"
+                  ? "w-[360px] shrink-0 max-md:w-[240px] xl:w-[400px]"
+                  : "w-[184px] shrink-0 max-md:w-[140px] xl:w-[204px]"
               }
             >
               <PosterImage
                 src={cardImage?.url ? imageUrl(cardImage.url) : null}
                 alt={detail.title}
-                width={landscapeImage ? 360 : 164}
+                width={landscapeImage ? 400 : 204}
                 preload
                 className={`${
                   landscapeImage ? "aspect-video" : "aspect-[2/3]"
@@ -814,7 +814,7 @@ export function LibraryItemDetailView({
           <div className="min-w-0 flex-1">
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
-          <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
+          <h1 className="text-on-image break-words text-[34px] font-bold leading-[1.12] tracking-[-0.02em] text-white max-md:text-[26px]">
             {detail.title}
             <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
           </h1>
@@ -848,11 +848,6 @@ export function LibraryItemDetailView({
                 </span>
               )}
             </div>
-          )}
-          {meta && meta.genres.length > 0 && (
-            <p className="text-on-image mt-3 text-ui leading-6 text-white/72 max-md:mt-2 max-md:text-sub">
-              {meta.genres.join(" · ")}
-            </p>
           )}
           {/* 系列与合集**分两行、各带一个标签词**。两者长得一模一样、意思
               完全不同：系列是这部片的事实（片方就这么拍的，你改不了），合集
@@ -1060,20 +1055,27 @@ export function LibraryItemDetailView({
             NFO 没写的按姓名回填库内档案的 profile_path（见后端 _fill_actor_thumbs）；
             TMDB 本就没有照片的人渲染姓名首字占位 —— */}
         {meta && (
-          <CastRow
-            cast={[
-              // 导演与 Jellyfin People 同源；旧条目没有人物关系时才退回姓名占位。
-              ...directorCast,
-              ...meta.actors.map((actor) => ({
-                name: actor.name,
-                role: actor.role,
-                avatarUrl: actor.thumb_url ? imageUrl(actor.thumb_url) : null,
-                tmdbPersonId: actor.tmdb_person_id,
-                // 没有 TMDB 影人 id 的（NFO / 本地库）点进去看同库里他的其他作品
-                actorLibraryId: libraryId,
-              })),
-            ]}
-          />
+          <div className="space-y-3">
+            <CastRow
+              cast={[
+                // 导演与 Jellyfin People 同源；旧条目没有人物关系时才退回姓名占位。
+                ...directorCast,
+                ...meta.actors.map((actor) => ({
+                  name: actor.name,
+                  role: actor.role,
+                  avatarUrl: actor.thumb_url ? imageUrl(actor.thumb_url) : null,
+                  tmdbPersonId: actor.tmdb_person_id,
+                  // 没有 TMDB 影人 id 的（NFO / 本地库）点进去看同库里他的其他作品
+                  actorLibraryId: libraryId,
+                })),
+              ]}
+            />
+            {meta.genres.length > 0 && (
+              <p className="text-on-image text-ui leading-6 text-white/72 max-md:text-sub">
+                {meta.genres.join(" · ")}
+              </p>
+            )}
+          </div>
         )}
 
         {/* —— 相似推荐 → 作品系列：相似推荐只在自己库里挑（同主创、类型相近），有系列一行时排除同系列的片；

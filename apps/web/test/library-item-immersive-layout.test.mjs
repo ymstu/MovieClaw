@@ -25,7 +25,7 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
   assert.match(libraryDetail, /\[--content-inset:1\.5rem\]/);
   // 豆瓣式海报模糊背景与左侧海报栏
   assert.match(libraryDetail, /detail-ambient--poster-blur/);
-  assert.match(libraryDetail, /w-\[152px\] shrink-0 max-md:w-\[126px\] xl:w-\[164px\]/);
+  assert.match(libraryDetail, /w-\[184px\] shrink-0 max-md:w-\[140px\] xl:w-\[204px\]/);
   assert.match(libraryDetail, /min-w-0 flex-1/);
   // 不再使用剧照 Hero、页内剧照层与剧照氛围底
   assert.doesNotMatch(libraryDetail, /detail-hero-layer/);
@@ -38,6 +38,20 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
     assert.ok(libraryDetail.includes(snippet), `媒体库详情缺少 ${snippet}`);
     assert.ok(mediaDetail.includes(snippet), `发现详情缺少 ${snippet}`);
   }
+});
+
+test("媒体库条目详情页放大海报、缩小标题，类型标签移到演员下方", () => {
+  assert.match(libraryDetail, /w-\[184px\] shrink-0 max-md:w-\[140px\] xl:w-\[204px\]/);
+  assert.match(
+    libraryDetail,
+    /text-\[34px\] font-bold leading-\[1\.12\][^"]*max-md:text-\[26px\]/,
+  );
+  const castIndex = libraryDetail.indexOf("<CastRow");
+  const genresIndex = libraryDetail.indexOf("meta.genres.join");
+  assert.ok(castIndex > 0 && genresIndex > castIndex, "类型标签应渲染在演职员下方");
+  const castSection = libraryDetail.indexOf("<CastRow");
+  const beforeCast = libraryDetail.slice(0, castSection);
+  assert.doesNotMatch(beforeCast, /meta\.genres/);
 });
 
 test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav，只保留返回键", () => {
