@@ -791,7 +791,7 @@ export function LibraryItemDetailView({
       <div className="detail-lead">
       {/* —— 头部信息区：左侧竖版海报 + 右侧标题/元信息/操作/简介 —— */}
       <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
-        <div className="flex max-w-7xl items-start gap-6 pb-1 max-md:gap-4">
+        <div className="flex items-start gap-6 pb-1 max-md:gap-4">
           {posterSrc && (
             <div
               className={
@@ -1373,7 +1373,7 @@ export function PlayAction({
     : null;
 
   return (
-    <div className="mt-5 flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-3 max-md:mt-4">
+    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 max-md:mt-4">
       <button
         type="button"
         onClick={onPlay}
@@ -1684,7 +1684,7 @@ function frameRateLabel(frameRate: number | null): string | null {
 
 /**
  * 类型标签：带「标签」标题、默认两行折叠，只有确实溢出时才出现展开/收起。
- * 宽度与顶部信息区（max-w-7xl）对齐。
+ * 宽度铺满内容区，与顶部信息区对齐。
  */
 function ExpandableTags({ tags }: { tags: string[] }) {
   const t = useTranslations();
@@ -1717,7 +1717,7 @@ function ExpandableTags({ tags }: { tags: string[] }) {
   }, [expanded, text]);
 
   return (
-    <section className="max-w-7xl">
+    <section>
       <h2 className="text-on-image mb-2 text-body-lg font-semibold tracking-[-0.01em] text-[var(--text)]">
         {t("library.item.tags")}
       </h2>
@@ -1780,7 +1780,7 @@ export function ExpandablePlot({ text }: { text: string }) {
   }, [expanded, text]);
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <p
         ref={paragraphRef}
         className={`text-on-image text-body-lg leading-7 text-white/78 ${
