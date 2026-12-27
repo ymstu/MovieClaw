@@ -28,6 +28,8 @@ const pageNav = readFileSync(new URL("../components/page-nav.tsx", import.meta.u
 const globalsCss = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("详情页海报卡关闭黑色投影，避免氛围底上出现黑晕", () => {
+  // 媒体库详情主海报去掉黑色投影
+  assert.doesNotMatch(libraryDetail, /shadow-\[0_12px_32px_rgba\(0,0,0,0\.55\)\]/);
   // 媒体详情页：系列电影与相似推荐两行都关闭卡片投影
   assert.equal((mediaDetail.match(/noCardShadow/g) || []).length, 2);
   // 媒体库详情页：相似推荐与系列一行同样关闭（含缺片卡）
