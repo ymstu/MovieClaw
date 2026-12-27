@@ -25,7 +25,7 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
   assert.match(libraryDetail, /\[--content-inset:1\.5rem\]/);
   // 豆瓣式海报模糊背景与左侧海报栏
   assert.match(libraryDetail, /detail-ambient--poster-blur/);
-  assert.match(libraryDetail, /w-\[184px\] shrink-0 max-md:w-\[140px\] xl:w-\[204px\]/);
+  assert.match(libraryDetail, /w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/);
   assert.match(libraryDetail, /min-w-0 flex-1/);
   // 不再使用剧照 Hero、页内剧照层与剧照氛围底
   assert.doesNotMatch(libraryDetail, /detail-hero-layer/);
@@ -41,10 +41,10 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
 });
 
 test("媒体库条目详情页放大海报、缩小标题，类型标签移到演员下方", () => {
-  assert.match(libraryDetail, /w-\[184px\] shrink-0 max-md:w-\[140px\] xl:w-\[204px\]/);
+  assert.match(libraryDetail, /w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/);
   assert.match(
     libraryDetail,
-    /text-\[34px\] font-bold leading-\[1\.12\][^"]*max-md:text-\[26px\]/,
+    /text-\[30px\] font-bold leading-\[1\.15\][^"]*max-md:text-\[23px\]/,
   );
   const castIndex = libraryDetail.indexOf("<CastRow");
   const tagsIndex = libraryDetail.indexOf("<ExpandableTags tags={meta.genres}");
