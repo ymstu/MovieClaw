@@ -796,14 +796,14 @@ export function LibraryItemDetailView({
             <div
               className={
                 landscapeImage
-                  ? "w-[420px] shrink-0 max-md:w-[280px] xl:w-[480px]"
+                  ? "w-[480px] shrink-0 max-md:w-[320px] xl:w-[540px]"
                   : "w-[220px] shrink-0 max-md:w-[160px] xl:w-[240px]"
               }
             >
               <PosterImage
                 src={cardImage?.url ? imageUrl(cardImage.url) : null}
                 alt={detail.title}
-                width={landscapeImage ? 480 : 240}
+                width={landscapeImage ? 540 : 240}
                 preload
                 className={`${
                   landscapeImage ? "aspect-video" : "aspect-[2/3]"
@@ -1747,7 +1747,7 @@ function ExpandableTags({ tags }: { tags: string[] }) {
 }
 
 /**
- * 电影与分集简介共用的四行摘要。只有真实发生溢出时才出现展开入口；剧集
+ * 电影与分集简介共用的两行摘要。只有真实发生溢出时才出现展开入口；剧集
  * 切换分集会先恢复折叠，再按新文案重新测量，避免沿用上一集的展开状态。
  */
 export function ExpandablePlot({ text }: { text: string }) {
@@ -1784,7 +1784,7 @@ export function ExpandablePlot({ text }: { text: string }) {
       <p
         ref={paragraphRef}
         className={`text-on-image text-body-lg leading-7 text-white/78 ${
-          expanded ? "" : "line-clamp-4"
+          expanded ? "" : "line-clamp-2"
         }`}
       >
         {text}

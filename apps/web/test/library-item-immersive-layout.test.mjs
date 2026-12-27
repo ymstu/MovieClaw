@@ -42,10 +42,13 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
 
 test("媒体库条目详情页放大海报、缩小标题，类型标签移到演员下方", () => {
   assert.match(libraryDetail, /w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/);
+  assert.match(libraryDetail, /w-\[480px\] shrink-0 max-md:w-\[320px\] xl:w-\[540px\]/);
   assert.match(
     libraryDetail,
     /text-\[30px\] font-bold leading-\[1\.15\][^"]*max-md:text-\[23px\]/,
   );
+  // 简介默认限制两行
+  assert.match(libraryDetail, /text-white\/78 \$\{\s*expanded \? "" : "line-clamp-2"/);
   const castIndex = libraryDetail.indexOf("<CastRow");
   const tagsIndex = libraryDetail.indexOf("<ExpandableTags tags={meta.genres}");
   assert.ok(castIndex > 0 && tagsIndex > castIndex, "类型标签应渲染在演职员下方");
