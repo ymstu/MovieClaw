@@ -40,9 +40,13 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
   }
 });
 
-test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav 大标题显形", () => {
-  assert.match(libraryDetail, /<PageNav[\s\S]*?revealAfter=\{titleEl\}/);
-  assert.match(libraryDetail, /ref=\{setTitleEl\}/);
+test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav，只保留返回键", () => {
+  assert.match(libraryDetail, /<PageNav[\s\S]*?minimal/);
+  assert.match(mediaDetail, /<PageNav[\s\S]*?minimal/);
+  assert.doesNotMatch(libraryDetail, /revealAfter=\{titleEl\}/);
+  assert.doesNotMatch(mediaDetail, /revealAfter=\{titleEl\}/);
+  assert.doesNotMatch(libraryDetail, /setTitleEl/);
+  assert.doesNotMatch(mediaDetail, /setTitleEl/);
   assert.match(libraryDetail, /className="detail-lead"/);
 });
 

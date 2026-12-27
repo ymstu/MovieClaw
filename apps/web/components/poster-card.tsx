@@ -55,6 +55,8 @@ export interface PosterCardProps {
   href?: Route;
   /** 触摸端首次点按是否先展开纯信息层；默认仍单击直达详情。 */
   revealInfoOnTouch?: boolean;
+  /** 关闭海报区的常驻/悬停黑色投影（详情页氛围底上会像一圈黑晕）。 */
+  noShadow?: boolean;
 }
 
 /**
@@ -167,7 +169,7 @@ function resolveRibbon(
   return null;
 }
 
-export function PosterCard({ item, action, href, revealInfoOnTouch }: PosterCardProps) {
+export function PosterCard({ item, action, href, revealInfoOnTouch, noShadow }: PosterCardProps) {
   // 点击整卡（含 hover 信息层）进入该影片的详情页
   const { open } = useMediaDetail();
   if (href) {
@@ -177,6 +179,7 @@ export function PosterCard({ item, action, href, revealInfoOnTouch }: PosterCard
         action={action}
         href={href}
         revealInfoOnTouch={revealInfoOnTouch}
+        noShadow={noShadow}
       />
     );
   }
@@ -186,6 +189,7 @@ export function PosterCard({ item, action, href, revealInfoOnTouch }: PosterCard
       action={action}
       onClick={() => open(item)}
       revealInfoOnTouch={revealInfoOnTouch}
+      noShadow={noShadow}
     />
   );
 }
@@ -197,6 +201,7 @@ export function PosterCardVisual({
   href,
   action = "subscribe",
   revealInfoOnTouch = false,
+  noShadow = false,
 }: {
   item: PosterVisualItem;
   onClick?: () => void;
@@ -204,6 +209,7 @@ export function PosterCardVisual({
   action?: PosterCardAction;
   /** 触摸端首次点按是否先展开纯信息层；默认仍单击直达详情。 */
   revealInfoOnTouch?: boolean;
+  noShadow?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -276,6 +282,7 @@ export function PosterCardVisual({
       showOverlay={showOverlay}
       showOverlayAction={showOverlayAction}
       badgeSet={badgeSet}
+      noShadow={noShadow}
     />
   );
   const interactiveClass =
@@ -332,6 +339,7 @@ function PosterCardContent({
   showOverlay,
   showOverlayAction,
   badgeSet,
+  noShadow,
 }: {
   item: PosterVisualItem;
   action?: PosterCardAction;
@@ -339,6 +347,7 @@ function PosterCardContent({
   showOverlayAction: boolean;
   /** 库存条目开着的海报角标；null = 一枚都不亮，按原样渲染 */
   badgeSet: PosterBadgeSet | null;
+  noShadow?: boolean;
 }) {
   const t = useTranslations();
   const badges = item.badges ?? [];
@@ -369,7 +378,11 @@ function PosterCardContent({
       <div
         // 比例走内联样式：其他库的抓帧缩略图是 16:9，TMDB 海报是 2:3，同一张墙上按条目各自排版
         style={{ aspectRatio: frameAspect }}
-        className="relative w-full overflow-hidden rounded-2xl bg-[var(--poster-placeholder)] shadow-[0_10px_28px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.08] transition-all duration-300 ease-out group-hover/card:-translate-y-1.5 group-hover/card:shadow-[0_22px_50px_rgba(0,0,0,0.6)]"
+        className={`relative w-full overflow-hidden rounded-2xl bg-[var(--poster-placeholder)] ring-1 ring-white/[0.08] transition-all duration-300 ease-out group-hover/card:-translate-y-1.5 ${
+          noShadow
+            ? ""
+            : "shadow-[0_10px_28px_rgba(0,0,0,0.4)] group-hover/card:shadow-[0_22px_50px_rgba(0,0,0,0.6)]"
+        }`}
       >
         {letterbox ? (
           <>
@@ -387,7 +400,9 @@ function PosterCardContent({
               {/* 横图贴齐框宽、竖图贴齐框高；盒子比例等于图比例，object-cover 不会裁 */}
               <div
                 style={{ aspectRatio: item.imageAspect }}
-                className={`${item.imageAspect! > frameAspect ? "w-full" : "h-full"} shadow-[0_0_28px_rgba(0,0,0,0.55)]`}
+                className={`${item.imageAspect! > frameAspect ? "w-full" : "h-full"} ${
+                  noShadow ? "" : "shadow-[0_0_28px_rgba(0,0,0,0.55)]"
+                }`}
               >
                 <PosterImage
                   src={item.posterUrl}

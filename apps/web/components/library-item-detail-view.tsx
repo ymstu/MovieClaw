@@ -391,7 +391,6 @@ export function LibraryItemDetailView({
     ? imageUrl(cardImage.url, { width: 600 })
     : "";
   const landscapeImage = (cardImage?.aspect ?? 2 / 3) > 1;
-  const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null);
 
   // 待回收行的恢复 / 立即清理（library-file-recycle.md §7）。
   // 恢复是可逆动作直接执行；清理真删磁盘，原地待回收的额外讲清断种风险
@@ -748,6 +747,19 @@ export function LibraryItemDetailView({
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0.52)_45%,rgba(0,0,0,0.78)_100%)]" />
         </div>
       )}
+      {/* 银玻璃返回键浮在滚动容器外：滚动容器带 isolate + clip-path（backdrop root），
+          放在里面时毛玻璃采样不到容器外的整页氛围底，会退化成半透明圆钮。 */}
+      {!cinema && (
+        <div className="absolute inset-x-0 top-0 z-30 pl-[var(--immersive-inset,0px)]">
+          <PageNav
+            title={detail.title}
+            fallback={navFallback}
+            actions={itemActions}
+            minimal
+            className="md:pt-3.5 md:-mb-3.5"
+          />
+        </div>
+      )}
       <div
         ref={scrollRef}
         className={`detail-ambient ${
@@ -761,13 +773,10 @@ export function LibraryItemDetailView({
         {cinema ? (
           <DetailNav title={detail.title} fallback={navFallback} onBack={back} actions={itemActions} />
         ) : (
-          <PageNav
-            title={detail.title}
-            fallback={navFallback}
-            actions={itemActions}
-            revealAfter={titleEl}
-            className="md:pt-3.5 md:-mb-3.5"
-          />
+          // 占位保持原 PageNav 在流里的高度，返回键本体已挪到滚动容器外
+          <div aria-hidden="true" className="page-inset max-md:pt-[var(--safe-top)] md:pt-3.5 md:-mb-3.5">
+            <div className="h-[52px]" />
+          </div>
         )}
         {PageActions && <PageActions>{itemActions}</PageActions>}
 
@@ -805,7 +814,7 @@ export function LibraryItemDetailView({
           <div className="min-w-0 flex-1">
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
-          <h1 ref={setTitleEl} className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
+          <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
             {detail.title}
             <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
           </h1>

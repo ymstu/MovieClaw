@@ -460,7 +460,7 @@ export function DiscoverView({
   const silverFrame = (children: React.ReactNode, immersive = immersiveHero) => (
     <div
       ref={heroRootRef}
-      className={`hero-scroll-scope relative isolate flex min-h-0 flex-1 flex-col ${
+      className={`discover-page hero-scroll-scope relative isolate flex min-h-0 flex-1 flex-col ${
         immersive
           ? `max-md:-mt-[calc(var(--safe-top)+var(--mobile-topbar-h))] ${DESKTOP_IMMERSIVE_FRAME}`
           : DESKTOP_CARD_FRAME
@@ -484,7 +484,7 @@ export function DiscoverView({
       <div
         ref={scrollRef}
         data-scroll-root
-        className="scroll-thin scroll-safe flex-1 overflow-y-auto pb-10 max-md:pt-4"
+        className="discover-page scroll-thin scroll-safe flex-1 overflow-y-auto pb-10 max-md:pt-4"
       >
         {toolbar}
         <FilteredDiscoveryView
@@ -500,7 +500,7 @@ export function DiscoverView({
 
   if (error) {
     const failure = (
-      <div className={`flex flex-1 flex-col ${cinema ? "relative" : "max-md:pt-4"}`}>
+      <div className={`discover-page flex flex-1 flex-col ${cinema ? "relative" : "max-md:pt-4"}`}>
         {toolbar}
         <DiscoverError error={error} onRetry={() => setReloadKey((k) => k + 1)} />
       </div>
@@ -511,7 +511,7 @@ export function DiscoverView({
     // 银玻璃：与下方正式页面同一副外框（手机顶到屏幕物理顶边、桌面同一张卡片），
     // 骨架 Hero 与真实 Hero 原位替换、不跳版；Netflix 维持原样
     return cinema ? (
-      <div className="relative flex flex-1 flex-col">
+      <div className="discover-page relative flex flex-1 flex-col">
         {toolbar}
         <DiscoverSkeleton fullBleed />
       </div>
@@ -528,7 +528,7 @@ export function DiscoverView({
   const scrollBody = (
     <div
       ref={pageScrollRef}
-      className={`scroll-thin scroll-safe hero-scroll-source relative flex-1 overflow-y-auto pb-10 ${IMMERSIVE_INSET} ${
+      className={`discover-page scroll-thin scroll-safe hero-scroll-source relative flex-1 overflow-y-auto pb-10 ${IMMERSIVE_INSET} ${
         !cinema && immersiveHero ? "immersive-scroll-clip" : ""
       } ${
         // 银玻璃手机：Hero 是沉浸式通栏大图，要从屏幕物理顶边开始、从状态栏与
@@ -578,6 +578,7 @@ export function DiscoverView({
               key={row.id}
               row={moreHref ? { ...row, items: row.items.slice(0, 10) } : row}
               moreHref={moreHref}
+              noCardShadow
             />
           );
         })}

@@ -1004,9 +1004,11 @@ function interleaveByRelease(
 export function MissingPartCell({
   part,
   tracked,
+  noShadow,
 }: {
   part: SeriesPart;
   tracked: boolean;
+  noShadow?: boolean;
 }) {
   const t = useTranslations();
   // 点海报走发现页同一条 TMDB 详情路径，所以要给完整的 MediaItem；列表拿不到的
@@ -1035,7 +1037,7 @@ export function MissingPartCell({
       data-testid="series-missing-part"
       className="[&_img]:opacity-40 [&_img]:transition-opacity [&_img]:duration-300 hover:[&_img]:opacity-75"
     >
-      <PosterCard item={visual} action="subscribe" />
+      <PosterCard item={visual} action="subscribe" noShadow={noShadow} />
     </div>
   );
 }

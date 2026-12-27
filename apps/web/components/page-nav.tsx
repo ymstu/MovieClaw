@@ -89,6 +89,7 @@ export function PageNav({
   actions,
   toolbar,
   revealAfter,
+  minimal = false,
   className = "",
 }: {
   title: string;
@@ -111,6 +112,11 @@ export function PageNav({
    * 与雾层，滚回来再隐去（同原生 App 的导航栏标题）。传 null 表示元素还没挂上，保持隐藏。
    */
   revealAfter?: HTMLElement | null;
+  /**
+   * 只保留返回键（影片/媒体库条目详情页）：不渲染滚动吸顶标题与顶部渐变模糊雾层，
+   * 也不再监听滚动或观察大标题。页面操作、工具栏与移动端搜索仍照常渲染。
+   */
+  minimal?: boolean;
   className?: string;
 }) {
   const t = useTranslations();
@@ -134,12 +140,12 @@ export function PageNav({
     return registerPageNav();
   }, [registerPageNav]);
 
-  const followsTitle = revealAfter !== undefined;
+  const followsTitle = revealAfter !== undefined && !minimal;
   const [titleGone, setTitleGone] = useState(false);
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || followsTitle) return;
+    if (!root || followsTitle || minimal) return;
     const scroller = scrollParentOf(root);
     const target: HTMLElement | Window = scroller ?? window;
     const sync = () => {
@@ -150,12 +156,12 @@ export function PageNav({
     sync();
     target.addEventListener("scroll", sync, { passive: true });
     return () => target.removeEventListener("scroll", sync);
-  }, [followsTitle]);
+  }, [followsTitle, minimal]);
 
   // 大标题模式：观察区的上沿压到顶栏底边，大标题整个滚进顶栏底下（且在观察区上方）才算「滚走了」
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || !revealAfter) {
+    if (!root || !revealAfter || minimal) {
       setTitleGone(false);
       return;
     }
@@ -170,7 +176,7 @@ export function PageNav({
     );
     observer.observe(revealAfter);
     return () => observer.disconnect();
-  }, [revealAfter]);
+  }, [revealAfter, minimal]);
 
   // —— 防遮挡硬约束（渲染入口短路）——
   // Netflix 桌面主题下，全出血（isHome）路由的主区不为顶栏让位，本组件
@@ -213,18 +219,20 @@ export function PageNav({
           模糊同样用 mask 做渐隐（只模糊上半段），否则会在雾的下沿出现一道
           清晰度断层，反而比画一条边框还明显。蒙版向下多探 20px 留出化开的余量。
           页面顶部（reveal=0）时整层透明——首屏只剩一颗浮在画面上的返回键。 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -bottom-5 top-0 backdrop-blur-md"
-        style={{
-          ...revealStyle,
-          /* 雾层色相走 --page-fog（:root 银玻璃 / netflix 覆盖组纯黑）：
-             内联 style 无法被 CSS 选择器压过，主题换肤必须经变量 */
-          background: "var(--page-fog)",
-          maskImage: "linear-gradient(180deg, #000 0%, #000 38%, transparent 92%)",
-          WebkitMaskImage: "linear-gradient(180deg, #000 0%, #000 38%, transparent 92%)",
-        }}
-      />
+      {!minimal && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -bottom-5 top-0 backdrop-blur-md"
+          style={{
+            ...revealStyle,
+            /* 雾层色相走 --page-fog（:root 银玻璃 / netflix 覆盖组纯黑）：
+               内联 style 无法被 CSS 选择器压过，主题换肤必须经变量 */
+            background: "var(--page-fog)",
+            maskImage: "linear-gradient(180deg, #000 0%, #000 38%, transparent 92%)",
+            WebkitMaskImage: "linear-gradient(180deg, #000 0%, #000 38%, transparent 92%)",
+          }}
+        />
+      )}
       <div className="relative flex h-[52px] items-center gap-3">
         {/* 左侧控件组：只有返回键。两个主题的移动端导航都在底部页签里
             （银玻璃 = 液态玻璃底栏，Netflix = 实底标签栏），原银玻璃补在这里的
@@ -236,14 +244,14 @@ export function PageNav({
             onClick={back}
             aria-label={backLabel}
             title={backLabel}
-            className={backClass}
+            className={`${backClass}${minimal ? " detail-back-btn" : ""}`}
           >
             <ChevronLeftIcon className="size-[18px] max-md:size-[22px]" />
           </button>
         </div>
         {/* 吸顶标题：内容区下方本来就有同名大标题，这里只是滚动后的补位视觉，
             对读屏隐藏，避免同一个标题被念两遍。 */}
-        {!toolbar && (
+        {!minimal && !toolbar && (
           <span
             aria-hidden="true"
             className="min-w-0 truncate text-body-lg font-semibold tracking-[-0.01em] text-white/90"

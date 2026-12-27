@@ -266,11 +266,10 @@ export function MediaDetailView({
   const showMobileHero = isMobile && mobileHeroSrc !== "";
   // 银玻璃手机（对齐原生 App 的 MediaDetailView）：
   //   - 整页底色取大图露出部分的底边色，Hero 底部渐变到同一个颜色（lib/hero-edge-color.ts）；
-  //   - 顶栏的小标题与雾层等剧照上的大标题滚出视野才出现（PageNav 的 revealAfter）。
+  //   - 顶栏只保留返回键，滚动时不显示吸顶标题与顶部渐变模糊雾层（PageNav 的 minimal）。
   // Netflix 维持纯黑底与原顶栏。
   const panelHero = showMobileHero && !cinema;
   const [heroEl, setHeroEl] = useState<HTMLDivElement | null>(null);
-  const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null);
   const edgeColor = useHeroEdgeColor(panelHero ? mobileHeroSrc : undefined, heroEl);
   // 银玻璃手机操作键：34px 高、最小宽 120px（同原生 App 的 HeroActionButton）
   const actionSize = cinema ? "" : "max-md:h-[34px] max-md:min-w-[120px] max-md:justify-center max-md:px-4";
@@ -422,6 +421,18 @@ export function MediaDetailView({
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0.52)_45%,rgba(0,0,0,0.78)_100%)]" />
         </div>
       )}
+      {/* 银玻璃返回键浮在滚动容器外：滚动容器带 isolate + clip-path（backdrop root），
+          放在里面时毛玻璃采样不到容器外的整页氛围底，会退化成半透明圆钮。 */}
+      {!cinema && (
+        <div className="absolute inset-x-0 top-0 z-30 pl-[var(--immersive-inset,0px)]">
+          <PageNav
+            title={item.title}
+            fallback={navFallback}
+            minimal
+            className="md:pt-3.5 md:-mb-3.5"
+          />
+        </div>
+      )}
       <div
         ref={scrollRef}
         className={`detail-ambient ${
@@ -459,7 +470,10 @@ export function MediaDetailView({
         {cinema ? (
         <DetailNav title={item.title} fallback={navFallback} onBack={back} />
       ) : (
-        <PageNav title={item.title} fallback={navFallback} revealAfter={titleEl} className="md:pt-3.5 md:-mb-3.5" />
+        // 占位保持原 PageNav 在流里的高度，返回键本体已挪到滚动容器外
+        <div aria-hidden="true" className="page-inset max-md:pt-[var(--safe-top)] md:pt-3.5 md:-mb-3.5">
+          <div className="h-[52px]" />
+        </div>
       )}
       {/* 背景轮换：Netflix 桌面且剧照多于一张时，按序叠变（见组件说明）。
           首帧传主 backdrop 原图——与覆盖层当前显示的是同一张照片，轮换层
@@ -474,7 +488,7 @@ export function MediaDetailView({
       )}
 
       {/* 手机 Hero（剧照）：宽度撑满，从状态栏底下起铺（绝对定位在滚动内容顶端，
-          PageNav 的返回键与吸顶雾层浮在它上面），随内容一起滚走，不固定在背景上。
+          PageNav 的返回键浮在它上面），随内容一起滚走，不固定在背景上。
           顶部一抹暗让状态栏与返回键落在亮图上也读得清；底部从中段开始压暗，到
           底边落成纯黑，与下方黑底无缝接上。与媒体库条目详情页同一套实现。 */}
       {showMobileHero && (
@@ -542,7 +556,7 @@ export function MediaDetailView({
           <div className={isDouban ? "min-w-0 flex-1" : "contents"}>
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
-          <h1 ref={setTitleEl} className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
+          <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
             {item.title}
           </h1>
 
@@ -713,6 +727,7 @@ export function MediaDetailView({
               title: collection.name,
               items: collection.items,
             }}
+            noCardShadow
             insetClassName="content-inset"
           />
         </div>
@@ -723,6 +738,7 @@ export function MediaDetailView({
         <div className="mt-9">
           <MediaRow
             row={{ id: `related-${item.id}`, title: t("media.detail.similar"), items: related }}
+            noCardShadow
             insetClassName="content-inset"
           />
         </div>
@@ -1064,7 +1080,7 @@ function PhotoCard({
       type="button"
       {...tapGuard}
       aria-label={t("media.detail.viewPhoto", { label, index: index + 1 })}
-      className={`shrink-0 overflow-hidden rounded-xl bg-[var(--poster-placeholder)] ring-1 ring-white/[0.08] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(0,0,0,0.55)] hover:ring-white/30 ${
+      className={`shrink-0 overflow-hidden rounded-xl bg-[var(--poster-placeholder)] ring-1 ring-white/[0.08] transition-all duration-300 ease-out hover:-translate-y-1 hover:ring-white/30 ${
         landscape ? "aspect-video h-[148px] max-md:h-[104px]" : "aspect-[2/3] h-[148px] max-md:h-[126px]"
       }`}
     >

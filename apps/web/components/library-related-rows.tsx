@@ -90,6 +90,7 @@ export function LibraryRelatedRows({
           cardAction="none"
           cardHref={(m: MediaItem) => hrefs.get(m.id)}
           cardRevealInfoOnTouch
+          noCardShadow
           // 详情页正文容器已带 content-inset，行自己不再加留白
           insetClassName=""
         />
@@ -134,14 +135,20 @@ function SeriesRow({
                   part.subscribed ||
                   Boolean(subscriptionOf({ id: String(part.tmdb_id), type: "movie" }))
                 }
+                noShadow
               />
             ) : part.media_item_id === mediaItemId ? (
-              <PosterCardVisual item={ownedPart(part, t("library.item.currentTitle"))} action="none" />
+              <PosterCardVisual
+                item={ownedPart(part, t("library.item.currentTitle"))}
+                action="none"
+                noShadow
+              />
             ) : (
               <PosterCard
                 item={ownedPart(part, "")}
                 action="none"
                 href={`/library/${libraryId}/item/${part.media_item_id}` as Route}
+                noShadow
               />
             )}
           </div>

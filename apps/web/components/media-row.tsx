@@ -19,6 +19,7 @@ export function MediaRow({
   cardAction,
   cardHref,
   cardRevealInfoOnTouch = false,
+  noCardShadow = false,
   insetClassName = "page-inset",
 }: {
   row: MediaRowData;
@@ -40,6 +41,8 @@ export function MediaRow({
    * 这类纯信息层的行需要显式打开。
    */
   cardRevealInfoOnTouch?: boolean;
+  /** 关闭海报卡常驻/悬停黑色投影（详情页氛围底上会像一圈黑晕）。 */
+  noCardShadow?: boolean;
   /**
    * 行的左右留白，缺省 page-inset（主题变量档：银玻璃 px-6、Netflix 4vw）。
    * 影片详情页正文用 content-inset（px-12 档），行不跟着改的话标题与海报
@@ -86,6 +89,7 @@ export function MediaRow({
               action={typeof cardAction === "function" ? cardAction(item) : cardAction}
               href={cardHref?.(item)}
               revealInfoOnTouch={cardRevealInfoOnTouch}
+              noShadow={noCardShadow}
             />
           </div>
         ))}

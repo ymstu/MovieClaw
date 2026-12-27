@@ -1308,7 +1308,8 @@ html.discover-immersive .panel--sidebar {
 
 /* 滚动容器内的图标浮层（横滚翻页钮）不叠 backdrop-filter：Chrome 在 overflow 滚动
    容器里叠 backdrop-filter 层时，高刷 + Skia Graphite 下整页合成层会单帧闪掉
-   （Chromium 497855639 / 524030512）；底色已有 74% 不透明，去掉模糊观感几乎不变。 */
+   （Chromium 497855639 / 524030512）；底色已有 74% 不透明，去掉模糊观感几乎不变。
+   发现页海报行的翻页钮按设计显式改用液态玻璃（见下方 .discover-page .hscroll-arrow）。 */
 .surface-raised.surface-flat {
   backdrop-filter: none;
 }
@@ -1499,6 +1500,13 @@ html.discover-immersive .panel--sidebar {
   text-shadow:
     0 1px 3px rgba(0, 0, 0, 0.5),
     0 2px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* 详情页与发现页铺模糊氛围底后，文字不再压在亮剧照上，text-on-image 的
+   黑色投影只会变成一圈黑晕——在这两处滚动容器内关掉。 */
+.detail-ambient .text-on-image,
+.discover-page .text-on-image {
+  text-shadow: none;
 }
 
 /* 直接压在背景大图上的文字：叠一层柔和暗投影，保证在亮画面上也读得清 */
@@ -2956,20 +2964,18 @@ html:has(.player-root) {
 }
 
 /* —— 顶栏圆钮（PAGE_NAV_BUTTON_CLASS 的 .page-nav-btn 钩子）与底栏同一种玻璃（银玻璃）——
-   iOS 26 导航栏按钮与标签栏是同一块液态玻璃：材质取 --glass-tint / --glass-backdrop，
-   轮廓是一根上亮下暗的 1px 高光细线（圆钮小，用内阴影画，不占 ::before——按钮可能是
+   iOS 26 导航栏按钮与标签栏是同一块液态玻璃：材质取 --glass-backdrop，
+   轮廓是一根清晰的 1px 高光细线（圆钮小，用 border 画，不占 ::before——按钮可能是
    absolute 定位的，不能强加 position:relative）。玻璃材质只在主题启用玻璃时生效
-   （停用玻璃的主题 <html> 带 data-glass="off"，自己的实底圆钮写在主题 CSS 里）。 */
+   （停用玻璃的主题 <html> 带 data-glass="off"，自己的实底圆钮写在主题 CSS 里）。
+   媒体库等页面的顶栏返回键、⋯ 菜单键与操作圆钮都走这条基线，与发现页 / 详情页统一：
+   白色半透纱 + blur(12px) saturate(150%)（对齐媒体库「继续观看」播放键）、
+   清晰 1px 描边、不叠顶部高光与柔和外投影。 */
 html:not([data-glass="off"]) .page-nav-btn {
-  border-color: transparent;
-  background: var(--glass-tint);
-  -webkit-backdrop-filter: var(--glass-backdrop);
-  backdrop-filter: var(--glass-backdrop);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 6px 18px -8px rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px) saturate(150%);
+  box-shadow: none;
   color: rgba(255, 255, 255, 0.92);
 }
 
@@ -2978,7 +2984,7 @@ html:not([data-glass="off"]) .page-nav-btn svg {
 }
 
 html:not([data-glass="off"]) .page-nav-btn:hover {
-  background: rgba(62, 66, 74, 0.46);
+  background: rgba(255, 255, 255, 0.28);
 }
 
 /* 发现页滚动容器里的筛选键：同 .surface-flat，不在滚动容器内挂 backdrop-filter
@@ -2990,6 +2996,48 @@ html:not([data-glass="off"]) .hero-scroll-source .page-nav-btn {
 
 html:not([data-glass="off"]) .hero-scroll-source .page-nav-btn:hover {
   background: rgba(24, 26, 32, 0.86);
+}
+
+/* 发现页的筛选键（未选类型时显示「全部」）按需求改用液态玻璃，盖回上方
+   .hero-scroll-source 的实底兜底；仍只在玻璃主题生效。底色与模糊对齐媒体库
+   「继续观看」播放键：白色半透纱 + blur(12px) saturate(150%)。 */
+html:not([data-glass="off"]) .discover-page .page-nav-btn {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px) saturate(150%);
+  box-shadow: none;
+}
+
+html:not([data-glass="off"]) .discover-page .page-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* 详情页返回键：与发现页翻页钮同一块液态玻璃（明确的 1px 高光描边 + 模糊），
+   仅当 PageNav 以 minimal 形态渲染时挂 .detail-back-btn。 */
+html:not([data-glass="off"]) .page-nav-btn.detail-back-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px) saturate(150%);
+  box-shadow: none;
+}
+
+html:not([data-glass="off"]) .page-nav-btn.detail-back-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* 发现页海报行左右翻页钮：与顶栏圆钮同一块液态玻璃，底色与模糊对齐媒体库
+   「继续观看」播放键（白色半透纱 + blur(12px) saturate(150%)），不再用
+   .surface-raised 的不透明浮层底。仅发现页生效，其他页面的横滚钮保持原样。 */
+html:not([data-glass="off"]) .discover-page .hscroll-arrow {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px) saturate(150%);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+html:not([data-glass="off"]) .discover-page .hscroll-arrow:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 /* —— 欢迎页（登录 / 初始化，components/welcome-screen.tsx + cosmos-backdrop.tsx）——

@@ -1606,11 +1606,13 @@ export function LibraryDetailView({ libraryId }: { libraryId: number }) {
 
   return (
     <div ref={scrollRef} className="scroll-thin scroll-safe flex-1 overflow-y-auto pb-10">
-      {/* 顶栏：返回媒体库 + 吸顶库名 + 库操作 ⋯（无 pt——顶边与侧栏卡片顶边齐平） */}
+      {/* 顶栏：只留返回媒体库 + 库操作 ⋯，滚动时不显示吸顶库名与顶部渐变雾层
+          （minimal：页面头部已有同名大标题） */}
       <PageNav
         title={library.name}
         fallback={navFallback}
         actions={actionsMenu || undefined}
+        minimal
       />
       {/* —— 库头部 —— */}
       <div className="page-inset">
