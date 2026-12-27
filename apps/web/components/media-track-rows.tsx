@@ -648,7 +648,7 @@ export function ReadOnlyTrackRows({
 function TrackSpec({ label, value }: { label: string; value: string }) {
   const locale = useLocale();
   return (
-    <div className="flex items-baseline gap-4">
+    <div className="flex items-baseline gap-2">
       <span className={`shrink-0 text-sub text-[var(--text-faint)] ${locale === "zh-Hans" ? "w-10" : "w-[72px]"}`}>{label}</span>
       <span className="tnum text-sub text-white/85">{value}</span>
     </div>
@@ -794,7 +794,7 @@ function TrackRow({
   );
 
   return (
-    <div className="flex items-baseline gap-4">
+    <div className="flex items-baseline gap-2">
       <span className={`shrink-0 text-sub text-[var(--text-faint)] ${locale === "zh-Hans" ? "w-10" : "w-[72px]"}`}>{label}</span>
       <div ref={refs.setReference} className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         {groups.length === 0 ? (

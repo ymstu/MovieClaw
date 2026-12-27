@@ -78,8 +78,10 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   assert.match(libraryDetail, /<div className="mt-2\.5 mb-1\.5 flex min-w-0 items-center gap-3 max-md:w-full">/);
   const progressBlock = libraryDetail.slice(progressIndex);
   assert.ok(progressBlock.indexOf("{progressText}</p>") > progressBlock.indexOf('role="progressbar"'));
-  // 年份与片长之间不印分隔点
-  assert.match(libraryDetail, /year.*separated: false[\s\S]*?runtime.*separated: false[\s\S]*?rating.*separated: true/);
+  // 年份行不再用分隔点分隔
+  assert.doesNotMatch(libraryDetail, /fact\.separated/);
+  assert.doesNotMatch(libraryDetail, /\{itemFacts\.length > 0 && <span aria-hidden="true">·<\/span>\}/);
+  assert.match(libraryDetail, /\{itemFacts\.map\(\(fact\) => \([\s\S]*?<span key=\{fact\}>\{fact\}<\/span>/);
   // 展开全文按钮在第二行末尾，不再单独占一行
   assert.match(libraryDetail, /float-right mt-7 flex h-7 items-center gap-1 \[shape-outside:inset\(28px_0_0_0\)\]/);
   assert.match(libraryDetail, /\{!expanded && hasOverflow && \([\s\S]*?expandPlot/);
@@ -124,6 +126,18 @@ test("媒体库条目详情信息区：年份行不显示分辨率，视频与�
   assert.match(mediaTrackRows, /return \[codec, channelsLabel\(best, locale\)\]\.filter\(Boolean\)\.join\(" "\)/);
   // 未检测到字幕时不渲染字幕行
   assert.match(mediaTrackRows, /\{subtitleGroups\.length > 0 && \(/);
+  // 字段名与对应值的间距收紧
+  assert.match(mediaTrackRows, /function TrackSpec[\s\S]*?<div className="flex items-baseline gap-2">/);
+  assert.match(mediaTrackRows, /<div className="flex items-baseline gap-2">\s*<span className=\{`shrink-0 text-sub text-\[var\(--text-faint\)\]/);
+});
+
+test("剧集分集卡宽度与海报一致，卡片下方显示剧情简介", () => {
+  assert.match(
+    libraryDetail,
+    /group\/episode relative w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/,
+  );
+  assert.match(libraryDetail, /\{episode\.overview && \(/);
+  assert.match(libraryDetail, /line-clamp-2 text-caption leading-4/);
 });
 
 test("媒体库条目详情在演员下方显示剧照墙，本地剧照优先", () => {

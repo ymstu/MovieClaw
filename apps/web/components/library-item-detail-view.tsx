@@ -613,12 +613,11 @@ export function LibraryItemDetailView({
       (bIndex < 0 ? priority.length : bIndex);
   });
   const itemFacts = [
-    // 年份与片长之间不印分隔点，直接并排
-    { text: detail.year ? String(detail.year) : null, separated: false },
-    { text: runtimeMinutes != null ? formatRuntimeMinutes(runtimeMinutes) : null, separated: false },
+    detail.year ? String(detail.year) : null,
+    runtimeMinutes != null ? formatRuntimeMinutes(runtimeMinutes) : null,
     // 评分：海报墙上默认不印，点进来想知道"这部好不好看"时，这里必须有
-    { text: meta?.rating ? `★ ${meta.rating.toFixed(1)}` : null, separated: true },
-  ].filter((fact): fact is { text: string; separated: boolean } => Boolean(fact.text));
+    meta?.rating ? `★ ${meta.rating.toFixed(1)}` : null,
+  ].filter((fact): fact is string => Boolean(fact));
   const directorCast =
     meta
       ? meta.director_credits?.length > 0
@@ -857,18 +856,10 @@ export function LibraryItemDetailView({
           )}
           {(itemFacts.length > 0 || itemHdrFormats.length > 0) && (
             <div className="tnum mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-white/80 max-md:mt-2 max-md:gap-x-2 max-md:text-sub">
-              {itemFacts.map((fact, index) => (
-                <span key={fact.text} className="flex items-center gap-3 max-md:gap-2">
-                  {index > 0 && fact.separated && <span aria-hidden="true">·</span>}
-                  <span>{fact.text}</span>
-                </span>
+              {itemFacts.map((fact) => (
+                <span key={fact}>{fact}</span>
               ))}
-              {itemHdrFormats.length > 0 && (
-                <span className="flex items-center gap-3 max-md:gap-2">
-                  {itemFacts.length > 0 && <span aria-hidden="true">·</span>}
-                  <span>{itemHdrFormats.join(" / ")}</span>
-                </span>
-              )}
+              {itemHdrFormats.length > 0 && <span>{itemHdrFormats.join(" / ")}</span>}
             </div>
           )}
           {/* 系列与合集**分两行、各带一个标签词**。两者长得一模一样、意思
@@ -2364,7 +2355,7 @@ function RangeEdgeCard({
     <button
       type="button"
       onClick={() => onSelect(range)}
-      className="tnum flex h-[112.5px] w-[96px] shrink-0 flex-col items-center justify-center gap-0.5 self-start rounded-xl bg-white/[0.04] text-caption text-[var(--text-muted)] ring-1 ring-white/[0.08] transition hover:text-white hover:ring-white/35"
+      className="tnum flex h-[123.75px] w-[96px] shrink-0 flex-col items-center justify-center gap-0.5 self-start rounded-xl bg-white/[0.04] text-caption text-[var(--text-muted)] ring-1 ring-white/[0.08] transition hover:text-white hover:ring-white/35 max-md:h-[90px] xl:h-[135px]"
     >
       <span>{dir === -1 ? t("library.item.previousRange") : t("library.item.nextRange")}</span>
       <span className="text-[var(--text-faint)]">{episodeRangeLabel(range)}</span>
@@ -2538,7 +2529,7 @@ function EpisodeCard({
   return (
     <div
       data-episode-number={episode.episode_number}
-      className="group/episode relative w-[200px] shrink-0"
+      className="group/episode relative w-[220px] shrink-0 max-md:w-[160px] xl:w-[240px]"
     >
       <button
         type="button"
@@ -2560,8 +2551,8 @@ function EpisodeCard({
         ) : (
           <PosterImage
             src={imageUrl(episode.still_url)}
-            // 分集卡 200 宽、16:9 框
-            width={200}
+            // 分集卡宽度与详情页海报一致、16:9 框
+            width={240}
             alt={t("library.item.episodeStill", { episode: episode.episode_number })}
             className="size-full object-cover"
             fallback={
@@ -2614,6 +2605,15 @@ function EpisodeCard({
       >
         {episode.episode_number}. {episode.name ?? t("library.item.episode", { episode: episode.episode_number })}
       </p>
+      {episode.overview && (
+        <p
+          className={`mt-1 line-clamp-2 text-caption leading-4 ${
+            selected ? "text-white/75" : "text-[var(--text-muted)]"
+          }`}
+        >
+          {episode.overview}
+        </p>
+      )}
       </button>
       {externalLink && (
         <ExternalPlayerEpisodeMenu
