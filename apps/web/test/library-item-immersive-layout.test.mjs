@@ -87,6 +87,13 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   assert.doesNotMatch(libraryDetail, /fact\.separated/);
   assert.doesNotMatch(libraryDetail, /\{itemFacts\.length > 0 && <span aria-hidden="true">·<\/span>\}/);
   assert.match(libraryDetail, /\{itemFacts\.map\(\(fact\) => \([\s\S]*?<span key=\{fact\}>\{fact\}<\/span>/);
+  // 片长与分辨率、字幕按钮共用同一左缘：年份占标签列宽度（w-10 + gap-2）
+  assert.match(libraryDetail, /const itemYear = detail\.year \? String\(detail\.year\) : null;/);
+  assert.match(libraryDetail, /const itemFacts = \[\s*runtimeMinutes != null/);
+  assert.match(
+    libraryDetail,
+    /<div className="tnum mt-3\.5 flex items-center gap-2 text-ui text-white\/80 max-md:mt-2 max-md:text-sub">[\s\S]*?<span className=\{`shrink-0 \$\{locale === "zh-Hans" \? "w-10" : "w-\[72px\]"\}`\}>\s*\{itemYear\}\s*<\/span>/,
+  );
   // 展开全文按钮在第二行末尾，不再单独占一行
   assert.match(libraryDetail, /float-right mt-7 flex h-7 items-center gap-1 \[shape-outside:inset\(28px_0_0_0\)\]/);
   assert.match(libraryDetail, /\{!expanded && hasOverflow && \([\s\S]*?expandPlot/);

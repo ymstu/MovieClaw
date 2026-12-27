@@ -616,8 +616,8 @@ export function LibraryItemDetailView({
     return (aIndex < 0 ? priority.length : aIndex) -
       (bIndex < 0 ? priority.length : bIndex);
   });
+  const itemYear = detail.year ? String(detail.year) : null;
   const itemFacts = [
-    detail.year ? String(detail.year) : null,
     runtimeMinutes != null ? formatRuntimeMinutes(runtimeMinutes) : null,
     // 评分：海报墙上默认不印，点进来想知道"这部好不好看"时，这里必须有
     meta?.rating ? `★ ${meta.rating.toFixed(1)}` : null,
@@ -858,12 +858,18 @@ export function LibraryItemDetailView({
               {t("library.item.selectedEpisode", { season: selectedSeriesEpisode.seasonNumber, episode: selectedSeriesEpisode.episode.episode_number, named: selectedSeriesEpisode.episode.name ? "yes" : "no", name: selectedSeriesEpisode.episode.name ?? "" })}
             </p>
           )}
-          {(itemFacts.length > 0 || itemHdrFormats.length > 0) && (
-            <div className="tnum mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-white/80 max-md:mt-2 max-md:gap-x-2 max-md:text-sub">
-              {itemFacts.map((fact) => (
-                <span key={fact}>{fact}</span>
-              ))}
-              {itemHdrFormats.length > 0 && <span>{itemHdrFormats.join(" / ")}</span>}
+          {(itemYear || itemFacts.length > 0 || itemHdrFormats.length > 0) && (
+            <div className="tnum mt-3.5 flex items-center gap-2 text-ui text-white/80 max-md:mt-2 max-md:text-sub">
+              {/* 年份占标签列宽度：片长与下方分辨率、字幕按钮共用同一左缘 */}
+              <span className={`shrink-0 ${locale === "zh-Hans" ? "w-10" : "w-[72px]"}`}>
+                {itemYear}
+              </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-md:gap-x-2">
+                {itemFacts.map((fact) => (
+                  <span key={fact}>{fact}</span>
+                ))}
+                {itemHdrFormats.length > 0 && <span>{itemHdrFormats.join(" / ")}</span>}
+              </div>
             </div>
           )}
           {/* 系列与合集**分两行、各带一个标签词**。两者长得一模一样、意思
