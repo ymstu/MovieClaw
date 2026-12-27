@@ -18,8 +18,10 @@ import {
   FolderIcon,
   InfoIcon,
   PlusIcon,
+  SparklesIcon,
   XIcon,
 } from "@/components/icons";
+import { LibraryCoverGeneratorDialog } from "@/components/library-cover-generator-dialog";
 import { LibraryScrapeSettings } from "@/components/library-scrape-settings";
 import { libraryKindMeta } from "@/components/library-kind-meta";
 import { Modal } from "@/components/modal";
@@ -1191,10 +1193,12 @@ type EditSectionId = "basic" | "cover" | "scan" | "access" | "scope" | "scrape";
  */
 function CoverEditor({
   libraryId,
+  libraryName,
   custom,
   onChange,
 }: {
   libraryId: number;
+  libraryName: string;
   custom: boolean;
   onChange: (next: boolean) => void;
 }) {
@@ -1205,6 +1209,7 @@ function CoverEditor({
   // 换图后要让 <img> 真的重取：libraryCoverUrl 里的时间戳变了，src 才会变
   const [stamp, setStamp] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [generatorOpen, setGeneratorOpen] = useState(false);
 
   const pick = (file: File | null | undefined) => {
     if (!file || busy) return;
@@ -1266,6 +1271,15 @@ function CoverEditor({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
+              onClick={() => setGeneratorOpen(true)}
+              disabled={busy}
+              className="btn-glass h-8 px-3.5 text-ui font-medium disabled:opacity-40"
+            >
+              <SparklesIcon className="size-3.5" />
+              {t("library.form.coverGenOpen")}
+            </button>
+            <button
+              type="button"
               onClick={() => fileInput.current?.click()}
               disabled={busy}
               className="btn-glass h-8 px-3.5 text-ui font-medium disabled:opacity-40"
@@ -1295,6 +1309,17 @@ function CoverEditor({
           pick(e.target.files?.[0]);
           // 同一个文件再选一次也要触发 change
           e.target.value = "";
+        }}
+      />
+      <LibraryCoverGeneratorDialog
+        open={generatorOpen}
+        libraryId={libraryId}
+        libraryName={libraryName}
+        onClose={() => setGeneratorOpen(false)}
+        onApplied={() => {
+          setFailed(false);
+          setStamp((n) => n + 1);
+          onChange(true);
         }}
       />
     </>
@@ -1815,7 +1840,14 @@ function EditLibraryDialog({
           {customCover ? t("library.form.customCover") : t("library.form.autoCover")}
         </span>
       ),
-      body: <CoverEditor libraryId={library.id} custom={customCover} onChange={setCustomCover} />,
+      body: (
+        <CoverEditor
+          libraryId={library.id}
+          libraryName={name.trim() || library.name}
+          custom={customCover}
+          onChange={setCustomCover}
+        />
+      ),
     },
     {
       id: "scan",

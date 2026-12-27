@@ -4714,5 +4714,125 @@
   },
   "externalPlayer.failed": {
     "sourceHash": "81232f83a7b78b456f6fa8d0e0e06a10dfc0405d7173efea0de6f1b4a4cc48bd"
+  },
+  "form.coverGenOpen": {
+    "sourceHash": "51325d97bd312a64059f8914558c7c85f63900095a2aa38fdceb1d4925de254e"
+  },
+  "form.coverGenTitle": {
+    "sourceHash": "cbf903943730e8bc5ecdc2b3374748a672b1830fd2fa0e68415e6292045eee04"
+  },
+  "form.coverGenIntro": {
+    "sourceHash": "aef74a32d876287377be631d0a90b6c4a285aef8ccd0be4770a9d82b3f4844bb"
+  },
+  "form.coverGenPreview": {
+    "sourceHash": "7a5379dd7b00ef8d6029e89f86fc3afdea34087c83c2437279d1daf66b9c2d25"
+  },
+  "form.coverGenSource": {
+    "sourceHash": "b17f1e16369192be2f017139fb23d80034c3aac7a7a47d20eed482a122357001"
+  },
+  "form.coverGenSourceLatest": {
+    "sourceHash": "5784862ffe18474a736781f22df54a8ec27e06ad0879e85bac30093642b834c3"
+  },
+  "form.coverGenSourceRandom": {
+    "sourceHash": "75ca4f921437f9a89412168c31724a561278101dce0a0be42fa233e5f76eb781"
+  },
+  "form.coverGenRefresh": {
+    "sourceHash": "36adbef63d297bd2ed0a0f2fe9b9e08943abbcdf33d1704690bd6a1e66bc0425"
+  },
+  "form.coverGenTitleLabel": {
+    "sourceHash": "c3405f8c7d9d392aa3e2d073d5793bce795353c5f7ef0d27f3d6c1c8d2832681"
+  },
+  "form.coverGenTitlePlaceholder": {
+    "sourceHash": "adf396e816a696210f36eca3723450379d37d314ceb07a590a6a9dc2d14a8252"
+  },
+  "form.coverGenSubtitleLabel": {
+    "sourceHash": "7370212371b50c9a1bbf0847cd3704095581b1af5980a5b92ecaefc46dc4615a"
+  },
+  "form.coverGenSubtitlePlaceholder": {
+    "sourceHash": "e8a6dbb000712d52cd05886db718014eab3902d24b99133f9afea0a4f8999e6c"
+  },
+  "form.coverGenStyle": {
+    "sourceHash": "b9041ef98836889fa3d0ac8970beadd95296bc3a9d72e356e49fb906dea21107"
+  },
+  "form.coverGenStyleShelf": {
+    "sourceHash": "cfe8dbb21957b3a5314748e4221a51e9e1c0a6a2e557088b0d244f970443686f"
+  },
+  "form.coverGenStyleGrid": {
+    "sourceHash": "31079b7280eba9cf6bc404afa30024842d9e29b3ec459829b72f83284588dc07"
+  },
+  "form.coverGenStyleDiagonal": {
+    "sourceHash": "bb06c750f7f40f2cd4868bbe505c9b70d87655584a5bef73cc1b3b8b5581fe91"
+  },
+  "form.coverGenStyleSpotlight": {
+    "sourceHash": "57251ded0ac4e5049b2dd8ef8cb9a45b09f0a330b39999411307c320fe1a7924"
+  },
+  "form.coverGenStyleSplit": {
+    "sourceHash": "9bb5c34dc67737ae1d723d9621004725a9794d155c10cdeb7776680a7f8beabf"
+  },
+  "form.coverGenStyleMinimal": {
+    "sourceHash": "5e54e0ae6b13e48153d18beb5c349f4af2ea99ee93358cd16b764f02d27ec29a"
+  },
+  "form.coverGenStyleMosaic": {
+    "sourceHash": "6f556675ef685290d6d9d064cc9c41c6fa4b00648842439952d51ca5b4d3c9c0"
+  },
+  "form.coverGenStyleCards": {
+    "sourceHash": "b8ab575ae04e9e3acaf8755e035c2f16001502b2e8452c27c3d794ecb2b3d6e3"
+  },
+  "form.coverGenTone": {
+    "sourceHash": "2ae75e16812360be66b62f7f0356815ef69b0f86c4e8e170f88642f0418c4c71"
+  },
+  "form.coverGenToneAuto": {
+    "sourceHash": "7eb336e42cb5076b0eac0305418ecd8ff2833ad84645aedbe0d315ac017c798b"
+  },
+  "form.coverGenToneMidnight": {
+    "sourceHash": "d8a88bb92181c96efe60f600b955bfcfa1a9ae012e3719375a4c45b7377e90b7"
+  },
+  "form.coverGenToneEmber": {
+    "sourceHash": "b5159bb8082c8eff396a63f92bd091adacd5f7aef640f9fa69c7b7e6b2cc0c2c"
+  },
+  "form.coverGenToneOcean": {
+    "sourceHash": "c47989854d251c7239637a027b00aaf3baa8d4565b19390e05ba55f014b24213"
+  },
+  "form.coverGenToneForest": {
+    "sourceHash": "9a41418dc3da74e244ae8d636b11721a6891bc2531aeb2a09720198c80bc2b81"
+  },
+  "form.coverGenToneRose": {
+    "sourceHash": "a6664df1efc880c7fc1cd2f678d75352807f30f7c3a69a5f7a0cd861d7be2968"
+  },
+  "form.coverGenToneMono": {
+    "sourceHash": "47d88357c5eaba22b4caff9a6de06ed48141fb1aac426902ee81a2383ac3fb48"
+  },
+  "form.coverGenResolution": {
+    "sourceHash": "b92421822c213c2b02eb15434c2002336b66b63de6a418b98fbb7f4f6872218b"
+  },
+  "form.coverGenResolutionCompact": {
+    "sourceHash": "5d63d587b0b05a752ae482f1acb2c12f3c7b91976371fb9767375653d2c2d5fb"
+  },
+  "form.coverGenResolutionStandard": {
+    "sourceHash": "6bea77acefb364ac3d4024c2fd7d82b1426d931cf25274abdc9e2d77969e24d9"
+  },
+  "form.coverGenResolutionLarge": {
+    "sourceHash": "40ab0013082f8076606c4a9df06abe349eaa4801fd6f7941e7d92d082e4580c0"
+  },
+  "form.coverGenApply": {
+    "sourceHash": "a59d38ea798bf1af046e386534d598aa5c3765868177565e9472f49362c78e05"
+  },
+  "form.coverGenApplying": {
+    "sourceHash": "7c6fb681d0b5ede77fd4cfd484c481e32b882905842964b4495ef922c2085ef8"
+  },
+  "form.coverGenLoading": {
+    "sourceHash": "cd2bb56b45b09a5a81e84df529f63c1b268019feaab00434c2a8e9ba5376af40"
+  },
+  "form.coverGenEmpty": {
+    "sourceHash": "0569b6738ced102f943f2695bef8252cf6cc01eb81c8cfb78825f6be8fcfd46b"
+  },
+  "form.coverGenLoadFailed": {
+    "sourceHash": "ea2787ca235f3edb0d03690d4216eee35ea2da0cebe18cce4f2110cd85a515dc"
+  },
+  "form.coverGenHint": {
+    "sourceHash": "376746b99718f93f38de5aea2ed010e18ca632dacf0cf886a8ceaaf50847eb93"
+  },
+  "form.coverGenEncodeFailed": {
+    "sourceHash": "f9cdf2c73b73a2c2b2b24acdd0d65eab6a52b4f44c637d55ede1ab7652bd6632"
   }
 }
