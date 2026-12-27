@@ -53,10 +53,10 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   );
   // 简介默认限制两行
   assert.match(libraryDetail, /text-white\/78 \$\{\s*expanded \? "" : "line-clamp-2"/);
-  // 信息区加宽到 max-w-6xl，标签区与顶部信息区同宽
-  assert.match(libraryDetail, /flex max-w-6xl items-start gap-6/);
-  assert.match(libraryDetail, /<section className="max-w-6xl">/);
-  assert.match(libraryDetail, /<div className="max-w-4xl">/);
+  // 信息区加宽到 max-w-7xl，标签区与顶部信息区同宽
+  assert.match(libraryDetail, /flex max-w-7xl items-start gap-6/);
+  assert.match(libraryDetail, /<section className="max-w-7xl">/);
+  assert.match(libraryDetail, /<div className="max-w-5xl">/);
   // 图片右侧的按钮与左上角返回键等高
   assert.match(libraryDetail, /media-cta inline-flex h-10 shrink-0/);
   assert.match(
