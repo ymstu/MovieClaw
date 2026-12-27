@@ -26,6 +26,7 @@ export function HScroller({
   children,
   className = "",
   pageFraction = 0.85,
+  glassArrows = false,
 }: {
   children: ReactNode;
   /** 追加到滚动容器的类名（gap / padding 等排版由调用方决定） */
@@ -36,6 +37,8 @@ export function HScroller({
    * （6 张/页，媒体实测），整页翻的节奏感更强。
    */
   pageFraction?: number;
+  /** 翻页钮使用统一毛玻璃材质（与顶栏圆钮 / 发现页翻页钮一致） */
+  glassArrows?: boolean;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -120,8 +123,8 @@ export function HScroller({
       </div>
 
       {/* 左右翻页钮：能滚就常驻；到边缘后隐藏 */}
-      <ScrollArrow dir={-1} visible={canLeft} onClick={() => page(-1)} />
-      <ScrollArrow dir={1} visible={canRight} onClick={() => page(1)} />
+      <ScrollArrow dir={-1} visible={canLeft} glass={glassArrows} onClick={() => page(-1)} />
+      <ScrollArrow dir={1} visible={canRight} glass={glassArrows} onClick={() => page(1)} />
     </div>
   );
 }
@@ -129,10 +132,12 @@ export function HScroller({
 function ScrollArrow({
   dir,
   visible,
+  glass = false,
   onClick,
 }: {
   dir: -1 | 1;
   visible: boolean;
+  glass?: boolean;
   onClick: () => void;
 }) {
   const Icon = dir === -1 ? ChevronLeftIcon : ChevronRightIcon;
@@ -144,7 +149,11 @@ function ScrollArrow({
       onClick={onClick}
       // !absolute：.surface-raised 自带 position:relative 且声明在工具类之后，
       // 会盖掉普通 absolute，导致按钮掉出定位流、堆到行底部
-      className={`hscroll-arrow surface-raised surface-flat !absolute top-[38%] z-10 flex size-9 -translate-y-1/2 items-center justify-center !rounded-full text-[var(--text)] transition-all duration-200 hover:scale-110 [@media(hover:none)]:hidden ${
+      className={`hscroll-arrow !absolute top-[38%] z-10 flex size-9 -translate-y-1/2 items-center justify-center !rounded-full transition-all duration-200 hover:scale-110 [@media(hover:none)]:hidden ${
+        glass
+          ? "page-nav-btn border border-white/[0.22] bg-white/[0.18] text-white shadow-none backdrop-blur-md backdrop-saturate-150 hover:bg-white/[0.28]"
+          : "surface-raised surface-flat text-[var(--text)]"
+      } ${
         dir === -1 ? "left-2" : "right-2"
       } ${
         visible

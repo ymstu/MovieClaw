@@ -2205,7 +2205,7 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
       {/* 分集横滚卡：16:9 剧照 + "N. 集名"；缺集置灰，选中亮环。
           走 HScroller 以复用发现页海报行的左右翻页钮，避免用户看不出这行可横滑。 */}
       {data && (
-        <HScroller className="-mx-1 gap-3 px-1 pb-1 pt-1">
+        <HScroller glassArrows className="-mx-1 gap-3 px-1 pb-1 pt-1">
           {currentRangePos > 0 && (
             <RangeEdgeCard
               dir={-1}
@@ -2533,7 +2533,7 @@ function EpisodeCard({
   return (
     <div
       data-episode-number={episode.episode_number}
-      className={`group/episode relative ${DETAIL_IMAGE_WIDTH_CLASS}`}
+      className={`group/episode relative [--episode-still-h:148px] max-md:[--episode-still-h:104px] ${DETAIL_IMAGE_WIDTH_CLASS}`}
     >
       <button
         type="button"

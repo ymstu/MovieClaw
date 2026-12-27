@@ -140,9 +140,25 @@ test("海报与分集卡宽度跟剧照墙剧照一致，卡片下方显示剧�
   // 海报与分集卡共用同一宽度：16:9 剧照高 148px / 手机 104px 反推宽度
   assert.match(libraryDetail, /const DETAIL_IMAGE_WIDTH_CLASS =\s*"w-\[calc\(148px\*16\/9\)\] shrink-0 max-md:w-\[calc\(104px\*16\/9\)\]"/);
   assert.match(libraryDetail, /landscapeImage\s*\?\s*"w-\[560px\][^"]*"\s*:\s*DETAIL_IMAGE_WIDTH_CLASS/);
-  assert.match(libraryDetail, /group\/episode relative \$\{DETAIL_IMAGE_WIDTH_CLASS\}/);
+  assert.match(libraryDetail, /group\/episode relative \[--episode-still-h:148px\] max-md:\[--episode-still-h:104px\] \$\{DETAIL_IMAGE_WIDTH_CLASS\}/);
   assert.match(libraryDetail, /\{episode\.overview && \(/);
   assert.match(libraryDetail, /line-clamp-2 text-caption leading-4/);
+});
+
+test("分集卡片栏翻页钮与悬停更多按钮使用统一毛玻璃，更多按钮位于剧照右下角", () => {
+  const hScroller = readFileSync(new URL("../components/h-scroller.tsx", import.meta.url), "utf8");
+  const externalPlayer = readFileSync(
+    new URL("../components/external-player-menu.tsx", import.meta.url),
+    "utf8",
+  );
+  // 分集卡片行的 HScroller 开启统一毛玻璃翻页钮
+  assert.match(libraryDetail, /<HScroller glassArrows className="-mx-1 gap-3 px-1 pb-1 pt-1">/);
+  assert.match(hScroller, /glass\s*\?\s*"page-nav-btn border border-white\/\[0\.22\] bg-white\/\[0\.18\] text-white shadow-none backdrop-blur-md backdrop-saturate-150 hover:bg-white\/\[0\.28\]"/);
+  // 悬停更多按钮：相对剧照高度定位到右下角，材质同顶栏圆钮
+  assert.match(
+    externalPlayer,
+    /touch-reveal page-nav-btn absolute right-1\.5 top-\[calc\(var\(--episode-still-h\)-1\.75rem-0\.375rem\)\] z-10 flex size-7 items-center justify-center rounded-full border border-white\/\[0\.22\] bg-white\/\[0\.18\] text-white opacity-0 shadow-none backdrop-blur-md backdrop-saturate-150/,
+  );
 });
 
 test("媒体库条目详情在演员下方显示剧照墙，本地剧照优先", () => {

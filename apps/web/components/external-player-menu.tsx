@@ -450,7 +450,7 @@ function ExternalPlayerEpisodeMenuInner({
             aria-busy={busy || undefined}
             aria-label={t("library.externalPlayer.episodeMenu", { episode: episodeNumber })}
             onClick={(event) => event.stopPropagation()}
-            className="touch-reveal absolute right-1.5 top-[76px] z-10 flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 group-hover/episode:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 disabled:pointer-events-none disabled:opacity-50"
+            className="touch-reveal page-nav-btn absolute right-1.5 top-[calc(var(--episode-still-h)-1.75rem-0.375rem)] z-10 flex size-7 items-center justify-center rounded-full border border-white/[0.22] bg-white/[0.18] text-white opacity-0 shadow-none backdrop-blur-md backdrop-saturate-150 transition-opacity hover:bg-white/[0.28] focus-visible:opacity-100 data-[state=open]:opacity-100 disabled:pointer-events-none disabled:opacity-50 group-hover/episode:opacity-100"
           >
             <MoreIcon className="size-4" />
           </button>
