@@ -66,16 +66,16 @@ const MENU_ITEM_CLASS =
 
 /** 与 PlayAction 旁的圆键（MARK_BUTTON_CLASS）保持同一玻璃语汇与主题钩子 */
 const CIRCLE_BUTTON_CLASS =
-  "page-nav-btn inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full " +
+  "page-nav-btn inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full " +
   "border border-white/[0.12] bg-white/[0.08] text-white/85 backdrop-blur-md transition " +
   "duration-200 hover:bg-white/[0.14] hover:text-white active:scale-[0.96] " +
   "disabled:pointer-events-none disabled:opacity-60 " +
   "data-[state=open]:bg-white/[0.16] data-[state=open]:text-white " +
-  "md:size-12 max-md:h-11 max-md:px-4";
+  "md:size-10 max-md:h-9 max-md:pointer-coarse:h-11 max-md:px-4";
 
 const SPLIT_SHELL_CLASS =
-  "page-nav-btn inline-flex h-12 shrink-0 items-center overflow-hidden rounded-full " +
-  "border border-white/[0.12] bg-white/[0.08] text-white/85 backdrop-blur-md max-md:h-11";
+  "page-nav-btn inline-flex h-10 shrink-0 items-center overflow-hidden rounded-full " +
+  "border border-white/[0.12] bg-white/[0.08] text-white/85 backdrop-blur-md max-md:h-9 max-md:pointer-coarse:h-11";
 
 /** 分享路径（/s/...）绝不渲染外部播放器入口，也不触碰 FeedbackProvider */
 function isSharePath(pathname: string | null): boolean {

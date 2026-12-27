@@ -791,19 +791,19 @@ export function LibraryItemDetailView({
       <div className="detail-lead">
       {/* —— 头部信息区：左侧竖版海报 + 右侧标题/元信息/操作/简介 —— */}
       <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
-        <div className="flex max-w-5xl items-start gap-6 pb-1 max-md:gap-4">
+        <div className="flex max-w-6xl items-start gap-6 pb-1 max-md:gap-4">
           {posterSrc && (
             <div
               className={
                 landscapeImage
-                  ? "w-[480px] shrink-0 max-md:w-[320px] xl:w-[540px]"
+                  ? "w-[560px] shrink-0 max-md:w-[360px] xl:w-[640px]"
                   : "w-[220px] shrink-0 max-md:w-[160px] xl:w-[240px]"
               }
             >
               <PosterImage
                 src={cardImage?.url ? imageUrl(cardImage.url) : null}
                 alt={detail.title}
-                width={landscapeImage ? 540 : 240}
+                width={landscapeImage ? 640 : 240}
                 preload
                 className={`${
                   landscapeImage ? "aspect-video" : "aspect-[2/3]"
@@ -814,7 +814,7 @@ export function LibraryItemDetailView({
           <div className="min-w-0 flex-1">
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
-          <h1 className="text-on-image break-words text-[30px] font-bold leading-[1.15] tracking-[-0.02em] text-white max-md:text-[23px]">
+          <h1 className="text-on-image break-words text-[26px] font-bold leading-[1.18] tracking-[-0.02em] text-white max-md:text-[20px]">
             {detail.title}
             <DetailAirStatusLabel kind={detail.kind} airStatus={detail.air_status} />
           </h1>
@@ -1288,8 +1288,8 @@ const MARK_BUTTON_CLASS =
   // page-nav-btn：圆钮主题钩子（与返回键/顶栏操作键同一族，银玻璃下无基样式
   // 零变化）——Netflix 主题压成 --line 描边 + 实底深灰 + 关 blur，圆形按
   // §2.3「圆形按钮除外」保留。不用 .btn-glass：其银玻璃基样式（胶囊+白透底）
-  // 会改变本组圆钮的银玻璃外观
-  "page-nav-btn inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.08] text-white/85 backdrop-blur-md transition duration-200 hover:bg-white/[0.14] hover:text-white active:scale-[0.96] disabled:pointer-events-none disabled:opacity-60 md:size-12 max-md:h-11 max-md:px-4";
+  // 会改变本组圆钮的银玻璃外观；高度与左上角返回键一致
+  "page-nav-btn inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.08] text-white/85 backdrop-blur-md transition duration-200 hover:bg-white/[0.14] hover:text-white active:scale-[0.96] disabled:pointer-events-none disabled:opacity-60 md:size-10 max-md:h-9 max-md:pointer-coarse:h-11 max-md:px-4";
 
 /**
  * 播放入口（主行动按钮 + 续播进度）。
@@ -1303,8 +1303,8 @@ const MARK_BUTTON_CLASS =
  * 一个页面只保留一个「现在就看」的落点，进度信息挂在按钮旁边做解释，
  * 而不是让用户先在「播放」和「继续播放」两个按钮之间做一次选择题。
  *
- * 尺寸也按这套规格给：整页标题 42px、正文栏宽 max-w-4xl，原来 px-6/py-2.5
- * 的小胶囊放在这样的版面里明显不像主行动按钮，因此抬到 h-12 + text-body，
+ * 尺寸也按这套规格给：与左上角返回键同高（h-10），原来 px-6/py-2.5
+ * 的小胶囊放在这样的版面里明显不像主行动按钮，因此抬到 h-10 + text-body，
  * 窄屏改为整行铺满（拇指区最容易命中的形状）。
  *
  * 播放键右侧是两枚等高的圆键：心（收藏整个条目）与对勾（标记当前单元已看 /
@@ -1380,7 +1380,7 @@ export function PlayAction({
         aria-label={progressText ? `${label}，${progressText}` : label}
         // media-cta 钩子类：媒体主行动键的主题换皮入口，Netflix 主题下
         // 白底黑字 → 品牌红（见 plugins/netflix/src/theme.css）；银玻璃维持白键
-        className="media-cta inline-flex h-12 shrink-0 items-center justify-center gap-2.5 rounded-full bg-white px-8 text-body font-semibold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:bg-white/90 active:scale-[0.985] max-md:h-11 max-md:w-full max-md:px-6"
+        className="media-cta inline-flex h-10 shrink-0 items-center justify-center gap-2.5 rounded-full bg-white px-8 text-body font-semibold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:bg-white/90 active:scale-[0.985] max-md:h-9 max-md:pointer-coarse:h-11 max-md:w-full max-md:px-6"
       >
         <PlayIcon className="size-5" />
         {label}
@@ -1684,7 +1684,7 @@ function frameRateLabel(frameRate: number | null): string | null {
 
 /**
  * 类型标签：带「标签」标题、默认两行折叠，只有确实溢出时才出现展开/收起。
- * 宽度与顶部信息区（max-w-5xl）对齐。
+ * 宽度与顶部信息区（max-w-6xl）对齐。
  */
 function ExpandableTags({ tags }: { tags: string[] }) {
   const t = useTranslations();
@@ -1717,7 +1717,7 @@ function ExpandableTags({ tags }: { tags: string[] }) {
   }, [expanded, text]);
 
   return (
-    <section className="max-w-5xl">
+    <section className="max-w-6xl">
       <h2 className="text-on-image mb-2 text-body-lg font-semibold tracking-[-0.01em] text-[var(--text)]">
         {t("library.item.tags")}
       </h2>
@@ -1780,7 +1780,7 @@ export function ExpandablePlot({ text }: { text: string }) {
   }, [expanded, text]);
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-4xl">
       <p
         ref={paragraphRef}
         className={`text-on-image text-body-lg leading-7 text-white/78 ${

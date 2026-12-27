@@ -12,6 +12,10 @@ const mediaDetail = readFileSync(
 );
 const appShell = readFileSync(new URL("../components/app-shell.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+const externalPlayer = readFileSync(
+  new URL("../components/external-player-menu.tsx", import.meta.url),
+  "utf8",
+);
 
 test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并采用豆瓣式海报布局", () => {
   // 媒体库条目详情与发现页详情共用桌面全出血沉浸外框，但内容排版按豆瓣影片
@@ -42,13 +46,26 @@ test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并�
 
 test("媒体库条目详情页放大海报、缩小标题，类型标签移到演员下方", () => {
   assert.match(libraryDetail, /w-\[220px\] shrink-0 max-md:w-\[160px\] xl:w-\[240px\]/);
-  assert.match(libraryDetail, /w-\[480px\] shrink-0 max-md:w-\[320px\] xl:w-\[540px\]/);
+  assert.match(libraryDetail, /w-\[560px\] shrink-0 max-md:w-\[360px\] xl:w-\[640px\]/);
   assert.match(
     libraryDetail,
-    /text-\[30px\] font-bold leading-\[1\.15\][^"]*max-md:text-\[23px\]/,
+    /text-\[26px\] font-bold leading-\[1\.18\][^"]*max-md:text-\[20px\]/,
   );
   // 简介默认限制两行
   assert.match(libraryDetail, /text-white\/78 \$\{\s*expanded \? "" : "line-clamp-2"/);
+  // 信息区加宽到 max-w-6xl，标签区与顶部信息区同宽
+  assert.match(libraryDetail, /flex max-w-6xl items-start gap-6/);
+  assert.match(libraryDetail, /<section className="max-w-6xl">/);
+  assert.match(libraryDetail, /<div className="max-w-4xl">/);
+  // 图片右侧的按钮与左上角返回键等高
+  assert.match(libraryDetail, /media-cta inline-flex h-10 shrink-0/);
+  assert.match(
+    libraryDetail,
+    /page-nav-btn inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full[^"]*md:size-10 max-md:h-9 max-md:pointer-coarse:h-11/,
+  );
+  assert.match(externalPlayer, /inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full/);
+  assert.match(externalPlayer, /md:size-10 max-md:h-9 max-md:pointer-coarse:h-11/);
+  assert.match(externalPlayer, /inline-flex h-10 shrink-0 items-center overflow-hidden rounded-full/);
   const castIndex = libraryDetail.indexOf("<CastRow");
   const tagsIndex = libraryDetail.indexOf("<ExpandableTags tags={meta.genres}");
   assert.ok(castIndex > 0 && tagsIndex > castIndex, "类型标签应渲染在演职员下方");
@@ -57,7 +74,6 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   // 「标签」标题、两行折叠与顶部信息区宽度对齐
   assert.match(libraryDetail, /t\("library\.item\.tags"\)/);
   assert.match(libraryDetail, /expanded \? "" : "line-clamp-2"/);
-  assert.match(libraryDetail, /<section className="max-w-5xl">/);
   assert.match(libraryDetail, /t\("library\.item\.expandTags"\)/);
 });
 
