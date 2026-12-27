@@ -1373,7 +1373,7 @@ export function PlayAction({
     : null;
 
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 max-md:mt-4">
+    <div className="mt-5 flex flex-wrap items-center gap-3 max-md:mt-4">
       <button
         type="button"
         onClick={onPlay}
@@ -1389,7 +1389,7 @@ export function PlayAction({
       {externalLink && <ExternalPlayerSplitButton request={externalLink} />}
 
       {(onToggleFavorite || onTogglePlayed) && (
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           {onToggleFavorite && (
             <Tooltip
               content={favorite ? t("library.item.unfavoriteTitle", { title: favoriteLabel }) : t("library.item.favoriteTitle", { title: favoriteLabel })}

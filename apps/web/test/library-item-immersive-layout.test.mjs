@@ -57,7 +57,9 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   assert.match(libraryDetail, /flex items-start gap-6 pb-1 max-md:gap-4/);
   assert.doesNotMatch(libraryDetail, /max-w-7xl/);
   assert.doesNotMatch(libraryDetail, /max-w-5xl/);
-  assert.match(libraryDetail, /mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 max-md:mt-4/);
+  assert.match(libraryDetail, /mt-5 flex flex-wrap items-center gap-3 max-md:mt-4/);
+  // 播放 / 外部播放器 / 收藏 / 已看 按钮间距统一为 12px
+  assert.match(libraryDetail, /<div className="flex items-center gap-3">/);
   // 图片右侧的按钮与左上角返回键等高
   assert.match(libraryDetail, /media-cta inline-flex h-10 shrink-0/);
   assert.match(
