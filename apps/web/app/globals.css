@@ -2363,8 +2363,8 @@ body:has(.glass-capsule[data-rim="on"]) .glass-tabbar-edge {
      刚起播时已播段宽度为 0，暗轨道压在黑画面上等于整条进度条不存在，用户连
      「这片有多长、进度条在哪」都不知道（真机截图证实）。半透白是 YouTube /
      Netflix 同款选择，暗画面上直接可读。
-     亮画面（雪景 / 白墙 / 爆炸）的可读性交给轨道自己的暗描边 + 投影
-     （.player-scrub-track），不再靠把轨道整条压黑——那是拆东墙补西墙。 */
+     亮画面的可读性直接靠三段自身的半透明白，不再给轨道加暗描边、投影或脚下
+     scrim（黑晕已按要求去掉）。 */
   --player-track: rgba(255, 255, 255, 0.3);
   --player-buffered: rgba(255, 255, 255, 0.55);
 }
@@ -2541,14 +2541,6 @@ html:has(.player-root) {
    为什么连把手也自己画：原生把手在 `宽度 - 把手宽` 的范围里走，而已播段是
    按整条宽度铺的，两者只在正中对得上，两端各差半个把手宽——表现就是圆点
    没对准进度。详见 player-controls.tsx 里那段注释。 */
-/* 进度条脚下是大渐变最薄的位置，背后亮度不完全可控——而三段全是浅色
-   （见 .player-root 那段注释）。解法照 YouTube / Netflix：**给进度条自己
-   铺一条随身的暗渐变**（scrim），把它脚下那一小条画面压暗，三段的明暗关系
-   于是在雪景上与在黑画面上完全一样。
-   只有 22px 高、上下淡出，大部分被控制层的大渐变吸收，看不出来。
-   为什么不是「把轨道本身染黑」（上一版的做法）：那等于拿暗画面的可见性换
-   亮画面的可见性——刚起播已播段宽度为 0，黑轨道压在黑画面上，用户会以为
-   播放器没有进度条。 */
 /* 轨道自己往里让出半个把手。
    把手是**居中**在轨道端点上的圆点，所以 0% / 100% 时它有半个身位探到轨道
    之外；而上下的时间胶囊、功能键簇左缘都正好落在 .player-inset-x 上——那半
@@ -2567,50 +2559,6 @@ html:has(.player-root) {
   }
 }
 
-
-.player-scrub-shade::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 50%;
-  height: 22px;
-  transform: translateY(-50%);
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgb(0 0 0 / 0.5) 38%,
-    rgb(0 0 0 / 0.5) 62%,
-    transparent
-  );
-  /* 左右各 ~12px 横向淡出：scrim 与轨道同宽（inset-inline: 0），两端的
-     垂直边缘在亮画面（雪景/天空）上是一道硬切线。mask 让它从两端向中间
-     渐显，硬边消失。 */
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 12px,
-    black calc(100% - 12px),
-    transparent
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 12px,
-    black calc(100% - 12px),
-    transparent
-  );
-}
-
-
-.player-scrub-track {
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.4),
-    0 1px 6px rgb(0 0 0 / 0.5);
-}
-
-/* 再给轨道紧贴一圈 hairline 暗描边 + 一道向下的投影，把它从画面里「抬」起来。
-   iOS/macOS 控件浮在任意壁纸上的标准做法，与上面的 scrim 是两道保险。 */
 
 .player-scrub::-webkit-slider-runnable-track {
   background: transparent;

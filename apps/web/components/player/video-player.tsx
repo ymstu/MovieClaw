@@ -196,6 +196,8 @@ export interface VideoPlayerProps {
   /** 副标题：剧集显示「S01E05 · 集名」，电影为 null */
   episodeLabel: string | null;
   posterUrl: string | null;
+  /** 起播前 <video poster> 用的横版缩略图；为空时退回 posterUrl */
+  startImageUrl?: string | null;
   /**
    * 分享链接的 `?t=` 起播覆盖（毫秒）。只对**进入播放页的第一个单元**生效
    * ——切下一集之后回到「服务端按各自观看状态定」的默认语义。
@@ -419,6 +421,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     title,
     episodeLabel,
     posterUrl,
+    startImageUrl,
     startMsOverride,
     lockedFileId,
     next,
@@ -4608,7 +4611,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
           ref={setVideo}
           slot="media"
           playsInline
-          poster={posterUrl ?? undefined}
+          poster={startImageUrl ?? posterUrl ?? undefined}
           onClick={onSurfaceClick}
           onDoubleClick={onSurfaceDoubleClick}
           className="size-full"

@@ -1692,10 +1692,14 @@ export interface LibraryItemDetail {
   /** 中文片名：界面不是中文、片名显示为别的语言时给出，「搜索资源」带上它；老服务端没有该字段 */
   chinese_title?: string | null;
   year: number | null;
+  /** 内容日期（ISO 日期）：影视为上映/首播日，本地条目为拍摄/录制日；老服务端没有该字段 */
+  release_date?: string | null;
   poster_url: string | null;
   /** 本地横版缩略图（16:9）；没有时为空 */
   thumb_url?: string | null;
   backdrop_url: string | null;
+  /** 本地条目目录 extrafanart 子目录里的剧照；非空时剧照墙优先使用，空则回退 TMDB */
+  local_backdrops?: string[];
   /** 片名 Logo（透明底 PNG）；没有时显示文字片名 */
   logo_url: string | null;
   /** 主图宽高比（同海报墙） */

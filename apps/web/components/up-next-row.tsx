@@ -247,8 +247,8 @@ function UpNextCard({ item }: { item: UpNextItem }) {
         </p>
       </Link>
 
-      {/* 中央播放键常驻，不做「悬停才出现」——它要说明的是「这张卡能直接看」，
-          而触摸屏根本没有悬停态，藏起来等于对一半用户不存在。
+      {/* 中央播放键只在悬停时出现：平时卡片保持干净的剧照，悬停/键盘聚焦再浮出
+          毛玻璃播放键；触屏没有悬停态，保持常驻，否则等于对一半用户不存在。
 
           圆内用毛玻璃：半透明白底 + backdrop-blur，把剧照糊成柔和的底色，既压住
           杂乱画面托出白色三角，又不会像实心白那样把封面挡死；悬停只把白纱提亮，
@@ -262,7 +262,7 @@ function UpNextCard({ item }: { item: UpNextItem }) {
           href={cardPlayHref(item)}
           aria-label={t("activity.upNext.playAria", { action: playVerb(item, locale), title: item.title, hasContext: context ? "yes" : "no", context })}
           {...playTapGuard}
-          className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/[0.22] bg-white/[0.18] text-white shadow-none backdrop-blur-md backdrop-saturate-150 transition duration-200 hover:bg-white/[0.28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 max-md:size-10"
+          className="pointer-events-none flex size-11 items-center justify-center rounded-full border border-white/[0.22] bg-white/[0.18] text-white opacity-0 shadow-none backdrop-blur-md backdrop-saturate-150 transition duration-200 hover:bg-white/[0.28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 group-hover/recent:pointer-events-auto group-hover/recent:opacity-100 group-focus-within/recent:pointer-events-auto group-focus-within/recent:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 max-md:size-10"
         >
           {/* 图标尺寸不等于三角尺寸：PlayIcon 的三角只占 24 视框的 47%×58%，
               按常规的 size-5 给，落到 44px 的圆里三角只有 8px，看着像个小点。

@@ -212,9 +212,10 @@ func (a *App) handleSharePlaybackItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	poster := shareRewriteURL(li.view.PosterURL, row.Slug, shareGrantLibraryID(row), itemID)
+	thumb := shareRewriteURL(li.view.ThumbURL, row.Slug, shareGrantLibraryID(row), itemID)
 	writeOK(w, playbackItemView{
 		MediaItemID: itemID, LibraryID: libID, Kind: li.view.Kind, Title: li.view.Title,
-		Year: li.view.Year, PosterURL: poster, Seasons: nil,
+		Year: li.view.Year, PosterURL: poster, ThumbURL: thumb, Seasons: nil,
 	}, "success")
 }
 

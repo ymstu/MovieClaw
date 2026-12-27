@@ -1063,7 +1063,8 @@
     "airExpectedShort": "Expected",
     "airThisWeek": "This week",
     "airNextWeek": "Next week",
-    "airLater": "Later"
+    "airLater": "Later",
+    "releaseDate": "Release date"
   },
   "transfer": {
     "librariesFailed": "Could not load libraries. Please try again.",

@@ -38,8 +38,22 @@ func (a *App) handleItemArtwork(w http.ResponseWriter, r *http.Request) {
 		kind = vals[0]
 	}
 	var details []map[string]any
-	if kind != "poster" && kind != "fanart" {
-		details = append(details, detail("literal_error", []string{"query", "kind"}, "Input should be 'poster' or 'fanart'", kind))
+	if kind != "poster" && kind != "fanart" && kind != "extrafanart" {
+		details = append(details, detail("literal_error", []string{"query", "kind"}, "Input should be 'poster', 'fanart' or 'extrafanart'", kind))
+	}
+	index := 0
+	if vals, present := q["index"]; present && len(vals) > 0 {
+		raw := vals[0]
+		v, err := strconv.Atoi(raw)
+		if err != nil {
+			details = append(details, detail("int_parsing", []string{"query", "index"}, "Input should be a valid integer, unable to parse string as an integer", raw))
+		} else if v < 0 {
+			details = append(details, detail("greater_than_equal", []string{"query", "index"}, "Input should be greater than or equal to 0", raw))
+		} else if v > 10000 {
+			details = append(details, detail("less_than_equal", []string{"query", "index"}, "Input should be less than or equal to 10000", raw))
+		} else {
+			index = v
+		}
 	}
 	if vals, present := q["w"]; present && len(vals) > 0 {
 		raw := vals[0]
@@ -56,15 +70,16 @@ func (a *App) handleItemArtwork(w http.ResponseWriter, r *http.Request) {
 		validationError(w, r, locale, details)
 		return
 	}
-	path, err := a.Library.LocalItemArtwork(ctx, libID, itemID, kind)
+	paths, err := a.Library.LocalItemArtworks(ctx, libID, itemID, kind)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	if path == "" {
+	if len(paths) == 0 || index >= len(paths) {
 		writeAppError(w, r, locale, apperr.NotFound("errors.library.localArtworkMissing", nil))
 		return
 	}
+	path := paths[index]
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {
 		writeAppError(w, r, locale, apperr.NotFound("errors.library.localArtworkMissing", nil))

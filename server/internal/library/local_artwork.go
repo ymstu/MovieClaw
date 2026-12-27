@@ -16,10 +16,11 @@ import (
 // VideoImageFileNames; logo/thumb follow Emby's AddImage order; fanart has its
 // own ordered backdrop lookup below.
 var localArtworkNames = map[string][]string{
-	"poster": {"poster", "folder", "cover", "default", "movie"},
-	"logo":   {"logo", "clearlogo"},
-	"thumb":  {"landscape", "thumb"},
-	"fanart": nil,
+	"poster":      {"poster", "folder", "cover", "default", "movie"},
+	"logo":        {"logo", "clearlogo"},
+	"thumb":       {"landscape", "thumb"},
+	"fanart":      nil,
+	"extrafanart": nil,
 }
 
 type localArtworkRow struct {
@@ -340,6 +341,10 @@ func findLocalArtworks(entryDir, kind string, ownFiles []string, mediaKind strin
 				}
 			}
 		}
+	case "extrafanart":
+		for _, dir := range localArtworkDirectories(entryDir, videos) {
+			addLocalExtraFanart(dir, cache, add)
+		}
 	case "fanart":
 		for _, video := range videos {
 			dir := filepath.Dir(video)
@@ -378,26 +383,7 @@ func findLocalArtworks(entryDir, kind string, ownFiles []string, mediaKind strin
 			addBackdropGroup("fanart", "fanart-")
 			addBackdropGroup("background", "background-")
 			addBackdropGroup("art", "art-")
-			if extra := listing.findDir("extrafanart"); extra != "" {
-				extListing := localImageListingFor(extra, cache)
-				if extListing != nil {
-					var names []string
-					for name, e := range extListing.files {
-						if e.size <= 0 || e.isDir {
-							continue
-						}
-						ext := strings.ToLower(filepath.Ext(name))
-						if !embyImageExtSet[ext] {
-							continue
-						}
-						names = append(names, name)
-					}
-					sort.Strings(names)
-					for _, name := range names {
-						add(extListing.files[name].path)
-					}
-				}
-			}
+			addLocalExtraFanart(dir, cache, add)
 			addBackdropGroup("backdrop", "backdrop")
 		}
 		// Directory-level backdrops only when the directory belongs to the item.
@@ -432,6 +418,35 @@ func findLocalArtworks(entryDir, kind string, ownFiles []string, mediaKind strin
 		}
 	}
 	return out
+}
+
+// addLocalExtraFanart appends image files inside dir/extrafanart in file-name
+// order. Non-image files and empty files are ignored.
+func addLocalExtraFanart(dir string, cache map[string]*localImageListing, add func(string)) {
+	listing := localImageListingFor(dir, cache)
+	extra := listing.findDir("extrafanart")
+	if extra == "" {
+		return
+	}
+	extListing := localImageListingFor(extra, cache)
+	if extListing == nil {
+		return
+	}
+	var names []string
+	for name, e := range extListing.files {
+		if e.size <= 0 || e.isDir {
+			continue
+		}
+		ext := strings.ToLower(filepath.Ext(name))
+		if !embyImageExtSet[ext] {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		add(extListing.files[name].path)
+	}
 }
 
 var embyImageExtSet = func() map[string]bool {

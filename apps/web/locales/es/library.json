@@ -1063,7 +1063,8 @@
     "airExpectedShort": "Previsto",
     "airThisWeek": "Esta semana",
     "airNextWeek": "Próxima semana",
-    "airLater": "Más adelante"
+    "airLater": "Más adelante",
+    "releaseDate": "Fecha de estreno"
   },
   "transfer": {
     "librariesFailed": "No se pudieron cargar las bibliotecas. Inténtalo de nuevo.",

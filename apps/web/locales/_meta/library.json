@@ -2435,6 +2435,9 @@
   "item.expandPlot": {
     "sourceHash": "fb654bf587e71527a896fdb214c7a0d20cb58f2259ce4dbdb3b2b9f75b72d313"
   },
+  "item.releaseDate": {
+    "sourceHash": "4f48977565535831d71938deb6c33aa629c9ca83a022493610ea20d3c9d4936b"
+  },
   "item.tags": {
     "sourceHash": "1d0fd5f9336d9103b3ed62c663b44b847af5d14203b2259ddf35507659de5908"
   },

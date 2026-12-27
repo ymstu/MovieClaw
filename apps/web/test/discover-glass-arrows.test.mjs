@@ -26,6 +26,13 @@ test("媒体库「继续观看」播放键的边框与按钮阴影和发现页�
   assert.doesNotMatch(upNextRow, /hover:shadow-\[|shadow-\[inset_0_1px_0_rgba\(255,255,255,0\.35\)/);
 });
 
+test("媒体库「继续观看」播放键默认隐藏，仅悬停/聚焦/触屏时显示", () => {
+  assert.match(upNextRow, /opacity-0 shadow-none backdrop-blur-md/);
+  assert.match(upNextRow, /group-hover\/recent:pointer-events-auto group-hover\/recent:opacity-100/);
+  assert.match(upNextRow, /group-focus-within\/recent:pointer-events-auto group-focus-within\/recent:opacity-100/);
+  assert.match(upNextRow, /pointer-coarse:pointer-events-auto pointer-coarse:opacity-100/);
+});
+
 test("媒体库等页面的顶栏圆钮复用同一套毛玻璃样式", () => {
   assert.match(
     css,

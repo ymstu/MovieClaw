@@ -216,8 +216,12 @@ export function PlayerPage({
             }`
           : null
       }
-      // 海报用作系统媒体控件封面（512×512）与起播前的 <video poster>，480 CSS px × 倍率足够
+      // 海报用作系统媒体控件封面（512×512），480 CSS px × 倍率足够；
+      // 起播前的 <video poster> 优先用本地横版缩略图，缺失时退回海报
       posterUrl={info?.poster_url ? imageUrl(info.poster_url, { width: screenImageWidth(480) }) : null}
+      startImageUrl={
+        info?.thumb_url ? imageUrl(info.thumb_url, { width: screenImageWidth(1280) }) : null
+      }
       startMsOverride={startMsOverride}
       lockedFileId={lockedFileId}
       next={next}

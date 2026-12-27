@@ -1063,7 +1063,8 @@
     "airExpectedShort": "预计入库",
     "airThisWeek": "本周",
     "airNextWeek": "下周",
-    "airLater": "之后"
+    "airLater": "之后",
+    "releaseDate": "发行日期"
   },
   "transfer": {
     "librariesFailed": "读取媒体库列表失败，请稍后重试",

@@ -170,8 +170,8 @@ func TestM1LibraryReadOnlySurfaceAndVisibility(t *testing.T) {
 		t.Fatalf("detail status=%d body=%s", detail.Code, detail.Body.String())
 	}
 	detailData := dataMap(t, detail)
-	if detailData["title"] != "某电影" {
-		t.Errorf("detail title = %#v", detailData["title"])
+	if detailData["title"] != "某电影" || detailData["release_date"] != "2020-05-01" {
+		t.Errorf("detail title/release_date = %#v / %#v", detailData["title"], detailData["release_date"])
 	}
 
 	for _, target := range []string{

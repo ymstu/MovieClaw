@@ -31,6 +31,7 @@ import {
   IMMERSIVE_INSET,
 } from "@/components/immersive-hero";
 import { PageNav, PAGE_NAV_BUTTON_CLASS } from "@/components/page-nav";
+import { PhotoWall } from "@/components/detail-photo-wall";
 import { useResolvedTheme } from "@/themes/registry";
 import { HScroller } from "@/components/h-scroller";
 import {
@@ -95,6 +96,11 @@ import {
   setPlaybackMarks,
 } from "@/lib/api/playback";
 import { type ShareView, getItemShare } from "@/lib/api/shares";
+import {
+  fetchDiscoveredTitleDetails,
+  titleRef,
+  type MediaImage,
+} from "@/lib/api/discover";
 import { useSubscribeEntry } from "@/components/subscribe-entry";
 import { libraryKindLabels } from "@/lib/media-types";
 import { getDiscoveryReturnPath } from "@/lib/discovery-return-path";
@@ -219,6 +225,8 @@ export function LibraryItemDetailView({
   // 「播放 / 继续观看 / 重新播放」之间切换——null 表示还没问到，按钮先按
   // 「播放」渲染，不为一次可能是全零的查询留骨架。
   const [watched, setWatched] = useState<PlaybackWatchState | null>(null);
+  // 演员下方的剧照墙：本地目录里的剧照优先，没有时才按 TMDB titleRef 异步补齐
+  const [stills, setStills] = useState<MediaImage[]>([]);
   // 整个条目（电影 / 整部剧）的收藏态——与 Jellyfin 客户端在条目页点的心是
   // 同一份数据。null = 还没问到，心先按未收藏渲染。
   const [favorite, setFavorite] = useState<boolean | null>(null);
@@ -377,6 +385,35 @@ export function LibraryItemDetailView({
     reload();
   }, [reload]);
 
+  const localStills = useMemo<MediaImage[]>(
+    () =>
+      (detail?.local_backdrops ?? []).map((url) => ({
+        previewUrl: imageUrl(url),
+        fullUrl: imageUrl(url),
+        width: 1920,
+        height: 1080,
+      })),
+    [detail?.local_backdrops],
+  );
+  const stillsRef =
+    localStills.length === 0 &&
+    detail?.tmdb_id &&
+    (detail.kind === "movie" || detail.kind === "tv")
+      ? titleRef("tmdb", detail.kind, String(detail.tmdb_id))
+      : null;
+  useEffect(() => {
+    setStills([]);
+    if (!stillsRef) return;
+    const controller = new AbortController();
+    fetchDiscoveredTitleDetails(stillsRef, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setStills(data.backdrops);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [stillsRef]);
+  const photoStills = localStills.length > 0 ? localStills : stills;
+
   const isMobile = useIsMobile();
   const cinema = useLayout() === "cinema";
   // 桌面银玻璃沿用全出血沉浸外框：模糊海报底铺满整窗并从侧栏底下穿过
@@ -518,6 +555,8 @@ export function LibraryItemDetailView({
   // 影视库里尚未识别的本地条目只留「修正识别结果」这条转正通道
   const scrapedLibrary = library?.capabilities.scraped ?? detail.source === "tmdb";
   const meta = detail.local_meta;
+  // 与 PlayAction 的续播进度条同口径：有续播点才会渲染进度条
+  const hasWatchProgress = (watched?.position_ms ?? 0) > 0;
   // 片长：NFO 的 runtime 优先，其次任意文件的实测时长
   const runtimeMinutes =
     meta?.runtime_minutes ??
@@ -574,11 +613,12 @@ export function LibraryItemDetailView({
       (bIndex < 0 ? priority.length : bIndex);
   });
   const itemFacts = [
-    detail.year ? String(detail.year) : null,
-    runtimeMinutes != null ? formatRuntimeMinutes(runtimeMinutes) : null,
+    // 年份与片长之间不印分隔点，直接并排
+    { text: detail.year ? String(detail.year) : null, separated: false },
+    { text: runtimeMinutes != null ? formatRuntimeMinutes(runtimeMinutes) : null, separated: false },
     // 评分：海报墙上默认不印，点进来想知道"这部好不好看"时，这里必须有
-    meta?.rating ? `★ ${meta.rating.toFixed(1)}` : null,
-  ].filter((fact): fact is string => Boolean(fact));
+    { text: meta?.rating ? `★ ${meta.rating.toFixed(1)}` : null, separated: true },
+  ].filter((fact): fact is { text: string; separated: boolean } => Boolean(fact.text));
   const directorCast =
     meta
       ? meta.director_credits?.length > 0
@@ -818,9 +858,9 @@ export function LibraryItemDetailView({
           {(itemFacts.length > 0 || itemHdrFormats.length > 0) && (
             <div className="tnum mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-white/80 max-md:mt-2 max-md:gap-x-2 max-md:text-sub">
               {itemFacts.map((fact, index) => (
-                <span key={fact} className="flex items-center gap-3 max-md:gap-2">
-                  {index > 0 && <span aria-hidden="true">·</span>}
-                  <span>{fact}</span>
+                <span key={fact.text} className="flex items-center gap-3 max-md:gap-2">
+                  {index > 0 && fact.separated && <span aria-hidden="true">·</span>}
+                  <span>{fact.text}</span>
                 </span>
               ))}
               {itemHdrFormats.length > 0 && (
@@ -965,8 +1005,17 @@ export function LibraryItemDetailView({
             </div>
           )}
           {/* 豆瓣布局下简介并入右侧栏，跟在操作区下方。 */}
+          {detail.release_date && (
+            <MetaLinkRow
+              label={t("library.item.releaseDate")}
+              labelClassName="whitespace-nowrap"
+              marginClassName={hasWatchProgress ? "mt-1.5" : "mt-2"}
+            >
+              <span className="tnum">{detail.release_date}</span>
+            </MetaLinkRow>
+          )}
           {itemPlot && (
-            <div className="mt-4">
+            <div className={detail.release_date ? "mt-2" : "mt-4"}>
               <ExpandablePlot text={itemPlot} />
             </div>
           )}
@@ -1037,24 +1086,34 @@ export function LibraryItemDetailView({
             NFO 没写的按姓名回填库内档案的 profile_path（见后端 _fill_actor_thumbs）；
             TMDB 本就没有照片的人渲染姓名首字占位 —— */}
         {meta && (
-          <div className="space-y-3">
-            <CastRow
-              cast={[
-                // 导演与 Jellyfin People 同源；旧条目没有人物关系时才退回姓名占位。
-                ...directorCast,
-                ...meta.actors.map((actor) => ({
-                  name: actor.name,
-                  role: actor.role,
-                  avatarUrl: actor.thumb_url ? imageUrl(actor.thumb_url) : null,
-                  tmdbPersonId: actor.tmdb_person_id,
-                  // 没有 TMDB 影人 id 的（NFO / 本地库）点进去看同库里他的其他作品
-                  actorLibraryId: libraryId,
-                })),
-              ]}
-            />
-            {meta.genres.length > 0 && <ExpandableTags tags={meta.genres} />}
-          </div>
+          <CastRow
+            cast={[
+              // 导演与 Jellyfin People 同源；旧条目没有人物关系时才退回姓名占位。
+              ...directorCast,
+              ...meta.actors.map((actor) => ({
+                name: actor.name,
+                role: actor.role,
+                avatarUrl: actor.thumb_url ? imageUrl(actor.thumb_url) : null,
+                tmdbPersonId: actor.tmdb_person_id,
+                // 没有 TMDB 影人 id 的（NFO / 本地库）点进去看同库里他的其他作品
+                actorLibraryId: libraryId,
+              })),
+            ]}
+          />
         )}
+
+        {/* —— 剧照：与发现页详情同一面横滚墙，放在演职员下方、标签上方；只列横版剧照。
+            本地影片目录 extrafanart 子目录里的剧照优先，目录里没有时才回退 TMDB —— */}
+        {photoStills.length > 0 && (
+          <PhotoWall
+            title={detail.title}
+            backdrops={photoStills}
+            posters={[]}
+            heading={t("media.detail.backdrops")}
+          />
+        )}
+
+        {meta && meta.genres.length > 0 && <ExpandableTags tags={meta.genres} />}
 
         {/* —— 相似推荐 → 作品系列：相似推荐只在自己库里挑（同主创、类型相近），有系列一行时排除同系列的片；
             系列一行按上映顺序列全（缺的压暗、可订阅）。没有就整行不出 —— */}
@@ -1363,7 +1422,7 @@ export function PlayAction({
         aria-label={progressText ? `${label}，${progressText}` : label}
         // media-cta 钩子类：媒体主行动键的主题换皮入口，Netflix 主题下
         // 白底黑字 → 品牌红（见 plugins/netflix/src/theme.css）；银玻璃维持白键
-        className="media-cta inline-flex h-10 shrink-0 items-center justify-center gap-2.5 rounded-full bg-white px-8 text-body font-semibold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:bg-white/90 active:scale-[0.985] max-md:h-9 max-md:pointer-coarse:h-11 max-md:w-full max-md:px-6"
+        className="media-cta inline-flex h-10 shrink-0 items-center justify-center gap-2.5 rounded-full bg-white px-4 text-body font-semibold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition duration-200 hover:bg-white/90 active:scale-[0.985] max-md:h-9 max-md:pointer-coarse:h-11 max-md:w-full max-md:px-4"
       >
         <PlayIcon className="size-5" />
         {label}
@@ -1431,7 +1490,7 @@ export function PlayAction({
       </div>
 
       {progressText && (
-        <div className="mt-3 flex min-w-0 items-center gap-3 max-md:w-full">
+        <div className="mt-2.5 mb-1.5 flex min-w-0 items-center gap-3 max-md:w-full">
           <div
             className="h-1 w-44 shrink-0 overflow-hidden rounded-full bg-white/[0.18] max-md:min-w-8 max-md:flex-1"
             role="progressbar"
@@ -1771,21 +1830,33 @@ export function ExpandablePlot({ text }: { text: string }) {
           expanded ? "" : "line-clamp-2"
         }`}
       >
+        {/* 折叠态把展开按钮浮到第二行末尾：mt-7 正好下移一行（leading-7），
+            文字在第二行绕开按钮并带省略号，按钮不再单独占一行；
+            shape-outside 让浮动区域从第二行开始，避免第一行被按钮宽度提前折行 */}
+        {!expanded && hasOverflow && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(true)}
+            className="float-right mt-7 flex h-7 items-center gap-1 [shape-outside:inset(28px_0_0_0)] text-sub font-medium text-white/55 transition hover:text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-2)]"
+          >
+            {t("library.item.expandPlot")}
+            <ChevronRightIcon className="size-3.5 rotate-90" />
+          </button>
+        )}
         {text}
+        {expanded && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(false)}
+            className="ml-1.5 inline-flex items-center gap-1 text-sub font-medium text-white/55 transition hover:text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-2)]"
+          >
+            {t("library.item.collapse")}
+            <ChevronRightIcon className="size-3.5 -rotate-90" />
+          </button>
+        )}
       </p>
-      {(hasOverflow || expanded) && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-          className="mt-1.5 inline-flex items-center gap-1 text-sub font-medium text-white/55 transition hover:text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-2)]"
-        >
-          {expanded ? t("library.item.collapse") : t("library.item.expandPlot")}
-          <ChevronRightIcon
-            className={`size-3.5 transition-transform ${expanded ? "-rotate-90" : "rotate-90"}`}
-          />
-        </button>
-      )}
     </div>
   );
 }
@@ -3674,11 +3745,21 @@ const COLLECTION_ROW_LIMIT = 3;
  *
  * 值之间用 `·` 分隔，与上方的类型行同一套读法。
  */
-function MetaLinkRow({ label, children }: { label: string; children: ReactNode }) {
+function MetaLinkRow({
+  label,
+  children,
+  labelClassName = "w-10",
+  marginClassName = "mt-2",
+}: {
+  label: string;
+  children: ReactNode;
+  labelClassName?: string;
+  marginClassName?: string;
+}) {
   const items = Children.toArray(children);
   return (
-    <div className="text-on-image mt-2 flex items-baseline gap-4 text-ui leading-6 text-white/72 max-md:text-sub">
-      <span className="w-10 shrink-0 text-sub text-[var(--text-faint)]">{label}</span>
+    <div className={`text-on-image ${marginClassName} flex items-baseline gap-4 text-ui leading-6 text-white/72 max-md:text-sub`}>
+      <span className={`shrink-0 text-sub text-[var(--text-faint)] ${labelClassName}`}>{label}</span>
       <span className="min-w-0">
         {items.map((child, index) => (
           <Fragment key={index}>

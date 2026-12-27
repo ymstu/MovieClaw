@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -1547,6 +1548,12 @@ func (a *App) handleLibraryItemDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	pending := a.itemChaptersPending(ctx, li, itemID)
 	detail := a.buildItemDetail(li, libID, pending)
+	if paths, err := a.Library.LocalItemArtworks(ctx, libID, itemID, "extrafanart"); err == nil && len(paths) > 0 {
+		detail.LocalBackdrops = make([]string, 0, len(paths))
+		for i := range paths {
+			detail.LocalBackdrops = append(detail.LocalBackdrops, fmt.Sprintf("/libraries/%d/items/%d/artwork?kind=extrafanart&index=%d", libID, itemID, i))
+		}
+	}
 	if p.IsAdmin {
 		if meta, err := a.Library.Meta(ctx, libID); err == nil && meta != nil {
 			seen := map[string]bool{}
@@ -1798,20 +1805,23 @@ type itemMetaView struct {
 }
 
 type itemDetailView struct {
-	MediaItemID        int64            `json:"media_item_id"`
-	Kind               string           `json:"kind"`
-	Source             string           `json:"source"`
-	TMDBID             *int64           `json:"tmdb_id"`
-	IMDBID             *string          `json:"imdb_id"`
-	DoubanID           *string          `json:"douban_id"`
-	Title              string           `json:"title"`
-	OriginalTitle      string           `json:"original_title"`
-	EnglishTitle       *string          `json:"english_title"`
-	ChineseTitle       *string          `json:"chinese_title"`
-	Year               *int             `json:"year"`
-	PosterURL          *string          `json:"poster_url"`
-	ThumbURL           *string          `json:"thumb_url"`
-	BackdropURL        *string          `json:"backdrop_url"`
+	MediaItemID   int64   `json:"media_item_id"`
+	Kind          string  `json:"kind"`
+	Source        string  `json:"source"`
+	TMDBID        *int64  `json:"tmdb_id"`
+	IMDBID        *string `json:"imdb_id"`
+	DoubanID      *string `json:"douban_id"`
+	Title         string  `json:"title"`
+	OriginalTitle string  `json:"original_title"`
+	EnglishTitle  *string `json:"english_title"`
+	ChineseTitle  *string `json:"chinese_title"`
+	Year          *int    `json:"year"`
+	ReleaseDate   *string `json:"release_date"`
+	PosterURL     *string `json:"poster_url"`
+	ThumbURL      *string `json:"thumb_url"`
+	BackdropURL   *string `json:"backdrop_url"`
+	// 本地剧照只取条目目录 extrafanart 子目录里的图片；为空时前端回退 TMDB 剧照
+	LocalBackdrops     []string         `json:"local_backdrops"`
 	LogoURL            *string          `json:"logo_url"`
 	PrimaryAspect      float64          `json:"primary_aspect"`
 	LocalMeta          *itemMetaView    `json:"local_meta"`
@@ -1854,9 +1864,10 @@ func (a *App) buildItemDetail(li *loadedItem, libID int64, chaptersPending bool)
 		MediaItemID: li.view.MediaItemID, Kind: li.view.Kind, Source: li.view.Source,
 		TMDBID: li.view.TMDBID, IMDBID: li.imdbID, DoubanID: li.doubanID,
 		Title: li.view.Title, OriginalTitle: li.originalTitle, EnglishTitle: li.englishTitle,
-		ChineseTitle: nil, Year: li.view.Year, PosterURL: li.view.PosterURL,
+		ChineseTitle: nil, Year: li.view.Year, ReleaseDate: li.view.ReleaseDate,
+		PosterURL:   li.view.PosterURL,
 		ThumbURL:    li.view.ThumbURL,
-		BackdropURL: li.view.BackdropURL, LogoURL: li.logoURL, PrimaryAspect: li.view.PrimaryAspect,
+		BackdropURL: li.view.BackdropURL, LocalBackdrops: []string{}, LogoURL: li.logoURL, PrimaryAspect: li.view.PrimaryAspect,
 		LocalMeta: nil,
 		EntryDirs: []any{}, Files: files, FileCount: li.view.FileCount,
 		TotalSizeBytes: li.view.TotalSizeBytes, Seasons: li.view.Seasons,

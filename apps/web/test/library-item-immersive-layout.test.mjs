@@ -75,9 +75,23 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   const buttonRowIndex = libraryDetail.indexOf('<div className="flex flex-wrap items-center gap-3">');
   const progressIndex = libraryDetail.indexOf('role="progressbar"');
   assert.ok(buttonRowIndex > 0 && progressIndex > buttonRowIndex);
-  assert.match(libraryDetail, /<div className="mt-3 flex min-w-0 items-center gap-3 max-md:w-full">/);
+  assert.match(libraryDetail, /<div className="mt-2\.5 mb-1\.5 flex min-w-0 items-center gap-3 max-md:w-full">/);
   const progressBlock = libraryDetail.slice(progressIndex);
   assert.ok(progressBlock.indexOf("{progressText}</p>") > progressBlock.indexOf('role="progressbar"'));
+  // 年份与片长之间不印分隔点
+  assert.match(libraryDetail, /year.*separated: false[\s\S]*?runtime.*separated: false[\s\S]*?rating.*separated: true/);
+  // 展开全文按钮在第二行末尾，不再单独占一行
+  assert.match(libraryDetail, /float-right mt-7 flex h-7 items-center gap-1 \[shape-outside:inset\(28px_0_0_0\)\]/);
+  assert.match(libraryDetail, /\{!expanded && hasOverflow && \([\s\S]*?expandPlot/);
+  // 发行日期信息在简介上方，标签列不强行限宽
+  const releaseDateIndex = libraryDetail.indexOf('t("library.item.releaseDate")');
+  const plotIndex = libraryDetail.indexOf("<ExpandablePlot text={itemPlot}");
+  assert.ok(releaseDateIndex > 0 && plotIndex > releaseDateIndex);
+  assert.match(libraryDetail, /labelClassName="whitespace-nowrap"/);
+  // 进度条下方视觉留白对齐上方：紧跟的发行日期行同步收紧上边距
+  assert.match(libraryDetail, /marginClassName=\{hasWatchProgress \? "mt-1\.5" : "mt-2"\}/);
+  // 有发行日期时简介上间距与发行日期行一致（mt-2），不再用 mt-4 拉宽下间距
+  assert.match(libraryDetail, /detail\.release_date \? "mt-2" : "mt-4"/);
   // 图片右侧的按钮与左上角返回键等高
   assert.match(libraryDetail, /media-cta inline-flex h-10 shrink-0/);
   assert.match(
@@ -110,6 +124,23 @@ test("媒体库条目详情信息区：年份行不显示分辨率，视频与�
   assert.match(mediaTrackRows, /return \[codec, channelsLabel\(best, locale\)\]\.filter\(Boolean\)\.join\(" "\)/);
   // 未检测到字幕时不渲染字幕行
   assert.match(mediaTrackRows, /\{subtitleGroups\.length > 0 && \(/);
+});
+
+test("媒体库条目详情在演员下方显示剧照墙，本地剧照优先", () => {
+  assert.match(libraryDetail, /import \{ PhotoWall \} from "@\/components\/detail-photo-wall"/);
+  assert.match(libraryDetail, /detail\?\.local_backdrops/);
+  // 有本地剧照时不再请求 TMDB 剧照，整面墙只显示本地图
+  assert.match(libraryDetail, /localStills\.length === 0 &&/);
+  assert.match(libraryDetail, /const photoStills = localStills\.length > 0 \? localStills : stills/);
+  assert.match(libraryDetail, /fetchDiscoveredTitleDetails\(stillsRef/);
+  assert.match(libraryDetail, /<PhotoWall[\s\S]*?backdrops=\{photoStills\}[\s\S]*?heading=\{t\("media\.detail\.backdrops"\)\}/);
+  const tagsIndex = libraryDetail.indexOf("<ExpandableTags tags={meta.genres} />");
+  const stillsIndex = libraryDetail.indexOf("<PhotoWall");
+  const relatedIndex = libraryDetail.indexOf("<LibraryRelatedRows");
+  assert.ok(tagsIndex > 0 && stillsIndex > 0 && stillsIndex < tagsIndex && relatedIndex > tagsIndex);
+  // 播放按钮左右内边距收紧（px-4）
+  assert.match(libraryDetail, /rounded-full bg-white px-4 text-body/);
+  assert.match(libraryDetail, /max-md:w-full max-md:px-4/);
 });
 
 test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav，只保留返回键", () => {

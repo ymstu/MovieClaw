@@ -152,6 +152,93 @@ func TestItemArtworkLocalLookupAndServing(t *testing.T) {
 	}
 }
 
+func TestItemArtworkIndexAndDetailLocalBackdrops(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	root := t.TempDir()
+	setArtworkLibraryRoot(t, app, 1, root)
+
+	dir := filepath.Join(root, "Stills Movie (2024)")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	video := writeMediaFile(t, dir, "Stills.Movie.2024.mkv", []byte("video"))
+	writeMediaFile(t, dir, "fanart.jpg", []byte("fanart-main"))
+	writeMediaFile(t, dir, "fanart-1.jpg", []byte("fanart-one"))
+	extraDir := filepath.Join(dir, "extrafanart")
+	if err := os.MkdirAll(extraDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeMediaFile(t, extraDir, "shot2.jpg", []byte("extra-two"))
+	writeMediaFile(t, extraDir, "shot1.jpg", []byte("extra-one"))
+	writeMediaFile(t, extraDir, "notes.txt", []byte("not-an-image"))
+	itemID := artworkItem(t, app, "Stills Movie", "movie")
+	addArtworkFile(t, app, itemID, video, "mkv")
+
+	base := fmt.Sprintf("/api/v1/libraries/1/items/%d/artwork?kind=fanart", itemID)
+	for _, tc := range []struct{ query, body string }{
+		{"", "fanart-main"},
+		{"&index=1", "fanart-one"},
+		{"&index=2", "extra-one"},
+		{"&index=3", "extra-two"},
+	} {
+		rec := doRequest(t, app, http.MethodGet, base+tc.query, "", nil, admin...)
+		if rec.Code != http.StatusOK || rec.Body.String() != tc.body {
+			t.Fatalf("fanart%s status=%d body=%q want=%q", tc.query, rec.Code, rec.Body.String(), tc.body)
+		}
+	}
+
+	rec := doRequest(t, app, http.MethodGet, base+"&index=4", "", nil, admin...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("out-of-range fanart status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, _, key := errorFields(t, rec); key != "errors.library.localArtworkMissing" {
+		t.Fatalf("out-of-range fanart key=%q", key)
+	}
+	for _, query := range []string{"&index=abc", "&index=-1", "&index=10001"} {
+		rec := doRequest(t, app, http.MethodGet, base+query, "", nil, admin...)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("invalid index %s status=%d body=%s", query, rec.Code, rec.Body.String())
+		}
+	}
+
+	extraBase := fmt.Sprintf("/api/v1/libraries/1/items/%d/artwork?kind=extrafanart", itemID)
+	for _, tc := range []struct{ query, body string }{
+		{"", "extra-one"},
+		{"&index=1", "extra-two"},
+	} {
+		rec := doRequest(t, app, http.MethodGet, extraBase+tc.query, "", nil, admin...)
+		if rec.Code != http.StatusOK || rec.Body.String() != tc.body {
+			t.Fatalf("extrafanart%s status=%d body=%q want=%q", tc.query, rec.Code, rec.Body.String(), tc.body)
+		}
+	}
+	rec = doRequest(t, app, http.MethodGet, extraBase+"&index=2", "", nil, admin...)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("out-of-range extrafanart status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	detailRec := doRequest(t, app, http.MethodGet, fmt.Sprintf("/api/v1/libraries/1/items/%d", itemID), "", nil, admin...)
+	if detailRec.Code != http.StatusOK {
+		t.Fatalf("detail status=%d body=%s", detailRec.Code, detailRec.Body.String())
+	}
+	detail := dataMap(t, detailRec)
+	backdrops, ok := detail["local_backdrops"].([]any)
+	if !ok || len(backdrops) != 2 {
+		t.Fatalf("local_backdrops = %#v", detail["local_backdrops"])
+	}
+	for i, want := range []string{"extra-one", "extra-two"} {
+		url, _ := backdrops[i].(string)
+		wantURL := fmt.Sprintf("/libraries/1/items/%d/artwork?kind=extrafanart&index=%d", itemID, i)
+		if url != wantURL {
+			t.Fatalf("local_backdrops[%d] = %q want %q", i, url, wantURL)
+		}
+		rec := doRequest(t, app, http.MethodGet, "/api/v1"+url, "", nil, admin...)
+		if rec.Code != http.StatusOK || rec.Body.String() != want {
+			t.Fatalf("local_backdrops[%d] fetch status=%d body=%q want=%q", i, rec.Code, rec.Body.String(), want)
+		}
+	}
+}
+
 func TestItemArtworkTVPosterSkipsEpisodeSidecar(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)

@@ -915,6 +915,8 @@ export interface PlaybackItemInfo {
   title: string;
   year: number | null;
   poster_url: string | null;
+  /** 本地横版缩略图（16:9）；播放器起播前优先显示它，缺失时退回海报 */
+  thumb_url?: string | null;
 }
 
 export async function getPlaybackItem(

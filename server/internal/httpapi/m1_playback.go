@@ -403,6 +403,7 @@ type playbackItemView struct {
 	Title       string  `json:"title"`
 	Year        *int    `json:"year"`
 	PosterURL   *string `json:"poster_url"`
+	ThumbURL    *string `json:"thumb_url"`
 	Seasons     any     `json:"seasons"`
 }
 
@@ -438,7 +439,7 @@ func (a *App) handlePlaybackItem(w http.ResponseWriter, r *http.Request) {
 	}
 	writeOK(w, playbackItemView{
 		MediaItemID: itemID, LibraryID: libID, Kind: li.view.Kind, Title: li.view.Title,
-		Year: li.view.Year, PosterURL: li.view.PosterURL, Seasons: seasons,
+		Year: li.view.Year, PosterURL: li.view.PosterURL, ThumbURL: li.view.ThumbURL, Seasons: seasons,
 	}, "success")
 }
 

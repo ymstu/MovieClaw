@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -14,6 +15,23 @@ func postJSON(t *testing.T, app *App, target string, body map[string]any, cookie
 		t.Fatal(err)
 	}
 	return doRequest(t, app, http.MethodPost, target, string(raw), nil, cookies...)
+}
+
+func TestM1PlaybackItemIncludesThumbURL(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	if _, err := app.DB.SQL.Exec(`UPDATE media_metadata SET thumb_file = '1/thumb.jpg' WHERE media_item_id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/playback/items/1", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("playback item status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	item := dataMap(t, rec)
+	thumb, _ := item["thumb_url"].(string)
+	if !strings.HasPrefix(thumb, "/images/assets/1/thumb.jpg?v=") {
+		t.Fatalf("playback item thumb_url=%q body=%s", thumb, rec.Body.String())
+	}
 }
 
 func TestM1PlaybackDecideContract(t *testing.T) {
