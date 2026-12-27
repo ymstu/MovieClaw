@@ -16,6 +16,13 @@ const externalPlayer = readFileSync(
   new URL("../components/external-player-menu.tsx", import.meta.url),
   "utf8",
 );
+const mediaTrackRows = readFileSync(
+  new URL("../components/media-track-rows.tsx", import.meta.url),
+  "utf8",
+);
+const zhMedia = JSON.parse(
+  readFileSync(new URL("../locales/zh-Hans/media.json", import.meta.url), "utf8"),
+);
 
 test("媒体库条目详情页复用发现页详情的桌面沉浸外框，并采用豆瓣式海报布局", () => {
   // 媒体库条目详情与发现页详情共用桌面全出血沉浸外框，但内容排版按豆瓣影片
@@ -64,11 +71,13 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   // 播放 / 外部播放器 / 收藏 / 已看 按钮间距统一为 12px
   assert.match(libraryDetail, /<div className="flex flex-wrap items-center gap-3">/);
   assert.match(libraryDetail, /<div className="flex items-center gap-3">/);
-  // 播放进度在按钮行下方，不再挤到按钮右侧
+  // 播放进度在按钮行下方，不再挤到按钮右侧；观看信息跟在进度条后面
   const buttonRowIndex = libraryDetail.indexOf('<div className="flex flex-wrap items-center gap-3">');
   const progressIndex = libraryDetail.indexOf('role="progressbar"');
   assert.ok(buttonRowIndex > 0 && progressIndex > buttonRowIndex);
-  assert.match(libraryDetail, /<div className="mt-3 min-w-0 max-md:w-full">/);
+  assert.match(libraryDetail, /<div className="mt-3 flex min-w-0 items-center gap-3 max-md:w-full">/);
+  const progressBlock = libraryDetail.slice(progressIndex);
+  assert.ok(progressBlock.indexOf("{progressText}</p>") > progressBlock.indexOf('role="progressbar"'));
   // 图片右侧的按钮与左上角返回键等高
   assert.match(libraryDetail, /media-cta inline-flex h-10 shrink-0/);
   assert.match(
@@ -87,6 +96,20 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
   assert.match(libraryDetail, /t\("library\.item\.tags"\)/);
   assert.match(libraryDetail, /expanded \? "" : "line-clamp-2"/);
   assert.match(libraryDetail, /t\("library\.item\.expandTags"\)/);
+});
+
+test("媒体库条目详情信息区：年份行不显示分辨率，视频与音频同排，无字幕时隐藏字幕行", () => {
+  // 年份行只保留年份/片长/评分/HDR，分辨率移到轨道区的「视频」规格
+  assert.doesNotMatch(libraryDetail, /itemResolutions/);
+  // 音频行改为纯音频信息（如 AAC 2.0），不再铺语言芯片
+  assert.equal(zhMedia.tracks.audio, "音频");
+  assert.equal(zhMedia.tracks.video, "视频");
+  assert.match(mediaTrackRows, /<TrackSpec label=\{t\("media\.tracks\.video"\)\} value=\{videoResolution\} \/>/);
+  assert.match(mediaTrackRows, /<TrackSpec label=\{t\("media\.tracks\.audio"\)\} value=\{audioSummary\} \/>/);
+  assert.match(mediaTrackRows, /const audioSummary =/);
+  assert.match(mediaTrackRows, /return \[codec, channelsLabel\(best, locale\)\]\.filter\(Boolean\)\.join\(" "\)/);
+  // 未检测到字幕时不渲染字幕行
+  assert.match(mediaTrackRows, /\{subtitleGroups\.length > 0 && \(/);
 });
 
 test("媒体库条目详情页银玻璃顶栏与发现详情同用 PageNav，只保留返回键", () => {

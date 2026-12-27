@@ -651,7 +651,7 @@
     "sourceHash": "c60a96e31b6fdbc2fc7b6eeba00e02663aabf032743138efe3aaa41f660b96c8"
   },
   "tracks.audio": {
-    "sourceHash": "b6dd16ff52ebd549e21c3c698949ece2295c5a6c23bcf7df2e800e08366749dc"
+    "sourceHash": "296c632ec857a0ba59c608e9b4ba4ec436187a969b7776f4eda6e5b3d82263c6"
   },
   "tracks.default": {
     "sourceHash": "844b8cc8dff7c1d87b0f840c0a1271b227b332288a1a947f24fd376bfd12c1c9"
@@ -681,7 +681,7 @@
     "sourceHash": "9a96f1a5f636fefd1e4a940e16d5b33413aadf6e5e81f0396f74feb40f475e92"
   },
   "tracks.noAudio": {
-    "sourceHash": "b9f743d27eeda328661534864aff7abc2e11b4fc0b4556bbdb7fa6641845288c"
+    "sourceHash": "9a645385ae7fdaa5f605fbab8c430383f63f5cc81d23ab4d16095c6ff639108c"
   },
   "tracks.previewDeleteHint": {
     "sourceHash": "d455fc08cdc40c328084f47ec40d34a8064e1aaebddd238bc3020d03a9a3a78c"
@@ -826,5 +826,8 @@
   },
   "genres.warPolitics": {
     "sourceHash": "cf1aa5765d11795dc553a9e1c394eb28e670c6fd0ed32b9f230d29142d4284a5"
+  },
+  "tracks.video": {
+    "sourceHash": "c20f7618d330a854e70c918789c8028a6ef3e642e7e6abac8e337aba741b3716"
   }
 }

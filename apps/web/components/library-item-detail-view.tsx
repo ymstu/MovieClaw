@@ -553,23 +553,15 @@ export function LibraryItemDetailView({
     availableTrackFiles.find((file) => file.id === selectedTrackFileId) ??
     availableTrackFiles[0] ??
     null;
-  // 电影和剧集共用同一套基础信息层级：标题行只保留年份、片长、分辨率、HDR；
-  // 帧率、编码、文件大小等技术细节留在文件区。电影概览全部在位版本，
-  // 剧集只显示当前集当前文件的画面规格，并随文件选择器同步变化。
+  // 电影和剧集共用同一套基础信息层级：标题行只保留年份、片长、评分、HDR，
+  // 分辨率放到轨道区的「视频」规格里；帧率、编码、文件大小等技术细节留在
+  // 文件区。电影概览全部在位版本的 HDR，剧集只显示当前集当前文件的画面规格，
+  // 并随文件选择器同步变化。
   const resolutionSources = isMovie
     ? detail.files.filter((file) => file.state === "in_place")
     : selectedTrackFile
       ? [selectedTrackFile]
       : [];
-  const itemResolutions = [
-    ...new Set(
-      resolutionSources
-        .map((file) => file.resolution)
-        .filter((resolution): resolution is string => Boolean(resolution)),
-    ),
-  ]
-    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-    .map(formatVideoResolution);
   const itemHdrFormats = [
     ...new Set(
       resolutionSources.map((file) => file.hdr).filter((hdr): hdr is string => Boolean(hdr)),
@@ -823,9 +815,7 @@ export function LibraryItemDetailView({
               {t("library.item.selectedEpisode", { season: selectedSeriesEpisode.seasonNumber, episode: selectedSeriesEpisode.episode.episode_number, named: selectedSeriesEpisode.episode.name ? "yes" : "no", name: selectedSeriesEpisode.episode.name ?? "" })}
             </p>
           )}
-          {(itemFacts.length > 0 ||
-            itemResolutions.length > 0 ||
-            itemHdrFormats.length > 0) && (
+          {(itemFacts.length > 0 || itemHdrFormats.length > 0) && (
             <div className="tnum mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-white/80 max-md:mt-2 max-md:gap-x-2 max-md:text-sub">
               {itemFacts.map((fact, index) => (
                 <span key={fact} className="flex items-center gap-3 max-md:gap-2">
@@ -833,17 +823,9 @@ export function LibraryItemDetailView({
                   <span>{fact}</span>
                 </span>
               ))}
-              {itemResolutions.length > 0 && (
-                <span className="flex items-center gap-3 max-md:gap-2">
-                  {itemFacts.length > 0 && <span aria-hidden="true">·</span>}
-                  <span>{itemResolutions.join(" / ")}</span>
-                </span>
-              )}
               {itemHdrFormats.length > 0 && (
                 <span className="flex items-center gap-3 max-md:gap-2">
-                  {(itemFacts.length > 0 || itemResolutions.length > 0) && (
-                    <span aria-hidden="true">·</span>
-                  )}
+                  {itemFacts.length > 0 && <span aria-hidden="true">·</span>}
                   <span>{itemHdrFormats.join(" / ")}</span>
                 </span>
               )}
@@ -1449,9 +1431,9 @@ export function PlayAction({
       </div>
 
       {progressText && (
-        <div className="mt-3 min-w-0 max-md:w-full">
+        <div className="mt-3 flex min-w-0 items-center gap-3 max-md:w-full">
           <div
-            className="h-1 w-44 overflow-hidden rounded-full bg-white/[0.18] max-md:w-full"
+            className="h-1 w-44 shrink-0 overflow-hidden rounded-full bg-white/[0.18] max-md:min-w-8 max-md:flex-1"
             role="progressbar"
             aria-valuenow={percent ?? 0}
             aria-valuemin={0}
@@ -1460,7 +1442,7 @@ export function PlayAction({
           >
             <div className="h-full rounded-full bg-white/85" style={{ width: `${percent ?? 0}%` }} />
           </div>
-          <p className="tnum mt-1.5 text-caption text-white/60">{progressText}</p>
+          <p className="tnum min-w-0 text-caption text-white/60">{progressText}</p>
         </div>
       )}
     </div>

@@ -154,10 +154,10 @@ function audioSpecLabel(stream: AudioStream, locale: AppLocale = requestLocale()
 }
 
 /**
- * 音轨行右端常显的最高规格。
+ * 音频摘要：多条音轨时取最高规格，单条音轨直接给出它的规格。
  *
- * 音轨没有可点动作，列表纯只读，摘要行必须自己回答"这片音质到什么档次"——
- * 这比"有几种语言"更接近用户真正的决策依据。评分先看编码档次再看声道数。
+ * 音轨没有可点动作，摘要行只回答"这片音质到什么档次"（如「AAC 2.0」）。
+ * 多条时先看编码档次再看声道数。
  */
 const AUDIO_CODEC_TIER: Record<string, number> = {
   truehd: 5,
@@ -172,8 +172,7 @@ const AUDIO_CODEC_TIER: Record<string, number> = {
 };
 
 function topAudioSpec(streams: AudioStream[], locale: AppLocale = requestLocale() ?? "zh-Hans"): string | null {
-  // 只有一条音轨时芯片本身已经写了格式，再挂一枚徽章纯属重复
-  if (streams.length < 2) return null;
+  if (streams.length === 0) return null;
   let best: AudioStream | null = null;
   let bestScore = -1;
   for (const stream of streams) {
@@ -405,13 +404,9 @@ function subtitleEntries(
   });
 }
 
-/** 列表顶上的说明：会放哪条（标「默认」的那条）、为什么；字幕默认不开时说为什么不开。 */
-function defaultNote(defaults: TrackDefaults, kind: "audio" | "subtitle", locale: AppLocale = requestLocale() ?? "zh-Hans"): string | null {
+/** 列表顶上的说明：字幕会放哪条（标「默认」的那条）、为什么；默认不开时说为什么不开。 */
+function defaultNote(defaults: TrackDefaults, locale: AppLocale = requestLocale() ?? "zh-Hans"): string | null {
   const t = appTranslator(locale);
-  if (kind === "audio") {
-    if (!defaults.audio_track || !defaults.audio_note) return null;
-    return t("media.tracks.audioDefaultNote", { reason: defaults.audio_note });
-  }
   if (!defaults.subtitle_note) return null;
   return defaults.subtitle_track
     ? t("media.tracks.subtitleDefaultNote", { reason: defaults.subtitle_note })
@@ -495,10 +490,6 @@ export function MediaTrackRows({
     availableFiles.find((file) => file.id === selectedFileId) ?? availableFiles[0];
 
   const defaults = selectedFile?.playback_defaults ?? null;
-  const audioGroups = useMemo(
-    () => groupByLanguage(audioEntries(selectedFile?.audio_streams ?? [], defaults, locale), locale),
-    [selectedFile?.audio_streams, defaults, locale],
-  );
   // 外挂字幕的行内标签要减掉这段前缀（见 externalSubtitleLabel）
   const videoStem = (selectedFile?.file_name ?? "").replace(/\.[^.]+$/, "");
   const subtitleGroups = useMemo(
@@ -539,7 +530,14 @@ export function MediaTrackRows({
     const resolution = file.resolution ? formatVideoResolution(file.resolution) : null;
     return resolution ? `${resolution} — ${file.file_name}` : file.file_name;
   };
-  const audioSpec = topAudioSpec(selectedFile.audio_streams ?? [], locale);
+  const audioStreams = selectedFile.audio_streams;
+  const audioSpec = topAudioSpec(audioStreams ?? [], locale);
+  const audioSummary =
+    audioSpec ??
+    (audioStreams === null ? t("media.tracks.notProbed") : t("media.tracks.noAudio"));
+  const videoResolution = selectedFile.resolution
+    ? formatVideoResolution(selectedFile.resolution)
+    : t("media.tracks.notProbed");
 
   return (
     <>
@@ -559,44 +557,32 @@ export function MediaTrackRows({
           </select>
         )}
 
-        <TrackRow
-          key={`${selectedFile.id}:audio`}
-          label={t("media.tracks.audio")}
-          kind={t("media.tracks.audio")}
-          groups={audioGroups}
-          marksDefault={defaults !== null}
-          defaultNote={defaults ? defaultNote(defaults, "audio", locale) : null}
-          trailing={
-            audioSpec ? (
-              <span className="tnum shrink-0 rounded-[7px] md:ml-auto border border-white/[0.14] bg-white/[0.04] px-2.5 py-1 text-caption font-semibold text-white/80">
-                {audioSpec}
-              </span>
-            ) : null
-          }
-          empty={
-            selectedFile.audio_streams === null ? t("media.tracks.notProbed") : t("media.tracks.noAudio")
-          }
-        />
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+          <TrackSpec label={t("media.tracks.video")} value={videoResolution} />
+          <TrackSpec label={t("media.tracks.audio")} value={audioSummary} />
+        </div>
 
-        <TrackRow
-          key={`${selectedFile.id}:subtitle`}
-          label={t("media.tracks.subtitle")}
-          kind={t("media.tracks.subtitle")}
-          groups={subtitleGroups}
-          marksDefault={defaults !== null}
-          defaultNote={defaults ? defaultNote(defaults, "subtitle", locale) : null}
-          footer={
-            canManageLibraries
-              ? t("media.tracks.previewDeleteHint")
-              : t("media.tracks.previewHint")
-          }
-          onSelect={(entry) => {
-            if (!entry.preview) return;
-            setPreviewTarget({ file: selectedFile, ...entry.preview });
-          }}
-          onDelete={canManageLibraries ? (entry) => void requestDelete(entry) : undefined}
-          empty={t("media.tracks.noSubtitles")}
-        />
+        {subtitleGroups.length > 0 && (
+          <TrackRow
+            key={`${selectedFile.id}:subtitle`}
+            label={t("media.tracks.subtitle")}
+            kind={t("media.tracks.subtitle")}
+            groups={subtitleGroups}
+            marksDefault={defaults !== null}
+            defaultNote={defaults ? defaultNote(defaults, locale) : null}
+            footer={
+              canManageLibraries
+                ? t("media.tracks.previewDeleteHint")
+                : t("media.tracks.previewHint")
+            }
+            onSelect={(entry) => {
+              if (!entry.preview) return;
+              setPreviewTarget({ file: selectedFile, ...entry.preview });
+            }}
+            onDelete={canManageLibraries ? (entry) => void requestDelete(entry) : undefined}
+            empty={t("media.tracks.noSubtitles")}
+          />
+        )}
       </div>
 
       {previewTarget && (
@@ -635,7 +621,9 @@ export function ReadOnlyTrackRows({
     () => groupByLanguage(subtitleEntries(subtitleStreams, "", undefined, locale), locale),
     [subtitleStreams, locale],
   );
-  const audioSpec = topAudioSpec(audioStreams ?? [], locale);
+  // 分享页保持原样：只有一条音轨时芯片已写格式，不再挂重复的规格徽章
+  const audioSpec =
+    (audioStreams?.length ?? 0) >= 2 ? topAudioSpec(audioStreams ?? [], locale) : null;
   return (
     <div className="mt-4 max-w-4xl space-y-2.5">
       <TrackRow
@@ -652,6 +640,17 @@ export function ReadOnlyTrackRows({
         empty={audioStreams === null ? t("media.tracks.notProbed") : t("media.tracks.noAudio")}
       />
       <TrackRow label={t("media.tracks.subtitle")} kind={t("media.tracks.subtitle")} groups={subtitleGroups} empty={t("media.tracks.noSubtitles")} />
+    </div>
+  );
+}
+
+/** 纯文字规格行：视频分辨率 / 音频编码声道，行名宽度与轨道行一致。 */
+function TrackSpec({ label, value }: { label: string; value: string }) {
+  const locale = useLocale();
+  return (
+    <div className="flex items-baseline gap-4">
+      <span className={`shrink-0 text-sub text-[var(--text-faint)] ${locale === "zh-Hans" ? "w-10" : "w-[72px]"}`}>{label}</span>
+      <span className="tnum text-sub text-white/85">{value}</span>
     </div>
   );
 }
