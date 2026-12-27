@@ -15,12 +15,12 @@ import {
   BellIcon,
   StarIcon,
 } from "@/components/icons";
+import { AmbientBackdrop } from "@/components/ambient-backdrop";
 import { BrandLoader } from "@/components/brand-loader";
 import { CastRow } from "@/components/cast-row";
 import { DetailBackdropSlideshow } from "@/components/detail-backdrop-slideshow";
 import {
   DESKTOP_IMMERSIVE_FRAME,
-  HeroAmbientBackdrop,
   IMMERSIVE_INSET,
 } from "@/components/immersive-hero";
 import { ImageLightbox, type LightboxAction } from "@/components/image-lightbox";
@@ -45,7 +45,6 @@ import { IMAGE_ASPECT, tmdbImageForWidth, tmdbTierWidth, withImageWidth } from "
 import { useResolvedTheme } from "@/themes/registry";
 import { useDetailHeroImageWidth } from "@/lib/image-resolution";
 import { useHeroEdgeColor } from "@/lib/hero-edge-color";
-import { useHeroAmbientGradient } from "@/lib/hero-ambient-gradient";
 import { useDetailAmbientScroll } from "@/lib/detail-ambient-scroll";
 import { getMediaSeed } from "@/lib/media-detail";
 import { useTapGuard } from "@/lib/use-tap-guard";
@@ -271,7 +270,6 @@ export function MediaDetailView({
   // Netflix 维持纯黑底与原顶栏。
   const panelHero = showMobileHero && !cinema;
   const [heroEl, setHeroEl] = useState<HTMLDivElement | null>(null);
-  const [desktopHeroEl, setDesktopHeroEl] = useState<HTMLDivElement | null>(null);
   const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null);
   const edgeColor = useHeroEdgeColor(panelHero ? mobileHeroSrc : undefined, heroEl);
   // 银玻璃手机操作键：34px 高、最小宽 120px（同原生 App 的 HeroActionButton）
@@ -290,12 +288,6 @@ export function MediaDetailView({
   useDetailAmbientScroll(scrollRef, hasItem && !immersiveFrame);
   // 豆瓣没有高清横幅剧照：不铺满屏页内 Hero，避免小海报拉成整屏糊图
   const desktopHeroSrc = source === "douban" ? "" : mobileHeroSrc;
-  // 桌面沉浸页的整页海报色渐变氛围底：按页内 Hero 的实际显示比例与 object-top 裁切取样
-  const desktopAmbient = useHeroAmbientGradient(
-    immersiveFrame ? desktopHeroSrc || undefined : undefined,
-    desktopHeroEl,
-    "top",
-  );
   // Ken Burns 相位锚点：覆盖层的推镜随标记类起跑，起跑时刻记在这里传给
   // 轮换层（DetailBackdropSlideshow 的 pushAnchor）换算首图负延迟，两层锁
   // 同一条 9s 时间线。每个视图实例只在首跑记一次——数据到达引发的 effect
@@ -408,15 +400,10 @@ export function MediaDetailView({
         immersiveFrame ? `md:h-[calc(100%+1.75rem)] ${DESKTOP_IMMERSIVE_FRAME}` : ""
       }`}
     >
-      {/* 桌面沉浸页的常驻氛围底：整页铺当前剧照的海报色渐变（取到前是黑底），
-          剧照滚出后仍是这层非纯色氛围渐变，不再透出固定背景图的轮廓 */}
+      {/* 桌面沉浸页的常驻氛围底：复用豆瓣详情页的海报模糊配方（整屏重模糊当前剧照
+          + 三档黑罩），不再合成海报色 CSS 渐变，避免暗部大面积极慢渐变出色带 */}
       {immersiveFrame && !isDouban && (
-        <HeroAmbientBackdrop
-          color={null}
-          ambientBackground={desktopAmbient}
-          ambientImage={immersiveFrame ? desktopHeroSrc || undefined : undefined}
-          className="-z-10"
-        />
+        <AmbientBackdrop src={desktopHeroSrc || undefined} className="-z-10" />
       )}
       {/* 豆瓣条目的整页氛围底：只有小尺寸竖版海报，用它重模糊铺满整窗，再压一层
           由浅入深的暗色遮罩托住正文；与上方 TMDB 剧照氛围底互斥。 */}
@@ -453,7 +440,6 @@ export function MediaDetailView({
             Netflix 走自己的背景与轮换层。 */}
         {immersiveFrame && desktopHeroSrc !== "" && (
           <div
-            ref={setDesktopHeroEl}
             aria-hidden="true"
             className="detail-hero-layer pointer-events-none absolute left-[var(--immersive-inset,0px)] right-0 top-3.5 z-0 h-[calc(100dvh-0.875rem)] overflow-hidden rounded-t-2xl"
           >

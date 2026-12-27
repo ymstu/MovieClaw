@@ -4,6 +4,7 @@ import test from "node:test";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const discover = readFileSync(new URL("../components/discover-view.tsx", import.meta.url), "utf8");
+const ambientBackdrop = readFileSync(new URL("../components/ambient-backdrop.tsx", import.meta.url), "utf8");
 const immersiveHero = readFileSync(new URL("../components/immersive-hero.tsx", import.meta.url), "utf8");
 const mediaDetail = readFileSync(new URL("../components/media-detail-view.tsx", import.meta.url), "utf8");
 const libraryDetail = readFileSync(
@@ -128,9 +129,30 @@ test("氛围底按大图底边与三块区域取色生成海报色多层渐变�
   assert.match(immersiveHero, /hero-ambient-dither/);
   assert.match(css, /\.hero-ambient-dither\s*\{[\s\S]*?feTurbulence[\s\S]*?mix-blend-mode:\s*overlay/);
   assert.doesNotMatch(immersiveHero, /baseGradient|baseColor/);
+});
+
+test("桌面详情页氛围底复用豆瓣海报模糊配方，不再合成海报色渐变", () => {
+  assert.match(mediaDetail, /import \{ AmbientBackdrop \} from "@\/components\/ambient-backdrop"/);
+  assert.doesNotMatch(mediaDetail, /useHeroAmbientGradient/);
+  assert.doesNotMatch(mediaDetail, /HeroAmbientBackdrop/);
+  assert.doesNotMatch(mediaDetail, /desktopAmbient/);
+  assert.doesNotMatch(mediaDetail, /desktopHeroEl/);
+  assert.match(
+    mediaDetail,
+    /<AmbientBackdrop src=\{desktopHeroSrc \|\| undefined\} className="-z-10" \/>/,
+  );
+  // 与豆瓣详情页同一套：小海报/剧照重模糊成色场 + 三档黑罩，无合成渐变、无 dither
+  assert.match(
+    ambientBackdrop,
+    /className="size-full scale-125 object-cover opacity-70 blur-\[64px\] saturate-150"/,
+  );
+  assert.match(
+    ambientBackdrop,
+    /rgba\(0,0,0,0\.38\)_0%,rgba\(0,0,0,0\.52\)_45%,rgba\(0,0,0,0\.78\)_100%/,
+  );
+  assert.match(ambientBackdrop, /immersive-hero-ambient-in 0\.5s ease-in-out both/);
   assert.doesNotMatch(css, /hero-ambient-photo/);
   assert.doesNotMatch(css, /hero-ambient-drift/);
-  assert.doesNotMatch(css, /blur\(64px\)/);
 });
 
 test("海报色渐变氛围底从大图露出区域取色，生成径向光晕 + 纵向底色渐变", () => {
@@ -149,22 +171,21 @@ test("海报色渐变氛围底从大图露出区域取色，生成径向光晕 +
   assert.match(gradient, /setTimeout\([\s\S]*?160\)/);
 });
 
-test("发现页详情桌面沉浸改为随滚动的剧照渐隐 + 整页海报色渐变氛围底，不再设置固定整窗背景", () => {
-  assert.match(mediaDetail, /useHeroAmbientGradient/);
+test("桌面沉浸详情页改为随滚动的剧照渐隐 + 整屏模糊氛围底，不再设置固定整窗背景", () => {
+  // 详情页氛围底已改为豆瓣式整屏糊图（见上一条），不再用合成渐变
+  assert.doesNotMatch(mediaDetail, /useHeroAmbientGradient/);
+  assert.doesNotMatch(mediaDetail, /desktopAmbient/);
+  assert.doesNotMatch(mediaDetail, /HeroAmbientBackdrop/);
   assert.match(
     mediaDetail,
-    /const desktopAmbient = useHeroAmbientGradient\(\s*immersiveFrame \? desktopHeroSrc \|\| undefined : undefined,\s*desktopHeroEl,\s*"top",\s*\);/,
-  );
-  assert.match(
-    mediaDetail,
-    /<HeroAmbientBackdrop\s+color=\{null\}\s+ambientBackground=\{desktopAmbient\}\s+ambientImage=\{immersiveFrame \? desktopHeroSrc \|\| undefined : undefined\}\s+className="-z-10"\s+\/>/,
+    /<AmbientBackdrop src=\{desktopHeroSrc \|\| undefined\} className="-z-10" \/>/,
   );
   assert.doesNotMatch(mediaDetail, /useHeroEdgeGradient/);
   assert.doesNotMatch(mediaDetail, /useHeroAmbientColor/);
   assert.doesNotMatch(mediaDetail, /useHeroScrollVar/);
   assert.doesNotMatch(mediaDetail, /ref=\{rootRef\}/);
   assert.match(mediaDetail, /useDetailAmbientScroll\(scrollRef,\s*hasItem && !immersiveFrame\)/);
-  assert.match(mediaDetail, /ref=\{setDesktopHeroEl\}/);
+  assert.doesNotMatch(mediaDetail, /desktopHeroEl/);
   assert.match(mediaDetail, /hero-image-fade absolute inset-0/);
   assert.doesNotMatch(mediaDetail, /hero-blur-layer/);
   // Hero 底部压暗收轻，避免先变黑再露出氛围底、在接缝处出现一条暗带
