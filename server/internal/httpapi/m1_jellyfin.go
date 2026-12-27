@@ -805,6 +805,29 @@ func (a *App) jfItemImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch kind {
+	case jfKindLibrary:
+		if imageType != "primary" {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		if lib := cat.lib(itemID); lib == nil || !cat.visible[itemID] {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		cover, err := a.ensureLibraryCover(ctx, itemID)
+		if err != nil || cover == nil {
+			jfEmpty(w, http.StatusNotFound)
+			return
+		}
+		etag := `"` + cover.Key + `"`
+		w.Header().Set("ETag", etag)
+		if strings.TrimSpace(r.Header.Get("If-None-Match")) == etag {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		if !serveLocalFile(w, r, cover.Path, "image/jpeg", "public, max-age=31536000, immutable", "") {
+			jfEmpty(w, http.StatusNotFound)
+		}
 	case jfKindItem:
 		li, err := cat.loadItem(itemID)
 		if err != nil || li == nil {
@@ -2098,7 +2121,7 @@ func (a *App) jfUserViews(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]any, 0, len(cat.libs)+2)
 	for _, l := range cat.libs {
-		items = append(items, jfLibraryViewDTO(l, cat.serverID))
+		items = append(items, jfLibraryViewDTO(l, cat.serverID, a.jfLibraryCoverTag(ctx, l.ID)))
 	}
 	hasCollections, err := cat.hasVisibleCollection()
 	if err != nil {
@@ -2257,7 +2280,7 @@ func (a *App) jfItems(w http.ResponseWriter, r *http.Request) {
 	if rootViews {
 		items := make([]any, 0, len(cat.libs))
 		for _, l := range cat.libs {
-			items = append(items, jfLibraryViewDTO(l, cat.serverID))
+			items = append(items, jfLibraryViewDTO(l, cat.serverID, a.jfLibraryCoverTag(ctx, l.ID)))
 		}
 		writeJSON(w, http.StatusOK, a.jfQueryResult(items, len(items), 0))
 		return
@@ -2914,7 +2937,7 @@ func (a *App) jfItemDetail(w http.ResponseWriter, r *http.Request) {
 			jfEmpty(w, 404)
 			return
 		}
-		writeJSON(w, http.StatusOK, jfLibraryViewDTO(*lib, cat.serverID))
+		writeJSON(w, http.StatusOK, jfLibraryViewDTO(*lib, cat.serverID, a.jfLibraryCoverTag(ctx, itemID)))
 		return
 	case jfKindFixed:
 		if itemID == jfFixedCollectionsID {

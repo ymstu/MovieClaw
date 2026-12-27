@@ -1294,16 +1294,20 @@ func jfEpisodeDTO(serverID string, b *jfBundle, season, episode int, opts jfDtoO
 	return dto
 }
 
-func jfLibraryViewDTO(lib jfLibrary, serverID string) map[string]any {
+func jfLibraryViewDTO(lib jfLibrary, serverID, coverTag string) map[string]any {
 	guid := jfGUID(jfKindLibrary, lib.ID, 0, 0)
 	recursive := lib.StatsEpisodeCount
 	if jfIsLeafKind(lib.Kind) {
 		recursive = lib.StatsItemCount
 	}
+	tags := map[string]any{}
+	if coverTag != "" {
+		tags["Primary"] = coverTag
+	}
 	return map[string]any{
 		"Name": lib.Name, "ServerId": serverID, "Id": guid, "Type": "CollectionFolder",
 		"MediaType": "Unknown", "IsFolder": true, "CollectionType": lib.Collection,
-		"ImageTags": map[string]any{}, "BackdropImageTags": []any{}, "ParentId": jfRootGUID(),
+		"ImageTags": tags, "BackdropImageTags": []any{}, "ParentId": jfRootGUID(),
 		"ChildCount": lib.StatsItemCount, "RecursiveItemCount": recursive,
 		"UserData": map[string]any{
 			"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": false, "Played": false,

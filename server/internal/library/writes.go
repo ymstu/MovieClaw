@@ -713,7 +713,18 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 	if s.MediaDir != "" {
 		_ = os.Remove(filepath.Join(s.MediaDir, "library-covers", fmt.Sprintf("%d.jpg", id)))
 	}
+	removeLibraryCollages(s.MetadataDir, id)
 	return nil
+}
+
+func removeLibraryCollages(metadataDir string, id int64) {
+	if metadataDir == "" {
+		return
+	}
+	matches, _ := filepath.Glob(filepath.Join(metadataDir, "library-covers", fmt.Sprintf("%d-*.jpg", id)))
+	for _, p := range matches {
+		_ = os.Remove(p)
+	}
 }
 
 // SaveCover stores a normalized JPEG cover for the library.
@@ -725,7 +736,11 @@ func (s *Service) SaveCover(id int64, jpeg []byte) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, fmt.Sprintf("%d.jpg", id)), jpeg, 0o644)
+	if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("%d.jpg", id)), jpeg, 0o644); err != nil {
+		return err
+	}
+	removeLibraryCollages(s.MetadataDir, id)
+	return nil
 }
 
 // ClearCover removes a custom cover; it returns false when none exists.

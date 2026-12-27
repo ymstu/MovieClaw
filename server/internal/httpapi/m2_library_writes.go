@@ -3,7 +3,6 @@ package httpapi
 import (
 	"bytes"
 	"context"
-	"crypto/md5"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
@@ -611,8 +610,7 @@ func (a *App) customCoverVersion(id int64) string {
 	if err != nil {
 		return ""
 	}
-	sum := md5.Sum([]byte(fmt.Sprintf("custom:%s:%d", p, info.ModTime().UnixNano())))
-	return hex.EncodeToString(sum[:])
+	return customCoverKey(p, info.ModTime())
 }
 
 func (a *App) handleLibraryCoverGet(w http.ResponseWriter, r *http.Request) {
@@ -633,22 +631,22 @@ func (a *App) handleLibraryCoverGet(w http.ResponseWriter, r *http.Request) {
 	if !a.visibleOrNotFound(w, r, locale, p, id) {
 		return
 	}
-	path := a.customCoverPath(id)
-	if path == "" {
+	cover, err := a.ensureLibraryCover(r.Context(), id)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if cover == nil {
 		writeAppError(w, r, locale, apperr.NotFound("errors.library.coverUnavailable", nil))
 		return
 	}
-	if _, err := os.Stat(path); err != nil {
-		writeAppError(w, r, locale, apperr.NotFound("errors.library.coverUnavailable", nil))
-		return
-	}
-	etag := `"` + a.customCoverVersion(id) + `"`
+	etag := `"` + cover.Key + `"`
 	if r.Header.Get("If-None-Match") == etag {
 		w.Header().Set("ETag", etag)
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(cover.Path)
 	if err != nil {
 		writeAppError(w, r, locale, apperr.NotFound("errors.library.coverUnavailable", nil))
 		return
