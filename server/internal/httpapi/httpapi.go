@@ -233,6 +233,8 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	app.Router = app.routes()
 	app.bgWG.Add(1)
 	go app.sessionReaperLoop()
+	app.bgWG.Add(1)
+	go app.pinyinBackfillLoop()
 	return app, nil
 }
 

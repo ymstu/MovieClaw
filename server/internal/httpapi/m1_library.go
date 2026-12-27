@@ -493,7 +493,7 @@ func (a *App) libraryTitleSortRows(ctx context.Context, libID int64, identity st
 		identityCond = "lf.unidentified_code IS NOT NULL"
 	}
 	rows, err := a.DB.SQL.QueryContext(ctx, `
-SELECT DISTINCT mi.id, mi.title, COALESCE(c.payload, lower(trim(mi.title)))
+SELECT DISTINCT mi.id, trim(mi.title), COALESCE(c.payload, '')
 FROM library_file lf
 JOIN media_item mi ON mi.id = lf.media_item_id
 LEFT JOIN cache_entry c ON c.namespace = 'pinyin.sort' AND c.cache_key = trim(mi.title)
@@ -509,6 +509,9 @@ ORDER BY mi.id`, libID)
 		var r titleSortRow
 		if err := rows.Scan(&r.ID, &r.Title, &r.SortKey); err != nil {
 			return nil, err
+		}
+		if r.SortKey == "" {
+			r.SortKey = pinyinSortKey(r.Title)
 		}
 		out = append(out, r)
 	}
