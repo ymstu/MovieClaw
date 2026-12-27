@@ -1445,20 +1445,16 @@ html.discover-immersive .panel--sidebar {
 
 
 .nav-item[data-active="true"] {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.16),
-    rgba(255, 255, 255, 0.085)
-  );
-  /* 背景只画到 padding-box：避免渐变在边框下重复平铺，四边描边亮度一致。 */
+  /* 纯色填充，不做渐变；只画到 padding-box，避免背景压到边框上。 */
+  background: rgba(255, 255, 255, 0.12);
   background-clip: padding-box;
-  /* 保留 0.30 白边，让激活项四周有一圈清晰的白色描边（不加外阴影）。 */
-  border-color: rgba(255, 255, 255, 0.3);
+  /* 1px 实线描边：实边框比内阴影锐利，不乘 --glass-fallback 以免被压淡到看不见。 */
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 /*
  * 导航激活态（对齐参考站 liquid-glass-oss 的选中项）：一块「浮起的圆角亮胶囊」——
- * 更亮的竖向渐变填充 + 一圈白色描边，在同色列表里明确「抬升」出选中项，不用左侧指示条。
+ * 更亮的纯色填充 + 一圈白色描边，在同色列表里明确「抬升」出选中项，不用左侧指示条。
  */
 
 .icon-chip {
