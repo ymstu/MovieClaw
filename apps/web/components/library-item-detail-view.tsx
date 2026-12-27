@@ -807,7 +807,7 @@ export function LibraryItemDetailView({
                 preload
                 className={`${
                   landscapeImage ? "aspect-video" : "aspect-[2/3]"
-                } w-full rounded-xl border border-white/15 object-cover`}
+                } w-full rounded-xl object-cover`}
               />
             </div>
           )}

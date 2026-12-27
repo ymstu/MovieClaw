@@ -51,6 +51,8 @@ test("媒体库条目详情页放大海报、缩小标题，类型标签移到�
     libraryDetail,
     /text-\[26px\] font-bold leading-\[1\.18\][^"]*max-md:text-\[20px\]/,
   );
+  // 主海报去掉描边：半透明描边叠在图片占位底色上会呈现一圈黑边
+  assert.doesNotMatch(libraryDetail, /w-full rounded-xl border border-white\/15 object-cover/);
   // 简介默认限制两行
   assert.match(libraryDetail, /text-white\/78 \$\{\s*expanded \? "" : "line-clamp-2"/);
   // 信息区不再设宽度上限，铺满内容区；标签区与顶部信息区同宽
