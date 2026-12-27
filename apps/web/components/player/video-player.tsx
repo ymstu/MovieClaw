@@ -4694,14 +4694,15 @@ export function VideoPlayer(props: VideoPlayerProps) {
         >
           {/* 返回键单独浮在画面上，和其它页面顶栏的返回键是同一个东西，
               所以样式也照抄那边（page-nav.tsx 的 PAGE_NAV_BUTTON_CLASS）：
-              36/44px 圆形玻璃底 + 发丝描边 + 站内同一颗 ChevronLeft。
+              桌面 40px、移动端 36px / 触屏 44px 圆形玻璃底 + 发丝描边 +
+              站内同一颗 ChevronLeft。
               不 import 那个常量是因为 page-nav 会把搜索命令面板等一整串东西
               拖进播放路由，而这条路由的初始 JS 是刻意压着的。 */}
           <button
             type="button"
             onClick={goBack}
             // 淡出后必须同时断掉命中：隐形却仍能点的按钮会在用户想点画面时误触
-            className={`grid size-9 shrink-0 place-items-center rounded-full border border-white/[0.09] bg-black/30 text-white/85 backdrop-blur-md transition hover:bg-black/50 hover:text-white active:scale-[0.94] pointer-coarse:size-11 ${
+            className={`grid size-10 shrink-0 place-items-center rounded-full border border-white/[0.09] bg-black/30 text-white/85 backdrop-blur-md transition hover:bg-black/50 hover:text-white active:scale-[0.94] max-md:size-9 max-md:pointer-coarse:size-11 ${
               chromeVisible ? "pointer-events-auto" : "pointer-events-none"
             }`}
             aria-label={landscape ? t("player.controls.exitLandscape") : t("player.controls.exit")}

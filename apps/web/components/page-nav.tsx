@@ -34,14 +34,15 @@ const REVEAL_END = 82;
  * 必须是同一副长相，否则一边圆一边胶囊会像两套控件凑在一起。
  * 页面侧的操作按钮（见 library-detail-view 的 ⋯ 菜单）复用这个类名。
  *
- * 尺寸与页面筛选胶囊（FilterChip，h-7 = 28px）对齐：同为 28px，顶栏与筛选行
- * 摆在一起不会一高一矮。图标按 16px 同比例缩放，改动时两处要一起看。
+ * 尺寸与发现页的「全部」筛选键（h-10 = 40px）对齐：桌面 40px；移动端沿用
+ * 原来两档（鼠标 36px / 触屏 44px，与发现页紧凑筛选键同规格）。图标同比例
+ * 缩放，改动时两处要一起看。
  */
-export const PAGE_NAV_BUTTON_SIZE_CLASS = "size-7";
+export const PAGE_NAV_BUTTON_SIZE_CLASS = "size-10 max-md:size-9 max-md:pointer-coarse:size-11";
 export const PAGE_NAV_BUTTON_CLASS =
   // page-nav-btn：主题钩子——Netflix 主题在 globals.css 里压成实底深灰圆钮
   // 并关掉毛玻璃（玻璃圆钮是银玻璃控件语言，见 docs/design/web-themes.md §5.5）
-  `page-nav-btn grid ${PAGE_NAV_BUTTON_SIZE_CLASS} shrink-0 place-items-center rounded-full border border-white/[0.09] bg-black/30 text-white/85 backdrop-blur-md transition [&_svg]:size-4 hover:bg-black/50 hover:text-white active:scale-[0.94]`;
+  `page-nav-btn grid ${PAGE_NAV_BUTTON_SIZE_CLASS} shrink-0 place-items-center rounded-full border border-white/[0.09] bg-black/30 text-white/85 backdrop-blur-md transition hover:bg-black/50 hover:text-white active:scale-[0.94]`;
 
 /**
  * 找到本组件所在的滚动容器（全站页面都是「外壳固定 + 内层 overflow-y-auto」，
@@ -237,7 +238,7 @@ export function PageNav({
             title={backLabel}
             className={backClass}
           >
-            <ChevronLeftIcon className="size-4" />
+            <ChevronLeftIcon className="size-[18px] max-md:size-[22px]" />
           </button>
         </div>
         {/* 吸顶标题：内容区下方本来就有同名大标题，这里只是滚动后的补位视觉，

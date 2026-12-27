@@ -87,11 +87,12 @@ export function MobileSettingsNav({
           type="button"
           onClick={back}
           aria-label={t("nav.actions.back")}
-          // 返回键与右侧搜索键同一套规格（PAGE_NAV_BUTTON_CLASS，与页面筛选
-          // 胶囊同为 28px）：全站返回键同图标（ChevronLeft）同尺寸档
+          // 返回键与右侧搜索键同一套规格（PAGE_NAV_BUTTON_CLASS：桌面 40px、
+          // 移动端 36px / 触屏 44px，按指针能力分档）：全站返回键同图标
+          // （ChevronLeft）同尺寸档，不再用 !important 强制 44px 单档
           className={PAGE_NAV_BUTTON_CLASS}
         >
-          <ChevronLeftIcon className="size-4" />
+          <ChevronLeftIcon className="size-[18px] max-md:size-[22px]" />
         </button>
         <h1 className="min-w-0 flex-1 truncate px-1 text-title font-semibold text-[var(--text)]">
           {title}
