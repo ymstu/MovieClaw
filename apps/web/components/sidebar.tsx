@@ -165,7 +165,7 @@ export function Sidebar({
                 width={1024}
                 height={1024}
                 priority
-                className="size-7 object-contain"
+                className="size-8 object-contain"
               />
             </BrandHome>
             <CollapseToggle collapsed onClick={onToggleCollapse} />
@@ -173,7 +173,7 @@ export function Sidebar({
           </div>
         ) : (
           <div className="flex items-center justify-between px-4 pb-3 pt-4">
-            {/* 标志 + 字标：SVG 标志放大到 28px；字标用 Emby logo 的 Nexa Bold 字体加粗到 20px，
+            {/* 标志 + 字标：SVG 标志放大到 32px；字标用 Emby logo 的 Nexa Bold 字体加粗到 20px，
                 颜色只由标志承担，比烤进图片里的字更清晰。 */}
             <BrandHome onSelect={onSelect}>
               <span className="flex items-center gap-2">
@@ -183,7 +183,7 @@ export function Sidebar({
                   width={1024}
                   height={1024}
                   priority
-                  className="size-7 object-contain"
+                  className="size-8 object-contain"
                 />
                 <span
                   className={`${ambyLogo.variable} text-[20px] font-extrabold tracking-[-0.022em] text-[var(--text)]`}
