@@ -1071,14 +1071,21 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 				}
 				seen[tm[1]] = true
 				tdTitle := strings.TrimSpace(html.UnescapeString(htmlAttr(attrs, "title")))
+				rowText := stripHTML(am[2])
 				sizeText := ""
-				if sm := btSizeBracketRe.FindStringSubmatch(stripHTML(am[2])); len(sm) > 1 {
+				if sm := btSizeBracketRe.FindStringSubmatch(rowText); len(sm) > 1 {
 					sizeText = strings.TrimSpace(sm[1])
+				}
+				// The visible row text carries the full release name including
+				// episode tags; the anchor title attribute is shortened and drops
+				// them, so prefer the visible text.
+				title := strings.Join(strings.Fields(btSizeBracketRe.ReplaceAllString(rowText, " ")), " ")
+				if title == "" {
+					title = tdTitle
 				}
 				if sizeText == "" {
 					sizeText = btSizeTextRe.FindString(tdTitle)
 				}
-				title := tdTitle
 				if title == "" {
 					title = w.title
 				}

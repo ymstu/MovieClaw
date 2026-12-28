@@ -203,7 +203,7 @@ func TestSearchTorrentsStreamAndHistory(t *testing.T) {
 		case "/search/Test/":
 			_, _ = w.Write([]byte(`<div class="module-item"><a class="module-item-title" href="/detail/111.html" title="Test.Movie.2024.1080p.BluRay"></a></div>`))
 		case "/detail/111.html":
-			_, _ = w.Write([]byte(`<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="Test.Movie.2024.1080p.BluRay"><h4>1080p <span>[1.0 GB]</span></h4></a></div>`))
+			_, _ = w.Write([]byte(`<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="Test.Movie.2024.1080p.BluRay"><h4>Test.Movie.2024.1080p.BluRay <span>[1.0 GB]</span></h4></a></div>`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -455,7 +455,7 @@ func TestSearchBtbtlaRelevanceAndRows(t *testing.T) {
 		</div>`
 	}
 	row := func(id, title string) string {
-		return `<div class="module-row-info"><a class="module-row-text copy" href="/tdown/` + id + `.html" title="` + title + `"><h4>1080p <span>[8.00GB]</span></h4></a></div>`
+		return `<div class="module-row-info"><a class="module-row-text copy" href="/tdown/` + id + `.html" title="` + title + `"><h4>` + title + ` <span>[8.00GB]</span></h4></a></div>`
 	}
 
 	var targetDetails atomic.Int32
@@ -546,7 +546,7 @@ func TestSearchBtbtlaAdapter(t *testing.T) {
 			</div>`))
 		case "/detail/111.html":
 			_, _ = w.Write([]byte(`<div class="module-downlist"><div class="module-row-one active">
-				<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="The Wandering Earth 2019 2160p WEB-DL H265 HDR DDP5.1 Atmos"><h4>2160p <span>[7.95GB]</span></h4></a></div>
+				<div class="module-row-info"><a class="module-row-text copy" href="/tdown/222.html" title="《流浪地球》The.Wandering.Earth.2019.2160p.WEB-DL.H265.HDR.DDP5.1.Atmos 7.95GB.torrent"><h4>流浪地球[第27-28集][国语配音+中文字幕].The.Wandering.Earth.2019.2160p.WEB-DL.H265.HDR.DDP5.1.Atmos <span>[7.95GB]</span></h4></a></div>
 			</div></div>`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
@@ -569,6 +569,7 @@ func TestSearchBtbtlaAdapter(t *testing.T) {
 	}
 	item := items[0].(map[string]any)
 	if item["site_id"] != "btbtla" || item["torrent_id"] != "222" || item["size"] != "7.95GB" ||
+		item["title"] != "流浪地球[第27-28集][国语配音+中文字幕].The.Wandering.Earth.2019.2160p.WEB-DL.H265.HDR.DDP5.1.Atmos" ||
 		item["download_url"] != searchSrv.URL+"/tdown/222.html" || item["poster_url"] != "https://img.example/p.jpg" {
 		t.Fatalf("btbtla item=%v", item)
 	}
@@ -576,7 +577,7 @@ func TestSearchBtbtlaAdapter(t *testing.T) {
 	if !ok {
 		t.Fatalf("btbtla attrs=%v", item["attrs"])
 	}
-	if got, want := fmt.Sprint(attrs["site_labels"]), "[4K WEB-DL H.265 HDR Atmos DDP]"; got != want {
+	if got, want := fmt.Sprint(attrs["site_labels"]), "[4K WEB-DL H.265 HDR Atmos DDP 中字 国语]"; got != want {
 		t.Fatalf("btbtla site_labels=%s want %s", got, want)
 	}
 
