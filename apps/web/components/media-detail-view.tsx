@@ -145,7 +145,7 @@ export function MediaDetailView({
   // 详情接口回填过 extent（片长/季数）等字段，未返回前先用列表字段渲染
   const item = detail?.item ?? listItem;
   usePageTitle(item?.title);
-  const logoUrl = detail?.logoUrl;
+  const logoUrl = item?.logoUrl;
   useEffect(() => {
     setLogoLoaded(false);
     setLogoFailed(false);
@@ -361,7 +361,8 @@ export function MediaDetailView({
   // 详情未返回 / Logo 未就绪时先隐藏标题文字，避免先闪文字再换成 Logo。
   const logoReady = Boolean(logoUrl && logoLoaded && !logoFailed);
   const logoPending = Boolean(logoUrl && !logoFailed && !logoLoaded);
-  const titleHidden = !logoReady && (logoPending || (!detail && !loadFailed));
+  const titleHidden =
+    !logoReady && (logoPending || (!isDouban && !logoUrl && !detail && !loadFailed));
   // 豆瓣只有小尺寸竖版海报，没有高清横幅剧照：桌面/手机统一改为「小海报 + 海报模糊背景」，
   // 不再用海报拉满全屏或留一块黑场。背景取 600 宽档，模糊后足够铺满且不会拉原图。
   const doubanPosterSrc = isDouban && item.posterUrl ? withImageWidth(item.posterUrl, 600) : "";

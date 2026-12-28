@@ -490,7 +490,6 @@ func (a *App) tmdbTitleDetail(ctx context.Context, locale, kind, externalID stri
 		Backdrops:           backdrops,
 		Posters:             posters,
 		BackdropOriginalURL: backdropOriginal,
-		LogoURL:             tmdbLogoURL(raw, client.imageBase, primaryLanguage),
 		Collection:          collection,
 		Related:             related,
 		LibraryLinks:        []discoverLibraryLink{},

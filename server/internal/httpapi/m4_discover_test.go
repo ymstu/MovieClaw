@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -178,6 +179,13 @@ func newDiscoverFakeTMDB(t *testing.T) (*discoverTestServer, string) {
 				"page": 1, "total_pages": 2, "total_results": 12,
 				"results": []any{fakeTV(200, nil)},
 			})
+		case "movie/300/images":
+			writeDiscoverJSON(w, map[string]any{
+				"logos": []any{
+					map[string]any{"file_path": "/logo-en.png", "iso_639_1": "en"},
+					map[string]any{"file_path": "/logo-zh.png", "iso_639_1": "zh"},
+				},
+			})
 		case "movie/300":
 			writeDiscoverJSON(w, map[string]any{
 				"id": 300, "title": "The Matrix", "original_title": "The Matrix",
@@ -207,10 +215,6 @@ func newDiscoverFakeTMDB(t *testing.T) (*discoverTestServer, string) {
 						map[string]any{"file_path": "/p-en.jpg", "width": 2000, "height": 3000, "iso_639_1": "en"},
 						map[string]any{"file_path": "/p-zh.jpg", "width": 2000, "height": 3000, "iso_639_1": "zh"},
 						map[string]any{"file_path": "/p-null.jpg", "width": 2000, "height": 3000, "iso_639_1": nil},
-					},
-					"logos": []any{
-						map[string]any{"file_path": "/logo-en.png", "iso_639_1": "en"},
-						map[string]any{"file_path": "/logo-zh.png", "iso_639_1": "zh"},
 					},
 				},
 				"videos": map[string]any{"results": []any{
@@ -926,8 +930,16 @@ func TestDiscoverTMDBDetailPersonAndInventory(t *testing.T) {
 	if detail["backdrop_original_url"] != fakeURL+"/t/p/original/b300.jpg" {
 		t.Fatalf("backdrop_original_url=%v", detail["backdrop_original_url"])
 	}
-	if detail["logo_url"] != fakeURL+"/t/p/w500/logo-zh.png" {
-		t.Fatalf("logo_url=%v", detail["logo_url"])
+	if detail["logo_url"] != nil {
+		t.Fatalf("detail should not carry separate logo_url: %v", detail["logo_url"])
+	}
+	wantMovieLogoURL := *discoverTitleLogoURL("tmdb", "movie", "300")
+	if title["logo_url"] != wantMovieLogoURL {
+		t.Fatalf("title logo_url=%v want %s", title["logo_url"], wantMovieLogoURL)
+	}
+	resolvedLogo, logoErr := app.resolveDiscoverTitleLogo(context.Background(), "zh-Hans", "movie", "300")
+	if logoErr != nil || resolvedLogo != fakeURL+"/t/p/w500/logo-zh.png" {
+		t.Fatalf("resolved logo=%q err=%v", resolvedLogo, logoErr)
 	}
 	backdrops := detail["backdrops"].([]any)
 	if len(backdrops) != 1 {
@@ -1010,8 +1022,8 @@ func TestDiscoverTMDBDetailPersonAndInventory(t *testing.T) {
 	if genres := title["genres"].([]any); len(genres) != 1 || genres[0] != "动画" {
 		t.Fatalf("tv detail genres=%v", genres)
 	}
-	if detail["logo_url"] != nil {
-		t.Fatalf("tv detail logo_url=%v", detail["logo_url"])
+	if wantTVLogoURL := *discoverTitleLogoURL("tmdb", "tv", "200"); title["logo_url"] != wantTVLogoURL {
+		t.Fatalf("tv title logo_url=%v want %s", title["logo_url"], wantTVLogoURL)
 	}
 	checkStatus("tv detail 200", title, 2, 1, 1)
 	metadata = detail["metadata"].(map[string]any)

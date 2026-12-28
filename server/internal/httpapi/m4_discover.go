@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -160,7 +161,6 @@ type discoverDetail struct {
 	Backdrops           []discoverImage
 	Posters             []discoverImage
 	BackdropOriginalURL *string
-	LogoURL             *string
 	Collection          *discoverCollectionDetail
 	Related             []discoverCard
 	LibraryLinks        []discoverLibraryLink
@@ -180,6 +180,7 @@ type discoverTitleView struct {
 	Overview       string                 `json:"overview"`
 	PosterURL      string                 `json:"poster_url"`
 	BackdropURL    *string                `json:"backdrop_url"`
+	LogoURL        *string                `json:"logo_url"`
 	LibraryStatus  *discoverLibraryStatus `json:"library_status"`
 }
 
@@ -207,7 +208,6 @@ type discoverDetailView struct {
 	Title               discoverTitleView             `json:"title"`
 	Metadata            discoverMetadataView          `json:"metadata"`
 	BackdropOriginalURL *string                       `json:"backdrop_original_url"`
-	LogoURL             *string                       `json:"logo_url"`
 	Videos              []discoverVideo               `json:"videos"`
 	Backdrops           []discoverImage               `json:"backdrops"`
 	Posters             []discoverImage               `json:"posters"`
@@ -272,8 +272,20 @@ func discoverTitleFromCard(card *discoverCard, locale, providerOverride string) 
 		Overview:       card.Overview,
 		PosterURL:      card.PosterURL,
 		BackdropURL:    nonEmptyStringPtr(card.BackdropURL),
+		LogoURL:        discoverTitleLogoURL(source, card.Type, card.ID),
 		LibraryStatus:  card.LibraryStatus,
 	}
+}
+
+// discoverTitleLogoURL 是列表与详情统一的标题 Logo 地址：和海报/横幅一样随条目
+// 一起下发，详情页从列表 seed 即可立即开始加载；真正调用 TMDB images 接口与
+// 拉取图片推迟到浏览器请求该地址时（见 handleDiscoverTitleLogo）。
+func discoverTitleLogoURL(source, kind, id string) *string {
+	if source != "tmdb" || (kind != "movie" && kind != "tv") || !discoverAllDigits(id) {
+		return nil
+	}
+	u := "/api/v1/discover/titles/" + url.PathEscape("tmdb:"+kind+":"+id) + "/logo"
+	return &u
 }
 
 func nonEmptyStringPtr(v *string) *string {
@@ -368,7 +380,6 @@ func discoverDetailViewFrom(detail *discoverDetail, locale, provider string) dis
 		Title:               title,
 		Metadata:            metadata,
 		BackdropOriginalURL: detail.BackdropOriginalURL,
-		LogoURL:             nonEmptyStringPtr(detail.LogoURL),
 		Videos:              videos,
 		Backdrops:           backdrops,
 		Posters:             posters,
@@ -440,6 +451,7 @@ func (a *App) registerDiscoverRoutes(r chi.Router) {
 	r.Get("/api/v1/discover/collections/{collection_ref}/titles", a.handleDiscoverCollectionTitles)
 	r.Get("/api/v1/discover/filters", a.handleDiscoverFilters)
 	r.Get("/api/v1/discover/titles", a.handleDiscoverTitles)
+	r.Get("/api/v1/discover/titles/{title_ref}/logo", a.handleDiscoverTitleLogo)
 	r.Get("/api/v1/discover/titles/{title_ref}", a.handleDiscoverTitleDetails)
 	r.Get("/api/v1/discover/people/{tmdb_person_id}", a.handleDiscoverPersonDetails)
 }
@@ -1142,6 +1154,74 @@ func discoverAllDigits(s string) bool {
 		}
 	}
 	return true
+}
+
+var discoverResolvedLogoCache sync.Map
+
+// resolveDiscoverTitleLogo 解析并缓存标题 Logo 的 TMDB 原图地址；key 含 TMDB
+// 接口/图床地址与语言，测试替身或切换镜像/语言时不会命中旧结果。
+func (a *App) resolveDiscoverTitleLogo(ctx context.Context, locale, kind, id string) (string, *discoverErr) {
+	client, derr := a.newDiscoverTMDBClient(ctx, locale)
+	if derr != nil {
+		return "", derr
+	}
+	primaryLanguage := strings.Split(client.language, "-")[0]
+	key := client.baseURL + "|" + client.imageBase + "|" + kind + "|" + id + "|" + primaryLanguage
+	if cached, ok := discoverResolvedLogoCache.Load(key); ok {
+		return cached.(string), nil
+	}
+	raw, derr := client.getJSON(ctx, kind+"/"+id+"/images", map[string]string{
+		"include_image_language": primaryLanguage + ",en,null",
+	})
+	if derr != nil {
+		return "", derr
+	}
+	logoURL := ""
+	if logo := tmdbLogoURL(map[string]any{"images": raw}, client.imageBase, primaryLanguage); logo != nil {
+		logoURL = *logo
+	}
+	discoverResolvedLogoCache.Store(key, logoURL)
+	return logoURL, nil
+}
+
+func (a *App) handleDiscoverTitleLogo(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	ctx := r.Context()
+	if _, ok := a.requireLogin(w, r, locale); !ok {
+		return
+	}
+	ref := discoverPathParam(r, "title_ref")
+	provider, mediaType, externalID, valid := discoverParseTitleRef(ref)
+	if !valid || provider != "tmdb" {
+		writeAppError(w, r, locale, &apperr.Error{
+			Status:  http.StatusNotFound,
+			Code:    "RESOURCE_NOT_FOUND",
+			Message: "未找到标题 Logo",
+		})
+		return
+	}
+	logoURL, derr := a.resolveDiscoverTitleLogo(ctx, locale, mediaType, externalID)
+	if derr != nil {
+		writeDiscoverError(w, r, locale, derr)
+		return
+	}
+	if logoURL == "" {
+		writeAppError(w, r, locale, &apperr.Error{
+			Status:  http.StatusNotFound,
+			Code:    "RESOURCE_NOT_FOUND",
+			Message: "未找到标题 Logo",
+		})
+		return
+	}
+	data, contentType, err := a.imageProxyGetOrFetch(ctx, logoURL)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
 }
 
 func (a *App) handleDiscoverTitleDetails(w http.ResponseWriter, r *http.Request) {

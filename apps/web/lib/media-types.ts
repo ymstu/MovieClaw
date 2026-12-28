@@ -81,6 +81,8 @@ export interface MediaItem {
   posterUrl: string;
   /** 仅 Hero 精选项需要的宽幅背景图 */
   backdropUrl?: string;
+  /** 标题 Logo 图（列表阶段随条目一起下发，详情页标题优先展示）；缺失或失败回退文字标题 */
+  logoUrl?: string;
   /** 有在位文件时的库存摘要；无匹配或旧接口响应时为空。 */
   libraryStatus?: MediaLibraryStatus | null;
   /** 库存条目的海报角标数据（见 PosterVisualItem.libraryBadges）；发现页条目不带 */
