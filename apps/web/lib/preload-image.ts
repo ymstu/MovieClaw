@@ -3,7 +3,7 @@
  * 同一 URL 只发起一次请求，加载失败也不重试；普通预加载限制并发，避免一屏卡片同时回源
  * 挤占连接，悬停/聚焦的卡片走 urgent 立即插队。元素在完成前保留引用，避免被 GC 提前中断。
  */
-const MAX_CONCURRENT = 4;
+const MAX_CONCURRENT = 6;
 const requested = new Set<string>();
 const queued = new Set<string>();
 const active = new Set<string>();

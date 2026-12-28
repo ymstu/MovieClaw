@@ -264,7 +264,7 @@ export function PosterCardVisual({
           observer.disconnect();
         }
       },
-      { rootMargin: "160px" },
+      { rootMargin: "400px 120px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
