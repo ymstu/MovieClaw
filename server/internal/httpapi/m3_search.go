@@ -1411,18 +1411,18 @@ func (a *App) searchOneSiteWith(ctx context.Context, cfg sites.SiteConfig, keywo
 }
 
 type searchParams struct {
-	Keyword          string
-	Also             []string
-	Categories       []string
-	Sites            []string
-	Label            *string
-	LabelKey         *string
-	LabelText        string
-	Page             int
-	PosterMode       bool
-	NoHistory        bool
-	IncludeUhdcQuark bool
-	Allowed          map[string]bool
+	Keyword    string
+	Also       []string
+	Categories []string
+	Sites      []string
+	Label      *string
+	LabelKey   *string
+	LabelText  string
+	Page       int
+	PosterMode bool
+	NoHistory  bool
+	IncludePan bool
+	Allowed    map[string]bool
 }
 
 func (p *searchParams) historyLabel() *string {
@@ -1470,7 +1470,7 @@ func parseSearchParams(w http.ResponseWriter, r *http.Request, locale string) (*
 			p.LabelText = tr
 		}
 	}
-	for _, key := range []string{"no_history", "poster_mode", "include_uhdc_quark"} {
+	for _, key := range []string{"no_history", "poster_mode", "include_pan"} {
 		if raw := q.Get(key); raw != "" {
 			switch strings.ToLower(raw) {
 			case "true", "1", "yes", "on":
@@ -1480,7 +1480,7 @@ func parseSearchParams(w http.ResponseWriter, r *http.Request, locale string) (*
 				case "poster_mode":
 					p.PosterMode = true
 				default:
-					p.IncludeUhdcQuark = true
+					p.IncludePan = true
 				}
 			case "false", "0", "no", "off":
 			default:
@@ -1720,7 +1720,7 @@ func searchRunKey(owner int64, p *searchParams, record bool) string {
 		sort.Strings(allowed)
 	}
 	return fmt.Sprintf("%d|%s|%s|%s|%s|%s|%s|%t|%t|%d|%s", owner, p.Keyword, strings.Join(also, "\x1f"),
-		strings.Join(cats, "\x1f"), strings.Join(siteList, "\x1f"), label, labelKey, record, p.IncludeUhdcQuark, p.Page, strings.Join(allowed, ","))
+		strings.Join(cats, "\x1f"), strings.Join(siteList, "\x1f"), label, labelKey, record, p.IncludePan, p.Page, strings.Join(allowed, ","))
 }
 
 func (reg *searchRunRegistry) getOrStart(key string, fresh bool, start func() *searchRun) *searchRun {
@@ -1767,7 +1767,7 @@ func (a *App) startSearchRun(ctx context.Context, p *searchParams, cfgs []sites.
 		tasks := make([]searchTask, 0, len(cfgs))
 		for _, cfg := range cfgs {
 			fetch := a.fetchSiteSearch
-			if p.IncludeUhdcQuark && cfg.SiteID == "uhdc" && strings.TrimSpace(p.Keyword) != "" {
+			if p.IncludePan && cfg.SiteID == "uhdc" && strings.TrimSpace(p.Keyword) != "" {
 				fetch = a.fetchUhdcPanelSearch
 			}
 			tasks = append(tasks, searchTask{cfg: cfg, fetch: fetch})

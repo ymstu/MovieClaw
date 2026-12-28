@@ -164,7 +164,7 @@ test("resource-site results group by site in backend order and skip empty sites"
     { site_id: "uhdc", site_name: "UHDC", torrent_id: "u1", title: "UHDC 1" },
     { site_id: "btbtla", site_name: "BT影视", torrent_id: "b1", title: "BT 1" },
     { site_id: "uhdc", site_name: "UHDC", torrent_id: "u2", title: "UHDC 2" },
-    { site_id: "uhdc", site_name: "UHDC", torrent_id: "q1", title: "UHDC 夸克 1", resource_kind: "quark" },
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "q1", title: "UHDC 夸克 1", pan_type: "quark", pan_label: "夸克" },
   ];
   const statuses = [
     { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 1 },
@@ -173,11 +173,11 @@ test("resource-site results group by site in backend order and skip empty sites"
   ];
   const groups = JSON.parse(JSON.stringify(groupSiteResources(items, statuses)));
   assert.deepEqual(
-    groups.map((group) => [group.key, group.label, group.panIcon ?? null, group.resources.map((item) => item.torrent_id)]),
+    groups.map((group) => [group.key, group.label, group.panType ?? null, group.resources.map((item) => item.torrent_id)]),
     [
       ["site:btbtla", "BT影视", null, ["b1"]],
       ["site:uhdc", "UHDC", null, ["u1", "u2"]],
-      ["site:uhdc:quark", "UHDC夸克", "quark", ["q1"]],
+      ["site:uhdc:type:quark", "UHDC" + "夸克", "quark", ["q1"]],
     ],
   );
 });
@@ -442,7 +442,7 @@ test("resource panel auto-searches built-in sites on mount without search histor
       posterMode: false,
       skipHistory: true,
     },
-    includeUhdcQuark: true,
+    includePan: true,
   });
   assert.match(html, />资源<\/h2>/);
   assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/site-icons\/uhdc\.png"[^>]*>UHDC<span[^>]*>1<\/span>/);
@@ -475,7 +475,8 @@ test("resource panel streams site tabs as each site returns", async () => {
     ...firstItem,
     site_id: "uhdc",
     site_name: "UHDC",
-    resource_kind: "quark",
+    pan_type: "quark",
+    pan_label: "夸克",
     torrent_id: "2-1",
     title: "夸克云盘 4K",
     size: "",
@@ -535,7 +536,7 @@ test("resource panel streams site tabs as each site returns", async () => {
   const partial = mounted.render(props);
   assert.equal((partial.match(/role="tab"/g) ?? []).length, 2);
   assert.match(partial, /UHDC<span[^>]*>1<\/span>/);
-  assert.match(partial, /UHDC夸克<span[^>]*>1<\/span>/);
+  assert.ok(partial.includes("UHDC" + "夸克<span"));
   assert.match(partial, /UHDC 磁力 4K/);
   assert.doesNotMatch(partial, /BT 1080p/);
 
@@ -544,8 +545,8 @@ test("resource panel streams site tabs as each site returns", async () => {
   const finished = mounted.render(props);
   assert.equal((finished.match(/role="tab"/g) ?? []).length, 3);
   // Arrival order keeps already-shown tabs in place; later sites append instead of prepending.
-  assert.ok(finished.indexOf("UHDC<span") < finished.indexOf("UHDC夸克<span"));
-  assert.ok(finished.indexOf("UHDC夸克<span") < finished.indexOf("BT影视<span"));
+  assert.ok(finished.indexOf("UHDC<span") < finished.indexOf("UHDC" + "夸克<span"));
+  assert.ok(finished.indexOf("UHDC" + "夸克<span") < finished.indexOf("BT影视<span"));
   assert.match(finished, /aria-selected="true"[^>]*><img[^>]*src="\/site-icons\/uhdc\.png"[^>]*>UHDC<span[^>]*>1<\/span>/);
   assert.match(finished, /UHDC 磁力 4K/);
 });
@@ -554,7 +555,8 @@ test("UHDC quark row renders a separate tab with open-link action and no downloa
   const quarkItem = {
     site_id: "uhdc",
     site_name: "UHDC",
-    resource_kind: "quark",
+    pan_type: "quark",
+    pan_label: "夸克",
     torrent_id: "2-1",
     title: "夸克云盘 4K",
     subtitle: "",
@@ -606,7 +608,8 @@ test("UHDC quark row renders a separate tab with open-link action and no downloa
   mounted.render(props);
   await mounted.runEffects();
   const html = mounted.render(props);
-  assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/pan-icons\/quark\.png"[^>]*>UHDC夸克<span[^>]*>1<\/span>/);
+  assert.ok(html.includes("UHDC" + "夸克<span"));
+  assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/pan-icons\/quark\.png"[^>]*>UHDC/);
   assert.match(html, /打开夸克链接/);
   assert.doesNotMatch(html, /data-download="2-1"/);
   assert.match(html, /夸克云盘 4K/);

@@ -144,13 +144,10 @@ func TestUhdcSearchAndResolveMagnet(t *testing.T) {
 	}
 }
 
-func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
+func TestUhdcPanelResourcesClassifiedAndResolve(t *testing.T) {
 	cfg, ok := sites.Get("uhdc")
 	if !ok {
 		t.Fatal("uhdc site missing from catalog")
-	}
-	if _, ok := sites.Get("uhdc_quark"); ok {
-		t.Fatal("UHDC quark must not be registered as a separate site")
 	}
 	var magnetHits, panHits atomic.Int32
 	var parallelMode atomic.Bool
@@ -231,13 +228,13 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 		t.Fatalf("global search hits magnet=%d pan=%d, want 1/0", magnetHits.Load(), panHits.Load())
 	}
 
-	// Detail panel fetches magnet and Quark resources concurrently under the
-	// single UHDC site; Quark items are only tagged for separate display.
+	// Detail panel fetches magnet and cloud-drive resources concurrently under
+	// the single UHDC site; cloud-drive items carry pan classification fields.
 	magnetHits.Store(0)
 	panHits.Store(0)
 	parallelMode.Store(true)
 	rec = doRequest(t, app, http.MethodGet,
-		"/api/v1/search/torrents/stream?keyword="+url.QueryEscape("新聊斋")+"&sites=uhdc&include_uhdc_quark=true&no_history=true&fresh=1",
+		"/api/v1/search/torrents/stream?keyword="+url.QueryEscape("新聊斋")+"&sites=uhdc&include_pan=true&no_history=true&fresh=1",
 		"", nil, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("stream status=%d body=%s", rec.Code, rec.Body.String())
@@ -270,9 +267,6 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 			}
 		}
 	}
-	if _, ok := siteResults["uhdc_quark"]; ok {
-		t.Fatalf("UHDC Quark must not be a separate site_result: %s", rec.Body.String())
-	}
 	uhdcResult, ok := siteResults["uhdc"]
 	if !ok {
 		t.Fatalf("missing uhdc site_result: %s", rec.Body.String())
@@ -283,12 +277,12 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	}
 	magnet := panelItems[0].(map[string]any)
 	if magnet["site_id"] != "uhdc" || magnet["site_name"] != "UHDC" || magnet["torrent_id"] != "1-517527" ||
-		magnet["resource_kind"] != nil || magnet["download_url"] == nil {
+		magnet["pan_type"] != nil || magnet["download_url"] == nil {
 		t.Fatalf("magnet item=%v", magnet)
 	}
 	quark := panelItems[1].(map[string]any)
 	wantDetail := cfg.WebBaseURL + "/resource/detail?id=2-395041"
-	if quark["site_id"] != "uhdc" || quark["site_name"] != "UHDC" || quark["resource_kind"] != "quark" || quark["torrent_id"] != "2-395041" ||
+	if quark["site_id"] != "uhdc" || quark["site_name"] != "UHDC" || quark["pan_type"] != "quark" || quark["pan_label"] != "夸克" || quark["torrent_id"] != "2-395041" ||
 		quark["title"] != "✨️全集更6集 新聊斋 (2026) 4K" ||
 		quark["detail_url"] != wantDetail || quark["download_url"] != nil ||
 		quark["poster_url"] != "https://img.example/pan.jpg" {

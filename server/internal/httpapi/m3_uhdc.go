@@ -252,6 +252,20 @@ func uhdcDownloadTypeName(it uhdcListItem) string {
 	return names[0]
 }
 
+func uhdcPanType(it uhdcListItem) string {
+	if strings.Contains(uhdcDownloadTypeName(it), "夸克") {
+		return "quark"
+	}
+	return ""
+}
+
+func uhdcPanLabel(it uhdcListItem) string {
+	if uhdcPanType(it) == "quark" {
+		return "夸克"
+	}
+	return ""
+}
+
 func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
 	return a.fetchUhdcSearchByType(ctx, cfg, keywords, page, "1", false)
 }
@@ -261,8 +275,9 @@ func (a *App) fetchUhdcPanSearch(ctx context.Context, cfg sites.SiteConfig, keyw
 }
 
 // fetchUhdcPanelSearch backs the detail resource panel: UHDC magnets and
-// UHDC Quark cloud resources are fetched concurrently as one UHDC site search,
-// with Quark items tagged only for separate display in the UI.
+// cloud-drive resources are fetched concurrently as one UHDC site search.
+// Cloud-drive items carry standard pan_type/pan_label fields for display
+// classification, same as Re0 netdisk resources.
 func (a *App) fetchUhdcPanelSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
 	var (
 		wg            sync.WaitGroup
@@ -291,15 +306,12 @@ func (a *App) fetchUhdcPanelSearch(ctx context.Context, cfg sites.SiteConfig, ke
 	}
 	items := make([]map[string]any, 0, len(magnetItems)+len(quarkItems))
 	items = append(items, magnetItems...)
-	for _, item := range quarkItems {
-		item["resource_kind"] = "quark"
-		items = append(items, item)
-	}
+	items = append(items, quarkItems...)
 	hasMore := (magnetHasMore != nil && *magnetHasMore) || (quarkHasMore != nil && *quarkHasMore)
 	return items, &hasMore, nil
 }
 
-func (a *App) fetchUhdcSearchByType(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int, downType string, quarkOnly bool) ([]map[string]any, *bool, error) {
+func (a *App) fetchUhdcSearchByType(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int, downType string, panOnly bool) ([]map[string]any, *bool, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -376,7 +388,7 @@ func (a *App) fetchUhdcSearchByType(ctx context.Context, cfg sites.SiteConfig, k
 				if it.DownType != 0 && it.DownType != 4 {
 					continue
 				}
-				if quarkOnly && !strings.Contains(uhdcDownloadTypeName(it), "夸克") {
+				if panOnly && uhdcPanType(it) == "" {
 					continue
 				}
 			}
@@ -402,11 +414,7 @@ func (a *App) fetchUhdcSearchByType(ctx context.Context, cfg sites.SiteConfig, k
 				}
 			}
 			var downloadURL any = detailURL
-			if quarkOnly {
-				// UHDC 网盘资源不能交给下载器；链接需要登录 UHDC 后按需解析。
-				downloadURL = nil
-			}
-			items = append(items, map[string]any{
+			item := map[string]any{
 				"torrent_id": id, "title": title, "subtitle": "",
 				"category": nil, "site_category_id": nil, "site_category_name": nil,
 				"size": size, "size_bytes": parseSizeText(size),
@@ -415,7 +423,14 @@ func (a *App) fetchUhdcSearchByType(ctx context.Context, cfg sites.SiteConfig, k
 				"free": false, "free_deadline": nil, "download_volume_factor": 1.0, "upload_volume_factor": 1.0,
 				"hit_and_run": nil, "detail_url": detailURL, "download_url": downloadURL,
 				"site_id": cfg.SiteID, "site_name": cfg.DisplayName, "attrs": siteSearchAttrs(uhdcItemLabels(it)),
-			})
+			}
+			if panType, panLabel := uhdcPanType(it), uhdcPanLabel(it); panType != "" {
+				// UHDC 网盘资源不能交给下载器；链接需要登录 UHDC 后按需解析。
+				item["download_url"] = nil
+				item["pan_type"] = panType
+				item["pan_label"] = panLabel
+			}
+			items = append(items, item)
 			if len(items) >= uhdcMaxItems {
 				break
 			}

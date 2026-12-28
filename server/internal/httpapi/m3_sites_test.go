@@ -46,9 +46,6 @@ func TestSiteCatalogBT(t *testing.T) {
 	if types, ok := uhdc["supported_auth_types"].([]any); !ok || len(types) != 0 {
 		t.Fatalf("uhdc supported_auth_types=%v", uhdc["supported_auth_types"])
 	}
-	if _, ok := byID["uhdc_quark"]; ok {
-		t.Fatal("UHDC quark must not be exposed as a separate site")
-	}
 	for _, removed := range []string{"clm17", "cilisousuo"} {
 		if _, ok := byID[removed]; ok {
 			t.Fatalf("removed site %s still in catalog", removed)

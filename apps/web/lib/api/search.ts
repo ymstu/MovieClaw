@@ -78,8 +78,9 @@ export interface TorrentAttrs {
 export interface TorrentHit {
   site_id: string;
   site_name: string;
-  /** 资源展示分组提示；UHDC 网盘资源为 "quark"，界面据此拆出「UHDC夸克」标签页 */
-  resource_kind?: string | null;
+  /** 网盘资源分类（与 Re0 网盘资源一致）；磁力资源不填 */
+  pan_type?: string | null;
+  pan_label?: string | null;
   torrent_id: string;
   title: string;
   subtitle: string;
@@ -375,8 +376,8 @@ export interface SearchParams {
    * 离开搜索页再回来、刷新都直接接上那次搜索，不重新打站（#920）
    */
   fresh?: boolean;
-  /** 详情页资源面板用：UHDC 磁力与夸克网盘资源在一次流式搜索里并行返回 */
-  includeUhdcQuark?: boolean;
+  /** 详情页资源面板用：同时返回站点附带的网盘分类资源 */
+  includePan?: boolean;
 }
 
 /**
@@ -395,7 +396,7 @@ export function searchTorrents(
   );
 }
 
-function searchParamsOf({ keyword, also, scope, page, fresh, includeUhdcQuark }: SearchParams): URLSearchParams {
+function searchParamsOf({ keyword, also, scope, page, fresh, includePan }: SearchParams): URLSearchParams {
   const params = new URLSearchParams({ keyword });
   for (const word of also ?? []) params.append("also_keywords", word);
   for (const c of scope?.categories ?? []) params.append("categories", c);
@@ -408,7 +409,7 @@ function searchParamsOf({ keyword, also, scope, page, fresh, includeUhdcQuark }:
   if (scope?.posterMode) params.set("poster_mode", "true");
   if (page && page > 1) params.set("page", String(page));
   if (fresh) params.set("fresh", "true");
-  if (includeUhdcQuark) params.set("include_uhdc_quark", "true");
+  if (includePan) params.set("include_pan", "true");
   return params;
 }
 

@@ -125,13 +125,8 @@ export interface SiteResourceGroup {
   key: string;
   siteId: string;
   label: string;
-  panIcon?: string;
+  panType?: string;
   resources: TorrentHit[];
-}
-
-/** UHDC 夸克网盘资源仍归属 UHDC 站点，只在资源面板拆成独立标签页展示。 */
-function isUhdcQuarkResource(resource: TorrentHit): boolean {
-  return resource.site_id === "uhdc" && resource.resource_kind === "quark";
 }
 
 const PAN_ICON_SRC: Record<string, string> = {
@@ -240,34 +235,33 @@ export function groupSiteResources(
   for (const siteId of order) {
     const resources = items.filter((item) => item.site_id === siteId);
     if (resources.length === 0) continue;
-    if (siteId === "uhdc") {
-      const magnetResources = resources.filter((item) => !isUhdcQuarkResource(item));
-      const quarkResources = resources.filter(isUhdcQuarkResource);
-      if (magnetResources.length > 0) {
-        groups.push({
-          key: "site:uhdc",
-          siteId,
-          label: siteNames.get(siteId) || magnetResources[0].site_name || siteId,
-          resources: magnetResources,
-        });
+    const siteLabel = siteNames.get(siteId) || resources[0].site_name || siteId;
+    const buckets = new Map<string, { type: string; label: string; resources: TorrentHit[] }>();
+    const bucketOrder: string[] = [];
+    for (const resource of resources) {
+      const rawType = (resource.pan_type ?? "").trim().toLowerCase();
+      const rawLabel = (resource.pan_label ?? "").trim();
+      const key = rawType ? `type:${rawType}` : rawLabel ? `label:${rawLabel.toLowerCase()}` : "";
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        const type = rawType || PAN_LABEL_TYPES[rawLabel.toLowerCase()] || "";
+        const label = PAN_TYPE_LABELS[type] || rawLabel || rawType;
+        bucket = { type, label, resources: [] };
+        buckets.set(key, bucket);
+        bucketOrder.push(key);
       }
-      if (quarkResources.length > 0) {
-        groups.push({
-          key: "site:uhdc:quark",
-          siteId,
-          label: "UHDC夸克",
-          panIcon: "quark",
-          resources: quarkResources,
-        });
-      }
-      continue;
+      bucket.resources.push(resource);
     }
-    groups.push({
-      key: `site:${siteId}`,
-      siteId,
-      label: siteNames.get(siteId) || resources[0].site_name || siteId,
-      resources,
-    });
+    for (const key of bucketOrder) {
+      const bucket = buckets.get(key)!;
+      groups.push({
+        key: key ? `site:${siteId}:${key}` : `site:${siteId}`,
+        siteId,
+        label: key ? `${siteLabel}${bucket.label}` : siteLabel,
+        panType: key ? bucket.type : undefined,
+        resources: bucket.resources,
+      });
+    }
   }
   return groups;
 }
@@ -653,13 +647,14 @@ function SiteResourceRow({
   const size = resource.size ?? (resource.size_bytes > 0 ? formatBytes(resource.size_bytes) : "");
   const published = resource.upload_time ? formatRelativeTime(resource.upload_time, locale) : "";
   const labels = stringList(resource.attrs?.site_labels);
-  const isUhdcQuark = isUhdcQuarkResource(resource);
+  const panType = (resource.pan_type ?? "").trim().toLowerCase();
+  const isPanResource = Boolean(panType || (resource.pan_label ?? "").trim());
   const [resolvingPanLink, setResolvingPanLink] = useState(false);
   const [panLink, setPanLink] = useState<ResolvedSiteDownload | null>(null);
   const resolvePanLink = () => {
     if (resolvingPanLink || !resource.detail_url) return;
     setResolvingPanLink(true);
-    resolveSiteDownload("uhdc", resource.detail_url)
+    resolveSiteDownload(resource.site_id, resource.detail_url)
       .then((resolved) => setPanLink(resolved))
       .catch((error) => toast.error((error as Error).message))
       .finally(() => setResolvingPanLink(false));
@@ -696,7 +691,7 @@ function SiteResourceRow({
             {t("search.torrent.details")}
           </a>
         )}
-        {isUhdcQuark && resource.detail_url && (
+        {isPanResource && resource.detail_url && (
           panLink ? (
             <a
               href={panLink.url}
@@ -753,7 +748,7 @@ type ResourceTab =
       key: string;
       label: string;
       siteId: string;
-      panIcon?: string;
+      panType?: string;
       count: number;
       resources: TorrentHit[];
     };
@@ -847,7 +842,7 @@ export function Re0Resources({
           posterMode: false,
           skipHistory: true,
         },
-        includeUhdcQuark: true,
+        includePan: true,
       },
       (event) => {
         if (controller.signal.aborted) return;
@@ -909,7 +904,7 @@ export function Re0Resources({
       key: group.key,
       label: group.label,
       siteId: group.siteId,
-      panIcon: group.panIcon,
+      panType: group.panType,
       count: group.resources.length,
       resources: group.resources,
     })),
@@ -961,8 +956,8 @@ export function Re0Resources({
                 >
                   {tab.kind === "pan" ? (
                     <PanIcon type={tab.type} />
-                  ) : tab.panIcon ? (
-                    <PanIcon type={tab.panIcon} />
+                  ) : tab.panType ? (
+                    <PanIcon type={tab.panType} />
                   ) : (
                     <SiteIcon siteId={tab.siteId} />
                   )}
