@@ -617,16 +617,41 @@ func fileHeight(resolution *string) int {
 	return 0
 }
 
-func capabilitySupportsDirect(cap map[string]any, file *streamFile, maxHeight int) bool {
+func browserSafeAudioCodec(codec string) bool {
+	switch strings.ToLower(strings.TrimSpace(codec)) {
+	case "aac", "mp3", "opus":
+		return true
+	}
+	return false
+}
+
+func capabilitySupportsAudio(cap map[string]any, codec string) bool {
+	if strings.TrimSpace(codec) == "" {
+		return false
+	}
+	if auds, ok := cap["audio"].([]any); ok {
+		for _, item := range auds {
+			if m, ok := item.(map[string]any); ok {
+				if strings.EqualFold(stringVal(m["codec"]), codec) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func capabilitySupportsDirect(cap map[string]any, file *streamFile, maxHeight int, cloudBacked bool) bool {
 	if v, ok := cap["universal"].(bool); ok && v {
 		return true
 	}
-	if strings.EqualFold(filepath.Ext(file.FilePath), ".strm") {
+	if !cloudBacked && strings.EqualFold(filepath.Ext(file.FilePath), ".strm") {
 		return true
 	}
 	// Virtual library files are 115 shares: playback is only a 302 redirect to
-	// the CDN, never a local transcode.
-	if strings.HasPrefix(filepath.ToSlash(file.FilePath), "/virtual/") {
+	// the CDN, never a local transcode. Cloud-backed virtual files are relayed
+	// and transcoded by the server, so they go through the normal checks.
+	if !cloudBacked && strings.HasPrefix(filepath.ToSlash(file.FilePath), "/virtual/") {
 		return true
 	}
 	fileCodec := strings.ToLower(derefStr(file.VideoCodec))
@@ -659,17 +684,7 @@ func capabilitySupportsDirect(cap map[string]any, file *streamFile, maxHeight in
 	}
 	audio := parseAudioStreams(file.AudioRaw)
 	if len(audio) > 0 {
-		audioOK := false
-		if auds, ok := cap["audio"].([]any); ok {
-			for _, item := range auds {
-				if m, ok := item.(map[string]any); ok {
-					if codec, _ := m["codec"].(string); strings.EqualFold(codec, audio[0].Codec) {
-						audioOK = true
-					}
-				}
-			}
-		}
-		if !audioOK {
+		if !capabilitySupportsAudio(cap, audio[0].Codec) {
 			return false
 		}
 	}
@@ -745,7 +760,7 @@ func buildDirectDecision(file *streamFile, universal bool) playbackDecisionView 
 
 // buildTranscodeDecision returns the tier-3 hardware transcode plan the Python
 // reference produces when the client cannot direct-play the fixture.
-func buildTranscodeDecision(file *streamFile, cap map[string]any, maxHeight int) playbackDecisionView {
+func buildTranscodeDecision(file *streamFile, cap map[string]any, maxHeight int, cloudBacked bool) playbackDecisionView {
 	audioStreams := parseAudioStreams(file.AudioRaw)
 	subStreams := parseSubtitleStreams(file.SubtitleRaw)
 	audioTracks := make([]decideAudioTrackView, 0, len(audioStreams))
@@ -792,30 +807,45 @@ func buildTranscodeDecision(file *streamFile, cap map[string]any, maxHeight int)
 		}
 		if deviceMax > 0 && sourceHeight > deviceMax {
 			videoReason = fmt.Sprintf("%s 超出设备可解码的分辨率，已降分辨率", derefStr(file.Resolution))
-		} else if capabilitySupportsDirect(cap, file, 0) {
+		} else if capabilitySupportsDirect(cap, file, 0, cloudBacked) {
 			videoReason = "视频编码 " + strings.ToUpper(derefStr(file.VideoCodec)) + " 可直通"
 		}
 	}
+	audioAction := "copy"
+	audioDownmix := false
 	var audioCodec *string
 	var audioChannels *int
 	var audioTrackRef *string
 	audioReason := "无音轨"
 	if len(audioStreams) > 0 {
-		c := audioStreams[0].Codec
-		audioCodec = &c
+		c := strings.ToLower(audioStreams[0].Codec)
 		ch := 2
 		if audioStreams[0].Channels != nil {
 			ch = *audioStreams[0].Channels
 		}
-		audioChannels = &ch
 		audioTrackRef = strPtrOrNil("embedded:0")
-		audioReason = "音轨 " + strings.ToUpper(c) + " 可直通"
+		if browserSafeAudioCodec(c) || capabilitySupportsAudio(cap, c) {
+			audioCodec = &c
+			audioChannels = &ch
+			audioReason = "音轨 " + strings.ToUpper(c) + " 可直通"
+		} else {
+			audioAction = "transcode"
+			out := "aac"
+			outCh := ch
+			if outCh > 2 {
+				outCh = 2
+				audioDownmix = true
+			}
+			audioCodec = &out
+			audioChannels = &outCh
+			audioReason = "音轨 " + strings.ToUpper(c) + " 浏览器不支持，转为 AAC"
+		}
 	}
 	videoCodec := strPtrOrNil("h264")
 	return playbackDecisionView{
 		Outcome: "plan", Tier: 3, FileID: file.ID, Container: "hls-fmp4",
 		Video:       videoPlanView{Action: "transcode", Codec: videoCodec, Height: &height, ToneMap: derefStr(file.HDR) != "", BitrateCapBps: nil, BurnSubtitle: nil},
-		Audio:       audioPlanView{Action: "copy", TrackRef: audioTrackRef, Codec: audioCodec, Channels: audioChannels, Downmix: false},
+		Audio:       audioPlanView{Action: audioAction, TrackRef: audioTrackRef, Codec: audioCodec, Channels: audioChannels, Downmix: audioDownmix},
 		AudioTracks: audioTracks, Subtitles: subtitles,
 		DegradedFrom: nil, Disc: nil, DiscPlaylist: nil, CostHint: nil, CanSelfEnable: nil,
 		SettingNamespace: nil, SettingKey: nil,
@@ -919,8 +949,16 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	if !shareBacked && !cloudBacked && !capabilitySupportsDirect(capObj, file, maxHeight) {
-		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight), "success")
+	if cloudBacked {
+		cloudInfo, cerr := a.Library.CloudFileByLibraryFile(ctx, file.ID)
+		if cerr != nil {
+			writeAppError(w, r, locale, cerr)
+			return
+		}
+		file = a.probeCloudPlaybackFile(ctx, file, cloudInfo)
+	}
+	if !shareBacked && !capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
+		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight, cloudBacked), "success")
 		return
 	}
 	plan := buildDirectDecision(file, universal)
@@ -1092,12 +1130,13 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
+		file = a.probeCloudPlaybackFile(ctx, file, cloudInfo)
 	}
 	var decision playbackDecisionView
-	if shareBacked || cloudBacked || capabilitySupportsDirect(capObj, file, maxHeight) {
+	if shareBacked || capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
 		decision = buildDirectDecision(file, universal)
 	} else {
-		decision = buildTranscodeDecision(file, capObj, maxHeight)
+		decision = buildTranscodeDecision(file, capObj, maxHeight, cloudBacked)
 	}
 	var watch *playbackStateView
 	var startMs int64

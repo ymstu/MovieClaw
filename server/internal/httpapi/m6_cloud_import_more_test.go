@@ -668,3 +668,51 @@ func TestCloudFileEntryDeleteCleansRecords(t *testing.T) {
 		}
 	}
 }
+
+func TestCloudPlaybackDecisionTranscodesUnsupportedContainerAndAudio(t *testing.T) {
+	app, _, tmdb := newCloudTestApp(t)
+	tmdb.addMovie(558, "转码电影", 2024)
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	libID := createCloudLibrary(t, app, admin, "movie", true, "")
+	magnet := "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF18&dn=Transcode"
+	importCloudForTest(t, app, admin, libID,
+		fmt.Sprintf(`{"provider":"quark","account_id":%d,"magnet_url":%q,"title":"转码电影","tmdb_id":558}`, accountID, magnet))
+	var fileID int64
+	if err := app.DB.SQL.QueryRow(`SELECT id FROM library_file WHERE library_id = ? LIMIT 1`, libID).Scan(&fileID); err != nil {
+		t.Fatal(err)
+	}
+	jobID, _ := prepareCloudForTest(t, app, admin, fileID)
+	waitJobDone(t, app, jobID)
+	waitCloudReady(t, app, admin, fileID)
+
+	if _, err := app.DB.SQL.Exec(`UPDATE library_file SET container = 'mkv', resolution = '1080p', video_codec = 'h264',
+		duration_seconds = 120, audio_streams = '[{"codec":"truehd","channels":8}]' WHERE id = ?`, fileID); err != nil {
+		t.Fatal(err)
+	}
+	rec := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"file_id": fileID,
+		"capability": map[string]any{
+			"video":      []any{map[string]any{"codec": "h264", "max_height": 1080}},
+			"audio":      []any{map[string]any{"codec": "aac"}},
+			"containers": []any{"mkv"},
+		},
+	}, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("decide status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	plan := dataMap(t, rec)
+	if plan["tier"].(float64) != 3 || plan["container"] != "hls-fmp4" {
+		t.Fatalf("plan = %#v", plan)
+	}
+	audio, _ := plan["audio"].(map[string]any)
+	if audio["action"] != "transcode" || audio["codec"] != "aac" || audio["downmix"] != true {
+		t.Fatalf("audio = %#v", audio)
+	}
+
+	sess := &transcodeSession{SourcePath: app.cloudRelaySourceURL("token-1")}
+	path, _, _, inputOptions, err := app.localSourceOptions(sess)
+	if err != nil || !strings.HasPrefix(path, "http://127.0.0.1:") || !strings.Contains(strings.Join(inputOptions, " "), "-protocol_whitelist") {
+		t.Fatalf("cloud source path=%q options=%v err=%v", path, inputOptions, err)
+	}
+}

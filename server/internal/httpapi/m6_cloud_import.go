@@ -758,6 +758,34 @@ func (a *App) handleCloudPlayback(w http.ResponseWriter, r *http.Request) {
 	a.serveCloudPlayback(w, r, locale, rec)
 }
 
+func (a *App) cloudRelaySourceURL(publicToken string) string {
+	port := a.Cfg.Port
+	if port <= 0 {
+		port = 8000
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d/api/v1/playback/cloud/%s", port, publicToken)
+}
+
+// probeCloudPlaybackFile lazily ffprobes a ready cloud file through the local
+// relay so playback decisions have real container/codec/duration metadata.
+func (a *App) probeCloudPlaybackFile(ctx context.Context, file *streamFile, rec *library.CloudFileRecord) *streamFile {
+	if file == nil || rec == nil || rec.State != library.CloudStateReady || strings.TrimSpace(rec.PublicToken) == "" {
+		return file
+	}
+	if file.VideoCodec != nil && strings.TrimSpace(*file.VideoCodec) != "" {
+		return file
+	}
+	res, err := a.Library.ProbeShareFile(ctx, file.ID, a.cloudRelaySourceURL(rec.PublicToken), "", true)
+	if err != nil || res == nil || res.Status != "probed" {
+		return file
+	}
+	reloaded, err := a.loadStreamFile(ctx, file.ID)
+	if err != nil || reloaded == nil {
+		return file
+	}
+	return reloaded
+}
+
 func (a *App) serveCloudPlayback(w http.ResponseWriter, r *http.Request, locale string, rec *library.CloudFileRecord) {
 	ctx := r.Context()
 	if rec.State != library.CloudStateReady || strings.TrimSpace(rec.RemoteFileID) == "" {

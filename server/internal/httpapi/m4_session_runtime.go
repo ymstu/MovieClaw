@@ -20,6 +20,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 )
 
@@ -315,7 +316,14 @@ func (a *App) startTranscodeSession(ctx context.Context, ownerID int64, file *st
 	if err := a.checkSessionDisk(quota); err != nil {
 		return nil, err
 	}
-	placeholder := !opts.UseRemote && localShouldUsePlaceholder(file)
+	sourcePath := file.FilePath
+	cloudSource := false
+	if rec, err := a.Library.CloudFileByLibraryFile(ctx, file.ID); err == nil && rec != nil &&
+		rec.State == library.CloudStateReady && strings.TrimSpace(rec.PublicToken) != "" {
+		sourcePath = a.cloudRelaySourceURL(rec.PublicToken)
+		cloudSource = true
+	}
+	placeholder := !opts.UseRemote && !cloudSource && localShouldUsePlaceholder(file)
 	cacheEnabled := opts.Cache && plan.hasSegmentPlan() && !placeholder
 	id := randomSessionID()
 	dir := filepath.Join(a.Cfg.TranscodeDir, id)
@@ -331,7 +339,7 @@ func (a *App) startTranscodeSession(ctx context.Context, ownerID int64, file *st
 		ID: id, FileID: file.ID, MemberID: ownerID, State: "spawning", Dir: dir,
 		plan: plan, StartMs: startMs, HeadSeg: headSeg, PlaylistStart: playlistStartMs,
 		CreatedAt: now, LastPing: now, LastDisconnectAt: nil,
-		Tier: decision.Tier, HWBackend: opts.HWBackend, SourcePath: file.FilePath,
+		Tier: decision.Tier, HWBackend: opts.HWBackend, SourcePath: sourcePath,
 		DisplayName: opts.DisplayName, DeviceID: opts.DeviceID, AttemptID: opts.AttemptID,
 		Remote: opts.UseRemote, ConcatList: opts.SourceConcat, Progressive: false,
 		Cache:             cacheEnabled,
@@ -508,7 +516,9 @@ func strmFFmpegInputOptions(rawURL string, headers map[string]string) []string {
 
 func (a *App) localSourceOptions(sess *transcodeSession) (sourcePath string, inputFormat string, protocolWhitelist string, inputOptions []string, err error) {
 	sourcePath = sess.SourcePath
-	if strings.EqualFold(filepath.Ext(sourcePath), ".strm") {
+	if strings.HasPrefix(sourcePath, "http://") || strings.HasPrefix(sourcePath, "https://") {
+		inputOptions = strmFFmpegInputOptions(sourcePath, nil)
+	} else if strings.EqualFold(filepath.Ext(sourcePath), ".strm") {
 		source, ok := parseStrmFile(sourcePath)
 		if !ok {
 			ref := refMap("player.session.strmUnusable", map[string]any{"reason": source.reason})

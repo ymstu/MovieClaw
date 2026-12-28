@@ -467,7 +467,7 @@ func TestM4RemoteTranscodeSessionDataPlaneAndArtifacts(t *testing.T) {
 		"video": []any{map[string]any{"codec": "h264", "max_height": 1080}},
 		"audio": []any{map[string]any{"codec": "aac"}},
 	}
-	decision := buildTranscodeDecision(file, capObj, 0)
+	decision := buildTranscodeDecision(file, capObj, 0, false)
 	plan := buildSessionPlan(decision, file)
 	type startResult struct {
 		sess *transcodeSession
@@ -641,7 +641,7 @@ func TestM4TranscodeCacheManifestAndRetention(t *testing.T) {
 	decision := buildTranscodeDecision(file, map[string]any{
 		"video": []any{map[string]any{"codec": "h264", "max_height": 1080}},
 		"audio": []any{map[string]any{"codec": "aac"}},
-	}, 0)
+	}, 0, false)
 	plan := buildSessionPlan(decision, file)
 	if plan == nil || !plan.hasSegmentPlan() {
 		t.Fatalf("plan missing")
@@ -778,7 +778,7 @@ func TestM4RemoteTranscodeWorkerDisconnectFailsSession(t *testing.T) {
 		"video": []any{map[string]any{"codec": "h264", "max_height": 1080}},
 		"audio": []any{map[string]any{"codec": "aac"}},
 	}
-	decision := buildTranscodeDecision(file, capObj, 0)
+	decision := buildTranscodeDecision(file, capObj, 0, false)
 	plan := buildSessionPlan(decision, file)
 	type startResult struct {
 		sess *transcodeSession
