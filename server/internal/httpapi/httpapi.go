@@ -65,6 +65,8 @@ type App struct {
 	StorageProviders *storageprov.Registry
 	storageQRMu      sync.Mutex
 	storageQRs       map[string]*storageQRState
+	cloudURLCacheMu  sync.Mutex
+	cloudURLCache    map[string]cloudDownloadURLCacheEntry
 	WebDir           string
 	Router           chi.Router
 	// Restart is invoked when an update or rollback needs a full restart

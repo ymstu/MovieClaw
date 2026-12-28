@@ -115,6 +115,7 @@ type CloudFileRecord struct {
 	RemoteDirID      string
 	RemoteDirPath    string
 	StrmPath         string
+	KeyframePeriod   float64
 }
 
 // CloudTaskRecord is one persisted parse/download attempt.
@@ -426,7 +427,8 @@ SELECT cf.id, cf.source_id, cs.library_id, cf.library_file_id, cf.public_token, 
        cf.selected_file_no, COALESCE(cf.selected_file_name, ''), COALESCE(cf.selected_file_size, 0),
        COALESCE(cf.remote_file_id, ''), COALESCE(cf.remote_path, ''), COALESCE(cf.remote_size, 0),
        cf.prepared_at, cs.provider, cs.account_id, cs.magnet_url, cs.info_hash, COALESCE(cs.title, ''),
-       cs.tmdb_id, COALESCE(cs.year, 0), cs.kind, COALESCE(cf.remote_dir_id, ''), COALESCE(cf.remote_dir_path, ''), COALESCE(cf.strm_path, '')
+       cs.tmdb_id, COALESCE(cs.year, 0), cs.kind, COALESCE(cf.remote_dir_id, ''), COALESCE(cf.remote_dir_path, ''), COALESCE(cf.strm_path, ''),
+       COALESCE(cf.keyframe_period, 0)
 FROM library_cloud_file cf
 JOIN library_cloud_source cs ON cs.id = cf.source_id`
 
@@ -443,7 +445,8 @@ func (s *Service) scanCloudFileRecord(row cloudRowScanner) (*CloudFileRecord, er
 		&selectedNo, &r.SelectedFileName, &r.SelectedFileSize,
 		&r.RemoteFileID, &r.RemotePath, &r.RemoteSize,
 		&prepared, &r.Provider, &account, &r.MagnetURL, &r.InfoHash, &r.Title,
-		&r.TMDBID, &r.Year, &r.Kind, &r.RemoteDirID, &r.RemoteDirPath, &r.StrmPath)
+		&r.TMDBID, &r.Year, &r.Kind, &r.RemoteDirID, &r.RemoteDirPath, &r.StrmPath,
+		&r.KeyframePeriod)
 	if err != nil {
 		return nil, err
 	}
@@ -546,6 +549,13 @@ func (s *Service) MarkCloudReady(ctx context.Context, id int64, remoteFileID, re
 	now := settings.FormatDBTime(time.Now().UTC())
 	_, err := s.DB.SQL.ExecContext(ctx, `UPDATE library_cloud_file SET state = 'ready', error_message = NULL, remote_file_id = ?, remote_path = ?, remote_size = ?, prepared_at = ?, updated_at = ? WHERE id = ?`,
 		remoteFileID, remotePath, remoteSize, now, now, id)
+	return err
+}
+
+// SetCloudKeyframePeriod caches the probed source GOP period for a cloud file.
+func (s *Service) SetCloudKeyframePeriod(ctx context.Context, id int64, period float64) error {
+	now := settings.FormatDBTime(time.Now().UTC())
+	_, err := s.DB.SQL.ExecContext(ctx, `UPDATE library_cloud_file SET keyframe_period = ?, updated_at = ? WHERE id = ?`, period, now, id)
 	return err
 }
 

@@ -740,6 +740,14 @@ func capabilitySupportsCloudVideoCopy(cap map[string]any, file *streamFile, maxH
 	return true
 }
 
+// buildCloudDirectDecision serves the original cloud file bytes through the
+// local range relay without any ffmpeg remux or transcode.
+func buildCloudDirectDecision(file *streamFile, universal bool) playbackDecisionView {
+	plan := buildDirectDecision(file, universal)
+	plan.Reason = "云盘原文件直连播放（不转码）"
+	return plan
+}
+
 // buildCloudRemuxDecision keeps the original video bitstream for cloud-backed
 // playback and only transcodes audio when the browser cannot decode it.
 func buildCloudRemuxDecision(file *streamFile, cap map[string]any) playbackDecisionView {
@@ -1062,16 +1070,39 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 		}
 		file = a.probeCloudPlaybackFile(ctx, file, cloudInfo)
 	}
-	if !shareBacked && !capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
-		if cloudBacked && capabilitySupportsCloudVideoCopy(capObj, file, maxHeight) {
+	if cloudBacked {
+		// Quark files are served as the original bytes through the local relay
+		// (no ffmpeg remux/transcode) unless the client already failed direct
+		// playback and asks to step down.
+		if !playbackFailedTiers(obj)[0] {
+			writeOK(w, buildCloudDirectDecision(file, universal), "success")
+			return
+		}
+		if capabilitySupportsCloudVideoCopy(capObj, file, maxHeight) {
 			writeOK(w, buildCloudRemuxDecision(file, capObj), "success")
 			return
 		}
 		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight, cloudBacked), "success")
 		return
 	}
+	if !shareBacked && !capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
+		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight, cloudBacked), "success")
+		return
+	}
 	plan := buildDirectDecision(file, universal)
 	writeOK(w, plan, "success")
+}
+
+func playbackFailedTiers(obj map[string]any) map[int64]bool {
+	failed := map[int64]bool{}
+	if arr, ok := obj["failed_tiers"].([]any); ok {
+		for _, v := range arr {
+			if n, ok := jsonArgInt64(map[string]any{"v": v}, "v"); ok {
+				failed[n] = true
+			}
+		}
+	}
+	return failed
 }
 
 type playbackStateView struct {
@@ -1201,14 +1232,7 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 		rawDeviceID = &s
 	}
 	webDeviceID := playbackWebDeviceID(p, rawDeviceID)
-	failedTiers := map[int64]bool{}
-	if arr, ok := obj["failed_tiers"].([]any); ok {
-		for _, v := range arr {
-			if n, ok := jsonArgInt64(map[string]any{"v": v}, "v"); ok {
-				failedTiers[n] = true
-			}
-		}
-	}
+	failedTiers := playbackFailedTiers(obj)
 	file = a.probeSharePlaybackFile(ctx, file, r.UserAgent())
 	shareBacked, err := a.shareBackedFile(ctx, file.ID)
 	if err != nil {
@@ -1244,10 +1268,16 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 		file = a.probeCloudPlaybackFile(ctx, file, cloudInfo)
 	}
 	var decision playbackDecisionView
-	if shareBacked || capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
+	if cloudBacked {
+		if !failedTiers[0] {
+			decision = buildCloudDirectDecision(file, universal)
+		} else if capabilitySupportsCloudVideoCopy(capObj, file, maxHeight) {
+			decision = buildCloudRemuxDecision(file, capObj)
+		} else {
+			decision = buildTranscodeDecision(file, capObj, maxHeight, cloudBacked)
+		}
+	} else if shareBacked || capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
 		decision = buildDirectDecision(file, universal)
-	} else if cloudBacked && capabilitySupportsCloudVideoCopy(capObj, file, maxHeight) {
-		decision = buildCloudRemuxDecision(file, capObj)
 	} else {
 		decision = buildTranscodeDecision(file, capObj, maxHeight, cloudBacked)
 	}

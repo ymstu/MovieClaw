@@ -774,18 +774,32 @@ func (a *App) probeCloudKeyframePeriod(ctx context.Context, rec *library.CloudFi
 	if rec == nil || strings.TrimSpace(rec.PublicToken) == "" {
 		return 0
 	}
-	probeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	args := []string{
-		"-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
-		"-read_intervals", "0%+16", "-show_entries", "frame=pts_time", "-of", "csv=p=0",
-		a.cloudRelaySourceURL(rec.PublicToken),
+	if rec.KeyframePeriod > 0 {
+		return rec.KeyframePeriod
 	}
-	out, err := procgroup.Output(procgroup.CommandContext(probeCtx, "ffprobe", args...))
-	if err != nil {
-		return 0
+	source := a.cloudRelaySourceURL(rec.PublicToken)
+	period := 0.0
+	for _, interval := range []string{"0%+4.5", "0%+16"} {
+		probeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		args := []string{
+			"-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
+			"-read_intervals", interval, "-show_entries", "frame=pts_time", "-of", "csv=p=0",
+			source,
+		}
+		out, err := procgroup.Output(procgroup.CommandContext(probeCtx, "ffprobe", args...))
+		cancel()
+		if err != nil {
+			continue
+		}
+		if period = parseKeyframePeriodOutput(out); period > 0 {
+			break
+		}
 	}
-	return parseKeyframePeriodOutput(out)
+	if period > 0 {
+		rec.KeyframePeriod = period
+		_ = a.Library.SetCloudKeyframePeriod(ctx, rec.ID, period)
+	}
+	return period
 }
 
 func parseKeyframePeriodOutput(out []byte) float64 {
@@ -864,10 +878,45 @@ var cloudRelayHTTPClient = &http.Client{
 	Transport: &http.Transport{
 		Proxy:                 http.ProxyFromEnvironment,
 		ResponseHeaderTimeout: 20 * time.Second,
+		MaxIdleConnsPerHost:   8,
 	},
 }
 
-const cloudRelayChunkSize int64 = 4 << 20
+const (
+	cloudRelayChunkSize      int64 = 10 << 20
+	cloudDownloadURLCacheTTL       = 240 * time.Second
+)
+
+type cloudDownloadURLCacheEntry struct {
+	url     string
+	expires time.Time
+}
+
+// quarkDownloadURL reuses a freshly minted Quark download URL across the
+// multiple range requests ffmpeg makes for one file. Quark signs URLs for a
+// few minutes, so the cache TTL stays well below that and callers refresh on
+// 401/403.
+func (a *App) quarkDownloadURL(ctx context.Context, cookie, fid string, refresh bool) (string, error) {
+	if !refresh {
+		a.cloudURLCacheMu.Lock()
+		entry, ok := a.cloudURLCache[fid]
+		a.cloudURLCacheMu.Unlock()
+		if ok && time.Now().Before(entry.expires) {
+			return entry.url, nil
+		}
+	}
+	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
+	if err != nil {
+		return "", err
+	}
+	a.cloudURLCacheMu.Lock()
+	if a.cloudURLCache == nil {
+		a.cloudURLCache = map[string]cloudDownloadURLCacheEntry{}
+	}
+	a.cloudURLCache[fid] = cloudDownloadURLCacheEntry{url: downloadURL, expires: time.Now().Add(cloudDownloadURLCacheTTL)}
+	a.cloudURLCacheMu.Unlock()
+	return downloadURL, nil
+}
 
 // openEndedRangeStart parses an open-ended "bytes=start-" Range header. Quark's
 // CDN throttles these (and full-file GETs) to ~100 KB/s, while bounded ranges
@@ -915,7 +964,7 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 			return a.proxyCloudOpenRange(w, r, cookie, fid, start, true)
 		}
 	}
-	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
+	downloadURL, err := a.quarkDownloadURL(ctx, cookie, fid, false)
 	if err != nil {
 		return err
 	}
@@ -938,7 +987,7 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 		}
 		if (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) && attempt == 0 {
 			_ = resp.Body.Close()
-			downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
+			downloadURL, err = a.quarkDownloadURL(ctx, cookie, fid, true)
 			if err != nil {
 				return err
 			}
@@ -978,7 +1027,7 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 // stream so the client can retry.
 func (a *App) proxyCloudOpenRange(w http.ResponseWriter, r *http.Request, cookie, fid string, start int64, ranged bool) error {
 	ctx := r.Context()
-	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
+	downloadURL, err := a.quarkDownloadURL(ctx, cookie, fid, false)
 	if err != nil {
 		return err
 	}
@@ -999,7 +1048,7 @@ func (a *App) proxyCloudOpenRange(w http.ResponseWriter, r *http.Request, cookie
 			}
 			if (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) && attempt == 0 {
 				_ = resp.Body.Close()
-				downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
+				downloadURL, err = a.quarkDownloadURL(ctx, cookie, fid, true)
 				if err != nil {
 					return nil, err
 				}

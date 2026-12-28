@@ -691,38 +691,68 @@ func TestCloudPlaybackDecisionCopiesVideoAndTranscodesUnsupportedAudio(t *testin
 		duration_seconds = 120, audio_streams = '[{"codec":"truehd","channels":8}]' WHERE id = ?`, fileID); err != nil {
 		t.Fatal(err)
 	}
+	// Cloud files play the original bytes through the relay by default: no
+	// ffmpeg remux or audio transcode.
 	rec := postJSON(t, app, "/api/v1/playback/decide", map[string]any{
 		"file_id": fileID,
 		"capability": map[string]any{
 			"video":      []any{map[string]any{"codec": "h264", "max_height": 1080}},
 			"audio":      []any{map[string]any{"codec": "aac"}},
-			"containers": []any{"mkv"},
+			"containers": []any{"mp4"},
 		},
 	}, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("decide status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	plan := dataMap(t, rec)
-	if plan["tier"].(float64) != 2 || plan["container"] != "hls-fmp4" {
-		t.Fatalf("plan = %#v", plan)
+	if plan["tier"].(float64) != 0 || plan["container"] != "mp4" {
+		t.Fatalf("direct plan = %#v", plan)
 	}
 	video, _ := plan["video"].(map[string]any)
 	if video["action"] != "copy" || video["codec"] != "h264" {
-		t.Fatalf("video = %#v", video)
+		t.Fatalf("direct video = %#v", video)
 	}
 	audio, _ := plan["audio"].(map[string]any)
+	if audio["action"] != "copy" || audio["codec"] != "truehd" {
+		t.Fatalf("direct audio = %#v", audio)
+	}
+
+	// After the client reports tier 0 failed, step down to a copy-mode HLS
+	// remux that only transcodes unsupported audio.
+	rec = postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"file_id":      fileID,
+		"failed_tiers": []any{0},
+		"capability": map[string]any{
+			"video":      []any{map[string]any{"codec": "h264", "max_height": 1080}},
+			"audio":      []any{map[string]any{"codec": "aac"}},
+			"containers": []any{"mp4", "hls-fmp4"},
+		},
+	}, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("decide status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	plan = dataMap(t, rec)
+	if plan["tier"].(float64) != 2 || plan["container"] != "hls-fmp4" {
+		t.Fatalf("remux plan = %#v", plan)
+	}
+	video, _ = plan["video"].(map[string]any)
+	if video["action"] != "copy" || video["codec"] != "h264" {
+		t.Fatalf("remux video = %#v", video)
+	}
+	audio, _ = plan["audio"].(map[string]any)
 	if audio["action"] != "transcode" || audio["codec"] != "aac" || audio["downmix"] != true {
-		t.Fatalf("audio = %#v", audio)
+		t.Fatalf("remux audio = %#v", audio)
 	}
 
 	// When the client cannot decode the source video codec, fall back to a
 	// tier-3 video transcode.
 	rec = postJSON(t, app, "/api/v1/playback/decide", map[string]any{
-		"file_id": fileID,
+		"file_id":      fileID,
+		"failed_tiers": []any{0},
 		"capability": map[string]any{
 			"video":      []any{map[string]any{"codec": "hevc", "max_height": 1080}},
 			"audio":      []any{map[string]any{"codec": "aac"}},
-			"containers": []any{"mkv"},
+			"containers": []any{"mp4", "hls-fmp4"},
 		},
 	}, admin...)
 	if rec.Code != http.StatusOK {

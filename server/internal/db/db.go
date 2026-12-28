@@ -178,6 +178,9 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 			return fmt.Errorf("apply library_cloud_file.%s extension: %w", col.name, err)
 		}
 	}
+	if err := d.ensureColumn(ctx, "library_cloud_file", "keyframe_period", "REAL"); err != nil {
+		return fmt.Errorf("apply library_cloud_file.keyframe_period extension: %w", err)
+	}
 	if err := d.ensureColumn(ctx, "library_cloud_source", "year", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return fmt.Errorf("apply library_cloud_source.year extension: %w", err)
 	}
