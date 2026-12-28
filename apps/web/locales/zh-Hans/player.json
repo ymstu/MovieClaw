@@ -290,5 +290,18 @@
     "keep": "不压制",
     "continue": "继续压制",
     "enableAndContinue": "开启并压制"
+  },
+  "cloud": {
+    "title": "正在准备云端资源",
+    "preparing": "正在排队准备云端资源…",
+    "parsing": "正在解析磁力链接…",
+    "downloading": "正在下载到夸克云端…",
+    "waiting": "正在等待夸克云端…",
+    "selectHint": "磁力里有多个文件，请选择要下载的文件（只需选择一次）：",
+    "leaveHint": "可以离开播放页，任务会继续在后台运行；进度、取消和重试都在任务中心。",
+    "cancel": "取消准备",
+    "cancelled": "已取消云端准备",
+    "failed": "云端资源准备失败",
+    "adminRequired": "云端资源尚未准备完成，请联系管理员先在 MovieClaw 中播放一次"
   }
 }

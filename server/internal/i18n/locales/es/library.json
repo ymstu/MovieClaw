@@ -722,5 +722,10 @@
     "queued": "Esperando a importar enlaces compartidos",
     "done": "Se importaron {imported} archivos (omitidos {skipped}, total {files})",
     "failed": "Error al importar enlaces compartidos: {reason}"
+  },
+  "cloudImport": {
+    "preparing": "Preparando recurso en la nube",
+    "parsing": "Analizando enlace magnet",
+    "downloading": "Descargando a la nube de Quark"
   }
 }

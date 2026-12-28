@@ -1,0 +1,882 @@
+package httpapi
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/panquark"
+	"github.com/movieclaw/movieclaw/server/internal/sites"
+)
+
+const cloudPrepareJobType = "library.cloud_prepare"
+
+func (a *App) registerCloudImportRoutes(r chi.Router) {
+	r.Post("/api/v1/libraries/{library_id}/cloud-import", a.handleLibraryCloudImport)
+	r.Get("/api/v1/library-files/{file_id}/cloud", a.handleLibraryFileCloudState)
+	r.Post("/api/v1/library-files/{file_id}/cloud-prepare", a.handleCloudPrepare)
+	r.Post("/api/v1/cloud-files/{cloud_file_id}/select-file", a.handleCloudSelectFile)
+	r.Get("/api/v1/playback/cloud/{token}", a.handleCloudPlayback)
+	r.Head("/api/v1/playback/cloud/{token}", a.handleCloudPlayback)
+}
+
+func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	locale := localeFrom(r)
+	p, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return
+	}
+	if !requireAdminPrincipal(w, r, p) {
+		return
+	}
+	libID, ok := int64Param(chi.URLParam(r, "library_id"))
+	if !ok {
+		libraryConflictNotFound(w, r, locale, 0)
+		return
+	}
+	meta, err := a.Library.Meta(ctx, libID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if meta == nil {
+		libraryConflictNotFound(w, r, locale, libID)
+		return
+	}
+	if meta.Source != "tmdb" || (meta.Kind != "movie" && meta.Kind != "tv") {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.share.libraryUnsupported", nil))
+		return
+	}
+	body, err := readBody(r)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	var req struct {
+		Provider    string `json:"provider"`
+		AccountID   int64  `json:"account_id"`
+		MagnetURL   string `json:"magnet_url"`
+		SiteID      string `json:"site_id"`
+		DownloadURL string `json:"download_url"`
+		Title       string `json:"title"`
+		TMDBID      int64  `json:"tmdb_id"`
+		Year        int    `json:"year"`
+		Season      int    `json:"season"`
+		Episodes    []int  `json:"episodes"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.invalidRequest", nil))
+		return
+	}
+	magnetURL := strings.TrimSpace(req.MagnetURL)
+	if magnetURL == "" {
+		resolved, rerr := a.resolveCloudImportMagnet(ctx, strings.TrimSpace(req.SiteID), strings.TrimSpace(req.DownloadURL))
+		if rerr != nil {
+			writeAppError(w, r, locale, rerr)
+			return
+		}
+		magnetURL = resolved
+	}
+	if req.Provider == "" {
+		req.Provider = "quark"
+	}
+	if req.Provider != "quark" {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.providerUnsupported", map[string]any{"provider": req.Provider}))
+		return
+	}
+	account, err := a.loadStorageAccount(ctx, req.AccountID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if account == nil || account.Provider != "quark" {
+		writeAppError(w, r, locale, apperr.NotFound("errors.storage.accountNotFound", map[string]any{"id": req.AccountID}))
+		return
+	}
+	res, err := a.Library.ImportCloudMagnet(ctx, library.CloudImportInput{
+		LibraryID: libID, AccountID: req.AccountID, Provider: "quark",
+		MagnetURL: magnetURL, Title: strings.TrimSpace(req.Title),
+		TMDBID: req.TMDBID, Year: req.Year, Season: req.Season, Episodes: req.Episodes, BaseURL: httpBaseURL(r),
+	})
+	if err != nil {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.importFailed", map[string]any{"reason": err.Error()}))
+		return
+	}
+	if !meta.IsVirtual {
+		if _, _, err := a.enqueueScanJob(ctx, libID, meta.Name, "system", nil, nil, false, nil); err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+	}
+	writeOK(w, map[string]any{"source_id": res.SourceID, "files": res.Files}, "")
+}
+
+func (a *App) resolveCloudImportMagnet(ctx context.Context, siteID, downloadURL string) (string, error) {
+	if siteID == "" || downloadURL == "" {
+		return "", apperr.BadRequest("errors.cloud.magnetRequired", nil)
+	}
+	if strings.HasPrefix(downloadURL, "magnet:") {
+		return downloadURL, nil
+	}
+	cfg, ok := sites.Get(siteID)
+	if !ok {
+		return "", apperr.NotFound("errors.network.siteUnknown", map[string]any{"id": siteID})
+	}
+	usable, _, err := a.siteUsable(ctx, siteID)
+	if err != nil {
+		return "", err
+	}
+	if !usable {
+		return "", apperr.Conflict("errors.sites.accessDisabled", map[string]any{"site": siteID})
+	}
+	baseURL := strings.TrimRight(cfg.BaseURL, "/")
+	if cfg.WebBaseURL != "" {
+		baseURL = strings.TrimRight(cfg.WebBaseURL, "/")
+	}
+	if strings.HasPrefix(downloadURL, "/") && !strings.HasPrefix(downloadURL, "//") {
+		downloadURL = baseURL + downloadURL
+	}
+	bu, err1 := url.Parse(baseURL)
+	du, err2 := url.Parse(downloadURL)
+	if err1 != nil || err2 != nil || !strings.EqualFold(bu.Hostname(), du.Hostname()) {
+		return "", apperr.BadRequest("errors.sites.downloadLinkMismatch", nil)
+	}
+	magnet, err := a.resolveSiteMagnet(ctx, cfg, downloadURL)
+	if err != nil {
+		return "", apperr.BadRequest("errors.cloud.importFailed", map[string]any{"reason": err.Error()})
+	}
+	return magnet, nil
+}
+
+// cloudFileAccess checks login, optional admin requirement and library
+// visibility for a cloud-backed file request.
+func (a *App) cloudFileAccess(w http.ResponseWriter, r *http.Request, libraryID int64, adminOnly bool) (*auth.Principal, bool) {
+	locale := localeFrom(r)
+	p, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return nil, false
+	}
+	if adminOnly && !requireAdminPrincipal(w, r, p) {
+		return nil, false
+	}
+	if !a.visibleOrNotFound(w, r, locale, p, libraryID) {
+		return nil, false
+	}
+	return p, true
+}
+
+func (a *App) cloudFileVisible(w http.ResponseWriter, r *http.Request, libraryID int64) bool {
+	_, ok := a.cloudFileAccess(w, r, libraryID, false)
+	return ok
+}
+
+func (a *App) handleLibraryFileCloudState(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	locale := localeFrom(r)
+	fileID, ok := int64Param(chi.URLParam(r, "file_id"))
+	if !ok {
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileMissing", nil))
+		return
+	}
+	var libraryID int64
+	if err := a.DB.SQL.QueryRowContext(ctx, `SELECT library_id FROM library_file WHERE id = ?`, fileID).Scan(&libraryID); err != nil {
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileMissing", nil))
+		return
+	}
+	if !a.cloudFileVisible(w, r, libraryID) {
+		return
+	}
+	view, err := a.Library.CloudFileViewByLibraryFile(ctx, fileID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if view == nil {
+		writeAppError(w, r, locale, apperr.NotFound("errors.cloud.notFound", nil))
+		return
+	}
+	writeOK(w, view, "")
+}
+
+func (a *App) handleCloudPrepare(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	locale := localeFrom(r)
+	fileID, ok := int64Param(chi.URLParam(r, "file_id"))
+	if !ok {
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileMissing", nil))
+		return
+	}
+	var libraryID int64
+	if err := a.DB.SQL.QueryRowContext(ctx, `SELECT library_id FROM library_file WHERE id = ?`, fileID).Scan(&libraryID); err != nil {
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileMissing", nil))
+		return
+	}
+	if _, ok := a.cloudFileAccess(w, r, libraryID, true); !ok {
+		return
+	}
+	rec, err := a.Library.CloudFileByLibraryFile(ctx, fileID)
+	if err != nil || rec == nil {
+		if err == nil {
+			err = apperr.NotFound("errors.cloud.notFound", nil)
+		}
+		writeAppError(w, r, locale, err)
+		return
+	}
+	view, err := a.ensureCloudPrepare(ctx, r, rec)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	writeOK(w, view, "")
+}
+
+func (a *App) ensureCloudPrepare(ctx context.Context, r *http.Request, rec *library.CloudFileRecord) (*library.CloudFileView, error) {
+	if rec.State == library.CloudStateReady {
+		return a.Library.CloudFileViewByID(ctx, rec.ID)
+	}
+	if rec.State == library.CloudStateNeedsSelect {
+		view, err := a.Library.CloudFileViewByID(ctx, rec.ID)
+		if err != nil {
+			return nil, err
+		}
+		if len(view.Candidates) > 0 {
+			return view, nil
+		}
+	}
+	if task, _ := a.Library.ActiveCloudTask(ctx, rec.ID); task != nil {
+		return a.cloudViewFromRecord(ctx, rec)
+	}
+	subject := rec.DisplayName
+	dedupe := fmt.Sprintf("cloud_prepare:%d", rec.ID)
+	progress := jobs.DefaultProgress("library.cloudImport.preparing", nil)
+	rawProgress, _ := json.Marshal(progress)
+	var progressMap map[string]any
+	_ = json.Unmarshal(rawProgress, &progressMap)
+	job, _, err := a.Jobs.Create(ctx, jobs.CreateArgs{
+		JobType:         cloudPrepareJobType,
+		InputData:       map[string]any{"cloud_file_id": rec.ID},
+		Subject:         &subject,
+		Resources:       []jobs.ResourceRef{{ResourceType: "library", ResourceID: strconv.FormatInt(rec.LibraryID, 10), Relation: "target"}},
+		DedupeKey:       &dedupe,
+		ConflictPolicy:  "return_existing",
+		HandlerRevision: "library.cloud_prepare.v1",
+		MaxAttempts:     1,
+		Origin:          cloudRequestOrigin(r),
+		Progress:        progressMap,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if a.Dispatcher != nil {
+		a.Dispatcher.Wake()
+	}
+	view, err := a.cloudViewFromRecord(ctx, rec)
+	if err != nil {
+		return nil, err
+	}
+	view.JobID = job.ID
+	return view, nil
+}
+
+func cloudRequestOrigin(r *http.Request) string {
+	switch name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-MovieClaw-Client"))); name {
+	case "cli", "web", "scheduler":
+		return name
+	}
+	return "web"
+}
+
+func (a *App) cloudViewFromRecord(ctx context.Context, rec *library.CloudFileRecord) (*library.CloudFileView, error) {
+	return a.Library.CloudFileViewByID(ctx, rec.ID)
+}
+
+func (a *App) handleCloudSelectFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	locale := localeFrom(r)
+	cloudID, ok := int64Param(chi.URLParam(r, "cloud_file_id"))
+	if !ok {
+		writeAppError(w, r, locale, apperr.NotFound("errors.cloud.notFound", nil))
+		return
+	}
+	rec, err := a.Library.CloudFileByID(ctx, cloudID)
+	if err != nil || rec == nil {
+		if err == nil {
+			err = apperr.NotFound("errors.cloud.notFound", nil)
+		}
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if _, ok := a.cloudFileAccess(w, r, rec.LibraryID, true); !ok {
+		return
+	}
+	body, err := readBody(r)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	var req struct {
+		FileNo   int    `json:"file_no"`
+		FileName string `json:"file_name"`
+		Size     int64  `json:"size"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil || strings.TrimSpace(req.FileName) == "" {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.invalidSelection", nil))
+		return
+	}
+	if err := a.Library.SaveCloudSelection(ctx, rec.ID, req.FileNo, req.FileName, req.Size); err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	rec, err = a.Library.CloudFileByID(ctx, rec.ID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	view, err := a.ensureCloudPrepare(ctx, r, rec)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	writeOK(w, view, "")
+}
+
+func (a *App) registerCloudImportJobHandlers() {
+	jobs.RegisterHandler(jobs.HandlerDef{
+		JobType: cloudPrepareJobType,
+		Title:   i18n.T("zh-Hans", "library.cloudImport.preparing", nil),
+		Handler: func(jctx *jobs.Context, input map[string]any) (map[string]any, error) {
+			ctx := jctx.Context()
+			cloudID := inputInt64(input, "cloud_file_id")
+			if cloudID <= 0 {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "CLOUD_FILE_NOT_FOUND", MessageKey: "errors.cloud.notFound"}
+			}
+			if a.PanQuark == nil {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "PANQUARK_UNAVAILABLE", MessageKey: "errors.storage.upstream", MessageParams: map[string]any{"reason": "client not configured"}}
+			}
+			rec, err := a.Library.CloudFileByID(ctx, cloudID)
+			if err != nil || rec == nil {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "CLOUD_FILE_NOT_FOUND", MessageKey: "errors.cloud.notFound"}
+			}
+			if rec.AccountID == nil {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "ACCOUNT_REQUIRED", MessageKey: "errors.cloud.accountRequired"}
+			}
+			cookie, err := a.decryptStorageCookie(ctx, *rec.AccountID)
+			if err != nil {
+				return nil, &jobs.ControlError{Kind: "failed", Code: "STORAGE_ACCOUNT_MISSING", MessageKey: "errors.cloud.accountRequired"}
+			}
+			if err := a.runCloudPrepare(ctx, jctx, rec, cookie); err != nil {
+				return nil, err
+			}
+			return map[string]any{"cloud_file_id": rec.ID, "state": "ok"}, nil
+		},
+	})
+}
+
+func (a *App) runCloudPrepare(ctx context.Context, jctx *jobs.Context, rec *library.CloudFileRecord, cookie string) error {
+	if cloudJobCancelled(ctx, jctx) {
+		return jobs.ErrCancelled
+	}
+	// Resume an in-flight Quark task after a restart or timeout.
+	if active, _ := a.Library.ActiveCloudTask(ctx, rec.ID); active != nil && active.QuarkTaskID != "" {
+		if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateDownloading, ""); err != nil {
+			return err
+		}
+		return a.pollCloudTask(ctx, jctx, rec, active.ID, active.QuarkTaskID, cookie)
+	}
+	if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateParsing, ""); err != nil {
+		return err
+	}
+	if jctx != nil {
+		_ = jctx.UpdateProgress(ctx, jobs.ProgressUpdate{
+			Mode: "indeterminate", Phase: "parsing", MessageKey: "library.cloudImport.parsing",
+		})
+	}
+	parsed, err := a.PanQuark.ParseMagnet(ctx, cookie, panquark.DefaultUA, rec.MagnetURL, rec.Title)
+	if err != nil {
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	if cloudJobCancelled(ctx, jctx) {
+		_ = a.Library.SetCloudState(context.Background(), rec.ID, library.CloudStatePending, "")
+		return jobs.ErrCancelled
+	}
+	if len(parsed.Files) == 0 {
+		return a.failCloudPrepare(ctx, rec, errors.New("磁力没有可下载的文件"))
+	}
+	selected := selectCloudFile(rec, parsed.Files)
+	if selected == nil {
+		candidates := cloudCandidates(rec, parsed.Files)
+		jobID := ""
+		if jctx != nil {
+			jobID = jctx.JobID
+		}
+		if _, err := a.Library.SaveCloudCandidates(ctx, rec.ID, jobID, candidates); err != nil {
+			return err
+		}
+		if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateNeedsSelect, ""); err != nil {
+			return err
+		}
+		return nil
+	}
+	if rec.SelectedFileNo == nil || rec.SelectedFileName != selected.FileName {
+		if err := a.Library.SaveCloudSelection(ctx, rec.ID, selected.FileNo, selected.FileName, selected.Size); err != nil {
+			return err
+		}
+	}
+	dirID, folderPath, err := a.ensureCloudFolder(ctx, rec, cookie)
+	if err != nil {
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	rec.RemoteDirID = dirID
+	rec.RemoteDirPath = folderPath
+	jobID := ""
+	if jctx != nil {
+		jobID = jctx.JobID
+	}
+	taskID, err := a.Library.CreateCloudTask(ctx, rec.ID, jobID, library.CloudStateDownloading)
+	if err != nil {
+		return err
+	}
+	taskIDQuark, _, _, err := a.PanQuark.SubmitOffline(ctx, cookie, panquark.DefaultUA, parsed.Token, dirID, rec.Title, []int{selected.FileNo})
+	if err != nil {
+		_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, err.Error(), 0)
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	if err := a.Library.UpdateCloudTask(ctx, taskID, taskIDQuark, library.CloudStateDownloading, 0, ""); err != nil {
+		return err
+	}
+	if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateDownloading, ""); err != nil {
+		return err
+	}
+	return a.pollCloudTask(ctx, jctx, rec, taskID, taskIDQuark, cookie)
+}
+
+func cloudJobCancelled(ctx context.Context, jctx *jobs.Context) bool {
+	return ctx.Err() != nil || (jctx != nil && jctx.CancelRequested(ctx))
+}
+
+func cloudPercent(raw int) int {
+	if raw <= 0 {
+		return 0
+	}
+	if raw <= 100 {
+		return raw
+	}
+	if raw <= 1000 {
+		return raw / 10
+	}
+	return 100
+}
+
+func (a *App) ensureCloudFolder(ctx context.Context, rec *library.CloudFileRecord, cookie string) (string, string, error) {
+	if rec.RemoteDirID != "" {
+		return rec.RemoteDirID, rec.RemoteDirPath, nil
+	}
+	var configured string
+	_ = a.DB.SQL.QueryRowContext(ctx, `SELECT COALESCE(cloud_root_path, '') FROM storage_account WHERE id = ?`, *rec.AccountID).Scan(&configured)
+	root := library.CloudRootPath(configured)
+	folder := library.CloudFolderPath(root, rec.Title, rec.Year, rec.TMDBID, rec.Kind, rec.Season)
+	dirID, err := a.PanQuark.EnsureDir(ctx, cookie, panquark.DefaultUA, folder)
+	if err != nil {
+		return "", "", err
+	}
+	if err := a.Library.UpdateCloudFileDir(ctx, rec.ID, dirID, folder); err != nil {
+		return "", "", err
+	}
+	return dirID, folder, nil
+}
+
+func (a *App) pollCloudTask(ctx context.Context, jctx *jobs.Context, rec *library.CloudFileRecord, taskID int64, quarkTaskID, cookie string) error {
+	deadline := time.Now().Add(60 * time.Minute)
+	lastProgress := -1
+	for {
+		if cloudJobCancelled(ctx, jctx) {
+			cancelCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			_ = a.PanQuark.CancelTask(cancelCtx, cookie, panquark.DefaultUA, quarkTaskID)
+			cancel()
+			_ = a.Library.FinishCloudTask(context.Background(), taskID, "cancelled", "", maxInt(lastProgress, 0))
+			_ = a.Library.SetCloudState(context.Background(), rec.ID, library.CloudStatePending, "")
+			return jobs.ErrCancelled
+		}
+		task, err := a.PanQuark.GetTask(ctx, cookie, panquark.DefaultUA, quarkTaskID)
+		if err != nil {
+			if ctx.Err() != nil {
+				_ = a.Library.SetCloudState(context.Background(), rec.ID, library.CloudStatePending, "")
+				return ctx.Err()
+			}
+			_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, err.Error(), maxInt(lastProgress, 0))
+			return a.failCloudPrepare(ctx, rec, err)
+		}
+		progress := cloudPercent(task.Progress)
+		if progress != lastProgress {
+			lastProgress = progress
+			_ = a.Library.UpdateCloudTask(ctx, taskID, quarkTaskID, library.CloudStateDownloading, progress, "")
+			if jctx != nil && jctx.ProgressDue(500*time.Millisecond) {
+				pct := float64(progress)
+				_ = jctx.UpdateProgress(ctx, jobs.ProgressUpdate{
+					Mode: "determinate", Phase: "downloading", MessageKey: "library.cloudImport.downloading",
+					Percent: &pct, Current: &progress, Total: cloudIntPtr(100),
+				})
+			}
+		}
+		switch task.Status {
+		case 2:
+			return a.finishCloudDownload(ctx, rec, taskID, task, cookie)
+		case 3, 4:
+			msg := strings.TrimSpace(task.Message)
+			if msg == "" {
+				msg = "夸克离线下载失败"
+			}
+			_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, msg, maxInt(progress, 0))
+			return a.failCloudPrepare(ctx, rec, errors.New(msg))
+		}
+		if time.Now().After(deadline) {
+			_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, "等待夸克离线下载超时", maxInt(progress, 0))
+			return a.failCloudPrepare(ctx, rec, errors.New("等待夸克离线下载超时，请稍后重试"))
+		}
+		select {
+		case <-ctx.Done():
+			_ = a.Library.SetCloudState(context.Background(), rec.ID, library.CloudStatePending, "")
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func cloudIntPtr(v int) *int { return &v }
+
+func (a *App) finishCloudDownload(ctx context.Context, rec *library.CloudFileRecord, taskID int64, task *panquark.OfflineTask, cookie string) error {
+	remoteFID, remoteName, remoteSize := "", "", int64(0)
+	for _, f := range task.Files {
+		if f.FID == "" {
+			continue
+		}
+		if rec.SelectedFileName == "" || f.FileName == rec.SelectedFileName {
+			remoteFID, remoteName, remoteSize = f.FID, f.FileName, f.Size
+			break
+		}
+	}
+	if remoteFID == "" && rec.RemoteDirID != "" {
+		entries, err := a.PanQuark.ListDir(ctx, cookie, panquark.DefaultUA, rec.RemoteDirID)
+		if err == nil {
+			for _, e := range entries {
+				if e.IsDir || e.ID == "" {
+					continue
+				}
+				if e.Name == rec.SelectedFileName || (rec.SelectedFileName == "" && e.Size == rec.SelectedFileSize) {
+					remoteFID, remoteName, remoteSize = e.ID, e.Name, e.Size
+					break
+				}
+			}
+		}
+	}
+	if remoteFID == "" {
+		err := errors.New("夸克任务已完成，但没有找到选中的文件")
+		_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, err.Error(), 100)
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	if remoteName == "" {
+		remoteName = rec.SelectedFileName
+	}
+	finalName, err := a.reconcileCloudRemoteName(ctx, rec, remoteFID, remoteName, cookie)
+	if err != nil {
+		_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, err.Error(), 100)
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	remotePath := strings.TrimRight(rec.RemoteDirPath, "/") + "/" + finalName
+	if err := a.Library.MarkCloudReady(ctx, rec.ID, remoteFID, remotePath, remoteSize); err != nil {
+		return err
+	}
+	return a.Library.FinishCloudTask(ctx, taskID, library.CloudStateReady, "", 100)
+}
+
+// reconcileCloudRemoteName keeps the original filename when possible. Quark
+// renames colliding offline downloads; restore the selected filename when the
+// folder is free, otherwise rename to a short deterministic hash suffix.
+func (a *App) reconcileCloudRemoteName(ctx context.Context, rec *library.CloudFileRecord, remoteFID, remoteName, cookie string) (string, error) {
+	desired := strings.TrimSpace(rec.SelectedFileName)
+	if desired == "" {
+		desired = remoteName
+	}
+	if a.PanQuark == nil || rec.RemoteDirID == "" {
+		return remoteName, nil
+	}
+	entries, err := a.PanQuark.ListDir(ctx, cookie, panquark.DefaultUA, rec.RemoteDirID)
+	if err != nil {
+		return remoteName, nil
+	}
+	taken := map[string]bool{}
+	for _, e := range entries {
+		if e.IsDir || e.ID == "" || e.ID == remoteFID {
+			continue
+		}
+		taken[e.Name] = true
+	}
+	target := desired
+	if taken[target] {
+		target = cloudCollisionName(desired, remoteFID)
+	}
+	if remoteName == target {
+		return remoteName, nil
+	}
+	if err := a.PanQuark.RenameFile(ctx, cookie, panquark.DefaultUA, remoteFID, target); err != nil {
+		return remoteName, err
+	}
+	return target, nil
+}
+
+func cloudCollisionName(name, seed string) string {
+	ext := ""
+	if i := strings.LastIndexByte(name, '.'); i > 0 {
+		ext = name[i:]
+		name = name[:i]
+	}
+	sum := sha256.Sum256([]byte(seed + ":" + name))
+	return name + "-" + hex.EncodeToString(sum[:4]) + ext
+}
+
+func (a *App) failCloudPrepare(ctx context.Context, rec *library.CloudFileRecord, err error) error {
+	var pe *panquark.Error
+	if errors.As(err, &pe) && pe.Kind == panquark.KindAuth && rec.AccountID != nil {
+		now := time.Now().UTC().Format("2006-01-02 15:04:05")
+		_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE storage_account SET status = 'auth_expired', status_message = ?, updated_at = ? WHERE id = ?`, pe.Message, now, *rec.AccountID)
+	}
+	_ = a.Library.SetCloudState(ctx, rec.ID, library.CloudStateFailed, err.Error())
+	return &jobs.ControlError{Kind: "failed", Code: "CLOUD_PREPARE_FAILED", MessageKey: "errors.cloud.prepareFailed", MessageParams: map[string]any{"reason": err.Error()}}
+}
+
+func selectCloudFile(rec *library.CloudFileRecord, files []panquark.OfflineFile) *panquark.OfflineFile {
+	videos := make([]panquark.OfflineFile, 0, len(files))
+	for _, f := range files {
+		if isCloudVideo(f.FileName) {
+			videos = append(videos, f)
+		}
+	}
+	if len(videos) == 0 {
+		videos = files
+	}
+	if rec.SelectedFileName != "" {
+		for i := range videos {
+			if videos[i].FileName == rec.SelectedFileName && (rec.SelectedFileSize == 0 || videos[i].Size == rec.SelectedFileSize) {
+				return &videos[i]
+			}
+		}
+	}
+	if rec.SelectedFileNo != nil {
+		for i := range videos {
+			if videos[i].FileNo == *rec.SelectedFileNo {
+				return &videos[i]
+			}
+		}
+	}
+	if rec.Kind == "tv" && rec.Season != nil && rec.Episode != nil {
+		want := fmt.Sprintf("S%02dE%02d", *rec.Season, *rec.Episode)
+		var matches []panquark.OfflineFile
+		for _, f := range videos {
+			if strings.Contains(strings.ToUpper(f.FileName), want) {
+				matches = append(matches, f)
+			}
+		}
+		if len(matches) == 1 {
+			return &matches[0]
+		}
+		return nil
+	}
+	if len(videos) == 1 {
+		return &videos[0]
+	}
+	return nil
+}
+
+func cloudCandidates(rec *library.CloudFileRecord, files []panquark.OfflineFile) []library.CloudCandidate {
+	out := make([]library.CloudCandidate, 0, len(files))
+	for _, f := range files {
+		if !isCloudVideo(f.FileName) {
+			continue
+		}
+		out = append(out, library.CloudCandidate{FileNo: f.FileNo, FileName: f.FileName, Size: f.Size, Path: f.Path})
+	}
+	if len(out) == 0 {
+		for _, f := range files {
+			out = append(out, library.CloudCandidate{FileNo: f.FileNo, FileName: f.FileName, Size: f.Size, Path: f.Path})
+		}
+	}
+	return out
+}
+
+func isCloudVideo(name string) bool {
+	ext := strings.ToLower(name)
+	if i := strings.LastIndexByte(ext, '.'); i >= 0 {
+		ext = ext[i:]
+	}
+	switch ext {
+	case ".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".wmv", ".flv", ".webm", ".rmvb", ".mpg", ".mpeg":
+		return true
+	}
+	return false
+}
+
+func (a *App) handleCloudPlayback(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	locale := localeFrom(r)
+	token := strings.TrimSpace(chi.URLParam(r, "token"))
+	if token == "" {
+		writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileMissing", nil))
+		return
+	}
+	rec, err := a.Library.CloudPlaybackByToken(ctx, token)
+	if err != nil || rec == nil {
+		if err == nil {
+			err = apperr.NotFound("errors.playback.fileMissing", nil)
+		}
+		writeAppError(w, r, locale, err)
+		return
+	}
+	a.serveCloudPlayback(w, r, locale, rec)
+}
+
+func (a *App) serveCloudPlayback(w http.ResponseWriter, r *http.Request, locale string, rec *library.CloudFileRecord) {
+	ctx := r.Context()
+	if rec.State != library.CloudStateReady || strings.TrimSpace(rec.RemoteFileID) == "" {
+		writeAppError(w, r, locale, apperr.New(http.StatusConflict, "CLOUD_NOT_READY", "errors.cloud.notReady", nil))
+		return
+	}
+	if rec.AccountID == nil || a.PanQuark == nil {
+		writeAppError(w, r, locale, apperr.New(http.StatusBadGateway, "CLOUD_UPSTREAM_ERROR", "errors.cloud.prepareFailed", map[string]any{"reason": "client not configured"}))
+		return
+	}
+	cookie, err := a.decryptStorageCookie(ctx, *rec.AccountID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if err := a.proxyCloudDownload(w, r, cookie, rec.RemoteFileID); err != nil {
+		var pe *panquark.Error
+		if errors.As(err, &pe) && pe.Kind == panquark.KindAuth {
+			now := time.Now().UTC().Format("2006-01-02 15:04:05")
+			_, _ = a.DB.SQL.ExecContext(ctx, `UPDATE storage_account SET status = 'auth_expired', status_message = ?, updated_at = ? WHERE id = ?`, pe.Message, now, *rec.AccountID)
+		}
+		writeAppError(w, r, locale, apperr.New(http.StatusBadGateway, "CLOUD_UPSTREAM_ERROR", "errors.cloud.prepareFailed", map[string]any{"reason": err.Error()}))
+	}
+}
+
+var cloudRelayHTTPClient = &http.Client{
+	Transport: &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		ResponseHeaderTimeout: 20 * time.Second,
+	},
+}
+
+func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie, fid string) error {
+	ctx := r.Context()
+	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+	if err != nil {
+		return err
+	}
+	for attempt := 0; attempt < 2; attempt++ {
+		method := r.Method
+		req, err := http.NewRequestWithContext(ctx, method, downloadURL, nil)
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Cookie", cookie)
+		req.Header.Set("User-Agent", panquark.DefaultUA)
+		req.Header.Set("Referer", "https://pan.quark.cn/")
+		req.Header.Set("Accept", "*/*")
+		if rng := r.Header.Get("Range"); rng != "" {
+			req.Header.Set("Range", rng)
+		}
+		resp, err := cloudRelayHTTPClient.Do(req)
+		if err != nil {
+			return err
+		}
+		if (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) && attempt == 0 {
+			_ = resp.Body.Close()
+			downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		if method == http.MethodHead && resp.StatusCode == http.StatusMethodNotAllowed && attempt == 0 {
+			_ = resp.Body.Close()
+			req2, _ := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+			req2.Header = req.Header.Clone()
+			resp, err = cloudRelayHTTPClient.Do(req2)
+			if err != nil {
+				return err
+			}
+			copyCloudHeaders(w.Header(), resp.Header)
+			w.WriteHeader(resp.StatusCode)
+			_ = resp.Body.Close()
+			return nil
+		}
+		if resp.StatusCode >= 400 {
+			_ = resp.Body.Close()
+			return fmt.Errorf("夸克下载失败（HTTP %d）", resp.StatusCode)
+		}
+		copyCloudHeaders(w.Header(), resp.Header)
+		w.WriteHeader(resp.StatusCode)
+		if r.Method != http.MethodHead {
+			_, _ = io.Copy(w, resp.Body)
+		}
+		_ = resp.Body.Close()
+		return nil
+	}
+	return errors.New("夸克下载直链刷新失败")
+}
+
+func copyCloudHeaders(dst, src http.Header) {
+	for _, name := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag", "Content-Encoding"} {
+		if v := src.Get(name); v != "" {
+			dst.Set(name, v)
+		}
+	}
+	dst.Set("Cache-Control", "no-store")
+}
+
+// cloudBackedFile reports whether a library file is backed by a Quark cloud
+// source. Such files are played through the relay, never probed as local files.
+func (a *App) cloudBackedFile(ctx context.Context, fileID int64) (bool, error) {
+	rec, err := a.Library.CloudFileByLibraryFile(ctx, fileID)
+	if err != nil {
+		return false, err
+	}
+	return rec != nil, nil
+}
+
+// parseCloudTokenFromSTRM extracts a cloud playback token from a .strm URL.
+func parseCloudTokenFromSTRM(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return ""
+	}
+	const prefix = "/api/v1/playback/cloud/"
+	if !strings.HasPrefix(u.Path, prefix) {
+		return ""
+	}
+	return strings.TrimPrefix(u.Path, prefix)
+}

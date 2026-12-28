@@ -881,5 +881,14 @@
     "range": "El rango de episodios suscritos debe estar entre 1 y {max}",
     "oneShape": "El rango puede ser «desde el episodio X» o «hasta el episodio N», pero no ambos",
     "noEpisode": "La temporada {season} aún no tiene el episodio {episode}"
+  },
+  "cloud": {
+    "notFound": "Archivo en la nube no encontrado",
+    "magnetRequired": "Falta el enlace magnet",
+    "notReady": "Este recurso en la nube aún no está listo. Reproducelo una vez en MovieClaw primero.",
+    "accountRequired": "Elige primero una cuenta de Quark disponible",
+    "invalidSelection": "Elige un archivo para descargar",
+    "importFailed": "Error al importar a la nube: {reason}",
+    "prepareFailed": "Error al preparar el recurso en la nube: {reason}"
   }
 }

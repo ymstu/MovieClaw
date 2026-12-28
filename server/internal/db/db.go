@@ -150,8 +150,36 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 			return fmt.Errorf("apply share schema: %w\nstatement: %.120s", err, stmt)
 		}
 	}
+	cloudStmts, err := SplitSQL(CloudSchema)
+	if err != nil {
+		return fmt.Errorf("split cloud schema: %w", err)
+	}
+	for _, stmt := range cloudStmts {
+		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
+			return fmt.Errorf("apply cloud schema: %w\nstatement: %.120s", err, stmt)
+		}
+	}
 	if err := d.ensureColumn(ctx, "library", "is_virtual", "BOOLEAN DEFAULT 0 NOT NULL"); err != nil {
 		return fmt.Errorf("apply library.is_virtual extension: %w", err)
+	}
+	for _, col := range []struct{ name, def string }{
+		{"cloud_root_fid", "VARCHAR"},
+		{"cloud_root_path", "TEXT"},
+	} {
+		if err := d.ensureColumn(ctx, "storage_account", col.name, col.def); err != nil {
+			return fmt.Errorf("apply storage_account.%s extension: %w", col.name, err)
+		}
+	}
+	for _, col := range []struct{ name, def string }{
+		{"remote_dir_id", "VARCHAR"},
+		{"remote_dir_path", "TEXT"},
+	} {
+		if err := d.ensureColumn(ctx, "library_cloud_file", col.name, col.def); err != nil {
+			return fmt.Errorf("apply library_cloud_file.%s extension: %w", col.name, err)
+		}
+	}
+	if err := d.ensureColumn(ctx, "library_cloud_source", "year", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return fmt.Errorf("apply library_cloud_source.year extension: %w", err)
 	}
 	for _, col := range []struct{ name, def string }{
 		{"origin_share_code", "VARCHAR"},

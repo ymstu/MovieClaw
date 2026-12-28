@@ -1981,6 +1981,8 @@
       "cookie": "Cookie"
     },
     "fieldRequired": "请填写{field}",
-    "providerQuark": "夸克网盘"
+    "providerQuark": "夸克网盘",
+    "cloudRootPath": "云端入库根目录",
+    "cloudRootPathHint": "夸克离线下载保存到这里，默认 /MovieClaw/云下载。片名和年份会自动建子目录。"
   }
 }

@@ -722,5 +722,10 @@
     "queued": "等待导入分享链接",
     "done": "已导入 {imported} 个文件（跳过 {skipped} 个，共 {files} 个）",
     "failed": "导入分享链接失败：{reason}"
+  },
+  "cloudImport": {
+    "preparing": "准备云端资源",
+    "parsing": "正在解析磁力链接",
+    "downloading": "正在下载到夸克云端"
   }
 }

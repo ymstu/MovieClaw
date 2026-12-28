@@ -722,5 +722,10 @@
     "queued": "Waiting to import share links",
     "done": "Imported {imported} files (skipped {skipped}, total {files})",
     "failed": "Share import failed: {reason}"
+  },
+  "cloudImport": {
+    "preparing": "Preparing cloud resource",
+    "parsing": "Parsing magnet link",
+    "downloading": "Downloading to Quark cloud"
   }
 }

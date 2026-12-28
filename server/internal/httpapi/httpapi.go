@@ -240,6 +240,7 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	}
 	app.registerJobHandlers()
 	app.registerShareImportJobHandlers()
+	app.registerCloudImportJobHandlers()
 	app.registerReelClipJobHandler()
 	app.registerSubscriptionJobHandlers()
 	app.registerSchedulerTasks()
@@ -358,6 +359,7 @@ func (a *App) routes() chi.Router {
 	a.registerNanShareRoutes(r)
 	a.registerStorageAccountRoutes(r)
 	a.registerShareImportRoutes(r)
+	a.registerCloudImportRoutes(r)
 	a.registerUpdateRoutes(r)
 	a.registerPlaybackRoutes(r)
 	a.registerM4PlaybackRoutes(r)

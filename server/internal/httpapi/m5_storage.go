@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/pan115"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 	"github.com/movieclaw/movieclaw/server/internal/storageprov"
@@ -27,6 +28,7 @@ type storageAccountView struct {
 	Status        string  `json:"status"`
 	StatusMessage *string `json:"status_message"`
 	LastCheckedAt *string `json:"last_checked_at"`
+	CloudRootPath string  `json:"cloud_root_path"`
 	CreatedAt     string  `json:"created_at"`
 	UpdatedAt     string  `json:"updated_at"`
 }
@@ -69,13 +71,13 @@ func pan115AppError(err error) *apperr.Error {
 }
 
 const storageAccountColumns = `id, provider, name, COALESCE(user_id, ''), COALESCE(user_name, ''),
-	status, status_message, last_checked_at, created_at, updated_at`
+	status, status_message, last_checked_at, COALESCE(cloud_root_path, ''), created_at, updated_at`
 
 func scanStorageAccount(scanner interface{ Scan(...any) error }) (*storageAccountView, error) {
 	var v storageAccountView
 	var msg, checked sql.NullString
 	if err := scanner.Scan(&v.ID, &v.Provider, &v.Name, &v.UserID, &v.UserName,
-		&v.Status, &msg, &checked, &v.CreatedAt, &v.UpdatedAt); err != nil {
+		&v.Status, &msg, &checked, &v.CloudRootPath, &v.CreatedAt, &v.UpdatedAt); err != nil {
 		return nil, err
 	}
 	if msg.Valid {
@@ -85,6 +87,9 @@ func scanStorageAccount(scanner interface{ Scan(...any) error }) (*storageAccoun
 	if checked.Valid && strings.TrimSpace(checked.String) != "" {
 		c := formatAPIRaw(checked.String)
 		v.LastCheckedAt = &c
+	}
+	if v.Provider == "quark" {
+		v.CloudRootPath = library.CloudRootPath(v.CloudRootPath)
 	}
 	v.CreatedAt = formatAPIRaw(v.CreatedAt)
 	v.UpdatedAt = formatAPIRaw(v.UpdatedAt)
@@ -200,10 +205,11 @@ func (a *App) handleStorageAccountCreate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var req struct {
-		Provider    string            `json:"provider"`
-		Name        string            `json:"name"`
-		Credentials map[string]string `json:"credentials"`
-		Cookie      string            `json:"cookie"`
+		Provider      string            `json:"provider"`
+		Name          string            `json:"name"`
+		Credentials   map[string]string `json:"credentials"`
+		Cookie        string            `json:"cookie"`
+		CloudRootPath string            `json:"cloud_root_path"`
 	}
 	if err := json.Unmarshal(body, &req); err != nil {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.invalidRequest", nil))
@@ -249,10 +255,14 @@ func (a *App) handleStorageAccountCreate(w http.ResponseWriter, r *http.Request)
 	if name == "" {
 		name = provider.Descriptor().Name
 	}
+	cloudRootPath := ""
+	if req.Provider == "quark" {
+		cloudRootPath = library.CloudRootPath(req.CloudRootPath)
+	}
 	now := settings.FormatDBTime(time.Now().UTC())
 	res, err := a.DB.SQL.ExecContext(ctx, `
-INSERT INTO storage_account (created_at, updated_at, provider, name, credentials_encrypted, user_id, user_name, status, status_message, last_checked_at)
-VALUES (?,?,?,?,?,?,?,'ok',NULL,?)`, now, now, req.Provider, name, encrypted, info.UserID, info.UserName, now)
+INSERT INTO storage_account (created_at, updated_at, provider, name, credentials_encrypted, user_id, user_name, status, status_message, last_checked_at, cloud_root_path)
+VALUES (?,?,?,?,?,?,?,'ok',NULL,?,?)`, now, now, req.Provider, name, encrypted, info.UserID, info.UserName, now, cloudRootPath)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
@@ -297,9 +307,10 @@ func (a *App) handleStorageAccountUpdate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var req struct {
-		Name        *string           `json:"name"`
-		Credentials map[string]string `json:"credentials"`
-		Cookie      *string           `json:"cookie"`
+		Name          *string           `json:"name"`
+		Credentials   map[string]string `json:"credentials"`
+		Cookie        *string           `json:"cookie"`
+		CloudRootPath *string           `json:"cloud_root_path"`
 	}
 	if err := json.Unmarshal(body, &req); err != nil {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.invalidRequest", nil))
@@ -309,6 +320,13 @@ func (a *App) handleStorageAccountUpdate(w http.ResponseWriter, r *http.Request)
 	name := existing.Name
 	if req.Name != nil && strings.TrimSpace(*req.Name) != "" {
 		name = strings.TrimSpace(*req.Name)
+	}
+	cloudRootPath := ""
+	if existing.Provider == "quark" {
+		cloudRootPath = existing.CloudRootPath
+		if req.CloudRootPath != nil {
+			cloudRootPath = library.CloudRootPath(*req.CloudRootPath)
+		}
 	}
 	credentials := req.Credentials
 	if credentials == nil {
@@ -337,14 +355,14 @@ func (a *App) handleStorageAccountUpdate(w http.ResponseWriter, r *http.Request)
 		}
 		_, err = a.DB.SQL.ExecContext(ctx, `
 UPDATE storage_account SET updated_at = ?, name = ?, credentials_encrypted = ?, user_id = ?, user_name = ?,
-  status = 'ok', status_message = NULL, last_checked_at = ? WHERE id = ?`,
-			now, name, encrypted, info.UserID, info.UserName, now, id)
+  status = 'ok', status_message = NULL, last_checked_at = ?, cloud_root_path = ? WHERE id = ?`,
+			now, name, encrypted, info.UserID, info.UserName, now, cloudRootPath, id)
 		if err != nil {
 			writeAppError(w, r, locale, err)
 			return
 		}
 	} else {
-		if _, err := a.DB.SQL.ExecContext(ctx, `UPDATE storage_account SET updated_at = ?, name = ? WHERE id = ?`, now, name, id); err != nil {
+		if _, err := a.DB.SQL.ExecContext(ctx, `UPDATE storage_account SET updated_at = ?, name = ?, cloud_root_path = ? WHERE id = ?`, now, name, cloudRootPath, id); err != nil {
 			writeAppError(w, r, locale, err)
 			return
 		}

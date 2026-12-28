@@ -52,6 +52,7 @@ import {
   SearchKeywordContext,
   useDownloadTargetPrefs,
 } from "@/components/torrent-download-button";
+import { CloudImportButton } from "@/components/cloud-import-dialog";
 import {
   downloadSelectedTorrentForSubscription,
   getSubscription,
@@ -3200,6 +3201,10 @@ const TorrentPosterCard = memo(function TorrentPosterCard({
               // （银玻璃值 = 原 #6aa7ff 字面量，零变化），双主题拆色见 globals.css
               className="rounded-lg border border-[var(--info-soft)]/50 bg-[var(--info-soft)]/25 px-2.5 py-1 text-caption font-medium text-white backdrop-blur-sm transition-colors hover:bg-[var(--info-soft)]/40"
             />
+            <CloudImportButton
+              source={hit}
+              className="rounded-lg border border-white/30 bg-black/40 px-2.5 py-1 text-caption font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/60"
+            />
             <DownloadButton
               hit={hit}
               className="btn-accent rounded-lg px-2.5 py-1 text-caption font-medium"
@@ -3281,6 +3286,11 @@ const TorrentPosterCard = memo(function TorrentPosterCard({
               <GrabButton
                 hit={hit}
                 className="flex h-8 items-center rounded-full border border-[var(--info-soft)]/50 bg-[var(--info-soft)]/25 px-3.5 text-sub font-medium text-white transition-colors hover:bg-[var(--info-soft)]/40"
+              />
+              <CloudImportButton
+                source={hit}
+                topmost
+                className="flex h-8 items-center rounded-full bg-white/[0.12] px-3.5 text-sub font-medium text-white/85 transition-colors hover:bg-white/[0.2] hover:text-white"
               />
               {/* 保存位置弹窗与命中记忆时的确认条都要压在灯箱（z-70）之上，
                   否则点了下载什么也看不见 */}
@@ -3560,6 +3570,10 @@ const TorrentRow = memo(function TorrentRow({
               hit={hit}
               className="flex h-7 items-center rounded-full border border-[var(--info-soft)]/50 bg-[var(--info-soft)]/20 px-3 text-caption font-medium text-[var(--info-text)] transition-colors hover:bg-[var(--info-soft)]/35"
             />
+            <CloudImportButton
+              source={hit}
+              className="btn-glass h-7 px-3 text-caption text-[var(--text-muted)]"
+            />
             <DownloadButton
               hit={hit}
               className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"
@@ -3658,6 +3672,11 @@ function TorrentActionsSheet({
           <GrabButton
             hit={hit}
             className="flex h-11 w-full items-center justify-center rounded-full border border-[var(--info-soft)]/50 bg-[var(--info-soft)]/20 text-ui font-medium text-[var(--info-text)] transition-colors active:bg-[var(--info-soft)]/35"
+          />
+          <CloudImportButton
+            source={hit}
+            topmost
+            className="btn-glass flex h-11 w-full items-center justify-center text-ui font-medium text-[var(--text)]"
           />
           <DownloadButton
             hit={hit}

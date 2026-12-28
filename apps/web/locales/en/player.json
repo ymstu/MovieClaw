@@ -290,5 +290,18 @@
     "keep": "Don't burn in",
     "continue": "Burn in anyway",
     "enableAndContinue": "Enable and burn in"
+  },
+  "cloud": {
+    "title": "Preparing cloud resource",
+    "preparing": "Queued to prepare the cloud resource…",
+    "parsing": "Parsing magnet link…",
+    "downloading": "Downloading to Quark cloud…",
+    "waiting": "Waiting for Quark cloud…",
+    "selectHint": "This magnet has several files. Choose the one to download (you only need to choose once):",
+    "leaveHint": "You can leave this page; the task keeps running in the background. Progress, cancel and retry are in the task center.",
+    "cancel": "Cancel preparation",
+    "cancelled": "Cloud preparation cancelled",
+    "failed": "Failed to prepare cloud resource",
+    "adminRequired": "This cloud resource is not ready yet. Ask an administrator to play it once in MovieClaw first."
   }
 }

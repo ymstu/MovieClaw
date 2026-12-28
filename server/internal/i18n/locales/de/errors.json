@@ -881,5 +881,14 @@
     "range": "Der abonnierte Folgenbereich muss zwischen 1 und {max} liegen",
     "oneShape": "Der Bereich kann entweder „ab Folge X“ oder „bis Folge N“ sein, nicht beides",
     "noEpisode": "Staffel {season} hat noch keine Folge {episode}"
+  },
+  "cloud": {
+    "notFound": "Cloud-Datei nicht gefunden",
+    "magnetRequired": "Magnet-Link fehlt",
+    "notReady": "Diese Cloud-Ressource ist noch nicht bereit. Bitte zuerst einmal in MovieClaw abspielen.",
+    "accountRequired": "Bitte zuerst ein verfügbares Quark-Konto auswählen",
+    "invalidSelection": "Bitte eine Datei zum Herunterladen auswählen",
+    "importFailed": "Cloud-Import fehlgeschlagen: {reason}",
+    "prepareFailed": "Vorbereiten der Cloud-Ressource fehlgeschlagen: {reason}"
   }
 }

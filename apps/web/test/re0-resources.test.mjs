@@ -22,6 +22,7 @@ function dependenciesFor(locale, overrides = {}) {
           t("search.download.idle"),
         ),
     },
+    "@/components/cloud-import-dialog": { CloudImportButton: () => null },
     "@/lib/format": { formatBytes: (bytes) => `${bytes} B` },
     "@/lib/time": { formatRelativeTime: () => "2026-12-27" },
     "@/lib/api/nanshare": {

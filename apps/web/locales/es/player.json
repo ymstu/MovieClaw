@@ -290,5 +290,18 @@
     "keep": "No incrustar",
     "continue": "Incrustar de todos modos",
     "enableAndContinue": "Activar e incrustar"
+  },
+  "cloud": {
+    "title": "Preparando recurso en la nube",
+    "preparing": "En cola para preparar el recurso en la nube…",
+    "parsing": "Analizando enlace magnet…",
+    "downloading": "Descargando a la nube de Quark…",
+    "waiting": "Esperando a la nube de Quark…",
+    "selectHint": "Este magnet contiene varios archivos. Elige el que quieres descargar (solo hay que elegirlo una vez):",
+    "leaveHint": "Puedes salir de esta página; la tarea sigue en segundo plano. El progreso, la cancelación y el reintento están en el centro de tareas.",
+    "cancel": "Cancelar preparación",
+    "cancelled": "Preparación en la nube cancelada",
+    "failed": "Error al preparar el recurso en la nube",
+    "adminRequired": "Este recurso en la nube aún no está listo. Pide a un administrador que lo reproduzca una vez en MovieClaw primero."
   }
 }

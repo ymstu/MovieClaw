@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { GlobeIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
+import { CloudImportButton } from "@/components/cloud-import-dialog";
 import { DownloadButton } from "@/components/torrent-download-button";
 import { getJob } from "@/lib/api/jobs";
 import { importLibraryShare, listLibraries, type MediaLibrary } from "@/lib/api/libraries";
@@ -617,7 +618,17 @@ function AddToLibraryDialog({
   );
 }
 
-function SiteResourceRow({ resource, keyword }: { resource: TorrentHit; keyword: string }) {
+function SiteResourceRow({
+  resource,
+  keyword,
+  mediaType,
+  tmdbId,
+}: {
+  resource: TorrentHit;
+  keyword: string;
+  mediaType: "movie" | "tv";
+  tmdbId?: number;
+}) {
   const locale = useLocale();
   const t = useTranslations();
   const size = resource.size ?? (resource.size_bytes > 0 ? formatBytes(resource.size_bytes) : "");
@@ -655,6 +666,13 @@ function SiteResourceRow({ resource, keyword }: { resource: TorrentHit; keyword:
             {t("search.torrent.details")}
           </a>
         )}
+        <CloudImportButton
+          source={resource}
+          keyword={keyword}
+          tmdbId={tmdbId}
+          mediaType={mediaType}
+          className="btn-glass flex h-7 items-center rounded-full px-3 text-caption text-[var(--text-muted)]"
+        />
         <DownloadButton
           hit={resource}
           keyword={keyword}
@@ -879,6 +897,8 @@ export function Re0Resources({
                     key={`${resource.site_id}:${resource.torrent_id}`}
                     resource={resource}
                     keyword={keywordText}
+                    mediaType={mediaType}
+                    tmdbId={tmdbId}
                   />
                 ))}
           </div>

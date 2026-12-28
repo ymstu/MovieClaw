@@ -135,6 +135,10 @@ func deleteRowsAndRefresh(ctx context.Context, s *Service, libID int64, ids []in
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	strmPaths, err := s.cleanupCloudForLibraryFiles(ctx, tx, ids)
+	if err != nil {
+		return err
+	}
 	for _, id := range ids {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM library_file WHERE id = ?", id); err != nil {
 			return err
@@ -143,6 +147,7 @@ func deleteRowsAndRefresh(ctx context.Context, s *Service, libID int64, ids []in
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+	removeCloudStrmPaths(strmPaths)
 	return s.RefreshStats(ctx, libID)
 }
 

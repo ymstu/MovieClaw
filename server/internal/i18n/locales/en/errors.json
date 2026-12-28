@@ -881,5 +881,14 @@
     "range": "The subscribed episode range must be between 1 and {max}",
     "oneShape": "The range can be either “from episode X” or “through episode N”, not both",
     "noEpisode": "Season {season} has no episode {episode} yet"
+  },
+  "cloud": {
+    "notFound": "Cloud file not found",
+    "magnetRequired": "Magnet link is required",
+    "notReady": "This cloud resource is not ready. Play it once in MovieClaw first.",
+    "accountRequired": "Choose an available Quark account first",
+    "invalidSelection": "Choose a file to download",
+    "importFailed": "Cloud import failed: {reason}",
+    "prepareFailed": "Preparing the cloud resource failed: {reason}"
   }
 }

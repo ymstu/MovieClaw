@@ -26,6 +26,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/auth"
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
@@ -913,7 +914,12 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	if !shareBacked && !capabilitySupportsDirect(capObj, file, maxHeight) {
+	cloudBacked, err := a.cloudBackedFile(ctx, file.ID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if !shareBacked && !cloudBacked && !capabilitySupportsDirect(capObj, file, maxHeight) {
 		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight), "success")
 		return
 	}
@@ -1062,8 +1068,33 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	cloudBacked, err := a.cloudBackedFile(ctx, file.ID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if cloudBacked {
+		cloudInfo, cerr := a.Library.CloudFileByLibraryFile(ctx, file.ID)
+		if cerr != nil {
+			writeAppError(w, r, locale, cerr)
+			return
+		}
+		if cloudInfo != nil && cloudInfo.State != library.CloudStateReady {
+			view, verr := a.Library.CloudFileViewByID(ctx, cloudInfo.ID)
+			if verr != nil {
+				writeAppError(w, r, locale, verr)
+				return
+			}
+			writeAppError(w, r, locale, &apperr.Error{
+				Status: http.StatusConflict, Code: "CLOUD_NOT_READY",
+				MessageKey: "errors.cloud.notReady",
+				Details:    map[string]any{"file_id": file.ID, "cloud_file": view},
+			})
+			return
+		}
+	}
 	var decision playbackDecisionView
-	if shareBacked || capabilitySupportsDirect(capObj, file, maxHeight) {
+	if shareBacked || cloudBacked || capabilitySupportsDirect(capObj, file, maxHeight) {
 		decision = buildDirectDecision(file, universal)
 	} else {
 		decision = buildTranscodeDecision(file, capObj, maxHeight)
@@ -2064,6 +2095,13 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if cloudInfo, err := a.Library.CloudFileByLibraryFile(ctx, file.ID); err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	} else if cloudInfo != nil {
+		a.serveCloudPlayback(w, r, locale, cloudInfo)
+		return
+	}
 	shareInfo, err := a.Library.SharePlaybackByLibraryFile(ctx, file.ID)
 	if err != nil {
 		writeAppError(w, r, locale, err)
@@ -2082,6 +2120,19 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if source.remote != "" {
+			if token := parseCloudTokenFromSTRM(source.remote); token != "" {
+				cloudInfo, err := a.Library.CloudPlaybackByToken(ctx, token)
+				if err != nil {
+					writeAppError(w, r, locale, err)
+					return
+				}
+				if cloudInfo == nil {
+					writeAppError(w, r, locale, apperr.NotFound("errors.playback.fileMissing", nil))
+					return
+				}
+				a.serveCloudPlayback(w, r, locale, cloudInfo)
+				return
+			}
 			if isOwnSharePlaybackURL(source.remote) {
 				redirectEmpty(w, r, source.remote)
 				return

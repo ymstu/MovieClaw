@@ -3177,13 +3177,35 @@ func (a *App) jfPlaybackInfo(w http.ResponseWriter, r *http.Request) {
 	sources := make([]any, 0, len(selected))
 	for i := range selected {
 		f := &selected[i]
-		source := jfMediaSourceDTO(f, true, false)
+		cloudInfo, _ := a.Library.CloudFileByLibraryFile(ctx, f.ID)
+		source := jfMediaSourceDTO(f, cloudInfo == nil, false)
 		if source == nil {
 			continue
 		}
 		jfApplySubtitleDelivery(source, f, itemGUID, token)
 		jfApplyDefaultTracks(source, f, itemID, a, ctx, memberID, unit, audioMem, subtitleMem)
-		if f.ShareToken != "" {
+		if cloudInfo != nil {
+			// Cloud-backed files are served through the server relay, never by
+			// probing a placeholder path or redirecting to Quark.
+			source["Path"] = strings.TrimRight(httpBaseURL(r), "/") + "/api/v1/playback/cloud/" + cloudInfo.PublicToken
+			source["Protocol"] = "Http"
+			source["IsRemote"] = true
+			source["SupportsDirectPlay"] = true
+			source["SupportsDirectStream"] = true
+			source["SupportsTranscoding"] = false
+			name := cloudInfo.SelectedFileName
+			if name == "" {
+				name = cloudInfo.RemotePath
+			}
+			if name != "" {
+				if ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), "."); ext != "" {
+					source["Container"] = ext
+				}
+			}
+			if cloudInfo.RemoteSize > 0 {
+				source["Size"] = cloudInfo.RemoteSize
+			}
+		} else if f.ShareToken != "" {
 			source["Path"] = strings.TrimRight(httpBaseURL(r), "/") + "/api/v1/playback/share/" + f.ShareToken
 			source["SupportsDirectPlay"] = true
 			source["SupportsDirectStream"] = true
@@ -3280,6 +3302,10 @@ func (a *App) jfVideoStream(w http.ResponseWriter, r *http.Request) {
 		a.scheduleTrickplay(f.ID, f.FilePath, *f.DurationSeconds, strings.ToLower(derefStr(f.Container)), 90*time.Second)
 	}
 	if f.ShareToken != "" || !f.LocalBytes {
+		if cloudInfo, err := a.Library.CloudFileByLibraryFile(ctx, f.ID); err == nil && cloudInfo != nil {
+			a.serveCloudPlayback(w, r, localeFrom(r), cloudInfo)
+			return
+		}
 		if info, err := a.Library.SharePlaybackByLibraryFile(ctx, f.ID); err == nil && info != nil {
 			a.serveShareRedirect(w, r, localeFrom(r), info)
 			return
@@ -3298,6 +3324,15 @@ func (a *App) jfVideoStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if source.remote != "" {
+			if token := parseCloudTokenFromSTRM(source.remote); token != "" {
+				cloudInfo, err := a.Library.CloudPlaybackByToken(ctx, token)
+				if err != nil || cloudInfo == nil {
+					jfEmpty(w, 404)
+					return
+				}
+				a.serveCloudPlayback(w, r, localeFrom(r), cloudInfo)
+				return
+			}
 			w.Header().Set("Location", source.remote)
 			w.WriteHeader(http.StatusFound)
 			return

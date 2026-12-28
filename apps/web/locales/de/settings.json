@@ -1981,6 +1981,8 @@
       "cookie": "Cookie"
     },
     "fieldRequired": "Bitte {field} eingeben",
-    "providerQuark": "Quark Cloud Drive"
+    "providerQuark": "Quark Cloud Drive",
+    "cloudRootPath": "Cloud-Import-Stammordner",
+    "cloudRootPathHint": "Quark-Offline-Downloads werden hier gespeichert (Standard /MovieClaw/云下载). Unterordner mit Titel und Jahr werden automatisch angelegt."
   }
 }

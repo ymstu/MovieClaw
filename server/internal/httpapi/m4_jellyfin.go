@@ -1334,6 +1334,10 @@ func (a *App) jfDownload(w http.ResponseWriter, r *http.Request) {
 	}
 	f := &selected[0]
 	if f.ShareToken != "" || !f.LocalBytes {
+		if cloudInfo, err := a.Library.CloudFileByLibraryFile(ctx, f.ID); err == nil && cloudInfo != nil {
+			a.serveCloudPlayback(w, r, localeFrom(r), cloudInfo)
+			return
+		}
 		if info, err := a.Library.SharePlaybackByLibraryFile(ctx, f.ID); err == nil && info != nil {
 			a.serveShareRedirect(w, r, localeFrom(r), info)
 			return
@@ -1353,6 +1357,15 @@ func (a *App) jfDownload(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if source.remote != "" {
+			if token := parseCloudTokenFromSTRM(source.remote); token != "" {
+				cloudInfo, err := a.Library.CloudPlaybackByToken(ctx, token)
+				if err != nil || cloudInfo == nil {
+					jfEmpty(w, 404)
+					return
+				}
+				a.serveCloudPlayback(w, r, localeFrom(r), cloudInfo)
+				return
+			}
 			w.Header().Set("Location", source.remote)
 			w.WriteHeader(http.StatusFound)
 			return

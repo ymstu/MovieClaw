@@ -693,6 +693,10 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	strmPaths, err := s.cleanupCloudForLibrary(ctx, tx, id)
+	if err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM library WHERE id = ?", id); err != nil {
 		return err
 	}
@@ -710,6 +714,7 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+	removeCloudStrmPaths(strmPaths)
 	if s.MediaDir != "" {
 		_ = os.Remove(filepath.Join(s.MediaDir, "library-covers", fmt.Sprintf("%d.jpg", id)))
 	}

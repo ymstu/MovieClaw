@@ -178,9 +178,22 @@ func (s *Service) PurgeTrashedFile(ctx context.Context, fileID int64) (bool, err
 			}
 		}
 	}
-	if _, err := s.DB.SQL.ExecContext(ctx, "DELETE FROM library_file WHERE id = ?", fileID); err != nil {
+	tx, err := s.DB.SQL.BeginTx(ctx, nil)
+	if err != nil {
 		return false, err
 	}
+	defer func() { _ = tx.Rollback() }()
+	strmPaths, err := s.cleanupCloudForLibraryFiles(ctx, tx, []int64{fileID})
+	if err != nil {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM library_file WHERE id = ?", fileID); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	removeCloudStrmPaths(strmPaths)
 	return true, nil
 }
 
@@ -813,11 +826,27 @@ SELECT id, file_path, purge_after, local_bytes FROM library_file WHERE state = '
 	}
 	_ = rows.Close()
 	purged := 0
-	for _, id := range vanished {
-		if _, err := s.DB.SQL.ExecContext(ctx, "DELETE FROM library_file WHERE id = ? AND state = 'trashed'", id); err != nil {
+	if len(vanished) > 0 {
+		tx, err := s.DB.SQL.BeginTx(ctx, nil)
+		if err != nil {
 			return purged, err
 		}
-		purged++
+		strmPaths, err := s.cleanupCloudForLibraryFiles(ctx, tx, vanished)
+		if err != nil {
+			_ = tx.Rollback()
+			return purged, err
+		}
+		for _, id := range vanished {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM library_file WHERE id = ? AND state = 'trashed'", id); err != nil {
+				_ = tx.Rollback()
+				return purged, err
+			}
+			purged++
+		}
+		if err := tx.Commit(); err != nil {
+			return purged, err
+		}
+		removeCloudStrmPaths(strmPaths)
 	}
 	for _, r := range due {
 		ok, err := s.PurgeTrashedFile(ctx, r.id)

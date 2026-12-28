@@ -290,5 +290,18 @@
     "keep": "Nicht einbrennen",
     "continue": "Trotzdem einbrennen",
     "enableAndContinue": "Aktivieren und einbrennen"
+  },
+  "cloud": {
+    "title": "Cloud-Ressource wird vorbereitet",
+    "preparing": "Cloud-Ressource wird zur Vorbereitung eingereiht…",
+    "parsing": "Magnet-Link wird analysiert…",
+    "downloading": "Wird in die Quark-Cloud heruntergeladen…",
+    "waiting": "Warten auf die Quark-Cloud…",
+    "selectHint": "Dieser Magnet enthält mehrere Dateien. Wähle die Datei zum Herunterladen (nur einmal nötig):",
+    "leaveHint": "Du kannst die Seite verlassen; die Aufgabe läuft im Hintergrund weiter. Fortschritt, Abbruch und Wiederholung findest du in der Aufgabenverwaltung.",
+    "cancel": "Vorbereitung abbrechen",
+    "cancelled": "Cloud-Vorbereitung abgebrochen",
+    "failed": "Cloud-Ressource konnte nicht vorbereitet werden",
+    "adminRequired": "Diese Cloud-Ressource ist noch nicht bereit. Bitte zuerst als Administrator einmal in MovieClaw abspielen."
   }
 }

@@ -254,6 +254,7 @@ function StorageAccountDialog({
     account?.provider ?? providers[0]?.id ?? "",
   );
   const [name, setName] = useState(account?.name ?? "");
+  const [cloudRootPath, setCloudRootPath] = useState(account?.cloud_root_path ?? "");
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -293,12 +294,19 @@ function StorageAccountDialog({
     }
     setBusy(true);
     setError(null);
+    const cloudRoot = provider.id === "quark" ? cloudRootPath.trim() : "";
     const promise =
       account === null
-        ? createStorageAccount({ provider: provider.id, name: name.trim(), credentials })
+        ? createStorageAccount({
+            provider: provider.id,
+            name: name.trim(),
+            credentials,
+            ...(cloudRoot ? { cloud_root_path: cloudRoot } : {}),
+          })
         : updateStorageAccount(account.id, {
             ...(name.trim() ? { name: name.trim() } : {}),
             ...(Object.keys(credentials).length > 0 ? { credentials } : {}),
+            ...(cloudRoot !== (account.cloud_root_path ?? "") ? { cloud_root_path: cloudRoot } : {}),
           });
     void promise
       .then(onSaved)
@@ -308,12 +316,16 @@ function StorageAccountDialog({
 
   const finishQR = async (saved: StorageAccount) => {
     const trimmed = name.trim();
-    if (!trimmed || trimmed === saved.name) {
+    const root = cloudRootPath.trim();
+    const patch: Parameters<typeof updateStorageAccount>[1] = {};
+    if (trimmed && trimmed !== saved.name) patch.name = trimmed;
+    if (root && root !== (saved.cloud_root_path ?? "")) patch.cloud_root_path = root;
+    if (Object.keys(patch).length === 0) {
       onSaved(saved);
       return;
     }
     try {
-      onSaved(await updateStorageAccount(saved.id, { name: trimmed }));
+      onSaved(await updateStorageAccount(saved.id, patch));
     } catch {
       onSaved(saved);
     }
@@ -373,6 +385,24 @@ function StorageAccountDialog({
             className={`${SETTINGS_INPUT_CLASS} w-full`}
           />
         </div>
+        {providerID === "quark" && (
+          <div>
+            <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+              {t("settings.storageAccounts.cloudRootPath")}
+            </label>
+            <input
+              type="text"
+              value={cloudRootPath}
+              onChange={(e) => setCloudRootPath(e.target.value)}
+              placeholder="/MovieClaw/云下载"
+              autoComplete="off"
+              className={`${SETTINGS_INPUT_CLASS} w-full`}
+            />
+            <p className="mt-1.5 text-caption leading-5 text-[var(--text-faint)]">
+              {t("settings.storageAccounts.cloudRootPathHint")}
+            </p>
+          </div>
+        )}
         {supportsQR && (
           <SettingsTabs
             tabs={[

@@ -37,6 +37,16 @@ import {
   stopPlaybackSessionOnUnload,
 } from "@/lib/api/playback";
 import { HttpError, resolveRequestUrl } from "@/lib/http";
+import { formatBytes } from "@/lib/format";
+import { cancelJob } from "@/lib/api/jobs";
+import {
+  getCloudFileState,
+  prepareCloudFile,
+  selectCloudFile,
+  type CloudCandidate,
+  type CloudFileView,
+} from "@/lib/api/cloud-import";
+import { usePermissions } from "@/lib/permissions";
 import { type AutoplayOutcome, attemptAutoplay, shouldAttemptAutoplay } from "@/lib/player/autoplay";
 import { downlinkHintBps, formatLoadingSpeed } from "@/lib/player/bandwidth";
 import { getCapabilitySnapshot } from "@/lib/player/capability";
@@ -1278,6 +1288,162 @@ export function VideoPlayer(props: VideoPlayerProps) {
    */
   const consentGrantedRef = useRef(false);
 
+  const { isAdmin } = usePermissions();
+  const [cloudPrep, setCloudPrep] = useState<{
+    fileId: number;
+    view: CloudFileView | null;
+    busy: boolean;
+    error: string | null;
+  } | null>(null);
+  const cloudPollRef = useRef<number | null>(null);
+  const cloudSeqRef = useRef(0);
+  const cloudStartMsRef = useRef<number | null>(null);
+
+  const stopCloudPolling = useCallback(() => {
+    cloudSeqRef.current += 1;
+    if (cloudPollRef.current !== null) {
+      window.clearTimeout(cloudPollRef.current);
+      cloudPollRef.current = null;
+    }
+  }, []);
+
+  const resumeAfterCloudReady = useCallback(() => {
+    stopCloudPolling();
+    setCloudPrep(null);
+    dispatch({ type: "request", startMs: cloudStartMsRef.current });
+  }, [stopCloudPolling]);
+
+  const pollCloudState = useCallback(
+    (fileId: number, seq: number) => {
+      const tick = async () => {
+        if (cloudSeqRef.current !== seq) return;
+        try {
+          const view = await getCloudFileState(fileId);
+          if (cloudSeqRef.current !== seq) return;
+          if (view.state === "ready") {
+            resumeAfterCloudReady();
+            return;
+          }
+          if (view.state === "failed") {
+            cloudPollRef.current = null;
+            setCloudPrep((prev) =>
+              prev ? { ...prev, view, busy: false, error: view.error_message || t("player.cloud.failed") } : prev,
+            );
+            return;
+          }
+          if (view.state === "needs_selection") {
+            cloudPollRef.current = null;
+            setCloudPrep((prev) => (prev ? { ...prev, view, busy: false } : prev));
+            return;
+          }
+          setCloudPrep((prev) => (prev ? { ...prev, view, busy: true, error: null } : prev));
+          cloudPollRef.current = window.setTimeout(() => void tick(), 1200);
+        } catch (e) {
+          if (cloudSeqRef.current !== seq) return;
+          cloudPollRef.current = null;
+          setCloudPrep((prev) =>
+            prev ? { ...prev, busy: false, error: (e as Error).message } : prev,
+          );
+        }
+      };
+      void tick();
+    },
+    [resumeAfterCloudReady, t],
+  );
+
+  const beginCloudPrepare = useCallback(
+    (fileId: number, initialView: CloudFileView | null, startMs: number | null) => {
+      stopCloudPolling();
+      const seq = ++cloudSeqRef.current;
+      cloudStartMsRef.current = startMs;
+      if (!isAdmin) {
+        setCloudPrep({
+          fileId,
+          view: initialView,
+          busy: false,
+          error: t("player.cloud.adminRequired"),
+        });
+        return;
+      }
+      if (initialView?.state === "needs_selection" && (initialView.candidates?.length ?? 0) > 0) {
+        setCloudPrep({ fileId, view: initialView, busy: false, error: null });
+        return;
+      }
+      setCloudPrep({ fileId, view: initialView, busy: true, error: null });
+      void (async () => {
+        try {
+          const view = await prepareCloudFile(fileId);
+          if (cloudSeqRef.current !== seq) return;
+          if (view.state === "ready") {
+            resumeAfterCloudReady();
+            return;
+          }
+          if (view.state === "needs_selection" && (view.candidates?.length ?? 0) > 0) {
+            setCloudPrep({ fileId, view, busy: false, error: null });
+            return;
+          }
+          setCloudPrep({ fileId, view, busy: true, error: null });
+          pollCloudState(fileId, seq);
+        } catch (e) {
+          if (cloudSeqRef.current !== seq) return;
+          setCloudPrep((prev) =>
+            prev ? { ...prev, busy: false, error: (e as Error).message } : prev,
+          );
+        }
+      })();
+    },
+    [isAdmin, pollCloudState, resumeAfterCloudReady, stopCloudPolling, t],
+  );
+
+  const chooseCloudCandidate = useCallback(
+    (candidate: CloudCandidate) => {
+      const current = cloudPrep;
+      if (!current?.view) return;
+      stopCloudPolling();
+      const seq = ++cloudSeqRef.current;
+      setCloudPrep({ ...current, busy: true, error: null });
+      void (async () => {
+        try {
+          const view = await selectCloudFile(current.view!.id, {
+            file_no: candidate.file_no,
+            file_name: candidate.file_name,
+            size: candidate.size,
+          });
+          if (cloudSeqRef.current !== seq) return;
+          if (view.state === "ready") {
+            resumeAfterCloudReady();
+            return;
+          }
+          setCloudPrep({ fileId: current.fileId, view, busy: true, error: null });
+          pollCloudState(current.fileId, seq);
+        } catch (e) {
+          if (cloudSeqRef.current !== seq) return;
+          setCloudPrep((prev) =>
+            prev ? { ...prev, busy: false, error: (e as Error).message } : prev,
+          );
+        }
+      })();
+    },
+    [cloudPrep, pollCloudState, resumeAfterCloudReady, stopCloudPolling],
+  );
+
+  const cancelCloudPrepare = useCallback(() => {
+    const jobId = cloudPrep?.view?.job_id;
+    stopCloudPolling();
+    if (jobId) void cancelJob(jobId).catch(() => undefined);
+    setCloudPrep(null);
+    failPlayback(t("player.cloud.cancelled"), null, "cloud");
+  }, [cloudPrep, failPlayback, stopCloudPolling, t]);
+
+  useEffect(() => {
+    return () => {
+      if (cloudPollRef.current !== null) {
+        window.clearTimeout(cloudPollRef.current);
+        cloudPollRef.current = null;
+      }
+    };
+  }, []);
+
   // hls.js 热身与会话请求并行，别等会话回来才开始下载（§6.10）
   useEffect(() => {
     preloadHlsEngine();
@@ -1287,6 +1453,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
   useEffect(() => {
     startedKeyRef.current = null;
     reportedStartRef.current = null;
+    stopCloudPolling();
+    setCloudPrep(null);
     const intent = consumePlayIntent();
     const origin = intent ?? performance.now();
     startupRef.current = new StartupTrace(origin);
@@ -1448,6 +1616,26 @@ export function VideoPlayer(props: VideoPlayerProps) {
         dispatch({ type: "session", session });
       } catch (error) {
         if (cancelled) return;
+        // 云端入库条目首次播放：服务端用 409 告诉前端该文件还没准备，并带回
+        // 文件 id 与云端状态。管理员在这里触发准备任务并等待；其他用户只看到
+        // 明确提示，不会触发下载。
+        const cloudDetail =
+          error instanceof HttpError && error.status === 409
+            ? (error.details as
+                | { code?: string; details?: { file_id?: number; cloud_file?: CloudFileView } }
+                | null)
+            : null;
+        if (
+          cloudDetail?.code === "CLOUD_NOT_READY" &&
+          typeof cloudDetail.details?.file_id === "number"
+        ) {
+          beginCloudPrepare(
+            cloudDetail.details.file_id,
+            cloudDetail.details.cloud_file ?? null,
+            state.startMs,
+          );
+          return;
+        }
         // 断线重连途中开会话失败（服务端重启、网络还没好）：按退避再试，约 1 分钟还不行才落错误页，
         // 而不是一次失败就让用户对着错误页（与 iOS 的 performRequest 同一处理）
         const status = error instanceof HttpError ? error.status : 0;
@@ -5006,6 +5194,121 @@ export function VideoPlayer(props: VideoPlayerProps) {
           </div>
         ) : null}
 
+        {cloudPrep ? (
+          <div
+            {...{ noautohide: "" }}
+            className="absolute inset-0 z-30 flex items-center justify-center bg-black/85 px-6"
+          >
+            <div className="w-full max-w-[480px] rounded-2xl border border-white/10 bg-[#11141c]/95 p-5 text-white shadow-2xl">
+              <p className="text-[17px] font-semibold">{t("player.cloud.title")}</p>
+              {cloudPrep.view?.display_name ? (
+                <p className="mt-1 truncate text-[13px] text-white/50">
+                  {cloudPrep.view.display_name}
+                </p>
+              ) : null}
+              {cloudPrep.error ? (
+                <p className="mt-3 rounded-lg border border-red-400/25 bg-red-500/10 px-3 py-2 text-[13px] leading-relaxed text-red-200">
+                  {cloudPrep.error}
+                </p>
+              ) : cloudPrep.view?.state === "needs_selection" ? (
+                <>
+                  <p className="mt-3 text-[13px] leading-relaxed text-white/65">
+                    {t("player.cloud.selectHint")}
+                  </p>
+                  <div className="scroll-thin mt-3 max-h-[240px] space-y-1.5 overflow-y-auto">
+                    {(cloudPrep.view.candidates ?? []).map((candidate) => (
+                      <button
+                        key={`${candidate.file_no}:${candidate.file_name}`}
+                        type="button"
+                        disabled={cloudPrep.busy}
+                        onClick={() => chooseCloudCandidate(candidate)}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-left text-[13px] transition-colors hover:border-white/25 disabled:opacity-50"
+                      >
+                        <span className="min-w-0 truncate">{candidate.file_name}</span>
+                        <span className="shrink-0 text-[12px] text-white/45">
+                          {formatBytes(candidate.size)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mt-3 text-[13px] text-white/65">
+                    {cloudPrep.view?.state === "parsing"
+                      ? t("player.cloud.parsing")
+                      : cloudPrep.view?.state === "downloading"
+                        ? t("player.cloud.downloading")
+                        : cloudPrep.view?.state === "pending"
+                          ? t("player.cloud.preparing")
+                          : t("player.cloud.waiting")}
+                  </p>
+                  {cloudPrep.busy ? (
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-[var(--player-accent)] transition-all"
+                        style={{
+                          width: `${
+                            cloudPrep.view?.state === "downloading" && cloudPrep.view.progress > 0
+                              ? Math.min(100, cloudPrep.view.progress)
+                              : 12
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                  {cloudPrep.view?.state === "downloading" && cloudPrep.view.progress > 0 ? (
+                    <p className="tnum mt-1 text-right text-[12px] text-white/45">
+                      {cloudPrep.view.progress}%
+                    </p>
+                  ) : null}
+                  {cloudPrep.busy ? (
+                    <p className="mt-2 text-[12px] leading-relaxed text-white/40">
+                      {t("player.cloud.leaveHint")}
+                    </p>
+                  ) : null}
+                </>
+              )}
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                {cloudPrep.error ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      beginCloudPrepare(
+                        cloudPrep.fileId,
+                        cloudPrep.view,
+                        cloudStartMsRef.current,
+                      )
+                    }
+                    className="rounded-full bg-[var(--player-accent)] px-5 py-2 text-[13px] font-semibold text-black transition-colors hover:bg-[var(--player-accent-hover)]"
+                  >
+                    {t("common.retry")}
+                  </button>
+                ) : null}
+                {cloudPrep.busy ? (
+                  <button
+                    type="button"
+                    onClick={cancelCloudPrepare}
+                    className="rounded-full bg-white/10 px-5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-white/20"
+                  >
+                    {t("player.cloud.cancel")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopCloudPolling();
+                    setCloudPrep(null);
+                    onExit();
+                  }}
+                  className="rounded-full bg-white/15 px-5 py-2 text-[13px] font-medium text-white transition-colors hover:bg-white/25"
+                >
+                  {t("common.back")}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {state.phase === "error" && state.error ? (
           <div

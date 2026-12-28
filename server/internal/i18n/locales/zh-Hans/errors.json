@@ -881,5 +881,14 @@
     "range": "订阅的集数窗口需在 1～{max} 之间",
     "oneShape": "订阅窗口只能是「从第 X 集起」或「订阅到第 N 集」其中一种",
     "noEpisode": "第 {season} 季还没有第 {episode} 集"
+  },
+  "cloud": {
+    "notFound": "云端文件不存在",
+    "magnetRequired": "缺少磁力链接",
+    "notReady": "云端资源尚未准备完成，请先在 MovieClaw 中播放一次",
+    "accountRequired": "请先选择可用的夸克账号",
+    "invalidSelection": "请选择要下载的文件",
+    "importFailed": "云端入库失败：{reason}",
+    "prepareFailed": "云端资源准备失败：{reason}"
   }
 }
