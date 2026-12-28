@@ -247,29 +247,8 @@ export function PosterCardVisual({
   const [revealed, setRevealed] = useState(false);
   const rootRef = useRef<HTMLElement | null>(null);
 
-  // 卡片进入视口（或悬停/聚焦）时预加载标题 Logo：与列表海报一起提前进浏览器缓存，
-  // 点进详情页时无需再等待 Logo 图片回源。
-  useEffect(() => {
-    const logoUrl = item.logoUrl;
-    if (!logoUrl) return;
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      preloadImageUrl(logoUrl);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          preloadImageUrl(logoUrl);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "400px 120px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [item.logoUrl]);
-  const preloadLogo = () => preloadImageUrl(item.logoUrl, { urgent: true });
+  // 鼠标悬停或键盘聚焦卡片时预加载标题 Logo：给点击进详情预留一点回源时间。
+  const preloadLogo = () => preloadImageUrl(item.logoUrl);
 
   // 展开后点卡片外任意处收起（pointerdown 而非 click：滚动/拖动开始就该收）
   useEffect(() => {

@@ -56,7 +56,6 @@ import {
 import { useHeroAmbientColor } from "@/lib/hero-ambient-color";
 import { useHeroAmbientGradient } from "@/lib/hero-ambient-gradient";
 import { useMediaDetail } from "@/lib/media-detail";
-import { preloadImageUrl } from "@/lib/preload-image";
 import { TOP_BAR_LARGE_TITLE_CLASS, usePageChrome } from "@/lib/page-chrome";
 import { usePermissions } from "@/lib/permissions";
 import { useLayout } from "@/lib/ui-prefs";
@@ -919,11 +918,6 @@ function HeroBanner({ items }: { items: MediaItem[] }) {
   }, [items.length, index]);
 
   const next = (index + 1) % items.length;
-  // Hero 当前帧与下一帧的标题 Logo 随横幅一起预加载。
-  useEffect(() => {
-    preloadImageUrl(items[index]?.logoUrl, { urgent: true });
-    preloadImageUrl(items[next]?.logoUrl);
-  }, [items, index, next]);
   return (
     <div
       className={`group relative h-[46vh] min-h-[320px] w-full overflow-hidden ${HERO_MOBILE_SIZE_NF}`}
@@ -1212,12 +1206,6 @@ function SilverDiscoverHero({
 }) {
   const t = useTranslations();
   const { open } = useMediaDetail();
-  const next = (index + 1) % items.length;
-  // Hero 当前帧与下一帧的标题 Logo 随横幅一起预加载。
-  useEffect(() => {
-    preloadImageUrl(items[index]?.logoUrl, { urgent: true });
-    preloadImageUrl(items[next]?.logoUrl);
-  }, [items, index, next]);
   return (
     <ImmersiveHero
       slides={items}

@@ -21,7 +21,7 @@ test("发现详情页标题优先显示 TMDB Logo，缺失或加载失败回退�
   assert.match(mediaDetail, /<span className=\{titleHidden \? "invisible" : undefined\}>\{item\.title\}<\/span>/);
 });
 
-test("发现列表在卡片进入视口或悬停时预加载标题 Logo", () => {
+test("发现列表仅在悬停或聚焦卡片时预加载标题 Logo", () => {
   const posterCard = readFileSync(
     new URL("../components/poster-card.tsx", import.meta.url),
     "utf8",
@@ -31,11 +31,12 @@ test("发现列表在卡片进入视口或悬停时预加载标题 Logo", () => 
     "utf8",
   );
   const preload = readFileSync(new URL("../lib/preload-image.ts", import.meta.url), "utf8");
-  assert.match(posterCard, /preloadImageUrl\(item\.logoUrl/);
+  assert.match(posterCard, /preloadImageUrl\(item\.logoUrl\)/);
   assert.match(posterCard, /onPointerEnter=\{preloadLogo\}/);
   assert.match(posterCard, /onFocus=\{preloadLogo\}/);
-  assert.match(discoverView, /preloadImageUrl\(items\[index\]\?\.logoUrl/);
+  assert.doesNotMatch(posterCard, /IntersectionObserver/);
+  assert.doesNotMatch(discoverView, /preloadImageUrl/);
   assert.match(preload, /new Image\(\)/);
-  assert.match(preload, /MAX_CONCURRENT/);
-  assert.match(preload, /opts\?\.urgent/);
+  assert.match(preload, /requested\.has\(url\)/);
+  assert.doesNotMatch(preload, /MAX_CONCURRENT/);
 });
