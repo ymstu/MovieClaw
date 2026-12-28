@@ -482,6 +482,14 @@ func (c *Client) RenameFile(ctx context.Context, cookie, userAgent, fid, newName
 
 // GetDownloadURL mints a signed Quark download URL for one file ID.
 func (c *Client) GetDownloadURL(ctx context.Context, cookie, userAgent, fid string) (string, error) {
+	downloadURL, err := c.mintDownloadURL(ctx, cookie, userAgent, fid)
+	if err == nil || userAgent == DownloadUA || !isDownloadSizeLimit(err) {
+		return downloadURL, err
+	}
+	return c.mintDownloadURL(ctx, cookie, DownloadUA, fid)
+}
+
+func (c *Client) mintDownloadURL(ctx context.Context, cookie, userAgent, fid string) (string, error) {
 	body := map[string]any{"fids": []string{fid}}
 	var resp []struct {
 		FID         string `json:"fid"`
@@ -496,6 +504,14 @@ func (c *Client) GetDownloadURL(ctx context.Context, cookie, userAgent, fid stri
 		}
 	}
 	return "", &Error{Kind: KindUpstream, Message: "夸克没有返回下载直链"}
+}
+
+func isDownloadSizeLimit(err error) bool {
+	var qe *Error
+	if !errors.As(err, &qe) {
+		return false
+	}
+	return qe.Code == 23018 || strings.Contains(strings.ToLower(qe.Message), "download file size limit")
 }
 
 func jsonInt64(v json.Number) int64 {

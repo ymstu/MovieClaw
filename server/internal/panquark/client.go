@@ -22,6 +22,10 @@ const (
 	DefaultScanURL   = "https://su.quark.cn/4_eMHBJ"
 	// DefaultUA is a desktop Chrome UA used by the Quark web APIs.
 	DefaultUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	// DownloadUA is Quark's desktop client UA. The web UA is rejected with
+	// code 23018 ("download file size limit") for files above the web download
+	// quota, while the client UA still mints a signed direct URL.
+	DownloadUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) quark-cloud-drive/2.5.20 Chrome/100.0.4896.160 Electron/18.3.5.4-b478491100 Safari/537.36 Channel/pckk_other_ch"
 
 	maxResponseBytes = 4 << 20
 )

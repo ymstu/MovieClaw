@@ -257,3 +257,47 @@ func TestQRStartError(t *testing.T) {
 		t.Fatalf("Start err = %v", err)
 	}
 }
+
+func TestGetDownloadURLRetriesWithClientUAOnSizeLimit(t *testing.T) {
+	var uas []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/1/clouddrive/file/download" {
+			http.NotFound(w, r)
+			return
+		}
+		ua := r.Header.Get("User-Agent")
+		uas = append(uas, ua)
+		if ua != DownloadUA {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"status":400,"code":23018,"message":"download file size limit[fid-1]"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"status":200,"code":0,"data":[{"fid":"fid-1","download_url":"https://dl.example/file.mkv"}]}`))
+	}))
+	defer srv.Close()
+	client := NewClient(Config{DriveBase: srv.URL})
+	got, err := client.GetDownloadURL(context.Background(), "cookie", DefaultUA, "fid-1")
+	if err != nil || got != "https://dl.example/file.mkv" {
+		t.Fatalf("GetDownloadURL = %q, %v", got, err)
+	}
+	if len(uas) != 2 || uas[0] != DefaultUA || uas[1] != DownloadUA {
+		t.Fatalf("user agents = %q", uas)
+	}
+}
+
+func TestGetDownloadURLDoesNotRetryOtherErrors(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"status":400,"code":14001,"message":"bad parameter"}`))
+	}))
+	defer srv.Close()
+	client := NewClient(Config{DriveBase: srv.URL})
+	if _, err := client.GetDownloadURL(context.Background(), "cookie", DefaultUA, "fid-1"); err == nil {
+		t.Fatal("expected error")
+	}
+	if calls != 1 {
+		t.Fatalf("calls = %d, want 1", calls)
+	}
+}
