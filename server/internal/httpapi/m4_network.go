@@ -13,6 +13,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -532,7 +533,32 @@ func (a *App) egressProxyURL(ctx context.Context, service string, scopeLAN bool)
 	}
 }
 
-func egressHTTPClientForProxy(proxyURL *url.URL, timeout time.Duration, followRedirects bool, tlsConfig *tls.Config) *http.Client {
+// 出站 HTTP 客户端按代理与 TLS 配置复用 transport，保留到代理 / 图床的 keep-alive
+// 连接：每次新建 transport 会为每张未缓存图片重新做 TCP + TLS 握手（经代理约 0.6s），
+// 复用后同一图床的后续请求直接走现有连接（~0.15s）。
+var egressTransportPool = struct {
+	sync.Mutex
+	transports map[string]*http.Transport
+}{transports: map[string]*http.Transport{}}
+
+func egressTransportCacheKey(proxyURL *url.URL, tlsConfig *tls.Config) string {
+	proxy := ""
+	if proxyURL != nil {
+		proxy = proxyURL.String()
+	}
+	if tlsConfig == nil {
+		return proxy + "|"
+	}
+	return fmt.Sprintf("%s|%d|%t|%s|%v", proxy, tlsConfig.MinVersion, tlsConfig.InsecureSkipVerify, tlsConfig.ServerName, tlsConfig.CipherSuites)
+}
+
+func egressTransportForProxy(proxyURL *url.URL, tlsConfig *tls.Config) *http.Transport {
+	key := egressTransportCacheKey(proxyURL, tlsConfig)
+	egressTransportPool.Lock()
+	defer egressTransportPool.Unlock()
+	if transport, ok := egressTransportPool.transports[key]; ok {
+		return transport
+	}
 	var transport *http.Transport
 	if base, ok := http.DefaultTransport.(*http.Transport); ok {
 		transport = base.Clone()
@@ -546,7 +572,13 @@ func egressHTTPClientForProxy(proxyURL *url.URL, timeout time.Duration, followRe
 	if tlsConfig != nil {
 		transport.TLSClientConfig = tlsConfig
 	}
-	client := &http.Client{Timeout: timeout, Transport: transport}
+	transport.MaxIdleConnsPerHost = 16
+	egressTransportPool.transports[key] = transport
+	return transport
+}
+
+func egressHTTPClientForProxy(proxyURL *url.URL, timeout time.Duration, followRedirects bool, tlsConfig *tls.Config) *http.Client {
+	client := &http.Client{Timeout: timeout, Transport: egressTransportForProxy(proxyURL, tlsConfig)}
 	if !followRedirects {
 		client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
