@@ -50,6 +50,7 @@ const maxSearchPresets = 20
 func (a *App) registerSearchRoutes(r chi.Router) {
 	r.Get("/api/v1/search/torrents", a.handleSearchTorrents)
 	r.Get("/api/v1/search/torrents/stream", a.handleSearchTorrentsStream)
+	r.Get("/api/v1/search/uhdc-quark", a.handleSearchUhdcQuark)
 	r.Get("/api/v1/search/presets", a.handleSearchPresetsGet)
 	r.Put("/api/v1/search/presets", a.handleSearchPresetsPut)
 	r.Post("/api/v1/search/titles", a.handleSearchTitles)
@@ -809,8 +810,6 @@ func (a *App) fetchSiteSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 		return a.fetchBtbtlaSearch(ctx, cfg, keywords, page)
 	case "uhdc":
 		return a.fetchUhdcSearch(ctx, cfg, keywords, page)
-	case "uhdc_quark":
-		return a.fetchUhdcPanSearch(ctx, cfg, keywords, page)
 	default:
 		return nil, nil, fmt.Errorf("unsupported site: %s", cfg.SiteID)
 	}

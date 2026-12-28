@@ -407,6 +407,27 @@ function searchParamsOf({ keyword, also, scope, page, fresh }: SearchParams): UR
   return params;
 }
 
+/* —— UHDC 夸克网盘资源（仅详情页资源面板独立标签页使用） —— */
+
+export interface UhdcQuarkSearchResult {
+  site_id: string;
+  site_name: string;
+  items: TorrentHit[];
+  has_more?: boolean | null;
+  elapsed_ms: number;
+  error: string | null;
+}
+
+/** 详情页资源面板单独拉取 UHDC 夸克网盘资源，不参与全局站点搜索。 */
+export function searchUhdcQuark(
+  { keyword, also }: { keyword: string; also?: string[] },
+  init?: RequestInit,
+): Promise<UhdcQuarkSearchResult> {
+  const params = new URLSearchParams({ keyword });
+  for (const word of also ?? []) params.append("also_keywords", word);
+  return unwrap(request<ApiEnvelope<UhdcQuarkSearchResult>>(`/search/uhdc-quark?${params}`, init));
+}
+
 /* —— SSE 流式搜索（GET /search/torrents/stream） —— */
 
 /** `start` 事件的站点清单项 / `site_start` 事件的载荷（见 schemas.search.SearchStreamSite）。 */

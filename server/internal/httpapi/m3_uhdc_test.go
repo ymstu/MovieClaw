@@ -141,13 +141,17 @@ func TestUhdcSearchAndResolveMagnet(t *testing.T) {
 	}
 }
 
-func TestUhdcQuarkPanResourcesSeparateAndResolve(t *testing.T) {
-	cfg, ok := sites.Get("uhdc_quark")
+func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
+	cfg, ok := sites.Get("uhdc")
 	if !ok {
-		t.Fatal("uhdc_quark site missing from catalog")
+		t.Fatal("uhdc site missing from catalog")
 	}
-	if cfg.DisplayName != "UHDC夸克" || cfg.Framework != "uhdc" {
-		t.Fatalf("uhdc_quark cfg=%+v", cfg)
+	if _, ok := sites.Get("uhdc_quark"); ok {
+		t.Fatal("UHDC quark must not be registered as a separate site")
+	}
+	quarkCfg, ok := uhdcQuarkSiteConfig()
+	if !ok || quarkCfg.SiteID != "uhdc_quark" || quarkCfg.DisplayName != "UHDC夸克" {
+		t.Fatalf("uhdc quark virtual config=%+v ok=%v", quarkCfg, ok)
 	}
 	var sawPanList, sawMagnetList bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -195,26 +199,37 @@ func TestUhdcQuarkPanResourcesSeparateAndResolve(t *testing.T) {
 
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
-	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents?keyword="+url.QueryEscape("新聊斋")+"&sites=uhdc&sites=uhdc_quark", "", nil, admin...)
+
+	// Global torrent search still returns only UHDC magnet resources.
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents?keyword="+url.QueryEscape("新聊斋")+"&sites=uhdc", "", nil, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("search status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	data := dataMap(t, rec)
 	items := data["items"].([]any)
-	if len(items) != 3 {
-		t.Fatalf("items=%v", items)
+	if len(items) != 1 || items[0].(map[string]any)["site_id"] != "uhdc" {
+		t.Fatalf("magnet items=%v", items)
 	}
-	bySite := map[string][]map[string]any{}
-	for _, raw := range items {
-		item := raw.(map[string]any)
-		bySite[item["site_id"].(string)] = append(bySite[item["site_id"].(string)], item)
+	if statuses := data["sites"].([]any); len(statuses) != 1 || statuses[0].(map[string]any)["site_id"] != "uhdc" {
+		t.Fatalf("magnet statuses=%v", statuses)
 	}
-	if len(bySite["uhdc"]) != 1 || len(bySite["uhdc_quark"]) != 2 {
-		t.Fatalf("items by site=%v", bySite)
+
+	// Detail panel fetches UHDC Quark resources through its own endpoint.
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/search/uhdc-quark?keyword="+url.QueryEscape("新聊斋"), "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("quark status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	quark := bySite["uhdc_quark"][0]
+	quarkData := dataMap(t, rec)
+	if quarkData["site_id"] != "uhdc_quark" || quarkData["site_name"] != "UHDC夸克" || quarkData["error"] != nil || quarkData["has_more"] != true {
+		t.Fatalf("quark data=%v", quarkData)
+	}
+	quarkItems := quarkData["items"].([]any)
+	if len(quarkItems) != 2 {
+		t.Fatalf("quark items=%v", quarkItems)
+	}
+	quark := quarkItems[0].(map[string]any)
 	wantDetail := cfg.WebBaseURL + "/resource/detail?id=2-395041"
-	if quark["site_name"] != "UHDC夸克" || quark["torrent_id"] != "2-395041" ||
+	if quark["site_id"] != "uhdc_quark" || quark["site_name"] != "UHDC夸克" || quark["torrent_id"] != "2-395041" ||
 		quark["title"] != "✨️全集更6集 新聊斋 (2026) 4K" ||
 		quark["detail_url"] != wantDetail || quark["download_url"] != nil ||
 		quark["poster_url"] != "https://img.example/pan.jpg" {
@@ -223,21 +238,9 @@ func TestUhdcQuarkPanResourcesSeparateAndResolve(t *testing.T) {
 	if got := fmt.Sprint(quark["attrs"].(map[string]any)["site_labels"]); got != "[4K 24FPS SDR]" {
 		t.Fatalf("quark site_labels=%s", got)
 	}
-	statuses := data["sites"].([]any)
-	if len(statuses) != 2 {
-		t.Fatalf("statuses=%v", statuses)
-	}
-	siteByID := map[string]map[string]any{}
-	for _, raw := range statuses {
-		st := raw.(map[string]any)
-		siteByID[st["site_id"].(string)] = st
-	}
-	if siteByID["uhdc_quark"]["site_name"] != "UHDC夸克" || siteByID["uhdc_quark"]["count"] != float64(2) || siteByID["uhdc_quark"]["has_more"] != true {
-		t.Fatalf("uhdc_quark status=%v", siteByID["uhdc_quark"])
-	}
 
-	// Resolve endpoint returns the Quark share link and extraction code.
-	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc_quark/resolve-download", fmt.Sprintf(`{"url":%q}`, wantDetail), nil, admin...)
+	// Resolve endpoint on the real UHDC site returns the Quark share link and extraction code.
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc/resolve-download", fmt.Sprintf(`{"url":%q}`, wantDetail), nil, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("resolve status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -246,7 +249,7 @@ func TestUhdcQuarkPanResourcesSeparateAndResolve(t *testing.T) {
 		t.Fatalf("resolved=%v", resolved)
 	}
 	// Login-gated resources surface the site message.
-	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc_quark/resolve-download", fmt.Sprintf(`{"url":%q}`, cfg.WebBaseURL+"/resource/detail?id=2-395042"), nil, admin...)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc/resolve-download", fmt.Sprintf(`{"url":%q}`, cfg.WebBaseURL+"/resource/detail?id=2-395042"), nil, admin...)
 	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "请先登录再下载该资源") {
 		t.Fatalf("login-gated resolve status=%d body=%s", rec.Code, rec.Body.String())
 	}

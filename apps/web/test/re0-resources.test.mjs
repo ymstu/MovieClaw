@@ -16,11 +16,13 @@ function dependenciesFor(locale, overrides = {}) {
     "@/components/icons": { GlobeIcon: () => null },
     "@/components/torrent-download-button": {
       DownloadButton: ({ hit, className }) =>
-        React.createElement(
-          "button",
-          { type: "button", className, "data-download": hit.torrent_id },
-          t("search.download.idle"),
-        ),
+        hit.download_url
+          ? React.createElement(
+              "button",
+              { type: "button", className, "data-download": hit.torrent_id },
+              t("search.download.idle"),
+            )
+          : null,
     },
     "@/components/cloud-import-dialog": { CloudImportButton: () => null },
     "@/components/feedback": { useToast: () => ({ error: () => {}, success: () => {} }) },
@@ -33,6 +35,13 @@ function dependenciesFor(locale, overrides = {}) {
     },
     "@/lib/api/search": {
       streamSearchTorrents: async () => {},
+      searchUhdcQuark: async () => ({
+        site_id: "uhdc_quark",
+        site_name: "UHDC夸克",
+        items: [],
+        elapsed_ms: 1,
+        error: null,
+      }),
     },
     "@/lib/session": { useSession: () => ({ session: { role: "member" } }) },
     "@/lib/api/libraries": {
@@ -389,6 +398,13 @@ test("resource panel auto-searches built-in sites on mount without search histor
       searchRe0: async () => ({ account_name: "", resources: [] }),
     },
     "@/lib/api/search": {
+      searchUhdcQuark: async () => ({
+        site_id: "uhdc_quark",
+        site_name: "UHDC夸克",
+        items: [],
+        elapsed_ms: 1,
+        error: null,
+      }),
       streamSearchTorrents: async (params, onEvent) => {
         calls.push(params);
         onEvent({
@@ -450,6 +466,109 @@ test("resource panel streams site tabs as each site returns", async () => {
     releaseSecond = resolve;
   });
   const firstItem = {
+    site_id: "uhdc",
+    site_name: "UHDC",
+    torrent_id: "1-1",
+    title: "UHDC 磁力 4K",
+    subtitle: "",
+    size: "12 GB",
+    size_bytes: 0,
+    seeders: 0,
+    leechers: 0,
+    snatched: 0,
+    free: false,
+    upload_time: null,
+    detail_url: "https://www.uhdc.top/resource/detail?id=1-1",
+    download_url: "https://www.uhdc.top/resource/detail?id=1-1",
+    attrs: null,
+  };
+  const quarkItem = {
+    ...firstItem,
+    site_id: "uhdc_quark",
+    site_name: "UHDC夸克",
+    torrent_id: "2-1",
+    title: "夸克云盘 4K",
+    size: "",
+    detail_url: "https://www.uhdc.top/resource/detail?id=2-1",
+    download_url: null,
+  };
+  const secondItem = {
+    ...firstItem,
+    site_id: "btbtla",
+    site_name: "BT影视",
+    torrent_id: "3-1",
+    title: "BT 1080p",
+    detail_url: "https://www.btbtla.com/detail/3.html",
+    download_url: "https://www.btbtla.com/tdown/3.html",
+  };
+  const sites = [
+    { site_id: "btbtla", site_name: "BT影视" },
+    { site_id: "uhdc", site_name: "UHDC" },
+  ];
+  const mounted = mountWithEffects("zh-Hans", {
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
+      searchRe0: async () => ({ account_name: "", resources: [] }),
+    },
+    "@/lib/api/search": {
+      searchUhdcQuark: async () => ({
+        site_id: "uhdc_quark",
+        site_name: "UHDC夸克",
+        items: [quarkItem],
+        elapsed_ms: 3,
+        error: null,
+      }),
+      streamSearchTorrents: async (_params, onEvent) => {
+        onEvent({
+          type: "start",
+          data: { keyword: "流浪地球", also_keywords: null, label: null, categories: ["movie"], page: 1, sites },
+        });
+        onEvent({
+          type: "site_result",
+          data: { site_id: "uhdc", site_name: "UHDC", count: 1, elapsed_ms: 5, items: [firstItem] },
+        });
+        await secondGate;
+        onEvent({
+          type: "site_result",
+          data: { site_id: "btbtla", site_name: "BT影视", count: 1, elapsed_ms: 20, items: [secondItem] },
+        });
+        onEvent({
+          type: "done",
+          data: {
+            total: 2,
+            elapsed_ms: 20,
+            sites: [
+              { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 20 },
+              { site_id: "uhdc", site_name: "UHDC", count: 1, error: null, elapsed_ms: 5 },
+            ],
+          },
+        });
+      },
+    },
+  });
+  const props = { tmdbId: 1368337, mediaType: "movie", keyword: "流浪地球", canSearch: true };
+  mounted.render(props);
+  await mounted.runEffects();
+  const partial = mounted.render(props);
+  assert.equal((partial.match(/role="tab"/g) ?? []).length, 2);
+  assert.match(partial, /UHDC<span[^>]*>1<\/span>/);
+  assert.match(partial, /UHDC夸克<span[^>]*>1<\/span>/);
+  assert.match(partial, /UHDC 磁力 4K/);
+  assert.doesNotMatch(partial, /BT 1080p/);
+
+  releaseSecond();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const finished = mounted.render(props);
+  assert.equal((finished.match(/role="tab"/g) ?? []).length, 3);
+  // Arrival order keeps already-shown tabs in place; later sites append instead of prepending.
+  assert.ok(finished.indexOf("UHDC<span") < finished.indexOf("UHDC夸克<span"));
+  assert.ok(finished.indexOf("UHDC夸克<span") < finished.indexOf("BT影视<span"));
+  assert.match(finished, /aria-selected="true"[^>]*><img[^>]*src="\/site-icons\/uhdc\.png"[^>]*>UHDC<span[^>]*>1<\/span>/);
+  assert.match(finished, /UHDC 磁力 4K/);
+});
+
+test("UHDC quark row renders a separate tab with open-link action and no download", async () => {
+  const quarkItem = {
     site_id: "uhdc_quark",
     site_name: "UHDC夸克",
     torrent_id: "2-1",
@@ -466,70 +585,30 @@ test("resource panel streams site tabs as each site returns", async () => {
     download_url: null,
     attrs: null,
   };
-  const secondItem = {
-    ...firstItem,
-    site_id: "btbtla",
-    site_name: "BT影视",
-    torrent_id: "3-1",
-    title: "BT 1080p",
-    detail_url: "https://www.btbtla.com/detail/3.html",
-    download_url: "https://www.btbtla.com/tdown/3.html",
-  };
-  const sites = [
-    { site_id: "btbtla", site_name: "BT影视" },
-    { site_id: "uhdc_quark", site_name: "UHDC夸克" },
-  ];
   const mounted = mountWithEffects("zh-Hans", {
     "@/lib/api/nanshare": {
       getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
       searchRe0: async () => ({ account_name: "", resources: [] }),
     },
     "@/lib/api/search": {
-      streamSearchTorrents: async (_params, onEvent) => {
-        onEvent({
-          type: "start",
-          data: { keyword: "流浪地球", also_keywords: null, label: null, categories: ["movie"], page: 1, sites },
-        });
-        onEvent({
-          type: "site_result",
-          data: { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, elapsed_ms: 5, items: [firstItem] },
-        });
-        await secondGate;
-        onEvent({
-          type: "site_result",
-          data: { site_id: "btbtla", site_name: "BT影视", count: 1, elapsed_ms: 20, items: [secondItem] },
-        });
-        onEvent({
-          type: "done",
-          data: {
-            total: 2,
-            elapsed_ms: 20,
-            sites: [
-              { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 20 },
-              { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, error: null, elapsed_ms: 5 },
-            ],
-          },
-        });
-      },
+      searchUhdcQuark: async () => ({
+        site_id: "uhdc_quark",
+        site_name: "UHDC夸克",
+        items: [quarkItem],
+        elapsed_ms: 3,
+        error: null,
+      }),
+      streamSearchTorrents: async () => {},
     },
   });
   const props = { tmdbId: 1368337, mediaType: "movie", keyword: "流浪地球", canSearch: true };
   mounted.render(props);
   await mounted.runEffects();
-  const partial = mounted.render(props);
-  assert.equal((partial.match(/role="tab"/g) ?? []).length, 1);
-  assert.match(partial, /UHDC夸克<span[^>]*>1<\/span>/);
-  assert.match(partial, /夸克云盘 4K/);
-  assert.doesNotMatch(partial, /BT 1080p/);
-
-  releaseSecond();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const finished = mounted.render(props);
-  assert.equal((finished.match(/role="tab"/g) ?? []).length, 2);
-  // Arrival order keeps the already-shown tab active; later sites append instead of prepending.
-  assert.ok(finished.indexOf("UHDC夸克<span") < finished.indexOf("BT影视<span"));
-  assert.match(finished, /aria-selected="true"[^>]*><img[^>]*src="\/pan-icons\/quark\.png"[^>]*>UHDC夸克<span[^>]*>1<\/span>/);
-  assert.match(finished, /夸克云盘 4K/);
+  const html = mounted.render(props);
+  assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/pan-icons\/quark\.png"[^>]*>UHDC夸克<span[^>]*>1<\/span>/);
+  assert.match(html, /打开夸克链接/);
+  assert.doesNotMatch(html, /data-download="2-1"/);
+  assert.match(html, /夸克云盘 4K/);
 });
 
 test("Re0 115 resource row exposes the add-to-library action for admins", () => {

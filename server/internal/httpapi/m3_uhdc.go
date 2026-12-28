@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/movieclaw/movieclaw/server/internal/apperr"
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
 
@@ -254,6 +255,68 @@ func uhdcDownloadTypeName(it uhdcListItem) string {
 
 func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
 	return a.fetchUhdcSearchByType(ctx, cfg, keywords, page, "1", false)
+}
+
+// uhdcQuarkSiteConfig builds the virtual site used only by the detail
+// resource panel so UHDC Quark cloud resources stay separate from UHDC
+// magnets without registering another configurable site.
+func uhdcQuarkSiteConfig() (sites.SiteConfig, bool) {
+	cfg, ok := sites.Get("uhdc")
+	if !ok {
+		return cfg, false
+	}
+	cfg.SiteID = "uhdc_quark"
+	cfg.DisplayName = "UHDC夸克"
+	return cfg, true
+}
+
+func (a *App) handleSearchUhdcQuark(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	locale := localeFrom(r)
+	owner, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return
+	}
+	if !requireSearchCapability(w, r, owner) {
+		return
+	}
+	cfg, ok := uhdcQuarkSiteConfig()
+	if !ok {
+		writeAppError(w, r, locale, apperr.NotFound("errors.sites.notConfigured", map[string]any{"id": "uhdc"}))
+		return
+	}
+	q := r.URL.Query()
+	keyword := strings.TrimSpace(q.Get("keyword"))
+	also := alsoKeywordsOf(keyword, q["also_keywords"])
+	started := time.Now()
+	items := []map[string]any{}
+	hasMore := false
+	var searchErr error
+	if keyword != "" {
+		terms := append([]string{keyword}, also...)
+		var more *bool
+		items, more, searchErr = a.fetchUhdcPanSearch(ctx, cfg, terms, 1)
+		if searchErr == nil && len(items) == 0 {
+			if fallback := siteSearchFallbackKeywords(terms); len(fallback) > 0 {
+				if moreItems, moreMore, fallbackErr := a.fetchUhdcPanSearch(ctx, cfg, fallback, 1); fallbackErr == nil {
+					items, more = moreItems, moreMore
+				}
+			}
+		}
+		if more != nil {
+			hasMore = *more
+		}
+	}
+	data := map[string]any{
+		"site_id": cfg.SiteID, "site_name": cfg.DisplayName,
+		"items": items, "has_more": hasMore,
+		"elapsed_ms": time.Since(started).Milliseconds(), "error": nil,
+	}
+	if searchErr != nil {
+		data["items"] = []map[string]any{}
+		data["error"] = searchErr.Error()
+	}
+	writeOK(w, data, "")
 }
 
 func (a *App) fetchUhdcPanSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {

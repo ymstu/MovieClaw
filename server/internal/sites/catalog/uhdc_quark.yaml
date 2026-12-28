@@ -1,7 +1,0 @@
-# UHDC 夸克网盘：UHDC 的网盘资源（仅夸克网盘，与 UHDC 磁力资源分开）
-site_id: uhdc_quark
-display_name: UHDC夸克
-base_url: https://www.uhdc.top
-web_base_url: https://www.uhdc.top
-api_base_url: https://api.uhdc.top/api
-framework: uhdc

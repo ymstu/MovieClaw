@@ -19,6 +19,7 @@ import {
 import { listStorageAccounts, type StorageAccount } from "@/lib/api/storage-accounts";
 import { useSession } from "@/lib/session";
 import {
+  searchUhdcQuark,
   streamSearchTorrents,
   type SiteSearchStatus,
   type TorrentHit,
@@ -632,7 +633,7 @@ function SiteResourceRow({
   const resolvePanLink = () => {
     if (resolvingPanLink || !resource.detail_url) return;
     setResolvingPanLink(true);
-    resolveSiteDownload(resource.site_id, resource.detail_url)
+    resolveSiteDownload("uhdc", resource.detail_url)
       .then((resolved) => setPanLink(resolved))
       .catch((error) => toast.error((error as Error).message))
       .finally(() => setResolvingPanLink(false));
@@ -797,13 +798,21 @@ export function Re0Resources({
       return;
     }
     const controller = new AbortController();
+    const upsertSiteStatus = (status: SiteSearchStatus) => {
+      setSiteStatuses((prev) =>
+        prev.some((site) => site.site_id === status.site_id)
+          ? prev.map((site) => (site.site_id === status.site_id ? { ...site, ...status } : site))
+          : [...prev, status],
+      );
+    };
+    const also = alsoKey ? alsoKey.split("\u0000") : undefined;
     setSitesState("loading");
     setSiteItems([]);
     setSiteStatuses([]);
     streamSearchTorrents(
       {
         keyword: keywordText,
-        also: alsoKey ? alsoKey.split("\u0000") : undefined,
+        also,
         scope: {
           label: null,
           categories: [mediaType],
@@ -815,55 +824,33 @@ export function Re0Resources({
       (event) => {
         if (controller.signal.aborted) return;
         switch (event.type) {
-          case "start":
-            break;
           case "site_result": {
             const data = event.data;
             setSiteItems((prev) => [...prev, ...data.items]);
-            setSiteStatuses((prev) =>
-              prev.some((site) => site.site_id === data.site_id)
-                ? prev.map((site) =>
-                    site.site_id === data.site_id
-                      ? { ...site, count: data.count, error: null, elapsed_ms: data.elapsed_ms }
-                      : site,
-                  )
-                : [
-                    ...prev,
-                    {
-                      site_id: data.site_id,
-                      site_name: data.site_name,
-                      count: data.count,
-                      error: null,
-                      elapsed_ms: data.elapsed_ms,
-                    },
-                  ],
-            );
+            upsertSiteStatus({
+              site_id: data.site_id,
+              site_name: data.site_name,
+              count: data.count,
+              error: null,
+              elapsed_ms: data.elapsed_ms,
+            });
             break;
           }
           case "site_error": {
             const data = event.data;
-            setSiteStatuses((prev) =>
-              prev.some((site) => site.site_id === data.site_id)
-                ? prev.map((site) =>
-                    site.site_id === data.site_id
-                      ? { ...site, error: data.error, elapsed_ms: data.elapsed_ms }
-                      : site,
-                  )
-                : [
-                    ...prev,
-                    {
-                      site_id: data.site_id,
-                      site_name: data.site_name,
-                      count: 0,
-                      error: data.error,
-                      elapsed_ms: data.elapsed_ms,
-                    },
-                  ],
-            );
+            upsertSiteStatus({
+              site_id: data.site_id,
+              site_name: data.site_name,
+              count: 0,
+              error: data.error,
+              elapsed_ms: data.elapsed_ms,
+            });
             break;
           }
           case "done":
             setSitesState("ready");
+            break;
+          default:
             break;
         }
       },
@@ -871,6 +858,29 @@ export function Re0Resources({
     ).catch(() => {
       if (!controller.signal.aborted) setSitesState("failed");
     });
+    searchUhdcQuark({ keyword: keywordText, also }, { signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        upsertSiteStatus({
+          site_id: result.site_id || "uhdc_quark",
+          site_name: result.site_name || "UHDC夸克",
+          count: result.items?.length ?? 0,
+          error: result.error,
+          elapsed_ms: result.elapsed_ms ?? null,
+        });
+        if (result.error || !result.items?.length) return;
+        setSiteItems((prev) => [...prev, ...result.items]);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        upsertSiteStatus({
+          site_id: "uhdc_quark",
+          site_name: "UHDC夸克",
+          count: 0,
+          error: error instanceof Error ? error.message : "error",
+          elapsed_ms: null,
+        });
+      });
     return () => controller.abort();
   }, [canSearch, keywordText, alsoKey, mediaType]);
 
