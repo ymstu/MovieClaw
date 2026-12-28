@@ -12,21 +12,13 @@ import { useRouter } from "next/navigation";
 
 import { ContentEmptyState } from "@/components/content-empty-state";
 import { SparklesIcon, ShieldIcon } from "@/components/icons";
-import {
-  DESKTOP_IMMERSIVE_FRAME,
-  HeroAmbientBackdrop,
-  HeroBleed,
-  IMMERSIVE_INSET,
-  useHeroScrollVar,
-  useHeroWindowBackdrop,
-} from "@/components/immersive-hero";
+import { useHeroScrollVar } from "@/components/immersive-hero";
 import { PAGE_NAV_BUTTON_CLASS } from "@/components/page-nav";
 import { PosterCardVisual, type PosterVisualItem } from "@/components/poster-card";
 import { useSubscribeEntry } from "@/components/subscribe-entry";
 import {
   SUBS_HOME_HERO_HEIGHT,
   SubsHomeHero,
-  heroImageOf,
 } from "@/components/subscriptions-home-hero";
 import { SUBS_HOME_INSET } from "@/components/subscriptions-home-kit";
 import {
@@ -38,7 +30,6 @@ import {
   checkSubscriptionAutomationReadiness,
   type Subscription,
 } from "@/lib/api/subscriptions";
-import { useHeroAmbientColor } from "@/lib/hero-ambient-color";
 import { imageUrl } from "@/lib/image-proxy";
 import { usePageChrome } from "@/lib/page-chrome";
 import { usePermissions } from "@/lib/permissions";
@@ -64,13 +55,12 @@ import { useSubscriptionsHome } from "@/lib/use-subscriptions-home";
  *   → 日程（今天起一周的日期条 + 当天议程）
  *   → 剧集订阅 / 电影订阅（横滑海报，在追的在前，「›」进完整海报墙 /subscriptions/wall/[kind]）
  *
- * 页面底色跟着当前那张 Hero 剧照的主色走（HeroAmbientBackdrop，自带纯黑实底盖住全站
- * 半透明蒙版），剧照底部渐隐进去，整页像被这部作品的光照着。链路体检收成琥珀色 ⚠ 下拉
- * （管理员，体检 error 时才出现）：手机挂在顶栏右上角，桌面在卡片右上角。
+ * 页面外框与底色和媒体库页统一：平铺在主区滚动区里，沿用全站蒙版与用户背景，
+ * 不再铺页面级氛围底、不替换整窗背景。链路体检收成琥珀色 ⚠ 下拉
+ * （管理员，体检 error 时才出现）：手机挂在顶栏右上角，桌面在页头右上角。
  *
- * 形态：手机是沉浸式——页面用等量负外边距顶到屏幕物理顶边、Hero 从状态栏与顶栏雾层底下
- * 穿过，大字标题「我的订阅」挂在全局顶栏里；桌面有 Hero 时主区铺满整个窗口，没有 Hero 时
- * 与媒体库页一样是平铺滚动区，不再套圆角卡片外框，页内保留 h2 标题。
+ * 形态：手机大字标题「我的订阅」挂在全局顶栏里；桌面页内保留 h2 标题。
+ * 滚动区与媒体库页同一形状，切换路由不因外框 / 背景变化抖动。
  *
  * 数据：订阅清单直接消费 SubscribeEntryProvider 的全站订阅列表（弹层里订阅 / 取消后即时同步），
  * 进入本页时主动 refresh 一次；整周预告、刚刚入库、下载快照与整页排序在 useSubscriptionsHome，
@@ -85,9 +75,6 @@ export function SubscriptionsView() {
   // 体检整体为 error 时的库错误数；null = 不亮警示钮（拉取失败也静默——它只是提示层）
   const [healthErrors, setHealthErrors] = useState<number | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
-  // 实际上台的那一张（Hero 图解码就位、开始淡入）。氛围色与整窗背景跟它走，
-  // 不跟目标下标走：解码还没就位的一两秒里，目标下标已经变了、画面还是上一张。
-  const [shownHeroIndex, setShownHeroIndex] = useState(0);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const scrollRootRef = useRef<HTMLDivElement | null>(null);
@@ -99,7 +86,7 @@ export function SubscriptionsView() {
     },
     [restoreScrollRef],
   );
-  // 滚动距离写成根元素上的 --hero-scroll：Hero 视差 / 文字淡出、氛围底退淡都读它，滚动不重渲染
+  // 滚动距离写成根元素上的 --hero-scroll：Hero 视差 / 文字淡出读它，滚动不重渲染
   useHeroScrollVar(scrollRootRef, rootRef);
 
   const reload = useCallback(() => {
@@ -140,50 +127,22 @@ export function SubscriptionsView() {
   const loading = subscriptions === null && !failed;
   const slides = state.slides;
   const hasHero = !showError && subs.length > 0 && slides.length > 0;
-  // 沉浸态（Hero 顶到最上沿）：加载中先按沉浸态占位，数据到达原位替换不跳版
-  const immersive = loading || hasHero;
-  const shownSlide = hasHero ? slides[Math.min(shownHeroIndex, slides.length - 1)] : null;
-  const tint = useHeroAmbientColor(shownSlide ? heroImageOf(shownSlide) : null);
-  // 桌面沉浸：窗口背景换成当前这张剧照，侧栏玻璃与四周缝隙都透出同一部片（手机不需要，本来就铺满）
-  useHeroWindowBackdrop(!isMobile && !cinema && shownSlide ? heroImageOf(shownSlide) : null);
 
   return (
-    <div
-      ref={rootRef}
-      className={`hero-scroll-scope relative isolate flex min-h-0 flex-1 flex-col max-md:-mt-[calc(var(--safe-top)+var(--mobile-topbar-h))] ${
-        immersive ? DESKTOP_IMMERSIVE_FRAME : ""
-      }`}
-    >
-      <HeroAmbientBackdrop
-        color={hasHero ? tint : null}
-        windowed={immersive}
-        className="-z-10 max-md:bottom-[calc(-1*var(--vp-overshoot,0px))]"
-      />
+    <div ref={rootRef} className="hero-scroll-scope relative flex min-h-0 flex-1 flex-col">
       <div
         ref={scrollRef}
         data-scroll-root
-        className={`scroll-thin scroll-safe hero-scroll-source relative flex-1 overflow-y-auto pb-12 ${IMMERSIVE_INSET} ${
-          immersive ? "" : "max-md:pt-[calc(var(--safe-top)+var(--mobile-topbar-h))]"
-        }`}
+        className="scroll-thin scroll-safe hero-scroll-source relative flex-1 overflow-y-auto pb-12"
       >
-        {/* 桌面（以及没有全局顶栏的形态）：页内标题 + ⚠。有 Hero 时叠在 Hero 顶部压暗上 */}
+        {/* 桌面：页内标题 + ⚠（与媒体库页同一位置与留白） */}
         {!mobileChrome && (
-          <div
-            className={`flex items-center justify-between gap-3 px-6 ${
-              // 叠在大图上时是绝对定位（不吃滚动区的让位内边距），自己补上侧栏让位
-              immersive
-                ? "pointer-events-none absolute inset-x-0 top-0 z-10 pl-[calc(var(--immersive-inset,0px)+1.5rem)] pt-5"
-                : "pt-7"
-            }`}
-          >
+          <div className="page-inset flex items-center justify-between gap-3 pt-7">
             <h2 className="text-on-image text-[26px] font-bold leading-tight tracking-[-0.02em] text-white">
-
               {t("subscription.overview.title")}
             </h2>
             {showHealth && healthErrors !== null && (
-              <div className="pointer-events-auto">
-                <HealthMenu errors={healthErrors} />
-              </div>
+              <HealthMenu errors={healthErrors} />
             )}
           </div>
         )}
@@ -231,14 +190,13 @@ export function SubscriptionsView() {
         {subs.length > 0 && (
           <>
             {hasHero && (
-              <HeroBleed>
+              <div className="mt-4">
                 <SubsHomeHero
                   slides={slides}
                   index={heroIndex}
                   onIndexChange={setHeroIndex}
-                  onPresented={setShownHeroIndex}
                 />
-              </HeroBleed>
+              </div>
             )}
             <div className={`space-y-9 ${hasHero ? "mt-[22px]" : "mt-3"}`}>
               {recent.length > 0 && <SubsHomeRecentRow cards={recent} now={now} />}
@@ -263,10 +221,8 @@ export function SubscriptionsView() {
 function LoadingSkeleton() {
   const t = useTranslations();
   return (
-    <div aria-label={t("subscription.overview.loadingHome")} className="space-y-7">
-      <HeroBleed>
-        <div className={`${SUBS_HOME_HERO_HEIGHT} animate-pulse bg-white/[0.04]`} />
-      </HeroBleed>
+    <div aria-label={t("subscription.overview.loadingHome")} className="mt-4 space-y-7">
+      <div className={`${SUBS_HOME_HERO_HEIGHT} animate-pulse bg-white/[0.04]`} />
       {[t("subscription.sections.recent"), t("subscription.sections.tvSubscriptions")].map((title) => (
         <div key={title}>
           <p className={`text-[20px] font-bold text-[var(--text-faint)] ${SUBS_HOME_INSET}`}>{title}</p>
