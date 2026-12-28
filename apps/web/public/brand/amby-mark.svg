@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="barGrad1" gradientUnits="userSpaceOnUse" x1="0" y1="184.64" x2="0" y2="839.36">
+      <stop offset="0%" stop-color="#33B5FF"/>
+      <stop offset="50%" stop-color="#0094FF"/>
+      <stop offset="100%" stop-color="#0484FF"/>
+    </linearGradient>
+    <linearGradient id="barGrad2" gradientUnits="userSpaceOnUse" x1="0" y1="359.36" x2="0" y2="839.36">
+      <stop offset="0%" stop-color="#33B5FF"/>
+      <stop offset="50%" stop-color="#0094FF"/>
+      <stop offset="100%" stop-color="#0484FF"/>
+    </linearGradient>
+    <linearGradient id="barGrad3" gradientUnits="userSpaceOnUse" x1="0" y1="534.08" x2="0" y2="839.36">
+      <stop offset="0%" stop-color="#33B5FF"/>
+      <stop offset="50%" stop-color="#0094FF"/>
+      <stop offset="100%" stop-color="#0484FF"/>
+    </linearGradient>
+  </defs>
+  <line x1="232.42" y1="750.56" x2="427.81" y2="273.44" stroke="url(#barGrad1)" stroke-width="177.60" stroke-linecap="round"/>
+  <line x1="485.86" y1="750.56" x2="609.69" y2="448.16" stroke="url(#barGrad2)" stroke-width="177.60" stroke-linecap="round"/>
+  <line x1="739.30" y1="750.56" x2="791.58" y2="622.88" stroke="url(#barGrad3)" stroke-width="177.60" stroke-linecap="round"/>
+</svg>

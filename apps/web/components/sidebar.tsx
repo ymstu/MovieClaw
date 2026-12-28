@@ -159,14 +159,13 @@ export function Sidebar({
         {collapsed ? (
           <div className="flex flex-col items-center gap-2 px-3 pb-3 pt-5">
             <BrandHome onSelect={onSelect}>
-              {/* 界面小尺寸用细笔画版标志（标准版的粗笔画在这里显得重一档） */}
               <Image
-                src="/brand/amby-mark-ui.png"
+                src="/brand/amby-mark.svg"
                 alt="AmBy"
-                width={256}
-                height={256}
+                width={1024}
+                height={1024}
                 priority
-                className="size-6 object-contain"
+                className="size-7 object-contain"
               />
             </BrandHome>
             <CollapseToggle collapsed onClick={onToggleCollapse} />
@@ -174,21 +173,21 @@ export function Sidebar({
           </div>
         ) : (
           <div className="flex items-center justify-between px-4 pb-3 pt-4">
-            {/* 标志 + 字标：字标用 Emby logo 的 Nexa Bold 字体，颜色只由标志承担，比烤进图片里的字更清晰。
-                比例按品牌规范：字形高约 22px ≈ 字标大写高（17px × 0.716 ≈ 12.2px）的 1.8 倍。 */}
+            {/* 标志 + 字标：SVG 标志放大到 28px；字标用 Emby logo 的 Nexa Bold 字体加粗到 20px，
+                颜色只由标志承担，比烤进图片里的字更清晰。 */}
             <BrandHome onSelect={onSelect}>
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-2">
                 <Image
-                  src="/brand/amby-mark-ui.png"
+                  src="/brand/amby-mark.svg"
                   alt=""
-                  width={256}
-                  height={256}
+                  width={1024}
+                  height={1024}
                   priority
-                  className="size-[22px] object-contain"
+                  className="size-7 object-contain"
                 />
                 <span
-                  className={`${ambyLogo.variable} text-[17px] font-bold tracking-[-0.022em] text-[var(--text)]`}
-                  style={{ fontFamily: AMBY_LOGO_FONT }}
+                  className={`${ambyLogo.variable} text-[20px] font-extrabold tracking-[-0.022em] text-[var(--text)]`}
+                  style={{ fontFamily: AMBY_LOGO_FONT, WebkitTextStroke: "0.35px currentColor" }}
                 >
                   AmBy
                 </span>
