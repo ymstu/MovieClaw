@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   episodeRangeLabel,
   episodeRanges,
+  initialEpisodeSelection,
   rangeContaining,
   rangeEntry,
   seasonAnchor,
@@ -72,4 +73,27 @@ test("没有锚点时退回原规则：看了一半 → 没看过 → 第一集�
   assert.equal(seasonAnchor({ episodes: [] }), null);
   // 服务端给的集号不在清单里（数据不一致）也退回原规则
   assert.equal(seasonAnchor({ episodes: halfway, resume_episode: 99 }), 2);
+});
+
+test("详情页默认不预选分集，只有带明确 episode 参数进入才选中", () => {
+  const episodes = [episode(1), episode(2), episode(3, { owned: false }), episode(4)];
+  const data = { episodes, resume_episode: 2 };
+  // 普通进入（没有 episode 参数）：即使有续播锚点也不预选
+  assert.equal(initialEpisodeSelection(data, { season: 1, requestedSeason: 1 }), null);
+  assert.equal(initialEpisodeSelection(data, { season: 1 }), null);
+  // 带明确 episode 参数且该集在库：选中目标集
+  assert.equal(
+    initialEpisodeSelection(data, { season: 1, requestedSeason: 1, initialEpisode: 1 }),
+    1,
+  );
+  // 目标不在库时落在接着看的那一集（锚点）
+  assert.equal(
+    initialEpisodeSelection(data, { season: 1, requestedSeason: 1, initialEpisode: 3 }),
+    2,
+  );
+  // 切到别的季时不沿用 initialEpisode
+  assert.equal(
+    initialEpisodeSelection(data, { season: 2, requestedSeason: 1, initialEpisode: 1 }),
+    null,
+  );
 });

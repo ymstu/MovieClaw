@@ -123,6 +123,7 @@ import {
   type EpisodeRange,
   episodeRangeLabel,
   episodeRanges,
+  initialEpisodeSelection,
   rangeContaining,
   rangeEntry,
   seasonAnchor,
@@ -1958,14 +1959,9 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
       .then((result) => {
         if (cancelled) return;
         setData(result);
-        // 最近观看入口优先选中目标集；目标已不在库时落在接着看的那一集（锚点）。
-        const requested =
-          season === requestedSeason && initialEpisode != null
-            ? result.episodes.find(
-                (episode) => episode.episode_number === initialEpisode && episode.owned,
-              )
-            : undefined;
-        const target = requested?.episode_number ?? seasonAnchor(result);
+        // 默认不预选分集：只有带明确 episode 参数进入时才选中目标集；
+        // 目标已不在库时落在接着看的那一集（锚点）。
+        const target = initialEpisodeSelection(result, { season, requestedSeason, initialEpisode });
         rowScrollTarget.current = target;
         setSelected(target);
       })

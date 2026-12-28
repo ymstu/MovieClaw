@@ -62,6 +62,25 @@ export function rangeEntry(range: EpisodeRange, anchor: number | null): number {
  * 第一个看了一半的 → 第一个没看过的 → 第一集，有片源的优先。
  * 不拿客户端扫描结果覆盖服务端锚点——长剧里「第一个没看过的」可能是几百集前跳过的那一集。
  */
+/**
+ * 进页默认选中哪一集：
+ * - 只有带明确的 episode 参数进入（最近观看 / 分享链接定位到具体一集）才选中；
+ *   目标已不在库时落在接着看的那一集（锚点）。
+ * - 普通进入详情页（没有 episode 参数）不预选任何分集。
+ */
+export function initialEpisodeSelection(
+  data: { episodes: AnchorEpisode[]; resume_episode?: number | null },
+  options: { season: number; requestedSeason?: number; initialEpisode?: number },
+): number | null {
+  if (options.initialEpisode == null || options.season !== options.requestedSeason) {
+    return null;
+  }
+  const requested = data.episodes.find(
+    (e) => e.episode_number === options.initialEpisode && e.owned,
+  );
+  return requested?.episode_number ?? seasonAnchor(data);
+}
+
 export function seasonAnchor(data: {
   episodes: AnchorEpisode[];
   resume_episode?: number | null;
