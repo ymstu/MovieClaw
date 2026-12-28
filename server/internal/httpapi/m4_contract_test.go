@@ -87,7 +87,6 @@ var expectedUnmountedOperations = map[string]bool{
 	"offline.file.content":                       true, // GET /api/v1/offline/files/{file_id}/content
 	"offline.manifest":                           true, // GET /api/v1/offline/manifest
 	"offline.profiles":                           true, // POST /api/v1/offline/profiles
-	"people.show":                                true, // GET /api/v1/people/{tmdb_person_id}
 	"system.spec":                                true, // GET /api/v1/spec
 	"ui.apps.errors.report":                      true, // POST /api/v1/ui/apps/{entry_id}/errors
 	"ui.apps.file":                               true, // GET /api/v1/plugins/{entry_id}/web/{path}

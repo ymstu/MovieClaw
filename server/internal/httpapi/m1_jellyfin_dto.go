@@ -274,17 +274,95 @@ type jfSeasonRow struct {
 }
 
 type jfBundle struct {
-	li       *loadedItem
-	a        *App
-	states   map[[2]int]jfState
-	seasons  map[int]jfSeasonRow
-	episodes map[[2]int]jfEpisodeRow
+	li           *loadedItem
+	a            *App
+	ctx          context.Context
+	states       map[[2]int]jfState
+	seasons      map[int]jfSeasonRow
+	episodes     map[[2]int]jfEpisodeRow
+	peopleLoaded bool
+	people       []jfBundlePerson
+}
+
+type jfBundlePerson struct {
+	person     jfPerson
+	department string
+	character  string
+	order      int
+}
+
+func (b *jfBundle) loadPeople() {
+	if b.peopleLoaded {
+		return
+	}
+	b.peopleLoaded = true
+	rows, err := b.a.DB.SQL.QueryContext(b.ctx, `
+SELECT p.id, p.name, COALESCE(p.original_name, ''), COALESCE(p.profile_path, ''),
+       mip.department, COALESCE(mip.character, ''), mip.credit_order
+FROM media_item_person mip
+JOIN person p ON p.id = mip.person_id
+WHERE mip.media_item_id = ?`, b.li.view.MediaItemID)
+	if err != nil {
+		return
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var bp jfBundlePerson
+		if rows.Scan(&bp.person.ID, &bp.person.Name, &bp.person.OriginalName, &bp.person.ProfilePath,
+			&bp.department, &bp.character, &bp.order) == nil {
+			b.people = append(b.people, bp)
+		}
+	}
+	sort.SliceStable(b.people, func(i, j int) bool {
+		di, dj := 1, 1
+		if b.people[i].department == "cast" {
+			di = 0
+		}
+		if b.people[j].department == "cast" {
+			dj = 0
+		}
+		if di != dj {
+			return di < dj
+		}
+		return b.people[i].order < b.people[j].order
+	})
+}
+
+func jfApplyPeople(dto map[string]any, b *jfBundle, opts jfDtoOptions) {
+	if !opts.has("People") {
+		return
+	}
+	b.loadPeople()
+	if len(b.people) == 0 {
+		return
+	}
+	out := make([]any, 0, len(b.people))
+	for _, bp := range b.people {
+		entry := map[string]any{
+			"Name": bp.person.Name,
+			"Id":   jfGUID(jfKindPerson, bp.person.ID, 0, 0),
+			"Type": "Director",
+		}
+		if bp.department == "cast" {
+			entry["Type"] = "Actor"
+		}
+		if bp.character != "" {
+			entry["Role"] = bp.character
+		}
+		if bp.person.ProfilePath != "" {
+			sum := md5.Sum([]byte(bp.person.ProfilePath))
+			entry["PrimaryImageTag"] = hex.EncodeToString(sum[:])
+		}
+		out = append(out, entry)
+	}
+	dto["People"] = out
 }
 
 func (a *App) jfLoadBundle(ctx context.Context, ownerID int64, li *loadedItem) *jfBundle {
 	b := &jfBundle{
 		li:       li,
 		a:        a,
+		ctx:      ctx,
 		states:   a.jfLoadStates(ctx, ownerID, li.view.MediaItemID),
 		seasons:  map[int]jfSeasonRow{},
 		episodes: map[[2]int]jfEpisodeRow{},
@@ -1036,6 +1114,7 @@ func jfMovieDTO(serverID string, b *jfBundle, opts jfDtoOptions) map[string]any 
 	jfApplyMediaSources(dto, files, opts)
 	jfApplyChapters(dto, b, files, opts)
 	jfApplyTrickplay(b.a, dto, files, opts)
+	jfApplyPeople(dto, b, opts)
 	if opts.enableUserData {
 		dto["UserData"] = jfLeafUserData(b, 0, 0, guid)
 	}
@@ -1089,6 +1168,7 @@ func jfSeriesDTO(serverID string, b *jfBundle, opts jfDtoOptions) map[string]any
 	if opts.has("RecursiveItemCount") {
 		dto["RecursiveItemCount"] = len(jfUnits(li))
 	}
+	jfApplyPeople(dto, b, opts)
 	if opts.enableUserData {
 		dto["UserData"] = jfFolderUserData(b, guid, nil)
 	}
@@ -1288,6 +1368,7 @@ func jfEpisodeDTO(serverID string, b *jfBundle, season, episode int, opts jfDtoO
 	jfApplyMediaSources(dto, files, opts)
 	jfApplyChapters(dto, b, files, opts)
 	jfApplyTrickplay(b.a, dto, files, opts)
+	jfApplyPeople(dto, b, opts)
 	if opts.enableUserData {
 		dto["UserData"] = jfLeafUserData(b, season, episode, guid)
 	}

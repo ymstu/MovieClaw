@@ -3003,7 +3003,18 @@ func (a *App) jfItemDetail(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, jfVirtualLibraryViewDTO(cat.serverID, jfVirtualLibrary{col: col, ChildCount: len(ids), CoverItemID: cover, CollectionType: ctype}, cat.coverPosterTag(cover)))
 		return
 	case jfKindPerson:
-		jfEmpty(w, 404)
+		var p jfPerson
+		err := a.DB.SQL.QueryRowContext(ctx, `SELECT id, name, COALESCE(original_name, ''), COALESCE(profile_path, '') FROM person WHERE id = ?`, itemID).
+			Scan(&p.ID, &p.Name, &p.OriginalName, &p.ProfilePath)
+		if errors.Is(err, sql.ErrNoRows) {
+			jfEmpty(w, 404)
+			return
+		}
+		if err != nil {
+			jfEmpty(w, 500)
+			return
+		}
+		writeJSON(w, http.StatusOK, jfPersonDTO(cat.serverID, p))
 		return
 	}
 	b, err := cat.bundle(itemID)

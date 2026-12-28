@@ -364,6 +364,7 @@ func (a *App) routes() chi.Router {
 	a.registerUIDiscoveryRoutes(r)
 	a.registerTipsRoutes(r)
 	a.registerDiscoverRoutes(r)
+	r.Get("/api/v1/people/{tmdb_person_id}", a.handlePeopleShow)
 	a.registerNetworkAndAddressRoutes(r)
 	a.registerJellyfinRoutes(r)
 	return r
