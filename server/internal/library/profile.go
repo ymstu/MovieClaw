@@ -448,8 +448,41 @@ func parseDirectors(kind string, data map[string]any) []string {
 	return names
 }
 
-func parseCast(data map[string]any) []map[string]any {
-	cast := jsonList(jsonMap(data, "credits"), "cast")
+// castEntries picks the cast list to display: TV shows use aggregate_credits
+// so guest cast that only appears in a few episodes is included, matching the
+// TMDB website; movies (and responses without aggregate_credits) use credits.
+func castEntries(kind string, data map[string]any) []any {
+	if kind == "tv" {
+		if cast := jsonList(jsonMap(data, "aggregate_credits"), "cast"); len(cast) > 0 {
+			return cast
+		}
+	}
+	return jsonList(jsonMap(data, "credits"), "cast")
+}
+
+func castCharacter(entry map[string]any) string {
+	if character := strings.TrimSpace(jsonString(entry, "character")); character != "" {
+		return character
+	}
+	names := []string{}
+	seen := map[string]bool{}
+	for _, item := range jsonList(entry, "roles") {
+		role, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		character := strings.TrimSpace(jsonString(role, "character"))
+		if character == "" || seen[character] {
+			continue
+		}
+		seen[character] = true
+		names = append(names, character)
+	}
+	return strings.Join(names, " / ")
+}
+
+func parseCast(kind string, data map[string]any) []map[string]any {
+	cast := castEntries(kind, data)
 	out := []map[string]any{}
 	for _, item := range cast {
 		entry, ok := item.(map[string]any)
@@ -466,7 +499,7 @@ func parseCast(data map[string]any) []map[string]any {
 		}
 		out = append(out, map[string]any{
 			"name":           name,
-			"character":      strings.TrimSpace(jsonString(entry, "character")),
+			"character":      castCharacter(entry),
 			"order":          order,
 			"profile_path":   jsonString(entry, "profile_path"),
 			"tmdb_person_id": int64(imageInt(entry, "id")),
@@ -525,7 +558,7 @@ func parsePeople(kind string, data map[string]any) []PersonCredit {
 		}
 	}
 
-	cast := jsonList(credits, "cast")
+	cast := castEntries(kind, data)
 	for i, item := range cast {
 		if i >= maxCast {
 			break
@@ -535,7 +568,7 @@ func parsePeople(kind string, data map[string]any) []PersonCredit {
 			continue
 		}
 		var character *string
-		if v := strings.TrimSpace(jsonString(entry, "character")); v != "" {
+		if v := castCharacter(entry); v != "" {
 			character = &v
 		}
 		creditOrder := 0
@@ -733,9 +766,13 @@ func FetchProfile(ctx context.Context, client *tmdb.Client, kind string, tmdbID 
 		ratingAppend = "release_dates"
 	}
 	imageLanguages := scrapeconf.ImageLanguageParam(prefs, primary)
+	appendTo := "alternative_titles,translations,external_ids,credits,images," + ratingAppend
+	if kind == "tv" {
+		appendTo += ",aggregate_credits"
+	}
 	data, err := client.GetJSON(ctx, kind+"/"+strconv.FormatInt(tmdbID, 10), map[string]string{
 		"language":               primary,
-		"append_to_response":     "alternative_titles,translations,external_ids,credits,images," + ratingAppend,
+		"append_to_response":     appendTo,
 		"include_image_language": imageLanguages,
 	})
 	if err != nil {
@@ -790,7 +827,7 @@ func FetchProfile(ctx context.Context, client *tmdb.Client, kind string, tmdbID 
 		OriginCountries:  originCountries(data),
 		Studios:          parseStudios(kind, data),
 		Directors:        parseDirectors(kind, data),
-		Cast:             parseCast(data),
+		Cast:             parseCast(kind, data),
 		People:           parsePeople(kind, data),
 	}
 	if v := jsonMap(data, "external_ids"); v != nil {
