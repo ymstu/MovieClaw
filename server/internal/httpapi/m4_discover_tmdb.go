@@ -490,10 +490,43 @@ func (a *App) tmdbTitleDetail(ctx context.Context, locale, kind, externalID stri
 		Backdrops:           backdrops,
 		Posters:             posters,
 		BackdropOriginalURL: backdropOriginal,
+		LogoURL:             tmdbLogoURL(raw, client.imageBase, primaryLanguage),
 		Collection:          collection,
 		Related:             related,
 		LibraryLinks:        []discoverLibraryLink{},
 	}, nil
+}
+
+// tmdbLogoURL 从详情接口附带的 images.logos 里挑标题 Logo：按界面语言 → 英文 →
+// 无文字标识优先；SVG 只能取 original，PNG 取 w500 足够详情页展示。没有可用的
+// PNG/SVG 时返回 nil，前端回退显示文字标题。
+func tmdbLogoURL(raw map[string]any, imageBase, primaryLanguage string) *string {
+	images := discoverMapOf(raw["images"])
+	logos := discoverArrayOfMaps(images["logos"])
+	if len(logos) == 0 {
+		return nil
+	}
+	tiers := []string{primaryLanguage, "en", ""}
+	seen := map[string]bool{}
+	for _, lang := range tiers {
+		if seen[lang] {
+			continue
+		}
+		seen[lang] = true
+		for _, logo := range logos {
+			path := discoverStringOf(logo["file_path"])
+			if path == "" || discoverStringOf(logo["iso_639_1"]) != lang {
+				continue
+			}
+			size := "w500"
+			if strings.HasSuffix(strings.ToLower(path), ".svg") {
+				size = "original"
+			}
+			url := imageBase + "/" + size + path
+			return &url
+		}
+	}
+	return nil
 }
 
 func tmdbImages(raw map[string]any, imageBase, primaryLanguage string) ([]discoverImage, []discoverImage) {

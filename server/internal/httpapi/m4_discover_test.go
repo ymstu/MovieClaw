@@ -208,6 +208,10 @@ func newDiscoverFakeTMDB(t *testing.T) (*discoverTestServer, string) {
 						map[string]any{"file_path": "/p-zh.jpg", "width": 2000, "height": 3000, "iso_639_1": "zh"},
 						map[string]any{"file_path": "/p-null.jpg", "width": 2000, "height": 3000, "iso_639_1": nil},
 					},
+					"logos": []any{
+						map[string]any{"file_path": "/logo-en.png", "iso_639_1": "en"},
+						map[string]any{"file_path": "/logo-zh.png", "iso_639_1": "zh"},
+					},
 				},
 				"videos": map[string]any{"results": []any{
 					map[string]any{"key": "f1", "name": "Featurette", "site": "YouTube", "type": "Featurette", "official": true, "published_at": "2026-01-01"},
@@ -922,6 +926,9 @@ func TestDiscoverTMDBDetailPersonAndInventory(t *testing.T) {
 	if detail["backdrop_original_url"] != fakeURL+"/t/p/original/b300.jpg" {
 		t.Fatalf("backdrop_original_url=%v", detail["backdrop_original_url"])
 	}
+	if detail["logo_url"] != fakeURL+"/t/p/w500/logo-zh.png" {
+		t.Fatalf("logo_url=%v", detail["logo_url"])
+	}
 	backdrops := detail["backdrops"].([]any)
 	if len(backdrops) != 1 {
 		t.Fatalf("backdrops=%v", backdrops)
@@ -1002,6 +1009,9 @@ func TestDiscoverTMDBDetailPersonAndInventory(t *testing.T) {
 	}
 	if genres := title["genres"].([]any); len(genres) != 1 || genres[0] != "动画" {
 		t.Fatalf("tv detail genres=%v", genres)
+	}
+	if detail["logo_url"] != nil {
+		t.Fatalf("tv detail logo_url=%v", detail["logo_url"])
 	}
 	checkStatus("tv detail 200", title, 2, 1, 1)
 	metadata = detail["metadata"].(map[string]any)

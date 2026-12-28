@@ -160,6 +160,7 @@ type discoverDetail struct {
 	Backdrops           []discoverImage
 	Posters             []discoverImage
 	BackdropOriginalURL *string
+	LogoURL             *string
 	Collection          *discoverCollectionDetail
 	Related             []discoverCard
 	LibraryLinks        []discoverLibraryLink
@@ -206,6 +207,7 @@ type discoverDetailView struct {
 	Title               discoverTitleView             `json:"title"`
 	Metadata            discoverMetadataView          `json:"metadata"`
 	BackdropOriginalURL *string                       `json:"backdrop_original_url"`
+	LogoURL             *string                       `json:"logo_url"`
 	Videos              []discoverVideo               `json:"videos"`
 	Backdrops           []discoverImage               `json:"backdrops"`
 	Posters             []discoverImage               `json:"posters"`
@@ -366,6 +368,7 @@ func discoverDetailViewFrom(detail *discoverDetail, locale, provider string) dis
 		Title:               title,
 		Metadata:            metadata,
 		BackdropOriginalURL: detail.BackdropOriginalURL,
+		LogoURL:             nonEmptyStringPtr(detail.LogoURL),
 		Videos:              videos,
 		Backdrops:           backdrops,
 		Posters:             posters,

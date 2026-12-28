@@ -95,6 +95,10 @@ export function MediaDetailView({
   const subscriptionStatusMeta = subscriptionStatusMetaFor(locale);
   const { canSearch } = usePermissions();
   const [detail, setDetail] = useState<MediaDetailData | null>(null);
+  // 标题 Logo：详情带回透明底图后替换文字标题；加载完成前/加载失败仍显示文字，
+  // 避免空白或裂图。
+  const [logoLoaded, setLogoLoaded] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
   // 详情拉取失败状态：仅在无 seed（硬刷新/分享直达）时才需要整页兜底
   const [loadFailed, setLoadFailed] = useState(false);
   // 该条目的订阅：与海报卡片同一份全站订阅状态（subscribe-entry 收口），
@@ -141,6 +145,11 @@ export function MediaDetailView({
   // 详情接口回填过 extent（片长/季数）等字段，未返回前先用列表字段渲染
   const item = detail?.item ?? listItem;
   usePageTitle(item?.title);
+  const logoUrl = detail?.logoUrl;
+  useEffect(() => {
+    setLogoLoaded(false);
+    setLogoFailed(false);
+  }, [logoUrl]);
 
   // 沉浸背景：进入本页把全站背景临时换成该片剧照（侧栏、外壳留白一起透出，
   // 不再只铺详情卡片的局部），离开即恢复用户配置的背景——与媒体库条目详情页
@@ -566,7 +575,18 @@ export function MediaDetailView({
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
           <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px] md:col-start-1 md:row-start-1">
-            {item.title}
+            {logoUrl && !logoFailed && (
+              <img
+                src={logoUrl}
+                alt={item.title}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onLoad={() => setLogoLoaded(true)}
+                onError={() => setLogoFailed(true)}
+                className={`${logoLoaded ? "block" : "hidden"} h-auto max-h-[112px] w-auto max-w-full object-contain object-left drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)] max-md:max-h-[84px]`}
+              />
+            )}
+            {!logoLoaded && <span>{item.title}</span>}
           </h1>
 
           {/* 评分 / 地区 / 日期三行信息：桌面放在右侧栏，底边与简介下沿对齐；
