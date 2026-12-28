@@ -169,7 +169,13 @@ func siteViewFor(cfg sites.SiteConfig, st btSiteState) *siteView {
 
 func (a *App) btSiteHTTPClient(ctx context.Context, cfg sites.SiteConfig, timeout time.Duration, followRedirects bool) *http.Client {
 	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
-	return a.egressHTTPClient(ctx, "site:"+cfg.SiteID, timeout, followRedirects, tlsCfg)
+	service := "site:" + cfg.SiteID
+	// UHDC夸克 is a virtual detail-panel site backed by the same upstream as
+	// UHDC, so it follows the UHDC site proxy toggle.
+	if cfg.SiteID == "uhdc_quark" {
+		service = "site:uhdc"
+	}
+	return a.egressHTTPClient(ctx, service, timeout, followRedirects, tlsCfg)
 }
 
 func (a *App) handleSiteCatalog(w http.ResponseWriter, r *http.Request) {

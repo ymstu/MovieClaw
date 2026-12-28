@@ -323,6 +323,40 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	}
 }
 
+func TestUhdcQuarkFollowsUhdcSiteProxy(t *testing.T) {
+	clearProxyEnv(t)
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	rec := doRequest(t, app, http.MethodPut, "/api/v1/network/config",
+		`{"proxy_mode":"manual","proxy_url":"socks5://192.168.1.2:7891","proxy_services":["site:uhdc"]}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("save proxy status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	cfg, ok := sites.Get("uhdc")
+	if !ok {
+		t.Fatal("uhdc site missing")
+	}
+	quarkCfg, ok := uhdcQuarkSiteConfig()
+	if !ok {
+		t.Fatal("uhdc quark virtual config missing")
+	}
+	for _, tc := range []struct {
+		name string
+		cfg  sites.SiteConfig
+	}{{"uhdc", cfg}, {"uhdc_quark", quarkCfg}} {
+		client := app.btSiteHTTPClient(context.Background(), tc.cfg, time.Second, true)
+		transport, ok := client.Transport.(*http.Transport)
+		if !ok || transport.Proxy == nil {
+			t.Fatalf("%s proxy transport=%#v", tc.name, client.Transport)
+		}
+		req, _ := http.NewRequest(http.MethodGet, "https://api.uhdc.top/api/api/v1/lists", nil)
+		proxyURL, err := transport.Proxy(req)
+		if err != nil || proxyURL == nil || proxyURL.String() != "socks5://192.168.1.2:7891" {
+			t.Fatalf("%s proxy=%v err=%v", tc.name, proxyURL, err)
+		}
+	}
+}
+
 func TestDownloaderSubmitMagnetForUhdcSite(t *testing.T) {
 	cfg, ok := sites.Get("uhdc")
 	if !ok {
