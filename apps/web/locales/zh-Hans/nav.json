@@ -1,7 +1,7 @@
 {
   "main": {
     "library": "媒体库",
-    "subscriptions": "我的订阅",
+    "subscriptions": "订阅",
     "activity": "活动",
     "discover": "发现"
   },

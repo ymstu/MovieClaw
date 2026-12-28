@@ -9,7 +9,7 @@
     "recent": "刚刚入库"
   },
   "overview": {
-    "title": "我的订阅",
+    "title": "订阅",
     "allCounts": "共 {count} 部 · {tv} 部剧集 · {movies} 部电影",
     "kindCounts": "共 {count} 部{kind, select, movie {电影} other {剧集}}",
     "loading": "正在加载订阅…",
