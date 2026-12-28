@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import type { Route } from "next";
+import localFont from "next/font/local";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { type ComponentType, type ReactNode, type SVGProps } from "react";
@@ -29,6 +30,15 @@ import { useSearchAccess } from "@/lib/search-access";
 import { exploreItems } from "@/lib/mock-data";
 import { SearchCommand, type SearchSubmitOptions } from "@/components/search-command";
 import type { SearchScope } from "@/lib/categories";
+
+const ambyLogo = localFont({
+  src: "../app/fonts/AmByLogo.woff2",
+  variable: "--font-amby-logo",
+  weight: "700",
+  display: "swap",
+});
+
+const AMBY_LOGO_FONT = "var(--font-amby-logo), var(--font-inter), sans-serif";
 
 /**
  * 工作台侧边栏。结构（自上而下，极简版式）：
@@ -164,9 +174,8 @@ export function Sidebar({
           </div>
         ) : (
           <div className="flex items-center justify-between px-4 pb-3 pt-4">
-            {/* 标志 + 字标：字标用真实文字（Inter 半粗、单色，颜色只由标志承担），比烤进图片里的字更清晰。
-                比例按品牌规范：字形高 20px（22px 方块里占 91%）≈ 字标大写高（17px × 0.727 ≈ 12.4px）的 1.6 倍；
-                标志用细笔画版，笔画约 2.3px，与半粗字标的笔画协调 */}
+            {/* 标志 + 字标：字标用 Emby logo 的 Nexa Bold 字体，颜色只由标志承担，比烤进图片里的字更清晰。
+                比例按品牌规范：字形高约 22px ≈ 字标大写高（17px × 0.716 ≈ 12.2px）的 1.8 倍。 */}
             <BrandHome onSelect={onSelect}>
               <span className="flex items-center gap-1.5">
                 <Image
@@ -177,7 +186,12 @@ export function Sidebar({
                   priority
                   className="size-[22px] object-contain"
                 />
-                <span className="text-[17px] font-semibold tracking-[-0.022em] text-[var(--text)]">AmBy</span>
+                <span
+                  className={`${ambyLogo.variable} text-[17px] font-bold tracking-[-0.022em] text-[var(--text)]`}
+                  style={{ fontFamily: AMBY_LOGO_FONT }}
+                >
+                  AmBy
+                </span>
               </span>
             </BrandHome>
             <div className="flex items-center gap-1">

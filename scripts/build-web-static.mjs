@@ -86,7 +86,7 @@ try {
   // 静态资源：现有 public + JASSUB 运行时 + 字体 + 图标 + 浏览器扩展 zip（若已构建）
   fs.cpSync(path.join(WEB, "public"), tempPublic, { recursive: true });
   fs.mkdirSync(path.join(tempPublic, "fonts"), { recursive: true });
-  for (const font of ["InterVariable.woff2", "WelcomeSerif.otf"]) {
+  for (const font of ["AmByLogo.woff2", "InterVariable.woff2", "WelcomeSerif.otf"]) {
     fs.copyFileSync(
       path.join(WEB, "app", "fonts", font),
       path.join(tempPublic, "fonts", font),
