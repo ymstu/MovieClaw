@@ -23,33 +23,100 @@ const (
 	NSFanart   = "metadata.fanart"
 )
 
+// CategoryRule is one ordered secondary-category rule used when organizing
+// saved cloud files. A rule matches when every non-empty condition group
+// matches; values within one group are OR-ed. Kinds empty means movie + tv.
+type CategoryRule struct {
+	Name      string   `json:"name"`
+	Kinds     []string `json:"kinds"`
+	GenreIDs  []int    `json:"genre_ids"`
+	Languages []string `json:"languages"`
+	Countries []string `json:"countries"`
+}
+
+// CategoryRules is the global secondary-category configuration.
+type CategoryRules struct {
+	Rules         []CategoryRule `json:"rules"`
+	MovieFallback string         `json:"movie_fallback"`
+	TVFallback    string         `json:"tv_fallback"`
+}
+
+func normalizeCategoryRules(cfg CategoryRules) CategoryRules {
+	if cfg.Rules == nil {
+		cfg.Rules = []CategoryRule{}
+	}
+	for i := range cfg.Rules {
+		if cfg.Rules[i].Kinds == nil {
+			cfg.Rules[i].Kinds = []string{}
+		}
+		if cfg.Rules[i].GenreIDs == nil {
+			cfg.Rules[i].GenreIDs = []int{}
+		}
+		if cfg.Rules[i].Languages == nil {
+			cfg.Rules[i].Languages = []string{}
+		}
+		if cfg.Rules[i].Countries == nil {
+			cfg.Rules[i].Countries = []string{}
+		}
+	}
+	return cfg
+}
+
+// DefaultCategoryRules preserves the NanShare-inspired defaults.
+func DefaultCategoryRules() CategoryRules {
+	return normalizeCategoryRules(CategoryRules{
+		MovieFallback: "其他电影",
+		TVFallback:    "其他剧",
+		Rules: []CategoryRule{
+			{Name: "动画电影", Kinds: []string{"movie"}, GenreIDs: []int{16}},
+			{Name: "国产电影", Kinds: []string{"movie"}, Countries: []string{"CN"}},
+			{Name: "港台电影", Kinds: []string{"movie"}, Countries: []string{"TW", "HK"}},
+			{Name: "韩国电影", Kinds: []string{"movie"}, Languages: []string{"ko"}},
+			{Name: "日本电影", Kinds: []string{"movie"}, Languages: []string{"ja"}},
+			{Name: "欧美电影", Kinds: []string{"movie"}, Languages: []string{"en", "fr", "de", "es", "it", "nl", "pt", "ru"}},
+			{Name: "国漫", Kinds: []string{"tv"}, GenreIDs: []int{16}, Countries: []string{"CN", "TW", "HK"}},
+			{Name: "日漫", Kinds: []string{"tv"}, GenreIDs: []int{16}, Countries: []string{"JP"}},
+			{Name: "欧美动漫", Kinds: []string{"tv"}, GenreIDs: []int{16}, Countries: []string{"US", "FR", "GB", "DE", "ES", "IT", "NL", "PT", "RU", "UK", "CA", "AU"}},
+			{Name: "儿童动漫", Kinds: []string{"tv"}, GenreIDs: []int{10762}},
+			{Name: "纪录片", Kinds: []string{"tv"}, GenreIDs: []int{99}},
+			{Name: "综艺", Kinds: []string{"tv"}, GenreIDs: []int{10764, 10767}},
+			{Name: "国产剧", Kinds: []string{"tv"}, Countries: []string{"CN"}},
+			{Name: "港台剧", Kinds: []string{"tv"}, Countries: []string{"TW", "HK"}},
+			{Name: "欧美剧", Kinds: []string{"tv"}, Countries: []string{"US", "FR", "GB", "DE", "ES", "IT", "NL", "PT", "RU", "UK", "CA", "AU"}},
+			{Name: "日剧", Kinds: []string{"tv"}, Countries: []string{"JP"}},
+			{Name: "韩剧", Kinds: []string{"tv"}, Countries: []string{"KP", "KR"}},
+		},
+	})
+}
+
 // ScrapeSetting mirrors MetadataScrapeSetting field order.
 type ScrapeSetting struct {
-	LanguagePriority         []string `json:"language_priority"`
-	CertCountryPriority      []string `json:"cert_country_priority"`
-	PosterMode               string   `json:"poster_mode"`
-	PosterLanguagePriority   []string `json:"poster_language_priority"`
-	BackdropLanguagePriority []string `json:"backdrop_language_priority"`
-	PosterMinWidth           int      `json:"poster_min_width"`
-	BackdropMinWidth         int      `json:"backdrop_min_width"`
-	PosterSize               string   `json:"poster_size"`
-	BackdropSize             string   `json:"backdrop_size"`
-	StillSize                string   `json:"still_size"`
-	ProfileSize              string   `json:"profile_size"`
-	ImageQuality             string   `json:"image_quality"`
-	LogoLanguagePriority     []string `json:"logo_language_priority"`
-	FanartEnabled            bool     `json:"fanart_enabled"`
-	PosterSourceOrder        []string `json:"poster_source_order"`
-	BackdropSourceOrder      []string `json:"backdrop_source_order"`
-	LogoSourceOrder          []string `json:"logo_source_order"`
-	SeasonPosterSourceOrder  []string `json:"season_poster_source_order"`
-	NamingEntryDir           string   `json:"naming_entry_dir"`
-	NamingMovieFile          string   `json:"naming_movie_file"`
-	NamingSeasonDir          string   `json:"naming_season_dir"`
-	NamingEpisodeFile        string   `json:"naming_episode_file"`
-	MirrorImages             bool     `json:"mirror_images"`
-	MirrorNFO                bool     `json:"mirror_nfo"`
-	MirrorEpisodeThumbs      bool     `json:"mirror_episode_thumbs"`
+	LanguagePriority         []string      `json:"language_priority"`
+	CertCountryPriority      []string      `json:"cert_country_priority"`
+	PosterMode               string        `json:"poster_mode"`
+	PosterLanguagePriority   []string      `json:"poster_language_priority"`
+	BackdropLanguagePriority []string      `json:"backdrop_language_priority"`
+	PosterMinWidth           int           `json:"poster_min_width"`
+	BackdropMinWidth         int           `json:"backdrop_min_width"`
+	PosterSize               string        `json:"poster_size"`
+	BackdropSize             string        `json:"backdrop_size"`
+	StillSize                string        `json:"still_size"`
+	ProfileSize              string        `json:"profile_size"`
+	ImageQuality             string        `json:"image_quality"`
+	LogoLanguagePriority     []string      `json:"logo_language_priority"`
+	FanartEnabled            bool          `json:"fanart_enabled"`
+	PosterSourceOrder        []string      `json:"poster_source_order"`
+	BackdropSourceOrder      []string      `json:"backdrop_source_order"`
+	LogoSourceOrder          []string      `json:"logo_source_order"`
+	SeasonPosterSourceOrder  []string      `json:"season_poster_source_order"`
+	NamingEntryDir           string        `json:"naming_entry_dir"`
+	NamingMovieFile          string        `json:"naming_movie_file"`
+	NamingSeasonDir          string        `json:"naming_season_dir"`
+	NamingEpisodeFile        string        `json:"naming_episode_file"`
+	MirrorImages             bool          `json:"mirror_images"`
+	MirrorNFO                bool          `json:"mirror_nfo"`
+	MirrorEpisodeThumbs      bool          `json:"mirror_episode_thumbs"`
+	CategoryRules            CategoryRules `json:"category_rules"`
 }
 
 // DefaultScrapeSetting returns the Python defaults.
@@ -80,6 +147,7 @@ func DefaultScrapeSetting() ScrapeSetting {
 		MirrorImages:             true,
 		MirrorNFO:                true,
 		MirrorEpisodeThumbs:      true,
+		CategoryRules:            DefaultCategoryRules(),
 	}
 }
 
@@ -100,6 +168,10 @@ func LoadScrape(ctx context.Context, store *settings.Store) (ScrapeSetting, erro
 	if err := json.Unmarshal([]byte(raw), &s); err != nil {
 		return DefaultScrapeSetting(), nil
 	}
+	if s.CategoryRules.Rules == nil && s.CategoryRules.MovieFallback == "" && s.CategoryRules.TVFallback == "" {
+		s.CategoryRules = DefaultCategoryRules()
+	}
+	s.CategoryRules = normalizeCategoryRules(s.CategoryRules)
 	return s, nil
 }
 
@@ -113,10 +185,11 @@ func SaveScrape(ctx context.Context, store *settings.Store, s ScrapeSetting) err
 }
 
 var (
-	langTagRe    = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
-	imageTokenRe = regexp.MustCompile(`^(meta|orig|null|[a-z]{2})$`)
-	countryRe    = regexp.MustCompile(`^[A-Z]{2}$`)
-	tokenRe      = regexp.MustCompile(`\{(\w+)(?::0(\d)d)?\}`)
+	langTagRe      = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
+	imageTokenRe   = regexp.MustCompile(`^(meta|orig|null|[a-z]{2})$`)
+	countryRe      = regexp.MustCompile(`^[A-Z]{2}$`)
+	categoryLangRe = regexp.MustCompile(`^[a-z]{2,3}$`)
+	tokenRe        = regexp.MustCompile(`\{(\w+)(?::0(\d)d)?\}`)
 )
 
 var posterSizes = map[string]bool{"": true, "w92": true, "w154": true, "w185": true, "w342": true, "w500": true, "w780": true, "original": true}
@@ -463,7 +536,180 @@ func ApplyPatch(locale string, base ScrapeSetting, raw map[string]any) (ScrapeSe
 	nameField("naming_movie_file", "movie_file", &s.NamingMovieFile)
 	nameField("naming_season_dir", "season_dir", &s.NamingSeasonDir)
 	nameField("naming_episode_file", "episode_file", &s.NamingEpisodeFile)
+	if v, ok := raw["category_rules"]; ok {
+		cfg, ruleErrs := parseCategoryRules(locale, base.CategoryRules, v)
+		if len(ruleErrs) > 0 {
+			errs = append(errs, ruleErrs...)
+		} else {
+			s.CategoryRules = cfg
+		}
+	}
 	return s, errs
+}
+
+const (
+	categoryRulesMax      = 100
+	categoryLabelMaxRunes = 80
+)
+
+func validateCategoryLabel(locale, field, value string) string {
+	if value == "" {
+		return msg(locale, "settings.validation.categoryRuleName", nil)
+	}
+	if strings.ContainsAny(value, "/\\") {
+		return msg(locale, "settings.validation.categoryRulePath", nil)
+	}
+	if len([]rune(value)) > categoryLabelMaxRunes {
+		return msg(locale, "settings.validation.categoryRuleNameLength", map[string]any{"max": categoryLabelMaxRunes})
+	}
+	return ""
+}
+
+func parseCategoryRules(locale string, base CategoryRules, raw any) (CategoryRules, []FieldError) {
+	var errs []FieldError
+	add := func(message string, input any) {
+		errs = append(errs, FieldError{Field: "category_rules", Msg: message, Input: input})
+	}
+	obj, ok := raw.(map[string]any)
+	if !ok {
+		add("Input should be a valid object", raw)
+		return base, errs
+	}
+	candidate := base
+	if v, ok := obj["rules"]; ok {
+		list, ok := v.([]any)
+		if !ok {
+			add("Input should be a valid list", v)
+			return base, errs
+		}
+		if len(list) > categoryRulesMax {
+			add(msg(locale, "settings.validation.categoryRulesMax", map[string]any{"max": categoryRulesMax}), v)
+			return base, errs
+		}
+		rules := make([]CategoryRule, 0, len(list))
+		for _, item := range list {
+			m, ok := item.(map[string]any)
+			if !ok {
+				add("Input should be a valid object", item)
+				return base, errs
+			}
+			rule := CategoryRule{Kinds: []string{}, GenreIDs: []int{}, Languages: []string{}, Countries: []string{}}
+			nameRaw, _ := m["name"].(string)
+			rule.Name = strings.TrimSpace(nameRaw)
+			if message := validateCategoryLabel(locale, "category_rules", rule.Name); message != "" {
+				add(message, m["name"])
+				return base, errs
+			}
+			if v, present := m["kinds"]; present && v != nil {
+				list, ok := asStringList(v)
+				if !ok {
+					add("Input should be a valid list", v)
+					return base, errs
+				}
+				for _, kind := range list {
+					kind = strings.ToLower(strings.TrimSpace(kind))
+					if kind != "movie" && kind != "tv" {
+						add(msg(locale, "settings.validation.categoryRuleKind", map[string]any{"value": kind}), v)
+						return base, errs
+					}
+					rule.Kinds = append(rule.Kinds, kind)
+				}
+				rule.Kinds = dedup(rule.Kinds)
+			}
+			if v, present := m["genre_ids"]; present && v != nil {
+				arr, ok := v.([]any)
+				if !ok {
+					add("Input should be a valid list", v)
+					return base, errs
+				}
+				seen := map[int]bool{}
+				for _, rawID := range arr {
+					id, ok := toInt(rawID)
+					if !ok || id <= 0 {
+						add(msg(locale, "settings.validation.categoryRuleGenres", map[string]any{"value": fmt.Sprint(rawID)}), v)
+						return base, errs
+					}
+					if !seen[id] {
+						seen[id] = true
+						rule.GenreIDs = append(rule.GenreIDs, id)
+					}
+				}
+			}
+			if v, present := m["languages"]; present && v != nil {
+				list, ok := asStringList(v)
+				if !ok {
+					add("Input should be a valid list", v)
+					return base, errs
+				}
+				for _, lang := range list {
+					lang = strings.ToLower(strings.TrimSpace(lang))
+					if lang == "" {
+						continue
+					}
+					if !categoryLangRe.MatchString(lang) {
+						add(msg(locale, "settings.validation.categoryRuleLanguages", map[string]any{"value": lang}), v)
+						return base, errs
+					}
+					rule.Languages = append(rule.Languages, lang)
+				}
+				rule.Languages = dedup(rule.Languages)
+			}
+			if v, present := m["countries"]; present && v != nil {
+				list, ok := asStringList(v)
+				if !ok {
+					add("Input should be a valid list", v)
+					return base, errs
+				}
+				for _, country := range list {
+					country = strings.ToUpper(strings.TrimSpace(country))
+					if country == "" {
+						continue
+					}
+					if !countryRe.MatchString(country) {
+						add(msg(locale, "settings.validation.categoryRuleCountries", map[string]any{"value": country}), v)
+						return base, errs
+					}
+					rule.Countries = append(rule.Countries, country)
+				}
+				rule.Countries = dedup(rule.Countries)
+			}
+			if len(rule.GenreIDs) == 0 && len(rule.Languages) == 0 && len(rule.Countries) == 0 {
+				add(msg(locale, "settings.validation.categoryRuleCondition", nil), m)
+				return base, errs
+			}
+			rules = append(rules, rule)
+		}
+		candidate.Rules = rules
+	}
+	fallback := func(field string, dst *string) {
+		v, present := obj[field]
+		if !present {
+			return
+		}
+		s, ok := v.(string)
+		if !ok {
+			add("Input should be a valid string", v)
+			return
+		}
+		s = strings.TrimSpace(s)
+		if s != "" {
+			if strings.ContainsAny(s, "/\\") {
+				add(msg(locale, "settings.validation.categoryRulePath", nil), v)
+				return
+			}
+			if len([]rune(s)) > categoryLabelMaxRunes {
+				add(msg(locale, "settings.validation.categoryRuleNameLength", map[string]any{"max": categoryLabelMaxRunes}), v)
+				return
+			}
+		}
+		*dst = s
+	}
+	fallback("movie_fallback", &candidate.MovieFallback)
+	fallback("tv_fallback", &candidate.TVFallback)
+	if len(errs) > 0 {
+		return base, errs
+	}
+	return candidate, nil
 }
 
 func toInt(v any) (int, bool) {

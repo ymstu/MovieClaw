@@ -36,3 +36,12 @@ test("scraping summaries preserve Chinese and translate nested values without br
     assert.deepEqual(setting, before);
   }
 });
+
+test("secondary category summary reports rule count and localized fallbacks", () => {
+  const rule = { name: "华语科幻", kinds: ["movie"], genre_ids: [878], languages: ["zh"], countries: ["CN"] };
+  const setting = { category_rules: { rules: [rule], movie_fallback: "其他电影", tv_fallback: "" } };
+  assert.equal(describeScrapeValues(["category_rules"], setting, "zh-Hans"), "规则 1 条 · 电影兜底：其他电影 · 剧集兜底：不分类");
+  const en = describeScrapeValues(["category_rules"], setting, "en");
+  assert.match(en, /^Rules: 1 · Movie fallback: /);
+  assert.match(en, /TV fallback: No category$/);
+});

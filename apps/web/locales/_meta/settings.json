@@ -5572,5 +5572,95 @@
   },
   "storageAccounts.cloudOrganizePathHint": {
     "sourceHash": "b41144f30db6ca2af23020614615d85532edaad368586de4cc93234b1d772c1a"
+  },
+  "scrape.categoryRules": {
+    "sourceHash": "a84a0cd165d47c5dae26d3131fa8302f57cb46c3fa8273532b5360faf3ddae88"
+  },
+  "scrape.categoryHint": {
+    "sourceHash": "d53f92a23d144389c4c04c95abd364c5c7d307244b9b44b7783dc978f0f46289"
+  },
+  "scrape.categoryFallbackHint": {
+    "sourceHash": "5d52f1e97f561612f6bc516bef4e5e83b9d6b65b9c894488c858b0e0e4522af1"
+  },
+  "scrape.categoryMovieFallback": {
+    "sourceHash": "302cc7e1e135b103d8b59a3b34fde414b4cdf7e9900e890687479431607c92b9"
+  },
+  "scrape.categoryTVFallback": {
+    "sourceHash": "994bf6d9319b7d6fdf50c75f3e8a7651525f704af60685bb737af444e9fbc0c6"
+  },
+  "scrape.categoryNoRules": {
+    "sourceHash": "499cf94c49aea15fe2c902f2fa02b7797b4f8a22e1dbab835f29cebf427ea25a"
+  },
+  "scrape.categoryAddRule": {
+    "sourceHash": "83009fcfe6c1dd94622bc576d692ad59d74ea771675c777a7e119ac7dd7df408"
+  },
+  "scrape.categoryEditRule": {
+    "sourceHash": "efe0feab9fd4d02ce79232a992a76474130f1bc7f6837f5cd5b03e5b715f318c"
+  },
+  "scrape.categoryMoveUp": {
+    "sourceHash": "8ad35bec75ece46ba8a3216619776c082a52c76755e313498c9c21abbb8361f5"
+  },
+  "scrape.categoryMoveDown": {
+    "sourceHash": "8ecfc3c3c283178a49f2c9b84fbdc3eaf0fd0e10fcf21e40b5c2637b812da830"
+  },
+  "scrape.categoryEdit": {
+    "sourceHash": "051836569928a9f91145a70e00b212b62a06c21a97d2d828cb75acd3fbe851b9"
+  },
+  "scrape.categoryDelete": {
+    "sourceHash": "2f9daa828907b93ff8a00d41a16828e0c6388bf3a95dadf816c8ee9c3bdac37d"
+  },
+  "scrape.categoryRuleName": {
+    "sourceHash": "9f304633b3f3d01926ebb8555f19a0ced0b37ae912fe9020903cbd6d371f3a05"
+  },
+  "scrape.categoryRuleNamePlaceholder": {
+    "sourceHash": "b6381def6066afac9f3198045bf29a6e86cfc0bd1431b056dfca274937ba0855"
+  },
+  "scrape.categoryRuleKinds": {
+    "sourceHash": "6745d7e3b06716d19d195fda1d703831f17c56c429da2cc1541de7177295b34b"
+  },
+  "scrape.categoryKindAll": {
+    "sourceHash": "5c55a67935af8f4508ba05d6d81c9eb240a2ea0ba886d8428b985e305470da3f"
+  },
+  "scrape.categoryKindMovie": {
+    "sourceHash": "03a3a327af684099e7e863d8080bba7c2539050a5fc066a1932d90e3bdf61b15"
+  },
+  "scrape.categoryKindTV": {
+    "sourceHash": "cb9a20776230420ec27c8d82fbdfa14ac7a1142b3000d55a2203b4285a0bf4d8"
+  },
+  "scrape.categoryConditions": {
+    "sourceHash": "cf7318931e9cc4827dd3b2eb4419242a1a3f0f37e87e70702ef03a986b3a1276"
+  },
+  "scrape.categoryGenres": {
+    "sourceHash": "ba40014ff496f64e755492a5c6243cc0222a5d3e4b795ecfea7c9bed809adaab"
+  },
+  "scrape.categoryLanguages": {
+    "sourceHash": "7a53753d3e7a0e125e9d8743b7970e37c91f19d09f45f1efb86e320e6cdaf001"
+  },
+  "scrape.categoryCountries": {
+    "sourceHash": "45e22a8a1452044f6993cd2d13515ac6cf6c6d4a2711581b6715cf02eb9ca3d5"
+  },
+  "scrape.categoryConditionHint": {
+    "sourceHash": "66b95930e3c7873b078b8c57a26a1e566fc4f090e937cb29b7cae3eb6d83ed8a"
+  },
+  "scrape.categoryRuleNameRequired": {
+    "sourceHash": "3cadb7b2c5b892688864a70b86592ce806304c04f30063ddf11958d223e0537c"
+  },
+  "scrape.categoryRuleNameInvalid": {
+    "sourceHash": "d0643d311810d54f77522e06644932858e462a83e55c6d0446a8d7fc84b1993e"
+  },
+  "scrape.categoryRuleNameTooLong": {
+    "sourceHash": "de8aa3c25bae8220ac3d926c06ea3042f02ca68f019d636e557e781c732aec63"
+  },
+  "scrape.categoryRuleConditionRequired": {
+    "sourceHash": "95f483a4b03e411da51197663cbb0b2325cf725e007af05898ac30592bdda28a"
+  },
+  "scrape.categoryConfirm": {
+    "sourceHash": "fac2a67ad87807c4112af2b9201ef929d8c1c80214a6ad5198423398369371a4"
+  },
+  "scrape.categoryRulesSummary": {
+    "sourceHash": "840365de608e3a779501a7ccb4cfdd1c86d5e2efcdc0b8bedd24f6cad2040bd6"
+  },
+  "scrape.categorySummaryNoFallback": {
+    "sourceHash": "93688fd368b5f0961ce0aa56ae9f40c1e6a7bc3b7a0b2a6dd567bf33878d43e1"
   }
 }

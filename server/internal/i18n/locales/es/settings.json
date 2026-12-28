@@ -353,6 +353,15 @@
     "homeRowSort": "Esta fila no admite la ordenación {sort}",
     "homeRowOrder": "La dirección de ordenación debe ser asc o desc; se recibió {order}",
     "homeRowDuplicate": "Los ID de fila de la página de inicio no pueden repetirse",
-    "searchProvider": "Proveedor de búsqueda no admitido"
+    "searchProvider": "Proveedor de búsqueda no admitido",
+    "categoryRuleName": "La regla de categoría necesita un nombre",
+    "categoryRulePath": "Los nombres de categoría no pueden contener / ni \\",
+    "categoryRuleNameLength": "El nombre de categoría puede tener como máximo {max} caracteres",
+    "categoryRulesMax": "Se permiten como máximo {max} reglas de categoría",
+    "categoryRuleKind": "Tipo de medio no válido: {value} (usa movie o tv)",
+    "categoryRuleGenres": "ID de género no válido: {value}",
+    "categoryRuleLanguages": "Código de idioma no válido: {value}",
+    "categoryRuleCountries": "Código de región no válido: {value}",
+    "categoryRuleCondition": "Cada regla necesita al menos una condición"
   }
 }

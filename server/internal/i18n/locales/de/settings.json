@@ -353,6 +353,15 @@
     "homeRowSort": "Diese Zeile unterstützt die Sortierung {sort} nicht",
     "homeRowOrder": "Die Sortierrichtung muss asc oder desc sein; erhalten: {order}",
     "homeRowDuplicate": "Zeilen-IDs auf der Startseite dürfen nicht doppelt vorkommen",
-    "searchProvider": "Nicht unterstützter Suchanbieter"
+    "searchProvider": "Nicht unterstützter Suchanbieter",
+    "categoryRuleName": "Eine Kategorieregel braucht einen Namen",
+    "categoryRulePath": "Kategorienamen dürfen kein / oder \\ enthalten",
+    "categoryRuleNameLength": "Kategorienamen dürfen höchstens {max} Zeichen lang sein",
+    "categoryRulesMax": "Es sind höchstens {max} Kategorieregeln erlaubt",
+    "categoryRuleKind": "Ungültiger Medientyp: {value} (verwende movie oder tv)",
+    "categoryRuleGenres": "Ungültige Genre-ID: {value}",
+    "categoryRuleLanguages": "Ungültiger Sprachcode: {value}",
+    "categoryRuleCountries": "Ungültiger Regionscode: {value}",
+    "categoryRuleCondition": "Jede Regel braucht mindestens eine Bedingung"
   }
 }

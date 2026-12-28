@@ -449,6 +449,33 @@ func TestScrapeConfigAndOptionsHTTP(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("template set status=%d body=%s", rec.Code, rec.Body.String())
 	}
+	// Configurable secondary cloud categories.
+	rec = doRequest(t, app, http.MethodPut, "/api/v1/scrape/config",
+		`{"category_rules":{"movie_fallback":"其他影片","rules":[{"name":"华语科幻","kinds":["movie"],"genre_ids":[878],"languages":["zh"],"countries":["CN"]}]}}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("category rules set status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	setting = dataMap(t, rec)["setting"].(map[string]any)
+	rules := setting["category_rules"].(map[string]any)
+	if rules["movie_fallback"] != "其他影片" || rules["tv_fallback"] != "其他剧" {
+		t.Fatalf("category fallbacks=%v", rules)
+	}
+	first := rules["rules"].([]any)[0].(map[string]any)
+	if first["name"] != "华语科幻" || len(first["genre_ids"].([]any)) != 1 {
+		t.Fatalf("category rule=%v", first)
+	}
+	rec = doRequest(t, app, http.MethodPut, "/api/v1/scrape/config",
+		`{"category_rules":{"rules":[{"name":"无匹配条件","kinds":["movie"]}]}}`, nil, admin...)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("invalid category rule status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = doRequest(t, app, http.MethodGet, "/api/v1/scrape/config", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("config get after category rules status=%d", rec.Code)
+	}
+	if got := dataMap(t, rec)["setting"].(map[string]any)["category_rules"].(map[string]any)["movie_fallback"]; got != "其他影片" {
+		t.Fatalf("category rules not persisted: %v", got)
+	}
 
 	// Language/country fallback lists sorted.
 	rec = doRequest(t, app, http.MethodGet, "/api/v1/scrape/language-options", "", nil, admin...)

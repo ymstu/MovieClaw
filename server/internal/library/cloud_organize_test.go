@@ -1,6 +1,10 @@
 package library
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
+)
 
 func TestCloudCategoryMovieRules(t *testing.T) {
 	cases := []struct {
@@ -17,7 +21,7 @@ func TestCloudCategoryMovieRules(t *testing.T) {
 		{"fallback", CloudMediaMeta{OriginalLanguage: "th", Countries: []string{"TH"}}, "其他电影"},
 	}
 	for _, tc := range cases {
-		if got := CloudCategory("movie", tc.meta); got != tc.want {
+		if got := CloudCategory(scrapeconf.DefaultCategoryRules(), "movie", tc.meta); got != tc.want {
 			t.Errorf("%s: got %q want %q", tc.name, got, tc.want)
 		}
 	}
@@ -43,7 +47,39 @@ func TestCloudCategoryTVRules(t *testing.T) {
 		{"fallback", CloudMediaMeta{Countries: []string{"TH"}}, "其他剧"},
 	}
 	for _, tc := range cases {
-		if got := CloudCategory("tv", tc.meta); got != tc.want {
+		if got := CloudCategory(scrapeconf.DefaultCategoryRules(), "tv", tc.meta); got != tc.want {
+			t.Errorf("%s: got %q want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestCloudCategoryCustomRules(t *testing.T) {
+	rules := scrapeconf.CategoryRules{
+		MovieFallback: "未分类电影",
+		TVFallback:    "",
+		Rules: []scrapeconf.CategoryRule{
+			{Name: "华语动画", Kinds: []string{"movie", "tv"}, GenreIDs: []int{16}, Languages: []string{"zh", "yue"}, Countries: []string{"CN", "TW"}},
+			{Name: "科幻大片", Kinds: []string{"movie"}, GenreIDs: []int{878, 28}, Languages: []string{"en"}},
+			{Name: "通用短片", Languages: []string{"th"}},
+			{Name: "剧集纪录", Kinds: []string{"tv"}, GenreIDs: []int{99}},
+		},
+	}
+	cases := []struct {
+		name string
+		kind string
+		meta CloudMediaMeta
+		want string
+	}{
+		{"first match wins", "movie", CloudMediaMeta{GenreIDs: []int{16}, OriginalLanguage: "zh", Countries: []string{"CN"}}, "华语动画"},
+		{"tv shares movie rule when kinds overlap", "tv", CloudMediaMeta{GenreIDs: []int{16}, OriginalLanguage: "yue", Countries: []string{"TW"}}, "华语动画"},
+		{"conditions are AND-ed", "movie", CloudMediaMeta{GenreIDs: []int{878}, OriginalLanguage: "ja"}, "未分类电影"},
+		{"genre and language match", "movie", CloudMediaMeta{GenreIDs: []int{28}, OriginalLanguage: "en", Countries: []string{"GB"}}, "科幻大片"},
+		{"empty kinds matches any kind", "tv", CloudMediaMeta{OriginalLanguage: "th"}, "通用短片"},
+		{"tv-only rule skipped for movies", "movie", CloudMediaMeta{GenreIDs: []int{99}, Countries: []string{"CN"}}, "未分类电影"},
+		{"empty tv fallback returns empty category", "tv", CloudMediaMeta{OriginalLanguage: "fr"}, ""},
+	}
+	for _, tc := range cases {
+		if got := CloudCategory(rules, tc.kind, tc.meta); got != tc.want {
 			t.Errorf("%s: got %q want %q", tc.name, got, tc.want)
 		}
 	}
@@ -57,8 +93,8 @@ func TestCloudMediaMetaFromTMDB(t *testing.T) {
 			map[string]any{"iso_3166_1": "JP"},
 		},
 	})
-	if CloudCategory("movie", movie) != "动画电影" {
-		t.Fatalf("movie meta=%+v category=%q", movie, CloudCategory("movie", movie))
+	if CloudCategory(scrapeconf.DefaultCategoryRules(), "movie", movie) != "动画电影" {
+		t.Fatalf("movie meta=%+v category=%q", movie, CloudCategory(scrapeconf.DefaultCategoryRules(), "movie", movie))
 	}
 
 	tv := cloudMediaMetaFromTMDB("tv", map[string]any{
@@ -69,8 +105,8 @@ func TestCloudMediaMetaFromTMDB(t *testing.T) {
 	if len(tv.Countries) != 1 || tv.Countries[0] != "KR" {
 		t.Fatalf("tv meta=%+v", tv)
 	}
-	if CloudCategory("tv", tv) != "韩剧" {
-		t.Fatalf("tv category=%q", CloudCategory("tv", tv))
+	if CloudCategory(scrapeconf.DefaultCategoryRules(), "tv", tv) != "韩剧" {
+		t.Fatalf("tv category=%q", CloudCategory(scrapeconf.DefaultCategoryRules(), "tv", tv))
 	}
 }
 

@@ -179,6 +179,51 @@ func TestCloudShareImportSaveResourceAutoPreparesAndOrganizes(t *testing.T) {
 	}
 }
 
+func TestCloudShareOrganizeUsesConfiguredCategoryRules(t *testing.T) {
+	app, fake, tmdb := newCloudTestApp(t)
+	tmdb.addMovie(563, "自定义分类电影", 2024)
+	tmdb.mu.Lock()
+	tmdb.movies[563]["original_language"] = "ko"
+	tmdb.mu.Unlock()
+	admin := adminCookies(t, app)
+	rec := doRequest(t, app, http.MethodPut, "/api/v1/scrape/config",
+		`{"category_rules":{"movie_fallback":"未分类电影","rules":[{"name":"我的韩影","kinds":["movie"],"languages":["ko"]}]}}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("save category rules status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	rec = doRequest(t, app, http.MethodPut, fmt.Sprintf("/api/v1/storage/accounts/%d", accountID),
+		`{"cloud_transfer_path":"/ShareTransfer","cloud_organize_path":"/ShareOrganize"}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update storage status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	fake.mu.Lock()
+	fake.shareEntries = map[string][]map[string]any{
+		"0": {{"fid": "sfid-custom", "file_name": "Custom.Movie.2024.mkv", "size": 1000, "file": true, "share_fid_token": "tcustom"}},
+	}
+	fake.shareSavedFID = "sfid-custom"
+	fake.mu.Unlock()
+	libID := createCloudLibrary(t, app, admin, "movie", true, "")
+	body := fmt.Sprintf(`{"provider":"quark","account_id":%d,"share_url":"https://pan.quark.cn/s/custom789","title":"自定义分类电影","tmdb_id":563,"year":2024,"save_resource":true}`, accountID)
+	result := importCloudForTest(t, app, admin, libID, body)
+	files, _ := result["files"].([]any)
+	if len(files) != 1 {
+		t.Fatalf("imported files=%v", result)
+	}
+	first, _ := files[0].(map[string]any)
+	cloudFileID := int64(first["id"].(float64))
+	libraryFileID := int64(first["library_file_id"].(float64))
+	waitCloudReady(t, app, admin, libraryFileID)
+	wantDir := "/ShareOrganize/我的韩影/自定义分类电影 (2024) [tmdb-563]"
+	var remoteDirPath string
+	if err := app.DB.SQL.QueryRow(`SELECT remote_dir_path FROM library_cloud_file WHERE id = ?`, cloudFileID).Scan(&remoteDirPath); err != nil {
+		t.Fatal(err)
+	}
+	if remoteDirPath != wantDir {
+		t.Fatalf("remoteDir=%q want=%q", remoteDirPath, wantDir)
+	}
+}
+
 func TestCloudImportRe0QuarkShareResolvesViaNanShare(t *testing.T) {
 	var resolveBody map[string]any
 	var resolveCalls int

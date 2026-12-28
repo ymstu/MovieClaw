@@ -25,6 +25,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/nanshare"
 	"github.com/movieclaw/movieclaw/server/internal/panquark"
 	"github.com/movieclaw/movieclaw/server/internal/procgroup"
+	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
 
@@ -862,7 +863,13 @@ func (a *App) organizeCloudFile(ctx context.Context, jctx *jobs.Context, rec *li
 	var organizeConfigured string
 	_ = a.DB.SQL.QueryRowContext(ctx, `SELECT COALESCE(cloud_organize_path, '') FROM storage_account WHERE id = ?`, *rec.AccountID).Scan(&organizeConfigured)
 	meta := a.Library.CloudMediaMeta(ctx, rec.Kind, rec.TMDBID)
-	category := library.CloudCategory(rec.Kind, meta)
+	setting := scrapeconf.DefaultScrapeSetting()
+	if a.Store != nil {
+		if loaded, err := scrapeconf.LoadScrape(ctx, a.Store); err == nil {
+			setting = loaded
+		}
+	}
+	category := library.CloudCategory(setting.CategoryRules, rec.Kind, meta)
 	destFolder := library.CloudOrganizeFolderPath(organizeConfigured, category, rec.Title, rec.Year, rec.TMDBID, rec.Kind, rec.Season)
 	destDirID, err := a.PanQuark.EnsureDir(ctx, cookie, panquark.DefaultUA, destFolder)
 	if err != nil {

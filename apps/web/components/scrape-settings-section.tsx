@@ -21,6 +21,7 @@ import { appTranslator } from "@/lib/i18n/translate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BrandLoader } from "@/components/brand-loader";
+import { genreLabels } from "@/lib/genre-labels";
 import { Toggle } from "@/components/cloud-push-ui";
 import { FanartKeyForm, fanartUsable, useFanartStatus } from "@/components/fanart-key-form";
 import { useToast } from "@/components/feedback";
@@ -34,6 +35,8 @@ import {
   SettingsSection,
 } from "@/components/settings-ui";
 import {
+  type CategoryRule,
+  type CategoryRules,
   type CountryOption,
   IMAGE_QUALITY_PRESETS,
   type ImageQuality,
@@ -314,6 +317,18 @@ export function describeScrapeValues(
       case "mirror_nfo":
       case "mirror_episode_thumbs":
         break; // 已在 mirror_images 一并表达
+      case "category_rules": {
+        const rules = setting.category_rules ?? { rules: [], movie_fallback: "", tv_fallback: "" };
+        const noCategory = t("settings.scrape.categorySummaryNoFallback");
+        parts.push(
+          t("settings.scrape.categoryRulesSummary", {
+            count: rules.rules.length,
+            movie: rules.movie_fallback || noCategory,
+            tv: rules.tv_fallback || noCategory,
+          }),
+        );
+        break;
+      }
       default:
         break;
     }
@@ -1280,6 +1295,614 @@ function MirrorTab({
 }
 
 /* ------------------------------------------------------------------ */
+/* 二级分类（云盘整理）                                                */
+/* ------------------------------------------------------------------ */
+
+/** 多选芯片：与 OrderChips 同一套视觉，但不带顺序与上限（集合语义）。 */
+function MultiSelectChips({
+  options,
+  extraOptions = [],
+  moreLabel,
+  value,
+  onChange,
+}: {
+  options: ChipOption[];
+  extraOptions?: ChipOption[];
+  moreLabel: string;
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const t = useTranslations();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const inline = useMemo(() => {
+    const known = new Set(options.map((o) => o.id));
+    const extras = value
+      .filter((id) => !known.has(id))
+      .map((id) => extraOptions.find((o) => o.id === id) ?? { id, name: id });
+    return [...options, ...extras];
+  }, [options, extraOptions, value]);
+
+  const toggle = (id: string) => {
+    if (value.includes(id)) {
+      onChange(value.filter((v) => v !== id));
+    } else {
+      onChange([...value, id]);
+    }
+  };
+
+  const filteredExtra = useMemo(() => {
+    const baseIds = new Set(options.map((o) => o.id));
+    const q = query.trim().toLowerCase();
+    return extraOptions
+      .filter((o) => !baseIds.has(o.id))
+      .filter((o) => !q || o.name.toLowerCase().includes(q) || o.id.toLowerCase().includes(q))
+      .slice(0, 60);
+  }, [extraOptions, options, query]);
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1.5">
+        {inline.map((option) => {
+          const selected = value.includes(option.id);
+          return (
+            <button
+              key={option.id}
+              type="button"
+              title={option.tip}
+              aria-pressed={selected}
+              onClick={() => toggle(option.id)}
+              className={`flex items-center gap-1 rounded-full border py-1 pl-1 pr-2.5 text-caption font-medium transition-colors ${
+                selected
+                  ? "border-[var(--accent-2)] bg-[var(--accent-soft)] text-[var(--text)]"
+                  : "border-white/[0.08] bg-white/[0.04] text-[var(--text-muted)] hover:bg-white/[0.07]"
+              }`}
+            >
+              <span
+                className={`flex size-4 items-center justify-center rounded-full text-[10px] font-bold ${
+                  selected
+                    ? "bg-[var(--accent)] text-[#12141c]"
+                    : "bg-white/10 text-[var(--text-faint)]"
+                }`}
+              >
+                {selected ? "✓" : "+"}
+              </span>
+              {option.name}
+            </button>
+          );
+        })}
+        {extraOptions.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen((open) => !open)}
+            className="flex items-center gap-1 rounded-full border border-dashed border-white/[0.15] bg-white/[0.02] py-1 pl-1 pr-2.5 text-caption text-[var(--text-faint)] transition-colors hover:text-[var(--text)]"
+          >
+            <span className="flex size-4 items-center justify-center rounded-full bg-white/10 text-[10px]">
+              …
+            </span>
+            {t("settings.scrape.moreOptions", { label: moreLabel })}
+          </button>
+        )}
+      </div>
+      {moreOpen && (
+        <div className="mt-2 rounded-xl border border-white/[0.12] bg-white/[0.04] p-3">
+          <input
+            className={`${SETTINGS_INPUT_CLASS} mb-2.5 w-full`}
+            placeholder={t("settings.scrape.searchOptions", { label: moreLabel })}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div className="flex max-h-40 flex-wrap content-start gap-1.5 overflow-y-auto">
+            {filteredExtra.length === 0 ? (
+              <span className="px-1 text-caption text-[var(--text-faint)]">
+                {t("settings.scrape.noMatchingOptions", { label: moreLabel })}
+              </span>
+            ) : (
+              filteredExtra.map((option) => {
+                const selected = value.includes(option.id);
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => toggle(option.id)}
+                    className={`rounded-full border px-2.5 py-1 text-caption transition-colors ${
+                      selected
+                        ? "border-[var(--accent-2)] bg-[var(--accent-soft)] text-[var(--text)]"
+                        : "border-white/[0.08] bg-white/[0.04] text-[var(--text-muted)] hover:bg-white/[0.07] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {option.name}
+                    <span className="ml-1.5 font-mono text-micro text-[var(--text-faint)]">
+                      {option.id}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const CATEGORY_LANG_CODES = ["zh", "en", "ja", "ko", "fr", "de", "es", "it", "ru", "pt", "th", "hi"];
+const CATEGORY_COUNTRY_CODES = ["CN", "HK", "TW", "JP", "KR", "US", "GB", "FR", "DE", "ES", "IT", "AU", "CA"];
+const CATEGORY_LABEL_MAX = 80;
+
+function categoryLabelIssue(value: string): "invalid" | "long" | null {
+  const trimmed = value.trim();
+  if (/[\\/]/.test(trimmed)) return "invalid";
+  if ([...trimmed].length > CATEGORY_LABEL_MAX) return "long";
+  return null;
+}
+
+function categoryRuleNameIssue(value: string): "required" | "invalid" | "long" | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "required";
+  return categoryLabelIssue(trimmed);
+}
+
+function categoryConditionMissing(rule: CategoryRule): boolean {
+  return rule.genre_ids.length === 0 && rule.languages.length === 0 && rule.countries.length === 0;
+}
+
+function sameCategoryRules(a: CategoryRules, b: CategoryRules): boolean {
+  const sameList = (left: (string | number)[], right: (string | number)[]) =>
+    left.length === right.length && left.every((v, i) => v === right[i]);
+  return (
+    a.movie_fallback === b.movie_fallback &&
+    a.tv_fallback === b.tv_fallback &&
+    a.rules.length === b.rules.length &&
+    a.rules.every((rule, i) => {
+      const other = b.rules[i];
+      return (
+        rule.name === other.name &&
+        sameList(rule.kinds, other.kinds) &&
+        sameList(rule.genre_ids, other.genre_ids) &&
+        sameList(rule.languages, other.languages) &&
+        sameList(rule.countries, other.countries)
+      );
+    })
+  );
+}
+
+/**
+ * 「二级分类」卡：云盘保存的资源整理到整理目录时，按有序规则决定二级目录名。
+ * 与命名模板一样是结构化成组编辑，攒成草稿后一次性提交（其余卡片改完即存）。
+ */
+function CategoryRulesCard({
+  setting,
+  patch,
+  allLanguages,
+  allCountries,
+  overriddenBy,
+  shellFor,
+}: {
+  setting: ScrapeSetting;
+  patch: (changes: Partial<ScrapeSetting>) => void;
+  allLanguages: ChipOption[];
+  allCountries: ChipOption[];
+  overriddenBy?: (keys: (keyof ScrapeSetting)[]) => string[];
+  shellFor?: (title: string, keys: (keyof ScrapeSetting)[]) => CardShell;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const saved = useMemo<CategoryRules>(
+    () => setting.category_rules ?? { rules: [], movie_fallback: "", tv_fallback: "" },
+    [setting.category_rules],
+  );
+  const [draft, setDraft] = useState<CategoryRules>(saved);
+  const [editing, setEditing] = useState<{ index: number | null; rule: CategoryRule } | null>(null);
+  useEffect(() => {
+    setDraft(saved);
+    setEditing(null);
+  }, [saved]);
+
+  const genreOptions = useMemo<ChipOption[]>(
+    () => Object.entries(genreLabels(locale)).map(([id, name]) => ({ id, name })),
+    [locale],
+  );
+  const languageOptions = useMemo<ChipOption[]>(
+    () => CATEGORY_LANG_CODES.map((code) => allLanguages.find((o) => o.id === code) ?? { id: code, name: code }),
+    [allLanguages],
+  );
+  const languageExtras = useMemo(
+    () => allLanguages.filter((o) => !CATEGORY_LANG_CODES.includes(o.id)),
+    [allLanguages],
+  );
+  const countryOptions = useMemo<ChipOption[]>(
+    () => CATEGORY_COUNTRY_CODES.map((code) => allCountries.find((o) => o.id === code) ?? { id: code, name: code }),
+    [allCountries],
+  );
+  const countryExtras = useMemo(
+    () => allCountries.filter((o) => !CATEGORY_COUNTRY_CODES.includes(o.id)),
+    [allCountries],
+  );
+
+  const languageName = (code: string) =>
+    languageOptions.find((o) => o.id === code)?.name ??
+    languageExtras.find((o) => o.id === code)?.name ??
+    code;
+  const countryName = (code: string) =>
+    countryOptions.find((o) => o.id === code)?.name ??
+    countryExtras.find((o) => o.id === code)?.name ??
+    code;
+  const genreName = (id: number) => genreLabels(locale)[id] ?? `#${id}`;
+
+  const movieFallbackIssue = categoryLabelIssue(draft.movie_fallback);
+  const tvFallbackIssue = categoryLabelIssue(draft.tv_fallback);
+  const dirty = !sameCategoryRules(draft, saved);
+  const valid = !movieFallbackIssue && !tvFallbackIssue;
+
+  const startAdd = () =>
+    setEditing({ index: null, rule: { name: "", kinds: [], genre_ids: [], languages: [], countries: [] } });
+  const startEdit = (index: number) => {
+    const rule = draft.rules[index];
+    setEditing({
+      index,
+      rule: {
+        name: rule.name,
+        kinds: [...rule.kinds],
+        genre_ids: [...rule.genre_ids],
+        languages: [...rule.languages],
+        countries: [...rule.countries],
+      },
+    });
+  };
+  const updateEditing = (changes: Partial<CategoryRule>) =>
+    setEditing((current) => (current ? { ...current, rule: { ...current.rule, ...changes } } : null));
+  const nameIssue = editing ? categoryRuleNameIssue(editing.rule.name) : null;
+  const conditionMissing = editing ? categoryConditionMissing(editing.rule) : false;
+  const confirmEditing = () => {
+    if (!editing || nameIssue || conditionMissing) return;
+    const rule: CategoryRule = {
+      name: editing.rule.name.trim(),
+      kinds: [...editing.rule.kinds],
+      genre_ids: [...editing.rule.genre_ids],
+      languages: editing.rule.languages.map((v) => v.toLowerCase()),
+      countries: editing.rule.countries.map((v) => v.toUpperCase()),
+    };
+    const rules = [...draft.rules];
+    if (editing.index === null) rules.push(rule);
+    else rules[editing.index] = rule;
+    setDraft({ ...draft, rules });
+    setEditing(null);
+  };
+  const moveRule = (index: number, delta: number) => {
+    const target = index + delta;
+    if (target < 0 || target >= draft.rules.length) return;
+    const rules = [...draft.rules];
+    [rules[index], rules[target]] = [rules[target], rules[index]];
+    setDraft({ ...draft, rules });
+    setEditing(null);
+  };
+  const removeRule = (index: number) => {
+    setDraft({ ...draft, rules: draft.rules.filter((_, i) => i !== index) });
+    setEditing(null);
+  };
+
+  const ruleLabelIssue = (issue: "invalid" | "long" | null) =>
+    issue === "invalid"
+      ? t("settings.scrape.categoryRuleNameInvalid")
+      : issue === "long"
+        ? t("settings.scrape.categoryRuleNameTooLong", { max: CATEGORY_LABEL_MAX })
+        : null;
+
+  const kindOptions: { value: "all" | "movie" | "tv"; label: string }[] = [
+    { value: "all", label: t("settings.scrape.categoryKindAll") },
+    { value: "movie", label: t("settings.scrape.categoryKindMovie") },
+    { value: "tv", label: t("settings.scrape.categoryKindTV") },
+  ];
+  const editingKind =
+    !editing || editing.rule.kinds.length === 0 || editing.rule.kinds.length > 1
+      ? "all"
+      : editing.rule.kinds[0] === "tv"
+        ? "tv"
+        : "movie";
+
+  return (
+    <Card
+      title={t("settings.scrape.categoryRules")}
+      overriddenBy={overriddenBy?.(["category_rules"])}
+      shell={shellFor?.(t("settings.scrape.categoryRules"), ["category_rules"])}
+      desc={t("settings.scrape.categoryHint")}
+    >
+      <div className="overflow-hidden rounded-xl border border-white/[0.08]">
+        {draft.rules.length === 0 ? (
+          <p className="px-3.5 py-4 text-sub text-[var(--text-faint)]">
+            {t("settings.scrape.categoryNoRules")}
+          </p>
+        ) : (
+          draft.rules.map((rule, index) => {
+            const kindBadges =
+              rule.kinds.length === 0
+                ? [t("settings.scrape.categoryKindAll")]
+                : rule.kinds.map((kind) =>
+                    kind === "tv"
+                      ? t("settings.scrape.categoryKindTV")
+                      : t("settings.scrape.categoryKindMovie"),
+                  );
+            const conditions: string[] = [];
+            if (rule.genre_ids.length > 0) {
+              conditions.push(
+                `${t("settings.scrape.categoryGenres")}: ${rule.genre_ids.map(genreName).join(", ")}`,
+              );
+            }
+            if (rule.languages.length > 0) {
+              conditions.push(
+                `${t("settings.scrape.categoryLanguages")}: ${rule.languages.map(languageName).join(", ")}`,
+              );
+            }
+            if (rule.countries.length > 0) {
+              conditions.push(
+                `${t("settings.scrape.categoryCountries")}: ${rule.countries.map(countryName).join(", ")}`,
+              );
+            }
+            return (
+              <div
+                key={`${index}-${rule.name}`}
+                className="flex flex-wrap items-start gap-3 border-t border-white/[0.06] px-3.5 py-2.5 first:border-t-0"
+              >
+                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-white/[0.07] text-micro font-semibold text-[var(--text-muted)]">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sub font-semibold">{rule.name}</span>
+                    {kindBadges.map((label) => (
+                      <span
+                        key={label}
+                        className="rounded-full border border-white/[0.1] px-2 py-px text-micro text-[var(--text-faint)]"
+                      >
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-0.5 text-caption leading-relaxed text-[var(--text-faint)]">
+                    {conditions.join(" · ")}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={t("settings.scrape.categoryMoveUp", { name: rule.name })}
+                    disabled={index === 0}
+                    onClick={() => moveRule(index, -1)}
+                    className="rounded-lg px-1.5 py-1 text-caption text-[var(--text-faint)] transition-colors hover:bg-white/[0.06] hover:text-[var(--text)] disabled:pointer-events-none disabled:opacity-25"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t("settings.scrape.categoryMoveDown", { name: rule.name })}
+                    disabled={index === draft.rules.length - 1}
+                    onClick={() => moveRule(index, 1)}
+                    className="rounded-lg px-1.5 py-1 text-caption text-[var(--text-faint)] transition-colors hover:bg-white/[0.06] hover:text-[var(--text)] disabled:pointer-events-none disabled:opacity-25"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(index)}
+                    className="rounded-lg px-2 py-1 text-caption text-[var(--text-muted)] transition-colors hover:bg-white/[0.06] hover:text-[var(--text)]"
+                  >
+                    {t("settings.scrape.categoryEdit")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeRule(index)}
+                    className="rounded-lg px-2 py-1 text-caption text-[var(--text-faint)] transition-colors hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
+                  >
+                    {t("settings.scrape.categoryDelete")}
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={startAdd}
+          disabled={editing !== null}
+          className="flex items-center gap-1.5 rounded-full border border-dashed border-white/[0.15] bg-white/[0.02] px-3 py-1.5 text-sub text-[var(--text-muted)] transition-colors hover:bg-white/[0.06] hover:text-[var(--text)] disabled:pointer-events-none disabled:opacity-35"
+        >
+          <span className="grid size-4 place-items-center rounded-full bg-white/10 text-micro">+</span>
+          {t("settings.scrape.categoryAddRule")}
+        </button>
+        <span className="text-caption text-[var(--text-faint)]">
+          {t("settings.scrape.categoryConditionHint")}
+        </span>
+      </div>
+
+      {editing && (
+        <div className="mt-3 rounded-xl border border-[var(--accent-2)]/35 bg-white/[0.03] p-3.5">
+          <p className="text-sub font-semibold">
+            {editing.index === null
+              ? t("settings.scrape.categoryAddRule")
+              : t("settings.scrape.categoryEditRule")}
+          </p>
+          <div className="mt-3">
+            <label htmlFor="category-rule-name" className="mb-1.5 block text-caption text-[var(--text-muted)]">
+              {t("settings.scrape.categoryRuleName")}
+            </label>
+            <input
+              id="category-rule-name"
+              spellCheck={false}
+              placeholder={t("settings.scrape.categoryRuleNamePlaceholder")}
+              value={editing.rule.name}
+              onChange={(e) => updateEditing({ name: e.target.value })}
+              className={`${SETTINGS_INPUT_CLASS} w-full ${nameIssue ? "border-[var(--danger)]/55" : ""}`}
+            />
+            {nameIssue && (
+              <p className="mt-1.5 text-caption text-[var(--danger)]">
+                {nameIssue === "required"
+                  ? t("settings.scrape.categoryRuleNameRequired")
+                  : ruleLabelIssue(nameIssue)}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-3.5">
+            <p className="mb-1.5 text-caption text-[var(--text-muted)]">
+              {t("settings.scrape.categoryRuleKinds")}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {kindOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={editingKind === option.value}
+                  onClick={() =>
+                    updateEditing({
+                      kinds: option.value === "all" ? [] : [option.value],
+                    })
+                  }
+                  className={`rounded-lg border px-2.5 py-1 text-caption transition-colors ${
+                    editingKind === option.value
+                      ? "border-[var(--accent-2)] bg-[var(--accent-soft)] text-[var(--text)]"
+                      : "border-white/[0.08] bg-white/[0.04] text-[var(--text-muted)] hover:bg-white/[0.07]"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-3.5">
+            <p className="mb-1.5 text-caption text-[var(--text-muted)]">
+              {t("settings.scrape.categoryConditions")}
+            </p>
+            <div className="space-y-3">
+              <div>
+                <p className="mb-1.5 text-micro uppercase tracking-widest text-[var(--text-faint)]">
+                  {t("settings.scrape.categoryGenres")}
+                </p>
+                <MultiSelectChips
+                  options={genreOptions}
+                  moreLabel={t("settings.scrape.categoryGenres")}
+                  value={editing.rule.genre_ids.map(String)}
+                  onChange={(next) => updateEditing({ genre_ids: next.map(Number) })}
+                />
+              </div>
+              <div>
+                <p className="mb-1.5 text-micro uppercase tracking-widest text-[var(--text-faint)]">
+                  {t("settings.scrape.categoryLanguages")}
+                </p>
+                <MultiSelectChips
+                  options={languageOptions}
+                  extraOptions={languageExtras}
+                  moreLabel={t("settings.scrape.languageOptions")}
+                  value={editing.rule.languages}
+                  onChange={(next) => updateEditing({ languages: next })}
+                />
+              </div>
+              <div>
+                <p className="mb-1.5 text-micro uppercase tracking-widest text-[var(--text-faint)]">
+                  {t("settings.scrape.categoryCountries")}
+                </p>
+                <MultiSelectChips
+                  options={countryOptions}
+                  extraOptions={countryExtras}
+                  moreLabel={t("settings.scrape.regionOptions")}
+                  value={editing.rule.countries}
+                  onChange={(next) => updateEditing({ countries: next })}
+                />
+              </div>
+            </div>
+            {conditionMissing && (
+              <p className="mt-2 text-caption text-[var(--danger)]">
+                {t("settings.scrape.categoryRuleConditionRequired")}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-3.5 flex justify-end gap-2">
+            <button type="button" onClick={() => setEditing(null)} className={SETTINGS_BUTTON_CLASS}>
+              {t("settings.scrape.cancel")}
+            </button>
+            <button
+              type="button"
+              disabled={!!nameIssue || conditionMissing}
+              onClick={confirmEditing}
+              className={SETTINGS_PRIMARY_BUTTON_CLASS}
+            >
+              {t("settings.scrape.categoryConfirm")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="category-movie-fallback" className="mb-1.5 block text-caption text-[var(--text-muted)]">
+            {t("settings.scrape.categoryMovieFallback")}
+          </label>
+          <input
+            id="category-movie-fallback"
+            spellCheck={false}
+            placeholder={t("settings.scrape.categorySummaryNoFallback")}
+            value={draft.movie_fallback}
+            onChange={(e) => setDraft({ ...draft, movie_fallback: e.target.value })}
+            className={`${SETTINGS_INPUT_CLASS} w-full ${movieFallbackIssue ? "border-[var(--danger)]/55" : ""}`}
+          />
+          {movieFallbackIssue && (
+            <p className="mt-1.5 text-caption text-[var(--danger)]">{ruleLabelIssue(movieFallbackIssue)}</p>
+          )}
+        </div>
+        <div>
+          <label htmlFor="category-tv-fallback" className="mb-1.5 block text-caption text-[var(--text-muted)]">
+            {t("settings.scrape.categoryTVFallback")}
+          </label>
+          <input
+            id="category-tv-fallback"
+            spellCheck={false}
+            placeholder={t("settings.scrape.categorySummaryNoFallback")}
+            value={draft.tv_fallback}
+            onChange={(e) => setDraft({ ...draft, tv_fallback: e.target.value })}
+            className={`${SETTINGS_INPUT_CLASS} w-full ${tvFallbackIssue ? "border-[var(--danger)]/55" : ""}`}
+          />
+          {tvFallbackIssue && (
+            <p className="mt-1.5 text-caption text-[var(--danger)]">{ruleLabelIssue(tvFallbackIssue)}</p>
+          )}
+        </div>
+      </div>
+      <p className="mt-2 text-caption leading-relaxed text-[var(--text-faint)]">
+        {t("settings.scrape.categoryFallbackHint")}
+      </p>
+
+      <div className="-mx-4 -mb-4 mt-5 flex min-h-[52px] flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] bg-black/20 px-4 py-2.5">
+        {dirty && (
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(saved);
+              setEditing(null);
+            }}
+            className={SETTINGS_BUTTON_CLASS}
+          >
+            {t("settings.scrape.discardChanges")}
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={!dirty || !valid || editing !== null}
+          onClick={() => patch({ category_rules: draft })}
+          className={SETTINGS_PRIMARY_BUTTON_CLASS}
+        >
+          {t("settings.scrape.save")}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* 可复用字段组：全局设置页与「编辑库 → 刮削设置」共用同一套控件          */
 /* ------------------------------------------------------------------ */
 
@@ -1352,7 +1975,20 @@ export function useScrapeChipOptions() {
     [countries, t],
   );
 
-  return { metaLangs, imageLangs, certCountries };
+  const allLanguages = useMemo<ChipOption[]>(
+    () =>
+      languages.map((l) => ({
+        id: l.code,
+        name: (locale !== "zh-Hans" ? l.english_name : l.name) || l.english_name || l.code,
+      })),
+    [languages, locale],
+  );
+  const allCountries = useMemo<ChipOption[]>(
+    () => countries.map((c) => ({ id: c.code, name: c.name })),
+    [countries],
+  );
+
+  return { metaLangs, imageLangs, certCountries, allLanguages, allCountries };
 }
 
 export function MetaTab({
@@ -2155,6 +2791,14 @@ export function ScrapeSettingsSection() {
 
       <ScrapeSection label={t("settings.scrape.namingSection")} description={t("settings.scrape.namingSectionHint")}>
         <NamingTab setting={setting} patch={patch} overriddenBy={overriddenBy} shellFor={shellFor} />
+        <CategoryRulesCard
+          setting={setting}
+          patch={patch}
+          allLanguages={chipOptions.allLanguages}
+          allCountries={chipOptions.allCountries}
+          overriddenBy={overriddenBy}
+          shellFor={shellFor}
+        />
       </ScrapeSection>
 
       <ScrapeSection

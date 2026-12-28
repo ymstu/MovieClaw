@@ -353,6 +353,15 @@
     "homeRowSort": "这一行不支持排序档 {sort}",
     "homeRowOrder": "排序方向只能是 asc 或 desc，收到 {order}",
     "homeRowDuplicate": "首页的行 id 不能重复",
-    "searchProvider": "不支持的搜索供应商"
+    "searchProvider": "不支持的搜索供应商",
+    "categoryRuleName": "二级分类规则需要填写分类名称",
+    "categoryRulePath": "分类名称不能包含 / 或 \\",
+    "categoryRuleNameLength": "分类名称最多 {max} 个字符",
+    "categoryRulesMax": "二级分类规则最多 {max} 条",
+    "categoryRuleKind": "适用的媒体类型不合法：{value}（可选 movie / tv）",
+    "categoryRuleGenres": "类型编号不合法：{value}",
+    "categoryRuleLanguages": "语言代码不合法：{value}",
+    "categoryRuleCountries": "地区码不合法：{value}",
+    "categoryRuleCondition": "每条规则至少需要指定一个匹配条件"
   }
 }

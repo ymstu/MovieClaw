@@ -13,6 +13,27 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
   return (await promise).data;
 }
 
+/** 云盘整理二级分类的一条有序规则。 */
+export interface CategoryRule {
+  name: string;
+  /** 适用媒体类型；空数组 = 电影和剧集都适用 */
+  kinds: string[];
+  genre_ids: number[];
+  /** TMDB 原始语言代码（如 zh、ja） */
+  languages: string[];
+  /** ISO 3166-1 地区码（如 CN、JP） */
+  countries: string[];
+}
+
+/** 云盘整理二级分类配置：从上到下 first-match。 */
+export interface CategoryRules {
+  rules: CategoryRule[];
+  /** 电影兜底分类；空串 = 不建分类文件夹 */
+  movie_fallback: string;
+  /** 剧集兜底分类；空串 = 不建分类文件夹 */
+  tv_fallback: string;
+}
+
 /** 刮削与整理配置（镜像后端 MetadataScrapeSetting；空值/空列表 = 跟随环境变量）。 */
 export interface ScrapeSetting {
   language_priority: string[];
@@ -53,6 +74,8 @@ export interface ScrapeSetting {
   mirror_images: boolean;
   mirror_nfo: boolean;
   mirror_episode_thumbs: boolean;
+  /** 云盘整理二级分类（全局配置，不支持按库覆盖） */
+  category_rules: CategoryRules;
 }
 
 /** 可按库覆盖的字段（与后端 scrape_config.LIBRARY_OVERRIDABLE 一致）。

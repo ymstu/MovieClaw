@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 )
 
 // CloudMediaMeta is the subset of TMDB metadata used by the secondary
@@ -16,40 +18,22 @@ type CloudMediaMeta struct {
 	GenreIDs         []int
 }
 
-type cloudCategoryRule struct {
-	name      string
-	languages []string
-	countries []string
-	genreIDs  []int
+func categoryRuleKindMatches(kinds []string, kind string) bool {
+	if len(kinds) == 0 {
+		return true
+	}
+	for _, k := range kinds {
+		if strings.EqualFold(strings.TrimSpace(k), kind) {
+			return true
+		}
+	}
+	return false
 }
 
-var cloudMovieCategoryRules = []cloudCategoryRule{
-	{name: "动画电影", genreIDs: []int{16}},
-	{name: "国产电影", countries: []string{"CN"}},
-	{name: "港台电影", countries: []string{"TW", "HK"}},
-	{name: "韩国电影", languages: []string{"ko"}},
-	{name: "日本电影", languages: []string{"ja"}},
-	{name: "欧美电影", languages: []string{"en", "fr", "de", "es", "it", "nl", "pt", "ru"}},
-}
-
-var cloudTVCategoryRules = []cloudCategoryRule{
-	{name: "国漫", genreIDs: []int{16}, countries: []string{"CN", "TW", "HK"}},
-	{name: "日漫", genreIDs: []int{16}, countries: []string{"JP"}},
-	{name: "欧美动漫", genreIDs: []int{16}, countries: []string{"US", "FR", "GB", "DE", "ES", "IT", "NL", "PT", "RU", "UK", "CA", "AU"}},
-	{name: "儿童动漫", genreIDs: []int{10762}},
-	{name: "纪录片", genreIDs: []int{99}},
-	{name: "综艺", genreIDs: []int{10764, 10767}},
-	{name: "国产剧", countries: []string{"CN"}},
-	{name: "港台剧", countries: []string{"TW", "HK"}},
-	{name: "欧美剧", countries: []string{"US", "FR", "GB", "DE", "ES", "IT", "NL", "PT", "RU", "UK", "CA", "AU"}},
-	{name: "日剧", countries: []string{"JP"}},
-	{name: "韩剧", countries: []string{"KP", "KR"}},
-}
-
-func (r cloudCategoryRule) matches(meta CloudMediaMeta) bool {
-	if len(r.genreIDs) > 0 {
+func categoryRuleMatches(rule scrapeconf.CategoryRule, meta CloudMediaMeta) bool {
+	if len(rule.GenreIDs) > 0 {
 		matched := false
-		for _, want := range r.genreIDs {
+		for _, want := range rule.GenreIDs {
 			for _, got := range meta.GenreIDs {
 				if got == want {
 					matched = true
@@ -64,11 +48,11 @@ func (r cloudCategoryRule) matches(meta CloudMediaMeta) bool {
 			return false
 		}
 	}
-	if len(r.languages) > 0 {
+	if len(rule.Languages) > 0 {
 		got := strings.ToLower(strings.TrimSpace(meta.OriginalLanguage))
 		matched := false
-		for _, want := range r.languages {
-			if got == strings.ToLower(want) {
+		for _, want := range rule.Languages {
+			if got == strings.ToLower(strings.TrimSpace(want)) {
 				matched = true
 				break
 			}
@@ -77,10 +61,10 @@ func (r cloudCategoryRule) matches(meta CloudMediaMeta) bool {
 			return false
 		}
 	}
-	if len(r.countries) > 0 {
+	if len(rule.Countries) > 0 {
 		want := map[string]bool{}
-		for _, c := range r.countries {
-			want[strings.ToUpper(c)] = true
+		for _, c := range rule.Countries {
+			want[strings.ToUpper(strings.TrimSpace(c))] = true
 		}
 		matched := false
 		for _, got := range meta.Countries {
@@ -97,20 +81,21 @@ func (r cloudCategoryRule) matches(meta CloudMediaMeta) bool {
 }
 
 // CloudCategory resolves the secondary category folder name for a media kind
-// using the same ordered rules as NanShare's category settings.
-func CloudCategory(kind string, meta CloudMediaMeta) string {
-	rules := cloudMovieCategoryRules
-	fallback := "其他电影"
-	if kind == "tv" {
-		rules = cloudTVCategoryRules
-		fallback = "其他剧"
-	}
-	for _, rule := range rules {
-		if rule.matches(meta) {
-			return rule.name
+// using the configured ordered rules. Empty kinds match both movie and tv;
+// non-empty condition groups are AND-ed and values within a group are OR-ed.
+func CloudCategory(rules scrapeconf.CategoryRules, kind string, meta CloudMediaMeta) string {
+	for _, rule := range rules.Rules {
+		if !categoryRuleKindMatches(rule.Kinds, kind) {
+			continue
+		}
+		if categoryRuleMatches(rule, meta) {
+			return rule.Name
 		}
 	}
-	return fallback
+	if kind == "tv" {
+		return rules.TVFallback
+	}
+	return rules.MovieFallback
 }
 
 // CloudOrganizeFolderPath builds the organized target folder:

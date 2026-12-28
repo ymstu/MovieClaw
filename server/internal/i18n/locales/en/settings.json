@@ -353,6 +353,15 @@
     "homeRowSort": "This row doesn’t support the sort {sort}",
     "homeRowOrder": "Sort order must be asc or desc; got {order}",
     "homeRowDuplicate": "Home row ids must be unique",
-    "searchProvider": "Unsupported search provider"
+    "searchProvider": "Unsupported search provider",
+    "categoryRuleName": "A category rule needs a name",
+    "categoryRulePath": "Category names can’t contain / or \\",
+    "categoryRuleNameLength": "Category names can be at most {max} characters",
+    "categoryRulesMax": "At most {max} category rules are allowed",
+    "categoryRuleKind": "Invalid media kind: {value} (use movie or tv)",
+    "categoryRuleGenres": "Invalid genre id: {value}",
+    "categoryRuleLanguages": "Invalid language code: {value}",
+    "categoryRuleCountries": "Invalid region code: {value}",
+    "categoryRuleCondition": "Each rule needs at least one condition"
   }
 }
