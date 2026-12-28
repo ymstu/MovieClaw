@@ -790,8 +790,54 @@ var cloudRelayHTTPClient = &http.Client{
 	},
 }
 
+const cloudRelayChunkSize int64 = 4 << 20
+
+// openEndedRangeStart parses an open-ended "bytes=start-" Range header. Quark's
+// CDN throttles these (and full-file GETs) to ~100 KB/s, while bounded ranges
+// run at full speed, so the relay converts them into sequential chunks.
+func openEndedRangeStart(raw string) (int64, bool) {
+	raw = strings.TrimSpace(raw)
+	if !strings.HasPrefix(strings.ToLower(raw), "bytes=") {
+		return 0, false
+	}
+	spec := strings.TrimSpace(raw[len("bytes="):])
+	if spec == "" || strings.Contains(spec, ",") {
+		return 0, false
+	}
+	start, end, ok := strings.Cut(spec, "-")
+	if !ok || start == "" || strings.TrimSpace(end) != "" {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(strings.TrimSpace(start), 10, 64)
+	if err != nil || n < 0 {
+		return 0, false
+	}
+	return n, true
+}
+
+func parseContentRangeTotal(header string) int64 {
+	i := strings.LastIndexByte(header, '/')
+	if i < 0 {
+		return 0
+	}
+	total, err := strconv.ParseInt(strings.TrimSpace(header[i+1:]), 10, 64)
+	if err != nil || total < 0 {
+		return 0
+	}
+	return total
+}
+
 func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie, fid string) error {
 	ctx := r.Context()
+	if r.Method == http.MethodGet {
+		rangeHeader := strings.TrimSpace(r.Header.Get("Range"))
+		if rangeHeader == "" {
+			return a.proxyCloudOpenRange(w, r, cookie, fid, 0, false)
+		}
+		if start, ok := openEndedRangeStart(rangeHeader); ok {
+			return a.proxyCloudOpenRange(w, r, cookie, fid, start, true)
+		}
+	}
 	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
 	if err != nil {
 		return err
@@ -847,6 +893,113 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 		return nil
 	}
 	return errors.New("夸克下载直链刷新失败")
+}
+
+// proxyCloudOpenRange streams an open-ended (or full-file) request by fetching
+// bounded 4 MiB ranges from Quark one after another. Response headers are sent
+// from the first chunk; once the body starts, upstream errors just end the
+// stream so the client can retry.
+func (a *App) proxyCloudOpenRange(w http.ResponseWriter, r *http.Request, cookie, fid string, start int64, ranged bool) error {
+	ctx := r.Context()
+	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+	if err != nil {
+		return err
+	}
+	fetch := func(from, to int64) (*http.Response, error) {
+		for attempt := 0; attempt < 2; attempt++ {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+			if err != nil {
+				return nil, err
+			}
+			req.Header.Set("Cookie", cookie)
+			req.Header.Set("User-Agent", panquark.DefaultUA)
+			req.Header.Set("Referer", "https://pan.quark.cn/")
+			req.Header.Set("Accept", "*/*")
+			req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", from, to))
+			resp, err := cloudRelayHTTPClient.Do(req)
+			if err != nil {
+				return nil, err
+			}
+			if (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) && attempt == 0 {
+				_ = resp.Body.Close()
+				downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+				if err != nil {
+					return nil, err
+				}
+				continue
+			}
+			if resp.StatusCode >= 400 {
+				_ = resp.Body.Close()
+				return nil, fmt.Errorf("夸克下载失败（HTTP %d）", resp.StatusCode)
+			}
+			return resp, nil
+		}
+		return nil, errors.New("夸克下载直链刷新失败")
+	}
+	first, err := fetch(start, start+cloudRelayChunkSize-1)
+	if err != nil {
+		return err
+	}
+	if first.StatusCode != http.StatusPartialContent {
+		// Upstream ignored the Range header: relay the full body as-is.
+		defer func() { _ = first.Body.Close() }()
+		copyCloudHeaders(w.Header(), first.Header)
+		w.WriteHeader(first.StatusCode)
+		_, _ = io.Copy(w, first.Body)
+		return nil
+	}
+	total := parseContentRangeTotal(first.Header.Get("Content-Range"))
+	header := w.Header()
+	for _, name := range []string{"Content-Type", "ETag", "Last-Modified"} {
+		if v := first.Header.Get(name); v != "" {
+			header.Set(name, v)
+		}
+	}
+	header.Set("Accept-Ranges", "bytes")
+	header.Set("Cache-Control", "no-store")
+	if total > 0 {
+		header.Set("Content-Length", strconv.FormatInt(total-start, 10))
+	}
+	if ranged {
+		if total > 0 {
+			header.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, total-1, total))
+		}
+		w.WriteHeader(http.StatusPartialContent)
+	} else {
+		w.WriteHeader(http.StatusOK)
+	}
+	flush := func() {
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+	}
+	offset := start
+	body := first.Body
+	for {
+		n, copyErr := io.Copy(w, body)
+		_ = body.Close()
+		offset += n
+		flush()
+		if copyErr != nil || ctx.Err() != nil {
+			return nil
+		}
+		if total > 0 && offset >= total {
+			return nil
+		}
+		nextEnd := offset + cloudRelayChunkSize - 1
+		if total > 0 && nextEnd >= total {
+			nextEnd = total - 1
+		}
+		next, ferr := fetch(offset, nextEnd)
+		if ferr != nil {
+			return nil
+		}
+		if next.StatusCode != http.StatusPartialContent {
+			_ = next.Body.Close()
+			return nil
+		}
+		body = next.Body
+	}
 }
 
 func copyCloudHeaders(dst, src http.Header) {

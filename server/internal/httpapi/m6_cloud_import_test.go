@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -259,12 +260,24 @@ func (f *fakeQuarkCloud) serve(w http.ResponseWriter, r *http.Request) {
 		data := []byte("0123456789")
 		w.Header().Set("Content-Type", "video/x-matroska")
 		w.Header().Set("Accept-Ranges", "bytes")
-		if r.Header.Get("Range") == "bytes=0-3" {
-			w.Header().Set("Content-Range", "bytes 0-3/10")
-			w.Header().Set("Content-Length", "4")
+		if rng := r.Header.Get("Range"); strings.HasPrefix(rng, "bytes=") {
+			parts := strings.SplitN(strings.TrimPrefix(rng, "bytes="), "-", 2)
+			start, _ := strconv.Atoi(parts[0])
+			end := len(data) - 1
+			if len(parts) == 2 && parts[1] != "" {
+				if n, err := strconv.Atoi(parts[1]); err == nil && n < end {
+					end = n
+				}
+			}
+			if start >= len(data) || start > end {
+				w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+				return
+			}
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(data)))
+			w.Header().Set("Content-Length", fmt.Sprintf("%d", end-start+1))
 			w.WriteHeader(http.StatusPartialContent)
 			if r.Method != http.MethodHead {
-				_, _ = w.Write(data[:4])
+				_, _ = w.Write(data[start : end+1])
 			}
 			return
 		}
@@ -361,6 +374,17 @@ func TestCloudMagnetImportPreparesSingleFileOnPlayAndRelays(t *testing.T) {
 	}
 	if rec.Body.String() != "0123" || rec.Header().Get("Content-Range") != "bytes 0-3/10" {
 		t.Fatalf("relay body=%q headers=%v", rec.Body.String(), rec.Header())
+	}
+
+	rec = doRequest(t, app, http.MethodGet, playPath, "", map[string]string{"Range": "bytes=0-"})
+	if rec.Code != http.StatusPartialContent || rec.Body.String() != "0123456789" ||
+		rec.Header().Get("Content-Range") != "bytes 0-9/10" || rec.Header().Get("Content-Length") != "10" {
+		t.Fatalf("open-range relay status=%d body=%q headers=%v", rec.Code, rec.Body.String(), rec.Header())
+	}
+
+	rec = doRequest(t, app, http.MethodGet, playPath, "", nil)
+	if rec.Code != http.StatusOK || rec.Body.String() != "0123456789" || rec.Header().Get("Content-Length") != "10" {
+		t.Fatalf("full relay status=%d body=%q headers=%v", rec.Code, rec.Body.String(), rec.Header())
 	}
 
 	rec = doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/library-files/%d/cloud-prepare", fileID), `{}`, nil, admin...)
