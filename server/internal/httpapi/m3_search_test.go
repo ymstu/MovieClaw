@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -648,6 +649,79 @@ func TestSearchBtbtlaKeywordsRunInParallel(t *testing.T) {
 	}
 	if arrived.Load() != 2 || strings.Contains(rec.Body.String(), "searched serially") {
 		t.Fatalf("both keyword requests should run concurrently: arrived=%d body=%s", arrived.Load(), rec.Body.String())
+	}
+}
+
+func TestSearchBtbtlaPanelUsesExactWorkAllRows(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+
+	card := func(id, title string) string {
+		return `<div class="module-item"><a class="module-item-title" href="/detail/` + id + `.html" title="` + title + `"></a></div>`
+	}
+	row := func(id, title string) string {
+		return `<div class="module-row-info"><a class="module-row-text copy" href="/tdown/` + id + `.html" title="` + title + `"><h4>` + title + ` <span>[1.00GB]</span></h4></a></div>`
+	}
+	var prefixDetails atomic.Int32
+	searchSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search/新聊斋/":
+			_, _ = w.Write([]byte(`<div class="module-items">` +
+				card("400", "新聊斋之僵尸新娘") +
+				card("500", "新聊斋") +
+				`</div>`))
+		case "/detail/500.html":
+			var b strings.Builder
+			for i := 0; i < 133; i++ {
+				b.WriteString(row(fmt.Sprintf("5%03d", i), fmt.Sprintf("新聊斋.2026.%03d.1080p", i)))
+			}
+			_, _ = w.Write([]byte(b.String()))
+		case "/detail/400.html":
+			prefixDetails.Add(1)
+			_, _ = w.Write([]byte(row("4001", "新聊斋之僵尸新娘.2026.1080p")))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer searchSrv.Close()
+	oldSearch := siteSearchBaseURL
+	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return searchSrv.URL }
+	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
+
+	rec := doRequest(t, app, http.MethodGet,
+		"/api/v1/search/torrents/stream?keyword="+url.QueryEscape("新聊斋")+"&sites=btbtla&include_pan=true&no_history=true&fresh=1",
+		"", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("btbtla panel stream status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var sitePayload map[string]any
+	event := ""
+	for _, line := range strings.Split(rec.Body.String(), "\n") {
+		if strings.HasPrefix(line, "event: ") {
+			event = strings.TrimPrefix(line, "event: ")
+			continue
+		}
+		if event == "site_result" && strings.HasPrefix(line, "data: ") {
+			if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &sitePayload); err != nil {
+				t.Fatalf("decode site_result: %v", err)
+			}
+		}
+	}
+	if sitePayload == nil {
+		t.Fatalf("missing btbtla site_result: %s", rec.Body.String())
+	}
+	items := sitePayload["items"].([]any)
+	if len(items) != 133 {
+		t.Fatalf("btbtla panel items=%d want 133", len(items))
+	}
+	if got := items[0].(map[string]any)["torrent_id"]; got != "5000" {
+		t.Fatalf("first btbtla panel item=%v", got)
+	}
+	if got := items[132].(map[string]any)["torrent_id"]; got != "5132" {
+		t.Fatalf("last btbtla panel item=%v", got)
+	}
+	if prefixDetails.Load() != 0 {
+		t.Fatalf("prefix work detail fetched %d times, want 0", prefixDetails.Load())
 	}
 }
 

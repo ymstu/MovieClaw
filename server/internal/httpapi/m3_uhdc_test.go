@@ -8,10 +8,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
@@ -149,26 +147,11 @@ func TestUhdcPanelResourcesClassifiedAndResolve(t *testing.T) {
 	if !ok {
 		t.Fatal("uhdc site missing from catalog")
 	}
-	var magnetHits, panHits atomic.Int32
-	var parallelMode atomic.Bool
-	var arrived atomic.Int32
-	bothArrived := make(chan struct{})
-	var closeBoth sync.Once
+	var magnetHits, panHits, resListHits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		switch r.URL.Path {
 		case "/api/v1/lists":
-			if parallelMode.Load() {
-				if arrived.Add(1) == 2 {
-					closeBoth.Do(func() { close(bothArrived) })
-				}
-				select {
-				case <-bothArrived:
-				case <-time.After(time.Second):
-					http.Error(w, "magnet and quark searches ran serially", http.StatusGatewayTimeout)
-					return
-				}
-			}
 			switch q.Get("down_type") {
 			case "1":
 				magnetHits.Add(1)
@@ -180,16 +163,35 @@ func TestUhdcPanelResourcesClassifiedAndResolve(t *testing.T) {
 				if q.Get("name") != "新聊斋" {
 					t.Errorf("pan lists keyword=%q", q.Get("name"))
 				}
+				_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"items":[],"pageInfo":{"total":0}}}`))
+			case "":
+				// Detail-panel movie resolution returns the UHDC movie id.
+				if q.Get("name") != "新聊斋" || q.Get("pageSize") != "1" {
+					t.Errorf("panel lookup params=%v", q)
+				}
 				_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"items":[
-					{"id":"2-395041","index_id":395041,"name":"✨️全集更6集 <em>新聊斋</em> (2026) 4K","img":"https://img.example/pan.jpg","year":2026,"down_cond":0,"down_type":4,"format_id":[],"pixel_id":{"name":"4K"},"video_codec":[],"frame_rate":{"name":"24FPS"},"video_standard_id":{"name":"SDR"},"audio_standard_id":[],"tag":[],"download_type":{"id":6,"name":"夸克网盘"}},
-					{"id":"2-395039","index_id":395039,"name":"<em>新聊斋</em> 迅雷云盘版","down_cond":0,"down_type":4,"download_type":{"id":8,"name":"迅雷云盘"}},
-					{"id":"2-395099","index_id":395099,"name":"<em>新聊斋</em> 付费夸克","down_cond":1,"down_type":4,"download_type":{"id":6,"name":"夸克网盘"}},
-					{"id":"2-395042","index_id":395042,"name":"<em>新聊斋</em> 需登录夸克","down_cond":0,"down_type":4,"download_type":{"id":6,"name":"夸克网盘"}}
-				],"pageInfo":{"total":4,"currentPage":1,"pageSize":30,"totalPage":2}}}`))
+					{"id":"2-396880","name":"<em>新聊斋</em>[第27-28集]","moviedb_id":325023,"moviedb_type":2,"type_id":{"id":2,"name":"剧集"},"down_cond":0,"down_type":1}
+				],"pageInfo":{"total":1,"currentPage":1,"pageSize":1,"totalPage":1}}}`))
 			default:
 				t.Errorf("unexpected down_type=%q", q.Get("down_type"))
 				w.WriteHeader(http.StatusBadRequest)
 			}
+		case "/api/v1/resLists":
+			resListHits.Add(1)
+			if q.Get("type_id") != "2" || q.Get("moviedb_id") != "325023" || q.Get("moviedb_type") != "2" {
+				t.Errorf("resLists params=%v", q)
+			}
+			_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{
+				"bt":{"全部":[
+					{"id":"1-517527","index_id":517527,"name":"<em>新聊斋</em>磁力版","down_cond":0,"down_type":1}
+				]},
+				"pan":{"全部":[
+					{"id":"2-395041","index_id":395041,"name":"✨️全集更6集 <em>新聊斋</em> (2026) 4K","img":"https://img.example/pan.jpg","year":2026,"down_cond":0,"down_type":4,"format_id":[],"pixel_id":{"name":"4K"},"video_codec":[],"frame_rate":{"name":"24FPS"},"video_standard_id":{"name":"SDR"},"audio_standard_id":[],"tag":[],"download_type":{"id":6,"name":"夸克网盘"}},
+					{"id":"2-395039","index_id":395039,"name":"<em>新聊斋</em> 迅雷云盘版","down_cond":0,"down_type":4,"download_type":{"id":8,"name":"迅雷云盘"}},
+					{"id":"2-395099","index_id":395099,"name":"<em>新聊斋</em> 付费夸克","down_cond":1,"down_type":4,"download_type":{"id":6,"name":"夸克网盘"}},
+					{"id":"2-395042","index_id":395042,"name":"<em>新聊斋</em> 需登录夸克","down_cond":0,"down_type":4,"download_type":{"id":6,"name":"夸克网盘"}}
+				]}
+			}}`))
 		case "/api/v1/download":
 			switch q.Get("id") {
 			case "2-395041":
@@ -228,19 +230,18 @@ func TestUhdcPanelResourcesClassifiedAndResolve(t *testing.T) {
 		t.Fatalf("global search hits magnet=%d pan=%d, want 1/0", magnetHits.Load(), panHits.Load())
 	}
 
-	// Detail panel fetches magnet and cloud-drive resources concurrently under
-	// the single UHDC site; cloud-drive items carry pan classification fields.
+	// Detail panel resolves the UHDC movie and loads its full detail resource
+	// list; cloud-drive items carry pan classification fields.
 	magnetHits.Store(0)
 	panHits.Store(0)
-	parallelMode.Store(true)
 	rec = doRequest(t, app, http.MethodGet,
 		"/api/v1/search/torrents/stream?keyword="+url.QueryEscape("新聊斋")+"&sites=uhdc&include_pan=true&no_history=true&fresh=1",
 		"", nil, admin...)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("stream status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if magnetHits.Load() != 1 || panHits.Load() != 1 {
-		t.Fatalf("stream hits magnet=%d pan=%d, want 1/1", magnetHits.Load(), panHits.Load())
+	if magnetHits.Load() != 0 || panHits.Load() != 0 || resListHits.Load() != 1 {
+		t.Fatalf("panel hits magnet=%d pan=%d resLists=%d, want 0/0/1", magnetHits.Load(), panHits.Load(), resListHits.Load())
 	}
 	siteResults := map[string]map[string]any{}
 	doneSites := map[string]map[string]any{}
@@ -294,7 +295,7 @@ func TestUhdcPanelResourcesClassifiedAndResolve(t *testing.T) {
 	if len(doneSites) != 1 {
 		t.Fatalf("done sites=%v", doneSites)
 	}
-	if st := doneSites["uhdc"]; st == nil || st["site_name"] != "UHDC" || st["count"] != float64(3) || st["has_more"] != true {
+	if st := doneSites["uhdc"]; st == nil || st["site_name"] != "UHDC" || st["count"] != float64(3) || st["has_more"] != false {
 		t.Fatalf("done uhdc status=%v", st)
 	}
 

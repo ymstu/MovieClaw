@@ -874,8 +874,8 @@ var (
 
 const (
 	btbtlaMaxWorks       = 16
-	btbtlaMaxRowsPerWork = 60
-	btbtlaMaxItems       = 150
+	btbtlaMaxRowsPerWork = 300
+	btbtlaMaxItems       = 300
 )
 
 type btbtlaWork struct {
@@ -956,6 +956,14 @@ func hasNonASCII(s string) bool {
 }
 
 func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
+	return a.fetchBtbtlaSearchWith(ctx, cfg, keywords, page, false)
+}
+
+func (a *App) fetchBtbtlaPanelSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
+	return a.fetchBtbtlaSearchWith(ctx, cfg, keywords, page, true)
+}
+
+func (a *App) fetchBtbtlaSearchWith(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int, exactOnly bool) ([]map[string]any, *bool, error) {
 	f := false
 	if page > 1 {
 		return []map[string]any{}, &f, nil
@@ -965,6 +973,7 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 		work  btbtlaWork
 		score int
 		order int
+		exact bool
 	}
 	byID := map[string]*rankedWork{}
 	order := 0
@@ -1022,8 +1031,12 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 				}
 				score = 1
 			}
+			exact := score == 100
 			if existing, ok := byID[w.id]; ok {
 				existing.score += score
+				if exact {
+					existing.exact = true
+				}
 				if existing.work.year == 0 {
 					existing.work.year = w.year
 				}
@@ -1032,7 +1045,7 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 				}
 				continue
 			}
-			byID[w.id] = &rankedWork{work: w, score: score, order: order}
+			byID[w.id] = &rankedWork{work: w, score: score, order: order, exact: exact}
 			order++
 		}
 	}
@@ -1048,6 +1061,24 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 	ranked := make([]*rankedWork, 0, len(byID))
 	for _, w := range byID {
 		ranked = append(ranked, w)
+	}
+	if exactOnly {
+		hasExact := false
+		for _, rw := range ranked {
+			if rw.exact {
+				hasExact = true
+				break
+			}
+		}
+		if hasExact {
+			exactWorks := ranked[:0]
+			for _, rw := range ranked {
+				if rw.exact {
+					exactWorks = append(exactWorks, rw)
+				}
+			}
+			ranked = exactWorks
+		}
 	}
 	sort.SliceStable(ranked, func(i, j int) bool {
 		if ranked[i].score != ranked[j].score {
@@ -1767,8 +1798,13 @@ func (a *App) startSearchRun(ctx context.Context, p *searchParams, cfgs []sites.
 		tasks := make([]searchTask, 0, len(cfgs))
 		for _, cfg := range cfgs {
 			fetch := a.fetchSiteSearch
-			if p.IncludePan && cfg.SiteID == "uhdc" && strings.TrimSpace(p.Keyword) != "" {
-				fetch = a.fetchUhdcPanelSearch
+			if p.IncludePan && strings.TrimSpace(p.Keyword) != "" {
+				switch cfg.SiteID {
+				case "uhdc":
+					fetch = a.fetchUhdcPanelSearch
+				case "btbtla":
+					fetch = a.fetchBtbtlaPanelSearch
+				}
 			}
 			tasks = append(tasks, searchTask{cfg: cfg, fetch: fetch})
 		}
