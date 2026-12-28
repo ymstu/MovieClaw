@@ -380,9 +380,13 @@ func (a *App) tmdbTitleDetail(ctx context.Context, locale, kind, externalID stri
 		return nil, derr
 	}
 	primaryLanguage := strings.Split(client.language, "-")[0]
+	appendTo := "credits,recommendations,images,videos,translations"
+	if kind == "tv" {
+		appendTo += ",aggregate_credits"
+	}
 	raw, derr := client.getJSON(ctx, kind+"/"+externalID, map[string]string{
 		"language":               client.language,
-		"append_to_response":     "credits,recommendations,images,videos,translations",
+		"append_to_response":     appendTo,
 		"include_image_language": primaryLanguage + ",en,null",
 		"include_video_language": primaryLanguage + ",en,null",
 	})
@@ -623,6 +627,23 @@ func tmdbVideos(raw map[string]any) []discoverVideo {
 	return out
 }
 
+func tmdbCastCharacter(person map[string]any) string {
+	if character := strings.TrimSpace(discoverStringOf(person["character"])); character != "" {
+		return character
+	}
+	names := []string{}
+	seen := map[string]bool{}
+	for _, role := range discoverArrayOfMaps(person["roles"]) {
+		character := strings.TrimSpace(discoverStringOf(role["character"]))
+		if character == "" || seen[character] {
+			continue
+		}
+		seen[character] = true
+		names = append(names, character)
+	}
+	return strings.Join(names, " / ")
+}
+
 func tmdbFacts(raw map[string]any, kind, imageBase string) discoverFacts {
 	credits := discoverMapOf(raw["credits"])
 	var directorPeople []map[string]any
@@ -666,6 +687,11 @@ func tmdbFacts(raw map[string]any, kind, imageBase string) discoverFacts {
 		directors = append(directors, person.Name)
 	}
 	castPeople := discoverArrayOfMaps(credits["cast"])
+	if kind == "tv" {
+		if aggregate := discoverArrayOfMaps(discoverMapOf(raw["aggregate_credits"])["cast"]); len(aggregate) > 0 {
+			castPeople = aggregate
+		}
+	}
 	if len(castPeople) > 16 {
 		castPeople = castPeople[:16]
 	}
@@ -676,7 +702,7 @@ func tmdbFacts(raw map[string]any, kind, imageBase string) discoverFacts {
 			continue
 		}
 		var role *string
-		if r := strings.TrimSpace(discoverStringOf(person["character"])); r != "" {
+		if r := strings.TrimSpace(tmdbCastCharacter(person)); r != "" {
 			x := r
 			role = &x
 		}

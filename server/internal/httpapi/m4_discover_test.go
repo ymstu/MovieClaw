@@ -252,10 +252,14 @@ func newDiscoverFakeTMDB(t *testing.T) (*discoverTestServer, string) {
 				"networks":          []any{map[string]any{"name": "HBO"}},
 				"created_by":        []any{map[string]any{"id": 99, "name": "主创", "profile_path": "/creator.jpg"}},
 				"credits":           map[string]any{"cast": []any{}},
-				"recommendations":   map[string]any{"results": []any{}},
-				"images":            map[string]any{"backdrops": []any{}, "posters": []any{}},
-				"videos":            map[string]any{"results": []any{}},
-				"translations":      map[string]any{"translations": []any{}},
+				"aggregate_credits": map[string]any{"cast": []any{
+					map[string]any{"id": 501, "name": "剧集主演", "profile_path": "/tv0.jpg", "roles": []any{map[string]any{"character": "主角", "episode_count": 16}}},
+					map[string]any{"id": 502, "name": "客串演员", "roles": []any{map[string]any{"character": "过客", "episode_count": 1}}},
+				}},
+				"recommendations": map[string]any{"results": []any{}},
+				"images":          map[string]any{"backdrops": []any{}, "posters": []any{}},
+				"videos":          map[string]any{"results": []any{}},
+				"translations":    map[string]any{"translations": []any{}},
 			})
 		case "person/9340":
 			writeDiscoverJSON(w, map[string]any{
@@ -1037,6 +1041,16 @@ func TestDiscoverTMDBDetailPersonAndInventory(t *testing.T) {
 	creator := directorCredits[0].(map[string]any)
 	if creator["name"] != "主创" || creator["avatar_url"] != fakeURL+"/t/p/w185/creator.jpg" || creator["tmdb_person_id"] != 99.0 {
 		t.Fatalf("tv creator=%v", creator)
+	}
+	tvCast := metadata["cast"].([]any)
+	if len(tvCast) != 2 {
+		t.Fatalf("tv cast=%v", tvCast)
+	}
+	tvCast0 := tvCast[0].(map[string]any)
+	tvCast1 := tvCast[1].(map[string]any)
+	if tvCast0["name"] != "剧集主演" || tvCast0["role"] != "主角" || tvCast0["avatar_url"] != fakeURL+"/t/p/w185/tv0.jpg" ||
+		tvCast1["name"] != "客串演员" || tvCast1["role"] != "过客" || tvCast1["avatar_url"] != nil {
+		t.Fatalf("tv cast values=%v", tvCast)
 	}
 	if detail["collection"] != nil {
 		t.Fatalf("tv detail collection=%v", detail["collection"])
