@@ -135,15 +135,17 @@ export function SubscriptionsView() {
         data-scroll-root
         className="scroll-thin scroll-safe hero-scroll-source relative flex-1 overflow-y-auto pb-12"
       >
-        {/* 桌面：页内标题 + ⚠（与媒体库页同一位置与留白） */}
+        {/* 桌面：页内标题 + ⚠（与媒体库页同一位置与留白）。行高固定，体检警示钮异步出现时不顶动页面 */}
         {!mobileChrome && (
-          <div className="page-inset flex items-center justify-between gap-3 pt-7">
-            <h2 className="text-on-image text-[26px] font-bold leading-tight tracking-[-0.02em] text-white">
-              {t("subscription.overview.title")}
-            </h2>
-            {showHealth && healthErrors !== null && (
-              <HealthMenu errors={healthErrors} />
-            )}
+          <div className="page-inset pt-7">
+            <div className="flex h-10 items-start justify-between gap-3">
+              <h2 className="text-on-image text-[26px] font-bold leading-tight tracking-[-0.02em] text-white">
+                {t("subscription.overview.title")}
+              </h2>
+              {showHealth && healthErrors !== null && (
+                <HealthMenu errors={healthErrors} />
+              )}
+            </div>
           </div>
         )}
 
@@ -190,7 +192,7 @@ export function SubscriptionsView() {
         {subs.length > 0 && (
           <>
             {hasHero && (
-              <div className="mt-4">
+              <div className="mt-7 max-md:mt-5">
                 <SubsHomeHero
                   slides={slides}
                   index={heroIndex}
@@ -221,7 +223,7 @@ export function SubscriptionsView() {
 function LoadingSkeleton() {
   const t = useTranslations();
   return (
-    <div aria-label={t("subscription.overview.loadingHome")} className="mt-4 space-y-7">
+    <div aria-label={t("subscription.overview.loadingHome")} className="mt-7 max-md:mt-5 space-y-7">
       <div className={`${SUBS_HOME_HERO_HEIGHT} animate-pulse bg-white/[0.04]`} />
       {[t("subscription.sections.recent"), t("subscription.sections.tvSubscriptions")].map((title) => (
         <div key={title}>
