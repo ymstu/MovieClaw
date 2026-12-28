@@ -596,6 +596,61 @@ func TestSearchBtbtlaAdapter(t *testing.T) {
 	}
 }
 
+func TestSearchBtbtlaKeywordsRunInParallel(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	var arrived atomic.Int32
+	allArrived := make(chan struct{})
+	card := func(id, title string) string {
+		return `<div class="module-item"><a class="module-item-title" href="/detail/` + id + `.html" title="` + title + `"></a></div>`
+	}
+	row := func(id, title string) string {
+		return `<div class="module-row-info"><a class="module-row-text copy" href="/tdown/` + id + `.html" title="` + title + `"><h4>` + title + ` <span>[1.00GB]</span></h4></a></div>`
+	}
+	searchSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search/奥德赛/", "/search/The Odyssey/":
+			if arrived.Add(1) == 2 {
+				close(allArrived)
+			}
+			select {
+			case <-allArrived:
+			case <-time.After(time.Second):
+				http.Error(w, "keywords searched serially", http.StatusGatewayTimeout)
+				return
+			}
+			if strings.Contains(r.URL.Path, "Odyssey") {
+				_, _ = w.Write([]byte(card("222", "The Odyssey")))
+			} else {
+				_, _ = w.Write([]byte(card("111", "奥德赛")))
+			}
+		case "/detail/111.html":
+			_, _ = w.Write([]byte(row("1111", "The.Odyssey.2026.1080p")))
+		case "/detail/222.html":
+			_, _ = w.Write([]byte(row("2221", "The.Odyssey.2026.2160p")))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer searchSrv.Close()
+	oldSearch := siteSearchBaseURL
+	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return searchSrv.URL }
+	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
+
+	rec := doRequest(t, app, http.MethodGet,
+		"/api/v1/search/torrents?keyword="+url.QueryEscape("奥德赛")+"&also_keywords=The+Odyssey&sites=btbtla", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("btbtla search status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	if data["total"] != float64(2) {
+		t.Fatalf("btbtla parallel search data=%v", data)
+	}
+	if arrived.Load() != 2 || strings.Contains(rec.Body.String(), "searched serially") {
+		t.Fatalf("both keyword requests should run concurrently: arrived=%d body=%s", arrived.Load(), rec.Body.String())
+	}
+}
+
 func TestSiteSearchFallbackKeywords(t *testing.T) {
 	cases := []struct {
 		terms []string

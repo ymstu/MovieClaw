@@ -972,21 +972,38 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 	order := 0
 	anyOK := false
 	lastErr := ""
+	terms := make([]string, 0, len(keywords))
 	for _, keyword := range keywords {
-		keyword = strings.TrimSpace(keyword)
-		if keyword == "" {
-			continue
+		if keyword = strings.TrimSpace(keyword); keyword != "" {
+			terms = append(terms, keyword)
 		}
-		rawURL := base + "/search/" + url.PathEscape(keyword) + "/"
-		data, err := a.siteHTTPDo(ctx, cfg, http.MethodGet, rawURL, nil, "")
-		if err != nil {
+	}
+	type keywordSearch struct {
+		data []byte
+		err  error
+	}
+	searches := make([]keywordSearch, len(terms))
+	var searchWG sync.WaitGroup
+	for i, keyword := range terms {
+		searchWG.Add(1)
+		go func(idx int, kw string) {
+			defer searchWG.Done()
+			rawURL := base + "/search/" + url.PathEscape(kw) + "/"
+			data, err := a.siteHTTPDo(ctx, cfg, http.MethodGet, rawURL, nil, "")
+			searches[idx] = keywordSearch{data: data, err: err}
+		}(i, keyword)
+	}
+	searchWG.Wait()
+	for i, keyword := range terms {
+		search := searches[i]
+		if search.err != nil {
 			if lastErr == "" {
-				lastErr = err.Error()
+				lastErr = search.err.Error()
 			}
 			continue
 		}
 		anyOK = true
-		works := parseBtbtlaWorks(string(data))
+		works := parseBtbtlaWorks(string(search.data))
 		nonASCII := hasNonASCII(keyword)
 		titleMatched := false
 		if nonASCII {

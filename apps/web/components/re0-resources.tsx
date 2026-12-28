@@ -19,7 +19,7 @@ import {
 import { listStorageAccounts, type StorageAccount } from "@/lib/api/storage-accounts";
 import { useSession } from "@/lib/session";
 import {
-  searchTorrents,
+  streamSearchTorrents,
   type SiteSearchStatus,
   type TorrentHit,
 } from "@/lib/api/search";
@@ -798,30 +798,79 @@ export function Re0Resources({
     }
     const controller = new AbortController();
     setSitesState("loading");
-    (async () => {
-      try {
-        const result = await searchTorrents(
-          {
-            keyword: keywordText,
-            also: alsoKey ? alsoKey.split("\u0000") : undefined,
-            scope: {
-              label: null,
-              categories: [mediaType],
-              siteIds: [],
-              posterMode: false,
-              skipHistory: true,
-            },
-          },
-          { signal: controller.signal },
-        );
+    setSiteItems([]);
+    setSiteStatuses([]);
+    streamSearchTorrents(
+      {
+        keyword: keywordText,
+        also: alsoKey ? alsoKey.split("\u0000") : undefined,
+        scope: {
+          label: null,
+          categories: [mediaType],
+          siteIds: [],
+          posterMode: false,
+          skipHistory: true,
+        },
+      },
+      (event) => {
         if (controller.signal.aborted) return;
-        setSiteItems(result.items ?? []);
-        setSiteStatuses(result.sites ?? []);
-        setSitesState("ready");
-      } catch {
-        if (!controller.signal.aborted) setSitesState("failed");
-      }
-    })();
+        switch (event.type) {
+          case "start":
+            break;
+          case "site_result": {
+            const data = event.data;
+            setSiteItems((prev) => [...prev, ...data.items]);
+            setSiteStatuses((prev) =>
+              prev.some((site) => site.site_id === data.site_id)
+                ? prev.map((site) =>
+                    site.site_id === data.site_id
+                      ? { ...site, count: data.count, error: null, elapsed_ms: data.elapsed_ms }
+                      : site,
+                  )
+                : [
+                    ...prev,
+                    {
+                      site_id: data.site_id,
+                      site_name: data.site_name,
+                      count: data.count,
+                      error: null,
+                      elapsed_ms: data.elapsed_ms,
+                    },
+                  ],
+            );
+            break;
+          }
+          case "site_error": {
+            const data = event.data;
+            setSiteStatuses((prev) =>
+              prev.some((site) => site.site_id === data.site_id)
+                ? prev.map((site) =>
+                    site.site_id === data.site_id
+                      ? { ...site, error: data.error, elapsed_ms: data.elapsed_ms }
+                      : site,
+                  )
+                : [
+                    ...prev,
+                    {
+                      site_id: data.site_id,
+                      site_name: data.site_name,
+                      count: 0,
+                      error: data.error,
+                      elapsed_ms: data.elapsed_ms,
+                    },
+                  ],
+            );
+            break;
+          }
+          case "done":
+            setSitesState("ready");
+            break;
+        }
+      },
+      { signal: controller.signal },
+    ).catch(() => {
+      if (!controller.signal.aborted) setSitesState("failed");
+    });
     return () => controller.abort();
   }, [canSearch, keywordText, alsoKey, mediaType]);
 
@@ -829,7 +878,8 @@ export function Re0Resources({
 
   const panGroups =
     re0State === "ready" ? groupRe0Resources(re0Resources, t("media.re0.otherPan")) : [];
-  const siteGroups = sitesState === "ready" ? groupSiteResources(siteItems, siteStatuses) : [];
+  const siteGroups =
+    sitesState === "disabled" ? [] : groupSiteResources(siteItems, siteStatuses);
   const tabs: ResourceTab[] = [
     ...panGroups.map((group) => ({
       kind: "pan" as const,
