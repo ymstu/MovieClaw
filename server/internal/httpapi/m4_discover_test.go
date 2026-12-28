@@ -1394,3 +1394,60 @@ func TestDiscoverUpstreamErrorMapping(t *testing.T) {
 		t.Fatalf("douban unreachable details=%v", details)
 	}
 }
+
+func TestDiscoverResolveTitleLogoDeduplicatesConcurrentRequests(t *testing.T) {
+	var mu sync.Mutex
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/3/movie/300/images" {
+			http.NotFound(w, r)
+			return
+		}
+		mu.Lock()
+		calls++
+		mu.Unlock()
+		time.Sleep(50 * time.Millisecond)
+		writeDiscoverJSON(w, map[string]any{
+			"logos": []any{map[string]any{"file_path": "/logo.png", "iso_639_1": "zh"}},
+		})
+	}))
+	t.Cleanup(srv.Close)
+	setupFakeTMDBEnv(t, srv.URL)
+	app := newAcceptanceTestApp(t)
+
+	const workers = 4
+	results := make(chan string, workers)
+	errs := make(chan *discoverErr, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			logo, derr := app.resolveDiscoverTitleLogo(context.Background(), "zh-Hans", "movie", "300")
+			if derr != nil {
+				errs <- derr
+				return
+			}
+			results <- logo
+		}()
+	}
+	wg.Wait()
+	close(results)
+	close(errs)
+
+	for derr := range errs {
+		t.Fatalf("resolve logo error: %v", derr)
+	}
+	want := srv.URL + "/t/p/w500/logo.png"
+	for got := range results {
+		if got != want {
+			t.Fatalf("resolved logo=%q want %q", got, want)
+		}
+	}
+	mu.Lock()
+	gotCalls := calls
+	mu.Unlock()
+	if gotCalls != 1 {
+		t.Fatalf("TMDB images calls=%d want 1", gotCalls)
+	}
+}

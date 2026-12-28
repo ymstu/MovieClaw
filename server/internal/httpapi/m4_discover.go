@@ -1159,6 +1159,17 @@ func discoverAllDigits(s string) bool {
 
 var discoverResolvedLogoCache sync.Map
 
+type discoverLogoFlight struct {
+	done chan struct{}
+	url  string
+	err  *discoverErr
+}
+
+var (
+	discoverLogoFlightsMu sync.Mutex
+	discoverLogoFlights   = map[string]*discoverLogoFlight{}
+)
+
 // resolveDiscoverTitleLogo 解析并缓存标题 Logo 的 TMDB 原图地址；key 含 TMDB
 // 接口/图床地址与语言，测试替身或切换镜像/语言时不会命中旧结果。
 func (a *App) resolveDiscoverTitleLogo(ctx context.Context, locale, kind, id string) (string, *discoverErr) {
@@ -1171,18 +1182,40 @@ func (a *App) resolveDiscoverTitleLogo(ctx context.Context, locale, kind, id str
 	if cached, ok := discoverResolvedLogoCache.Load(key); ok {
 		return cached.(string), nil
 	}
-	raw, derr := client.getJSON(ctx, kind+"/"+id+"/images", map[string]string{
+	// 列表预加载与详情页图片会同时请求同一 Logo，合并为一次 TMDB images 查询。
+	discoverLogoFlightsMu.Lock()
+	if flight, ok := discoverLogoFlights[key]; ok {
+		discoverLogoFlightsMu.Unlock()
+		select {
+		case <-flight.done:
+			return flight.url, flight.err
+		case <-ctx.Done():
+			return "", newDiscoverErr("tmdb_network", "无法连通 TMDB（api.themoviedb.org）。所在网络可能无法直连，请到「设置 → 网络」配置代理或镜像地址，并用连通性测试验证")
+		}
+	}
+	flight := &discoverLogoFlight{done: make(chan struct{})}
+	discoverLogoFlights[key] = flight
+	discoverLogoFlightsMu.Unlock()
+
+	// 合并请求不跟随首个调用方的取消：预加载请求被中断时，正在等待的详情页仍应拿到结果。
+	raw, derr := client.getJSON(context.WithoutCancel(ctx), kind+"/"+id+"/images", map[string]string{
 		"include_image_language": primaryLanguage + ",en,null",
 	})
 	if derr != nil {
-		return "", derr
+		flight.err = derr
+	} else {
+		logoURL := ""
+		if logo := tmdbLogoURL(map[string]any{"images": raw}, client.imageBase, primaryLanguage); logo != nil {
+			logoURL = *logo
+		}
+		discoverResolvedLogoCache.Store(key, logoURL)
+		flight.url = logoURL
 	}
-	logoURL := ""
-	if logo := tmdbLogoURL(map[string]any{"images": raw}, client.imageBase, primaryLanguage); logo != nil {
-		logoURL = *logo
-	}
-	discoverResolvedLogoCache.Store(key, logoURL)
-	return logoURL, nil
+	close(flight.done)
+	discoverLogoFlightsMu.Lock()
+	delete(discoverLogoFlights, key)
+	discoverLogoFlightsMu.Unlock()
+	return flight.url, flight.err
 }
 
 func (a *App) handleDiscoverTitleLogo(w http.ResponseWriter, r *http.Request) {

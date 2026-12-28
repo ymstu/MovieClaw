@@ -24,6 +24,7 @@ import {
 import { PosterImage } from "@/components/poster-image";
 import { useSubscribeEntry } from "@/components/subscribe-entry";
 import { useMediaDetail } from "@/lib/media-detail";
+import { preloadImageUrl } from "@/lib/preload-image";
 import type { PosterBadgeSet, PosterBadgeSource } from "@/lib/poster-badges";
 import type {
   MediaItem,
@@ -103,6 +104,9 @@ export interface PosterVisualItem {
   title: string;
   rating: number;
   posterUrl: string;
+  /** 标题 Logo（发现条目在列表阶段就带 URL）；卡片进入视口或悬停时预加载，
+   *  进入详情页后与海报/横幅一起直接显示 */
+  logoUrl?: string;
   source?: "tmdb" | "douban";
   /** 电影/剧集；豆瓣轻量搜索结果没有该字段，订阅入口点击时补拉详情识别 */
   type?: MediaType;
@@ -243,6 +247,30 @@ export function PosterCardVisual({
   const [revealed, setRevealed] = useState(false);
   const rootRef = useRef<HTMLElement | null>(null);
 
+  // 卡片进入视口（或悬停/聚焦）时预加载标题 Logo：与列表海报一起提前进浏览器缓存，
+  // 点进详情页时无需再等待 Logo 图片回源。
+  useEffect(() => {
+    const logoUrl = item.logoUrl;
+    if (!logoUrl) return;
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      preloadImageUrl(logoUrl);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          preloadImageUrl(logoUrl);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [item.logoUrl]);
+  const preloadLogo = () => preloadImageUrl(item.logoUrl);
+
   // 展开后点卡片外任意处收起（pointerdown 而非 click：滚动/拖动开始就该收）
   useEffect(() => {
     if (!revealed) return;
@@ -309,6 +337,8 @@ export function PosterCardVisual({
         href={href}
         scroll={false}
         ref={rootRef as React.Ref<HTMLAnchorElement>}
+        onPointerEnter={preloadLogo}
+        onFocus={preloadLogo}
         {...tapGuard}
         onClick={onLinkClick}
         data-revealed={revealed}
@@ -324,6 +354,8 @@ export function PosterCardVisual({
     <button
       type="button"
       ref={rootRef as React.Ref<HTMLButtonElement>}
+      onPointerEnter={preloadLogo}
+      onFocus={preloadLogo}
       {...tapGuard}
       data-revealed={revealed}
       className={interactiveClass}
