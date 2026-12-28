@@ -921,7 +921,7 @@ function HeroBanner({ items }: { items: MediaItem[] }) {
   const next = (index + 1) % items.length;
   // Hero 当前帧与下一帧的标题 Logo 随横幅一起预加载。
   useEffect(() => {
-    preloadImageUrl(items[index]?.logoUrl);
+    preloadImageUrl(items[index]?.logoUrl, { urgent: true });
     preloadImageUrl(items[next]?.logoUrl);
   }, [items, index, next]);
   return (
@@ -1215,7 +1215,7 @@ function SilverDiscoverHero({
   const next = (index + 1) % items.length;
   // Hero 当前帧与下一帧的标题 Logo 随横幅一起预加载。
   useEffect(() => {
-    preloadImageUrl(items[index]?.logoUrl);
+    preloadImageUrl(items[index]?.logoUrl, { urgent: true });
     preloadImageUrl(items[next]?.logoUrl);
   }, [items, index, next]);
   return (

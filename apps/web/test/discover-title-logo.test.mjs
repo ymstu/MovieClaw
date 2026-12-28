@@ -31,10 +31,11 @@ test("发现列表在卡片进入视口或悬停时预加载标题 Logo", () => 
     "utf8",
   );
   const preload = readFileSync(new URL("../lib/preload-image.ts", import.meta.url), "utf8");
-  assert.match(posterCard, /preloadImageUrl\(item\.logoUrl\)/);
+  assert.match(posterCard, /preloadImageUrl\(item\.logoUrl/);
   assert.match(posterCard, /onPointerEnter=\{preloadLogo\}/);
   assert.match(posterCard, /onFocus=\{preloadLogo\}/);
-  assert.match(discoverView, /preloadImageUrl\(items\[index\]\?\.logoUrl\)/);
+  assert.match(discoverView, /preloadImageUrl\(items\[index\]\?\.logoUrl/);
   assert.match(preload, /new Image\(\)/);
-  assert.match(preload, /seen\.has\(url\)/);
+  assert.match(preload, /MAX_CONCURRENT/);
+  assert.match(preload, /opts\?\.urgent/);
 });

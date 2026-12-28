@@ -269,7 +269,7 @@ export function PosterCardVisual({
     observer.observe(el);
     return () => observer.disconnect();
   }, [item.logoUrl]);
-  const preloadLogo = () => preloadImageUrl(item.logoUrl);
+  const preloadLogo = () => preloadImageUrl(item.logoUrl, { urgent: true });
 
   // 展开后点卡片外任意处收起（pointerdown 而非 click：滚动/拖动开始就该收）
   useEffect(() => {
