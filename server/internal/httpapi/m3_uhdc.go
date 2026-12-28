@@ -256,21 +256,47 @@ func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 	return a.fetchUhdcSearchByType(ctx, cfg, keywords, page, "1", false)
 }
 
-// uhdcQuarkSiteConfig builds the virtual site used only by the detail
-// resource panel so UHDC Quark cloud resources stay separate from UHDC
-// magnets without registering another configurable site.
-func uhdcQuarkSiteConfig() (sites.SiteConfig, bool) {
-	cfg, ok := sites.Get("uhdc")
-	if !ok {
-		return cfg, false
-	}
-	cfg.SiteID = "uhdc_quark"
-	cfg.DisplayName = "UHDC夸克"
-	return cfg, true
-}
-
 func (a *App) fetchUhdcPanSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
 	return a.fetchUhdcSearchByType(ctx, cfg, keywords, page, "4", true)
+}
+
+// fetchUhdcPanelSearch backs the detail resource panel: UHDC magnets and
+// UHDC Quark cloud resources are fetched concurrently as one UHDC site search,
+// with Quark items tagged only for separate display in the UI.
+func (a *App) fetchUhdcPanelSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
+	var (
+		wg            sync.WaitGroup
+		magnetItems   []map[string]any
+		magnetHasMore *bool
+		magnetErr     error
+		quarkItems    []map[string]any
+		quarkHasMore  *bool
+		quarkErr      error
+	)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		magnetItems, magnetHasMore, magnetErr = a.fetchUhdcSearch(ctx, cfg, keywords, page)
+	}()
+	go func() {
+		defer wg.Done()
+		quarkItems, quarkHasMore, quarkErr = a.fetchUhdcPanSearch(ctx, cfg, keywords, page)
+	}()
+	wg.Wait()
+	if magnetErr != nil && (quarkErr != nil || len(quarkItems) == 0) {
+		return nil, nil, magnetErr
+	}
+	if quarkErr != nil && len(magnetItems) == 0 {
+		return nil, nil, quarkErr
+	}
+	items := make([]map[string]any, 0, len(magnetItems)+len(quarkItems))
+	items = append(items, magnetItems...)
+	for _, item := range quarkItems {
+		item["resource_kind"] = "quark"
+		items = append(items, item)
+	}
+	hasMore := (magnetHasMore != nil && *magnetHasMore) || (quarkHasMore != nil && *quarkHasMore)
+	return items, &hasMore, nil
 }
 
 func (a *App) fetchUhdcSearchByType(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int, downType string, quarkOnly bool) ([]map[string]any, *bool, error) {

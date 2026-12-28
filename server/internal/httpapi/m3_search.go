@@ -1764,14 +1764,13 @@ func (a *App) startSearchRun(ctx context.Context, p *searchParams, cfgs []sites.
 			cfg   sites.SiteConfig
 			fetch siteSearchFunc
 		}
-		tasks := make([]searchTask, 0, len(cfgs)+1)
+		tasks := make([]searchTask, 0, len(cfgs))
 		for _, cfg := range cfgs {
-			tasks = append(tasks, searchTask{cfg: cfg, fetch: a.fetchSiteSearch})
+			fetch := a.fetchSiteSearch
 			if p.IncludeUhdcQuark && cfg.SiteID == "uhdc" && strings.TrimSpace(p.Keyword) != "" {
-				if quarkCfg, ok := uhdcQuarkSiteConfig(); ok {
-					tasks = append(tasks, searchTask{cfg: quarkCfg, fetch: a.fetchUhdcPanSearch})
-				}
+				fetch = a.fetchUhdcPanelSearch
 			}
+			tasks = append(tasks, searchTask{cfg: cfg, fetch: fetch})
 		}
 		started := time.Now()
 		siteList := make([]map[string]any, 0, len(tasks))

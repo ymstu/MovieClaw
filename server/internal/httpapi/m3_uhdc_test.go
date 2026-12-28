@@ -152,10 +152,6 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	if _, ok := sites.Get("uhdc_quark"); ok {
 		t.Fatal("UHDC quark must not be registered as a separate site")
 	}
-	quarkCfg, ok := uhdcQuarkSiteConfig()
-	if !ok || quarkCfg.SiteID != "uhdc_quark" || quarkCfg.DisplayName != "UHDC夸克" {
-		t.Fatalf("uhdc quark virtual config=%+v ok=%v", quarkCfg, ok)
-	}
 	var magnetHits, panHits atomic.Int32
 	var parallelMode atomic.Bool
 	var arrived atomic.Int32
@@ -235,8 +231,8 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 		t.Fatalf("global search hits magnet=%d pan=%d, want 1/0", magnetHits.Load(), panHits.Load())
 	}
 
-	// Detail panel streams magnet and Quark resources in one request while the
-	// two UHDC list calls run concurrently.
+	// Detail panel fetches magnet and Quark resources concurrently under the
+	// single UHDC site; Quark items are only tagged for separate display.
 	magnetHits.Store(0)
 	panHits.Store(0)
 	parallelMode.Store(true)
@@ -274,24 +270,25 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 			}
 		}
 	}
-	magnetResult, ok := siteResults["uhdc"]
+	if _, ok := siteResults["uhdc_quark"]; ok {
+		t.Fatalf("UHDC Quark must not be a separate site_result: %s", rec.Body.String())
+	}
+	uhdcResult, ok := siteResults["uhdc"]
 	if !ok {
 		t.Fatalf("missing uhdc site_result: %s", rec.Body.String())
 	}
-	if magnetItems := magnetResult["items"].([]any); len(magnetItems) != 1 || magnetItems[0].(map[string]any)["site_id"] != "uhdc" {
-		t.Fatalf("magnet result=%v", magnetResult)
+	panelItems := uhdcResult["items"].([]any)
+	if len(panelItems) != 3 {
+		t.Fatalf("uhdc panel items=%v", panelItems)
 	}
-	quarkResult, ok := siteResults["uhdc_quark"]
-	if !ok {
-		t.Fatalf("missing uhdc_quark site_result: %s", rec.Body.String())
+	magnet := panelItems[0].(map[string]any)
+	if magnet["site_id"] != "uhdc" || magnet["site_name"] != "UHDC" || magnet["torrent_id"] != "1-517527" ||
+		magnet["resource_kind"] != nil || magnet["download_url"] == nil {
+		t.Fatalf("magnet item=%v", magnet)
 	}
-	quarkItems := quarkResult["items"].([]any)
-	if len(quarkItems) != 2 {
-		t.Fatalf("quark items=%v", quarkItems)
-	}
-	quark := quarkItems[0].(map[string]any)
+	quark := panelItems[1].(map[string]any)
 	wantDetail := cfg.WebBaseURL + "/resource/detail?id=2-395041"
-	if quark["site_id"] != "uhdc_quark" || quark["site_name"] != "UHDC夸克" || quark["torrent_id"] != "2-395041" ||
+	if quark["site_id"] != "uhdc" || quark["site_name"] != "UHDC" || quark["resource_kind"] != "quark" || quark["torrent_id"] != "2-395041" ||
 		quark["title"] != "✨️全集更6集 新聊斋 (2026) 4K" ||
 		quark["detail_url"] != wantDetail || quark["download_url"] != nil ||
 		quark["poster_url"] != "https://img.example/pan.jpg" {
@@ -300,10 +297,10 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	if got := fmt.Sprint(quark["attrs"].(map[string]any)["site_labels"]); got != "[4K 24FPS SDR]" {
 		t.Fatalf("quark site_labels=%s", got)
 	}
-	if st := doneSites["uhdc_quark"]; st == nil || st["site_name"] != "UHDC夸克" || st["count"] != float64(2) || st["has_more"] != true {
-		t.Fatalf("done uhdc_quark status=%v", st)
+	if len(doneSites) != 1 {
+		t.Fatalf("done sites=%v", doneSites)
 	}
-	if st := doneSites["uhdc"]; st == nil || st["count"] != float64(1) || st["has_more"] != false {
+	if st := doneSites["uhdc"]; st == nil || st["site_name"] != "UHDC" || st["count"] != float64(3) || st["has_more"] != true {
 		t.Fatalf("done uhdc status=%v", st)
 	}
 
@@ -320,40 +317,6 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc/resolve-download", fmt.Sprintf(`{"url":%q}`, cfg.WebBaseURL+"/resource/detail?id=2-395042"), nil, admin...)
 	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "请先登录再下载该资源") {
 		t.Fatalf("login-gated resolve status=%d body=%s", rec.Code, rec.Body.String())
-	}
-}
-
-func TestUhdcQuarkFollowsUhdcSiteProxy(t *testing.T) {
-	clearProxyEnv(t)
-	app := newAcceptanceTestApp(t)
-	admin := adminCookies(t, app)
-	rec := doRequest(t, app, http.MethodPut, "/api/v1/network/config",
-		`{"proxy_mode":"manual","proxy_url":"socks5://192.168.1.2:7891","proxy_services":["site:uhdc"]}`, nil, admin...)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("save proxy status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	cfg, ok := sites.Get("uhdc")
-	if !ok {
-		t.Fatal("uhdc site missing")
-	}
-	quarkCfg, ok := uhdcQuarkSiteConfig()
-	if !ok {
-		t.Fatal("uhdc quark virtual config missing")
-	}
-	for _, tc := range []struct {
-		name string
-		cfg  sites.SiteConfig
-	}{{"uhdc", cfg}, {"uhdc_quark", quarkCfg}} {
-		client := app.btSiteHTTPClient(context.Background(), tc.cfg, time.Second, true)
-		transport, ok := client.Transport.(*http.Transport)
-		if !ok || transport.Proxy == nil {
-			t.Fatalf("%s proxy transport=%#v", tc.name, client.Transport)
-		}
-		req, _ := http.NewRequest(http.MethodGet, "https://api.uhdc.top/api/api/v1/lists", nil)
-		proxyURL, err := transport.Proxy(req)
-		if err != nil || proxyURL == nil || proxyURL.String() != "socks5://192.168.1.2:7891" {
-			t.Fatalf("%s proxy=%v err=%v", tc.name, proxyURL, err)
-		}
 	}
 }
 

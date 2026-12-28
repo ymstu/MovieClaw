@@ -125,7 +125,13 @@ export interface SiteResourceGroup {
   key: string;
   siteId: string;
   label: string;
+  panIcon?: string;
   resources: TorrentHit[];
+}
+
+/** UHDC 夸克网盘资源仍归属 UHDC 站点，只在资源面板拆成独立标签页展示。 */
+function isUhdcQuarkResource(resource: TorrentHit): boolean {
+  return resource.site_id === "uhdc" && resource.resource_kind === "quark";
 }
 
 const PAN_ICON_SRC: Record<string, string> = {
@@ -138,7 +144,6 @@ const PAN_ICON_SRC: Record<string, string> = {
 
 const SITE_ICON_SRC: Record<string, string> = {
   uhdc: "/site-icons/uhdc.png",
-  uhdc_quark: "/pan-icons/quark.png",
   btbtla: "/site-icons/btbtla.png",
 };
 
@@ -235,6 +240,28 @@ export function groupSiteResources(
   for (const siteId of order) {
     const resources = items.filter((item) => item.site_id === siteId);
     if (resources.length === 0) continue;
+    if (siteId === "uhdc") {
+      const magnetResources = resources.filter((item) => !isUhdcQuarkResource(item));
+      const quarkResources = resources.filter(isUhdcQuarkResource);
+      if (magnetResources.length > 0) {
+        groups.push({
+          key: "site:uhdc",
+          siteId,
+          label: siteNames.get(siteId) || magnetResources[0].site_name || siteId,
+          resources: magnetResources,
+        });
+      }
+      if (quarkResources.length > 0) {
+        groups.push({
+          key: "site:uhdc:quark",
+          siteId,
+          label: "UHDC夸克",
+          panIcon: "quark",
+          resources: quarkResources,
+        });
+      }
+      continue;
+    }
     groups.push({
       key: `site:${siteId}`,
       siteId,
@@ -626,7 +653,7 @@ function SiteResourceRow({
   const size = resource.size ?? (resource.size_bytes > 0 ? formatBytes(resource.size_bytes) : "");
   const published = resource.upload_time ? formatRelativeTime(resource.upload_time, locale) : "";
   const labels = stringList(resource.attrs?.site_labels);
-  const isUhdcQuark = resource.site_id === "uhdc_quark";
+  const isUhdcQuark = isUhdcQuarkResource(resource);
   const [resolvingPanLink, setResolvingPanLink] = useState(false);
   const [panLink, setPanLink] = useState<ResolvedSiteDownload | null>(null);
   const resolvePanLink = () => {
@@ -726,6 +753,7 @@ type ResourceTab =
       key: string;
       label: string;
       siteId: string;
+      panIcon?: string;
       count: number;
       resources: TorrentHit[];
     };
@@ -881,6 +909,7 @@ export function Re0Resources({
       key: group.key,
       label: group.label,
       siteId: group.siteId,
+      panIcon: group.panIcon,
       count: group.resources.length,
       resources: group.resources,
     })),
@@ -932,6 +961,8 @@ export function Re0Resources({
                 >
                   {tab.kind === "pan" ? (
                     <PanIcon type={tab.type} />
+                  ) : tab.panIcon ? (
+                    <PanIcon type={tab.panIcon} />
                   ) : (
                     <SiteIcon siteId={tab.siteId} />
                   )}

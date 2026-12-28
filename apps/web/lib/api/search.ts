@@ -78,6 +78,8 @@ export interface TorrentAttrs {
 export interface TorrentHit {
   site_id: string;
   site_name: string;
+  /** 资源展示分组提示；UHDC 网盘资源为 "quark"，界面据此拆出「UHDC夸克」标签页 */
+  resource_kind?: string | null;
   torrent_id: string;
   title: string;
   subtitle: string;

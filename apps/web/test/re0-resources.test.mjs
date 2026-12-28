@@ -164,18 +164,20 @@ test("resource-site results group by site in backend order and skip empty sites"
     { site_id: "uhdc", site_name: "UHDC", torrent_id: "u1", title: "UHDC 1" },
     { site_id: "btbtla", site_name: "BT影视", torrent_id: "b1", title: "BT 1" },
     { site_id: "uhdc", site_name: "UHDC", torrent_id: "u2", title: "UHDC 2" },
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "q1", title: "UHDC 夸克 1", resource_kind: "quark" },
   ];
   const statuses = [
     { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 1 },
     { site_id: "empty", site_name: "空站点", count: 0, error: null, elapsed_ms: 1 },
-    { site_id: "uhdc", site_name: "UHDC", count: 2, error: null, elapsed_ms: 1 },
+    { site_id: "uhdc", site_name: "UHDC", count: 3, error: null, elapsed_ms: 1 },
   ];
   const groups = JSON.parse(JSON.stringify(groupSiteResources(items, statuses)));
   assert.deepEqual(
-    groups.map((group) => [group.key, group.label, group.resources.map((item) => item.torrent_id)]),
+    groups.map((group) => [group.key, group.label, group.panIcon ?? null, group.resources.map((item) => item.torrent_id)]),
     [
-      ["site:btbtla", "BT影视", ["b1"]],
-      ["site:uhdc", "UHDC", ["u1", "u2"]],
+      ["site:btbtla", "BT影视", null, ["b1"]],
+      ["site:uhdc", "UHDC", null, ["u1", "u2"]],
+      ["site:uhdc:quark", "UHDC夸克", "quark", ["q1"]],
     ],
   );
 });
@@ -471,8 +473,9 @@ test("resource panel streams site tabs as each site returns", async () => {
   };
   const quarkItem = {
     ...firstItem,
-    site_id: "uhdc_quark",
-    site_name: "UHDC夸克",
+    site_id: "uhdc",
+    site_name: "UHDC",
+    resource_kind: "quark",
     torrent_id: "2-1",
     title: "夸克云盘 4K",
     size: "",
@@ -491,7 +494,6 @@ test("resource panel streams site tabs as each site returns", async () => {
   const sites = [
     { site_id: "btbtla", site_name: "BT影视" },
     { site_id: "uhdc", site_name: "UHDC" },
-    { site_id: "uhdc_quark", site_name: "UHDC夸克" },
   ];
   const mounted = mountWithEffects("zh-Hans", {
     "@/lib/api/nanshare": {
@@ -506,11 +508,7 @@ test("resource panel streams site tabs as each site returns", async () => {
         });
         onEvent({
           type: "site_result",
-          data: { site_id: "uhdc", site_name: "UHDC", count: 1, elapsed_ms: 5, items: [firstItem] },
-        });
-        onEvent({
-          type: "site_result",
-          data: { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, elapsed_ms: 6, items: [quarkItem] },
+          data: { site_id: "uhdc", site_name: "UHDC", count: 2, elapsed_ms: 5, items: [firstItem, quarkItem] },
         });
         await secondGate;
         onEvent({
@@ -524,8 +522,7 @@ test("resource panel streams site tabs as each site returns", async () => {
             elapsed_ms: 20,
             sites: [
               { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 20 },
-              { site_id: "uhdc", site_name: "UHDC", count: 1, error: null, elapsed_ms: 5 },
-              { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, error: null, elapsed_ms: 6 },
+              { site_id: "uhdc", site_name: "UHDC", count: 2, error: null, elapsed_ms: 5 },
             ],
           },
         });
@@ -555,8 +552,9 @@ test("resource panel streams site tabs as each site returns", async () => {
 
 test("UHDC quark row renders a separate tab with open-link action and no download", async () => {
   const quarkItem = {
-    site_id: "uhdc_quark",
-    site_name: "UHDC夸克",
+    site_id: "uhdc",
+    site_name: "UHDC",
+    resource_kind: "quark",
     torrent_id: "2-1",
     title: "夸克云盘 4K",
     subtitle: "",
@@ -586,19 +584,19 @@ test("UHDC quark row renders a separate tab with open-link action and no downloa
             label: null,
             categories: ["movie"],
             page: 1,
-            sites: [{ site_id: "uhdc_quark", site_name: "UHDC夸克" }],
+            sites: [{ site_id: "uhdc", site_name: "UHDC" }],
           },
         });
         onEvent({
           type: "site_result",
-          data: { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, elapsed_ms: 3, items: [quarkItem] },
+          data: { site_id: "uhdc", site_name: "UHDC", count: 1, elapsed_ms: 3, items: [quarkItem] },
         });
         onEvent({
           type: "done",
           data: {
             total: 1,
             elapsed_ms: 3,
-            sites: [{ site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, error: null, elapsed_ms: 3 }],
+            sites: [{ site_id: "uhdc", site_name: "UHDC", count: 1, error: null, elapsed_ms: 3 }],
           },
         });
       },
