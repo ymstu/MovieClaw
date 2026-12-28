@@ -535,8 +535,14 @@ export function MediaDetailView({
           固定线开始，不随简介长短上下漂移——简介短时下方留黑色空档。 */}
       <div className="detail-lead">
       {/* —— 3. 头部信息区 —— */}
-      <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
-        <div className="flex max-w-5xl items-start gap-6 pb-1 max-md:gap-4">
+      <div className={`relative z-10 pt-12 content-inset max-md:pt-3`}>
+        <div
+          className={
+            isDouban
+              ? "flex max-w-5xl items-start gap-6 pb-1 max-md:gap-4"
+              : "flex items-start gap-6 pb-1 max-md:gap-4"
+          }
+        >
           {/* 豆瓣来源没有高清横幅剧照：海报固定左侧竖排，标题到简介整体放右侧；
               其余来源标题与正文占左栏，评分 / 地区 / 日期三行放在右侧栏并与简介下沿对齐。 */}
           {isDouban && item.posterUrl && (
