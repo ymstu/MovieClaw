@@ -193,6 +193,14 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 		return fmt.Errorf("apply library_cloud_source.save_resource extension: %w", err)
 	}
 	for _, col := range []struct{ name, def string }{
+		{"share_url", "TEXT NOT NULL DEFAULT ''"},
+		{"share_password", "TEXT NOT NULL DEFAULT ''"},
+	} {
+		if err := d.ensureColumn(ctx, "library_cloud_source", col.name, col.def); err != nil {
+			return fmt.Errorf("apply library_cloud_source.%s extension: %w", col.name, err)
+		}
+	}
+	for _, col := range []struct{ name, def string }{
 		{"origin_share_code", "VARCHAR"},
 		{"origin_receive_code", "VARCHAR"},
 		{"is_reshared", "BOOLEAN NOT NULL DEFAULT 0"},

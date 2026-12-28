@@ -727,6 +727,7 @@
     "preparing": "Cloud-Ressource vorbereiten",
     "parsing": "Magnet-Link wird analysiert",
     "downloading": "Wird in die Quark-Cloud heruntergeladen",
-    "organizing": "Wird in den Kategorieordner einsortiert"
+    "organizing": "Wird in den Kategorieordner einsortiert",
+    "parsingShare": "Quark-Freigabe wird aufgelöst"
   }
 }

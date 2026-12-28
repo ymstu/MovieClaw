@@ -16,9 +16,31 @@ import { usePermissions } from "@/lib/permissions";
 export interface CloudImportSource {
   site_id?: string;
   download_url?: string | null;
+  detail_url?: string | null;
+  pan_type?: string | null;
   magnet_url?: string;
+  share_url?: string;
+  share_password?: string | null;
+  nanshare_slug?: string;
+  nanshare_source?: string;
+  nanshare_links?: string[];
   title?: string;
   attrs?: TorrentAttrs | null;
+}
+
+/** Whether a resource row has enough information to open cloud import. */
+export function canCloudImportSource(source: CloudImportSource): boolean {
+  const panType = (source.pan_type ?? "").trim().toLowerCase();
+  const hasSite =
+    Boolean(source.site_id) &&
+    (Boolean(source.download_url) ||
+      (panType === "quark" && Boolean(source.detail_url)));
+  return Boolean(
+    source.magnet_url ||
+      source.share_url ||
+      (panType === "quark" && source.nanshare_slug) ||
+      hasSite,
+  );
 }
 
 interface Identity {
@@ -96,7 +118,7 @@ export function CloudImportButton({
   const effectiveKeyword = keyword ?? contextKeyword;
   const [open, setOpen] = useState(false);
   if (!isAdmin) return null;
-  if (!source.download_url && !source.magnet_url) return null;
+  if (!canCloudImportSource(source)) return null;
   return (
     <>
       <button
@@ -285,12 +307,32 @@ export function CloudImportDialog({
     }
     setBusy(true);
     setError(null);
+    const siteDownloadURL = source.download_url || source.detail_url;
     void importCloudMagnet(libraryId, {
       provider: "quark",
       account_id: accountId,
       ...(source.magnet_url ? { magnet_url: source.magnet_url } : {}),
-      ...(source.site_id && source.download_url
-        ? { site_id: source.site_id, download_url: source.download_url }
+      ...(source.share_url
+        ? {
+            share_url: source.share_url,
+            ...(source.share_password
+              ? { share_password: source.share_password }
+              : {}),
+          }
+        : {}),
+      ...(source.nanshare_slug
+        ? {
+            nanshare_slug: source.nanshare_slug,
+            ...(source.nanshare_source
+              ? { nanshare_source: source.nanshare_source }
+              : {}),
+            ...(source.nanshare_links?.length
+              ? { nanshare_links: source.nanshare_links }
+              : {}),
+          }
+        : {}),
+      ...(source.site_id && siteDownloadURL
+        ? { site_id: source.site_id, download_url: siteDownloadURL }
         : {}),
       title: identity.title,
       tmdb_id: identity.tmdbId,

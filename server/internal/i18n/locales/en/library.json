@@ -727,6 +727,7 @@
     "preparing": "Preparing cloud resource",
     "parsing": "Parsing magnet link",
     "downloading": "Downloading to Quark cloud",
-    "organizing": "Organizing into category folder"
+    "organizing": "Organizing into category folder",
+    "parsingShare": "Resolving Quark share"
   }
 }

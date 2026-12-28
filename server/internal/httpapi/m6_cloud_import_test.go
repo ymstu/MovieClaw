@@ -62,6 +62,16 @@ type fakeQuarkCloud struct {
 	renames          []fakeCloudRename
 	moves            []fakeCloudMove
 
+	shareTokenCalls  int
+	shareDetailCalls int
+	shareSaveCalls   int
+	shareTaskCalls   int
+	shareTokenBody   map[string]any
+	shareSaveBody    map[string]any
+	shareReferers    []string
+	shareEntries     map[string][]map[string]any
+	shareSavedFID    string
+
 	cdnUnauthorizedLeft int
 }
 
@@ -73,10 +83,12 @@ type fakeCloudMove struct {
 func newFakeQuarkCloud(t *testing.T) (*fakeQuarkCloud, *httptest.Server) {
 	t.Helper()
 	f := &fakeQuarkCloud{
-		t:           t,
-		taskStatus:  2,
-		parseFiles:  []fakeCloudFile{{FileNo: 7, FileName: "Movie.2024.1080p.mkv", Size: 12345, Path: "Movie.2024.1080p.mkv", FID: "fid-1"}},
-		listEntries: map[string][]map[string]any{},
+		t:             t,
+		taskStatus:    2,
+		parseFiles:    []fakeCloudFile{{FileNo: 7, FileName: "Movie.2024.1080p.mkv", Size: 12345, Path: "Movie.2024.1080p.mkv", FID: "fid-1"}},
+		listEntries:   map[string][]map[string]any{},
+		shareEntries:  map[string][]map[string]any{},
+		shareSavedFID: "fid-1",
 	}
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	f.baseURL = srv.URL
@@ -165,10 +177,31 @@ func (f *fakeQuarkCloud) serve(w http.ResponseWriter, r *http.Request) {
 		f.mu.Unlock()
 		_, _ = w.Write([]byte(`{"status":200,"code":0,"data":{"task_id":"qt-1","fid":"fid-1","dir_fid":"dir-1"}}`))
 	case "/1/clouddrive/task":
+		queryTaskID := r.URL.Query().Get("task_id")
 		f.mu.Lock()
+		if queryTaskID == "qt-share" {
+			f.shareTaskCalls++
+			status := f.taskStatus
+			progress := f.taskProgress
+			if progress == 0 {
+				progress = 1000
+			}
+			msg := f.taskMessage
+			saved := f.shareSavedFID
+			f.mu.Unlock()
+			data := map[string]any{
+				"task_id": "qt-share", "status": status, "progress": progress, "message": msg,
+			}
+			if status == 2 {
+				data["save_as"] = map[string]any{"save_as_top_fids": []string{saved}}
+			}
+			raw, _ := json.Marshal(map[string]any{"status": 200, "code": 0, "data": data})
+			_, _ = w.Write(raw)
+			return
+		}
 		f.taskCalls++
 		f.taskPolls++
-		f.lastTaskID = r.URL.Query().Get("task_id")
+		f.lastTaskID = queryTaskID
 		status := f.taskStatus
 		progress := f.taskProgress
 		if progress == 0 {
@@ -220,6 +253,33 @@ func (f *fakeQuarkCloud) serve(w http.ResponseWriter, r *http.Request) {
 			"data": map[string]any{"list": entries, "metadata": map[string]any{"_total": len(entries)}},
 		})
 		_, _ = w.Write(raw)
+	case "/1/clouddrive/share/sharepage/token":
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		f.mu.Lock()
+		f.shareTokenCalls++
+		f.shareTokenBody = body
+		f.shareReferers = append(f.shareReferers, r.Header.Get("Referer"))
+		f.mu.Unlock()
+		_, _ = w.Write([]byte(`{"status":200,"code":0,"data":{"stoken":"st-fake","title":"Share"}}`))
+	case "/1/clouddrive/share/sharepage/detail":
+		parent := r.URL.Query().Get("pdir_fid")
+		f.mu.Lock()
+		f.shareDetailCalls++
+		f.shareReferers = append(f.shareReferers, r.Header.Get("Referer"))
+		entries := append([]map[string]any(nil), f.shareEntries[parent]...)
+		f.mu.Unlock()
+		raw, _ := json.Marshal(map[string]any{"status": 200, "code": 0, "data": map[string]any{"list": entries}})
+		_, _ = w.Write(raw)
+	case "/1/clouddrive/share/sharepage/save":
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		f.mu.Lock()
+		f.shareSaveCalls++
+		f.shareSaveBody = body
+		f.shareReferers = append(f.shareReferers, r.Header.Get("Referer"))
+		f.mu.Unlock()
+		_, _ = w.Write([]byte(`{"status":200,"code":0,"data":{"task_id":"qt-share","status":0}}`))
 	case "/1/clouddrive/file":
 		var body struct {
 			FileName string `json:"file_name"`

@@ -368,7 +368,7 @@
   },
   "cloudImport": {
     "title": "Importar a la nube",
-    "hint": "Registra un magnet en una biblioteca. Marca Guardar recurso para descargarlo ahora y organizarlo por categoría, o déjalo desmarcado para descargarlo solo en la primera reproducción.",
+    "hint": "Añade un recurso magnet o un recurso compartido de Quark a la biblioteca. Puedes guardarlo de inmediato en Quark y organizarlo por categoría, o guardarlo en la carpeta de transferencia solo al reproducirlo por primera vez.",
     "titleSearch": "Identificar título",
     "titleSearchPlaceholder": "Buscar en TMDB por título",
     "searching": "Buscando…",
@@ -394,8 +394,8 @@
     "submit": "Importar",
     "submitting": "Importando…",
     "done": "Añadido a la importación en la nube ({count} entradas)",
-    "doneHintSave": "La descarga en la carpeta de transferencia ha comenzado; se organizará automáticamente al terminar. Puedes salir de la página; el centro de tareas gestiona progreso, cancelación y reintento.",
-    "doneHintPlay": "La descarga empieza en la carpeta de transferencia en la primera reproducción y no se organiza. Puedes salir de la página; el centro de tareas gestiona progreso, cancelación y reintento.",
+    "doneHintSave": "Se ha iniciado el guardado en la carpeta de transferencia; al terminar se organizará en la carpeta de organización. Puedes salir de esta página y gestionar el progreso, cancelar o reintentar desde el Centro de tareas.",
+    "doneHintPlay": "Se guardará en la carpeta de transferencia solo al reproducirlo por primera vez, sin organizarlo. Puedes salir de esta página y gestionar el progreso, cancelar o reintentar desde el Centro de tareas.",
     "failed": "Error al importar a la nube: {reason}"
   }
 }

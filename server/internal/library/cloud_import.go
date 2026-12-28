@@ -15,37 +15,43 @@ import (
 	"strings"
 	"time"
 
+	"github.com/movieclaw/movieclaw/server/internal/panquark"
 	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
 const (
-	CloudStatePending        = "pending"
-	CloudStateParsing        = "parsing"
-	CloudStateNeedsSelect    = "needs_selection"
-	CloudStateDownloading    = "downloading"
-	CloudStateReady          = "ready"
-	CloudStateFailed         = "failed"
-	cloudProviderQuark       = "quark"
-	cloudSourceTypeMagnet    = "magnet"
-	cloudDefaultTransferPath = "/MovieClaw/云下载"
-	cloudDefaultOrganizePath = "/MovieClaw/整理"
-	cloudPlaybackPathPrefix  = "/api/v1/playback/cloud/"
+	CloudStatePending         = "pending"
+	CloudStateParsing         = "parsing"
+	CloudStateNeedsSelect     = "needs_selection"
+	CloudStateDownloading     = "downloading"
+	CloudStateReady           = "ready"
+	CloudStateFailed          = "failed"
+	cloudProviderQuark        = "quark"
+	cloudSourceTypeMagnet     = "magnet"
+	CloudSourceTypeQuarkShare = "quark_share"
+	cloudDefaultTransferPath  = "/MovieClaw/云下载"
+	cloudDefaultOrganizePath  = "/MovieClaw/整理"
+	cloudPlaybackPathPrefix   = "/api/v1/playback/cloud/"
 )
 
-// CloudImportInput describes adding one magnet resource to a library without
-// touching Quark. Bytes are prepared later on first play.
+// CloudImportInput describes adding one magnet or Quark share resource to a
+// library without touching Quark. Bytes are prepared later on first play or
+// immediately when SaveResource is set.
 type CloudImportInput struct {
-	LibraryID    int64
-	AccountID    int64
-	Provider     string
-	MagnetURL    string
-	Title        string
-	TMDBID       int64
-	Year         int
-	Season       int
-	Episodes     []int
-	BaseURL      string
-	SaveResource bool
+	LibraryID     int64
+	AccountID     int64
+	Provider      string
+	SourceType    string
+	MagnetURL     string
+	ShareURL      string
+	SharePassword string
+	Title         string
+	TMDBID        int64
+	Year          int
+	Season        int
+	Episodes      []int
+	BaseURL       string
+	SaveResource  bool
 }
 
 // CloudFileView is the API view of one logical cloud file.
@@ -109,7 +115,10 @@ type CloudFileRecord struct {
 	PreparedAt       *string
 	Provider         string
 	AccountID        *int64
+	SourceType       string
 	MagnetURL        string
+	ShareURL         string
+	SharePassword    string
 	InfoHash         string
 	Title            string
 	TMDBID           int64
@@ -226,9 +235,9 @@ func cloudTargets(meta *LibraryRoots, title string, season int, episodes []int) 
 	return out, nil
 }
 
-// ImportCloudMagnet registers a magnet resource and its logical library files.
-// It never calls Quark. Normal libraries get .strm files; virtual libraries
-// get library_file rows immediately.
+// ImportCloudMagnet registers a magnet or Quark share resource and its logical
+// library files. It never calls Quark. Normal libraries get .strm files;
+// virtual libraries get library_file rows immediately.
 func (s *Service) ImportCloudMagnet(ctx context.Context, in CloudImportInput) (*CloudImportResult, error) {
 	meta, err := s.Meta(ctx, in.LibraryID)
 	if err != nil {
@@ -253,9 +262,38 @@ func (s *Service) ImportCloudMagnet(ctx context.Context, in CloudImportInput) (*
 	if in.AccountID <= 0 {
 		return nil, errors.New("夸克账号不能为空")
 	}
-	infoHash, err := ParseMagnetInfoHash(in.MagnetURL)
-	if err != nil {
-		return nil, err
+	sourceType := strings.TrimSpace(in.SourceType)
+	shareURL := strings.TrimSpace(in.ShareURL)
+	sharePassword := strings.TrimSpace(in.SharePassword)
+	if sourceType == "" {
+		if shareURL != "" {
+			sourceType = CloudSourceTypeQuarkShare
+		} else {
+			sourceType = cloudSourceTypeMagnet
+		}
+	}
+	magnetURL := strings.TrimSpace(in.MagnetURL)
+	infoHash := ""
+	switch sourceType {
+	case cloudSourceTypeMagnet:
+		infoHash, err = ParseMagnetInfoHash(magnetURL)
+		if err != nil {
+			return nil, err
+		}
+	case CloudSourceTypeQuarkShare:
+		if shareURL == "" {
+			return nil, errors.New("夸克分享链接不能为空")
+		}
+		link, perr := panquark.ParseShareURL(shareURL, sharePassword)
+		if perr != nil {
+			return nil, perr
+		}
+		shareURL = link.URL
+		sharePassword = link.Passcode
+		magnetURL = ""
+		infoHash = "quark-share:" + link.PwdID
+	default:
+		return nil, fmt.Errorf("unsupported cloud source type %q", sourceType)
 	}
 	title := strings.TrimSpace(in.Title)
 	if title == "" {
@@ -272,7 +310,7 @@ func (s *Service) ImportCloudMagnet(ctx context.Context, in CloudImportInput) (*
 	now := settings.FormatDBTime(time.Now().UTC())
 	nowYear := time.Now().UTC().Year()
 
-	sourceID, err := s.upsertCloudSource(ctx, meta.ID, in.AccountID, provider, in.MagnetURL, infoHash, title, in.TMDBID, in.Year, meta.Kind, in.SaveResource, now)
+	sourceID, err := s.upsertCloudSource(ctx, meta.ID, in.AccountID, provider, sourceType, magnetURL, shareURL, sharePassword, infoHash, title, in.TMDBID, in.Year, meta.Kind, in.SaveResource, now)
 	if err != nil {
 		return nil, err
 	}
@@ -341,23 +379,23 @@ func (s *Service) ImportCloudMagnet(ctx context.Context, in CloudImportInput) (*
 	return result, nil
 }
 
-func (s *Service) upsertCloudSource(ctx context.Context, libraryID, accountID int64, provider, magnetURL, infoHash, title string, tmdbID int64, year int, kind string, saveResource bool, now string) (int64, error) {
+func (s *Service) upsertCloudSource(ctx context.Context, libraryID, accountID int64, provider, sourceType, magnetURL, shareURL, sharePassword, infoHash, title string, tmdbID int64, year int, kind string, saveResource bool, now string) (int64, error) {
 	var id int64
 	err := s.DB.SQL.QueryRowContext(ctx, `
 SELECT id FROM library_cloud_source WHERE library_id = ? AND provider = ? AND info_hash = ?`, libraryID, provider, infoHash).Scan(&id)
 	if err == nil {
 		_, err = s.DB.SQL.ExecContext(ctx, `
-UPDATE library_cloud_source SET account_id = ?, magnet_url = ?, title = ?, tmdb_id = ?, year = ?, kind = ?, save_resource = ?, updated_at = ? WHERE id = ?`,
-			accountID, magnetURL, title, tmdbID, year, kind, saveResource, now, id)
+UPDATE library_cloud_source SET account_id = ?, source_type = ?, magnet_url = ?, share_url = ?, share_password = ?, title = ?, tmdb_id = ?, year = ?, kind = ?, save_resource = ?, updated_at = ? WHERE id = ?`,
+			accountID, sourceType, magnetURL, shareURL, sharePassword, title, tmdbID, year, kind, saveResource, now, id)
 		return id, err
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, err
 	}
 	res, err := s.DB.SQL.ExecContext(ctx, `
-INSERT INTO library_cloud_source (created_at, updated_at, library_id, account_id, provider, source_type, magnet_url, info_hash, title, tmdb_id, year, kind, save_resource)
-VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		now, now, libraryID, accountID, provider, cloudSourceTypeMagnet, magnetURL, infoHash, title, tmdbID, year, kind, saveResource)
+INSERT INTO library_cloud_source (created_at, updated_at, library_id, account_id, provider, source_type, magnet_url, share_url, share_password, info_hash, title, tmdb_id, year, kind, save_resource)
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		now, now, libraryID, accountID, provider, sourceType, magnetURL, shareURL, sharePassword, infoHash, title, tmdbID, year, kind, saveResource)
 	if err != nil {
 		return 0, err
 	}
@@ -430,8 +468,9 @@ SELECT cf.id, cf.source_id, cs.library_id, cf.library_file_id, cf.public_token, 
        cf.season, cf.episode, COALESCE(cf.display_name, ''), cf.state, cf.error_message,
        cf.selected_file_no, COALESCE(cf.selected_file_name, ''), COALESCE(cf.selected_file_size, 0),
        COALESCE(cf.remote_file_id, ''), COALESCE(cf.remote_path, ''), COALESCE(cf.remote_size, 0),
-       cf.prepared_at, cs.provider, cs.account_id, cs.magnet_url, cs.info_hash, COALESCE(cs.title, ''),
-       cs.tmdb_id, COALESCE(cs.year, 0), cs.kind, COALESCE(cf.remote_dir_id, ''), COALESCE(cf.remote_dir_path, ''), COALESCE(cf.strm_path, ''),
+       cf.prepared_at, cs.provider, cs.account_id, cs.source_type, cs.magnet_url, COALESCE(cs.share_url, ''), COALESCE(cs.share_password, ''),
+       cs.info_hash, COALESCE(cs.title, ''), cs.tmdb_id, COALESCE(cs.year, 0), cs.kind,
+       COALESCE(cf.remote_dir_id, ''), COALESCE(cf.remote_dir_path, ''), COALESCE(cf.strm_path, ''),
        COALESCE(cf.keyframe_period, 0), COALESCE(cs.save_resource, 0)
 FROM library_cloud_file cf
 JOIN library_cloud_source cs ON cs.id = cf.source_id`
@@ -449,8 +488,8 @@ func (s *Service) scanCloudFileRecord(row cloudRowScanner) (*CloudFileRecord, er
 		&season, &episode, &r.DisplayName, &r.State, &errMsg,
 		&selectedNo, &r.SelectedFileName, &r.SelectedFileSize,
 		&r.RemoteFileID, &r.RemotePath, &r.RemoteSize,
-		&prepared, &r.Provider, &account, &r.MagnetURL, &r.InfoHash, &r.Title,
-		&r.TMDBID, &r.Year, &r.Kind, &r.RemoteDirID, &r.RemoteDirPath, &r.StrmPath,
+		&prepared, &r.Provider, &account, &r.SourceType, &r.MagnetURL, &r.ShareURL, &r.SharePassword,
+		&r.InfoHash, &r.Title, &r.TMDBID, &r.Year, &r.Kind, &r.RemoteDirID, &r.RemoteDirPath, &r.StrmPath,
 		&r.KeyframePeriod, &saveResource)
 	if err != nil {
 		return nil, err

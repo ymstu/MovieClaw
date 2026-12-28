@@ -41,11 +41,12 @@ type OfflineParseResult struct {
 
 // OfflineTask is the current state of a Quark offline task.
 type OfflineTask struct {
-	TaskID   string
-	Status   int // 0 queued, 1 running, 2 succeeded, 3 failed, 4 cancelled
-	Progress int // 0..100
-	Files    []OfflineTaskFile
-	Message  string
+	TaskID    string
+	Status    int // 0 queued, 1 running, 2 succeeded, 3 failed, 4 cancelled
+	Progress  int // 0..100
+	Files     []OfflineTaskFile
+	SavedFIDs []string
+	Message   string
 }
 
 // OfflineTaskFile is a file produced by a completed offline task.
@@ -80,11 +81,18 @@ func (e apiEnvelope) code() int {
 }
 
 func (c *Client) doOfflineAPI(ctx context.Context, method, path string, query url.Values, cookie, userAgent string, body any, encrypt bool, out any) ([]byte, error) {
+	return c.doOfflineAPIWithReferer(ctx, method, path, query, cookie, userAgent, offlineReferer, body, encrypt, out)
+}
+
+func (c *Client) doOfflineAPIWithReferer(ctx context.Context, method, path string, query url.Values, cookie, userAgent, referer string, body any, encrypt bool, out any) ([]byte, error) {
 	if c == nil {
 		return nil, &Error{Kind: KindUpstream, Message: "client not configured"}
 	}
 	if userAgent == "" {
 		userAgent = DefaultUA
+	}
+	if referer == "" {
+		referer = offlineReferer
 	}
 	u, err := url.Parse(c.cfg.DriveBase + offlineAPIBasePath + path)
 	if err != nil {
@@ -124,7 +132,7 @@ func (c *Client) doOfflineAPI(ctx context.Context, method, path string, query ur
 	req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
 	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Origin", "https://pan.quark.cn")
-	req.Header.Set("Referer", offlineReferer)
+	req.Header.Set("Referer", referer)
 	if cookie != "" {
 		req.Header.Set("Cookie", cookie)
 	}
@@ -323,6 +331,9 @@ type offlineTaskDTO struct {
 			Size     json.Number `json:"size"`
 		} `json:"list"`
 	} `json:"offdl_result"`
+	SaveAs struct {
+		SaveAsTopFIDs []string `json:"save_as_top_fids"`
+	} `json:"save_as"`
 }
 
 // GetTask polls one Quark offline task.
@@ -349,7 +360,7 @@ func (c *Client) GetTask(ctx context.Context, cookie, userAgent, taskID string) 
 	if progress > 100 {
 		progress = 100
 	}
-	out := &OfflineTask{TaskID: dto.TaskID, Status: dto.Status, Progress: progress, Message: dto.Message}
+	out := &OfflineTask{TaskID: dto.TaskID, Status: dto.Status, Progress: progress, Message: dto.Message, SavedFIDs: dto.SaveAs.SaveAsTopFIDs}
 	for _, f := range dto.OffdlResult.List {
 		out.Files = append(out.Files, OfflineTaskFile{
 			FID: f.FID, FileName: f.FileName, ParentID: f.PdirFID, Size: jsonInt64(f.Size),

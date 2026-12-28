@@ -54,8 +54,13 @@ export interface CloudImportPayload {
   provider?: "quark";
   account_id: number;
   magnet_url?: string;
+  share_url?: string;
+  share_password?: string;
   site_id?: string;
   download_url?: string;
+  nanshare_slug?: string;
+  nanshare_source?: string;
+  nanshare_links?: string[];
   title: string;
   tmdb_id: number;
   year?: number;
@@ -69,7 +74,7 @@ export interface CloudImportResult {
   files: CloudFileView[];
 }
 
-/** Register a magnet/site resource in a library without calling Quark. */
+/** Register a magnet, site or Quark share resource in a library without calling Quark. */
 export function importCloudMagnet(
   libraryId: number,
   payload: CloudImportPayload,

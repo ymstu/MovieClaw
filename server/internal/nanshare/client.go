@@ -123,6 +123,54 @@ type ShareFilesResult struct {
 	Files   []ShareFile `json:"files"`
 }
 
+// ResolveShareLink asks NanShare to resolve a Re0 resource into its real
+// cloud-drive share URL. It is read-only for MovieClaw's own storage.
+func (c *Client) ResolveShareLink(ctx context.Context, source, panType string, links []string, slug string) (string, error) {
+	source = strings.TrimSpace(source)
+	if source == "" {
+		source = "hdhive"
+	}
+	panType = strings.TrimSpace(panType)
+	if panType == "" {
+		panType = "quark"
+	}
+	if len(links) == 0 && strings.TrimSpace(slug) == "" {
+		return "", errors.New("nanshare: slug or links is required")
+	}
+	cleanLinks := make([]string, 0, len(links))
+	for _, link := range links {
+		if t := strings.TrimSpace(link); t != "" {
+			cleanLinks = append(cleanLinks, t)
+		}
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"source":   source,
+		"pan_type": panType,
+		"links":    cleanLinks,
+		"link":     "",
+		"slug":     strings.TrimSpace(slug),
+	})
+	status, body, err := c.authorized(ctx, http.MethodPost, "/api/discover/resource/resolve-link", payload)
+	if err != nil {
+		return "", err
+	}
+	if status < 200 || status >= 300 {
+		return "", fmt.Errorf("nanshare: resolve-link failed (HTTP %d)", status)
+	}
+	var doc any
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return "", errors.New("nanshare: invalid resolve-link response")
+	}
+	shareURL := findStringKey(doc, "share_url", 0)
+	if shareURL == "" {
+		shareURL = findStringKey(doc, "url", 0)
+	}
+	if shareURL == "" {
+		return "", errors.New("nanshare: resolve-link response has no share_url")
+	}
+	return shareURL, nil
+}
+
 // ShareFiles calls NanShare's share-files endpoint, which unlocks the resource
 // when needed and returns the parsed file list.
 func (c *Client) ShareFiles(ctx context.Context, source, panType string, links []string, slug string) (*ShareFilesResult, error) {

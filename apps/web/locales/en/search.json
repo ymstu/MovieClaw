@@ -368,7 +368,7 @@
   },
   "cloudImport": {
     "title": "Import to cloud",
-    "hint": "Register a magnet in a library. Choose Save resource to download it now and organize it by category, or leave it unchecked to download only on first play.",
+    "hint": "Add a magnet or Quark share resource to a library. Save it to Quark right away and organize it into category folders, or save it to the transfer folder only on first playback.",
     "titleSearch": "Identify title",
     "titleSearchPlaceholder": "Search TMDB by title",
     "searching": "Searching…",
@@ -394,8 +394,8 @@
     "submit": "Import",
     "submitting": "Importing…",
     "done": "Added to cloud import ({count} entries)",
-    "doneHintSave": "Download to the transfer folder has started; it will be organized automatically when finished. You can leave this page; the task center handles progress, cancel and retry.",
-    "doneHintPlay": "Download starts in the transfer folder on first play and is not organized. You can leave this page; the task center handles progress, cancel and retry.",
+    "doneHintSave": "Saving to the transfer folder has started; it will be organized into the organize folder when complete. You can leave this page and track, cancel or retry the job in Task Center.",
+    "doneHintPlay": "It will be saved to the transfer folder only on first playback without organizing. You can leave this page and track, cancel or retry the job in Task Center.",
     "failed": "Cloud import failed: {reason}"
   }
 }

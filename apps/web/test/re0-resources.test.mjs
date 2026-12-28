@@ -844,6 +844,182 @@ test("UHDC quark row renders a separate tab with open-link action and no downloa
   assert.match(html, /夸克云盘 4K/);
 });
 
+
+test("Re0 quark resource row exposes cloud import with resolver fields", () => {
+  const resources = [
+    {
+      key: "q1",
+      slug: "reo-slug-1",
+      source: "hdhive",
+      name: "夸克云盘资源",
+      pan_type: "quark",
+      pan_label: "夸克",
+      links: ["https://example.com/unused"],
+    },
+  ];
+  const zh = load("zh-Hans", ["ready", resources], {
+    "@/lib/session": { useSession: () => ({ session: { role: "admin" } }) },
+    "@/components/cloud-import-dialog": {
+      CloudImportButton: ({ source, label, className }) =>
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            className,
+            "data-cloud-import": "re0",
+            "data-slug": source.nanshare_slug,
+            "data-source": source.nanshare_source,
+            "data-pan": source.pan_type,
+            "data-links": JSON.stringify(source.nanshare_links ?? []),
+          },
+          label,
+        ),
+    },
+  });
+  const html = renderToStaticMarkup(
+    React.createElement(zh.Re0Resources, { tmdbId: 1368337, mediaType: "movie" }),
+  );
+  assert.match(html, /data-cloud-import="re0"/);
+  assert.match(html, /data-slug="reo-slug-1"/);
+  assert.match(html, /data-source="hdhive"/);
+  assert.match(html, /data-pan="quark"/);
+  assert.match(html, /data-links="\[&quot;https:\/\/example\.com\/unused&quot;\]"/);
+  assert.match(html, />添加到媒体库<\/button>/);
+});
+
+test("PanSou quark row exposes cloud import with share URL and password", async () => {
+  const mounted = mountWithEffects("zh-Hans", {
+    "@/components/cloud-import-dialog": {
+      CloudImportButton: ({ source, label, keyword, tmdbId }) =>
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            "data-cloud-import": "pansou",
+            "data-share-url": source.share_url,
+            "data-password": source.share_password,
+            "data-keyword": keyword,
+            "data-tmdb": tmdbId,
+          },
+          label,
+        ),
+    },
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
+      searchRe0: async () => ({ account_name: "", resources: [] }),
+    },
+    "@/lib/api/pansou": {
+      getPanSouStatus: async () => ({ enabled: true, configured: true, cloud_types: ["quark"] }),
+      searchPanSou: async (keyword) => ({
+        keyword,
+        total: 1,
+        resources: [
+          {
+            key: "quark:u1",
+            title: "流浪地球2 4K 夸克",
+            pan_type: "quark",
+            pan_label: "夸克",
+            url: "https://pan.quark.cn/s/pansou123",
+            password: "ps99",
+            source: "t.me/demo",
+          },
+        ],
+      }),
+    },
+    "@/lib/api/search": {
+      streamSearchTorrents: async (_params, onEvent) => {
+        onEvent({ type: "done", data: { total: 0, elapsed_ms: 1, sites: [] } });
+      },
+    },
+  });
+  const props = { tmdbId: 1368337, mediaType: "movie", keyword: "流浪地球2", canSearch: true };
+  mounted.render(props);
+  await mounted.runEffects();
+  const html = mounted.render(props);
+  assert.match(html, /data-cloud-import="pansou"/);
+  assert.match(html, /data-share-url="https:\/\/pan\.quark\.cn\/s\/pansou123"/);
+  assert.match(html, /data-password="ps99"/);
+  assert.match(html, /data-keyword="流浪地球2"/);
+  assert.match(html, /data-tmdb="1368337"/);
+});
+
+test("UHDC quark row exposes cloud import with site detail URL", async () => {
+  const quarkItem = {
+    site_id: "uhdc",
+    site_name: "UHDC",
+    pan_type: "quark",
+    pan_label: "夸克",
+    torrent_id: "2-1",
+    title: "夸克云盘 4K",
+    subtitle: "",
+    size: "",
+    size_bytes: 0,
+    seeders: 0,
+    leechers: 0,
+    snatched: 0,
+    free: false,
+    upload_time: null,
+    detail_url: "https://www.uhdc.top/resource/detail?id=2-1",
+    download_url: null,
+    attrs: null,
+  };
+  const mounted = mountWithEffects("zh-Hans", {
+    "@/components/cloud-import-dialog": {
+      CloudImportButton: ({ source, label }) =>
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            "data-cloud-import": "site",
+            "data-site": source.site_id,
+            "data-detail": source.detail_url,
+            "data-pan": source.pan_type,
+          },
+          label,
+        ),
+    },
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
+      searchRe0: async () => ({ account_name: "", resources: [] }),
+    },
+    "@/lib/api/search": {
+      streamSearchTorrents: async (_params, onEvent) => {
+        onEvent({
+          type: "start",
+          data: {
+            keyword: "流浪地球",
+            also_keywords: null,
+            label: null,
+            categories: ["movie"],
+            page: 1,
+            sites: [{ site_id: "uhdc", site_name: "UHDC" }],
+          },
+        });
+        onEvent({
+          type: "site_result",
+          data: { site_id: "uhdc", site_name: "UHDC", count: 1, elapsed_ms: 3, items: [quarkItem] },
+        });
+        onEvent({
+          type: "done",
+          data: {
+            total: 1,
+            elapsed_ms: 3,
+            sites: [{ site_id: "uhdc", site_name: "UHDC", count: 1, error: null, elapsed_ms: 3 }],
+          },
+        });
+      },
+    },
+  });
+  const props = { tmdbId: 1368337, mediaType: "movie", keyword: "流浪地球", canSearch: true };
+  mounted.render(props);
+  await mounted.runEffects();
+  const html = mounted.render(props);
+  assert.match(html, /data-cloud-import="site"/);
+  assert.match(html, /data-site="uhdc"/);
+  assert.match(html, /data-detail="https:\/\/www\.uhdc\.top\/resource\/detail\?id=2-1"/);
+  assert.match(html, /data-pan="quark"/);
+});
+
 test("Re0 115 resource row exposes the add-to-library action for admins", () => {
   const resources = [
     { key: "115-1", name: "115 云盘 4K 原盘资源", pan_type: "115", pan_label: "115", is_unlocked: false, unlock_points: 3 },

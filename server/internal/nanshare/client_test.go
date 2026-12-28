@@ -252,3 +252,42 @@ func TestStringListParsingAndShareFiles(t *testing.T) {
 	}
 	mu.Unlock()
 }
+
+func TestResolveShareLinkPayloadAndErrors(t *testing.T) {
+	var resolveReq map[string]any
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/session/login":
+			_ = json.NewEncoder(w).Encode(map[string]any{"token": "tok"})
+		case "/api/discover/resource/resolve-link":
+			mu.Lock()
+			_ = json.NewDecoder(r.Body).Decode(&resolveReq)
+			mu.Unlock()
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"success": true,
+				"data":    map[string]any{"result": map[string]any{"share_url": "https://pan.quark.cn/s/abc123?pwd=XY12"}},
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	c := NewClient(Config{BaseURL: srv.URL, Username: "u", Password: "p"})
+	got, err := c.ResolveShareLink(context.Background(), "", "", nil, "slug-1")
+	if err != nil || got != "https://pan.quark.cn/s/abc123?pwd=XY12" {
+		t.Fatalf("ResolveShareLink = %q, %v", got, err)
+	}
+	mu.Lock()
+	if resolveReq["source"] != "hdhive" || resolveReq["pan_type"] != "quark" || resolveReq["slug"] != "slug-1" {
+		t.Fatalf("request=%v", resolveReq)
+	}
+	links, ok := resolveReq["links"].([]any)
+	if !ok || len(links) != 0 {
+		t.Fatalf("links=%#v (want empty array)", resolveReq["links"])
+	}
+	mu.Unlock()
+	if _, err := c.ResolveShareLink(context.Background(), "hdhive", "quark", nil, ""); err == nil {
+		t.Fatal("expected error without slug or links")
+	}
+}

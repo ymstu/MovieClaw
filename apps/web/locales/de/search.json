@@ -368,7 +368,7 @@
   },
   "cloudImport": {
     "title": "In die Cloud importieren",
-    "hint": "Registriere einen Magnet in einer Mediathek. Aktiviere Ressource speichern, um sie sofort herunterzuladen und nach Kategorie zu sortieren, oder lasse es deaktiviert, um nur beim ersten Abspielen herunterzuladen.",
+    "hint": "Füge eine Magnet- oder Quark-Freigabe-Ressource zu einer Mediathek hinzu. Speichere sie sofort in Quark und organisiere sie nach Kategorien, oder speichere sie erst bei der ersten Wiedergabe im Transferordner.",
     "titleSearch": "Titel erkennen",
     "titleSearchPlaceholder": "Titel bei TMDB suchen",
     "searching": "Suche läuft…",
@@ -394,8 +394,8 @@
     "submit": "Importieren",
     "submitting": "Wird importiert…",
     "done": "Zum Cloud-Import hinzugefügt ({count} Einträge)",
-    "doneHintSave": "Der Download in den Transferordner hat begonnen; nach Abschluss wird automatisch sortiert. Du kannst die Seite verlassen; die Aufgabenverwaltung übernimmt Fortschritt, Abbruch und Wiederholung.",
-    "doneHintPlay": "Der Download in den Transferordner startet beim ersten Abspielen und wird nicht sortiert. Du kannst die Seite verlassen; die Aufgabenverwaltung übernimmt Fortschritt, Abbruch und Wiederholung.",
+    "doneHintSave": "Das Speichern in den Transferordner hat begonnen; anschließend wird sie in den Organisationsordner einsortiert. Du kannst die Seite verlassen und Fortschritt, Abbruch oder Wiederholung im Aufgabencenter verwalten.",
+    "doneHintPlay": "Sie wird erst bei der ersten Wiedergabe in den Transferordner gespeichert und nicht organisiert. Du kannst die Seite verlassen und Fortschritt, Abbruch oder Wiederholung im Aufgabencenter verwalten.",
     "failed": "Cloud-Import fehlgeschlagen: {reason}"
   }
 }

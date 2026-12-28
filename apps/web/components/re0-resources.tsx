@@ -502,7 +502,9 @@ function Re0ResourceRow({
 }) {
   const t = useTranslations();
   const [importOpen, setImportOpen] = useState(false);
-  const is115 = (resource.pan_type ?? "").toLowerCase() === "115";
+  const panType = (resource.pan_type ?? "").toLowerCase();
+  const is115 = panType === "115";
+  const isQuark = panType === "quark";
   const title = resource.name || resource.title || resource.key;
   const labels = re0FormatLabels(resource);
   const validation = validationInfo(resource);
@@ -578,6 +580,22 @@ function Re0ResourceRow({
           >
             {t("media.re0.addToLibrary")}
           </button>
+        )}
+        {canImport && isQuark && resource.slug && (
+          <CloudImportButton
+            source={{
+              nanshare_slug: resource.slug,
+              nanshare_source: resource.source,
+              pan_type: "quark",
+              nanshare_links: stringList(resource.links),
+              title,
+            }}
+            keyword={title}
+            tmdbId={tmdbId}
+            mediaType={mediaType}
+            label={t("media.re0.addToLibrary")}
+            className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"
+          />
         )}
       </div>
       {importOpen && (
@@ -811,13 +829,25 @@ function panSouLinks(resource: PanSouResource): string[] {
   return out;
 }
 
-function PanSouResourceRow({ resource }: { resource: PanSouResource }) {
+function PanSouResourceRow({
+  resource,
+  keyword,
+  mediaType,
+  tmdbId,
+}: {
+  resource: PanSouResource;
+  keyword?: string;
+  mediaType?: "movie" | "tv";
+  tmdbId?: number;
+}) {
   const t = useTranslations();
   const title = resource.title || resource.name || resource.content || resource.key;
   const content = (resource.content ?? "").trim();
   const subtitle = content && content !== title ? content : "";
   const tags = stringList(resource.tags);
   const links = panSouLinks(resource);
+  const quarkShareURL =
+    links.find((link) => /pan\.quark\.cn\/s\//i.test(link)) ?? null;
   const published = (resource.publish_time ?? "").trim();
   const source = (resource.source ?? "").trim();
   return (
@@ -842,6 +872,21 @@ function PanSouResourceRow({ resource }: { resource: PanSouResource }) {
           <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-caption text-[var(--text-muted)]">
             {t("media.re0.panLinkExtra", { code: resource.password })}
           </span>
+        )}
+        {quarkShareURL && (
+          <CloudImportButton
+            source={{
+              share_url: quarkShareURL,
+              share_password: resource.password,
+              title,
+              pan_type: "quark",
+            }}
+            keyword={keyword}
+            tmdbId={tmdbId}
+            mediaType={mediaType}
+            label={t("media.re0.addToLibrary")}
+            className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"
+          />
         )}
         {links.length > 0 && (
           <a
@@ -1381,7 +1426,13 @@ export function Re0Resources({
               ))
             ) : activeTab.kind === "pansou" ? (
               pansouMatches.map((resource) => (
-                <PanSouResourceRow key={resource.key} resource={resource} />
+                <PanSouResourceRow
+                  key={resource.key}
+                  resource={resource}
+                  keyword={keywordText}
+                  mediaType={mediaType}
+                  tmdbId={tmdbId}
+                />
               ))
             ) : (
               siteMatches.map((resource) => (

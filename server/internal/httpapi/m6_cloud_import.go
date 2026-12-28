@@ -22,6 +22,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/i18n"
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/movieclaw/movieclaw/server/internal/nanshare"
 	"github.com/movieclaw/movieclaw/server/internal/panquark"
 	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 	"github.com/movieclaw/movieclaw/server/internal/sites"
@@ -72,30 +73,35 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Provider     string `json:"provider"`
-		AccountID    int64  `json:"account_id"`
-		MagnetURL    string `json:"magnet_url"`
-		SiteID       string `json:"site_id"`
-		DownloadURL  string `json:"download_url"`
-		Title        string `json:"title"`
-		TMDBID       int64  `json:"tmdb_id"`
-		Year         int    `json:"year"`
-		Season       int    `json:"season"`
-		Episodes     []int  `json:"episodes"`
-		SaveResource bool   `json:"save_resource"`
+		Provider       string   `json:"provider"`
+		AccountID      int64    `json:"account_id"`
+		MagnetURL      string   `json:"magnet_url"`
+		ShareURL       string   `json:"share_url"`
+		SharePassword  string   `json:"share_password"`
+		SiteID         string   `json:"site_id"`
+		DownloadURL    string   `json:"download_url"`
+		NanShareSlug   string   `json:"nanshare_slug"`
+		NanShareSource string   `json:"nanshare_source"`
+		NanShareLinks  []string `json:"nanshare_links"`
+		Title          string   `json:"title"`
+		TMDBID         int64    `json:"tmdb_id"`
+		Year           int      `json:"year"`
+		Season         int      `json:"season"`
+		Episodes       []int    `json:"episodes"`
+		SaveResource   bool     `json:"save_resource"`
 	}
 	if err := json.Unmarshal(body, &req); err != nil {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.invalidRequest", nil))
 		return
 	}
-	magnetURL := strings.TrimSpace(req.MagnetURL)
-	if magnetURL == "" {
-		resolved, rerr := a.resolveCloudImportMagnet(ctx, strings.TrimSpace(req.SiteID), strings.TrimSpace(req.DownloadURL))
-		if rerr != nil {
-			writeAppError(w, r, locale, rerr)
-			return
-		}
-		magnetURL = resolved
+	resolved, rerr := a.resolveCloudImportSource(ctx, cloudImportSourceRequest{
+		MagnetURL: req.MagnetURL, ShareURL: req.ShareURL, SharePassword: req.SharePassword,
+		SiteID: req.SiteID, DownloadURL: req.DownloadURL,
+		NanShareSlug: req.NanShareSlug, NanShareSource: req.NanShareSource, NanShareLinks: req.NanShareLinks,
+	})
+	if rerr != nil {
+		writeAppError(w, r, locale, rerr)
+		return
 	}
 	if req.Provider == "" {
 		req.Provider = "quark"
@@ -115,7 +121,9 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := a.Library.ImportCloudMagnet(ctx, library.CloudImportInput{
 		LibraryID: libID, AccountID: req.AccountID, Provider: "quark",
-		MagnetURL: magnetURL, Title: strings.TrimSpace(req.Title),
+		SourceType: resolved.SourceType, MagnetURL: resolved.MagnetURL,
+		ShareURL: resolved.ShareURL, SharePassword: resolved.SharePassword,
+		Title:  strings.TrimSpace(req.Title),
 		TMDBID: req.TMDBID, Year: req.Year, Season: req.Season, Episodes: req.Episodes, BaseURL: httpBaseURL(r),
 		SaveResource: req.SaveResource,
 	})
@@ -149,41 +157,110 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 	writeOK(w, map[string]any{"source_id": res.SourceID, "files": res.Files}, "")
 }
 
-func (a *App) resolveCloudImportMagnet(ctx context.Context, siteID, downloadURL string) (string, error) {
-	if siteID == "" || downloadURL == "" {
-		return "", apperr.BadRequest("errors.cloud.magnetRequired", nil)
+type cloudImportSourceRequest struct {
+	MagnetURL      string
+	ShareURL       string
+	SharePassword  string
+	SiteID         string
+	DownloadURL    string
+	NanShareSlug   string
+	NanShareSource string
+	NanShareLinks  []string
+}
+
+type resolvedCloudImportSource struct {
+	SourceType    string
+	MagnetURL     string
+	ShareURL      string
+	SharePassword string
+}
+
+func (a *App) resolveCloudImportSource(ctx context.Context, req cloudImportSourceRequest) (*resolvedCloudImportSource, error) {
+	shareURL := strings.TrimSpace(req.ShareURL)
+	if shareURL != "" {
+		return &resolvedCloudImportSource{
+			SourceType: library.CloudSourceTypeQuarkShare,
+			ShareURL:   shareURL, SharePassword: strings.TrimSpace(req.SharePassword),
+		}, nil
 	}
-	if strings.HasPrefix(downloadURL, "magnet:") {
-		return downloadURL, nil
+	magnetURL := strings.TrimSpace(req.MagnetURL)
+	if magnetURL != "" {
+		return &resolvedCloudImportSource{SourceType: "magnet", MagnetURL: magnetURL}, nil
 	}
-	cfg, ok := sites.Get(siteID)
-	if !ok {
-		return "", apperr.NotFound("errors.network.siteUnknown", map[string]any{"id": siteID})
+	siteID := strings.TrimSpace(req.SiteID)
+	downloadURL := strings.TrimSpace(req.DownloadURL)
+	if siteID != "" && downloadURL != "" {
+		if strings.HasPrefix(downloadURL, "magnet:") {
+			return &resolvedCloudImportSource{SourceType: "magnet", MagnetURL: downloadURL}, nil
+		}
+		cfg, ok := sites.Get(siteID)
+		if !ok {
+			return nil, apperr.NotFound("errors.network.siteUnknown", map[string]any{"id": siteID})
+		}
+		usable, _, err := a.siteUsable(ctx, siteID)
+		if err != nil {
+			return nil, err
+		}
+		if !usable {
+			return nil, apperr.Conflict("errors.sites.accessDisabled", map[string]any{"site": siteID})
+		}
+		baseURL := strings.TrimRight(cfg.BaseURL, "/")
+		if cfg.WebBaseURL != "" {
+			baseURL = strings.TrimRight(cfg.WebBaseURL, "/")
+		}
+		if strings.HasPrefix(downloadURL, "/") && !strings.HasPrefix(downloadURL, "//") {
+			downloadURL = baseURL + downloadURL
+		}
+		bu, err1 := url.Parse(baseURL)
+		du, err2 := url.Parse(downloadURL)
+		if err1 != nil || err2 != nil || !strings.EqualFold(bu.Hostname(), du.Hostname()) {
+			return nil, apperr.BadRequest("errors.sites.downloadLinkMismatch", nil)
+		}
+		link, extra := "", ""
+		if cfg.Framework == "uhdc" {
+			link, extra, err = a.resolveUhdcLink(ctx, cfg, downloadURL)
+		} else {
+			link, err = a.resolveSiteMagnet(ctx, cfg, downloadURL)
+		}
+		if err != nil {
+			return nil, apperr.BadRequest("errors.cloud.importFailed", map[string]any{"reason": err.Error()})
+		}
+		if strings.HasPrefix(link, "magnet:") {
+			return &resolvedCloudImportSource{SourceType: "magnet", MagnetURL: link}, nil
+		}
+		if _, perr := panquark.ParseShareURL(link, extra); perr != nil {
+			return nil, apperr.BadRequest("errors.cloud.importFailed", map[string]any{"reason": perr.Error()})
+		}
+		return &resolvedCloudImportSource{
+			SourceType: library.CloudSourceTypeQuarkShare,
+			ShareURL:   link, SharePassword: strings.TrimSpace(extra),
+		}, nil
 	}
-	usable, _, err := a.siteUsable(ctx, siteID)
-	if err != nil {
-		return "", err
+	slug := strings.TrimSpace(req.NanShareSlug)
+	if slug != "" {
+		cfg, enabled, configured := a.nanShareConfig(ctx)
+		if !enabled {
+			return nil, apperr.New(http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "nanshare.errors.disabled", nil)
+		}
+		if !configured {
+			return nil, apperr.BadRequest("nanshare.errors.notConfigured", nil)
+		}
+		client := nanshare.NewClient(cfg)
+		link, err := client.ResolveShareLink(ctx, req.NanShareSource, "quark", req.NanShareLinks, slug)
+		if err != nil {
+			return nil, apperr.New(http.StatusBadGateway, "NANSHARE_UPSTREAM_ERROR", "nanshare.errors.upstream", map[string]any{
+				"reason": truncateNanShareError(err.Error()),
+			})
+		}
+		if _, perr := panquark.ParseShareURL(link, ""); perr != nil {
+			return nil, apperr.BadRequest("errors.cloud.importFailed", map[string]any{"reason": perr.Error()})
+		}
+		return &resolvedCloudImportSource{
+			SourceType: library.CloudSourceTypeQuarkShare,
+			ShareURL:   link,
+		}, nil
 	}
-	if !usable {
-		return "", apperr.Conflict("errors.sites.accessDisabled", map[string]any{"site": siteID})
-	}
-	baseURL := strings.TrimRight(cfg.BaseURL, "/")
-	if cfg.WebBaseURL != "" {
-		baseURL = strings.TrimRight(cfg.WebBaseURL, "/")
-	}
-	if strings.HasPrefix(downloadURL, "/") && !strings.HasPrefix(downloadURL, "//") {
-		downloadURL = baseURL + downloadURL
-	}
-	bu, err1 := url.Parse(baseURL)
-	du, err2 := url.Parse(downloadURL)
-	if err1 != nil || err2 != nil || !strings.EqualFold(bu.Hostname(), du.Hostname()) {
-		return "", apperr.BadRequest("errors.sites.downloadLinkMismatch", nil)
-	}
-	magnet, err := a.resolveSiteMagnet(ctx, cfg, downloadURL)
-	if err != nil {
-		return "", apperr.BadRequest("errors.cloud.importFailed", map[string]any{"reason": err.Error()})
-	}
-	return magnet, nil
+	return nil, apperr.BadRequest("errors.cloud.magnetRequired", nil)
 }
 
 // cloudFileAccess checks login, optional admin requirement and library
@@ -425,6 +502,9 @@ func (a *App) runCloudPrepare(ctx context.Context, jctx *jobs.Context, rec *libr
 		}
 		return a.pollCloudTask(ctx, jctx, rec, active.ID, active.QuarkTaskID, cookie)
 	}
+	if rec.SourceType == library.CloudSourceTypeQuarkShare {
+		return a.runCloudSharePrepare(ctx, jctx, rec, cookie)
+	}
 	if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateParsing, ""); err != nil {
 		return err
 	}
@@ -464,6 +544,9 @@ func (a *App) runCloudPrepare(ctx context.Context, jctx *jobs.Context, rec *libr
 			return err
 		}
 	}
+	rec.SelectedFileNo = &selected.FileNo
+	rec.SelectedFileName = selected.FileName
+	rec.SelectedFileSize = selected.Size
 	dirID, folderPath, err := a.ensureCloudFolder(ctx, rec, cookie)
 	if err != nil {
 		return a.failCloudPrepare(ctx, rec, err)
@@ -482,6 +565,104 @@ func (a *App) runCloudPrepare(ctx context.Context, jctx *jobs.Context, rec *libr
 	if err != nil {
 		_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, err.Error(), 0)
 		return a.failCloudPrepare(ctx, rec, err)
+	}
+	if err := a.Library.UpdateCloudTask(ctx, taskID, taskIDQuark, library.CloudStateDownloading, 0, ""); err != nil {
+		return err
+	}
+	if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateDownloading, ""); err != nil {
+		return err
+	}
+	return a.pollCloudTask(ctx, jctx, rec, taskID, taskIDQuark, cookie)
+}
+
+func (a *App) runCloudSharePrepare(ctx context.Context, jctx *jobs.Context, rec *library.CloudFileRecord, cookie string) error {
+	if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateParsing, ""); err != nil {
+		return err
+	}
+	if jctx != nil {
+		_ = jctx.UpdateProgress(ctx, jobs.ProgressUpdate{
+			Mode: "indeterminate", Phase: "parsing", MessageKey: "library.cloudImport.parsingShare",
+		})
+	}
+	link, err := panquark.ParseShareURL(rec.ShareURL, rec.SharePassword)
+	if err != nil {
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	stoken, err := a.PanQuark.ShareToken(ctx, cookie, panquark.DefaultUA, link.PwdID, link.Passcode)
+	if err != nil {
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	entries, err := a.PanQuark.ListShareTree(ctx, cookie, panquark.DefaultUA, link.PwdID, stoken)
+	if err != nil {
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	if cloudJobCancelled(ctx, jctx) {
+		_ = a.Library.SetCloudState(context.Background(), rec.ID, library.CloudStatePending, "")
+		return jobs.ErrCancelled
+	}
+	if len(entries) == 0 {
+		return a.failCloudPrepare(ctx, rec, errors.New("夸克分享没有可下载的文件"))
+	}
+	files := make([]panquark.OfflineFile, 0, len(entries))
+	entryByNo := make(map[int]panquark.ShareEntry, len(entries))
+	for i, entry := range entries {
+		fileNo := i + 1
+		files = append(files, panquark.OfflineFile{
+			FileNo: fileNo, FileName: entry.FileName, Size: entry.Size, Path: entry.Path,
+		})
+		entryByNo[fileNo] = entry
+	}
+	selected := selectCloudFile(rec, files)
+	if selected == nil {
+		candidates := cloudCandidates(rec, files)
+		jobID := ""
+		if jctx != nil {
+			jobID = jctx.JobID
+		}
+		if _, err := a.Library.SaveCloudCandidates(ctx, rec.ID, jobID, candidates); err != nil {
+			return err
+		}
+		if err := a.Library.SetCloudState(ctx, rec.ID, library.CloudStateNeedsSelect, ""); err != nil {
+			return err
+		}
+		return nil
+	}
+	if rec.SelectedFileNo == nil || *rec.SelectedFileNo != selected.FileNo || rec.SelectedFileName != selected.FileName {
+		if err := a.Library.SaveCloudSelection(ctx, rec.ID, selected.FileNo, selected.FileName, selected.Size); err != nil {
+			return err
+		}
+	}
+	rec.SelectedFileNo = &selected.FileNo
+	rec.SelectedFileName = selected.FileName
+	rec.SelectedFileSize = selected.Size
+	entry, ok := entryByNo[selected.FileNo]
+	if !ok {
+		return a.failCloudPrepare(ctx, rec, errors.New("没有找到选中的夸克分享文件"))
+	}
+	dirID, folderPath, err := a.ensureCloudFolder(ctx, rec, cookie)
+	if err != nil {
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	rec.RemoteDirID = dirID
+	rec.RemoteDirPath = folderPath
+	jobID := ""
+	if jctx != nil {
+		jobID = jctx.JobID
+	}
+	taskID, err := a.Library.CreateCloudTask(ctx, rec.ID, jobID, library.CloudStateDownloading)
+	if err != nil {
+		return err
+	}
+	taskIDQuark, savedFIDs, err := a.PanQuark.SaveShareFile(ctx, cookie, panquark.DefaultUA, link.PwdID, stoken, dirID, entry)
+	if err != nil {
+		_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, err.Error(), 0)
+		return a.failCloudPrepare(ctx, rec, err)
+	}
+	if taskIDQuark == "" {
+		if err := a.Library.UpdateCloudTask(ctx, taskID, "", library.CloudStateReady, 100, ""); err != nil {
+			return err
+		}
+		return a.finishCloudDownload(ctx, jctx, rec, taskID, &panquark.OfflineTask{Status: 2, Progress: 100, SavedFIDs: savedFIDs}, cookie)
 	}
 	if err := a.Library.UpdateCloudTask(ctx, taskID, taskIDQuark, library.CloudStateDownloading, 0, ""); err != nil {
 		return err
@@ -604,6 +785,12 @@ func (a *App) finishCloudDownload(ctx context.Context, jctx *jobs.Context, rec *
 			break
 		}
 	}
+	saved := map[string]bool{}
+	for _, id := range task.SavedFIDs {
+		if id != "" {
+			saved[id] = true
+		}
+	}
 	if remoteFID == "" && rec.RemoteDirID != "" {
 		entries, err := a.PanQuark.ListDir(ctx, cookie, panquark.DefaultUA, rec.RemoteDirID)
 		if err == nil {
@@ -611,11 +798,25 @@ func (a *App) finishCloudDownload(ctx context.Context, jctx *jobs.Context, rec *
 				if e.IsDir || e.ID == "" {
 					continue
 				}
-				if e.Name == rec.SelectedFileName || (rec.SelectedFileName == "" && e.Size == rec.SelectedFileSize) {
+				if saved[e.ID] || e.Name == rec.SelectedFileName || (rec.SelectedFileName == "" && e.Size == rec.SelectedFileSize) {
 					remoteFID, remoteName, remoteSize = e.ID, e.Name, e.Size
 					break
 				}
 			}
+		}
+	}
+	// Share transfers report the top-level saved fid in the task result; the
+	// target folder listing may lag behind. Trust that fid with the selected
+	// logical name/size so playback can proceed without waiting for the listing.
+	if remoteFID == "" && len(task.SavedFIDs) > 0 {
+		for _, id := range task.SavedFIDs {
+			if strings.TrimSpace(id) == "" {
+				continue
+			}
+			remoteFID = strings.TrimSpace(id)
+			remoteName = rec.SelectedFileName
+			remoteSize = rec.SelectedFileSize
+			break
 		}
 	}
 	if remoteFID == "" {

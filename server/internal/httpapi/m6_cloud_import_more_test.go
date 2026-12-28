@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"math"
 	"net/http"
@@ -659,6 +660,7 @@ func TestCloudJellyfinEmbyNotReadyThenReadyAndRelayRefresh(t *testing.T) {
 func TestCloudImportValidationAndSiteMagnetPaths(t *testing.T) {
 	app, fake, tmdb := newCloudTestApp(t)
 	tmdb.addMovie(555, "校验测试", 2024)
+	tmdb.addMovie(557, "夸克站点测试", 2024)
 	admin := adminCookies(t, app)
 	accountID := createTestQuarkAccount(t, app, "夸克账号")
 	libID := createCloudLibrary(t, app, admin, "movie", true, "")
@@ -685,15 +687,25 @@ func TestCloudImportValidationAndSiteMagnetPaths(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("site magnet import status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	// A normal site page URL is resolved to its magnet server-side.
+	// A normal site page URL is resolved to its magnet or Quark share server-side.
 	var resolvedID string
+	quarkShare := "https://pan.quark.cn/s/uhdcshare"
 	uhdcSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v1/download" {
 			http.NotFound(w, r)
 			return
 		}
-		resolvedID = r.URL.Query().Get("id")
-		_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"btn_type":0,"down_link":"` + magnet + `"}}`))
+		id := r.URL.Query().Get("id")
+		resolvedID = id
+		link, extra := magnet, ""
+		if id == "1-999" {
+			link, extra = quarkShare, "QK01"
+		}
+		raw, _ := json.Marshal(map[string]any{
+			"success": true, "code": 200,
+			"data": map[string]any{"btn_type": 0, "down_link": link, "down_extra": extra},
+		})
+		_, _ = w.Write(raw)
 	}))
 	t.Cleanup(uhdcSrv.Close)
 	oldSearch := siteSearchBaseURL
@@ -707,6 +719,22 @@ func TestCloudImportValidationAndSiteMagnetPaths(t *testing.T) {
 	if resolvedID != "1-517527" {
 		t.Fatalf("site magnet resolution id=%q", resolvedID)
 	}
+	rec = doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/libraries/%d/cloud-import", libID),
+		fmt.Sprintf(`{"provider":"quark","account_id":%d,"site_id":"uhdc","download_url":"https://www.uhdc.top/resource/999?id=1-999","title":"夸克站点测试","tmdb_id":557}`, accountID), nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("site quark share import status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if resolvedID != "1-999" {
+		t.Fatalf("site quark resolution id=%q", resolvedID)
+	}
+	var shareSourceType, shareURL, sharePassword string
+	if err := app.DB.SQL.QueryRow(`SELECT source_type, share_url, share_password FROM library_cloud_source WHERE library_id = ? AND info_hash = ?`, libID, "quark-share:uhdcshare").
+		Scan(&shareSourceType, &shareURL, &sharePassword); err != nil {
+		t.Fatalf("uhdc quark share source: %v", err)
+	}
+	if shareSourceType != "quark_share" || shareURL != quarkShare || sharePassword != "QK01" {
+		t.Fatalf("uhdc quark share source type=%q url=%q pass=%q", shareSourceType, shareURL, sharePassword)
+	}
 	// TV imports require episode identity.
 	tvLib := createCloudLibrary(t, app, admin, "tv", true, "")
 	rec = doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/libraries/%d/cloud-import", tvLib),
@@ -715,8 +743,10 @@ func TestCloudImportValidationAndSiteMagnetPaths(t *testing.T) {
 		t.Fatalf("tv without episodes status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	fake.mu.Lock()
-	if fake.parseCalls != 0 || fake.submitCalls != 0 || fake.taskCalls != 0 {
-		t.Fatalf("import called Quark: parse=%d submit=%d task=%d", fake.parseCalls, fake.submitCalls, fake.taskCalls)
+	if fake.parseCalls != 0 || fake.submitCalls != 0 || fake.taskCalls != 0 ||
+		fake.shareTokenCalls != 0 || fake.shareDetailCalls != 0 || fake.shareSaveCalls != 0 {
+		t.Fatalf("import called Quark: parse=%d submit=%d task=%d share=%d/%d/%d", fake.parseCalls, fake.submitCalls, fake.taskCalls,
+			fake.shareTokenCalls, fake.shareDetailCalls, fake.shareSaveCalls)
 	}
 	fake.mu.Unlock()
 }
