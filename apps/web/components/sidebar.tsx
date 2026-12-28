@@ -161,7 +161,7 @@ export function Sidebar({
             <BrandHome onSelect={onSelect}>
               <Image
                 src="/brand/amby-mark.svg"
-                alt="AmBy"
+                alt="Amby"
                 width={1024}
                 height={1024}
                 priority
@@ -189,7 +189,7 @@ export function Sidebar({
                   className={`${ambyLogo.variable} text-[20px] font-extrabold tracking-[-0.022em] text-[var(--text)]`}
                   style={{ fontFamily: AMBY_LOGO_FONT, WebkitTextStroke: "0.35px currentColor" }}
                 >
-                  AmBy
+                  Amby
                 </span>
               </span>
             </BrandHome>

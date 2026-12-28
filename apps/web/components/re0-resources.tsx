@@ -722,7 +722,8 @@ function SiteResourceRow({
           keyword={keyword}
           tmdbId={tmdbId}
           mediaType={mediaType}
-          className="btn-glass flex h-7 items-center rounded-full px-3 text-caption text-[var(--text-muted)]"
+          label={t("media.re0.addToLibrary")}
+          className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"
         />
         <DownloadButton
           hit={resource}

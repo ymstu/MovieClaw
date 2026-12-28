@@ -630,6 +630,63 @@ test("Re0 115 resource row exposes the add-to-library action for admins", () => 
   assert.match(html, /115 云盘 4K 原盘资源/);
 });
 
+test("resource-site rows use the add-to-library action style and label", () => {
+  const siteItems = [
+    {
+      site_id: "btbtla",
+      site_name: "BT影视",
+      torrent_id: "2-2",
+      title: "流浪地球2 1080p",
+      subtitle: "",
+      size: "8 GB",
+      size_bytes: 0,
+      seeders: 12,
+      leechers: 0,
+      snatched: 0,
+      free: false,
+      upload_time: null,
+      detail_url: "https://www.btbtla.com/detail/2.html",
+      download_url: "https://www.btbtla.com/tdown/2.html",
+    },
+  ];
+  const zh = load(
+    "zh-Hans",
+    [
+      "ready",
+      [],
+      "ready",
+      siteItems,
+      [{ site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 10 }],
+      "site:btbtla",
+    ],
+    {
+      "@/components/cloud-import-dialog": {
+        CloudImportButton: ({ className, label, source }) =>
+          source.download_url
+            ? React.createElement(
+                "button",
+                { type: "button", className, "data-cloud-import": source.torrent_id },
+                label,
+              )
+            : null,
+      },
+    },
+  );
+  const html = renderToStaticMarkup(
+    React.createElement(zh.Re0Resources, {
+      tmdbId: 1368337,
+      mediaType: "movie",
+      keyword: "流浪地球2",
+      canSearch: true,
+    }),
+  );
+  assert.match(
+    html,
+    /class="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"[^>]*>添加到媒体库<\/button>/,
+  );
+  assert.doesNotMatch(html, /云端入库/);
+});
+
 test("Re0 share-files extra fields derive 115 share links", () => {
   const { shareLinksFromRe0Files } = load("zh-Hans");
   const links = shareLinksFromRe0Files([

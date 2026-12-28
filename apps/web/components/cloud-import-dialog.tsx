@@ -77,6 +77,7 @@ export function CloudImportButton({
   title,
   year,
   className,
+  label,
   topmost = false,
 }: {
   source: CloudImportSource;
@@ -86,6 +87,7 @@ export function CloudImportButton({
   title?: string;
   year?: number;
   className: string;
+  label?: string;
   topmost?: boolean;
 }) {
   const t = useTranslations();
@@ -105,7 +107,7 @@ export function CloudImportButton({
         }}
         className={className}
       >
-        {t("search.cloudImport.title")}
+        {label ?? t("search.cloudImport.title")}
       </button>
       {open && (
         <CloudImportDialog
