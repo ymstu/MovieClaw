@@ -358,6 +358,10 @@ export function MediaDetailView({
 
   const info = detail?.info;
   const isDouban = source === "douban";
+  // 详情未返回 / Logo 未就绪时先隐藏标题文字，避免先闪文字再换成 Logo。
+  const logoReady = Boolean(logoUrl && logoLoaded && !logoFailed);
+  const logoPending = Boolean(logoUrl && !logoFailed && !logoLoaded);
+  const titleHidden = !logoReady && (logoPending || (!detail && !loadFailed));
   // 豆瓣只有小尺寸竖版海报，没有高清横幅剧照：桌面/手机统一改为「小海报 + 海报模糊背景」，
   // 不再用海报拉满全屏或留一块黑场。背景取 600 宽档，模糊后足够铺满且不会拉原图。
   const doubanPosterSrc = isDouban && item.posterUrl ? withImageWidth(item.posterUrl, 600) : "";
@@ -573,7 +577,8 @@ export function MediaDetailView({
             }
           >
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
-              整串无空格，不允许断词就会横向撑开整页 */}
+              整串无空格，不允许断词就会横向撑开整页。详情未返回 / Logo 未就绪时
+              用不可见的文字占位保住标题行高度，避免先闪文字再换成 Logo。 */}
           <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px] md:col-start-1 md:row-start-1">
             {logoUrl && !logoFailed && (
               <img
@@ -583,10 +588,12 @@ export function MediaDetailView({
                 referrerPolicy="no-referrer"
                 onLoad={() => setLogoLoaded(true)}
                 onError={() => setLogoFailed(true)}
-                className={`${logoLoaded ? "block" : "hidden"} h-auto max-h-[112px] w-auto max-w-full object-contain object-left drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)] max-md:max-h-[84px]`}
+                className={`${logoReady ? "block" : "hidden"} h-auto max-h-[112px] w-auto max-w-full object-contain object-left drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)] max-md:max-h-[84px]`}
               />
             )}
-            {!logoLoaded && <span>{item.title}</span>}
+            {!logoReady && (
+              <span className={titleHidden ? "invisible" : undefined}>{item.title}</span>
+            )}
           </h1>
 
           {/* 评分 / 地区 / 日期三行信息：桌面放在右侧栏，底边与简介下沿对齐；

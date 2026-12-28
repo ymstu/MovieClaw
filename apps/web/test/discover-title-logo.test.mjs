@@ -14,5 +14,6 @@ test("发现详情页标题优先显示 TMDB Logo，缺失或加载失败回退�
   assert.match(mediaDetail, /const logoUrl = detail\?\.logoUrl;/);
   assert.match(mediaDetail, /src=\{logoUrl\}/);
   assert.match(mediaDetail, /onError=\{\(\) => setLogoFailed\(true\)\}/);
-  assert.match(mediaDetail, /\{!logoLoaded && <span>\{item\.title\}<\/span>\}/);
+  assert.match(mediaDetail, /const titleHidden = !logoReady && \(logoPending \|\| \(!detail && !loadFailed\)\);/);
+  assert.match(mediaDetail, /<span className=\{titleHidden \? "invisible" : undefined\}>\{item\.title\}<\/span>/);
 });
