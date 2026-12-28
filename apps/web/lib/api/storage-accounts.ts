@@ -29,6 +29,7 @@ export interface StorageProvider {
   name: string;
   fields: StorageProviderField[];
   help?: string;
+  qr_login?: boolean;
 }
 
 export interface StorageAccount {
@@ -88,6 +89,61 @@ export function deleteStorageAccount(id: number): Promise<void> {
   return request<ApiEnvelope<unknown>>(`/storage/accounts/${id}`, {
     method: "DELETE",
   }).then(() => undefined);
+}
+
+export interface StorageQRLoginStart {
+  login_id: string;
+  provider: StorageProviderID;
+  status: "waiting";
+  qr_image: string;
+  expires_in: number;
+}
+
+export interface StorageQRLoginStatus {
+  login_id: string;
+  provider: StorageProviderID;
+  status: "waiting" | "confirmed" | "expired" | "failed";
+  message: string;
+  account: StorageAccount | null;
+  created: boolean;
+}
+
+export function startStorageQRLogin(
+  provider: StorageProviderID,
+  payload: { name?: string; account_id?: number } = {},
+): Promise<StorageQRLoginStart> {
+  return unwrap(
+    request<ApiEnvelope<StorageQRLoginStart>>(
+      `/storage/providers/${encodeURIComponent(provider)}/qr-logins`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
+  );
+}
+
+export function getStorageQRLogin(
+  provider: StorageProviderID,
+  loginId: string,
+): Promise<StorageQRLoginStatus> {
+  return unwrap(
+    request<ApiEnvelope<StorageQRLoginStatus>>(
+      `/storage/providers/${encodeURIComponent(provider)}/qr-logins/${encodeURIComponent(loginId)}`,
+    ),
+  );
+}
+
+export function cancelStorageQRLogin(
+  provider: StorageProviderID,
+  loginId: string,
+): Promise<{ cancelled: boolean }> {
+  return unwrap(
+    request<ApiEnvelope<{ cancelled: boolean }>>(
+      `/storage/providers/${encodeURIComponent(provider)}/qr-logins/${encodeURIComponent(loginId)}`,
+      { method: "DELETE" },
+    ),
+  );
 }
 
 export function checkStorageAccount(id: number): Promise<StorageAccount> {

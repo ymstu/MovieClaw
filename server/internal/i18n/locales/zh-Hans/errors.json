@@ -729,12 +729,15 @@
     "orphanCleanupUnsupported": "「{title}」不支持按孤儿条目清理",
     "cleanupModeUnknown": "未知的清理模式：{mode}",
     "cookieInvalid": "115 Cookie 无效：{reason}",
-    "riskControl": "115 触发访问限制，请稍后再试：{reason}",
+    "riskControl": "存储服务触发访问限制，请稍后再试：{reason}",
     "shareInvalid": "115 分享链接无效或已失效：{reason}",
-    "upstream": "请求 115 失败：{reason}",
+    "upstream": "请求存储服务失败：{reason}",
     "invalidRequest": "请求参数无效",
     "providerUnsupported": "不支持的存储类型：{provider}",
-    "accountNotFound": "存储账号不存在（id={id}）"
+    "accountNotFound": "存储账号不存在（id={id}）",
+    "credentialInvalid": "凭据无效：{reason}",
+    "qrUnsupported": "该存储类型不支持扫码登录",
+    "qrLoginNotFound": "扫码登录会话不存在或已过期"
   },
   "github": {
     "proxyHint": "当前经代理 {proxy} 访问",

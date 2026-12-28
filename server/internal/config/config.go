@@ -62,6 +62,11 @@ type Config struct {
 	Pan115WebAPIBase string
 	Pan115ProAPIBase string
 	Pan115MyAPIBase  string
+
+	// Quark protocol endpoints (overridable for local mock servers in tests).
+	PanQuarkPanBase   string
+	PanQuarkDriveBase string
+	PanQuarkUOPBase   string
 }
 
 // Load reads configuration from environment variables.
@@ -85,6 +90,9 @@ func Load() (Config, error) {
 		Pan115WebAPIBase:     os.Getenv("PAN115_WEBAPI_BASE"),
 		Pan115ProAPIBase:     os.Getenv("PAN115_PROAPI_BASE"),
 		Pan115MyAPIBase:      os.Getenv("PAN115_MY_API_BASE"),
+		PanQuarkPanBase:      os.Getenv("PANQUARK_PAN_BASE"),
+		PanQuarkDriveBase:    os.Getenv("PANQUARK_DRIVE_BASE"),
+		PanQuarkUOPBase:      os.Getenv("PANQUARK_UOP_BASE"),
 		PprofAddr:            envOr("MOVIECLAW_PPROF_ADDR", ""),
 	}
 	cfg.HasMasterKey = cfg.MasterKey != ""

@@ -729,12 +729,15 @@
     "orphanCleanupUnsupported": "„{title}“ unterstützt kein Aufräumen verwaister Einträge",
     "cleanupModeUnknown": "Unbekannter Bereinigungsmodus: {mode}",
     "cookieInvalid": "Ungültiges 115-Cookie: {reason}",
-    "riskControl": "115 hat die Anfrage eingeschränkt, bitte später erneut versuchen: {reason}",
+    "riskControl": "Der Speicherdienst hat die Anfrage begrenzt, versuche es später erneut: {reason}",
     "shareInvalid": "Der 115-Freigabelink ist ungültig oder abgelaufen: {reason}",
-    "upstream": "115-Anfrage fehlgeschlagen: {reason}",
+    "upstream": "Anfrage an den Speicherdienst fehlgeschlagen: {reason}",
     "invalidRequest": "Ungültige Anfrage",
     "providerUnsupported": "Nicht unterstützter Speicheranbieter: {provider}",
-    "accountNotFound": "Speicherkonto nicht gefunden (id={id})"
+    "accountNotFound": "Speicherkonto nicht gefunden (id={id})",
+    "credentialInvalid": "Ungültige Zugangsdaten: {reason}",
+    "qrUnsupported": "Dieser Speicheranbieter unterstützt keine QR-Code-Anmeldung",
+    "qrLoginNotFound": "Die QR-Anmeldesitzung existiert nicht oder ist abgelaufen"
   },
   "github": {
     "proxyHint": "Verbindung läuft über Proxy {proxy}",

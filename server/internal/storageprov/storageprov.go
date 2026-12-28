@@ -19,10 +19,11 @@ type Field struct {
 
 // Descriptor is the public metadata of a storage provider.
 type Descriptor struct {
-	ID     string  `json:"id"`
-	Name   string  `json:"name"`
-	Fields []Field `json:"fields"`
-	Help   string  `json:"help,omitempty"`
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Fields  []Field `json:"fields"`
+	Help    string  `json:"help,omitempty"`
+	QRLogin bool    `json:"qr_login,omitempty"`
 }
 
 // AccountInfo is the identity returned by a successful credential check.
@@ -58,6 +59,28 @@ type Provider interface {
 	// Validate checks credentials against the provider and returns the account
 	// identity shown in Settings.
 	Validate(ctx context.Context, credentials map[string]string, userAgent string) (AccountInfo, error)
+}
+
+// QRStart is the public payload of a newly created QR login session.
+type QRStart struct {
+	ID        string
+	Image     string
+	ExpiresIn int
+}
+
+// QRPoll is the state of a QR login session. Credentials is set once Status is
+// "confirmed".
+type QRPoll struct {
+	Status      string // waiting | confirmed | expired | failed
+	Message     string
+	Credentials map[string]string
+}
+
+// QRLoginProvider is implemented by providers that support QR code login.
+type QRLoginProvider interface {
+	StartQRLogin(ctx context.Context) (QRStart, error)
+	PollQRLogin(ctx context.Context, loginID string) (QRPoll, error)
+	CancelQRLogin(loginID string)
 }
 
 // Registry holds the available providers in display order.

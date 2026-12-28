@@ -1980,6 +1980,7 @@
     "field": {
       "cookie": "Cookie"
     },
-    "fieldRequired": "Introduce {field}"
+    "fieldRequired": "Introduce {field}",
+    "providerQuark": "Quark Cloud Drive"
   }
 }

@@ -729,12 +729,15 @@
     "orphanCleanupUnsupported": "\"{title}\" does not support orphan cleanup",
     "cleanupModeUnknown": "Unknown cleanup mode: {mode}",
     "cookieInvalid": "Invalid 115 cookie: {reason}",
-    "riskControl": "115 rate-limited the request, try again later: {reason}",
+    "riskControl": "The storage service rate-limited the request, try again later: {reason}",
     "shareInvalid": "The 115 share link is invalid or expired: {reason}",
-    "upstream": "115 request failed: {reason}",
+    "upstream": "Storage service request failed: {reason}",
     "invalidRequest": "Invalid request payload",
     "providerUnsupported": "Unsupported storage provider: {provider}",
-    "accountNotFound": "Storage account not found (id={id})"
+    "accountNotFound": "Storage account not found (id={id})",
+    "credentialInvalid": "Invalid credentials: {reason}",
+    "qrUnsupported": "This storage provider does not support QR code login",
+    "qrLoginNotFound": "The QR login session does not exist or has expired"
   },
   "github": {
     "proxyHint": "Connecting through proxy {proxy}",

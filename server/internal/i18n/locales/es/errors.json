@@ -729,12 +729,15 @@
     "orphanCleanupUnsupported": "«{title}» no admite la limpieza de entradas huérfanas",
     "cleanupModeUnknown": "Modo de limpieza desconocido: {mode}",
     "cookieInvalid": "Cookie de 115 no válida: {reason}",
-    "riskControl": "115 limitó la solicitud, inténtalo más tarde: {reason}",
+    "riskControl": "El servicio de almacenamiento limitó la solicitud, inténtalo más tarde: {reason}",
     "shareInvalid": "El enlace de 115 no es válido o ha caducado: {reason}",
-    "upstream": "La solicitud a 115 falló: {reason}",
+    "upstream": "La solicitud al servicio de almacenamiento falló: {reason}",
     "invalidRequest": "Solicitud no válida",
     "providerUnsupported": "Proveedor de almacenamiento no compatible: {provider}",
-    "accountNotFound": "Cuenta de almacenamiento no encontrada (id={id})"
+    "accountNotFound": "Cuenta de almacenamiento no encontrada (id={id})",
+    "credentialInvalid": "Credenciales no válidas: {reason}",
+    "qrUnsupported": "Este proveedor de almacenamiento no admite el inicio de sesión por código QR",
+    "qrLoginNotFound": "La sesión de inicio de sesión por código QR no existe o ha caducado"
   },
   "github": {
     "proxyHint": "Conectando a través del proxy {proxy}",

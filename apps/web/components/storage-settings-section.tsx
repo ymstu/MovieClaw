@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useConfirm } from "@/components/feedback";
 import { Modal } from "@/components/modal";
@@ -14,18 +14,24 @@ import {
   SettingsList,
   SettingsRow,
   SettingsSection,
+  SettingsTabs,
 } from "@/components/settings-ui";
 import {
+  cancelStorageQRLogin,
   checkStorageAccount,
   createStorageAccount,
   deleteStorageAccount,
+  getStorageQRLogin,
   listStorageAccounts,
   listStorageProviders,
+  startStorageQRLogin,
   updateStorageAccount,
   type StorageAccount,
   type StorageProvider,
+  type StorageQRLoginStart,
 } from "@/lib/api/storage-accounts";
 import { formatRelativeTime } from "@/lib/time";
+import { useVisiblePolling } from "@/lib/use-visible-polling";
 
 function statusTone(status: StorageAccount["status"]): string {
   if (status === "ok") return "bg-[var(--ok)]/15 text-[var(--ok)]";
@@ -216,8 +222,13 @@ function providerLabel(
   id: string,
   fallback?: string,
 ): string {
-  const key = `settings.storageAccounts.provider${id}`;
-  if (t.has(key as never)) return t(key as never);
+  const suffix = id.charAt(0).toUpperCase() + id.slice(1);
+  for (const key of [
+    `settings.storageAccounts.provider${id}`,
+    `settings.storageAccounts.provider${suffix}`,
+  ]) {
+    if (t.has(key as never)) return t(key as never);
+  }
   return providers.find((p) => p.id === id)?.name || fallback || id;
 }
 
@@ -246,7 +257,13 @@ function StorageAccountDialog({
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"scan" | "cookie">(() => {
+    if (account !== null) return "cookie";
+    return providers[0]?.qr_login ? "scan" : "cookie";
+  });
   const provider = providers.find((p) => p.id === providerID) ?? null;
+  const supportsQR = provider?.qr_login === true;
+  const activeTab = supportsQR ? tab : "cookie";
 
   const submit = () => {
     if (busy || !provider) return;
@@ -289,6 +306,19 @@ function StorageAccountDialog({
       .finally(() => setBusy(false));
   };
 
+  const finishQR = async (saved: StorageAccount) => {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === saved.name) {
+      onSaved(saved);
+      return;
+    }
+    try {
+      onSaved(await updateStorageAccount(saved.id, { name: trimmed }));
+    } catch {
+      onSaved(saved);
+    }
+  };
+
   return (
     <Modal open onClose={onClose} label={t("settings.storageAccounts.dialogTitle")} width="lg">
       <div className="space-y-4 p-6">
@@ -313,6 +343,7 @@ function StorageAccountDialog({
                     setProviderID(p.id);
                     setValues({});
                     setError(null);
+                    setTab(p.qr_login ? "scan" : "cookie");
                   }}
                   className={
                     providerID === p.id ? SETTINGS_PRIMARY_BUTTON_CLASS : SETTINGS_BUTTON_CLASS
@@ -342,54 +373,263 @@ function StorageAccountDialog({
             className={`${SETTINGS_INPUT_CLASS} w-full`}
           />
         </div>
-        {provider?.fields.map((field) => (
-          <div key={field.key}>
-            <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
-              {fieldLabel(t, field.key, field.label)}
-            </label>
-            {field.type === "textarea" ? (
-              <textarea
-                value={values[field.key] ?? ""}
-                onChange={(e) => setValues((v) => ({ ...v, [field.key]: e.target.value }))}
-                placeholder={field.placeholder}
-                rows={4}
-                autoComplete="off"
-                className={`${SETTINGS_INPUT_CLASS} w-full resize-y font-mono text-caption`}
-              />
-            ) : (
-              <input
-                type={field.secret || field.type === "password" ? "password" : "text"}
-                value={values[field.key] ?? ""}
-                onChange={(e) => setValues((v) => ({ ...v, [field.key]: e.target.value }))}
-                placeholder={field.placeholder}
-                autoComplete="off"
-                className={`${SETTINGS_INPUT_CLASS} w-full`}
-              />
-            )}
-            {field.hint && (
-              <p className="mt-1.5 text-caption leading-5 text-[var(--text-faint)]">{field.hint}</p>
-            )}
-          </div>
-        ))}
-        {error && (
-          <p className="rounded-lg border border-red-400/25 bg-red-500/10 px-3.5 py-2.5 text-ui leading-6 text-red-200">
-            {error}
-          </p>
+        {supportsQR && (
+          <SettingsTabs
+            tabs={[
+              {
+                id: "scan" as const,
+                label:
+                  account === null
+                    ? t("settings.drives.scanLogin")
+                    : t("settings.drives.rescan"),
+              },
+              { id: "cookie" as const, label: t("settings.drives.cookieLogin") },
+            ]}
+            value={activeTab}
+            onChange={setTab}
+          />
         )}
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={SETTINGS_BUTTON_CLASS}>
-            {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={submit}
-            className={SETTINGS_PRIMARY_BUTTON_CLASS}
-          >
-            {busy ? t("settings.storageAccounts.saving") : t("common.save")}
-          </button>
-        </div>
+        {activeTab === "scan" && provider ? (
+          <>
+            <StorageQRLoginPanel
+              key={provider.id}
+              provider={provider}
+              providerName={providerLabel(t, providers, provider.id, provider.name)}
+              account={account}
+              name={name}
+              onDone={(saved) => void finishQR(saved)}
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={onClose} className={SETTINGS_BUTTON_CLASS}>
+                {t("common.close")}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {provider?.fields.map((field) => (
+              <div key={field.key}>
+                <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+                  {fieldLabel(t, field.key, field.label)}
+                </label>
+                {field.type === "textarea" ? (
+                  <textarea
+                    value={values[field.key] ?? ""}
+                    onChange={(e) => setValues((v) => ({ ...v, [field.key]: e.target.value }))}
+                    placeholder={field.placeholder}
+                    rows={4}
+                    autoComplete="off"
+                    className={`${SETTINGS_INPUT_CLASS} w-full resize-y font-mono text-caption`}
+                  />
+                ) : (
+                  <input
+                    type={field.secret || field.type === "password" ? "password" : "text"}
+                    value={values[field.key] ?? ""}
+                    onChange={(e) => setValues((v) => ({ ...v, [field.key]: e.target.value }))}
+                    placeholder={field.placeholder}
+                    autoComplete="off"
+                    className={`${SETTINGS_INPUT_CLASS} w-full`}
+                  />
+                )}
+                {field.hint && (
+                  <p className="mt-1.5 text-caption leading-5 text-[var(--text-faint)]">
+                    {field.hint}
+                  </p>
+                )}
+              </div>
+            ))}
+            {error && (
+              <p className="rounded-lg border border-red-400/25 bg-red-500/10 px-3.5 py-2.5 text-ui leading-6 text-red-200">
+                {error}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={onClose} className={SETTINGS_BUTTON_CLASS}>
+                {t("common.cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={submit}
+                className={SETTINGS_PRIMARY_BUTTON_CLASS}
+              >
+                {busy ? t("settings.storageAccounts.saving") : t("common.save")}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </Modal>
+  );
+}
+
+function StorageQRLoginPanel({
+  provider,
+  providerName,
+  account,
+  name,
+  onDone,
+}: {
+  provider: StorageProvider;
+  providerName: string;
+  account: StorageAccount | null;
+  name: string;
+  onDone: (account: StorageAccount) => void;
+}) {
+  const t = useTranslations();
+  const [login, setLogin] = useState<StorageQRLoginStart | null>(null);
+  const [status, setStatus] = useState<"waiting" | "expired" | "failed">("waiting");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const loginRef = useRef<StorageQRLoginStart | null>(null);
+  const nameRef = useRef(name);
+  nameRef.current = name;
+  const accountIDRef = useRef(account?.id);
+  accountIDRef.current = account?.id;
+  const generationRef = useRef(0);
+  const finishedRef = useRef(false);
+
+  const begin = useCallback(async () => {
+    const generation = ++generationRef.current;
+    setBusy(true);
+    setError(null);
+    setStatus("waiting");
+    setMessage("");
+    setLogin(null);
+    const previous = loginRef.current;
+    loginRef.current = null;
+    if (previous) {
+      void cancelStorageQRLogin(provider.id, previous.login_id).catch(() => {});
+    }
+    try {
+      const started = await startStorageQRLogin(provider.id, {
+        ...(nameRef.current.trim() ? { name: nameRef.current.trim() } : {}),
+        ...(accountIDRef.current ? { account_id: accountIDRef.current } : {}),
+      });
+      if (generation !== generationRef.current) {
+        void cancelStorageQRLogin(provider.id, started.login_id).catch(() => {});
+        return;
+      }
+      loginRef.current = started;
+      setLogin(started);
+    } catch (e) {
+      if (generation !== generationRef.current) return;
+      setLogin(null);
+      setError((e as Error).message);
+    } finally {
+      if (generation === generationRef.current) setBusy(false);
+    }
+  }, [provider.id]);
+
+  useEffect(() => {
+    void begin();
+    return () => {
+      generationRef.current += 1;
+      const current = loginRef.current;
+      loginRef.current = null;
+      if (current) {
+        void cancelStorageQRLogin(provider.id, current.login_id).catch(() => {});
+      }
+    };
+  }, [begin, provider.id]);
+
+  const active = login != null && status === "waiting" && !confirmed;
+  useVisiblePolling(
+    () => {
+      const current = loginRef.current;
+      if (!current || finishedRef.current) return;
+      void getStorageQRLogin(provider.id, current.login_id)
+        .then((snap) => {
+          if (finishedRef.current) return;
+          if (snap.status === "confirmed") {
+            if (snap.account) {
+              finishedRef.current = true;
+              loginRef.current = null;
+              setConfirmed(true);
+              onDone(snap.account);
+              return;
+            }
+            setStatus("failed");
+            setMessage(snap.message || "");
+            return;
+          }
+          if (snap.status === "waiting") {
+            setStatus("waiting");
+            return;
+          }
+          setStatus(snap.status);
+          setMessage(snap.message || "");
+        })
+        .catch(() => {
+          /* 轮询失败静默重试（过期由状态自己表达） */
+        });
+    },
+    active ? 1500 : null,
+  );
+
+  const failed = status === "expired" || status === "failed";
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <p className="rounded-lg border border-red-400/25 bg-red-500/10 px-3.5 py-2.5 text-ui leading-6 text-red-200">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-col items-center gap-4 rounded-2xl bg-white/[0.03] px-6 py-6 text-center">
+        {confirmed ? (
+          <p className="text-body font-medium text-[var(--text)]">
+            {t("settings.drives.scanned")}
+          </p>
+        ) : login == null ? (
+          busy ? (
+            <div className="size-[200px] animate-pulse rounded-2xl bg-white/[0.06]" />
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void begin()}
+              className={SETTINGS_PRIMARY_BUTTON_CLASS}
+            >
+              {t("settings.drives.retry")}
+            </button>
+          )
+        ) : (
+          <>
+            {!failed && (
+              <div className="rounded-2xl bg-white p-3">
+                <img
+                  src={login.qr_image}
+                  alt={t("settings.drives.qrImage", { name: providerName })}
+                  className="size-44"
+                />
+              </div>
+            )}
+            <div>
+              <p className="text-body font-medium text-[var(--text)]">
+                {failed
+                  ? t("settings.drives.loginIncomplete")
+                  : t("settings.drives.scanWithApp", { name: providerName })}
+              </p>
+              <p className="mt-1 text-sub text-[var(--text-muted)]">
+                {message || (status === "waiting" ? t("settings.drives.confirmOnPhone") : "")}
+              </p>
+            </div>
+            {failed && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void begin()}
+                className={SETTINGS_PRIMARY_BUTTON_CLASS}
+              >
+                {t("settings.drives.rescan")}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

@@ -34,6 +34,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/pan115"
+	"github.com/movieclaw/movieclaw/server/internal/panquark"
 	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
 	"github.com/movieclaw/movieclaw/server/internal/pyjson"
 	"github.com/movieclaw/movieclaw/server/internal/scheduler"
@@ -59,8 +60,11 @@ type App struct {
 	PluginHost *pluginhost.Service
 	Update     *update.Service
 	Pan115     *pan115.Client
+	PanQuark   *panquark.Client
 	// StorageProviders is the registry backing Settings → Storage accounts.
 	StorageProviders *storageprov.Registry
+	storageQRMu      sync.Mutex
+	storageQRs       map[string]*storageQRState
 	WebDir           string
 	Router           chi.Router
 	// Restart is invoked when an update or rollback needs a full restart
@@ -179,6 +183,11 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 			WebAPIBase: cfg.Pan115WebAPIBase,
 			ProAPIBase: cfg.Pan115ProAPIBase,
 			MyAPIBase:  cfg.Pan115MyAPIBase,
+		}),
+		PanQuark: panquark.NewClient(panquark.Config{
+			PanBase:   cfg.PanQuarkPanBase,
+			DriveBase: cfg.PanQuarkDriveBase,
+			UOPBase:   cfg.PanQuarkUOPBase,
 		}),
 		WebDir:        staticWebDir(),
 		procResources: newProcessResourceSampler(),

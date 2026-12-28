@@ -5557,5 +5557,8 @@
   },
   "webhook.ui.wan": {
     "sourceHash": "9ed57782c11e5600d4d6ac5e8aea36eaa10b1fa6fdd3d246a00ce6e880fd28e9"
+  },
+  "storageAccounts.providerQuark": {
+    "sourceHash": "d5291dd3ee13f829b9990e6296aac95334eb0948cdc99452656dc349dea005ef"
   }
 }

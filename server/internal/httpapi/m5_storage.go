@@ -38,6 +38,9 @@ func (a *App) registerStorageAccountRoutes(r chi.Router) {
 	r.Put("/api/v1/storage/accounts/{account_id}", a.handleStorageAccountUpdate)
 	r.Delete("/api/v1/storage/accounts/{account_id}", a.handleStorageAccountDelete)
 	r.Post("/api/v1/storage/accounts/{account_id}/check", a.handleStorageAccountCheck)
+	r.Post("/api/v1/storage/providers/{provider}/qr-logins", a.handleStorageQRLoginStart)
+	r.Get("/api/v1/storage/providers/{provider}/qr-logins/{login_id}", a.handleStorageQRLoginStatus)
+	r.Delete("/api/v1/storage/providers/{provider}/qr-logins/{login_id}", a.handleStorageQRLoginCancel)
 }
 
 func (a *App) requireStorageAdminLogin(w http.ResponseWriter, r *http.Request, locale string) bool {

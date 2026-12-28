@@ -1980,6 +1980,7 @@
     "field": {
       "cookie": "Cookie"
     },
-    "fieldRequired": "请填写{field}"
+    "fieldRequired": "请填写{field}",
+    "providerQuark": "夸克网盘"
   }
 }
