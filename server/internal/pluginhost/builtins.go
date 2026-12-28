@@ -19,6 +19,7 @@ const (
 	BuiltinTransmission  = "transmission-downloader"
 	BuiltinCloudDrive2   = "clouddrive2-downloader"
 	BuiltinNanShareRe0   = "nanshare-re0"
+	BuiltinPanSou        = "pansou"
 	BuiltinStrmPrefetch  = "strm-prefetch"
 	strmBackfillTaskKey  = "strm-prefetch:backfill"
 	strmBackfillConsumer = "builtin:strm-prefetch"
@@ -75,6 +76,19 @@ func builtinDefinitions() []builtinDefinition {
 			}},
 		},
 	}
+	pansou := Manifest{
+		Schema: 1, ID: BuiltinPanSou, Name: "盘搜资源（PanSou）", Version: "1.0.0",
+		Publisher:   "MovieClaw",
+		Description: "通过 PanSou 聚合搜索网盘资源，可配置查询的网盘类型（只读搜索）",
+		Permissions: Permissions{
+			HTTP: &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET"}},
+			Settings: &SettingsPermission{Fields: []SettingsField{
+				{Key: "base_url", Label: "PanSou 地址", Type: "string", Default: "http://192.168.0.108:8866"},
+				{Key: "cloud_types", Label: "网盘类型（可多选，不勾选则搜索全部）", Type: "list", ItemType: "string", Options: []string{"115", "123", "quark", "aliyun", "baidu", "tianyi", "uc", "guangya", "xunlei", "pikpak", "mobile", "ed2k", "magnet", "others"}, Default: []any{"115", "123", "quark", "aliyun", "baidu", "tianyi", "uc", "guangya"}},
+				{Key: "timeout_seconds", Label: "请求超时（秒）", Type: "number", Default: float64(30), Minimum: float64Ptr(5), Maximum: float64Ptr(120)},
+			}},
+		},
+	}
 	strm := Manifest{
 		Schema: 1, ID: BuiltinStrmPrefetch, Name: "网盘规格预探", Version: "1.2.1",
 		Publisher:   "MovieClaw",
@@ -98,6 +112,7 @@ func builtinDefinitions() []builtinDefinition {
 		{ID: transmission.ID, Manifest: transmission, DefaultEnabled: true},
 		{ID: clouddrive2.ID, Manifest: clouddrive2, DefaultEnabled: true},
 		{ID: nanshareRe0.ID, Manifest: nanshareRe0, DefaultEnabled: true},
+		{ID: pansou.ID, Manifest: pansou, DefaultEnabled: true},
 	}
 }
 

@@ -1,0 +1,8 @@
+{
+  "errors": {
+    "disabled": "Das PanSou-Ressourcen-Plugin ist deaktiviert",
+    "notConfigured": "Das PanSou-Ressourcen-Plugin hat noch keine PanSou-Adresse",
+    "invalidRequest": "Ungültige Anfrage: keyword ist erforderlich",
+    "upstream": "PanSou-Anfrage fehlgeschlagen: {reason}"
+  }
+}

@@ -359,6 +359,7 @@ func (a *App) routes() chi.Router {
 	a.registerWebhookRoutes(r)
 	a.registerWasmPluginRoutes(r)
 	a.registerNanShareRoutes(r)
+	a.registerPanSouRoutes(r)
 	a.registerStorageAccountRoutes(r)
 	a.registerShareImportRoutes(r)
 	a.registerCloudImportRoutes(r)

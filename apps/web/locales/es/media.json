@@ -63,6 +63,27 @@
     "resolvingPanLink": "Obteniendo enlace…",
     "panLinkExtra": "Código: {code}"
   },
+  "pansou": {
+    "source": "PanSou",
+    "openLink": "Abrir enlace compartido",
+    "panTypes": {
+      "pan115": "115",
+      "pan123": "123",
+      "quark": "Quark",
+      "baidu": "Baidu Netdisk",
+      "aliyun": "Aliyun Drive",
+      "cloud189": "Tianyi Drive",
+      "tianyi": "Tianyi Drive",
+      "guangya": "Guangya",
+      "uc": "UC Drive",
+      "xunlei": "Xunlei Drive",
+      "pikpak": "PikPak",
+      "mobile": "China Mobile Drive",
+      "ed2k": "ED2K",
+      "magnet": "Enlace magnet",
+      "others": "Otros"
+    }
+  },
   "detail": {
     "releaseDate": "Fecha de estreno",
     "firstAirDate": "Primera emisión",

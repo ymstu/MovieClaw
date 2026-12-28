@@ -572,6 +572,57 @@
   "languages.traditionalChinese": {
     "sourceHash": "7bf7a60617de1a5da9d96c0b77ec574ddb527f199694571d4cb234af2c2625ed"
   },
+  "pansou.openLink": {
+    "sourceHash": "2aaaaa71c635d841ddfcfd4e8333ecead97eac472d14aa33b6f3f48b3e9b93ea"
+  },
+  "pansou.panTypes.aliyun": {
+    "sourceHash": "e9665f54d274f44ea530682d4c8e5b4436e470bb3d223efee2fc0b69f288e120"
+  },
+  "pansou.panTypes.baidu": {
+    "sourceHash": "b5eaa6e7444f6dd7a1abe1087b9e3c790941480f55f1bba6104b8e11c844ff2d"
+  },
+  "pansou.panTypes.cloud189": {
+    "sourceHash": "e3a8a1df13b82424f415bbe5aa370224733f77ddf2240ede438623083da5a5cc"
+  },
+  "pansou.panTypes.ed2k": {
+    "sourceHash": "4e1f6bbb663d0445a8d78e0d539cb84bab3094fd3d3ab0ae2cdcc0bea3c71ab6"
+  },
+  "pansou.panTypes.guangya": {
+    "sourceHash": "c4097f74a203865e6744aa2def68918978923cb47526576c43ef98bfe8770f3f"
+  },
+  "pansou.panTypes.magnet": {
+    "sourceHash": "5749d09763a08f55beb98578a1854aee55f1b352f3fd94672c694b0eb12a4978"
+  },
+  "pansou.panTypes.mobile": {
+    "sourceHash": "5d4638f994526ee91be28900e8603f6ac8575345c32e01874a508ed4c8e7fc43"
+  },
+  "pansou.panTypes.others": {
+    "sourceHash": "d2909f1647e7c891a8282759b2eaa961e84620ff04cda7b8b5478cb540d74fa4"
+  },
+  "pansou.panTypes.pan115": {
+    "sourceHash": "28dae7c8bde2f3ca608f86d0e16a214dee74c74bee011cdfdd46bc04b655bc14"
+  },
+  "pansou.panTypes.pan123": {
+    "sourceHash": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"
+  },
+  "pansou.panTypes.pikpak": {
+    "sourceHash": "b79cbbe528257bfa44d42da00d6874d31bd81db22bc39603cc39a841e7980df6"
+  },
+  "pansou.panTypes.quark": {
+    "sourceHash": "f15b4ec39fd53cc6303b015dbff5e21b8c6e69c7dbfd8617e4c7d23dc6dc3370"
+  },
+  "pansou.panTypes.tianyi": {
+    "sourceHash": "e3a8a1df13b82424f415bbe5aa370224733f77ddf2240ede438623083da5a5cc"
+  },
+  "pansou.panTypes.uc": {
+    "sourceHash": "24667e18f7c2a8b696d2bd3f7cc2d7f38aec1670be68b102e456e45a58efd887"
+  },
+  "pansou.panTypes.xunlei": {
+    "sourceHash": "fa9fd0ebb133715ea3f72262e30060284e21868a60681e3dd9bb4e6848f22429"
+  },
+  "pansou.source": {
+    "sourceHash": "b6f31338af10cd0229b3a23d08787c5226f3422fa0adb31c2eda68bd69f4939d"
+  },
   "person.allCredits": {
     "sourceHash": "f505e72b0b2efce054af45f83ee56285dcd1c397542e778b9c79be214b7de726"
   },

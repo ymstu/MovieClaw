@@ -63,6 +63,27 @@
     "resolvingPanLink": "正在获取链接…",
     "panLinkExtra": "提取码：{code}"
   },
+  "pansou": {
+    "source": "盘搜",
+    "openLink": "打开网盘链接",
+    "panTypes": {
+      "pan115": "115",
+      "pan123": "123",
+      "quark": "夸克",
+      "baidu": "百度网盘",
+      "aliyun": "阿里云盘",
+      "cloud189": "天翼云盘",
+      "tianyi": "天翼云盘",
+      "guangya": "光鸭",
+      "uc": "UC 网盘",
+      "xunlei": "迅雷云盘",
+      "pikpak": "PikPak",
+      "mobile": "移动云盘",
+      "ed2k": "ED2K",
+      "magnet": "磁力链接",
+      "others": "其他"
+    }
+  },
   "detail": {
     "releaseDate": "上映日期",
     "firstAirDate": "首播日期",

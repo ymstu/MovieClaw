@@ -29,6 +29,23 @@ import {
   type WasmSettingsView,
 } from "@/lib/api/wasm-plugins";
 
+const PAN_TYPE_KEY_ALIASES: Record<string, string> = {
+  "115": "pan115",
+  "123": "pan123",
+};
+
+function hasFieldOptions(field: WasmSettingsField): boolean {
+  return field.type === "list" && Boolean(field.options && field.options.length > 0);
+}
+
+function fieldOptionLabel(
+  t: ReturnType<typeof useTranslations>,
+  option: string,
+): string {
+  const messageKey = `media.pansou.panTypes.${PAN_TYPE_KEY_ALIASES[option] ?? option}`;
+  return t.has(messageKey as never) ? t(messageKey as never) : option;
+}
+
 function valuesFromFields(fields: WasmSettingsField[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const field of fields) {
@@ -38,11 +55,18 @@ function valuesFromFields(fields: WasmSettingsField[]): Record<string, unknown> 
     } else if (field.type === "boolean") {
       out[field.key] = Boolean(field.value);
     } else if (field.type === "list") {
-      out[field.key] = Array.isArray(field.value)
-        ? field.value.join("\n")
-        : field.value == null
-          ? ""
-          : String(field.value);
+      if (hasFieldOptions(field)) {
+        const options = field.options ?? [];
+        out[field.key] = Array.isArray(field.value)
+          ? field.value.map(String).filter((item) => options.includes(item))
+          : [];
+      } else {
+        out[field.key] = Array.isArray(field.value)
+          ? field.value.join("\n")
+          : field.value == null
+            ? ""
+            : String(field.value);
+      }
     } else {
       out[field.key] = field.value == null ? "" : String(field.value);
     }
@@ -68,10 +92,16 @@ function payloadFromValues(
       const num = Number(text);
       out[field.key] = text !== "" && Number.isFinite(num) ? num : raw;
     } else if (field.type === "list") {
-      out[field.key] = String(raw ?? "")
-        .split(/\n|,|，/)
-        .map((item) => item.trim())
-        .filter(Boolean);
+      if (hasFieldOptions(field)) {
+        const options = field.options ?? [];
+        const selected = Array.isArray(raw) ? raw.map(String) : [];
+        out[field.key] = options.filter((option) => selected.includes(option));
+      } else {
+        out[field.key] = String(raw ?? "")
+          .split(/\n|,|，/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+      }
     } else {
       out[field.key] = raw == null ? "" : String(raw);
     }
@@ -243,13 +273,68 @@ export function PluginDetailView({ id }: { id: string }) {
                 );
               }
               const secret = field.secret;
+              const checkboxes = hasFieldOptions(field);
+              const fieldLabel = (
+                <>
+                  {field.label || field.key}
+                  {field.required ? " *" : ""}
+                </>
+              );
               return (
                 <div key={field.key} className="space-y-1.5">
-                  <label htmlFor={fieldId} className="block text-sub font-medium text-[var(--text)]">
-                    {field.label || field.key}
-                    {field.required ? " *" : ""}
-                  </label>
-                  {field.type === "list" ? (
+                  {checkboxes ? (
+                    <span id={fieldId} className="block text-sub font-medium text-[var(--text)]">
+                      {fieldLabel}
+                    </span>
+                  ) : (
+                    <label htmlFor={fieldId} className="block text-sub font-medium text-[var(--text)]">
+                      {fieldLabel}
+                    </label>
+                  )}
+                  {checkboxes ? (
+                    <div
+                      role="group"
+                      aria-labelledby={fieldId}
+                      className="flex flex-wrap gap-x-5 gap-y-2.5 pt-1"
+                    >
+                      {(field.options ?? []).map((option) => {
+                        const optionId = `${fieldId}-${option}`;
+                        const checked = Array.isArray(raw) && raw.includes(option);
+                        return (
+                          <label
+                            key={option}
+                            htmlFor={optionId}
+                            className="flex cursor-pointer items-center gap-2 text-sub text-[var(--text)]"
+                          >
+                            <input
+                              id={optionId}
+                              type="checkbox"
+                              checked={checked}
+                              disabled={busy}
+                              onChange={(e) =>
+                                setValues((prev) => {
+                                  const prevValue = prev[field.key];
+                                  const current = Array.isArray(prevValue)
+                                    ? prevValue.map(String)
+                                    : [];
+                                  const next = e.target.checked
+                                    ? [...current, option]
+                                    : current.filter((item) => item !== option);
+                                  const options = field.options ?? [];
+                                  return {
+                                    ...prev,
+                                    [field.key]: options.filter((item) => next.includes(item)),
+                                  };
+                                })
+                              }
+                              className="size-4 shrink-0 accent-[var(--accent)]"
+                            />
+                            {fieldOptionLabel(t, option)}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ) : field.type === "list" ? (
                     <textarea
                       id={fieldId}
                       rows={3}

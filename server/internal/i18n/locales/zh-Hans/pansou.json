@@ -1,0 +1,8 @@
+{
+  "errors": {
+    "disabled": "盘搜资源插件未启用",
+    "notConfigured": "盘搜资源插件尚未配置 PanSou 地址",
+    "invalidRequest": "请求参数无效：需要 keyword",
+    "upstream": "请求 PanSou 失败：{reason}"
+  }
+}

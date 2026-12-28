@@ -33,6 +33,10 @@ function dependenciesFor(locale, overrides = {}) {
       getNanShareStatus: async () => ({ enabled: true, configured: true, account_name: "HDHive" }),
       searchRe0: async () => ({ account_name: "HDHive", resources: [] }),
     },
+    "@/lib/api/pansou": {
+      getPanSouStatus: async () => ({ enabled: false, configured: false, cloud_types: [] }),
+      searchPanSou: async () => ({ keyword: "", total: 0, resources: [] }),
+    },
     "@/lib/api/search": {
       streamSearchTorrents: async () => {},
     },
@@ -685,6 +689,197 @@ test("resource-site rows use the add-to-library action style and label", () => {
     /class="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"[^>]*>添加到媒体库<\/button>/,
   );
   assert.doesNotMatch(html, /云端入库/);
+});
+
+test("PanSou results group by netdisk with stable order and localized labels", () => {
+  const { groupPanSouResources } = load("zh-Hans");
+  const resources = [
+    { key: "b1", title: "百度网盘", pan_type: "baidu", pan_label: "百度网盘" },
+    { key: "q1", title: "夸克 1", pan_type: "quark", pan_label: "夸克" },
+    { key: "115-1", title: "115 1", pan_type: "115", pan_label: "115" },
+    { key: "q2", title: "夸克 2", pan_type: "quark", pan_label: "夸克" },
+    { key: "ty", title: "天翼", pan_type: "tianyi", pan_label: "天翼云盘" },
+  ];
+  const groups = JSON.parse(
+    JSON.stringify(
+      groupPanSouResources(
+        resources,
+        (type, fallback) =>
+          ({
+            "115": "115",
+            quark: "夸克",
+            baidu: "百度网盘",
+            tianyi: "天翼云盘",
+          })[type] ?? fallback,
+        "盘搜",
+      ),
+    ),
+  );
+  assert.deepEqual(
+    groups.map((group) => [group.key, group.type, group.label, group.resources.map((item) => item.key)]),
+    [
+      ["pansou:type:115", "115", "盘搜 · 115", ["115-1"]],
+      ["pansou:type:quark", "quark", "盘搜 · 夸克", ["q1", "q2"]],
+      ["pansou:type:tianyi", "tianyi", "盘搜 · 天翼云盘", ["ty"]],
+      ["pansou:type:baidu", "baidu", "盘搜 · 百度网盘", ["b1"]],
+    ],
+  );
+});
+
+test("resource panel searches PanSou and renders grouped cloud links with password and source", async () => {
+  const searches = [];
+  const mounted = mountWithEffects("zh-Hans", {
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
+      searchRe0: async () => ({ account_name: "", resources: [] }),
+    },
+    "@/lib/api/pansou": {
+      getPanSouStatus: async () => ({ enabled: true, configured: true, cloud_types: ["quark", "tianyi"] }),
+      searchPanSou: async (keyword) => {
+        searches.push(keyword);
+        return {
+          keyword,
+          total: 2,
+          resources: [
+            {
+              key: "quark:u1",
+              title: "流浪地球2 4K 夸克",
+              pan_type: "quark",
+              pan_label: "夸克",
+              url: "https://pan.quark.cn/s/abc",
+              links: ["https://pan.quark.cn/s/abc"],
+              password: "1234",
+              source: "t.me/demo",
+              publish_time: "2026-12-20",
+              tags: ["4K", "HDR"],
+            },
+            {
+              key: "tianyi:u2",
+              title: "流浪地球2 天翼",
+              pan_type: "tianyi",
+              pan_label: "天翼云盘",
+              url: "https://cloud.189.cn/web/share?code=abc",
+              source: "t.me/ty",
+            },
+            {
+              key: "bad:u3",
+              title: "不安全链接",
+              pan_type: "baidu",
+              url: "javascript:alert(1)",
+            },
+          ],
+        };
+      },
+    },
+    "@/lib/api/search": {
+      streamSearchTorrents: async (_params, onEvent) => {
+        onEvent({
+          type: "done",
+          data: { total: 0, elapsed_ms: 1, sites: [] },
+        });
+      },
+    },
+  });
+  const props = { tmdbId: 1368337, mediaType: "movie", keyword: "流浪地球2", canSearch: true };
+  mounted.render(props);
+  await mounted.runEffects();
+  const html = mounted.render(props);
+  assert.deepEqual(JSON.parse(JSON.stringify(searches)), ["流浪地球2"]);
+  assert.equal((html.match(/role="tab"/g) ?? []).length, 3);
+  assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/pan-icons\/quark\.png"[^>]*>盘搜 · 夸克<span[^>]*>1<\/span>/);
+  assert.match(html, /aria-selected="false"[^>]*><img[^>]*src="\/pan-icons\/cloud189\.png"[^>]*>盘搜 · 天翼云盘<span[^>]*>1<\/span>/);
+  assert.match(html, /aria-selected="false"[^>]*>盘搜 · 百度网盘<span[^>]*>1<\/span>/);
+  assert.ok(html.indexOf(">盘搜 · 夸克<span") < html.indexOf(">盘搜 · 天翼云盘<span"));
+  assert.ok(html.indexOf(">盘搜 · 天翼云盘<span") < html.indexOf(">盘搜 · 百度网盘<span"));
+  assert.match(html, /流浪地球2 4K 夸克/);
+  assert.match(html, /href="https:\/\/pan\.quark\.cn\/s\/abc"/);
+  assert.match(html, /打开网盘链接/);
+  assert.match(html, /提取码：1234/);
+  assert.match(html, /t\.me\/demo/);
+  assert.match(html, /2026-12-20/);
+  for (const tag of ["4K", "HDR"]) {
+    assert.match(html, new RegExp(`>${tag}<`));
+  }
+  assert.doesNotMatch(html, /流浪地球2 天翼/);
+  assert.doesNotMatch(html, /javascript:alert/);
+
+  const tianyi = mountWithEffects("zh-Hans", {
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
+      searchRe0: async () => ({ account_name: "", resources: [] }),
+    },
+    "@/lib/api/pansou": {
+      getPanSouStatus: async () => ({ enabled: true, configured: true, cloud_types: ["tianyi"] }),
+      searchPanSou: async (keyword) => ({
+        keyword,
+        total: 1,
+        resources: [
+          {
+            key: "tianyi:u2",
+            title: "流浪地球2 天翼",
+            pan_type: "tianyi",
+            pan_label: "天翼云盘",
+            url: "https://cloud.189.cn/web/share?code=abc",
+            source: "t.me/ty",
+          },
+        ],
+      }),
+    },
+    "@/lib/api/search": {
+      streamSearchTorrents: async (_params, onEvent) => {
+        onEvent({ type: "done", data: { total: 0, elapsed_ms: 1, sites: [] } });
+      },
+    },
+  });
+  tianyi.render(props);
+  await tianyi.runEffects();
+  const tianyiHtml = tianyi.render(props);
+  assert.match(tianyiHtml, /aria-selected="true"[^>]*><img[^>]*src="\/pan-icons\/cloud189\.png"[^>]*>盘搜 · 天翼云盘<span[^>]*>1<\/span>/);
+  assert.match(tianyiHtml, /流浪地球2 天翼/);
+  assert.match(tianyiHtml, /href="https:\/\/cloud\.189\.cn\/web\/share\?code=abc"/);
+  assert.match(tianyiHtml, /t\.me\/ty/);
+  assert.doesNotMatch(tianyiHtml, /提取码：/);
+});
+
+test("resource panel localizes PanSou cloud labels in English", async () => {
+  const mounted = mountWithEffects("en", {
+    "@/lib/api/nanshare": {
+      getNanShareStatus: async () => ({ enabled: false, configured: false, account_name: "" }),
+      searchRe0: async () => ({ account_name: "", resources: [] }),
+    },
+    "@/lib/api/pansou": {
+      getPanSouStatus: async () => ({ enabled: true, configured: true, cloud_types: ["quark"] }),
+      searchPanSou: async (keyword) => ({
+        keyword,
+        total: 1,
+        resources: [
+          {
+            key: "quark:u1",
+            title: "The Wandering Earth II 4K",
+            pan_type: "quark",
+            pan_label: "夸克",
+            url: "https://pan.quark.cn/s/abc",
+            password: "1234",
+            source: "t.me/demo",
+          },
+        ],
+      }),
+    },
+    "@/lib/api/search": {
+      streamSearchTorrents: async (_params, onEvent) => {
+        onEvent({ type: "done", data: { total: 0, elapsed_ms: 1, sites: [] } });
+      },
+    },
+  });
+  const props = { tmdbId: 1368337, mediaType: "movie", keyword: "The Wandering Earth II", canSearch: true };
+  mounted.render(props);
+  await mounted.runEffects();
+  const html = mounted.render(props);
+  assert.match(html, /PanSou · Quark<span[^>]*>1<\/span>/);
+  assert.match(html, /Open share link/);
+  assert.match(html, /Code: 1234/);
+  assert.match(html, /The Wandering Earth II 4K/);
+  assert.doesNotMatch(html, /[\u3400-\u9fff]/);
 });
 
 test("Re0 share-files extra fields derive 115 share links", () => {

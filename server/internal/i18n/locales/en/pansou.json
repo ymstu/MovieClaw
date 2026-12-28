@@ -1,0 +1,8 @@
+{
+  "errors": {
+    "disabled": "The PanSou resources plugin is disabled",
+    "notConfigured": "The PanSou resources plugin is not configured with a PanSou URL",
+    "invalidRequest": "Invalid request: keyword is required",
+    "upstream": "PanSou request failed: {reason}"
+  }
+}

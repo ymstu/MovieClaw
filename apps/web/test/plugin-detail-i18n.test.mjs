@@ -79,6 +79,36 @@ test("plugin detail SSR localizes settings, secret placeholder, permissions and 
   assert.match(html, /No logs yet/);
 });
 
+test("plugin detail renders list fields with options as localized checkboxes", () => {
+  const pansouPlugin = { ...plugin, id: "pansou", name: "PanSou" };
+  const pansouSettings = {
+    editable: true,
+    fields: [
+      {
+        key: "cloud_types",
+        label: "Cloud drive types",
+        type: "list",
+        item_type: "string",
+        options: ["115", "123", "quark", "tianyi", "xunlei"],
+        value: ["quark", "tianyi", "unknown"],
+        has_value: true,
+      },
+    ],
+  };
+  const html = render(
+    load("en", [pansouPlugin, pansouSettings, logs, { cloud_types: ["quark", "tianyi"] }, null, false]).PluginDetailView,
+    { id: "pansou" },
+  );
+  const optionInputs = html.match(/<input[^>]*id="wasm-setting-cloud_types-[^"]*"[^>]*>/g) || [];
+  assert.equal(optionInputs.length, 5);
+  assert.equal(optionInputs.filter((tag) => tag.includes('checked=""')).length, 2);
+  assert.doesNotMatch(html, /<textarea/);
+  assert.match(html, /Quark/);
+  assert.match(html, /Tianyi Drive/);
+  assert.match(html, /Xunlei Drive/);
+  assert.match(html, /Cloud drive types/);
+});
+
 test("authors' names, including a Chinese process-like suffix, are retained in both languages", () => {
   const title = "作者原名（独立进程）";
   for (const locale of ["en", "zh-Hans", "en"]) {

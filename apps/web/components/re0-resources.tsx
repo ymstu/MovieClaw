@@ -16,6 +16,11 @@ import {
   searchRe0,
   type Re0Resource,
 } from "@/lib/api/nanshare";
+import {
+  getPanSouStatus,
+  searchPanSou,
+  type PanSouResource,
+} from "@/lib/api/pansou";
 import { listStorageAccounts, type StorageAccount } from "@/lib/api/storage-accounts";
 import { useSession } from "@/lib/session";
 import {
@@ -101,9 +106,46 @@ const PAN_ORDER: Record<string, number> = {
   "123": 1,
   quark: 2,
   cloud189: 3,
+  tianyi: 3,
   guangya: 4,
   ed2k: 5,
+  aliyun: 6,
+  baidu: 7,
+  uc: 8,
+  xunlei: 9,
+  pikpak: 10,
+  mobile: 11,
+  magnet: 12,
+  others: 13,
 };
+
+const PANSOU_LABEL_KEYS: Record<string, string> = {
+  "115": "pan115",
+  "123": "pan123",
+  quark: "quark",
+  baidu: "baidu",
+  aliyun: "aliyun",
+  cloud189: "cloud189",
+  tianyi: "tianyi",
+  guangya: "guangya",
+  uc: "uc",
+  xunlei: "xunlei",
+  pikpak: "pikpak",
+  mobile: "mobile",
+  ed2k: "ed2k",
+  magnet: "magnet",
+  others: "others",
+};
+
+type Translator = ReturnType<typeof useTranslations>;
+
+function panSouTypeLabel(t: Translator, type: string, fallback: string): string {
+  const key = PANSOU_LABEL_KEYS[type];
+  if (key) {
+    return t(`media.pansou.panTypes.${key}` as never);
+  }
+  return fallback || type;
+}
 
 const PAN_LABEL_TYPES: Record<string, string> = {
   "115": "115",
@@ -157,8 +199,12 @@ function SiteIcon({ siteId }: { siteId: string }) {
   return <GlobeIcon className="size-4 shrink-0" />;
 }
 
+const PAN_ICON_ALIASES: Record<string, string> = {
+  tianyi: "cloud189",
+};
+
 function PanIcon({ type }: { type: string }) {
-  const src = PAN_ICON_SRC[type];
+  const src = PAN_ICON_SRC[type] ?? PAN_ICON_SRC[PAN_ICON_ALIASES[type]];
   if (src) {
     return (
       <img
@@ -201,6 +247,47 @@ export function groupRe0Resources(
         key,
         label: rawLabel || PAN_TYPE_LABELS[type] || rawType || otherLabel,
         type: type || PAN_LABEL_TYPES[rawLabel.toLowerCase()] || "",
+        resources: [],
+        order: groups.size,
+      };
+      groups.set(key, group);
+    }
+    group.resources.push(resource);
+  }
+  const unknownRank = Object.keys(PAN_ORDER).length;
+  const rank = (group: { type: string }) =>
+    PAN_ORDER[group.type] ?? (group.type ? unknownRank : unknownRank + 1);
+  return Array.from(groups.values())
+    .sort((a, b) => rank(a) - rank(b) || a.order - b.order)
+    .map(({ key, type, label, resources: items }) => ({ key, type, label, resources: items }));
+}
+
+export interface PanSouPanGroup {
+  key: string;
+  type: string;
+  label: string;
+  resources: PanSouResource[];
+}
+
+/** 按网盘分组盘搜结果，网盘类型顺序与 Re0 一致。 */
+export function groupPanSouResources(
+  resources: PanSouResource[],
+  labelFor: (type: string, fallback: string) => string,
+  sourceLabel?: string,
+): PanSouPanGroup[] {
+  const groups = new Map<string, PanSouPanGroup & { order: number }>();
+  for (const resource of resources) {
+    const rawType = (resource.pan_type ?? "").trim();
+    const type = rawType.toLowerCase();
+    const rawLabel = (resource.pan_label ?? "").trim();
+    const key = type ? `type:${type}` : rawLabel ? `label:${rawLabel.toLowerCase()}` : "other";
+    let group = groups.get(key);
+    if (!group) {
+      const baseLabel = labelFor(type, rawLabel);
+      group = {
+        key: `pansou:${key}`,
+        label: sourceLabel ? `${sourceLabel} · ${baseLabel}` : baseLabel,
+        type,
         resources: [],
         order: groups.size,
       };
@@ -630,6 +717,68 @@ function AddToLibraryDialog({
   );
 }
 
+function panSouLinks(resource: PanSouResource): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (raw?: string) => {
+    const link = (raw ?? "").trim();
+    if (!link || seen.has(link)) return;
+    if (!/^(https?:\/\/|magnet:|ed2k:\/\/)/i.test(link)) return;
+    seen.add(link);
+    out.push(link);
+  };
+  add(resource.url);
+  for (const link of stringList(resource.links)) add(link);
+  return out;
+}
+
+function PanSouResourceRow({ resource }: { resource: PanSouResource }) {
+  const t = useTranslations();
+  const title = resource.title || resource.name || resource.content || resource.key;
+  const content = (resource.content ?? "").trim();
+  const subtitle = content && content !== title ? content : "";
+  const tags = stringList(resource.tags);
+  const links = panSouLinks(resource);
+  const published = (resource.publish_time ?? "").trim();
+  const source = (resource.source ?? "").trim();
+  return (
+    <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
+      <div className="min-w-0 flex-1 basis-64">
+        <span className="text-body font-medium text-[var(--text)]" title={title}>
+          {title}
+        </span>
+        {subtitle && (
+          <p className="mt-0.5 line-clamp-2 text-caption leading-5 text-[var(--text-muted)]">
+            {subtitle}
+          </p>
+        )}
+        <LabelChips labels={tags} />
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-[var(--text-faint)]">
+          {source && <span>{source}</span>}
+          {published && <span>{published}</span>}
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {resource.password && (
+          <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-caption text-[var(--text-muted)]">
+            {t("media.re0.panLinkExtra", { code: resource.password })}
+          </span>
+        )}
+        {links.length > 0 && (
+          <a
+            href={links[0]}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"
+          >
+            {t("media.pansou.openLink")}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SiteResourceRow({
   resource,
   keyword,
@@ -745,6 +894,14 @@ type ResourceTab =
       resources: Re0Resource[];
     }
   | {
+      kind: "pansou";
+      key: string;
+      label: string;
+      type: string;
+      count: number;
+      resources: PanSouResource[];
+    }
+  | {
       kind: "site";
       key: string;
       label: string;
@@ -787,6 +944,10 @@ export function Re0Resources({
   const [siteItems, setSiteItems] = useState<TorrentHit[]>([]);
   const [siteStatuses, setSiteStatuses] = useState<SiteSearchStatus[]>([]);
   const [activeKey, setActiveKey] = useState("");
+  const [pansouState, setPansouState] = useState<"disabled" | "loading" | "ready" | "failed">(
+    canSearch && keywordText ? "loading" : "disabled",
+  );
+  const [pansouResources, setPansouResources] = useState<PanSouResource[]>([]);
 
   useEffect(() => {
     if (!tmdbId) {
@@ -812,6 +973,34 @@ export function Re0Resources({
     })();
     return () => controller.abort();
   }, [tmdbId, mediaType]);
+
+  useEffect(() => {
+    if (!canSearch || !keywordText) {
+      setPansouState("disabled");
+      setPansouResources([]);
+      return;
+    }
+    const controller = new AbortController();
+    setPansouState("loading");
+    setPansouResources([]);
+    (async () => {
+      try {
+        const status = await getPanSouStatus(controller.signal);
+        if (controller.signal.aborted) return;
+        if (!status.enabled || !status.configured) {
+          setPansouState("disabled");
+          return;
+        }
+        const result = await searchPanSou(keywordText, controller.signal);
+        if (controller.signal.aborted) return;
+        setPansouResources(result.resources ?? []);
+        setPansouState("ready");
+      } catch {
+        if (!controller.signal.aborted) setPansouState("failed");
+      }
+    })();
+    return () => controller.abort();
+  }, [canSearch, keywordText]);
 
   useEffect(() => {
     if (!canSearch || !keywordText) {
@@ -885,15 +1074,32 @@ export function Re0Resources({
     return () => controller.abort();
   }, [canSearch, keywordText, alsoKey, mediaType]);
 
-  if (re0State === "hidden" && sitesState === "disabled") return null;
+  if (re0State === "hidden" && sitesState === "disabled" && pansouState === "disabled") return null;
 
   const panGroups =
     re0State === "ready" ? groupRe0Resources(re0Resources, t("media.re0.otherPan")) : [];
+  const pansouGroups =
+    pansouState === "ready"
+      ? groupPanSouResources(
+          pansouResources,
+          (type, fallback) =>
+            type ? panSouTypeLabel(t, type, fallback || type) : fallback,
+          t("media.pansou.source"),
+        )
+      : [];
   const siteGroups =
     sitesState === "disabled" ? [] : groupSiteResources(siteItems, siteStatuses);
   const tabs: ResourceTab[] = [
     ...panGroups.map((group) => ({
       kind: "pan" as const,
+      key: group.key,
+      label: group.label,
+      type: group.type,
+      count: group.resources.length,
+      resources: group.resources,
+    })),
+    ...pansouGroups.map((group) => ({
+      kind: "pansou" as const,
       key: group.key,
       label: group.label,
       type: group.type,
@@ -913,14 +1119,18 @@ export function Re0Resources({
   const activeTab = tabs.find((tab) => tab.key === activeKey) ?? tabs[0];
   const loading =
     tabs.length === 0 &&
-    ((Boolean(tmdbId) && re0State === "loading") || sitesState === "loading");
+    ((Boolean(tmdbId) && re0State === "loading") ||
+      sitesState === "loading" ||
+      pansouState === "loading");
   const sitesFailed =
     sitesState === "failed" ||
     (sitesState === "ready" &&
       siteItems.length === 0 &&
       siteStatuses.length > 0 &&
       siteStatuses.every((status) => Boolean(status.error)));
-  const failed = tabs.length === 0 && (re0State === "failed" || sitesFailed);
+  const failed =
+    tabs.length === 0 &&
+    (re0State === "failed" || sitesFailed || pansouState === "failed");
 
   return (
     <section className="space-y-3">
@@ -955,7 +1165,7 @@ export function Re0Resources({
                       : "text-[var(--text-muted)] hover:bg-white/[0.07] hover:text-[var(--text)]"
                   }`}
                 >
-                  {tab.kind === "pan" ? (
+                  {tab.kind !== "site" ? (
                     <PanIcon type={tab.type} />
                   ) : tab.panType ? (
                     <PanIcon type={tab.panType} />
@@ -985,15 +1195,19 @@ export function Re0Resources({
                     canImport={canImport}
                   />
                 ))
-              : activeTab.resources.map((resource) => (
-                  <SiteResourceRow
-                    key={`${resource.site_id}:${resource.torrent_id}`}
-                    resource={resource}
-                    keyword={keywordText}
-                    mediaType={mediaType}
-                    tmdbId={tmdbId}
-                  />
-                ))}
+              : activeTab.kind === "pansou"
+                ? activeTab.resources.map((resource) => (
+                    <PanSouResourceRow key={resource.key} resource={resource} />
+                  ))
+                : activeTab.resources.map((resource) => (
+                    <SiteResourceRow
+                      key={`${resource.site_id}:${resource.torrent_id}`}
+                      resource={resource}
+                      keyword={keywordText}
+                      mediaType={mediaType}
+                      tmdbId={tmdbId}
+                    />
+                  ))}
           </div>
         </div>
       )}
