@@ -535,7 +535,7 @@ export function MediaDetailView({
           固定线开始，不随简介长短上下漂移——简介短时下方留黑色空档。 */}
       <div className="detail-lead">
       {/* —— 3. 头部信息区 —— */}
-      <div className={`relative z-10 pt-12 content-inset max-md:pt-3`}>
+      <div className={`relative z-10 pt-20 content-inset max-md:pt-3`}>
         <div
           className={
             isDouban
