@@ -673,24 +673,25 @@ func (a *App) failCloudPrepare(ctx context.Context, rec *library.CloudFileRecord
 func selectCloudFile(rec *library.CloudFileRecord, files []panquark.OfflineFile) *panquark.OfflineFile {
 	videos := make([]panquark.OfflineFile, 0, len(files))
 	for _, f := range files {
-		if isCloudVideo(f.FileName) {
+		if isCloudVideo(f.FileName) || isCloudVideo(f.Path) {
 			videos = append(videos, f)
 		}
 	}
-	if len(videos) == 0 {
-		videos = files
+	pool := videos
+	if len(pool) == 0 {
+		pool = files
 	}
 	if rec.SelectedFileName != "" {
-		for i := range videos {
-			if videos[i].FileName == rec.SelectedFileName && (rec.SelectedFileSize == 0 || videos[i].Size == rec.SelectedFileSize) {
-				return &videos[i]
+		for i := range pool {
+			if pool[i].FileName == rec.SelectedFileName && (rec.SelectedFileSize == 0 || pool[i].Size == rec.SelectedFileSize) {
+				return &pool[i]
 			}
 		}
 	}
 	if rec.SelectedFileNo != nil {
-		for i := range videos {
-			if videos[i].FileNo == *rec.SelectedFileNo {
-				return &videos[i]
+		for i := range pool {
+			if pool[i].FileNo == *rec.SelectedFileNo {
+				return &pool[i]
 			}
 		}
 	}
@@ -698,19 +699,32 @@ func selectCloudFile(rec *library.CloudFileRecord, files []panquark.OfflineFile)
 		want := fmt.Sprintf("S%02dE%02d", *rec.Season, *rec.Episode)
 		var matches []panquark.OfflineFile
 		for _, f := range videos {
-			if strings.Contains(strings.ToUpper(f.FileName), want) {
+			if strings.Contains(strings.ToUpper(f.FileName), want) || strings.Contains(strings.ToUpper(f.Path), want) {
 				matches = append(matches, f)
 			}
 		}
-		if len(matches) == 1 {
-			return &matches[0]
+		if len(matches) > 0 {
+			return largestCloudFile(matches)
 		}
 		return nil
 	}
-	if len(videos) == 1 {
-		return &videos[0]
+	if len(videos) > 0 {
+		return largestCloudFile(videos)
+	}
+	if len(files) == 1 {
+		return &files[0]
 	}
 	return nil
+}
+
+func largestCloudFile(files []panquark.OfflineFile) *panquark.OfflineFile {
+	best := 0
+	for i := 1; i < len(files); i++ {
+		if files[i].Size > files[best].Size {
+			best = i
+		}
+	}
+	return &files[best]
 }
 
 func cloudCandidates(rec *library.CloudFileRecord, files []panquark.OfflineFile) []library.CloudCandidate {

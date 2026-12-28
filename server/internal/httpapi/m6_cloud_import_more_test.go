@@ -94,7 +94,7 @@ func waitCloudReady(t *testing.T, app *App, admin []*http.Cookie, fileID int64) 
 	return nil
 }
 
-func TestCloudTVImportPickerRemembersSelectionAndAutoMatchesEpisode(t *testing.T) {
+func TestCloudTVImportAutoSelectsLargestMatchingEpisode(t *testing.T) {
 	app, fake, tmdb := newCloudTestApp(t)
 	tmdb.addShow(900, "测试剧集", 2024, 2)
 	admin := adminCookies(t, app)
@@ -123,39 +123,16 @@ func TestCloudTVImportPickerRemembersSelectionAndAutoMatchesEpisode(t *testing.T
 		t.Fatalf("import called Quark: parse=%d submit=%d", fake.parseCalls, fake.submitCalls)
 	}
 
+	// E01 has two matching qualities; pick the largest automatically.
 	jobID, _ := prepareCloudForTest(t, app, admin, e01FileID)
 	if job := waitJobDone(t, app, jobID); job.Status != jobs.Succeeded {
-		t.Fatalf("needs-selection job status=%s err=%v", job.Status, job.Error)
+		t.Fatalf("e01 job status=%s err=%v", job.Status, job.Error)
 	}
-	view := cloudStateFor(t, app, admin, e01FileID)
-	if view["state"] != "needs_selection" {
-		t.Fatalf("expected needs_selection, got %v", view)
+	view := waitCloudReady(t, app, admin, e01FileID)
+	if view["selected_file_name"] != "Show.S01E01.1080p.mkv" || view["remote_file_id"] != "fid-11" {
+		t.Fatalf("e01 view=%v", view)
 	}
-	candidates, _ := view["candidates"].([]any)
-	if len(candidates) != 3 {
-		t.Fatalf("candidates=%v", candidates)
-	}
-	if fake.submitCalls != 0 {
-		t.Fatalf("ambiguous selection submitted offline task: %d", fake.submitCalls)
-	}
-
 	cloudFileID := int64(view["id"].(float64))
-	rec := doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/cloud-files/%d/select-file", cloudFileID),
-		`{"file_no":12,"file_name":"Show.S01E01.720p.mkv","size":50}`, nil, admin...)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("select file status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	selectJobID, _ := dataMap(t, rec)["job_id"].(string)
-	if selectJobID == "" {
-		t.Fatalf("select file missing job id: %s", rec.Body.String())
-	}
-	if job := waitJobDone(t, app, selectJobID); job.Status != jobs.Succeeded {
-		t.Fatalf("select job status=%s err=%v", job.Status, job.Error)
-	}
-	view = waitCloudReady(t, app, admin, e01FileID)
-	if view["selected_file_name"] != "Show.S01E01.720p.mkv" || view["remote_file_id"] != "fid-12" {
-		t.Fatalf("selected view=%v", view)
-	}
 	var tvDir string
 	if err := app.DB.SQL.QueryRow(`SELECT remote_dir_path FROM library_cloud_file WHERE id = ?`, cloudFileID).Scan(&tvDir); err != nil {
 		t.Fatal(err)
@@ -163,15 +140,8 @@ func TestCloudTVImportPickerRemembersSelectionAndAutoMatchesEpisode(t *testing.T
 	if !strings.HasSuffix(tvDir, "/Season 01") {
 		t.Fatalf("tv remote dir=%q", tvDir)
 	}
-	fake.mu.Lock()
-	gotSelected := append([]int(nil), fake.selected...)
-	submitCalls := fake.submitCalls
-	fake.mu.Unlock()
-	if submitCalls != 1 || len(gotSelected) != 1 || gotSelected[0] != 12 {
-		t.Fatalf("submitted=%v calls=%d", gotSelected, submitCalls)
-	}
 
-	// E02 has a single S01E02 match and auto-selects without a picker.
+	// E02 has a single S01E02 match and auto-selects as well.
 	jobID, _ = prepareCloudForTest(t, app, admin, e02FileID)
 	if job := waitJobDone(t, app, jobID); job.Status != jobs.Succeeded {
 		t.Fatalf("e02 job status=%s err=%v", job.Status, job.Error)
@@ -186,10 +156,111 @@ func TestCloudTVImportPickerRemembersSelectionAndAutoMatchesEpisode(t *testing.T
 		t.Fatalf("e01 re-prepare=%v", again)
 	}
 	fake.mu.Lock()
-	if fake.submitCalls != 2 || fake.parseCalls != 3 {
-		t.Fatalf("after e02: submit=%d parse=%d", fake.submitCalls, fake.parseCalls)
-	}
+	gotSelected := append([]int(nil), fake.selected...)
+	submitCalls := fake.submitCalls
+	parseCalls := fake.parseCalls
 	fake.mu.Unlock()
+	if submitCalls != 2 || parseCalls != 2 {
+		t.Fatalf("after e02: submit=%d parse=%d", submitCalls, parseCalls)
+	}
+	if len(gotSelected) != 1 || gotSelected[0] != 13 {
+		t.Fatalf("last submitted=%v", gotSelected)
+	}
+}
+
+func TestCloudImportMovieAutoSelectsLargestVideoAmongMultipleFiles(t *testing.T) {
+	app, fake, tmdb := newCloudTestApp(t)
+	tmdb.addMovie(551, "多文件电影", 2024)
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	fake.parseFiles = []fakeCloudFile{
+		{FileNo: 21, FileName: "Movie.2024.sample.mkv", Size: 20, Path: "Movie/Movie.2024.sample.mkv", FID: "fid-21"},
+		{FileNo: 22, FileName: "Movie.2024.720p.mkv", Size: 500, Path: "Movie/Movie.2024.720p.mkv", FID: "fid-22"},
+		{FileNo: 23, FileName: "Movie.2024.1080p.mkv", Size: 1000, Path: "Movie/Movie.2024.1080p.mkv", FID: "fid-23"},
+		{FileNo: 24, FileName: "Movie.2024.chs.srt", Size: 2, Path: "Movie/Movie.2024.chs.srt", FID: "fid-24"},
+	}
+	libID := createCloudLibrary(t, app, admin, "movie", true, "")
+	magnet := "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF16&dn=Movie"
+	importCloudForTest(t, app, admin, libID,
+		fmt.Sprintf(`{"provider":"quark","account_id":%d,"magnet_url":%q,"title":"多文件电影","tmdb_id":551,"year":2024}`, accountID, magnet))
+	var fileID int64
+	if err := app.DB.SQL.QueryRow(`SELECT id FROM library_file WHERE library_id = ? LIMIT 1`, libID).Scan(&fileID); err != nil {
+		t.Fatal(err)
+	}
+	jobID, _ := prepareCloudForTest(t, app, admin, fileID)
+	if job := waitJobDone(t, app, jobID); job.Status != jobs.Succeeded {
+		t.Fatalf("movie job status=%s err=%v", job.Status, job.Error)
+	}
+	view := waitCloudReady(t, app, admin, fileID)
+	if view["selected_file_name"] != "Movie.2024.1080p.mkv" || view["remote_file_id"] != "fid-23" {
+		t.Fatalf("movie view=%v", view)
+	}
+	fake.mu.Lock()
+	gotSelected := append([]int(nil), fake.selected...)
+	submitCalls := fake.submitCalls
+	fake.mu.Unlock()
+	if submitCalls != 1 || len(gotSelected) != 1 || gotSelected[0] != 23 {
+		t.Fatalf("submitted=%v calls=%d", gotSelected, submitCalls)
+	}
+}
+
+func TestCloudTVImportFallsBackToPickerWhenEpisodeUnmatched(t *testing.T) {
+	app, fake, tmdb := newCloudTestApp(t)
+	tmdb.addShow(901, "命名不同剧集", 2024, 1)
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	fake.parseFiles = []fakeCloudFile{
+		{FileNo: 31, FileName: "Show.Ep01.mkv", Size: 100, Path: "Show/Show.Ep01.mkv", FID: "fid-31"},
+		{FileNo: 32, FileName: "Show.Ep01.720p.mkv", Size: 50, Path: "Show/Show.Ep01.720p.mkv", FID: "fid-32"},
+	}
+	libID := createCloudLibrary(t, app, admin, "tv", true, "")
+	magnet := "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF17&dn=Show"
+	importCloudForTest(t, app, admin, libID,
+		fmt.Sprintf(`{"provider":"quark","account_id":%d,"magnet_url":%q,"title":"命名不同剧集","tmdb_id":901,"year":2024,"season":1,"episodes":[1]}`, accountID, magnet))
+	var fileID int64
+	if err := app.DB.SQL.QueryRow(`SELECT id FROM library_file WHERE library_id = ? LIMIT 1`, libID).Scan(&fileID); err != nil {
+		t.Fatal(err)
+	}
+	jobID, _ := prepareCloudForTest(t, app, admin, fileID)
+	if job := waitJobDone(t, app, jobID); job.Status != jobs.Succeeded {
+		t.Fatalf("unmatched job status=%s err=%v", job.Status, job.Error)
+	}
+	view := cloudStateFor(t, app, admin, fileID)
+	if view["state"] != "needs_selection" {
+		t.Fatalf("expected needs_selection, got %v", view)
+	}
+	candidates, _ := view["candidates"].([]any)
+	if len(candidates) != 2 {
+		t.Fatalf("candidates=%v", candidates)
+	}
+	if fake.submitCalls != 0 {
+		t.Fatalf("ambiguous selection submitted offline task: %d", fake.submitCalls)
+	}
+
+	cloudFileID := int64(view["id"].(float64))
+	rec := doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/cloud-files/%d/select-file", cloudFileID),
+		`{"file_no":32,"file_name":"Show.Ep01.720p.mkv","size":50}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("select file status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	selectJobID, _ := dataMap(t, rec)["job_id"].(string)
+	if selectJobID == "" {
+		t.Fatalf("select file missing job id: %s", rec.Body.String())
+	}
+	if job := waitJobDone(t, app, selectJobID); job.Status != jobs.Succeeded {
+		t.Fatalf("select job status=%s err=%v", job.Status, job.Error)
+	}
+	view = waitCloudReady(t, app, admin, fileID)
+	if view["selected_file_name"] != "Show.Ep01.720p.mkv" || view["remote_file_id"] != "fid-32" {
+		t.Fatalf("selected view=%v", view)
+	}
+	fake.mu.Lock()
+	gotSelected := append([]int(nil), fake.selected...)
+	submitCalls := fake.submitCalls
+	fake.mu.Unlock()
+	if submitCalls != 1 || len(gotSelected) != 1 || gotSelected[0] != 32 {
+		t.Fatalf("submitted=%v calls=%d", gotSelected, submitCalls)
+	}
 }
 
 func TestCloudImportPrepareAdminOnlyAndSessionNotReady(t *testing.T) {
