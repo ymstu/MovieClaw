@@ -35,13 +35,6 @@ function dependenciesFor(locale, overrides = {}) {
     },
     "@/lib/api/search": {
       streamSearchTorrents: async () => {},
-      searchUhdcQuark: async () => ({
-        site_id: "uhdc_quark",
-        site_name: "UHDC夸克",
-        items: [],
-        elapsed_ms: 1,
-        error: null,
-      }),
     },
     "@/lib/session": { useSession: () => ({ session: { role: "member" } }) },
     "@/lib/api/libraries": {
@@ -398,13 +391,6 @@ test("resource panel auto-searches built-in sites on mount without search histor
       searchRe0: async () => ({ account_name: "", resources: [] }),
     },
     "@/lib/api/search": {
-      searchUhdcQuark: async () => ({
-        site_id: "uhdc_quark",
-        site_name: "UHDC夸克",
-        items: [],
-        elapsed_ms: 1,
-        error: null,
-      }),
       streamSearchTorrents: async (params, onEvent) => {
         calls.push(params);
         onEvent({
@@ -454,6 +440,7 @@ test("resource panel auto-searches built-in sites on mount without search histor
       posterMode: false,
       skipHistory: true,
     },
+    includeUhdcQuark: true,
   });
   assert.match(html, />资源<\/h2>/);
   assert.match(html, /aria-selected="true"[^>]*><img[^>]*src="\/site-icons\/uhdc\.png"[^>]*>UHDC<span[^>]*>1<\/span>/);
@@ -504,6 +491,7 @@ test("resource panel streams site tabs as each site returns", async () => {
   const sites = [
     { site_id: "btbtla", site_name: "BT影视" },
     { site_id: "uhdc", site_name: "UHDC" },
+    { site_id: "uhdc_quark", site_name: "UHDC夸克" },
   ];
   const mounted = mountWithEffects("zh-Hans", {
     "@/lib/api/nanshare": {
@@ -511,13 +499,6 @@ test("resource panel streams site tabs as each site returns", async () => {
       searchRe0: async () => ({ account_name: "", resources: [] }),
     },
     "@/lib/api/search": {
-      searchUhdcQuark: async () => ({
-        site_id: "uhdc_quark",
-        site_name: "UHDC夸克",
-        items: [quarkItem],
-        elapsed_ms: 3,
-        error: null,
-      }),
       streamSearchTorrents: async (_params, onEvent) => {
         onEvent({
           type: "start",
@@ -527,6 +508,10 @@ test("resource panel streams site tabs as each site returns", async () => {
           type: "site_result",
           data: { site_id: "uhdc", site_name: "UHDC", count: 1, elapsed_ms: 5, items: [firstItem] },
         });
+        onEvent({
+          type: "site_result",
+          data: { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, elapsed_ms: 6, items: [quarkItem] },
+        });
         await secondGate;
         onEvent({
           type: "site_result",
@@ -535,11 +520,12 @@ test("resource panel streams site tabs as each site returns", async () => {
         onEvent({
           type: "done",
           data: {
-            total: 2,
+            total: 3,
             elapsed_ms: 20,
             sites: [
               { site_id: "btbtla", site_name: "BT影视", count: 1, error: null, elapsed_ms: 20 },
               { site_id: "uhdc", site_name: "UHDC", count: 1, error: null, elapsed_ms: 5 },
+              { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, error: null, elapsed_ms: 6 },
             ],
           },
         });
@@ -591,14 +577,31 @@ test("UHDC quark row renders a separate tab with open-link action and no downloa
       searchRe0: async () => ({ account_name: "", resources: [] }),
     },
     "@/lib/api/search": {
-      searchUhdcQuark: async () => ({
-        site_id: "uhdc_quark",
-        site_name: "UHDC夸克",
-        items: [quarkItem],
-        elapsed_ms: 3,
-        error: null,
-      }),
-      streamSearchTorrents: async () => {},
+      streamSearchTorrents: async (_params, onEvent) => {
+        onEvent({
+          type: "start",
+          data: {
+            keyword: "流浪地球",
+            also_keywords: null,
+            label: null,
+            categories: ["movie"],
+            page: 1,
+            sites: [{ site_id: "uhdc_quark", site_name: "UHDC夸克" }],
+          },
+        });
+        onEvent({
+          type: "site_result",
+          data: { site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, elapsed_ms: 3, items: [quarkItem] },
+        });
+        onEvent({
+          type: "done",
+          data: {
+            total: 1,
+            elapsed_ms: 3,
+            sites: [{ site_id: "uhdc_quark", site_name: "UHDC夸克", count: 1, error: null, elapsed_ms: 3 }],
+          },
+        });
+      },
     },
   });
   const props = { tmdbId: 1368337, mediaType: "movie", keyword: "流浪地球", canSearch: true };

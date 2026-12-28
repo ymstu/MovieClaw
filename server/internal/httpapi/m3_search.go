@@ -50,7 +50,6 @@ const maxSearchPresets = 20
 func (a *App) registerSearchRoutes(r chi.Router) {
 	r.Get("/api/v1/search/torrents", a.handleSearchTorrents)
 	r.Get("/api/v1/search/torrents/stream", a.handleSearchTorrentsStream)
-	r.Get("/api/v1/search/uhdc-quark", a.handleSearchUhdcQuark)
 	r.Get("/api/v1/search/presets", a.handleSearchPresetsGet)
 	r.Put("/api/v1/search/presets", a.handleSearchPresetsPut)
 	r.Post("/api/v1/search/titles", a.handleSearchTitles)
@@ -1372,6 +1371,12 @@ func siteSearchFallbackKeywords(terms []string) []string {
 }
 
 func (a *App) searchOneSite(ctx context.Context, cfg sites.SiteConfig, keyword string, also []string, page int) searchSiteResult {
+	return a.searchOneSiteWith(ctx, cfg, keyword, also, page, a.fetchSiteSearch)
+}
+
+type siteSearchFunc func(context.Context, sites.SiteConfig, []string, int) ([]map[string]any, *bool, error)
+
+func (a *App) searchOneSiteWith(ctx context.Context, cfg sites.SiteConfig, keyword string, also []string, page int, fetch siteSearchFunc) searchSiteResult {
 	started := time.Now()
 	res := searchSiteResult{SiteID: cfg.SiteID, SiteName: cfg.DisplayName}
 	terms := []string{keyword}
@@ -1380,10 +1385,10 @@ func (a *App) searchOneSite(ctx context.Context, cfg sites.SiteConfig, keyword s
 	} else {
 		terms = append(terms, also...)
 	}
-	found, hasMore, err := a.fetchSiteSearch(ctx, cfg, terms, page)
+	found, hasMore, err := fetch(ctx, cfg, terms, page)
 	if err == nil && len(found) == 0 && page == 1 {
 		if fallback := siteSearchFallbackKeywords(terms); len(fallback) > 0 {
-			if more, moreHasMore, fallbackErr := a.fetchSiteSearch(ctx, cfg, fallback, page); fallbackErr == nil {
+			if more, moreHasMore, fallbackErr := fetch(ctx, cfg, fallback, page); fallbackErr == nil {
 				found, hasMore = more, moreHasMore
 			}
 		}
@@ -1406,17 +1411,18 @@ func (a *App) searchOneSite(ctx context.Context, cfg sites.SiteConfig, keyword s
 }
 
 type searchParams struct {
-	Keyword    string
-	Also       []string
-	Categories []string
-	Sites      []string
-	Label      *string
-	LabelKey   *string
-	LabelText  string
-	Page       int
-	PosterMode bool
-	NoHistory  bool
-	Allowed    map[string]bool
+	Keyword          string
+	Also             []string
+	Categories       []string
+	Sites            []string
+	Label            *string
+	LabelKey         *string
+	LabelText        string
+	Page             int
+	PosterMode       bool
+	NoHistory        bool
+	IncludeUhdcQuark bool
+	Allowed          map[string]bool
 }
 
 func (p *searchParams) historyLabel() *string {
@@ -1464,14 +1470,17 @@ func parseSearchParams(w http.ResponseWriter, r *http.Request, locale string) (*
 			p.LabelText = tr
 		}
 	}
-	for _, key := range []string{"no_history", "poster_mode"} {
+	for _, key := range []string{"no_history", "poster_mode", "include_uhdc_quark"} {
 		if raw := q.Get(key); raw != "" {
 			switch strings.ToLower(raw) {
 			case "true", "1", "yes", "on":
-				if key == "no_history" {
+				switch key {
+				case "no_history":
 					p.NoHistory = true
-				} else {
+				case "poster_mode":
 					p.PosterMode = true
+				default:
+					p.IncludeUhdcQuark = true
 				}
 			case "false", "0", "no", "off":
 			default:
@@ -1710,8 +1719,8 @@ func searchRunKey(owner int64, p *searchParams, record bool) string {
 		}
 		sort.Strings(allowed)
 	}
-	return fmt.Sprintf("%d|%s|%s|%s|%s|%s|%s|%t|%d|%s", owner, p.Keyword, strings.Join(also, "\x1f"),
-		strings.Join(cats, "\x1f"), strings.Join(siteList, "\x1f"), label, labelKey, record, p.Page, strings.Join(allowed, ","))
+	return fmt.Sprintf("%d|%s|%s|%s|%s|%s|%s|%t|%t|%d|%s", owner, p.Keyword, strings.Join(also, "\x1f"),
+		strings.Join(cats, "\x1f"), strings.Join(siteList, "\x1f"), label, labelKey, record, p.IncludeUhdcQuark, p.Page, strings.Join(allowed, ","))
 }
 
 func (reg *searchRunRegistry) getOrStart(key string, fresh bool, start func() *searchRun) *searchRun {
@@ -1751,10 +1760,23 @@ func (a *App) startSearchRun(ctx context.Context, p *searchParams, cfgs []sites.
 		if record && p.Keyword != "" && p.Page == 1 {
 			hid, _ = a.recordSearchHistory(runCtx, p.Keyword, p.historyLabel(), p.LabelKey, p.Categories, p.Sites, p.Also, p.PosterMode, "torrent", owner)
 		}
-		started := time.Now()
-		siteList := make([]map[string]any, 0, len(cfgs))
+		type searchTask struct {
+			cfg   sites.SiteConfig
+			fetch siteSearchFunc
+		}
+		tasks := make([]searchTask, 0, len(cfgs)+1)
 		for _, cfg := range cfgs {
-			siteList = append(siteList, map[string]any{"site_id": cfg.SiteID, "site_name": cfg.DisplayName})
+			tasks = append(tasks, searchTask{cfg: cfg, fetch: a.fetchSiteSearch})
+			if p.IncludeUhdcQuark && cfg.SiteID == "uhdc" && strings.TrimSpace(p.Keyword) != "" {
+				if quarkCfg, ok := uhdcQuarkSiteConfig(); ok {
+					tasks = append(tasks, searchTask{cfg: quarkCfg, fetch: a.fetchUhdcPanSearch})
+				}
+			}
+		}
+		started := time.Now()
+		siteList := make([]map[string]any, 0, len(tasks))
+		for _, task := range tasks {
+			siteList = append(siteList, map[string]any{"site_id": task.cfg.SiteID, "site_name": task.cfg.DisplayName})
 		}
 		var also any
 		if len(p.Also) > 0 {
@@ -1782,25 +1804,25 @@ func (a *App) startSearchRun(ctx context.Context, p *searchParams, cfgs []sites.
 			idx int
 			res searchSiteResult
 		}
-		ch := make(chan indexed, len(cfgs))
-		for i, cfg := range cfgs {
-			run.appendEvent("site_start", map[string]any{"site_id": cfg.SiteID, "site_name": cfg.DisplayName})
-			go func(idx int, cfg sites.SiteConfig) {
-				ch <- indexed{idx: idx, res: a.searchOneSite(runCtx, cfg, p.Keyword, p.Also, p.Page)}
-			}(i, cfg)
+		ch := make(chan indexed, len(tasks))
+		for i, task := range tasks {
+			run.appendEvent("site_start", map[string]any{"site_id": task.cfg.SiteID, "site_name": task.cfg.DisplayName})
+			go func(idx int, task searchTask) {
+				ch <- indexed{idx: idx, res: a.searchOneSiteWith(runCtx, task.cfg, p.Keyword, p.Also, p.Page, task.fetch)}
+			}(i, task)
 		}
-		results := make([]searchSiteResult, len(cfgs))
+		results := make([]searchSiteResult, len(tasks))
 		doneCount := 0
-		for doneCount < len(cfgs) {
+		for doneCount < len(tasks) {
 			select {
 			case <-runCtx.Done():
 				for i := range results {
 					if results[i].SiteID == "" {
-						cfg := cfgs[i]
+						cfg := tasks[i].cfg
 						results[i] = searchSiteResult{SiteID: cfg.SiteID, SiteName: cfg.DisplayName, Err: "search timed out", ElapsedMs: time.Since(started).Milliseconds()}
 					}
 				}
-				doneCount = len(cfgs)
+				doneCount = len(tasks)
 			case r := <-ch:
 				results[r.idx] = r.res
 				doneCount++

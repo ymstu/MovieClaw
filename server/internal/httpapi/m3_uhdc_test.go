@@ -8,7 +8,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
@@ -153,19 +156,34 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	if !ok || quarkCfg.SiteID != "uhdc_quark" || quarkCfg.DisplayName != "UHDC夸克" {
 		t.Fatalf("uhdc quark virtual config=%+v ok=%v", quarkCfg, ok)
 	}
-	var sawPanList, sawMagnetList bool
+	var magnetHits, panHits atomic.Int32
+	var parallelMode atomic.Bool
+	var arrived atomic.Int32
+	bothArrived := make(chan struct{})
+	var closeBoth sync.Once
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		switch r.URL.Path {
 		case "/api/v1/lists":
+			if parallelMode.Load() {
+				if arrived.Add(1) == 2 {
+					closeBoth.Do(func() { close(bothArrived) })
+				}
+				select {
+				case <-bothArrived:
+				case <-time.After(time.Second):
+					http.Error(w, "magnet and quark searches ran serially", http.StatusGatewayTimeout)
+					return
+				}
+			}
 			switch q.Get("down_type") {
 			case "1":
-				sawMagnetList = true
+				magnetHits.Add(1)
 				_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"items":[
 					{"id":"1-517527","index_id":517527,"name":"<em>新聊斋</em>磁力版","down_cond":0,"down_type":1}
 				],"pageInfo":{"total":1,"currentPage":1,"pageSize":30,"totalPage":1}}}`))
 			case "4":
-				sawPanList = true
+				panHits.Add(1)
 				if q.Get("name") != "新聊斋" {
 					t.Errorf("pan lists keyword=%q", q.Get("name"))
 				}
@@ -213,17 +231,61 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	if statuses := data["sites"].([]any); len(statuses) != 1 || statuses[0].(map[string]any)["site_id"] != "uhdc" {
 		t.Fatalf("magnet statuses=%v", statuses)
 	}
+	if magnetHits.Load() != 1 || panHits.Load() != 0 {
+		t.Fatalf("global search hits magnet=%d pan=%d, want 1/0", magnetHits.Load(), panHits.Load())
+	}
 
-	// Detail panel fetches UHDC Quark resources through its own endpoint.
-	rec = doRequest(t, app, http.MethodGet, "/api/v1/search/uhdc-quark?keyword="+url.QueryEscape("新聊斋"), "", nil, admin...)
+	// Detail panel streams magnet and Quark resources in one request while the
+	// two UHDC list calls run concurrently.
+	magnetHits.Store(0)
+	panHits.Store(0)
+	parallelMode.Store(true)
+	rec = doRequest(t, app, http.MethodGet,
+		"/api/v1/search/torrents/stream?keyword="+url.QueryEscape("新聊斋")+"&sites=uhdc&include_uhdc_quark=true&no_history=true&fresh=1",
+		"", nil, admin...)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("quark status=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("stream status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	quarkData := dataMap(t, rec)
-	if quarkData["site_id"] != "uhdc_quark" || quarkData["site_name"] != "UHDC夸克" || quarkData["error"] != nil || quarkData["has_more"] != true {
-		t.Fatalf("quark data=%v", quarkData)
+	if magnetHits.Load() != 1 || panHits.Load() != 1 {
+		t.Fatalf("stream hits magnet=%d pan=%d, want 1/1", magnetHits.Load(), panHits.Load())
 	}
-	quarkItems := quarkData["items"].([]any)
+	siteResults := map[string]map[string]any{}
+	doneSites := map[string]map[string]any{}
+	event := ""
+	for _, line := range strings.Split(rec.Body.String(), "\n") {
+		if strings.HasPrefix(line, "event: ") {
+			event = strings.TrimPrefix(line, "event: ")
+			continue
+		}
+		if !strings.HasPrefix(line, "data: ") {
+			continue
+		}
+		var payload map[string]any
+		if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &payload); err != nil {
+			t.Fatalf("decode %s event %q: %v", event, line, err)
+		}
+		switch event {
+		case "site_result":
+			siteResults[payload["site_id"].(string)] = payload
+		case "done":
+			for _, raw := range payload["sites"].([]any) {
+				st := raw.(map[string]any)
+				doneSites[st["site_id"].(string)] = st
+			}
+		}
+	}
+	magnetResult, ok := siteResults["uhdc"]
+	if !ok {
+		t.Fatalf("missing uhdc site_result: %s", rec.Body.String())
+	}
+	if magnetItems := magnetResult["items"].([]any); len(magnetItems) != 1 || magnetItems[0].(map[string]any)["site_id"] != "uhdc" {
+		t.Fatalf("magnet result=%v", magnetResult)
+	}
+	quarkResult, ok := siteResults["uhdc_quark"]
+	if !ok {
+		t.Fatalf("missing uhdc_quark site_result: %s", rec.Body.String())
+	}
+	quarkItems := quarkResult["items"].([]any)
 	if len(quarkItems) != 2 {
 		t.Fatalf("quark items=%v", quarkItems)
 	}
@@ -237,6 +299,12 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	}
 	if got := fmt.Sprint(quark["attrs"].(map[string]any)["site_labels"]); got != "[4K 24FPS SDR]" {
 		t.Fatalf("quark site_labels=%s", got)
+	}
+	if st := doneSites["uhdc_quark"]; st == nil || st["site_name"] != "UHDC夸克" || st["count"] != float64(2) || st["has_more"] != true {
+		t.Fatalf("done uhdc_quark status=%v", st)
+	}
+	if st := doneSites["uhdc"]; st == nil || st["count"] != float64(1) || st["has_more"] != false {
+		t.Fatalf("done uhdc status=%v", st)
 	}
 
 	// Resolve endpoint on the real UHDC site returns the Quark share link and extraction code.
@@ -252,9 +320,6 @@ func TestUhdcQuarkPanelResourcesSeparateAndResolve(t *testing.T) {
 	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc/resolve-download", fmt.Sprintf(`{"url":%q}`, cfg.WebBaseURL+"/resource/detail?id=2-395042"), nil, admin...)
 	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "请先登录再下载该资源") {
 		t.Fatalf("login-gated resolve status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	if !sawMagnetList || !sawPanList {
-		t.Fatalf("sawMagnetList=%v sawPanList=%v", sawMagnetList, sawPanList)
 	}
 }
 

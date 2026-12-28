@@ -373,6 +373,8 @@ export interface SearchParams {
    * 离开搜索页再回来、刷新都直接接上那次搜索，不重新打站（#920）
    */
   fresh?: boolean;
+  /** 详情页资源面板用：UHDC 磁力与夸克网盘资源在一次流式搜索里并行返回 */
+  includeUhdcQuark?: boolean;
 }
 
 /**
@@ -391,7 +393,7 @@ export function searchTorrents(
   );
 }
 
-function searchParamsOf({ keyword, also, scope, page, fresh }: SearchParams): URLSearchParams {
+function searchParamsOf({ keyword, also, scope, page, fresh, includeUhdcQuark }: SearchParams): URLSearchParams {
   const params = new URLSearchParams({ keyword });
   for (const word of also ?? []) params.append("also_keywords", word);
   for (const c of scope?.categories ?? []) params.append("categories", c);
@@ -404,28 +406,8 @@ function searchParamsOf({ keyword, also, scope, page, fresh }: SearchParams): UR
   if (scope?.posterMode) params.set("poster_mode", "true");
   if (page && page > 1) params.set("page", String(page));
   if (fresh) params.set("fresh", "true");
+  if (includeUhdcQuark) params.set("include_uhdc_quark", "true");
   return params;
-}
-
-/* —— UHDC 夸克网盘资源（仅详情页资源面板独立标签页使用） —— */
-
-export interface UhdcQuarkSearchResult {
-  site_id: string;
-  site_name: string;
-  items: TorrentHit[];
-  has_more?: boolean | null;
-  elapsed_ms: number;
-  error: string | null;
-}
-
-/** 详情页资源面板单独拉取 UHDC 夸克网盘资源，不参与全局站点搜索。 */
-export function searchUhdcQuark(
-  { keyword, also }: { keyword: string; also?: string[] },
-  init?: RequestInit,
-): Promise<UhdcQuarkSearchResult> {
-  const params = new URLSearchParams({ keyword });
-  for (const word of also ?? []) params.append("also_keywords", word);
-  return unwrap(request<ApiEnvelope<UhdcQuarkSearchResult>>(`/search/uhdc-quark?${params}`, init));
 }
 
 /* —— SSE 流式搜索（GET /search/torrents/stream） —— */

@@ -19,7 +19,6 @@ import {
 import { listStorageAccounts, type StorageAccount } from "@/lib/api/storage-accounts";
 import { useSession } from "@/lib/session";
 import {
-  searchUhdcQuark,
   streamSearchTorrents,
   type SiteSearchStatus,
   type TorrentHit,
@@ -820,6 +819,7 @@ export function Re0Resources({
           posterMode: false,
           skipHistory: true,
         },
+        includeUhdcQuark: true,
       },
       (event) => {
         if (controller.signal.aborted) return;
@@ -858,29 +858,6 @@ export function Re0Resources({
     ).catch(() => {
       if (!controller.signal.aborted) setSitesState("failed");
     });
-    searchUhdcQuark({ keyword: keywordText, also }, { signal: controller.signal })
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        upsertSiteStatus({
-          site_id: result.site_id || "uhdc_quark",
-          site_name: result.site_name || "UHDC夸克",
-          count: result.items?.length ?? 0,
-          error: result.error,
-          elapsed_ms: result.elapsed_ms ?? null,
-        });
-        if (result.error || !result.items?.length) return;
-        setSiteItems((prev) => [...prev, ...result.items]);
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        upsertSiteStatus({
-          site_id: "uhdc_quark",
-          site_name: "UHDC夸克",
-          count: 0,
-          error: error instanceof Error ? error.message : "error",
-          elapsed_ms: null,
-        });
-      });
     return () => controller.abort();
   }, [canSearch, keywordText, alsoKey, mediaType]);
 
