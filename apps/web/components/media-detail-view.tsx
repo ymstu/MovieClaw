@@ -536,9 +536,9 @@ export function MediaDetailView({
       <div className="detail-lead">
       {/* —— 3. 头部信息区 —— */}
       <div className={`relative z-10 pt-6 content-inset max-md:pt-3`}>
-        <div className={isDouban ? "flex max-w-5xl items-start gap-6 pb-1 max-md:gap-4" : "min-w-0 max-w-5xl pb-1"}>
+        <div className="flex max-w-5xl items-start gap-6 pb-1 max-md:gap-4">
           {/* 豆瓣来源没有高清横幅剧照：海报固定左侧竖排，标题到简介整体放右侧；
-              其余来源维持原布局（display: contents 让右侧容器不产生布局盒子）。 */}
+              其余来源标题与正文占左栏，评分 / 地区 / 日期三行放在右侧栏并与简介下沿对齐。 */}
           {isDouban && item.posterUrl && (
             <div className="w-[152px] shrink-0 max-md:w-[126px] xl:w-[164px]">
               <PosterImage
@@ -550,69 +550,79 @@ export function MediaDetailView({
               />
             </div>
           )}
-          <div className={isDouban ? "min-w-0 flex-1" : "contents"}>
+          <div
+            className={
+              isDouban
+                ? "min-w-0 flex-1"
+                : "min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-x-8"
+            }
+          >
           {/* break-words：未识别条目的标题就是文件名（Some.Movie.2023.2160p…），
               整串无空格，不允许断词就会横向撑开整页 */}
-          <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px]">
+          <h1 className="text-on-image break-words text-[42px] font-bold leading-[1.1] tracking-[-0.02em] text-white max-md:text-[28px] md:col-start-1 md:row-start-1">
             {item.title}
           </h1>
 
-          {/* 元信息行与媒体库详情保持同一层级：评分 / 年份 / 片长或季数 / 质量。 */}
-          <div className="tnum mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-white/80 max-md:mt-2 max-md:gap-x-2 max-md:text-sub">
+          {/* 评分 / 地区 / 日期三行信息：桌面放在右侧栏，底边与简介下沿对齐；
+              手机仍按原标题下方顺序排布。 */}
+          <div className="tnum mt-3.5 flex flex-col gap-2 text-ui text-white/80 max-md:mt-2 max-md:gap-1.5 max-md:text-sub md:col-start-2 md:row-start-2 md:mt-0 md:max-w-[22rem] md:items-end md:self-end md:justify-self-end md:text-right">
             {/* 评分 0 = 数据源暂无评分（新片/小众条目），不能照原样渲染成「0.0」
                 ——那读起来是「烂到 0 分」。海报卡片与条目详情页都是这个口径 */}
-            {item.rating > 0 && (
-              <span className="flex items-center gap-1.5">
-                <StarIcon className="size-4 text-[var(--warn)]" />
-                <span className="text-title-sm font-bold text-white">{item.rating.toFixed(1)}</span>
-              </span>
-            )}
-            {!!item.year && (
-              <span className="flex items-center gap-3 max-md:gap-2">
-                {item.rating > 0 && <span aria-hidden="true">·</span>}
-                <span>{item.year}</span>
-              </span>
-            )}
-            {item.extent && (
-              <span className="flex items-center gap-3 max-md:gap-2">
-                {(item.rating > 0 || !!item.year) && <span aria-hidden="true">·</span>}
-                <span>{item.extent}</span>
-              </span>
-            )}
-            {item.badges.length > 0 && (
-              <span className="flex items-center gap-3 max-md:gap-2">
-                {(item.rating > 0 || !!item.year || !!item.extent) && (
-                  <span aria-hidden="true">·</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-md:gap-x-2 md:justify-end">
+              {item.rating > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <StarIcon className="size-4 text-[var(--warn)]" />
+                  <span className="text-title-sm font-bold text-white">{item.rating.toFixed(1)}</span>
+                </span>
+              )}
+              {!!item.year && (
+                <span className="flex items-center gap-3 max-md:gap-2">
+                  {item.rating > 0 && <span aria-hidden="true">·</span>}
+                  <span>{item.year}</span>
+                </span>
+              )}
+              {item.extent && (
+                <span className="flex items-center gap-3 max-md:gap-2">
+                  {(item.rating > 0 || !!item.year) && <span aria-hidden="true">·</span>}
+                  <span>{item.extent}</span>
+                </span>
+              )}
+              {item.badges.length > 0 && (
+                <span className="flex items-center gap-3 max-md:gap-2">
+                  {(item.rating > 0 || !!item.year || !!item.extent) && (
+                    <span aria-hidden="true">·</span>
+                  )}
+                  <span>{item.badges.join(" / ")}</span>
+                </span>
+              )}
+            </div>
+            {(info?.country || info?.language || item.genres.length > 0) && (
+              <div className="text-on-image flex flex-wrap items-center gap-x-3 gap-y-1.5 text-ui leading-6 text-white/72 max-md:text-sub md:justify-end">
+                {info && (info.country || info.language) && (
+                  <span className="whitespace-nowrap text-white/65">
+                    {[info.country, info.language].filter(Boolean).join(" · ")}
+                  </span>
                 )}
-                <span>{item.badges.join(" / ")}</span>
-              </span>
+                {item.genres.length > 0 && (
+                  <span className="flex min-w-0 items-start gap-3">
+                    {info && (info.country || info.language) && (
+                      <span aria-hidden="true" className="shrink-0 text-white/25">
+                        ｜
+                      </span>
+                    )}
+                    <span>{item.genres.join(" · ")}</span>
+                  </span>
+                )}
+              </div>
+            )}
+            {info?.released && (
+              <div className="tnum text-on-image text-sub leading-6 text-white/55">
+                {isMovie ? t("media.detail.releaseDate") : t("media.detail.firstAirDate")} · {info.released}
+              </div>
             )}
           </div>
-          {(info?.country || info?.language || item.genres.length > 0) && (
-            <p className="text-on-image mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-ui leading-6 text-white/72 max-md:mt-2 max-md:text-sub">
-              {info && (info.country || info.language) && (
-                <span className="whitespace-nowrap text-white/65">
-                  {[info.country, info.language].filter(Boolean).join(" · ")}
-                </span>
-              )}
-              {item.genres.length > 0 && (
-                <span className="flex min-w-0 items-start gap-3">
-                  {info && (info.country || info.language) && (
-                    <span aria-hidden="true" className="shrink-0 text-white/25">
-                      ｜
-                    </span>
-                  )}
-                  <span>{item.genres.join(" · ")}</span>
-                </span>
-              )}
-            </p>
-          )}
-          {info?.released && (
-            <p className="tnum text-on-image mt-1.5 text-sub leading-6 text-white/55">
-              {isMovie ? t("media.detail.releaseDate") : t("media.detail.firstAirDate")} · {info.released}
-            </p>
-          )}
 
+          <div className="md:col-start-1 md:row-start-2 md:self-end">
           {/* 在库是详情状态，不与外部词条链接混在一起；每个链接保持后端给出的库顺序。 */}
           {libraryLinks.length > 0 && (
             <div className="mt-4 max-w-full max-md:mt-3">
@@ -671,12 +681,13 @@ export function MediaDetailView({
               )}
             </div>
           )}
-          {/* 豆瓣布局下简介并入右侧栏，跟在操作区下方。 */}
-          {isDouban && item.overview && (
+          {/* 简介承接标题与基础信息；四行确实溢出时才提供展开入口。 */}
+          {item.overview && (
             <div className="mt-4">
               <ExpandablePlot text={item.overview} />
             </div>
           )}
+          </div>
           </div>
         </div>
       </div>
@@ -688,12 +699,6 @@ export function MediaDetailView({
         onChanged={refreshSubscriptions}
       />
 
-      {/* 简介承接标题与基础信息；四行确实溢出时才提供展开入口。 */}
-      {!isDouban && item.overview && (
-        <div className={`mt-4 content-inset`}>
-          <ExpandablePlot text={item.overview} />
-        </div>
-      )}
       </div>
 
       {/* —— 5. 演职员 —— */}
