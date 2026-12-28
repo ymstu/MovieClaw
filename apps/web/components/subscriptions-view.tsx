@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { ContentEmptyState } from "@/components/content-empty-state";
 import { SparklesIcon, ShieldIcon } from "@/components/icons";
 import {
-  DESKTOP_CARD_FRAME,
   DESKTOP_IMMERSIVE_FRAME,
   HeroAmbientBackdrop,
   HeroBleed,
@@ -70,8 +69,8 @@ import { useSubscriptionsHome } from "@/lib/use-subscriptions-home";
  * （管理员，体检 error 时才出现）：手机挂在顶栏右上角，桌面在卡片右上角。
  *
  * 形态：手机是沉浸式——页面用等量负外边距顶到屏幕物理顶边、Hero 从状态栏与顶栏雾层底下
- * 穿过，大字标题「我的订阅」挂在全局顶栏里；桌面是主区里的一张圆角卡片，Hero 在卡片顶部，
- * 页内保留 h2 标题。
+ * 穿过，大字标题「我的订阅」挂在全局顶栏里；桌面有 Hero 时主区铺满整个窗口，没有 Hero 时
+ * 与媒体库页一样是平铺滚动区，不再套圆角卡片外框，页内保留 h2 标题。
  *
  * 数据：订阅清单直接消费 SubscribeEntryProvider 的全站订阅列表（弹层里订阅 / 取消后即时同步），
  * 进入本页时主动 refresh 一次；整周预告、刚刚入库、下载快照与整页排序在 useSubscriptionsHome，
@@ -152,7 +151,7 @@ export function SubscriptionsView() {
     <div
       ref={rootRef}
       className={`hero-scroll-scope relative isolate flex min-h-0 flex-1 flex-col max-md:-mt-[calc(var(--safe-top)+var(--mobile-topbar-h))] ${
-        immersive ? DESKTOP_IMMERSIVE_FRAME : DESKTOP_CARD_FRAME
+        immersive ? DESKTOP_IMMERSIVE_FRAME : ""
       }`}
     >
       <HeroAmbientBackdrop
