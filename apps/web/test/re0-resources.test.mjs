@@ -13,7 +13,11 @@ function dependenciesFor(locale, overrides = {}) {
   return {
     "react/jsx-runtime": jsx,
     "next-intl": { useLocale: () => locale, useTranslations: () => t },
-    "@/components/icons": { GlobeIcon: () => null },
+    "@/components/icons": {
+      GlobeIcon: () => null,
+      SearchIcon: () => null,
+      XIcon: () => null,
+    },
     "@/components/torrent-download-button": {
       DownloadButton: ({ hit, className }) =>
         hit.download_url
@@ -284,7 +288,7 @@ test("resource panel shows resource-site tabs alongside Re0 netdisk tabs", () =>
       site_name: "BT影视",
       torrent_id: "2-2",
       title: "流浪地球2 1080p",
-      subtitle: "",
+      subtitle: "BT影片标题",
       size: "8 GB",
       size_bytes: 0,
       seeders: 12,
@@ -366,9 +370,230 @@ test("resource panel shows resource-site tabs alongside Re0 netdisk tabs", () =>
     }),
   );
   assert.match(btHtml, /流浪地球2 1080p/);
+  assert.doesNotMatch(btHtml, /BT影片标题/);
   for (const label of ["4K", "WEB-DL", "HEVC"]) {
     assert.match(btHtml, new RegExp(`>${label}<`));
   }
+});
+
+test("resource panel filters active tab resources from the search box", () => {
+  const panResources = [
+    { key: "q1", name: "夸克 REMUX 4K", pan_type: "quark", pan_label: "夸克", is_unlocked: true },
+    { key: "q2", name: "夸克 1080p", pan_type: "quark", pan_label: "夸克", is_unlocked: true },
+    { key: "115-1", name: "115 REMUX", pan_type: "115", pan_label: "115", is_unlocked: true },
+  ];
+  const filtered = load("zh-Hans", [
+    "ready",
+    panResources,
+    "disabled",
+    [],
+    [],
+    "type:quark",
+    "disabled",
+    [],
+    "remux",
+  ]);
+  const filteredHtml = renderToStaticMarkup(
+    React.createElement(filtered.Re0Resources, { tmdbId: 1368337, mediaType: "movie" }),
+  );
+  assert.match(filteredHtml, /type="search"/);
+  assert.match(filteredHtml, /placeholder="搜索当前标签页的资源…"/);
+  assert.match(filteredHtml, /aria-label="搜索当前标签页的资源"/);
+  assert.match(filteredHtml, /aria-label="清除搜索"/);
+  assert.ok(filteredHtml.indexOf('role="tablist"') < filteredHtml.indexOf('type="search"'));
+  assert.ok(filteredHtml.indexOf('type="search"') < filteredHtml.indexOf('role="tabpanel"'));
+  assert.match(filteredHtml, /夸克 REMUX 4K/);
+  assert.doesNotMatch(filteredHtml, /夸克 1080p/);
+
+  const empty = load("zh-Hans", [
+    "ready",
+    panResources,
+    "disabled",
+    [],
+    [],
+    "type:quark",
+    "disabled",
+    [],
+    "不存在",
+  ]);
+  const emptyHtml = renderToStaticMarkup(
+    React.createElement(empty.Re0Resources, { tmdbId: 1368337, mediaType: "movie" }),
+  );
+  assert.match(emptyHtml, /没有匹配的资源/);
+  assert.doesNotMatch(emptyHtml, /夸克 REMUX 4K/);
+
+  const siteItems = [
+    {
+      site_id: "btbtla",
+      site_name: "BT影视",
+      torrent_id: "b1",
+      title: "流浪地球2 4K HEVC",
+      subtitle: "流浪地球2",
+      size: "8 GB",
+      size_bytes: 0,
+      seeders: 1,
+      leechers: 0,
+      snatched: 0,
+      free: false,
+      upload_time: null,
+      detail_url: null,
+      download_url: null,
+      attrs: { site_labels: ["4K", "HEVC"] },
+    },
+    {
+      site_id: "btbtla",
+      site_name: "BT影视",
+      torrent_id: "b2",
+      title: "流浪地球2 1080p",
+      subtitle: "流浪地球2",
+      size: "4 GB",
+      size_bytes: 0,
+      seeders: 1,
+      leechers: 0,
+      snatched: 0,
+      free: false,
+      upload_time: null,
+      detail_url: null,
+      download_url: null,
+      attrs: { site_labels: ["1080p"] },
+    },
+  ];
+  const statuses = [
+    { site_id: "btbtla", site_name: "BT影视", count: 2, error: null, elapsed_ms: 1 },
+  ];
+  const siteFiltered = load("zh-Hans", [
+    "disabled",
+    [],
+    "ready",
+    siteItems,
+    statuses,
+    "site:btbtla",
+    "disabled",
+    [],
+    "hevc",
+  ]);
+  const siteHtml = renderToStaticMarkup(
+    React.createElement(siteFiltered.Re0Resources, {
+      tmdbId: 1368337,
+      mediaType: "movie",
+      keyword: "流浪地球2",
+      canSearch: true,
+    }),
+  );
+  assert.match(siteHtml, /流浪地球2 4K HEVC/);
+  assert.doesNotMatch(siteHtml, /流浪地球2 1080p/);
+  assert.doesNotMatch(siteHtml, />流浪地球2</);
+
+  const pansouResources = [
+    {
+      key: "q1",
+      title: "夸克资源一",
+      pan_type: "quark",
+      pan_label: "夸克",
+      url: "https://pan.quark.cn/s/1",
+      tags: ["HDR"],
+      source: "t.me/demo",
+    },
+    {
+      key: "q2",
+      title: "夸克资源二",
+      pan_type: "quark",
+      pan_label: "夸克",
+      url: "https://pan.quark.cn/s/2",
+      source: "t.me/other",
+    },
+  ];
+  const ps = load("zh-Hans", [
+    "disabled",
+    [],
+    "disabled",
+    [],
+    [],
+    "pansou:type:quark",
+    "ready",
+    pansouResources,
+    "hdr",
+  ]);
+  const psHtml = renderToStaticMarkup(
+    React.createElement(ps.Re0Resources, {
+      tmdbId: 1368337,
+      mediaType: "movie",
+      keyword: "流浪地球2",
+      canSearch: true,
+    }),
+  );
+  assert.match(psHtml, /夸克资源一/);
+  assert.doesNotMatch(psHtml, /夸克资源二/);
+});
+
+test("resource panel quick filter tags match aggregate aliases and combine with AND", () => {
+  const siteItems = [
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "a", title: "影片A 2160p HDR 60FPS 杜比", detail_url: null, download_url: null },
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "b", title: "影片B 4K SDR", detail_url: null, download_url: null },
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "c", title: "影片C 1080p DV 高码", detail_url: null, download_url: null },
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "d", title: "影片D 2160p DoVi 60FPS", detail_url: null, download_url: null },
+    { site_id: "uhdc", site_name: "UHDC", torrent_id: "e", title: "影片E 1080p SDR", detail_url: null, download_url: null },
+  ];
+  const statuses = [{ site_id: "uhdc", site_name: "UHDC", count: 5, error: null, elapsed_ms: 1 }];
+  const renderWithQuery = (query, selectedTags = []) => {
+    const loaded = load("zh-Hans", [
+      "disabled", [], "ready", siteItems, statuses, "site:uhdc", "disabled", [], query, selectedTags,
+    ]);
+    return renderToStaticMarkup(
+      React.createElement(loaded.Re0Resources, {
+        tmdbId: 1368337,
+        mediaType: "movie",
+        keyword: "影片",
+        canSearch: true,
+      }),
+    );
+  };
+
+  const all = renderWithQuery("");
+  for (const label of ["4K", "60FPS", "SDR", "HDR", "杜比", "高码"]) {
+    assert.match(all, new RegExp(`<button[^>]*aria-pressed="false"[^>]*>${label}</button>`));
+  }
+  assert.ok(all.indexOf('type="search"') < all.indexOf('role="group"'));
+  assert.ok(all.indexOf('role="group"') < all.indexOf('role="tabpanel"'));
+  assert.match(all, /aria-label="快捷筛选"/);
+
+  const uhd = renderWithQuery("4K");
+  assert.match(uhd, /影片A 2160p HDR 60FPS 杜比/);
+  assert.match(uhd, /影片B 4K SDR/);
+  assert.match(uhd, /影片D 2160p DoVi 60FPS/);
+  assert.doesNotMatch(uhd, /影片C/);
+  assert.doesNotMatch(uhd, /影片E/);
+  assert.match(uhd, /<button[^>]*aria-pressed="true"[^>]*>4K<\/button>/);
+
+  const dolby = renderWithQuery("杜比");
+  assert.match(dolby, /影片A/);
+  assert.match(dolby, /影片C/);
+  assert.match(dolby, /影片D/);
+  assert.doesNotMatch(dolby, /影片B/);
+  assert.doesNotMatch(dolby, /影片E/);
+
+  const combined = renderWithQuery("4K 60FPS");
+  assert.match(combined, /影片A 2160p HDR 60FPS 杜比/);
+  assert.match(combined, /影片D 2160p DoVi 60FPS/);
+  assert.doesNotMatch(combined, /影片B/);
+  assert.doesNotMatch(combined, /影片C/);
+  assert.doesNotMatch(combined, /影片E/);
+
+  const highBitrate = renderWithQuery("高码");
+  assert.match(highBitrate, /影片C 1080p DV 高码/);
+  assert.doesNotMatch(highBitrate, /影片A/);
+
+  const selected = renderWithQuery("", ["uhd", "hdr"]);
+  const searchBox = selected.match(/<label class="flex min-h-9[^>]*>.*?<\/label>/);
+  assert.ok(searchBox, "未找到资源搜索框");
+  assert.match(searchBox[0], />4K<\/span>.*>HDR<\/span>.*<input/);
+  assert.match(searchBox[0], /::-webkit-search-cancel-button\]:hidden/);
+  assert.equal((selected.match(/aria-label="清除搜索"/g) ?? []).length, 1);
+  assert.match(selected, /<button[^>]*aria-pressed="true"[^>]*>4K<\/button>/);
+  assert.match(selected, /<button[^>]*aria-pressed="true"[^>]*>HDR<\/button>/);
+  assert.match(selected, /影片A 2160p HDR 60FPS 杜比/);
+  assert.doesNotMatch(selected, /影片B/);
+  assert.doesNotMatch(selected, /影片D/);
 });
 
 test("resource panel auto-searches built-in sites on mount without search history", async () => {

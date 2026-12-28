@@ -61,7 +61,20 @@
     "chooseAccount": "Selecciona una cuenta",
     "openPanLink": "Abrir enlace de Quark",
     "resolvingPanLink": "Obteniendo enlace…",
-    "panLinkExtra": "Código: {code}"
+    "panLinkExtra": "Código: {code}",
+    "searchPlaceholder": "Buscar recursos en esta pestaña…",
+    "searchLabel": "Buscar recursos en esta pestaña",
+    "clearSearch": "Borrar búsqueda",
+    "noMatch": "No hay recursos coincidentes",
+    "quickFilters": "Filtros rápidos",
+    "filterTags": {
+      "uhd": "4K",
+      "fps60": "60FPS",
+      "sdr": "SDR",
+      "hdr": "HDR",
+      "dolby": "Dolby",
+      "highBitrate": "Bitrate"
+    }
   },
   "pansou": {
     "source": "PanSou",

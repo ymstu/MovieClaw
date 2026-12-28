@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { GlobeIcon } from "@/components/icons";
+import { GlobeIcon, SearchIcon, XIcon } from "@/components/icons";
 import { useToast } from "@/components/feedback";
 import { Modal } from "@/components/modal";
 import { CloudImportButton } from "@/components/cloud-import-dialog";
@@ -39,6 +39,85 @@ function stringList(value: unknown): string[] {
   }
   if (typeof value === "string" && value.trim() !== "") return [value.trim()];
   return [];
+}
+
+function searchableText(value: unknown): string {
+  if (value == null) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map(searchableText).join(" ");
+  if (typeof value === "object") {
+    return Object.values(value as Record<string, unknown>).map(searchableText).join(" ");
+  }
+  return "";
+}
+
+const RESOURCE_FILTER_TAGS = [
+  { key: "uhd", labelKey: "media.re0.filterTags.uhd", matches: ["4k", "2160p"] },
+  { key: "fps60", labelKey: "media.re0.filterTags.fps60", matches: ["60fps"] },
+  { key: "sdr", labelKey: "media.re0.filterTags.sdr", matches: ["sdr"] },
+  { key: "hdr", labelKey: "media.re0.filterTags.hdr", matches: ["hdr"] },
+  { key: "dolby", labelKey: "media.re0.filterTags.dolby", matches: ["杜比", "dolby", "dv", "dovi"] },
+  { key: "highBitrate", labelKey: "media.re0.filterTags.highBitrate", matches: ["高码", "bitrate"] },
+] as const;
+
+function filterQueryTokens(query: string): string[] {
+  return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matchesResourceQuery(text: string, query: string): boolean {
+  const tokens = filterQueryTokens(query);
+  if (tokens.length === 0) return true;
+  const haystack = text.toLowerCase();
+  return tokens.every((token) => {
+    const tag = RESOURCE_FILTER_TAGS.find((candidate) =>
+      candidate.matches.some((match) => match === token),
+    );
+    const needles = tag ? tag.matches : [token];
+    return needles.some((needle) => haystack.includes(needle));
+  });
+}
+
+function re0SearchText(resource: Re0Resource): string {
+  return [
+    resource.name,
+    resource.title,
+    resource.key,
+    resource.pan_label,
+    resource.publisher,
+    resource.share_size,
+    resource.publish_time,
+    ...re0FormatLabels(resource),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function panSouSearchText(resource: PanSouResource): string {
+  return [
+    resource.title,
+    resource.name,
+    resource.content,
+    resource.pan_label,
+    resource.source,
+    resource.publish_time,
+    resource.password,
+    ...stringList(resource.tags),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function siteSearchText(resource: TorrentHit): string {
+  return [
+    resource.title,
+    resource.subtitle,
+    resource.site_name,
+    resource.size,
+    searchableText(resource.attrs),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Re0 资源的视频格式标签：分辨率、片源、字幕类型/语言；不含网盘、发布者、时间等元信息。 */
@@ -814,11 +893,6 @@ function SiteResourceRow({
         <span className="text-body font-medium text-[var(--text)]" title={resource.title}>
           {resource.title}
         </span>
-        {resource.subtitle && (
-          <p className="mt-0.5 line-clamp-2 text-caption leading-5 text-[var(--text-muted)]">
-            {resource.subtitle}
-          </p>
-        )}
         <LabelChips labels={labels} />
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-[var(--text-faint)]">
           {size && <span>{size}</span>}
@@ -948,6 +1022,8 @@ export function Re0Resources({
     canSearch && keywordText ? "loading" : "disabled",
   );
   const [pansouResources, setPansouResources] = useState<PanSouResource[]>([]);
+  const [filterQuery, setFilterQuery] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   useEffect(() => {
     if (!tmdbId) {
@@ -1117,6 +1193,32 @@ export function Re0Resources({
     })),
   ];
   const activeTab = tabs.find((tab) => tab.key === activeKey) ?? tabs[0];
+  const selectedTagQuery = RESOURCE_FILTER_TAGS.filter((tag) =>
+    selectedTags.includes(tag.key),
+  )
+    .map((tag) => t(tag.labelKey))
+    .join(" ");
+  const activeQuery = [selectedTagQuery, filterQuery.trim()].filter(Boolean).join(" ");
+  const queryTokens = filterQueryTokens(filterQuery);
+  const panMatches =
+    activeTab?.kind === "pan"
+      ? activeTab.resources.filter((resource) =>
+          matchesResourceQuery(re0SearchText(resource), activeQuery),
+        )
+      : [];
+  const pansouMatches =
+    activeTab?.kind === "pansou"
+      ? activeTab.resources.filter((resource) =>
+          matchesResourceQuery(panSouSearchText(resource), activeQuery),
+        )
+      : [];
+  const siteMatches =
+    activeTab?.kind === "site"
+      ? activeTab.resources.filter((resource) =>
+          matchesResourceQuery(siteSearchText(resource), activeQuery),
+        )
+      : [];
+  const visibleCount = panMatches.length + pansouMatches.length + siteMatches.length;
   const loading =
     tabs.length === 0 &&
     ((Boolean(tmdbId) && re0State === "loading") ||
@@ -1158,7 +1260,10 @@ export function Re0Resources({
                   role="tab"
                   aria-selected={active}
                   aria-controls="title-resource-list"
-                  onClick={() => setActiveKey(tab.key)}
+                  onClick={() => {
+                    setActiveKey(tab.key);
+                    setFilterQuery("");
+                  }}
                   className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sub font-medium transition-colors ${
                     active
                       ? "bg-white/[0.14] text-white"
@@ -1180,34 +1285,115 @@ export function Re0Resources({
               );
             })}
           </div>
+          <div className="flex flex-wrap items-center gap-2 px-1">
+            <label className="flex min-h-9 w-full max-w-md flex-wrap items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-ui text-[var(--text-muted)] focus-within:border-[var(--accent)]/60">
+              <SearchIcon className="size-4 shrink-0" />
+              {RESOURCE_FILTER_TAGS.filter((tag) => selectedTags.includes(tag.key)).map((tag) => (
+                <span
+                  key={tag.key}
+                  className="inline-flex h-6 shrink-0 items-center rounded-full border border-white/15 bg-white/[0.12] px-2 text-caption font-medium text-white"
+                >
+                  {t(tag.labelKey)}
+                </span>
+              ))}
+              <input
+                type="search"
+                value={filterQuery}
+                onChange={(e) => setFilterQuery(e.target.value)}
+                placeholder={t("media.re0.searchPlaceholder")}
+                aria-label={t("media.re0.searchLabel")}
+                className="min-w-[5rem] flex-1 bg-transparent text-[var(--text)] outline-none placeholder:text-[var(--text-faint)] [&::-webkit-search-cancel-button]:hidden"
+              />
+              {(filterQuery || selectedTags.length > 0) && (
+                <button
+                  type="button"
+                  aria-label={t("media.re0.clearSearch")}
+                  onClick={() => {
+                    setFilterQuery("");
+                    setSelectedTags([]);
+                  }}
+                  className="grid size-5 shrink-0 place-items-center rounded-full hover:bg-white/[0.1]"
+                >
+                  <XIcon className="size-3" />
+                </button>
+              )}
+            </label>
+            <div
+              role="group"
+              aria-label={t("media.re0.quickFilters")}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {RESOURCE_FILTER_TAGS.map((tag) => {
+                const label = t(tag.labelKey);
+                const fromInput = queryTokens.some((token) =>
+                  tag.matches.some((match) => match === token),
+                );
+                const active = selectedTags.includes(tag.key) || fromInput;
+                return (
+                  <button
+                    key={tag.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (active) {
+                        setSelectedTags((prev) => prev.filter((key) => key !== tag.key));
+                        if (fromInput) {
+                          setFilterQuery((prev) =>
+                            filterQueryTokens(prev)
+                              .filter((token) => !tag.matches.some((match) => match === token))
+                              .join(" "),
+                          );
+                        }
+                        return;
+                      }
+                      setSelectedTags((prev) => [...prev, tag.key]);
+                    }}
+                    className={`h-8 rounded-full border px-3 text-caption font-medium transition-colors ${
+                      active
+                        ? "border-white/20 bg-white/[0.15] text-white"
+                        : "border-white/[0.07] bg-black/20 text-[var(--text-muted)] hover:border-white/15 hover:bg-white/[0.06] hover:text-white"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div
             id="title-resource-list"
             role="tabpanel"
             className="css-glass divide-y divide-[var(--line)] !rounded-xl"
           >
-            {activeTab.kind === "pan"
-              ? activeTab.resources.map((resource) => (
-                  <Re0ResourceRow
-                    key={resource.key}
-                    resource={resource}
-                    mediaType={mediaType}
-                    tmdbId={tmdbId}
-                    canImport={canImport}
-                  />
-                ))
-              : activeTab.kind === "pansou"
-                ? activeTab.resources.map((resource) => (
-                    <PanSouResourceRow key={resource.key} resource={resource} />
-                  ))
-                : activeTab.resources.map((resource) => (
-                    <SiteResourceRow
-                      key={`${resource.site_id}:${resource.torrent_id}`}
-                      resource={resource}
-                      keyword={keywordText}
-                      mediaType={mediaType}
-                      tmdbId={tmdbId}
-                    />
-                  ))}
+            {visibleCount === 0 ? (
+              <p className="px-4 py-8 text-center text-sub text-[var(--text-faint)]">
+                {t("media.re0.noMatch")}
+              </p>
+            ) : activeTab.kind === "pan" ? (
+              panMatches.map((resource) => (
+                <Re0ResourceRow
+                  key={resource.key}
+                  resource={resource}
+                  mediaType={mediaType}
+                  tmdbId={tmdbId}
+                  canImport={canImport}
+                />
+              ))
+            ) : activeTab.kind === "pansou" ? (
+              pansouMatches.map((resource) => (
+                <PanSouResourceRow key={resource.key} resource={resource} />
+              ))
+            ) : (
+              siteMatches.map((resource) => (
+                <SiteResourceRow
+                  key={`${resource.site_id}:${resource.torrent_id}`}
+                  resource={resource}
+                  keyword={keywordText}
+                  mediaType={mediaType}
+                  tmdbId={tmdbId}
+                />
+              ))
+            )}
           </div>
         </div>
       )}

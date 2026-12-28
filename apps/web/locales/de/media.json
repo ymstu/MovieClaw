@@ -61,7 +61,20 @@
     "chooseAccount": "Speicherkonto auswählen",
     "openPanLink": "Quark-Link öffnen",
     "resolvingPanLink": "Link wird ermittelt…",
-    "panLinkExtra": "Code: {code}"
+    "panLinkExtra": "Code: {code}",
+    "searchPlaceholder": "Ressourcen in diesem Tab suchen…",
+    "searchLabel": "Ressourcen in diesem Tab suchen",
+    "clearSearch": "Suche löschen",
+    "noMatch": "Keine passenden Ressourcen",
+    "quickFilters": "Schnellfilter",
+    "filterTags": {
+      "uhd": "4K",
+      "fps60": "60FPS",
+      "sdr": "SDR",
+      "hdr": "HDR",
+      "dolby": "Dolby",
+      "highBitrate": "Bitrate"
+    }
   },
   "pansou": {
     "source": "PanSou",

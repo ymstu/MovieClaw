@@ -61,7 +61,20 @@
     "chooseAccount": "Select a storage account",
     "openPanLink": "Open Quark link",
     "resolvingPanLink": "Resolving link…",
-    "panLinkExtra": "Code: {code}"
+    "panLinkExtra": "Code: {code}",
+    "searchPlaceholder": "Search resources in this tab…",
+    "searchLabel": "Search resources in this tab",
+    "clearSearch": "Clear search",
+    "noMatch": "No matching resources",
+    "quickFilters": "Quick filters",
+    "filterTags": {
+      "uhd": "4K",
+      "fps60": "60FPS",
+      "sdr": "SDR",
+      "hdr": "HDR",
+      "dolby": "Dolby",
+      "highBitrate": "Bitrate"
+    }
   },
   "pansou": {
     "source": "PanSou",

@@ -716,6 +716,9 @@
   "re0.chooseLibrary": {
     "sourceHash": "09e3aaaedd4a096b8c224d7663a4ba39557922e5600ca3e5d54112635d06e633"
   },
+  "re0.clearSearch": {
+    "sourceHash": "ee32f25f70508f9c7f88ddd90346ac50f7985c317d396ccd1becd483ade4ebfd"
+  },
   "re0.confirmAdd": {
     "sourceHash": "72dde8dfef88d37dfa0f9dd106acdd25eb1d8ef518d0d83a83121429380928b9"
   },
@@ -724,6 +727,24 @@
   },
   "re0.failed": {
     "sourceHash": "8f065b7c2a5165150172a8636660d6892c2130e3c641e3c20292ab71e6096561"
+  },
+  "re0.filterTags.dolby": {
+    "sourceHash": "db175e85d1f6c218022ea0e26a5f6f6d804abd83cf7398fd5e651ee5b74e540b"
+  },
+  "re0.filterTags.fps60": {
+    "sourceHash": "26ddce3e8008f4a85b35db9177186f3e9af6061182f06d8f14931228ca2d8189"
+  },
+  "re0.filterTags.hdr": {
+    "sourceHash": "607901812664e2261afcea97bdb6b6f74ab4a91cf88987b2dec0e46f31139b05"
+  },
+  "re0.filterTags.highBitrate": {
+    "sourceHash": "e4d3647952c546ed71744b69383351762b1f4ab04308e5afbb07927fa861beae"
+  },
+  "re0.filterTags.sdr": {
+    "sourceHash": "3e2137826a13d4db43ef227e8270953e77677a79317bb821278edc7e5cf30e77"
+  },
+  "re0.filterTags.uhd": {
+    "sourceHash": "cc1e5d5a9c88e51f820aa0ea398b7195da9ae54fcd2a34a1fc9124fde6d4a9a8"
   },
   "re0.free": {
     "sourceHash": "649a0fc7237ed893d24148112da8491acf0a9ad8ee114917d6822f2e8f95363c"
@@ -746,11 +767,23 @@
   "re0.noLinks": {
     "sourceHash": "74940c16156f60948aea80aca051e5d88ea26f01b1cc0c5e3e0158e4c50cee65"
   },
+  "re0.noMatch": {
+    "sourceHash": "5f6ec5fe007870c3ae52cd3a3b04055465f9c1c02b89850d1187389cb7283797"
+  },
   "re0.otherPan": {
     "sourceHash": "c55e931890f365fe5add386a509d696cbbd00038c0d65052247d8e07eefc9f92"
   },
   "re0.points": {
     "sourceHash": "7e39f35cf6796b947c4932297326d035a4f317a67a6d6602d5b49829c1a7b6c3"
+  },
+  "re0.quickFilters": {
+    "sourceHash": "f89c42a28e03ab5c62ba54ad35a666b1aee03b8a34987857ee1af4b2f16abb48"
+  },
+  "re0.searchLabel": {
+    "sourceHash": "529a851625ef0696cfe2beaa1884f8f883bb74bada6da7955eef2710af4399bd"
+  },
+  "re0.searchPlaceholder": {
+    "sourceHash": "e74e9e8d2c3a55e6f10ba208f21efb531d4ae30f7b9e36b20768b3da334a36ae"
   },
   "re0.selectAccount": {
     "sourceHash": "66d4b3d07e668de69b84f7fe1d7c155c596cb35c931567b89ccd78f9029f7862"
