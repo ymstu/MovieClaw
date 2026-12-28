@@ -22,8 +22,8 @@ func TestSiteCatalogBT(t *testing.T) {
 	if err := json.Unmarshal(mustJSON(t, rec.Body.Bytes()), &list); err != nil {
 		t.Fatalf("decode catalog: %v", err)
 	}
-	if len(list) != 2 {
-		t.Fatalf("catalog len=%d want 2", len(list))
+	if len(list) != 3 {
+		t.Fatalf("catalog len=%d want 3", len(list))
 	}
 	byID := map[string]map[string]any{}
 	for _, item := range list {
@@ -46,6 +46,13 @@ func TestSiteCatalogBT(t *testing.T) {
 	if types, ok := uhdc["supported_auth_types"].([]any); !ok || len(types) != 0 {
 		t.Fatalf("uhdc supported_auth_types=%v", uhdc["supported_auth_types"])
 	}
+	uhdcQuark, ok := byID["uhdc_quark"]
+	if !ok {
+		t.Fatalf("missing uhdc_quark in catalog")
+	}
+	if uhdcQuark["display_name"] != "UHDC夸克" || uhdcQuark["base_url"] != "https://www.uhdc.top" {
+		t.Fatalf("uhdc_quark catalog item=%v", uhdcQuark)
+	}
 	for _, removed := range []string{"clm17", "cilisousuo"} {
 		if _, ok := byID[removed]; ok {
 			t.Fatalf("removed site %s still in catalog", removed)
@@ -65,8 +72,8 @@ func TestSitesListDefaultsAndStatusToggle(t *testing.T) {
 	if err := json.Unmarshal(mustJSON(t, rec.Body.Bytes()), &list); err != nil {
 		t.Fatalf("decode list: %v", err)
 	}
-	if len(list) != 2 {
-		t.Fatalf("list len=%d want 2", len(list))
+	if len(list) != 3 {
+		t.Fatalf("list len=%d want 3", len(list))
 	}
 	for _, item := range list {
 		if item["enabled"] != true || item["status"] != "active" || item["usable"] != true || item["auth_type"] != "none" {

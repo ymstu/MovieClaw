@@ -4,10 +4,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { GlobeIcon } from "@/components/icons";
+import { useToast } from "@/components/feedback";
 import { Modal } from "@/components/modal";
 import { CloudImportButton } from "@/components/cloud-import-dialog";
 import { DownloadButton } from "@/components/torrent-download-button";
 import { importLibraryShare, listLibraries, type MediaLibrary } from "@/lib/api/libraries";
+import { resolveSiteDownload, type ResolvedSiteDownload } from "@/lib/api/sites";
 import {
   fetchRe0ShareFiles,
   getNanShareStatus,
@@ -136,6 +138,7 @@ const PAN_ICON_SRC: Record<string, string> = {
 
 const SITE_ICON_SRC: Record<string, string> = {
   uhdc: "/site-icons/uhdc.png",
+  uhdc_quark: "/pan-icons/quark.png",
   btbtla: "/site-icons/btbtla.png",
 };
 
@@ -619,9 +622,21 @@ function SiteResourceRow({
 }) {
   const locale = useLocale();
   const t = useTranslations();
+  const toast = useToast();
   const size = resource.size ?? (resource.size_bytes > 0 ? formatBytes(resource.size_bytes) : "");
   const published = resource.upload_time ? formatRelativeTime(resource.upload_time, locale) : "";
   const labels = stringList(resource.attrs?.site_labels);
+  const isUhdcQuark = resource.site_id === "uhdc_quark";
+  const [resolvingPanLink, setResolvingPanLink] = useState(false);
+  const [panLink, setPanLink] = useState<ResolvedSiteDownload | null>(null);
+  const resolvePanLink = () => {
+    if (resolvingPanLink || !resource.detail_url) return;
+    setResolvingPanLink(true);
+    resolveSiteDownload(resource.site_id, resource.detail_url)
+      .then((resolved) => setPanLink(resolved))
+      .catch((error) => toast.error((error as Error).message))
+      .finally(() => setResolvingPanLink(false));
+  };
   return (
     <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1 basis-64">
@@ -653,6 +668,32 @@ function SiteResourceRow({
           >
             {t("search.torrent.details")}
           </a>
+        )}
+        {isUhdcQuark && resource.detail_url && (
+          panLink ? (
+            <a
+              href={panLink.url}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium"
+            >
+              {t("media.re0.openPanLink")}
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={resolvePanLink}
+              disabled={resolvingPanLink}
+              className="btn-accent flex h-7 items-center rounded-full px-3 text-caption font-medium disabled:opacity-40"
+            >
+              {resolvingPanLink ? t("media.re0.resolvingPanLink") : t("media.re0.openPanLink")}
+            </button>
+          )
+        )}
+        {panLink?.extra && (
+          <span className="text-caption text-[var(--text-muted)]">
+            {t("media.re0.panLinkExtra", { code: panLink.extra })}
+          </span>
         )}
         <CloudImportButton
           source={resource}

@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/sites"
@@ -61,6 +62,7 @@ type uhdcListItem struct {
 	VideoStandard json.RawMessage `json:"video_standard_id"`
 	AudioStandard json.RawMessage `json:"audio_standard_id"`
 	Tags          json.RawMessage `json:"tag"`
+	DownloadType  json.RawMessage `json:"download_type"`
 }
 
 type uhdcListData struct {
@@ -69,9 +71,10 @@ type uhdcListData struct {
 }
 
 type uhdcDownloadData struct {
-	BtnType  int    `json:"btn_type"`
-	DownLink string `json:"down_link"`
-	DownMsg  string `json:"down_msg"`
+	BtnType   int    `json:"btn_type"`
+	DownLink  string `json:"down_link"`
+	DownExtra string `json:"down_extra"`
+	DownMsg   string `json:"down_msg"`
 }
 
 // uhdcEncodeURIComponent matches JavaScript's encodeURIComponent, which the
@@ -241,7 +244,23 @@ func uhdcItemLabels(it uhdcListItem) []string {
 	return cleanSiteLabels(labels)
 }
 
+func uhdcDownloadTypeName(it uhdcListItem) string {
+	names := uhdcRawNames(it.DownloadType)
+	if len(names) == 0 {
+		return ""
+	}
+	return names[0]
+}
+
 func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
+	return a.fetchUhdcSearchByType(ctx, cfg, keywords, page, "1", false)
+}
+
+func (a *App) fetchUhdcPanSearch(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int) ([]map[string]any, *bool, error) {
+	return a.fetchUhdcSearchByType(ctx, cfg, keywords, page, "4", true)
+}
+
+func (a *App) fetchUhdcSearchByType(ctx context.Context, cfg sites.SiteConfig, keywords []string, page int, downType string, quarkOnly bool) ([]map[string]any, *bool, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -249,36 +268,56 @@ func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 	if webBase == "" {
 		webBase = strings.TrimRight(cfg.BaseURL, "/")
 	}
+	terms := make([]string, 0, len(keywords))
+	for _, keyword := range keywords {
+		if keyword = strings.TrimSpace(keyword); keyword != "" {
+			terms = append(terms, keyword)
+		}
+	}
+	type keywordResult struct {
+		data uhdcListData
+		err  error
+	}
+	results := make([]keywordResult, len(terms))
+	var wg sync.WaitGroup
+	for i, keyword := range terms {
+		wg.Add(1)
+		go func(idx int, kw string) {
+			defer wg.Done()
+			raw, err := a.uhdcAPIGet(ctx, cfg, "/api/v1/lists", map[string]string{
+				"type_id":   "0",
+				"page":      strconv.Itoa(page),
+				"pageSize":  strconv.Itoa(uhdcPageSize),
+				"name":      kw,
+				"down_type": downType,
+			})
+			if err != nil {
+				results[idx].err = err
+				return
+			}
+			var data uhdcListData
+			if err := json.Unmarshal(raw, &data); err != nil {
+				results[idx].err = fmt.Errorf("uhdc: invalid list response")
+				return
+			}
+			results[idx].data = data
+		}(i, keyword)
+	}
+	wg.Wait()
+
 	items := []map[string]any{}
 	seen := map[string]bool{}
 	hasMore := false
 	anyOK := false
 	lastErr := ""
-	for _, keyword := range keywords {
-		keyword = strings.TrimSpace(keyword)
-		if keyword == "" {
-			continue
-		}
-		raw, err := a.uhdcAPIGet(ctx, cfg, "/api/v1/lists", map[string]string{
-			"type_id":   "0",
-			"page":      strconv.Itoa(page),
-			"pageSize":  strconv.Itoa(uhdcPageSize),
-			"name":      keyword,
-			"down_type": "1",
-		})
-		if err != nil {
+	for _, result := range results {
+		if result.err != nil {
 			if lastErr == "" {
-				lastErr = err.Error()
+				lastErr = result.err.Error()
 			}
 			continue
 		}
-		var data uhdcListData
-		if err := json.Unmarshal(raw, &data); err != nil {
-			if lastErr == "" {
-				lastErr = "uhdc: invalid list response"
-			}
-			continue
-		}
+		data := result.data
 		anyOK = true
 		if data.PageInfo.TotalPage > page {
 			hasMore = true
@@ -289,8 +328,18 @@ func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 			if it.DownCond != 0 {
 				continue
 			}
-			if it.DownType != 0 && it.DownType != 1 {
-				continue
+			switch downType {
+			case "1":
+				if it.DownType != 0 && it.DownType != 1 {
+					continue
+				}
+			case "4":
+				if it.DownType != 0 && it.DownType != 4 {
+					continue
+				}
+				if quarkOnly && !strings.Contains(uhdcDownloadTypeName(it), "夸克") {
+					continue
+				}
 			}
 			id := strings.TrimSpace(it.ID)
 			if id == "" && it.IndexID > 0 {
@@ -309,7 +358,14 @@ func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 			}
 			var uploadTime any
 			if ts := strings.TrimSpace(it.CreatedAt); ts != "" {
-				uploadTime = ts
+				if _, err := time.Parse("2006-01-02 15:04", ts); err == nil {
+					uploadTime = ts
+				}
+			}
+			var downloadURL any = detailURL
+			if quarkOnly {
+				// UHDC 网盘资源不能交给下载器；链接需要登录 UHDC 后按需解析。
+				downloadURL = nil
 			}
 			items = append(items, map[string]any{
 				"torrent_id": id, "title": title, "subtitle": "",
@@ -318,7 +374,7 @@ func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 				"seeders": int64(0), "leechers": int64(0), "snatched": int64(0),
 				"upload_time": uploadTime, "uploader": "", "poster_url": poster, "image_urls": []string{},
 				"free": false, "free_deadline": nil, "download_volume_factor": 1.0, "upload_volume_factor": 1.0,
-				"hit_and_run": nil, "detail_url": detailURL, "download_url": detailURL,
+				"hit_and_run": nil, "detail_url": detailURL, "download_url": downloadURL,
 				"site_id": cfg.SiteID, "site_name": cfg.DisplayName, "attrs": siteSearchAttrs(uhdcItemLabels(it)),
 			})
 			if len(items) >= uhdcMaxItems {
@@ -338,31 +394,61 @@ func (a *App) fetchUhdcSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 	return items, &hasMore, nil
 }
 
-func (a *App) resolveUhdcMagnet(ctx context.Context, cfg sites.SiteConfig, pageURL string) (string, error) {
+func (a *App) uhdcDownloadInfo(ctx context.Context, cfg sites.SiteConfig, pageURL string) (*uhdcDownloadData, error) {
 	id := ""
 	if u, err := url.Parse(pageURL); err == nil {
 		id = strings.TrimSpace(u.Query().Get("id"))
 	}
 	if id == "" {
-		return "", fmt.Errorf("uhdc: missing resource id")
+		return nil, fmt.Errorf("uhdc: missing resource id")
 	}
 	raw, err := a.uhdcAPIGet(ctx, cfg, "/api/v1/download", map[string]string{"id": id})
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	var data uhdcDownloadData
 	if err := json.Unmarshal(raw, &data); err != nil {
-		return "", fmt.Errorf("uhdc: invalid download response")
+		return nil, fmt.Errorf("uhdc: invalid download response")
 	}
 	if data.BtnType != 0 {
-		return "", fmt.Errorf("uhdc: resource requires login, VIP or coins")
+		msg := strings.TrimSpace(data.DownMsg)
+		if msg == "" {
+			msg = "resource requires login, VIP or coins"
+		}
+		return nil, fmt.Errorf("%s", msg)
+	}
+	return &data, nil
+}
+
+func (a *App) resolveUhdcMagnet(ctx context.Context, cfg sites.SiteConfig, pageURL string) (string, error) {
+	data, err := a.uhdcDownloadInfo(ctx, cfg, pageURL)
+	if err != nil {
+		return "", err
 	}
 	link := strings.TrimSpace(data.DownLink)
 	if !strings.HasPrefix(strings.ToLower(link), "magnet:") {
 		if msg := strings.TrimSpace(data.DownMsg); msg != "" {
-			return "", fmt.Errorf("uhdc: %s", msg)
+			return "", fmt.Errorf("%s", msg)
 		}
 		return "", fmt.Errorf("uhdc: magnet not found")
 	}
 	return link, nil
+}
+
+// resolveUhdcLink resolves any download link (magnet or cloud-drive share)
+// together with the optional extraction code.
+func (a *App) resolveUhdcLink(ctx context.Context, cfg sites.SiteConfig, pageURL string) (string, string, error) {
+	data, err := a.uhdcDownloadInfo(ctx, cfg, pageURL)
+	if err != nil {
+		return "", "", err
+	}
+	link := strings.TrimSpace(data.DownLink)
+	lower := strings.ToLower(link)
+	if !strings.HasPrefix(lower, "magnet:") && !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+		if msg := strings.TrimSpace(data.DownMsg); msg != "" {
+			return "", "", fmt.Errorf("%s", msg)
+		}
+		return "", "", fmt.Errorf("uhdc: download link not found")
+	}
+	return link, strings.TrimSpace(data.DownExtra), nil
 }

@@ -76,3 +76,23 @@ export function reverifySite(siteId: string): Promise<ConfiguredSite> {
     request<ApiEnvelope<ConfiguredSite>>(`/sites/${siteId}/verify`, { method: "POST" }),
   );
 }
+
+export interface ResolvedSiteDownload {
+  url: string;
+  extra?: string | null;
+}
+
+/** 按需解析站点资源的真实下载/网盘链接（如 UHDC 夸克网盘）。 */
+export function resolveSiteDownload(
+  siteId: string,
+  pageUrl: string,
+  init?: RequestInit,
+): Promise<ResolvedSiteDownload> {
+  return unwrap(
+    request<ApiEnvelope<ResolvedSiteDownload>>(`/sites/${siteId}/resolve-download`, {
+      ...init,
+      method: "POST",
+      body: JSON.stringify({ url: pageUrl }),
+    }),
+  );
+}

@@ -58,7 +58,10 @@
     "addFailed": "No se pudo añadir: {reason}",
     "noLinks": "Este recurso no tiene un enlace 115 utilizable",
     "chooseLibrary": "Selecciona una biblioteca",
-    "chooseAccount": "Selecciona una cuenta"
+    "chooseAccount": "Selecciona una cuenta",
+    "openPanLink": "Abrir enlace de Quark",
+    "resolvingPanLink": "Obteniendo enlace…",
+    "panLinkExtra": "Código: {code}"
   },
   "detail": {
     "releaseDate": "Fecha de estreno",

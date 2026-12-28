@@ -58,7 +58,10 @@
     "addFailed": "Hinzufügen fehlgeschlagen: {reason}",
     "noLinks": "Diese Ressource hat keinen nutzbaren 115-Freigabelink",
     "chooseLibrary": "Bibliothek auswählen",
-    "chooseAccount": "Speicherkonto auswählen"
+    "chooseAccount": "Speicherkonto auswählen",
+    "openPanLink": "Quark-Link öffnen",
+    "resolvingPanLink": "Link wird ermittelt…",
+    "panLinkExtra": "Code: {code}"
   },
   "detail": {
     "releaseDate": "Erscheinungsdatum",

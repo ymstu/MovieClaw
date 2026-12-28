@@ -809,6 +809,8 @@ func (a *App) fetchSiteSearch(ctx context.Context, cfg sites.SiteConfig, keyword
 		return a.fetchBtbtlaSearch(ctx, cfg, keywords, page)
 	case "uhdc":
 		return a.fetchUhdcSearch(ctx, cfg, keywords, page)
+	case "uhdc_quark":
+		return a.fetchUhdcPanSearch(ctx, cfg, keywords, page)
 	default:
 		return nil, nil, fmt.Errorf("unsupported site: %s", cfg.SiteID)
 	}
@@ -1121,7 +1123,7 @@ func (a *App) fetchBtbtlaSearch(ctx context.Context, cfg sites.SiteConfig, keywo
 }
 
 func (a *App) resolveSiteMagnet(ctx context.Context, cfg sites.SiteConfig, pageURL string) (string, error) {
-	if cfg.SiteID == "uhdc" {
+	if cfg.Framework == "uhdc" {
 		return a.resolveUhdcMagnet(ctx, cfg, pageURL)
 	}
 	data, err := a.siteHTTPDo(ctx, cfg, http.MethodGet, pageURL, nil, "")

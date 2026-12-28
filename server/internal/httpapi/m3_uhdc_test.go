@@ -141,6 +141,120 @@ func TestUhdcSearchAndResolveMagnet(t *testing.T) {
 	}
 }
 
+func TestUhdcQuarkPanResourcesSeparateAndResolve(t *testing.T) {
+	cfg, ok := sites.Get("uhdc_quark")
+	if !ok {
+		t.Fatal("uhdc_quark site missing from catalog")
+	}
+	if cfg.DisplayName != "UHDC夸克" || cfg.Framework != "uhdc" {
+		t.Fatalf("uhdc_quark cfg=%+v", cfg)
+	}
+	var sawPanList, sawMagnetList bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		switch r.URL.Path {
+		case "/api/v1/lists":
+			switch q.Get("down_type") {
+			case "1":
+				sawMagnetList = true
+				_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"items":[
+					{"id":"1-517527","index_id":517527,"name":"<em>新聊斋</em>磁力版","down_cond":0,"down_type":1}
+				],"pageInfo":{"total":1,"currentPage":1,"pageSize":30,"totalPage":1}}}`))
+			case "4":
+				sawPanList = true
+				if q.Get("name") != "新聊斋" {
+					t.Errorf("pan lists keyword=%q", q.Get("name"))
+				}
+				_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"items":[
+					{"id":"2-395041","index_id":395041,"name":"✨️全集更6集 <em>新聊斋</em> (2026) 4K","img":"https://img.example/pan.jpg","year":2026,"down_cond":0,"down_type":4,"format_id":[],"pixel_id":{"name":"4K"},"video_codec":[],"frame_rate":{"name":"24FPS"},"video_standard_id":{"name":"SDR"},"audio_standard_id":[],"tag":[],"download_type":{"id":6,"name":"夸克网盘"}},
+					{"id":"2-395039","index_id":395039,"name":"<em>新聊斋</em> 迅雷云盘版","down_cond":0,"down_type":4,"download_type":{"id":8,"name":"迅雷云盘"}},
+					{"id":"2-395099","index_id":395099,"name":"<em>新聊斋</em> 付费夸克","down_cond":1,"down_type":4,"download_type":{"id":6,"name":"夸克网盘"}},
+					{"id":"2-395042","index_id":395042,"name":"<em>新聊斋</em> 需登录夸克","down_cond":0,"down_type":4,"download_type":{"id":6,"name":"夸克网盘"}}
+				],"pageInfo":{"total":4,"currentPage":1,"pageSize":30,"totalPage":2}}}`))
+			default:
+				t.Errorf("unexpected down_type=%q", q.Get("down_type"))
+				w.WriteHeader(http.StatusBadRequest)
+			}
+		case "/api/v1/download":
+			switch q.Get("id") {
+			case "2-395041":
+				_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"btn_type":0,"down_type":4,"download_type":6,"down_link":"https://pan.quark.cn/s/abc123?pwd=zzzz","down_extra":"zzzz","down_msg":""}}`))
+			case "2-395042":
+				_, _ = w.Write([]byte(`{"success":true,"code":200,"data":{"btn_type":1,"down_type":4,"download_type":6,"down_link":"","down_msg":"请先登录再下载该资源"}}`))
+			default:
+				_, _ = w.Write([]byte(`{"success":false,"code":4001,"message":"参数错误2"}`))
+			}
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	oldSearch := siteSearchBaseURL
+	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return srv.URL }
+	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
+
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+	rec := doRequest(t, app, http.MethodGet, "/api/v1/search/torrents?keyword="+url.QueryEscape("新聊斋")+"&sites=uhdc&sites=uhdc_quark", "", nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("search status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	data := dataMap(t, rec)
+	items := data["items"].([]any)
+	if len(items) != 3 {
+		t.Fatalf("items=%v", items)
+	}
+	bySite := map[string][]map[string]any{}
+	for _, raw := range items {
+		item := raw.(map[string]any)
+		bySite[item["site_id"].(string)] = append(bySite[item["site_id"].(string)], item)
+	}
+	if len(bySite["uhdc"]) != 1 || len(bySite["uhdc_quark"]) != 2 {
+		t.Fatalf("items by site=%v", bySite)
+	}
+	quark := bySite["uhdc_quark"][0]
+	wantDetail := cfg.WebBaseURL + "/resource/detail?id=2-395041"
+	if quark["site_name"] != "UHDC夸克" || quark["torrent_id"] != "2-395041" ||
+		quark["title"] != "✨️全集更6集 新聊斋 (2026) 4K" ||
+		quark["detail_url"] != wantDetail || quark["download_url"] != nil ||
+		quark["poster_url"] != "https://img.example/pan.jpg" {
+		t.Fatalf("quark item=%v", quark)
+	}
+	if got := fmt.Sprint(quark["attrs"].(map[string]any)["site_labels"]); got != "[4K 24FPS SDR]" {
+		t.Fatalf("quark site_labels=%s", got)
+	}
+	statuses := data["sites"].([]any)
+	if len(statuses) != 2 {
+		t.Fatalf("statuses=%v", statuses)
+	}
+	siteByID := map[string]map[string]any{}
+	for _, raw := range statuses {
+		st := raw.(map[string]any)
+		siteByID[st["site_id"].(string)] = st
+	}
+	if siteByID["uhdc_quark"]["site_name"] != "UHDC夸克" || siteByID["uhdc_quark"]["count"] != float64(2) || siteByID["uhdc_quark"]["has_more"] != true {
+		t.Fatalf("uhdc_quark status=%v", siteByID["uhdc_quark"])
+	}
+
+	// Resolve endpoint returns the Quark share link and extraction code.
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc_quark/resolve-download", fmt.Sprintf(`{"url":%q}`, wantDetail), nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("resolve status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	resolved := dataMap(t, rec)
+	if resolved["url"] != "https://pan.quark.cn/s/abc123?pwd=zzzz" || resolved["extra"] != "zzzz" {
+		t.Fatalf("resolved=%v", resolved)
+	}
+	// Login-gated resources surface the site message.
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/sites/uhdc_quark/resolve-download", fmt.Sprintf(`{"url":%q}`, cfg.WebBaseURL+"/resource/detail?id=2-395042"), nil, admin...)
+	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "请先登录再下载该资源") {
+		t.Fatalf("login-gated resolve status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !sawMagnetList || !sawPanList {
+		t.Fatalf("sawMagnetList=%v sawPanList=%v", sawMagnetList, sawPanList)
+	}
+}
+
 func TestDownloaderSubmitMagnetForUhdcSite(t *testing.T) {
 	cfg, ok := sites.Get("uhdc")
 	if !ok {

@@ -53,6 +53,7 @@ func (a *App) registerSiteRoutes(r chi.Router) {
 	r.Get("/api/v1/sites/{site_id}", a.handleSiteShow)
 	r.Patch("/api/v1/sites/{site_id}/status", a.handleSiteStatus)
 	r.Post("/api/v1/sites/{site_id}/verify", a.handleSiteVerify)
+	r.Post("/api/v1/sites/{site_id}/resolve-download", a.handleSiteResolveDownload)
 }
 
 type siteView struct {
@@ -249,6 +250,52 @@ func (a *App) handleSiteStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeOK(w, siteViewFor(cfg, st), "success")
+}
+
+func (a *App) handleSiteResolveDownload(w http.ResponseWriter, r *http.Request) {
+	locale := localeFrom(r)
+	ctx := r.Context()
+	if _, ok := a.requireLogin(w, r, locale); !ok {
+		return
+	}
+	siteID := chi.URLParam(r, "site_id")
+	cfg, ok := sites.Get(siteID)
+	if !ok {
+		writeAppError(w, r, locale, apperr.NotFound("errors.sites.notConfigured", map[string]any{"id": siteID}))
+		return
+	}
+	body, _ := readBody(r)
+	obj, ok := parseJSONObject(body)
+	if !ok {
+		validationError(w, r, locale, []map[string]any{detail("json_invalid", []string{"body", "0"}, "JSON decode error", map[string]any{})})
+		return
+	}
+	pageURL, _ := obj["url"].(string)
+	pageURL = strings.TrimSpace(pageURL)
+	if pageURL == "" {
+		validationError(w, r, locale, []map[string]any{detail("string_type", []string{"body", "url"}, "Input should be a valid string", obj["url"])})
+		return
+	}
+	usable, _, err := a.siteUsable(ctx, siteID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if !usable {
+		writeAppError(w, r, locale, apperr.Conflict("errors.sites.accessDisabled", map[string]any{"site": siteID}))
+		return
+	}
+	var link, extra string
+	if cfg.Framework == "uhdc" {
+		link, extra, err = a.resolveUhdcLink(ctx, cfg, pageURL)
+	} else {
+		link, err = a.resolveSiteMagnet(ctx, cfg, pageURL)
+	}
+	if err != nil {
+		writeAppError(w, r, locale, &apperr.Error{Status: http.StatusBadGateway, Code: "SITE_RESOLVE_FAILED", Message: err.Error()})
+		return
+	}
+	writeOK(w, map[string]any{"url": link, "extra": extra}, "")
 }
 
 func (a *App) verifyBTSite(ctx context.Context, cfg sites.SiteConfig) (string, string) {

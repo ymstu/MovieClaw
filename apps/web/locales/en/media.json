@@ -58,7 +58,10 @@
     "addFailed": "Failed to add: {reason}",
     "noLinks": "This resource has no usable 115 share link",
     "chooseLibrary": "Select a library",
-    "chooseAccount": "Select a storage account"
+    "chooseAccount": "Select a storage account",
+    "openPanLink": "Open Quark link",
+    "resolvingPanLink": "Resolving link…",
+    "panLinkExtra": "Code: {code}"
   },
   "detail": {
     "releaseDate": "Release date",
