@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
 	"github.com/movieclaw/movieclaw/server/internal/sites"
@@ -582,5 +583,21 @@ func TestLibraryTMDBClientUsesEgressProxy(t *testing.T) {
 	}
 	if app.Library.TMDBClient == nil {
 		t.Fatal("library service TMDBClient hook not wired")
+	}
+}
+
+func TestEgressTransportReusesConnectionsPerProxy(t *testing.T) {
+	proxy, err := url.Parse("http://127.0.0.1:7890")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := egressHTTPClientForProxy(proxy, 10*time.Second, true, nil)
+	b := egressHTTPClientForProxy(proxy, 20*time.Second, false, nil)
+	if a.Transport != b.Transport {
+		t.Fatalf("same proxy should reuse transport")
+	}
+	direct := egressHTTPClientForProxy(nil, 10*time.Second, true, nil)
+	if direct.Transport == a.Transport {
+		t.Fatalf("direct and proxied clients must not share transport")
 	}
 }
