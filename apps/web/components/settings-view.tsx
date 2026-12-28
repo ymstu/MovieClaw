@@ -200,7 +200,9 @@ export function SettingsPanel({ active, item }: SettingsPanelProps) {
     // 无外框、无玻璃卡片：内容直接铺在全屏深色蒙版（.page-scrim）之上，
     // 背景透明，让蒙版透上来。沉浸式深色底，不再有圆角/描边/透出雪原的大卡片。
     // 头部与内容同列（同一 max-w 容器内），避免「标题贴左上、内容居中」的割裂感。
-    <div className="scroll-thin scroll-safe h-full overflow-y-auto">
+    // 全部分区共用同一个滚动容器：scrollbar-gutter 常驻占位，避免异步内容
+    // 撑过/缩回视口时滚动条出现或消失、把居中的内容列左右推（设备页骨架→列表最明显）
+    <div className="scroll-thin scroll-safe h-full overflow-y-auto [scrollbar-gutter:stable]">
       {/* 分区按信息密度给宽度：日志行最密（4xl）；资源站点一行要放名称 + 状态 +
           地址 + 操作，2xl 太挤（3xl）；下载器展开后是地址/目录长值 + 路径映射
           对照表，同给 3xl；其余表单类分区维持 2xl 的舒适阅读宽度 */}

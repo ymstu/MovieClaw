@@ -42,7 +42,8 @@ export function SettingsIndex() {
     .filter((group) => group.items.length > 0);
 
   return (
-    <div className="scroll-thin scroll-safe h-full overflow-y-auto">
+    // 与设置分区内容页同一套滚动条常驻槽位（见 settings-view）：列表与分区页互相切换不横移
+    <div className="scroll-thin scroll-safe h-full overflow-y-auto [scrollbar-gutter:stable]">
       <div className="mx-auto w-full max-w-2xl px-4 pb-16 pt-2">
         {groups.map((group) => (
           <section key={group.label || group.items[0]?.id} className="mt-7 first:mt-0">
