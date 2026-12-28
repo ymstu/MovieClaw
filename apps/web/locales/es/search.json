@@ -368,7 +368,7 @@
   },
   "cloudImport": {
     "title": "Importar a la nube",
-    "hint": "Solo registra el enlace magnet, sin descargar todavía. En la primera reproducción Quark descarga el archivo elegido y lo guarda en caché.",
+    "hint": "Registra un magnet en una biblioteca. Marca Guardar recurso para descargarlo ahora y organizarlo por categoría, o déjalo desmarcado para descargarlo solo en la primera reproducción.",
     "titleSearch": "Identificar título",
     "titleSearchPlaceholder": "Buscar en TMDB por título",
     "searching": "Buscando…",
@@ -389,10 +389,13 @@
     "episodes": "Episodios",
     "episodesPlaceholder": "p. ej. 1,2,3 o 1-12",
     "episodesInvalid": "Introduce una temporada y una lista de episodios válidas",
+    "saveResource": "Guardar recurso",
+    "saveResourceHint": "Si está marcado, Quark descarga el archivo en la carpeta de transferencia ahora y lo mueve a la carpeta de organización por categoría. Si no está marcado, se descarga en la carpeta de transferencia solo en la primera reproducción y no se organiza.",
     "submit": "Importar",
     "submitting": "Importando…",
     "done": "Añadido a la importación en la nube ({count} entradas)",
-    "doneHint": "La descarga empieza en la primera reproducción. Puedes salir de la página; el centro de tareas gestiona progreso, cancelación y reintento.",
+    "doneHintSave": "La descarga en la carpeta de transferencia ha comenzado; se organizará automáticamente al terminar. Puedes salir de la página; el centro de tareas gestiona progreso, cancelación y reintento.",
+    "doneHintPlay": "La descarga empieza en la carpeta de transferencia en la primera reproducción y no se organiza. Puedes salir de la página; el centro de tareas gestiona progreso, cancelación y reintento.",
     "failed": "Error al importar a la nube: {reason}"
   }
 }

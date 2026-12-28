@@ -42,8 +42,10 @@ export interface StorageAccount {
   status: StorageAccountStatus;
   status_message: string | null;
   last_checked_at: string | null;
-  /** Quark offline-download root folder (empty/default when not Quark). */
-  cloud_root_path?: string;
+  /** Quark offline-download transfer folder (empty/default when not Quark). */
+  cloud_transfer_path?: string;
+  /** Quark organized library folder (empty/default when not Quark). */
+  cloud_organize_path?: string;
   created_at: string;
   updated_at: string;
 }
@@ -52,7 +54,8 @@ export interface StorageAccountPayload {
   provider?: StorageProviderID;
   name?: string;
   credentials?: Record<string, string>;
-  cloud_root_path?: string;
+  cloud_transfer_path?: string;
+  cloud_organize_path?: string;
 }
 
 export function listStorageProviders(): Promise<StorageProvider[]> {

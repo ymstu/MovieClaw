@@ -1982,7 +1982,9 @@
     },
     "fieldRequired": "Introduce {field}",
     "providerQuark": "Quark Cloud Drive",
-    "cloudRootPath": "Carpeta raíz de importación a la nube",
-    "cloudRootPathHint": "Las descargas offline de Quark se guardan aquí (predeterminado /MovieClaw/云下载). Las subcarpetas de título y año se crean automáticamente."
+    "cloudTransferPath": "Carpeta de transferencia",
+    "cloudTransferPathHint": "Las descargas offline de Quark se guardan primero aquí. Las subcarpetas de título y año se crean automáticamente.",
+    "cloudOrganizePath": "Carpeta de organización",
+    "cloudOrganizePathHint": "Cuando se activa Guardar recurso, las descargas completadas se mueven aquí por categoría secundaria."
   }
 }

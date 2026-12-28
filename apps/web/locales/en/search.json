@@ -368,7 +368,7 @@
   },
   "cloudImport": {
     "title": "Import to cloud",
-    "hint": "Registers the magnet only; nothing downloads yet. On first play Quark downloads the selected file and caches it.",
+    "hint": "Register a magnet in a library. Choose Save resource to download it now and organize it by category, or leave it unchecked to download only on first play.",
     "titleSearch": "Identify title",
     "titleSearchPlaceholder": "Search TMDB by title",
     "searching": "Searching…",
@@ -389,10 +389,13 @@
     "episodes": "Episodes",
     "episodesPlaceholder": "e.g. 1,2,3 or 1-12",
     "episodesInvalid": "Enter a valid season and episode list",
+    "saveResource": "Save resource",
+    "saveResourceHint": "When checked, Quark downloads the file to the transfer folder now and moves it into the organize folder by category. When unchecked, it downloads to the transfer folder only on first play and is not organized.",
     "submit": "Import",
     "submitting": "Importing…",
     "done": "Added to cloud import ({count} entries)",
-    "doneHint": "Downloading starts on first play. You can leave this page; the task center handles progress, cancel and retry.",
+    "doneHintSave": "Download to the transfer folder has started; it will be organized automatically when finished. You can leave this page; the task center handles progress, cancel and retry.",
+    "doneHintPlay": "Download starts in the transfer folder on first play and is not organized. You can leave this page; the task center handles progress, cancel and retry.",
     "failed": "Cloud import failed: {reason}"
   }
 }

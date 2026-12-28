@@ -254,7 +254,12 @@ function StorageAccountDialog({
     account?.provider ?? providers[0]?.id ?? "",
   );
   const [name, setName] = useState(account?.name ?? "");
-  const [cloudRootPath, setCloudRootPath] = useState(account?.cloud_root_path ?? "");
+  const [cloudTransferPath, setCloudTransferPath] = useState(
+    account?.cloud_transfer_path ?? "",
+  );
+  const [cloudOrganizePath, setCloudOrganizePath] = useState(
+    account?.cloud_organize_path ?? "",
+  );
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -294,19 +299,26 @@ function StorageAccountDialog({
     }
     setBusy(true);
     setError(null);
-    const cloudRoot = provider.id === "quark" ? cloudRootPath.trim() : "";
+    const cloudTransfer = provider.id === "quark" ? cloudTransferPath.trim() : "";
+    const cloudOrganize = provider.id === "quark" ? cloudOrganizePath.trim() : "";
     const promise =
       account === null
         ? createStorageAccount({
             provider: provider.id,
             name: name.trim(),
             credentials,
-            ...(cloudRoot ? { cloud_root_path: cloudRoot } : {}),
+            ...(cloudTransfer ? { cloud_transfer_path: cloudTransfer } : {}),
+            ...(cloudOrganize ? { cloud_organize_path: cloudOrganize } : {}),
           })
         : updateStorageAccount(account.id, {
             ...(name.trim() ? { name: name.trim() } : {}),
             ...(Object.keys(credentials).length > 0 ? { credentials } : {}),
-            ...(cloudRoot !== (account.cloud_root_path ?? "") ? { cloud_root_path: cloudRoot } : {}),
+            ...(cloudTransfer !== (account.cloud_transfer_path ?? "")
+              ? { cloud_transfer_path: cloudTransfer }
+              : {}),
+            ...(cloudOrganize !== (account.cloud_organize_path ?? "")
+              ? { cloud_organize_path: cloudOrganize }
+              : {}),
           });
     void promise
       .then(onSaved)
@@ -316,10 +328,16 @@ function StorageAccountDialog({
 
   const finishQR = async (saved: StorageAccount) => {
     const trimmed = name.trim();
-    const root = cloudRootPath.trim();
+    const transfer = cloudTransferPath.trim();
+    const organize = cloudOrganizePath.trim();
     const patch: Parameters<typeof updateStorageAccount>[1] = {};
     if (trimmed && trimmed !== saved.name) patch.name = trimmed;
-    if (root && root !== (saved.cloud_root_path ?? "")) patch.cloud_root_path = root;
+    if (transfer && transfer !== (saved.cloud_transfer_path ?? "")) {
+      patch.cloud_transfer_path = transfer;
+    }
+    if (organize && organize !== (saved.cloud_organize_path ?? "")) {
+      patch.cloud_organize_path = organize;
+    }
     if (Object.keys(patch).length === 0) {
       onSaved(saved);
       return;
@@ -386,22 +404,40 @@ function StorageAccountDialog({
           />
         </div>
         {providerID === "quark" && (
-          <div>
-            <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
-              {t("settings.storageAccounts.cloudRootPath")}
-            </label>
-            <input
-              type="text"
-              value={cloudRootPath}
-              onChange={(e) => setCloudRootPath(e.target.value)}
-              placeholder="/MovieClaw/云下载"
-              autoComplete="off"
-              className={`${SETTINGS_INPUT_CLASS} w-full`}
-            />
-            <p className="mt-1.5 text-caption leading-5 text-[var(--text-faint)]">
-              {t("settings.storageAccounts.cloudRootPathHint")}
-            </p>
-          </div>
+          <>
+            <div>
+              <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+                {t("settings.storageAccounts.cloudTransferPath")}
+              </label>
+              <input
+                type="text"
+                value={cloudTransferPath}
+                onChange={(e) => setCloudTransferPath(e.target.value)}
+                placeholder="/MovieClaw/云下载"
+                autoComplete="off"
+                className={`${SETTINGS_INPUT_CLASS} w-full`}
+              />
+              <p className="mt-1.5 text-caption leading-5 text-[var(--text-faint)]">
+                {t("settings.storageAccounts.cloudTransferPathHint")}
+              </p>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+                {t("settings.storageAccounts.cloudOrganizePath")}
+              </label>
+              <input
+                type="text"
+                value={cloudOrganizePath}
+                onChange={(e) => setCloudOrganizePath(e.target.value)}
+                placeholder="/MovieClaw/整理"
+                autoComplete="off"
+                className={`${SETTINGS_INPUT_CLASS} w-full`}
+              />
+              <p className="mt-1.5 text-caption leading-5 text-[var(--text-faint)]">
+                {t("settings.storageAccounts.cloudOrganizePathHint")}
+              </p>
+            </div>
+          </>
         )}
         {supportsQR && (
           <SettingsTabs

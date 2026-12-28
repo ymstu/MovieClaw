@@ -1982,7 +1982,9 @@
     },
     "fieldRequired": "Please enter {field}",
     "providerQuark": "Quark Cloud Drive",
-    "cloudRootPath": "Cloud import root folder",
-    "cloudRootPathHint": "Quark offline downloads are saved here (default /MovieClaw/云下载). Title and year subfolders are created automatically."
+    "cloudTransferPath": "Transfer folder",
+    "cloudTransferPathHint": "Quark offline downloads are saved here first. Title and year subfolders are created automatically.",
+    "cloudOrganizePath": "Organize folder",
+    "cloudOrganizePathHint": "When Save resource is enabled, completed downloads are moved here by secondary category."
   }
 }

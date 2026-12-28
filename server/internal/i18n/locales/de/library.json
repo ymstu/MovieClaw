@@ -726,6 +726,7 @@
   "cloudImport": {
     "preparing": "Cloud-Ressource vorbereiten",
     "parsing": "Magnet-Link wird analysiert",
-    "downloading": "Wird in die Quark-Cloud heruntergeladen"
+    "downloading": "Wird in die Quark-Cloud heruntergeladen",
+    "organizing": "Wird in den Kategorieordner einsortiert"
   }
 }

@@ -5560,5 +5560,17 @@
   },
   "storageAccounts.providerQuark": {
     "sourceHash": "d5291dd3ee13f829b9990e6296aac95334eb0948cdc99452656dc349dea005ef"
+  },
+  "storageAccounts.cloudTransferPath": {
+    "sourceHash": "75da1056f5e9da9cab3ccd882424d365f70b794a85c02f876848b5add93d9346"
+  },
+  "storageAccounts.cloudTransferPathHint": {
+    "sourceHash": "a286fbe28e558531e28a5c6e9e6760f84f03e5fed600020221f1ffe009367a16"
+  },
+  "storageAccounts.cloudOrganizePath": {
+    "sourceHash": "1d73d46b1ce077f7601e6f1c20f6ad10de62673a5dfadc44d6e6e30c1c91d4de"
+  },
+  "storageAccounts.cloudOrganizePathHint": {
+    "sourceHash": "b41144f30db6ca2af23020614615d85532edaad368586de4cc93234b1d772c1a"
   }
 }

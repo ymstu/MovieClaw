@@ -466,7 +466,7 @@ func TestCloudPrepareCustomRootYearAndCollisionRename(t *testing.T) {
 	tmdb.addMovie(550, "测试电影", 2024)
 	admin := adminCookies(t, app)
 	accountID := createTestQuarkAccount(t, app, "夸克账号")
-	if _, err := app.DB.SQL.Exec(`UPDATE storage_account SET cloud_root_path = '/MyCloud/下载' WHERE id = ?`, accountID); err != nil {
+	if _, err := app.DB.SQL.Exec(`UPDATE storage_account SET cloud_transfer_path = '/MyCloud/下载' WHERE id = ?`, accountID); err != nil {
 		t.Fatal(err)
 	}
 	fake.mu.Lock()
@@ -493,7 +493,11 @@ func TestCloudPrepareCustomRootYearAndCollisionRename(t *testing.T) {
 	fake.mu.Lock()
 	mkdirs := append([]string(nil), fake.mkdirNames...)
 	renames := append([]fakeCloudRename(nil), fake.renames...)
+	moves := append([]fakeCloudMove(nil), fake.moves...)
 	fake.mu.Unlock()
+	if len(moves) != 0 {
+		t.Fatalf("play-on-demand import should not organize files: moves=%v", moves)
+	}
 	wantMkdirs := []string{"MyCloud", "下载", "测试电影 (2024) [tmdb-550]"}
 	if strings.Join(mkdirs, "/") != strings.Join(wantMkdirs, "/") {
 		t.Fatalf("mkdirs=%v want=%v", mkdirs, wantMkdirs)
@@ -508,6 +512,65 @@ func TestCloudPrepareCustomRootYearAndCollisionRename(t *testing.T) {
 	wantDir := "/MyCloud/下载/测试电影 (2024) [tmdb-550]"
 	if remoteDirPath != wantDir || remotePath != wantDir+"/"+expectedName {
 		t.Fatalf("remoteDir=%q remotePath=%q", remoteDirPath, remotePath)
+	}
+}
+
+func TestCloudImportSaveResourceDownloadsAndOrganizes(t *testing.T) {
+	app, fake, tmdb := newCloudTestApp(t)
+	tmdb.addMovie(552, "日语电影", 2024)
+	tmdb.mu.Lock()
+	tmdb.movies[552]["original_language"] = "ja"
+	tmdb.movies[552]["production_countries"] = []any{map[string]any{"iso_3166_1": "JP"}}
+	tmdb.mu.Unlock()
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	rec := doRequest(t, app, http.MethodPut, fmt.Sprintf("/api/v1/storage/accounts/%d", accountID),
+		`{"cloud_transfer_path":"/MyTransfer","cloud_organize_path":"/MyOrganize"}`, nil, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update storage status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	updated := dataMap(t, rec)
+	if updated["cloud_transfer_path"] != "/MyTransfer" || updated["cloud_organize_path"] != "/MyOrganize" {
+		t.Fatalf("storage paths=%v", updated)
+	}
+	libID := createCloudLibrary(t, app, admin, "movie", true, "")
+	magnet := "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF15&dn=Movie"
+	result := importCloudForTest(t, app, admin, libID,
+		fmt.Sprintf(`{"provider":"quark","account_id":%d,"magnet_url":%q,"title":"日语电影","tmdb_id":552,"year":2024,"save_resource":true}`, accountID, magnet))
+	files, _ := result["files"].([]any)
+	if len(files) != 1 {
+		t.Fatalf("imported files=%v", result)
+	}
+	first, _ := files[0].(map[string]any)
+	cloudFileID := int64(first["id"].(float64))
+	libraryFileID := int64(first["library_file_id"].(float64))
+	view := waitCloudReady(t, app, admin, libraryFileID)
+	if view["save_resource"] != true || view["remote_file_id"] != "fid-1" {
+		t.Fatalf("ready view=%v", view)
+	}
+	fake.mu.Lock()
+	mkdirs := append([]string(nil), fake.mkdirNames...)
+	moves := append([]fakeCloudMove(nil), fake.moves...)
+	fake.mu.Unlock()
+	wantMkdirs := []string{"MyTransfer", "日语电影 (2024) [tmdb-552]", "MyOrganize", "日本电影", "日语电影 (2024) [tmdb-552]"}
+	if strings.Join(mkdirs, "/") != strings.Join(wantMkdirs, "/") {
+		t.Fatalf("mkdirs=%v want=%v", mkdirs, wantMkdirs)
+	}
+	if len(moves) != 1 || moves[0].FID != "fid-1" {
+		t.Fatalf("moves=%v", moves)
+	}
+	wantDir := "/MyOrganize/日本电影/日语电影 (2024) [tmdb-552]"
+	var remotePath, remoteDirPath string
+	if err := app.DB.SQL.QueryRow(`SELECT remote_path, remote_dir_path FROM library_cloud_file WHERE id = ?`, cloudFileID).Scan(&remotePath, &remoteDirPath); err != nil {
+		t.Fatal(err)
+	}
+	if remoteDirPath != wantDir || remotePath != wantDir+"/Movie.2024.1080p.mkv" {
+		t.Fatalf("remoteDir=%q remotePath=%q", remoteDirPath, remotePath)
+	}
+	playPath, _ := view["playback_url"].(string)
+	play := doRequest(t, app, http.MethodGet, playPath, "", map[string]string{"Range": "bytes=0-3"})
+	if play.Code != http.StatusPartialContent || play.Body.String() != "0123" {
+		t.Fatalf("organized playback status=%d body=%q", play.Code, play.Body.String())
 	}
 }
 

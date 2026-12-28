@@ -726,6 +726,7 @@
   "cloudImport": {
     "preparing": "Preparing cloud resource",
     "parsing": "Parsing magnet link",
-    "downloading": "Downloading to Quark cloud"
+    "downloading": "Downloading to Quark cloud",
+    "organizing": "Organizing into category folder"
   }
 }

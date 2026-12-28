@@ -480,6 +480,54 @@ func (c *Client) RenameFile(ctx context.Context, cookie, userAgent, fid, newName
 	return c.doOfflineJSON(ctx, http.MethodPost, "/file/rename", nil, cookie, userAgent, body, false, nil)
 }
 
+// MoveFile moves one file or folder into another Quark folder. Quark may
+// complete the move asynchronously; when needed this waits for the move task.
+func (c *Client) MoveFile(ctx context.Context, cookie, userAgent, fid, destDirID string) error {
+	body := map[string]any{
+		"action_type":  1,
+		"exclude_fids": []string{},
+		"filelist":     []string{fid},
+		"to_pdir_fid":  destDirID,
+	}
+	var resp struct {
+		TaskID string `json:"task_id"`
+		Finish any    `json:"finish"`
+	}
+	if err := c.doOfflineJSON(ctx, http.MethodPost, "/file/move", nil, cookie, userAgent, body, false, &resp); err != nil {
+		return err
+	}
+	if resp.Finish == true || resp.Finish == float64(1) || strings.TrimSpace(resp.TaskID) == "" {
+		return nil
+	}
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		var task struct {
+			Status  int    `json:"status"`
+			Message string `json:"message"`
+		}
+		if err := c.doOfflineJSON(ctx, http.MethodGet, "/task", url.Values{"task_id": {resp.TaskID}}, cookie, userAgent, nil, false, &task); err != nil {
+			return err
+		}
+		switch task.Status {
+		case 2:
+			return nil
+		case 3, 4:
+			if msg := strings.TrimSpace(task.Message); msg != "" {
+				return &Error{Kind: KindUpstream, Message: msg}
+			}
+			return &Error{Kind: KindUpstream, Message: "夸克移动文件失败"}
+		}
+		if time.Now().After(deadline) {
+			return &Error{Kind: KindUpstream, Message: "等待夸克移动文件超时"}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
 // GetDownloadURL mints a signed Quark download URL for one file ID.
 func (c *Client) GetDownloadURL(ctx context.Context, cookie, userAgent, fid string) (string, error) {
 	downloadURL, err := c.mintDownloadURL(ctx, cookie, userAgent, fid)

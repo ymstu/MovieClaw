@@ -60,8 +60,14 @@ type fakeQuarkCloud struct {
 	mkdirNames       []string
 	dirSeq           int
 	renames          []fakeCloudRename
+	moves            []fakeCloudMove
 
 	cdnUnauthorizedLeft int
+}
+
+type fakeCloudMove struct {
+	FID  string
+	Dest string
 }
 
 func newFakeQuarkCloud(t *testing.T) (*fakeQuarkCloud, *httptest.Server) {
@@ -238,6 +244,18 @@ func (f *fakeQuarkCloud) serve(w http.ResponseWriter, r *http.Request) {
 		f.renames = append(f.renames, fakeCloudRename{FID: body.FID, Name: body.FileName})
 		f.mu.Unlock()
 		_, _ = w.Write([]byte(`{"status":200,"code":0,"data":{}}`))
+	case "/1/clouddrive/file/move":
+		var body struct {
+			Filelist  []string `json:"filelist"`
+			ToPdirFID string   `json:"to_pdir_fid"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		f.mu.Lock()
+		for _, fid := range body.Filelist {
+			f.moves = append(f.moves, fakeCloudMove{FID: fid, Dest: body.ToPdirFID})
+		}
+		f.mu.Unlock()
+		_, _ = w.Write([]byte(`{"status":200,"code":0,"data":{"task_id":"move-1","finish":true}}`))
 	case "/1/clouddrive/file/download":
 		f.mu.Lock()
 		f.downloadCallsURL++

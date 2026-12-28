@@ -1982,7 +1982,9 @@
     },
     "fieldRequired": "请填写{field}",
     "providerQuark": "夸克网盘",
-    "cloudRootPath": "云端入库根目录",
-    "cloudRootPathHint": "夸克离线下载保存到这里，默认 /MovieClaw/云下载。片名和年份会自动建子目录。"
+    "cloudTransferPath": "转存目录",
+    "cloudTransferPathHint": "夸克离线下载先保存到这里，默认 /MovieClaw/云下载。片名和年份会自动建子目录。",
+    "cloudOrganizePath": "整理目录",
+    "cloudOrganizePathHint": "选择保存资源时，下载完成后会按二级分类移动到这里，默认 /MovieClaw/整理。"
   }
 }

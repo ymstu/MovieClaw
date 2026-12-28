@@ -163,6 +163,7 @@ export function CloudImportDialog({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [libraryId, setLibraryId] = useState<number | "">("");
   const [accountId, setAccountId] = useState<number | "">("");
+  const [saveResource, setSaveResource] = useState(false);
   const [season, setSeason] = useState(() => String(source.attrs?.seasons?.[0] ?? 1));
   const [episodes, setEpisodes] = useState(() =>
     (source.attrs?.episodes ?? []).join(","),
@@ -297,6 +298,7 @@ export function CloudImportDialog({
       ...(identity.kind === "tv"
         ? { season: seasonNumber, episodes: episodeList }
         : {}),
+      save_resource: saveResource,
     })
       .then((result) => setDone(result.files))
       .catch((e) => setError(t("search.cloudImport.failed", { reason: (e as Error).message })))
@@ -324,7 +326,9 @@ export function CloudImportDialog({
               {t("search.cloudImport.done", { count: done.length })}
             </p>
             <p className="text-caption leading-5 text-[var(--text-muted)]">
-              {t("search.cloudImport.doneHint")}
+              {saveResource
+                ? t("search.cloudImport.doneHintSave")
+                : t("search.cloudImport.doneHintPlay")}
             </p>
             <div className="flex justify-end">
               <button
@@ -480,6 +484,24 @@ export function CloudImportDialog({
                   </p>
                 )}
               </div>
+            )}
+            {identity && !loading && accounts.length > 0 && (
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
+                <input
+                  type="checkbox"
+                  checked={saveResource}
+                  onChange={(e) => setSaveResource(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                />
+                <span className="min-w-0">
+                  <span className="block text-ui font-medium text-[var(--text)]">
+                    {t("search.cloudImport.saveResource")}
+                  </span>
+                  <span className="mt-0.5 block text-caption leading-5 text-[var(--text-muted)]">
+                    {t("search.cloudImport.saveResourceHint")}
+                  </span>
+                </span>
+              </label>
             )}
             {identity?.kind === "tv" && (
               <div className="grid gap-3 sm:grid-cols-[110px_1fr]">

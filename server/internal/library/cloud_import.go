@@ -19,31 +19,33 @@ import (
 )
 
 const (
-	CloudStatePending       = "pending"
-	CloudStateParsing       = "parsing"
-	CloudStateNeedsSelect   = "needs_selection"
-	CloudStateDownloading   = "downloading"
-	CloudStateReady         = "ready"
-	CloudStateFailed        = "failed"
-	cloudProviderQuark      = "quark"
-	cloudSourceTypeMagnet   = "magnet"
-	cloudDefaultRootPath    = "/MovieClaw/云下载"
-	cloudPlaybackPathPrefix = "/api/v1/playback/cloud/"
+	CloudStatePending        = "pending"
+	CloudStateParsing        = "parsing"
+	CloudStateNeedsSelect    = "needs_selection"
+	CloudStateDownloading    = "downloading"
+	CloudStateReady          = "ready"
+	CloudStateFailed         = "failed"
+	cloudProviderQuark       = "quark"
+	cloudSourceTypeMagnet    = "magnet"
+	cloudDefaultTransferPath = "/MovieClaw/云下载"
+	cloudDefaultOrganizePath = "/MovieClaw/整理"
+	cloudPlaybackPathPrefix  = "/api/v1/playback/cloud/"
 )
 
 // CloudImportInput describes adding one magnet resource to a library without
 // touching Quark. Bytes are prepared later on first play.
 type CloudImportInput struct {
-	LibraryID int64
-	AccountID int64
-	Provider  string
-	MagnetURL string
-	Title     string
-	TMDBID    int64
-	Year      int
-	Season    int
-	Episodes  []int
-	BaseURL   string
+	LibraryID    int64
+	AccountID    int64
+	Provider     string
+	MagnetURL    string
+	Title        string
+	TMDBID       int64
+	Year         int
+	Season       int
+	Episodes     []int
+	BaseURL      string
+	SaveResource bool
 }
 
 // CloudFileView is the API view of one logical cloud file.
@@ -67,6 +69,7 @@ type CloudFileView struct {
 	TaskState        string           `json:"task_state,omitempty"`
 	Candidates       []CloudCandidate `json:"candidates,omitempty"`
 	PreparedAt       *string          `json:"prepared_at"`
+	SaveResource     bool             `json:"save_resource"`
 }
 
 // CloudCandidate is one file parsed from a magnet that the user may choose.
@@ -116,6 +119,7 @@ type CloudFileRecord struct {
 	RemoteDirPath    string
 	StrmPath         string
 	KeyframePeriod   float64
+	SaveResource     bool
 }
 
 // CloudTaskRecord is one persisted parse/download attempt.
@@ -268,7 +272,7 @@ func (s *Service) ImportCloudMagnet(ctx context.Context, in CloudImportInput) (*
 	now := settings.FormatDBTime(time.Now().UTC())
 	nowYear := time.Now().UTC().Year()
 
-	sourceID, err := s.upsertCloudSource(ctx, meta.ID, in.AccountID, provider, in.MagnetURL, infoHash, title, in.TMDBID, in.Year, meta.Kind, now)
+	sourceID, err := s.upsertCloudSource(ctx, meta.ID, in.AccountID, provider, in.MagnetURL, infoHash, title, in.TMDBID, in.Year, meta.Kind, in.SaveResource, now)
 	if err != nil {
 		return nil, err
 	}
@@ -337,23 +341,23 @@ func (s *Service) ImportCloudMagnet(ctx context.Context, in CloudImportInput) (*
 	return result, nil
 }
 
-func (s *Service) upsertCloudSource(ctx context.Context, libraryID, accountID int64, provider, magnetURL, infoHash, title string, tmdbID int64, year int, kind, now string) (int64, error) {
+func (s *Service) upsertCloudSource(ctx context.Context, libraryID, accountID int64, provider, magnetURL, infoHash, title string, tmdbID int64, year int, kind string, saveResource bool, now string) (int64, error) {
 	var id int64
 	err := s.DB.SQL.QueryRowContext(ctx, `
 SELECT id FROM library_cloud_source WHERE library_id = ? AND provider = ? AND info_hash = ?`, libraryID, provider, infoHash).Scan(&id)
 	if err == nil {
 		_, err = s.DB.SQL.ExecContext(ctx, `
-UPDATE library_cloud_source SET account_id = ?, magnet_url = ?, title = ?, tmdb_id = ?, year = ?, kind = ?, updated_at = ? WHERE id = ?`,
-			accountID, magnetURL, title, tmdbID, year, kind, now, id)
+UPDATE library_cloud_source SET account_id = ?, magnet_url = ?, title = ?, tmdb_id = ?, year = ?, kind = ?, save_resource = ?, updated_at = ? WHERE id = ?`,
+			accountID, magnetURL, title, tmdbID, year, kind, saveResource, now, id)
 		return id, err
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, err
 	}
 	res, err := s.DB.SQL.ExecContext(ctx, `
-INSERT INTO library_cloud_source (created_at, updated_at, library_id, account_id, provider, source_type, magnet_url, info_hash, title, tmdb_id, year, kind)
-VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-		now, now, libraryID, accountID, provider, cloudSourceTypeMagnet, magnetURL, infoHash, title, tmdbID, year, kind)
+INSERT INTO library_cloud_source (created_at, updated_at, library_id, account_id, provider, source_type, magnet_url, info_hash, title, tmdb_id, year, kind, save_resource)
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		now, now, libraryID, accountID, provider, cloudSourceTypeMagnet, magnetURL, infoHash, title, tmdbID, year, kind, saveResource)
 	if err != nil {
 		return 0, err
 	}
@@ -428,7 +432,7 @@ SELECT cf.id, cf.source_id, cs.library_id, cf.library_file_id, cf.public_token, 
        COALESCE(cf.remote_file_id, ''), COALESCE(cf.remote_path, ''), COALESCE(cf.remote_size, 0),
        cf.prepared_at, cs.provider, cs.account_id, cs.magnet_url, cs.info_hash, COALESCE(cs.title, ''),
        cs.tmdb_id, COALESCE(cs.year, 0), cs.kind, COALESCE(cf.remote_dir_id, ''), COALESCE(cf.remote_dir_path, ''), COALESCE(cf.strm_path, ''),
-       COALESCE(cf.keyframe_period, 0)
+       COALESCE(cf.keyframe_period, 0), COALESCE(cs.save_resource, 0)
 FROM library_cloud_file cf
 JOIN library_cloud_source cs ON cs.id = cf.source_id`
 
@@ -440,16 +444,18 @@ func (s *Service) scanCloudFileRecord(row cloudRowScanner) (*CloudFileRecord, er
 	var season, episode, selectedNo sql.NullInt64
 	var prepared sql.NullString
 	var errMsg sql.NullString
+	var saveResource int
 	err := row.Scan(&r.ID, &r.SourceID, &r.LibraryID, &libFile, &r.PublicToken, &r.LogicalKey,
 		&season, &episode, &r.DisplayName, &r.State, &errMsg,
 		&selectedNo, &r.SelectedFileName, &r.SelectedFileSize,
 		&r.RemoteFileID, &r.RemotePath, &r.RemoteSize,
 		&prepared, &r.Provider, &account, &r.MagnetURL, &r.InfoHash, &r.Title,
 		&r.TMDBID, &r.Year, &r.Kind, &r.RemoteDirID, &r.RemoteDirPath, &r.StrmPath,
-		&r.KeyframePeriod)
+		&r.KeyframePeriod, &saveResource)
 	if err != nil {
 		return nil, err
 	}
+	r.SaveResource = saveResource != 0
 	if libFile.Valid {
 		v := libFile.Int64
 		r.LibraryFileID = &v
@@ -501,6 +507,7 @@ func (s *Service) cloudFileView(ctx context.Context, rec *CloudFileRecord) (*Clo
 		DisplayName: rec.DisplayName, State: rec.State, ErrorMessage: rec.ErrorMessage,
 		SelectedFileName: rec.SelectedFileName, RemoteFileID: rec.RemoteFileID,
 		PlaybackURL: cloudPlaybackPathPrefix + rec.PublicToken, PreparedAt: rec.PreparedAt,
+		SaveResource: rec.SaveResource,
 	}
 	if task, err := s.LatestCloudTask(ctx, rec.ID); err == nil && task != nil {
 		v.JobID = task.JobID
@@ -647,11 +654,12 @@ func (s *Service) ActiveCloudTask(ctx context.Context, cloudFileID int64) (*Clou
 	return nil, nil
 }
 
-// CloudRootPath returns the configured Quark download root, or the default.
-func CloudRootPath(configured string) string {
+// normalizeCloudPath returns a cleaned absolute Quark folder path, falling
+// back to the default when the configured value is empty.
+func normalizeCloudPath(configured, fallback string) string {
 	p := strings.TrimSpace(configured)
 	if p == "" {
-		p = cloudDefaultRootPath
+		p = fallback
 	}
 	p = strings.ReplaceAll(p, "\\", "/")
 	if !strings.HasPrefix(p, "/") {
@@ -659,15 +667,26 @@ func CloudRootPath(configured string) string {
 	}
 	p = path.Clean(p)
 	if p == "." || p == "" {
-		p = cloudDefaultRootPath
+		p = fallback
 	}
 	return p
 }
 
-// CloudFolderPath returns the per-resource folder under the account root:
+// CloudTransferPath returns the Quark offline-download (transfer) root.
+func CloudTransferPath(configured string) string {
+	return normalizeCloudPath(configured, cloudDefaultTransferPath)
+}
+
+// CloudOrganizePath returns the organized library root where classified files
+// are moved after a completed save download.
+func CloudOrganizePath(configured string) string {
+	return normalizeCloudPath(configured, cloudDefaultOrganizePath)
+}
+
+// CloudFolderPath returns the per-resource folder under the given root:
 // 片名 (年份) [tmdb-id], with a Season NN child for TV.
 func CloudFolderPath(root, title string, year int, tmdbID int64, kind string, season *int) string {
-	root = strings.TrimRight(CloudRootPath(root), "/")
+	root = strings.TrimRight(normalizeCloudPath(root, cloudDefaultTransferPath), "/")
 	name := cloudSafeName(title)
 	if year > 0 {
 		name = fmt.Sprintf("%s (%d)", name, year)

@@ -47,6 +47,7 @@ export interface CloudFileView {
   task_state?: string;
   candidates?: CloudCandidate[];
   prepared_at: string | null;
+  save_resource: boolean;
 }
 
 export interface CloudImportPayload {
@@ -60,6 +61,7 @@ export interface CloudImportPayload {
   year?: number;
   season?: number;
   episodes?: number[];
+  save_resource?: boolean;
 }
 
 export interface CloudImportResult {

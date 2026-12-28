@@ -726,6 +726,7 @@
   "cloudImport": {
     "preparing": "准备云端资源",
     "parsing": "正在解析磁力链接",
-    "downloading": "正在下载到夸克云端"
+    "downloading": "正在下载到夸克云端",
+    "organizing": "正在整理到分类目录"
   }
 }

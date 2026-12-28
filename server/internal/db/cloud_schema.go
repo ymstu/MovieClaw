@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS library_cloud_source (
   tmdb_id INTEGER NOT NULL DEFAULT 0,
   year INTEGER NOT NULL DEFAULT 0,
   kind VARCHAR NOT NULL DEFAULT 'movie',
+  save_resource BOOLEAN NOT NULL DEFAULT 0,
   FOREIGN KEY(library_id) REFERENCES library (id) ON DELETE CASCADE,
   FOREIGN KEY(account_id) REFERENCES storage_account (id) ON DELETE SET NULL,
   UNIQUE(library_id, provider, info_hash)

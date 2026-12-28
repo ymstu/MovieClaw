@@ -943,5 +943,20 @@
   },
   "preferences.privateHint": {
     "sourceHash": "6d462b0f0c0903030437d78686eea459b123e556f927dc56a5cd913e2eebb7d5"
+  },
+  "cloudImport.hint": {
+    "sourceHash": "783228f438d03f77c2e15294fd40e24e70741955be2a7e2dde9ff9b5d396f67d"
+  },
+  "cloudImport.saveResource": {
+    "sourceHash": "a9101e16194e9943c3190671cffde28e27e4605857e8af5bed1bbcc143a8e0c6"
+  },
+  "cloudImport.saveResourceHint": {
+    "sourceHash": "a8fc1f20077b0f965d3ccd64c8f563f020f74676da20d49c13733b1868b36d22"
+  },
+  "cloudImport.doneHintSave": {
+    "sourceHash": "acd0b68742e9cec4a46b49f0f07daefb70c30f55e14674772f23dee3cd0ab4a3"
+  },
+  "cloudImport.doneHintPlay": {
+    "sourceHash": "ea3f40a74257690404df729ef3a3be2a32a6b766477045893f1e68db5fbb0c66"
   }
 }

@@ -165,10 +165,15 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 	for _, col := range []struct{ name, def string }{
 		{"cloud_root_fid", "VARCHAR"},
 		{"cloud_root_path", "TEXT"},
+		{"cloud_transfer_path", "TEXT"},
+		{"cloud_organize_path", "TEXT"},
 	} {
 		if err := d.ensureColumn(ctx, "storage_account", col.name, col.def); err != nil {
 			return fmt.Errorf("apply storage_account.%s extension: %w", col.name, err)
 		}
+	}
+	if _, err := d.SQL.ExecContext(ctx, `UPDATE storage_account SET cloud_transfer_path = cloud_root_path WHERE provider = 'quark' AND COALESCE(cloud_transfer_path, '') = '' AND COALESCE(cloud_root_path, '') <> ''`); err != nil {
+		return fmt.Errorf("migrate storage_account.cloud_transfer_path: %w", err)
 	}
 	for _, col := range []struct{ name, def string }{
 		{"remote_dir_id", "VARCHAR"},
@@ -183,6 +188,9 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 	}
 	if err := d.ensureColumn(ctx, "library_cloud_source", "year", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return fmt.Errorf("apply library_cloud_source.year extension: %w", err)
+	}
+	if err := d.ensureColumn(ctx, "library_cloud_source", "save_resource", "BOOLEAN NOT NULL DEFAULT 0"); err != nil {
+		return fmt.Errorf("apply library_cloud_source.save_resource extension: %w", err)
 	}
 	for _, col := range []struct{ name, def string }{
 		{"origin_share_code", "VARCHAR"},

@@ -72,16 +72,17 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Provider    string `json:"provider"`
-		AccountID   int64  `json:"account_id"`
-		MagnetURL   string `json:"magnet_url"`
-		SiteID      string `json:"site_id"`
-		DownloadURL string `json:"download_url"`
-		Title       string `json:"title"`
-		TMDBID      int64  `json:"tmdb_id"`
-		Year        int    `json:"year"`
-		Season      int    `json:"season"`
-		Episodes    []int  `json:"episodes"`
+		Provider     string `json:"provider"`
+		AccountID    int64  `json:"account_id"`
+		MagnetURL    string `json:"magnet_url"`
+		SiteID       string `json:"site_id"`
+		DownloadURL  string `json:"download_url"`
+		Title        string `json:"title"`
+		TMDBID       int64  `json:"tmdb_id"`
+		Year         int    `json:"year"`
+		Season       int    `json:"season"`
+		Episodes     []int  `json:"episodes"`
+		SaveResource bool   `json:"save_resource"`
 	}
 	if err := json.Unmarshal(body, &req); err != nil {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.invalidRequest", nil))
@@ -116,6 +117,7 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 		LibraryID: libID, AccountID: req.AccountID, Provider: "quark",
 		MagnetURL: magnetURL, Title: strings.TrimSpace(req.Title),
 		TMDBID: req.TMDBID, Year: req.Year, Season: req.Season, Episodes: req.Episodes, BaseURL: httpBaseURL(r),
+		SaveResource: req.SaveResource,
 	})
 	if err != nil {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.importFailed", map[string]any{"reason": err.Error()}))
@@ -125,6 +127,23 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 		if _, _, err := a.enqueueScanJob(ctx, libID, meta.Name, "system", nil, nil, false, nil); err != nil {
 			writeAppError(w, r, locale, err)
 			return
+		}
+	}
+	if req.SaveResource {
+		for _, file := range res.Files {
+			rec, err := a.Library.CloudFileByID(ctx, file.ID)
+			if err != nil {
+				writeAppError(w, r, locale, err)
+				return
+			}
+			if rec == nil {
+				writeAppError(w, r, locale, apperr.NotFound("errors.cloud.notFound", nil))
+				return
+			}
+			if _, err := a.ensureCloudPrepareWithOrigin(ctx, cloudRequestOrigin(r), rec); err != nil {
+				writeAppError(w, r, locale, err)
+				return
+			}
 		}
 	}
 	writeOK(w, map[string]any{"source_id": res.SourceID, "files": res.Files}, "")
@@ -250,6 +269,10 @@ func (a *App) handleCloudPrepare(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) ensureCloudPrepare(ctx context.Context, r *http.Request, rec *library.CloudFileRecord) (*library.CloudFileView, error) {
+	return a.ensureCloudPrepareWithOrigin(ctx, cloudRequestOrigin(r), rec)
+}
+
+func (a *App) ensureCloudPrepareWithOrigin(ctx context.Context, origin string, rec *library.CloudFileRecord) (*library.CloudFileView, error) {
 	if rec.State == library.CloudStateReady {
 		return a.Library.CloudFileViewByID(ctx, rec.ID)
 	}
@@ -280,7 +303,7 @@ func (a *App) ensureCloudPrepare(ctx context.Context, r *http.Request, rec *libr
 		ConflictPolicy:  "return_existing",
 		HandlerRevision: "library.cloud_prepare.v1",
 		MaxAttempts:     1,
-		Origin:          cloudRequestOrigin(r),
+		Origin:          origin,
 		Progress:        progressMap,
 	})
 	if err != nil {
@@ -491,8 +514,8 @@ func (a *App) ensureCloudFolder(ctx context.Context, rec *library.CloudFileRecor
 		return rec.RemoteDirID, rec.RemoteDirPath, nil
 	}
 	var configured string
-	_ = a.DB.SQL.QueryRowContext(ctx, `SELECT COALESCE(cloud_root_path, '') FROM storage_account WHERE id = ?`, *rec.AccountID).Scan(&configured)
-	root := library.CloudRootPath(configured)
+	_ = a.DB.SQL.QueryRowContext(ctx, `SELECT COALESCE(cloud_transfer_path, '') FROM storage_account WHERE id = ?`, *rec.AccountID).Scan(&configured)
+	root := library.CloudTransferPath(configured)
 	folder := library.CloudFolderPath(root, rec.Title, rec.Year, rec.TMDBID, rec.Kind, rec.Season)
 	dirID, err := a.PanQuark.EnsureDir(ctx, cookie, panquark.DefaultUA, folder)
 	if err != nil {
@@ -539,7 +562,7 @@ func (a *App) pollCloudTask(ctx context.Context, jctx *jobs.Context, rec *librar
 		}
 		switch task.Status {
 		case 2:
-			return a.finishCloudDownload(ctx, rec, taskID, task, cookie)
+			return a.finishCloudDownload(ctx, jctx, rec, taskID, task, cookie)
 		case 3, 4:
 			msg := strings.TrimSpace(task.Message)
 			if msg == "" {
@@ -570,7 +593,7 @@ func maxInt(a, b int) int {
 
 func cloudIntPtr(v int) *int { return &v }
 
-func (a *App) finishCloudDownload(ctx context.Context, rec *library.CloudFileRecord, taskID int64, task *panquark.OfflineTask, cookie string) error {
+func (a *App) finishCloudDownload(ctx context.Context, jctx *jobs.Context, rec *library.CloudFileRecord, taskID int64, task *panquark.OfflineTask, cookie string) error {
 	remoteFID, remoteName, remoteSize := "", "", int64(0)
 	for _, f := range task.Files {
 		if f.FID == "" {
@@ -609,10 +632,61 @@ func (a *App) finishCloudDownload(ctx context.Context, rec *library.CloudFileRec
 		return a.failCloudPrepare(ctx, rec, err)
 	}
 	remotePath := strings.TrimRight(rec.RemoteDirPath, "/") + "/" + finalName
+	if rec.SaveResource {
+		organizedFID, dirID, dirPath, name, err := a.organizeCloudFile(ctx, jctx, rec, cookie, remoteFID, finalName)
+		if err != nil {
+			_ = a.Library.FinishCloudTask(ctx, taskID, library.CloudStateFailed, err.Error(), 100)
+			return a.failCloudPrepare(ctx, rec, err)
+		}
+		remoteFID, finalName = organizedFID, name
+		remotePath = strings.TrimRight(dirPath, "/") + "/" + finalName
+		if err := a.Library.UpdateCloudFileDir(ctx, rec.ID, dirID, dirPath); err != nil {
+			return err
+		}
+	}
 	if err := a.Library.MarkCloudReady(ctx, rec.ID, remoteFID, remotePath, remoteSize); err != nil {
 		return err
 	}
 	return a.Library.FinishCloudTask(ctx, taskID, library.CloudStateReady, "", 100)
+}
+
+// organizeCloudFile moves a completed save download from the transfer folder
+// into the categorized organize folder.
+func (a *App) organizeCloudFile(ctx context.Context, jctx *jobs.Context, rec *library.CloudFileRecord, cookie, remoteFID, fileName string) (string, string, string, string, error) {
+	if jctx != nil {
+		_ = jctx.UpdateProgress(ctx, jobs.ProgressUpdate{
+			Mode: "indeterminate", Phase: "organizing", MessageKey: "library.cloudImport.organizing",
+		})
+	}
+	var organizeConfigured string
+	_ = a.DB.SQL.QueryRowContext(ctx, `SELECT COALESCE(cloud_organize_path, '') FROM storage_account WHERE id = ?`, *rec.AccountID).Scan(&organizeConfigured)
+	meta := a.Library.CloudMediaMeta(ctx, rec.Kind, rec.TMDBID)
+	category := library.CloudCategory(rec.Kind, meta)
+	destFolder := library.CloudOrganizeFolderPath(organizeConfigured, category, rec.Title, rec.Year, rec.TMDBID, rec.Kind, rec.Season)
+	destDirID, err := a.PanQuark.EnsureDir(ctx, cookie, panquark.DefaultUA, destFolder)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	if entries, lerr := a.PanQuark.ListDir(ctx, cookie, panquark.DefaultUA, destDirID); lerr == nil {
+		taken := map[string]bool{}
+		for _, e := range entries {
+			if e.IsDir || e.ID == "" || e.ID == remoteFID {
+				continue
+			}
+			taken[e.Name] = true
+		}
+		if taken[fileName] {
+			target := cloudCollisionName(fileName, remoteFID)
+			if err := a.PanQuark.RenameFile(ctx, cookie, panquark.DefaultUA, remoteFID, target); err != nil {
+				return "", "", "", "", err
+			}
+			fileName = target
+		}
+	}
+	if err := a.PanQuark.MoveFile(ctx, cookie, panquark.DefaultUA, remoteFID, destDirID); err != nil {
+		return "", "", "", "", err
+	}
+	return remoteFID, destDirID, destFolder, fileName, nil
 }
 
 // reconcileCloudRemoteName keeps the original filename when possible. Quark

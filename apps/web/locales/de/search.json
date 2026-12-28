@@ -368,7 +368,7 @@
   },
   "cloudImport": {
     "title": "In die Cloud importieren",
-    "hint": "Nur der Magnet-Link wird registriert, noch nichts heruntergeladen. Beim ersten Abspielen lädt Quark die ausgewählte Datei herunter und speichert sie.",
+    "hint": "Registriere einen Magnet in einer Mediathek. Aktiviere Ressource speichern, um sie sofort herunterzuladen und nach Kategorie zu sortieren, oder lasse es deaktiviert, um nur beim ersten Abspielen herunterzuladen.",
     "titleSearch": "Titel erkennen",
     "titleSearchPlaceholder": "Titel bei TMDB suchen",
     "searching": "Suche läuft…",
@@ -389,10 +389,13 @@
     "episodes": "Folgen",
     "episodesPlaceholder": "z. B. 1,2,3 oder 1-12",
     "episodesInvalid": "Bitte gültige Staffel und Folgen angeben",
+    "saveResource": "Ressource speichern",
+    "saveResourceHint": "Wenn aktiviert, lädt Quark die Datei sofort in den Transferordner und verschiebt sie danach nach Kategorie in den Sortierordner. Wenn deaktiviert, wird nur beim ersten Abspielen in den Transferordner geladen und nicht sortiert.",
     "submit": "Importieren",
     "submitting": "Wird importiert…",
     "done": "Zum Cloud-Import hinzugefügt ({count} Einträge)",
-    "doneHint": "Der Download startet beim ersten Abspielen. Du kannst die Seite verlassen; die Aufgabenverwaltung übernimmt Fortschritt, Abbruch und Wiederholung.",
+    "doneHintSave": "Der Download in den Transferordner hat begonnen; nach Abschluss wird automatisch sortiert. Du kannst die Seite verlassen; die Aufgabenverwaltung übernimmt Fortschritt, Abbruch und Wiederholung.",
+    "doneHintPlay": "Der Download in den Transferordner startet beim ersten Abspielen und wird nicht sortiert. Du kannst die Seite verlassen; die Aufgabenverwaltung übernimmt Fortschritt, Abbruch und Wiederholung.",
     "failed": "Cloud-Import fehlgeschlagen: {reason}"
   }
 }
