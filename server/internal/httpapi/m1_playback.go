@@ -703,6 +703,111 @@ func capabilitySupportsDirect(cap map[string]any, file *streamFile, maxHeight in
 	return containerOK
 }
 
+// capabilitySupportsCloudVideoCopy reports whether a cloud-backed video can be
+// remuxed (video copy) without re-encoding for this client and height limit.
+func capabilitySupportsCloudVideoCopy(cap map[string]any, file *streamFile, maxHeight int) bool {
+	if file == nil {
+		return false
+	}
+	fileCodec := strings.ToLower(derefStr(file.VideoCodec))
+	if fileCodec == "" {
+		return false
+	}
+	videoOK := false
+	videoMaxHeight := 2160
+	if vids, ok := cap["video"].([]any); ok {
+		for _, item := range vids {
+			if m, ok := item.(map[string]any); ok {
+				if codec, _ := m["codec"].(string); strings.EqualFold(codec, fileCodec) {
+					videoOK = true
+					if mh, ok := jsonArgInt64(m, "max_height"); ok && mh > 0 {
+						videoMaxHeight = int(mh)
+					}
+				}
+			}
+		}
+	}
+	if !videoOK {
+		return false
+	}
+	limit := videoMaxHeight
+	if maxHeight > 0 && maxHeight < limit {
+		limit = maxHeight
+	}
+	if h := fileHeight(file.Resolution); h > limit {
+		return false
+	}
+	return true
+}
+
+// buildCloudRemuxDecision keeps the original video bitstream for cloud-backed
+// playback and only transcodes audio when the browser cannot decode it.
+func buildCloudRemuxDecision(file *streamFile, cap map[string]any) playbackDecisionView {
+	audioStreams := parseAudioStreams(file.AudioRaw)
+	subStreams := parseSubtitleStreams(file.SubtitleRaw)
+	audioTracks := make([]decideAudioTrackView, 0, len(audioStreams))
+	for i, au := range audioStreams {
+		audioTracks = append(audioTracks, decideAudioTrackView{
+			Ref: fmt.Sprintf("embedded:%d", i), Codec: au.Codec, Channels: au.Channels,
+			Language: au.Language, IsDefault: au.Default,
+		})
+	}
+	subtitles := make([]decideSubtitleView, 0, len(subStreams))
+	for i, su := range subStreams {
+		kind := "vtt"
+		if su.External {
+			kind = "external"
+		}
+		subtitles = append(subtitles, decideSubtitleView{
+			TrackRef: fmt.Sprintf("embedded:%d", i), Kind: kind, Language: su.Language,
+			IsDefault: su.Default, IsAI: false, Title: su.Title, IsForced: su.Forced,
+		})
+	}
+	audioAction := "copy"
+	audioDownmix := false
+	var audioCodec *string
+	var audioChannels *int
+	var audioTrackRef *string
+	audioReason := "无音轨"
+	if len(audioStreams) > 0 {
+		c := strings.ToLower(audioStreams[0].Codec)
+		ch := 2
+		if audioStreams[0].Channels != nil {
+			ch = *audioStreams[0].Channels
+		}
+		audioTrackRef = strPtrOrNil("embedded:0")
+		if browserSafeAudioCodec(c) || capabilitySupportsAudio(cap, c) {
+			audioCodec = &c
+			audioChannels = &ch
+			audioReason = "音轨 " + strings.ToUpper(c) + " 可直通"
+		} else {
+			audioAction = "transcode"
+			out := "aac"
+			outCh := ch
+			if outCh > 2 {
+				outCh = 2
+				audioDownmix = true
+			}
+			audioCodec = &out
+			audioChannels = &outCh
+			audioReason = "音轨 " + strings.ToUpper(c) + " 浏览器不支持，转为 AAC"
+		}
+	}
+	tier := 1
+	if audioAction == "transcode" {
+		tier = 2
+	}
+	return playbackDecisionView{
+		Outcome: "plan", Tier: tier, FileID: file.ID, Container: "hls-fmp4",
+		Video:       videoPlanView{Action: "copy", Codec: file.VideoCodec, Height: nil, ToneMap: false, BitrateCapBps: nil, BurnSubtitle: nil},
+		Audio:       audioPlanView{Action: audioAction, TrackRef: audioTrackRef, Codec: audioCodec, Channels: audioChannels, Downmix: audioDownmix},
+		AudioTracks: audioTracks, Subtitles: subtitles,
+		DegradedFrom: nil, Disc: nil, DiscPlaylist: nil, CostHint: nil, CanSelfEnable: nil,
+		SettingNamespace: nil, SettingKey: nil,
+		Reason: "云盘原画质：视频编码 " + strings.ToUpper(derefStr(file.VideoCodec)) + " 直通；" + audioReason, Suggestion: nil,
+	}
+}
+
 func buildDirectDecision(file *streamFile, universal bool) playbackDecisionView {
 	audioStreams := parseAudioStreams(file.AudioRaw)
 	subStreams := parseSubtitleStreams(file.SubtitleRaw)
@@ -958,6 +1063,10 @@ func (a *App) handlePlaybackDecide(w http.ResponseWriter, r *http.Request) {
 		file = a.probeCloudPlaybackFile(ctx, file, cloudInfo)
 	}
 	if !shareBacked && !capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
+		if cloudBacked && capabilitySupportsCloudVideoCopy(capObj, file, maxHeight) {
+			writeOK(w, buildCloudRemuxDecision(file, capObj), "success")
+			return
+		}
 		writeOK(w, buildTranscodeDecision(file, capObj, maxHeight, cloudBacked), "success")
 		return
 	}
@@ -1111,8 +1220,10 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 		writeAppError(w, r, locale, err)
 		return
 	}
+	var cloudInfo *library.CloudFileRecord
 	if cloudBacked {
-		cloudInfo, cerr := a.Library.CloudFileByLibraryFile(ctx, file.ID)
+		var cerr error
+		cloudInfo, cerr = a.Library.CloudFileByLibraryFile(ctx, file.ID)
 		if cerr != nil {
 			writeAppError(w, r, locale, cerr)
 			return
@@ -1135,6 +1246,8 @@ func (a *App) handlePlaybackSession(w http.ResponseWriter, r *http.Request) {
 	var decision playbackDecisionView
 	if shareBacked || capabilitySupportsDirect(capObj, file, maxHeight, cloudBacked) {
 		decision = buildDirectDecision(file, universal)
+	} else if cloudBacked && capabilitySupportsCloudVideoCopy(capObj, file, maxHeight) {
+		decision = buildCloudRemuxDecision(file, capObj)
 	} else {
 		decision = buildTranscodeDecision(file, capObj, maxHeight, cloudBacked)
 	}
@@ -1244,6 +1357,19 @@ FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number 
 			duration = float64(*file.DurationSeconds)
 		}
 		var keyframes []float64
+		if cloudBacked && decision.Video.Action == "copy" && duration > 0 {
+			period := a.probeCloudKeyframePeriod(ctx, cloudInfo)
+			if period <= 0 {
+				period = 4.0
+			}
+			for i := 1; ; i++ {
+				t := float64(i) * period
+				if t >= duration {
+					break
+				}
+				keyframes = append(keyframes, t)
+			}
+		}
 		basePlan := buildSessionPlanWithDuration(decision, file, duration, keyframes)
 		localBackends := a.availableLocalBackends()
 		remoteAvailable := false

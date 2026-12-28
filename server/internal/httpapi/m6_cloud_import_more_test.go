@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -669,7 +670,7 @@ func TestCloudFileEntryDeleteCleansRecords(t *testing.T) {
 	}
 }
 
-func TestCloudPlaybackDecisionTranscodesUnsupportedContainerAndAudio(t *testing.T) {
+func TestCloudPlaybackDecisionCopiesVideoAndTranscodesUnsupportedAudio(t *testing.T) {
 	app, _, tmdb := newCloudTestApp(t)
 	tmdb.addMovie(558, "转码电影", 2024)
 	admin := adminCookies(t, app)
@@ -702,17 +703,53 @@ func TestCloudPlaybackDecisionTranscodesUnsupportedContainerAndAudio(t *testing.
 		t.Fatalf("decide status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	plan := dataMap(t, rec)
-	if plan["tier"].(float64) != 3 || plan["container"] != "hls-fmp4" {
+	if plan["tier"].(float64) != 2 || plan["container"] != "hls-fmp4" {
 		t.Fatalf("plan = %#v", plan)
+	}
+	video, _ := plan["video"].(map[string]any)
+	if video["action"] != "copy" || video["codec"] != "h264" {
+		t.Fatalf("video = %#v", video)
 	}
 	audio, _ := plan["audio"].(map[string]any)
 	if audio["action"] != "transcode" || audio["codec"] != "aac" || audio["downmix"] != true {
 		t.Fatalf("audio = %#v", audio)
 	}
 
+	// When the client cannot decode the source video codec, fall back to a
+	// tier-3 video transcode.
+	rec = postJSON(t, app, "/api/v1/playback/decide", map[string]any{
+		"file_id": fileID,
+		"capability": map[string]any{
+			"video":      []any{map[string]any{"codec": "hevc", "max_height": 1080}},
+			"audio":      []any{map[string]any{"codec": "aac"}},
+			"containers": []any{"mkv"},
+		},
+	}, admin...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("decide status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	plan = dataMap(t, rec)
+	if plan["tier"].(float64) != 3 {
+		t.Fatalf("unsupported video plan = %#v", plan)
+	}
+	video, _ = plan["video"].(map[string]any)
+	if video["action"] != "transcode" {
+		t.Fatalf("unsupported video = %#v", video)
+	}
+
 	sess := &transcodeSession{SourcePath: app.cloudRelaySourceURL("token-1")}
 	path, _, _, inputOptions, err := app.localSourceOptions(sess)
 	if err != nil || !strings.HasPrefix(path, "http://127.0.0.1:") || !strings.Contains(strings.Join(inputOptions, " "), "-protocol_whitelist") {
 		t.Fatalf("cloud source path=%q options=%v err=%v", path, inputOptions, err)
+	}
+}
+
+func TestParseKeyframePeriodOutput(t *testing.T) {
+	out := []byte("0.000000\n4.004000\n8.008000\n12.012000\n16.016000\n")
+	if got := parseKeyframePeriodOutput(out); math.Abs(got-4.004) > 1e-6 {
+		t.Fatalf("period = %v", got)
+	}
+	if got := parseKeyframePeriodOutput([]byte("0.000000\n")); got != 0 {
+		t.Fatalf("single keyframe period = %v", got)
 	}
 }

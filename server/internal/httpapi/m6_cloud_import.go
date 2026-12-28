@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"github.com/movieclaw/movieclaw/server/internal/jobs"
 	"github.com/movieclaw/movieclaw/server/internal/library"
 	"github.com/movieclaw/movieclaw/server/internal/panquark"
+	"github.com/movieclaw/movieclaw/server/internal/procgroup"
 	"github.com/movieclaw/movieclaw/server/internal/sites"
 )
 
@@ -766,6 +768,53 @@ func (a *App) cloudRelaySourceURL(publicToken string) string {
 	return fmt.Sprintf("http://127.0.0.1:%d/api/v1/playback/cloud/%s", port, publicToken)
 }
 
+// probeCloudKeyframePeriod samples the first few keyframes through the local
+// relay so copy-mode HLS segment plans line up with the source GOP length.
+func (a *App) probeCloudKeyframePeriod(ctx context.Context, rec *library.CloudFileRecord) float64 {
+	if rec == nil || strings.TrimSpace(rec.PublicToken) == "" {
+		return 0
+	}
+	probeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	args := []string{
+		"-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
+		"-read_intervals", "0%+16", "-show_entries", "frame=pts_time", "-of", "csv=p=0",
+		a.cloudRelaySourceURL(rec.PublicToken),
+	}
+	out, err := procgroup.Output(procgroup.CommandContext(probeCtx, "ffprobe", args...))
+	if err != nil {
+		return 0
+	}
+	return parseKeyframePeriodOutput(out)
+}
+
+func parseKeyframePeriodOutput(out []byte) float64 {
+	var times []float64
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if i := strings.IndexByte(line, ','); i >= 0 {
+			line = strings.TrimSpace(line[:i])
+		}
+		if f, err := strconv.ParseFloat(line, 64); err == nil {
+			times = append(times, f)
+		}
+	}
+	var diffs []float64
+	for i := 1; i < len(times); i++ {
+		if d := times[i] - times[i-1]; d > 0.5 {
+			diffs = append(diffs, d)
+		}
+	}
+	if len(diffs) == 0 {
+		return 0
+	}
+	sort.Float64s(diffs)
+	return diffs[len(diffs)/2]
+}
+
 // probeCloudPlaybackFile lazily ffprobes a ready cloud file through the local
 // relay so playback decisions have real container/codec/duration metadata.
 func (a *App) probeCloudPlaybackFile(ctx context.Context, file *streamFile, rec *library.CloudFileRecord) *streamFile {
@@ -775,7 +824,7 @@ func (a *App) probeCloudPlaybackFile(ctx context.Context, file *streamFile, rec 
 	if file.VideoCodec != nil && strings.TrimSpace(*file.VideoCodec) != "" {
 		return file
 	}
-	res, err := a.Library.ProbeShareFile(ctx, file.ID, a.cloudRelaySourceURL(rec.PublicToken), "", true)
+	res, err := a.Library.ProbeShareFile(ctx, file.ID, a.cloudRelaySourceURL(rec.PublicToken), "", false)
 	if err != nil || res == nil || res.Status != "probed" {
 		return file
 	}
@@ -866,7 +915,7 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 			return a.proxyCloudOpenRange(w, r, cookie, fid, start, true)
 		}
 	}
-	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
 	if err != nil {
 		return err
 	}
@@ -877,7 +926,7 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 			return err
 		}
 		req.Header.Set("Cookie", cookie)
-		req.Header.Set("User-Agent", panquark.DefaultUA)
+		req.Header.Set("User-Agent", panquark.DownloadUA)
 		req.Header.Set("Referer", "https://pan.quark.cn/")
 		req.Header.Set("Accept", "*/*")
 		if rng := r.Header.Get("Range"); rng != "" {
@@ -889,7 +938,7 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 		}
 		if (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) && attempt == 0 {
 			_ = resp.Body.Close()
-			downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+			downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
 			if err != nil {
 				return err
 			}
@@ -929,7 +978,7 @@ func (a *App) proxyCloudDownload(w http.ResponseWriter, r *http.Request, cookie,
 // stream so the client can retry.
 func (a *App) proxyCloudOpenRange(w http.ResponseWriter, r *http.Request, cookie, fid string, start int64, ranged bool) error {
 	ctx := r.Context()
-	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+	downloadURL, err := a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
 	if err != nil {
 		return err
 	}
@@ -940,7 +989,7 @@ func (a *App) proxyCloudOpenRange(w http.ResponseWriter, r *http.Request, cookie
 				return nil, err
 			}
 			req.Header.Set("Cookie", cookie)
-			req.Header.Set("User-Agent", panquark.DefaultUA)
+			req.Header.Set("User-Agent", panquark.DownloadUA)
 			req.Header.Set("Referer", "https://pan.quark.cn/")
 			req.Header.Set("Accept", "*/*")
 			req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", from, to))
@@ -950,7 +999,7 @@ func (a *App) proxyCloudOpenRange(w http.ResponseWriter, r *http.Request, cookie
 			}
 			if (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) && attempt == 0 {
 				_ = resp.Body.Close()
-				downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DefaultUA, fid)
+				downloadURL, err = a.PanQuark.GetDownloadURL(ctx, cookie, panquark.DownloadUA, fid)
 				if err != nil {
 					return nil, err
 				}
