@@ -280,11 +280,12 @@ func discoverTitleFromCard(card *discoverCard, locale, providerOverride string) 
 // discoverTitleLogoURL 是列表与详情统一的标题 Logo 地址：和海报/横幅一样随条目
 // 一起下发，详情页从列表 seed 即可立即开始加载；真正调用 TMDB images 接口与
 // 拉取图片推迟到浏览器请求该地址时（见 handleDiscoverTitleLogo）。
+// 返回 API 相对路径（不含 /api/v1），与其他本地图片资产一致，由前端 imageUrl 补全。
 func discoverTitleLogoURL(source, kind, id string) *string {
 	if source != "tmdb" || (kind != "movie" && kind != "tv") || !discoverAllDigits(id) {
 		return nil
 	}
-	u := "/api/v1/discover/titles/" + url.PathEscape("tmdb:"+kind+":"+id) + "/logo"
+	u := "/discover/titles/" + url.PathEscape("tmdb:"+kind+":"+id) + "/logo"
 	return &u
 }
 
