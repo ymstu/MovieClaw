@@ -225,3 +225,16 @@ test("桌面沉浸外框关闭滚动容器上的纯黑渐变板", () => {
     /@media\s*\(min-width:\s*768px\)\s*\{\s*\.detail-ambient--immersive\s*\{\s*background-image:\s*none;/,
   );
 });
+
+test("发现详情页已入库卡片使用角标渐变里偏淡的翠绿色纯色背景，并排在订阅追踪按钮左侧", () => {
+  assert.doesNotMatch(mediaDetail, /bg-emerald-400\/\[0\.08\]/);
+  const cardMatch = mediaDetail.match(
+    /libraryLinks\.length > 0 && \(\s*<div className="inline-flex[^"]*"/,
+  );
+  assert.ok(cardMatch, "未找到发现详情页已入库卡片");
+  assert.match(cardMatch[0], /bg-emerald-500/);
+  assert.doesNotMatch(cardMatch[0], /bg-green-500|bg-transparent|bg-emerald-950|bg-gradient-to-r/);
+  const libraryIndex = mediaDetail.indexOf("libraryLinks.length > 0 && (");
+  const subscribeIndex = mediaDetail.indexOf("showSubscribeButton && (sub ? (");
+  assert.ok(libraryIndex > 0 && subscribeIndex > 0 && libraryIndex < subscribeIndex);
+});

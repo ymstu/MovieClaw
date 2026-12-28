@@ -657,31 +657,29 @@ export function MediaDetailView({
           </div>
 
           <div className="md:col-start-1 md:row-start-2 md:self-end">
-          {/* 在库是详情状态，不与外部词条链接混在一起；每个链接保持后端给出的库顺序。 */}
-          {libraryLinks.length > 0 && (
-            <div className="mt-4 max-w-full max-md:mt-3">
-              <div className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-emerald-300/20 bg-emerald-400/[0.08] px-3.5 py-2.5 text-sub text-emerald-100/90 max-md:px-3">
-                <span className="flex shrink-0 items-center gap-1.5 font-medium text-emerald-200">
-                  <FolderIcon className="size-4" />
-                  {t("library.status.inLibrary")}
-                </span>
-                {libraryLinks.map((libraryLink) => (
-                  <Link
-                    key={`${libraryLink.libraryId}:${libraryLink.mediaItemId}`}
-                    href={`/library/${libraryLink.libraryId}/item/${libraryLink.mediaItemId}?returnTo=${encodeURIComponent(libraryReturnTo)}` as Route}
-                    className="min-w-0 max-w-full break-words font-medium text-emerald-100 underline decoration-emerald-200/45 underline-offset-4 transition-colors hover:text-white hover:decoration-emerald-100"
-                  >
-                    {libraryLink.libraryName}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 操作区：已订阅的影片主按钮变为状态展示（点击进入管理弹层可取消订阅）。
-              在库电影会把按钮收掉，此时整行无内容就不渲染，免得留一段空白。 */}
-          {(showSubscribeButton || sub) && (
+          {/* 操作区：已入库信息放在订阅追踪按钮左侧，共用同一行；已订阅的影片主按钮
+              变为状态展示（点击进入管理弹层可取消订阅）。在库电影会把订阅按钮收掉，
+              仅保留已入库信息。 */}
+          {(libraryLinks.length > 0 || showSubscribeButton || sub) && (
             <div className="mt-5 flex flex-wrap items-center gap-3 max-md:mt-3.5 max-md:gap-2">
+              {/* 在库是详情状态，不与外部词条链接混在一起；每个链接保持后端给出的库顺序。 */}
+              {libraryLinks.length > 0 && (
+                <div className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-white/20 bg-emerald-500 px-3.5 py-2.5 text-sub text-white max-md:px-3">
+                  <span className="flex shrink-0 items-center gap-1.5 font-medium text-white">
+                    <FolderIcon className="size-4" />
+                    {t("library.status.inLibrary")}
+                  </span>
+                  {libraryLinks.map((libraryLink) => (
+                    <Link
+                      key={`${libraryLink.libraryId}:${libraryLink.mediaItemId}`}
+                      href={`/library/${libraryLink.libraryId}/item/${libraryLink.mediaItemId}?returnTo=${encodeURIComponent(libraryReturnTo)}` as Route}
+                      className="min-w-0 max-w-full break-words font-medium text-white underline decoration-white/55 underline-offset-4 transition-colors hover:text-white/80 hover:decoration-white/80"
+                    >
+                      {libraryLink.libraryName}
+                    </Link>
+                  ))}
+                </div>
+              )}
               {showSubscribeButton && (sub ? (
                 <button
                   type="button"
