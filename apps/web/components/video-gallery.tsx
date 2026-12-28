@@ -61,22 +61,32 @@ export const GALLERY_LOAD_MARGIN = "1200px 0px";
 const MODE_STORAGE_KEY = "movieclaw.library.gallery-mode";
 const GROUPED_STORAGE_KEY = "movieclaw.library.gallery-grouped";
 
+function readStoredFlag(key: string, fallback: boolean): boolean {
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (stored !== null) return stored === "1";
+  } catch {
+    /* 隐私模式等拿不到 storage：保持默认值 */
+  }
+  return fallback;
+}
+
 /**
  * 记在浏览器里的开关偏好：只是浏览便利设置（不是账号数据），读不到就用默认值。
- * 首帧一律先给默认值、挂载后再读 storage——服务端渲染没有 localStorage，
- * 直接在 useState 初始值里读会导致首屏与水合后不一致。
+ * 客户端子树（AuthGate 之后）挂载时直接读 storage：返回单库页时图廊模式 / 分组
+ * 从第一帧就是用户上次的偏好，不会先按海报墙渲染再切换。服务端渲染没有
+ * localStorage，回落到默认值。
  */
 function useStoredFlag(key: string, fallback: boolean): [boolean, (next: boolean) => void] {
-  const [storedValue, setStoredValue] = useState({ key, value: fallback });
+  const [storedValue, setStoredValue] = useState(() => ({
+    key,
+    value: typeof window === "undefined" ? fallback : readStoredFlag(key, fallback),
+  }));
   useEffect(() => {
-    let value = fallback;
-    try {
-      const stored = window.localStorage.getItem(key);
-      if (stored !== null) value = stored === "1";
-    } catch {
-      /* 隐私模式等拿不到 storage：保持默认值 */
-    }
-    setStoredValue({ key, value });
+    const value = readStoredFlag(key, fallback);
+    setStoredValue((current) =>
+      current.key === key && current.value === value ? current : { key, value },
+    );
   }, [key, fallback]);
   const update = useCallback(
     (next: boolean) => {
@@ -89,7 +99,14 @@ function useStoredFlag(key: string, fallback: boolean): [boolean, (next: boolean
     },
     [key],
   );
-  return [storedValue.key === key ? storedValue.value : fallback, update];
+  return [
+    storedValue.key === key
+      ? storedValue.value
+      : typeof window === "undefined"
+        ? fallback
+        : readStoredFlag(key, fallback),
+    update,
+  ];
 }
 
 /** 按媒体库记住模式；跨库页面保留自己的偏好，不作为新库的默认值。 */

@@ -33,7 +33,6 @@ function dependenciesFor(locale, overrides = {}) {
       searchTorrents: async () => ({ items: [], sites: [] }),
     },
     "@/lib/session": { useSession: () => ({ session: { role: "member" } }) },
-    "@/lib/api/jobs": { getJob: async () => ({ status: "succeeded", result: {} }) },
     "@/lib/api/libraries": {
       listLibraries: async () => [],
       importLibraryShare: async () => ({ job_id: "j1", created: true, library_id: 1 }),
@@ -179,7 +178,7 @@ test("resource-site results group by site in backend order and skip empty sites"
 
 test("Re0 resource panel switches netdisk tabs and localizes fallback", () => {
   const resources = [
-    { key: "q1", title: "夸克资源", name: "夸克云盘 4K REMUX 资源", pan_type: "quark", pan_label: "夸克", is_unlocked: true },
+    { key: "q1", title: "夸克资源", name: "夸克云盘 4K REMUX 资源", pan_type: "quark", pan_label: "夸克", is_unlocked: true, unlocked_users_count: "2.3万" },
     {
       key: "115-1",
       title: "115 资源",
@@ -187,6 +186,7 @@ test("Re0 resource panel switches netdisk tabs and localizes fallback", () => {
       pan_type: "115",
       pan_label: "115",
       unlock_points: 3,
+      unlocked_users_count: 128,
       validate_status: "valid",
       video_resolution: ["4K", "REMUX"],
       resource_sources: ["Blu-ray"],
@@ -219,6 +219,7 @@ test("Re0 resource panel switches netdisk tabs and localizes fallback", () => {
   assert.doesNotMatch(html, />115 资源</);
   assert.match(html, /资源有效/);
   assert.match(html, /3 积分/);
+  assert.match(html, /解锁人数 128/);
   assert.doesNotMatch(html, /夸克云盘 4K REMUX 资源/);
   for (const label of ["4K", "REMUX", "Blu-ray", "内封", "中字"]) {
     assert.match(html, new RegExp(`>${label}<`));
@@ -233,6 +234,7 @@ test("Re0 resource panel switches netdisk tabs and localizes fallback", () => {
   assert.match(quarkHtml, /夸克云盘 4K REMUX 资源/);
   assert.doesNotMatch(quarkHtml, />夸克资源</);
   assert.match(quarkHtml, /已解锁/);
+  assert.match(quarkHtml, /解锁人数 2\.3万/);
   assert.doesNotMatch(quarkHtml, /115 云盘 4K 原盘资源/);
 
   const en = load("en", ["ready", [{ key: "other", title: "Other resource" }]]);

@@ -46,17 +46,33 @@ export function resolveLibraryCardImage(
   return { url: item.poster_url, aspect: item.primary_aspect };
 }
 
+function readStoredCardImage(libraryId: number): LibraryCardImageMode {
+  if (typeof window === "undefined") return "poster";
+  try {
+    return readLibraryCardImage(window.localStorage, libraryId);
+  } catch {
+    return "poster";
+  }
+}
+
 /** 按媒体库记住卡片图片偏好：默认海报，切到缩略图后刷新/换设备保留。 */
 export function useLibraryCardImageMode(
   libraryId: number,
 ): [LibraryCardImageMode, (next: LibraryCardImageMode) => void] {
-  const [stored, setStored] = useState<{ libraryId: number; mode: LibraryCardImageMode }>({
+  // 客户端子树（AuthGate 之后）挂载时直接读 storage：首帧就是用户上次选的形态，
+  // 从详情页返回时不会先按默认海报排一面墙、再切成缩略图（墙高变化会被滚动
+  // 恢复追成一串可见的滚动）。服务端渲染没有 localStorage，回落到海报。
+  const [stored, setStored] = useState<{ libraryId: number; mode: LibraryCardImageMode }>(() => ({
     libraryId,
-    mode: "poster",
-  });
+    mode: readStoredCardImage(libraryId),
+  }));
   useEffect(() => {
-    const storage = typeof window === "undefined" ? null : window.localStorage;
-    setStored({ libraryId, mode: readLibraryCardImage(storage, libraryId) });
+    const mode = readStoredCardImage(libraryId);
+    setStored((current) =>
+      current.libraryId === libraryId && current.mode === mode
+        ? current
+        : { libraryId, mode },
+    );
   }, [libraryId]);
   const update = useCallback(
     (next: LibraryCardImageMode) => {
@@ -66,5 +82,8 @@ export function useLibraryCardImageMode(
     },
     [libraryId],
   );
-  return [stored.libraryId === libraryId ? stored.mode : "poster", update];
+  return [
+    stored.libraryId === libraryId ? stored.mode : readStoredCardImage(libraryId),
+    update,
+  ];
 }

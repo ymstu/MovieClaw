@@ -20,7 +20,7 @@ func TestM4PeopleShow(t *testing.T) {
 VALUES (?, ?, 4, 2, 1, 'cast', 'Host', 0)`, now, now); err != nil {
 		t.Fatal(err)
 	}
-	// An item with no library_file rows keeps the credit but reports library_id null.
+	// An item with no library_file rows (orphan) is excluded from credits.
 	if _, err := app.DB.SQL.Exec(`INSERT INTO media_item (id, created_at, updated_at, kind, tmdb_id, title, original_title, year, aliases, source, external_id)
 VALUES (3, ?, ?, 'movie', 301, '无文件电影', 'No File Movie', 2019, '[]', 'tmdb', '301')`, now, now); err != nil {
 		t.Fatal(err)
@@ -36,6 +36,15 @@ VALUES (?, ?, 4, 104, '剧集演员', NULL, NULL)`, now, now); err != nil {
 	}
 	if _, err := app.DB.SQL.Exec(`INSERT INTO media_item_person (created_at, updated_at, id, media_item_id, person_id, department, character, credit_order)
 VALUES (?, ?, 6, 2, 4, 'cast', NULL, 1)`, now, now); err != nil {
+		t.Fatal(err)
+	}
+	// Person whose only credit is the fileless orphan item (used for worksMissing).
+	if _, err := app.DB.SQL.Exec(`INSERT INTO person (created_at, updated_at, id, tmdb_person_id, name, original_name, profile_path)
+VALUES (?, ?, 5, 105, '孤儿演员', NULL, NULL)`, now, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.SQL.Exec(`INSERT INTO media_item_person (created_at, updated_at, id, media_item_id, person_id, department, character, credit_order)
+VALUES (?, ?, 7, 3, 5, 'cast', NULL, 0)`, now, now); err != nil {
 		t.Fatal(err)
 	}
 
@@ -68,10 +77,10 @@ VALUES (?, ?, 6, 2, 4, 'cast', NULL, 1)`, now, now); err != nil {
 		t.Fatalf("person view=%s", jsonString(data))
 	}
 	credits := data["credits"].([]any)
-	if len(credits) != 3 {
+	if len(credits) != 2 {
 		t.Fatalf("credits len=%d: %s", len(credits), jsonString(credits))
 	}
-	// cast order 0 (tv) -> cast order 1 (movie) -> cast order 3 (fileless).
+	// cast order 0 (tv) -> cast order 1 (movie); fileless item is excluded.
 	first := credits[0].(map[string]any)
 	if first["media_item_id"] != float64(2) || first["kind"] != "tv" || first["tmdb_id"] != float64(200) ||
 		first["title"] != "测试剧集" || first["year"] != float64(2024) || first["library_id"] != float64(2) ||
@@ -88,10 +97,10 @@ VALUES (?, ?, 6, 2, 4, 'cast', NULL, 1)`, now, now); err != nil {
 	if !strings.HasPrefix(poster, "/images/assets/1/poster.jpg?v=") {
 		t.Fatalf("poster_url=%v", second["poster_url"])
 	}
-	third := credits[2].(map[string]any)
-	if third["media_item_id"] != float64(3) || third["library_id"] != nil || third["poster_url"] != nil ||
-		third["character"] != "Cameo" {
-		t.Fatalf("third credit=%s", jsonString(third))
+	for _, raw := range credits {
+		if raw.(map[string]any)["media_item_id"] == float64(3) {
+			t.Fatalf("fileless credit leaked: %s", jsonString(raw))
+		}
 	}
 
 	// Reader-language title translation falls back to the primary title.
@@ -122,7 +131,7 @@ VALUES (?, ?, 6, 2, 4, 'cast', NULL, 1)`, now, now); err != nil {
 	}
 	memberData := dataMap(t, doRequest(t, app, http.MethodGet, "/api/v1/people/101", "", nil, member...))
 	memberCredits := memberData["credits"].([]any)
-	if len(memberCredits) != 2 {
+	if len(memberCredits) != 1 {
 		t.Fatalf("member credits=%s", jsonString(memberCredits))
 	}
 	for _, raw := range memberCredits {
@@ -141,6 +150,14 @@ VALUES (?, ?, 6, 2, 4, 'cast', NULL, 1)`, now, now); err != nil {
 	adminTV := doRequest(t, app, http.MethodGet, "/api/v1/people/104", "", nil, admin...)
 	if adminTV.Code != http.StatusOK {
 		t.Fatalf("admin tv person status=%d body=%s", adminTV.Code, adminTV.Body.String())
+	}
+	// Person with only a fileless orphan credit is worksMissing even for admin.
+	orphanRec := doRequest(t, app, http.MethodGet, "/api/v1/people/105", "", nil, admin...)
+	if orphanRec.Code != http.StatusNotFound {
+		t.Fatalf("orphan person status=%d body=%s", orphanRec.Code, orphanRec.Body.String())
+	}
+	if _, _, key := errorFields(t, orphanRec); key != "errors.people.worksMissing" {
+		t.Fatalf("orphan worksMissing key=%q", key)
 	}
 
 	// Unknown person and invalid id.

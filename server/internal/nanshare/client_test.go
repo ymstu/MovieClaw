@@ -54,18 +54,19 @@ func TestSearchRe0LoginCacheAndParsing(t *testing.T) {
 				"success": true,
 				"resources": []map[string]any{
 					{
-						"key":              "hdhive:abc",
-						"slug":             "abc",
-						"source":           "hdhive",
-						"title":            "奥德赛 (2026)",
-						"pan_type":         "guangya",
-						"pan_label":        "光鸭",
-						"share_size":       "196.13 GiB",
-						"video_resolution": []string{"4K"},
-						"unlock_points":    4,
-						"is_unlocked":      false,
-						"links":            []string{},
-						"validate_status":  "valid",
+						"key":                  "hdhive:abc",
+						"slug":                 "abc",
+						"source":               "hdhive",
+						"title":                "奥德赛 (2026)",
+						"pan_type":             "guangya",
+						"pan_label":            "光鸭",
+						"share_size":           "196.13 GiB",
+						"video_resolution":     []string{"4K"},
+						"unlock_points":        4,
+						"is_unlocked":          false,
+						"unlocked_users_count": 128,
+						"links":                []string{},
+						"validate_status":      "valid",
 					},
 				},
 			})
@@ -86,6 +87,9 @@ func TestSearchRe0LoginCacheAndParsing(t *testing.T) {
 	r := res.Resources[0]
 	if r.Key != "hdhive:abc" || r.PanLabel != "光鸭" || r.Title != "奥德赛 (2026)" {
 		t.Fatalf("resource=%+v", r)
+	}
+	if r.UnlockedUsersCount != float64(128) {
+		t.Fatalf("unlocked_users_count=%v", r.UnlockedUsersCount)
 	}
 	if logins.Load() != 1 {
 		t.Fatalf("logins=%d", logins.Load())

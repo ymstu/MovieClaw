@@ -117,10 +117,24 @@ export interface WallSortState {
   reversed: boolean;
 }
 
+function readWallSortState(storageKey: string): WallSortState {
+  let next: WallSortState = { pref: "default", reversed: false };
+  try {
+    const [pref, flag] = (window.localStorage.getItem(storageKey) ?? "").split(":");
+    if (WALL_SORT_PREFS.includes(pref as WallSortPref)) {
+      next = { pref: pref as WallSortPref, reversed: flag === "rev" };
+    }
+  } catch {
+    /* 隐私模式等拿不到 storage：保持默认序 */
+  }
+  return next;
+}
+
 /**
- * 读写排序偏好（含方向）。第四个返回值是「读完 storage 了没有」：首帧一律先给默认值
- * （服务端渲染没有 localStorage），排序相关的副作用必须等它为真再动手——
- * 否则从详情页返回的那一帧会先按默认序把窗口重拉一遍，把人甩回墙首。
+ * 读写排序偏好（含方向）。第四个返回值是「读完 storage 了没有」：客户端首帧
+ * 直接读 storage（AuthGate 之后才挂载，不参与 SSR），排序相关的副作用因此从
+ * 第一帧起就按真实偏好走——否则从详情页返回的那一帧会先按默认序把窗口重拉
+ * 一遍，把人甩回墙首。服务端渲染没有 localStorage 时回落到默认值。
  *
  * 存成 `rating` / `rating:rev`。此前只认回「最近添加」一档：选了按评分、按片长，
  * 刷新一下就退回默认序——排序是偏好，该记全。换档时方向回到新档的自然方向：
@@ -131,13 +145,16 @@ export function useWallSortPref(
   params?: Pick<URLSearchParams, "get">,
   defaultPref?: Exclude<WallSortPref, "default">,
 ): [WallSortState, (next: WallSortPref) => void, () => void, boolean] {
-  const [state, setState] = useState<WallSortState>({
-    pref: "default",
-    reversed: false,
-  });
+  const [state, setState] = useState<WallSortState>(() =>
+    typeof window === "undefined"
+      ? { pref: "default", reversed: false }
+      : readWallSortState(storageKey),
+  );
   // 读完的是哪个键：合集页的键随合集 id 变，换合集的那一帧手上还是上一个合集的
   // 偏好，「读完了没有」必须按键算，否则会先按错的排序拉一页再重拉
-  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const [readyFor, setReadyFor] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : storageKey,
+  );
   // 首页传入的排序是当前导航意图，优先于历史偏好；不把它写回全局偏好。
   const sort = params?.get("sort");
   const urlSort = sort && WALL_SORT_PREFS.includes(sort as WallSortPref) && sort !== "default"
@@ -151,18 +168,10 @@ export function useWallSortPref(
   const stateRef = useRef(current);
   stateRef.current = current;
   useEffect(() => {
-    let next: WallSortState = { pref: "default", reversed: false };
-    try {
-      const [pref, flag] = (
-        window.localStorage.getItem(storageKey) ?? ""
-      ).split(":");
-      if (WALL_SORT_PREFS.includes(pref as WallSortPref)) {
-        next = { pref: pref as WallSortPref, reversed: flag === "rev" };
-      }
-    } catch {
-      /* 隐私模式等拿不到 storage：保持默认序 */
-    }
-    setState(next);
+    const next = readWallSortState(storageKey);
+    setState((current) =>
+      current.pref === next.pref && current.reversed === next.reversed ? current : next,
+    );
     setReadyFor(storageKey);
   }, [storageKey]);
   const ready = urlSort !== null || readyFor === storageKey;

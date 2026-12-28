@@ -88,17 +88,23 @@ const MAX_ASPECT = 2;
 
 const DENSITY_STORAGE_KEY = "movieclaw.photo-wall.density";
 
+function readPhotoWallDensity(): PhotoWallDensity {
+  try {
+    const stored = window.localStorage.getItem(DENSITY_STORAGE_KEY);
+    if (stored === "compact" || stored === "standard" || stored === "loose") return stored;
+  } catch {
+    /* 隐私模式等拿不到 storage：保持默认 */
+  }
+  return "standard";
+}
+
 /** 读写密度偏好：只是浏览器内的便利设置，读不到就用标准 */
 export function usePhotoWallDensity(): [PhotoWallDensity, (next: PhotoWallDensity) => void] {
-  const [density, setDensity] = useState<PhotoWallDensity>("standard");
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(DENSITY_STORAGE_KEY);
-      if (stored === "compact" || stored === "standard" || stored === "loose") setDensity(stored);
-    } catch {
-      /* 隐私模式等拿不到 storage：保持默认 */
-    }
-  }, []);
+  // 客户端子树（AuthGate 之后）挂载时直接读 storage：返回单库页时密度从第一帧
+  // 就是用户上次选的档位，瓦片不会先按标准档排好、再滑到目标位置。
+  const [density, setDensity] = useState<PhotoWallDensity>(() =>
+    typeof window === "undefined" ? "standard" : readPhotoWallDensity(),
+  );
   const update = useCallback((next: PhotoWallDensity) => {
     setDensity(next);
     try {

@@ -151,17 +151,18 @@ WHERE media_item_id IN (`+playlistPlaceholders(len(itemIDs))+`)`, int64Args(item
 	filtered := make([]creditRow, 0, len(creditRows))
 	for _, c := range creditRows {
 		libraries := librariesOf[c.MediaItemID]
-		if len(libraries) > 0 {
-			disjoint := true
-			for libID := range libraries {
-				if visible[libID] {
-					disjoint = false
-					break
-				}
+		if len(libraries) == 0 {
+			continue
+		}
+		disjoint := true
+		for libID := range libraries {
+			if visible[libID] {
+				disjoint = false
+				break
 			}
-			if disjoint {
-				continue
-			}
+		}
+		if disjoint {
+			continue
 		}
 		var minLib int64
 		for libID := range libraries {

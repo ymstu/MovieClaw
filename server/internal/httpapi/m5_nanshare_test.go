@@ -61,18 +61,19 @@ func TestNanShareRe0SearchStatusAndSettings(t *testing.T) {
 				"success": true,
 				"resources": []map[string]any{
 					{
-						"key":              "hdhive:odyssey",
-						"slug":             "odyssey",
-						"source":           "hdhive",
-						"title":            "奥德赛 (2026)",
-						"pan_type":         "guangya",
-						"pan_label":        "光鸭",
-						"share_size":       "196.13 GiB",
-						"video_resolution": []string{"4K"},
-						"unlock_points":    4,
-						"is_unlocked":      false,
-						"links":            []string{},
-						"validate_status":  "valid",
+						"key":                  "hdhive:odyssey",
+						"slug":                 "odyssey",
+						"source":               "hdhive",
+						"title":                "奥德赛 (2026)",
+						"pan_type":             "guangya",
+						"pan_label":            "光鸭",
+						"share_size":           "196.13 GiB",
+						"video_resolution":     []string{"4K"},
+						"unlock_points":        4,
+						"is_unlocked":          false,
+						"unlocked_users_count": 128,
+						"links":                []string{},
+						"validate_status":      "valid",
 					},
 				},
 			})
@@ -166,6 +167,9 @@ func TestNanShareRe0SearchStatusAndSettings(t *testing.T) {
 	res := resources[0].(map[string]any)
 	if res["key"] != "hdhive:odyssey" || res["pan_label"] != "光鸭" || res["title"] != "奥德赛 (2026)" {
 		t.Fatalf("resource=%v", res)
+	}
+	if res["unlocked_users_count"] != float64(128) {
+		t.Fatalf("unlocked_users_count=%v", res["unlocked_users_count"])
 	}
 
 	// Second search reuses the cached token (options + search = 1 login).

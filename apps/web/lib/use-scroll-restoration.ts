@@ -65,6 +65,7 @@ export function useScrollRestoration(key: string, options: ScrollRestorationOpti
     if (!element) return;
 
     let frame = 0;
+    let disposed = false;
     // 新容器挂载时，Next 可能先触发一次归零滚动。恢复目标必须在此刻
     // 固定下来，不能再从 positions 读取，否则这次初始化事件会把目标覆盖成 0。
     let pendingPosition = shouldRestore ? positions.get(key) : undefined;
@@ -179,9 +180,20 @@ export function useScrollRestoration(key: string, options: ScrollRestorationOpti
     window.addEventListener("keydown", handleKeyDown, true);
     mutations.observe(element, { childList: true, subtree: true });
     observeResizedChildren();
-    scheduleRestore();
+    // 首次定位赶在第一帧绘制之前：布局提交后子组件（墙）在 layout effect 里量出的
+    // 尺寸往往还要经过一轮同步 state 更新才落到 DOM 上，微任务会在那轮提交之后、
+    // 浏览器绘制之前执行；此时直接设 scrollTop，就不会先画一帧墙首再跳回来。
+    queueMicrotask(() => {
+      if (disposed || pendingPosition == null) return;
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      restore();
+    });
 
     return () => {
+      disposed = true;
       if (frame) cancelAnimationFrame(frame);
       element.removeEventListener("scroll", remember);
       element.removeEventListener("wheel", cancelRestore);

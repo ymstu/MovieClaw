@@ -3,7 +3,7 @@
 - 以后只更新维护 Go 版本的服务端代码，Python 版本不再更新维护。
 - Go 服务端代码在 `server/`；架构与已知差异见 `docs/rewrite-go/architecture.md`，测试基线见 `docs/rewrite-go/testing.md`；契约/移除清单在 `server/contracts/`，静态验收资产在 `server/acceptance/`。
 - Go 测试按改动范围运行：日常开发和提交前只跑相关包的定向测试（如 `go test ./internal/nanshare ./internal/httpapi -run 'NanShare|Re0'`），配合 `fmt-check`、`vet`、`lint`；不要在开发/提交阶段跑全量测试。完整测试（`make -C server test` / `ci`，与 `.github/workflows/go.yml` 对齐，命令定义见 `server/Makefile`）只在发版时运行，且必须限制并行度（如 `cd server && go test -p 2 ./...`），避免全量 `httpapi.test` 长时间占用 CPU 导致机器过热。
-- 改完热更新到 NAS（overlay，不要打 Docker 镜像）。
+- 改完热更新到 NAS（192.168.0.100），不要打 Docker 镜像。
 - 查冻结 OpenAPI 或 i18n 用轻量脚本，避免整文件 dump：`python3 server/scripts/oapi_inspect.py --tag <tag>`、`python3 server/scripts/i18n_keys.py --namespace <ns> --match <text>`。
 - 工具使用：优先用 `read`/`grep` 工具并限制输出范围，避免整文件 `cat`/`sed` 或全量 JSON 输出。
 - 评审规范见 `CODING_STANDARDS.md`。

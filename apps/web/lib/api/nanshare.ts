@@ -34,7 +34,7 @@ export interface Re0Resource {
   publisher?: string;
   publish_time?: string;
   is_official?: boolean;
-  unlocked_users_count?: number;
+  unlocked_users_count?: number | string;
   links?: string[];
   link_count?: number;
 }

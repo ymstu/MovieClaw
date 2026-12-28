@@ -7,7 +7,6 @@ import { GlobeIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
 import { CloudImportButton } from "@/components/cloud-import-dialog";
 import { DownloadButton } from "@/components/torrent-download-button";
-import { getJob } from "@/lib/api/jobs";
 import { importLibraryShare, listLibraries, type MediaLibrary } from "@/lib/api/libraries";
 import {
   fetchRe0ShareFiles,
@@ -254,6 +253,14 @@ function pointsText(resource: Re0Resource): { kind: "unlocked" | "free" | "point
   return null;
 }
 
+function unlockedUsersText(value: Re0Resource["unlocked_users_count"]): string | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : null;
+  }
+  if (typeof value === "string" && value.trim() !== "") return value.trim();
+  return null;
+}
+
 function resourceLinks(resource: Re0Resource): string[] {
   const links = stringList(resource.links);
   if (links.length > 0) return links;
@@ -338,6 +345,7 @@ function Re0ResourceRow({
         : points.kind === "free"
           ? t("media.re0.free")
           : t("media.re0.points", { points: points.points ?? 0 });
+  const unlockedUsers = unlockedUsersText(resource.unlocked_users_count);
   return (
     <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1 basis-64">
@@ -345,6 +353,9 @@ function Re0ResourceRow({
         <LabelChips labels={labels} />
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-[var(--text-faint)]">
           {resource.share_size && <span>{resource.share_size}</span>}
+          {unlockedUsers && (
+            <span>{t("media.re0.unlockedUsers", { count: unlockedUsers })}</span>
+          )}
           {resource.publisher && <span>{resource.publisher}</span>}
           {resource.publish_time && <span>{resource.publish_time}</span>}
         </div>
@@ -468,38 +479,15 @@ function AddToLibraryDialog({
           throw new Error(t("media.re0.noLinks"));
         }
         setPhase("importing");
-        const imported = await importLibraryShare(libraryId, {
+        await importLibraryShare(libraryId, {
           provider: "115",
           account_id: accountId,
           links: importLinks,
           title: resource.name || resource.title || resource.key,
           tmdb_id: tmdbId,
         });
-        // Wait for the background import job so the dialog can report the outcome.
-        let job = await getJob(imported.job_id);
-        const deadline = Date.now() + 90_000;
-        while (
-          Date.now() < deadline &&
-          (job.status === "queued" ||
-            job.status === "running" ||
-            job.status === "retry_wait" ||
-            job.status === "waiting" ||
-            job.status === "blocked")
-        ) {
-          await new Promise((resolve) => setTimeout(resolve, 800));
-          job = await getJob(imported.job_id);
-        }
-        if (job.status === "failed") {
-          throw new Error(job.error?.message || t("media.re0.addFailed", { reason: job.status }));
-        }
-        const result = job.result ?? {};
-        const importedCount = Number(result.imported ?? 0);
-        const skippedCount = Number(result.skipped ?? 0);
-        setDone(
-          job.status === "succeeded"
-            ? t("media.re0.addedDetail", { imported: importedCount, skipped: skippedCount })
-            : t("media.re0.added"),
-        );
+        // The import runs as a background job; do not block the dialog waiting for it.
+        setDone(t("media.re0.added"));
         setPhase("idle");
       } catch (e) {
         setError(t("media.re0.addFailed", { reason: (e as Error).message }));

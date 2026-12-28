@@ -653,9 +653,6 @@
   "re0.added": {
     "sourceHash": "fb22440b4bcaf99c3f3032eda51d48135399dc487e6619125ee50eca5f5def29"
   },
-  "re0.addedDetail": {
-    "sourceHash": "9624df54c553f5b43b290fbcbd235804113677e71ae478af9626c2afacb23166"
-  },
   "re0.adding": {
     "sourceHash": "cc708a7a299fc874baa7c5924fc6e1caa6b443fa5740750651a6a1dc12e7589b"
   },
@@ -721,6 +718,9 @@
   },
   "re0.unlocked": {
     "sourceHash": "e4cf2de9b47ffd6e8dac15c5192dc61eb0cd628a4d36ab3e24a733d497ccb202"
+  },
+  "re0.unlockedUsers": {
+    "sourceHash": "2ab43c43ddc8e94ea914ed1726f0380246d81ccbb4b09fafeafc1f095a993da1"
   },
   "re0.unlocking": {
     "sourceHash": "f797426ff1ccb86eea6f58c47e49602d3137db43c6378228f80b0a1e75d99ff9"
