@@ -114,6 +114,43 @@ func cloudEpisodeMarker(raw string) (int, int, bool) {
 	return season, episode, true
 }
 
+// CloudPathNumericEpisode extracts an episode number from cloud video names
+// that use a bare number or a leading number followed by a quality marker
+// (for example "01.mkv" or "194 4k.mp4").
+func CloudPathNumericEpisode(raw string) (int, bool) {
+	p := strings.TrimSpace(strings.ReplaceAll(raw, "\\", "/"))
+	p = strings.TrimPrefix(p, "/")
+	if p == "" {
+		return 0, false
+	}
+	parts := strings.Split(p, "/")
+	name := parts[len(parts)-1]
+	ext := strings.ToLower(filepath.Ext(name))
+	if ext == ".strm" || !scanVideoExts[ext] {
+		return 0, false
+	}
+	if strings.Contains(strings.ToLower(name), "sample") {
+		return 0, false
+	}
+	for _, seg := range parts[:len(parts)-1] {
+		if seg != "" && scanSkipDir(seg, "tv") {
+			return 0, false
+		}
+	}
+	stem := strings.TrimSpace(strings.TrimSuffix(name, filepath.Ext(name)))
+	if cloudNumericStemRe.MatchString(stem) {
+		if n, err := strconv.Atoi(stem); err == nil && n > 0 {
+			return n, true
+		}
+	}
+	if m := cloudLeadingEpisodeRe.FindStringSubmatch(stem); m != nil {
+		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
 func sortedEpisodeSet(set map[int]bool) []int {
 	out := make([]int, 0, len(set))
 	for ep := range set {

@@ -224,6 +224,61 @@ func TestCloudShareOrganizeUsesConfiguredCategoryRules(t *testing.T) {
 	}
 }
 
+func TestCloudShareTVPrepareMatchesNumericEpisodeFilenames(t *testing.T) {
+	app, fake, tmdb := newCloudTestApp(t)
+	tmdb.addShow(920, "数字集分享剧", 2026, 2)
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	fake.mu.Lock()
+	fake.shareEntries = map[string][]map[string]any{
+		"0": {
+			{"fid": "sdir-num", "file_name": "数字集分享剧", "dir": true, "share_fid_token": "tdir"},
+		},
+		"sdir-num": {
+			{"fid": "sfid-01", "file_name": "01.mkv", "size": 1000, "file": true, "share_fid_token": "t1"},
+			{"fid": "sfid-02", "file_name": "02.mkv", "size": 1200, "file": true, "share_fid_token": "t2"},
+		},
+	}
+	fake.shareSavedFID = "sfid-02"
+	fake.mu.Unlock()
+	libID := createCloudLibrary(t, app, admin, "tv", true, "")
+	body := fmt.Sprintf(`{"provider":"quark","account_id":%d,"share_url":"https://pan.quark.cn/s/tvnum1","title":"数字集分享剧","tmdb_id":920,"year":2026,"season":1}`, accountID)
+	result := importCloudForTest(t, app, admin, libID, body)
+	files, _ := result["files"].([]any)
+	if len(files) != 2 {
+		t.Fatalf("imported files=%v", result)
+	}
+	var ep2FileID int64
+	for _, raw := range files {
+		file, _ := raw.(map[string]any)
+		if int(file["episode"].(float64)) == 2 {
+			ep2FileID = int64(file["library_file_id"].(float64))
+		}
+	}
+	if ep2FileID == 0 {
+		t.Fatalf("missing episode 2 library file: %v", files)
+	}
+	jobID, _ := prepareCloudForTest(t, app, admin, ep2FileID)
+	if jobID == "" {
+		t.Fatal("missing prepare job id")
+	}
+	if job := waitJobDone(t, app, jobID); job.Status != jobs.Succeeded {
+		t.Fatalf("prepare job status=%s err=%v", job.Status, job.Error)
+	}
+	view := waitCloudReady(t, app, admin, ep2FileID)
+	if view["selected_file_name"] != "02.mkv" {
+		t.Fatalf("ready view=%v", view)
+	}
+	fake.mu.Lock()
+	saveBody := fake.shareSaveBody
+	saveCalls := fake.shareSaveCalls
+	fake.mu.Unlock()
+	fids, _ := saveBody["fid_list"].([]any)
+	if saveCalls != 1 || len(fids) != 1 || fids[0] != "sfid-02" {
+		t.Fatalf("save calls=%d body=%v", saveCalls, saveBody)
+	}
+}
+
 func TestCloudSourceValidateRejectsInvalidQuarkShare(t *testing.T) {
 	app, fake, _ := newCloudTestApp(t)
 	admin := adminCookies(t, app)

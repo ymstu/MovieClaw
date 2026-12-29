@@ -1187,6 +1187,17 @@ func selectCloudFile(rec *library.CloudFileRecord, files []panquark.OfflineFile)
 				matches = append(matches, f)
 			}
 		}
+		if len(matches) == 0 {
+			for _, f := range videos {
+				p := strings.TrimSpace(f.Path)
+				if p == "" {
+					p = f.FileName
+				}
+				if episode, ok := library.CloudPathNumericEpisode(p); ok && episode == *rec.Episode {
+					matches = append(matches, f)
+				}
+			}
+		}
 		if len(matches) > 0 {
 			return largestCloudFile(matches)
 		}

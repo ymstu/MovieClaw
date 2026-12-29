@@ -86,3 +86,23 @@ func TestDetectCloudEpisodesLeadingNumberAndSeasonless(t *testing.T) {
 		t.Fatalf("single season merge=%d episodes=%v", season, episodes)
 	}
 }
+
+func TestCloudPathNumericEpisode(t *testing.T) {
+	cases := []struct {
+		path string
+		want int
+		ok   bool
+	}{
+		{"X 樰ф猂ㄉ行/01.mkv", 1, true},
+		{"Share/194 4k.mp4", 194, true},
+		{"Share/219-4K.mkv", 219, true},
+		{"Share/Show.Ep01.mkv", 0, false},
+		{"Share/2024 4k.mp4", 0, false},
+	}
+	for _, tc := range cases {
+		got, ok := CloudPathNumericEpisode(tc.path)
+		if got != tc.want || ok != tc.ok {
+			t.Fatalf("%q => (%d,%v) want (%d,%v)", tc.path, got, ok, tc.want, tc.ok)
+		}
+	}
+}
