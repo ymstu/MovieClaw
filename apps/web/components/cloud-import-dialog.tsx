@@ -6,7 +6,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useContext } from "react";
 import { Modal } from "@/components/modal";
 import { SearchKeywordContext } from "@/components/torrent-download-button";
-import { importCloudMagnet, type CloudFileView } from "@/lib/api/cloud-import";
+import {
+  importCloudMagnet,
+  validateCloudSource,
+  type CloudFileView,
+  type CloudSourcePayload,
+} from "@/lib/api/cloud-import";
 import { listLibraries, type MediaLibrary } from "@/lib/api/libraries";
 import { searchTitles, type TorrentAttrs } from "@/lib/api/search";
 import { listStorageAccounts, type StorageAccount } from "@/lib/api/storage-accounts";
@@ -59,6 +64,30 @@ function initialQueryOf(source: CloudImportSource, keyword?: string): string {
     source.title ||
     ""
   ).trim();
+}
+
+function sourcePayloadOf(source: CloudImportSource, accountId: number): CloudSourcePayload {
+  const siteDownloadURL = source.download_url || source.detail_url;
+  return {
+    account_id: accountId,
+    ...(source.magnet_url ? { magnet_url: source.magnet_url } : {}),
+    ...(source.share_url
+      ? {
+          share_url: source.share_url,
+          ...(source.share_password ? { share_password: source.share_password } : {}),
+        }
+      : {}),
+    ...(source.nanshare_slug
+      ? {
+          nanshare_slug: source.nanshare_slug,
+          ...(source.nanshare_source ? { nanshare_source: source.nanshare_source } : {}),
+          ...(source.nanshare_links?.length ? { nanshare_links: source.nanshare_links } : {}),
+        }
+      : {}),
+    ...(source.site_id && siteDownloadURL
+      ? { site_id: source.site_id, download_url: siteDownloadURL }
+      : {}),
+  };
 }
 
 function parseEpisodes(raw: string): number[] {
@@ -192,7 +221,11 @@ export function CloudImportDialog({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sourceError, setSourceError] = useState<string | null>(null);
+  const [validatingSource, setValidatingSource] = useState(false);
   const [done, setDone] = useState<CloudFileView[] | null>(null);
+  const shouldValidateSource = Boolean(source.share_url || source.nanshare_slug);
+  const sourceKey = JSON.stringify(sourcePayloadOf(source, 0));
 
   useEffect(() => {
     let cancelled = false;
@@ -217,6 +250,24 @@ export function CloudImportDialog({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!shouldValidateSource || accountId === "") return;
+    let cancelled = false;
+    setValidatingSource(true);
+    setSourceError(null);
+    void validateCloudSource(sourcePayloadOf(source, accountId))
+      .catch((e) => {
+        if (!cancelled) setSourceError((e as Error).message);
+      })
+      .finally(() => {
+        if (!cancelled) setValidatingSource(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId, shouldValidateSource, sourceKey]);
 
   const runSearch = (raw?: string) => {
     const q = (raw ?? query).trim();
@@ -309,33 +360,9 @@ export function CloudImportDialog({
     }
     setBusy(true);
     setError(null);
-    const siteDownloadURL = source.download_url || source.detail_url;
     void importCloudMagnet(libraryId, {
       provider: "quark",
-      account_id: accountId,
-      ...(source.magnet_url ? { magnet_url: source.magnet_url } : {}),
-      ...(source.share_url
-        ? {
-            share_url: source.share_url,
-            ...(source.share_password
-              ? { share_password: source.share_password }
-              : {}),
-          }
-        : {}),
-      ...(source.nanshare_slug
-        ? {
-            nanshare_slug: source.nanshare_slug,
-            ...(source.nanshare_source
-              ? { nanshare_source: source.nanshare_source }
-              : {}),
-            ...(source.nanshare_links?.length
-              ? { nanshare_links: source.nanshare_links }
-              : {}),
-          }
-        : {}),
-      ...(source.site_id && siteDownloadURL
-        ? { site_id: source.site_id, download_url: siteDownloadURL }
-        : {}),
+      ...sourcePayloadOf(source, accountId),
       title: identity.title,
       tmdb_id: identity.tmdbId,
       ...(identity.year ? { year: identity.year } : {}),
@@ -364,6 +391,14 @@ export function CloudImportDialog({
             {t("search.cloudImport.hint")}
           </p>
         </div>
+        {sourceError && (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-400/25 bg-red-500/10 px-3.5 py-2.5 text-ui leading-6 text-red-200"
+          >
+            {sourceError}
+          </p>
+        )}
         {done !== null ? (
           <>
             <p className="rounded-lg border border-[var(--ok)]/25 bg-[var(--ok)]/10 px-3.5 py-3 text-ui leading-6 text-[var(--text)]">
@@ -599,6 +634,8 @@ export function CloudImportDialog({
                 onClick={submit}
                 disabled={
                   busy ||
+                  validatingSource ||
+                  Boolean(sourceError) ||
                   !identity ||
                   loading ||
                   libraryId === "" ||

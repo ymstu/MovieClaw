@@ -69,9 +69,33 @@ export interface CloudImportPayload {
   save_resource?: boolean;
 }
 
+export interface CloudSourcePayload {
+  account_id: number;
+  magnet_url?: string;
+  share_url?: string;
+  share_password?: string;
+  site_id?: string;
+  download_url?: string;
+  nanshare_slug?: string;
+  nanshare_source?: string;
+  nanshare_links?: string[];
+}
+
 export interface CloudImportResult {
   source_id: number;
   files: CloudFileView[];
+}
+
+/** Check a cloud source is still reachable before the import is submitted. */
+export function validateCloudSource(
+  payload: CloudSourcePayload,
+): Promise<{ valid: boolean }> {
+  return unwrap(
+    request<ApiEnvelope<{ valid: boolean }>>("/cloud-import/validate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  );
 }
 
 /** Register a magnet, site or Quark share resource in a library without calling Quark. */

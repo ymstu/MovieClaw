@@ -224,6 +224,65 @@ func TestCloudShareOrganizeUsesConfiguredCategoryRules(t *testing.T) {
 	}
 }
 
+func TestCloudSourceValidateRejectsInvalidQuarkShare(t *testing.T) {
+	app, fake, _ := newCloudTestApp(t)
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	fake.mu.Lock()
+	fake.shareEntries = map[string][]map[string]any{
+		"0": {
+			{"fid": "vsfid-1", "file_name": "Valid.Show.S01E01.mkv", "size": 100, "file": true, "share_fid_token": "vt1"},
+		},
+	}
+	fake.mu.Unlock()
+	body := fmt.Sprintf(`{"provider":"quark","account_id":%d,"share_url":"https://pan.quark.cn/s/check01"}`, accountID)
+	rec := doRequest(t, app, http.MethodPost, "/api/v1/cloud-import/validate", body, nil, admin...)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"valid":true`) {
+		t.Fatalf("valid share status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	fake.mu.Lock()
+	tokenCalls, detailCalls := fake.shareTokenCalls, fake.shareDetailCalls
+	fake.shareTokenStatus = 400
+	fake.shareTokenCode = 41008
+	fake.shareTokenMessage = "分享链接已失效"
+	fake.mu.Unlock()
+	if tokenCalls != 1 || detailCalls != 1 {
+		t.Fatalf("validate share calls token=%d detail=%d", tokenCalls, detailCalls)
+	}
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/cloud-import/validate", body, nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid share status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"code":"CLOUD_SHARE_INVALID"`) ||
+		!strings.Contains(rec.Body.String(), "夸克分享链接无效或已失效") ||
+		!strings.Contains(rec.Body.String(), "分享链接已失效") {
+		t.Fatalf("invalid share body=%s", rec.Body.String())
+	}
+
+	fake.mu.Lock()
+	fake.shareTokenStatus = 0
+	fake.shareTokenCode = 0
+	fake.shareTokenMessage = ""
+	fake.shareEntries = map[string][]map[string]any{}
+	fake.mu.Unlock()
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/cloud-import/validate", body, nil, admin...)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "分享内没有文件") {
+		t.Fatalf("empty share status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	fake.mu.Lock()
+	fake.shareEntries = map[string][]map[string]any{
+		"0": {
+			{"fid": "vsfid-1", "file_name": "Valid.Show.S01E01.mkv", "size": 100, "file": true, "share_fid_token": "vt1"},
+		},
+	}
+	fake.mu.Unlock()
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/cloud-import/validate", body, nil)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous validate status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestCloudShareImportRejectsInvalidQuarkShare(t *testing.T) {
 	app, fake, tmdb := newCloudTestApp(t)
 	tmdb.addMovie(564, "失效分享电影", 2024)

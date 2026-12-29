@@ -34,11 +34,84 @@ const cloudPrepareJobType = "library.cloud_prepare"
 
 func (a *App) registerCloudImportRoutes(r chi.Router) {
 	r.Post("/api/v1/libraries/{library_id}/cloud-import", a.handleLibraryCloudImport)
+	r.Post("/api/v1/cloud-import/validate", a.handleCloudImportValidate)
 	r.Get("/api/v1/library-files/{file_id}/cloud", a.handleLibraryFileCloudState)
 	r.Post("/api/v1/library-files/{file_id}/cloud-prepare", a.handleCloudPrepare)
 	r.Post("/api/v1/cloud-files/{cloud_file_id}/select-file", a.handleCloudSelectFile)
 	r.Get("/api/v1/playback/cloud/{token}", a.handleCloudPlayback)
 	r.Head("/api/v1/playback/cloud/{token}", a.handleCloudPlayback)
+}
+
+func (a *App) handleCloudImportValidate(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	locale := localeFrom(r)
+	p, ok := a.requireLogin(w, r, locale)
+	if !ok {
+		return
+	}
+	if !requireAdminPrincipal(w, r, p) {
+		return
+	}
+	body, err := readBody(r)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	var req struct {
+		Provider       string   `json:"provider"`
+		AccountID      int64    `json:"account_id"`
+		MagnetURL      string   `json:"magnet_url"`
+		ShareURL       string   `json:"share_url"`
+		SharePassword  string   `json:"share_password"`
+		SiteID         string   `json:"site_id"`
+		DownloadURL    string   `json:"download_url"`
+		NanShareSlug   string   `json:"nanshare_slug"`
+		NanShareSource string   `json:"nanshare_source"`
+		NanShareLinks  []string `json:"nanshare_links"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.invalidRequest", nil))
+		return
+	}
+	if req.Provider == "" {
+		req.Provider = "quark"
+	}
+	if req.Provider != "quark" {
+		writeAppError(w, r, locale, apperr.BadRequest("errors.storage.providerUnsupported", map[string]any{"provider": req.Provider}))
+		return
+	}
+	resolved, rerr := a.resolveCloudImportSource(ctx, cloudImportSourceRequest{
+		MagnetURL: req.MagnetURL, ShareURL: req.ShareURL, SharePassword: req.SharePassword,
+		SiteID: req.SiteID, DownloadURL: req.DownloadURL,
+		NanShareSlug: req.NanShareSlug, NanShareSource: req.NanShareSource, NanShareLinks: req.NanShareLinks,
+	})
+	if rerr != nil {
+		writeAppError(w, r, locale, rerr)
+		return
+	}
+	if resolved.SourceType != library.CloudSourceTypeQuarkShare {
+		writeOK(w, map[string]any{"valid": true}, "")
+		return
+	}
+	account, err := a.loadStorageAccount(ctx, req.AccountID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if account == nil || account.Provider != "quark" {
+		writeAppError(w, r, locale, apperr.NotFound("errors.storage.accountNotFound", map[string]any{"id": req.AccountID}))
+		return
+	}
+	cookie, err := a.decryptStorageCookie(ctx, req.AccountID)
+	if err != nil {
+		writeAppError(w, r, locale, err)
+		return
+	}
+	if _, aerr := a.quarkShareEntries(ctx, cookie, resolved); aerr != nil {
+		writeAppError(w, r, locale, aerr)
+		return
+	}
+	writeOK(w, map[string]any{"valid": true}, "")
 }
 
 func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
@@ -129,18 +202,10 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 			writeAppError(w, r, locale, err)
 			return
 		}
-		link, perr := panquark.ParseShareURL(resolved.ShareURL, resolved.SharePassword)
-		if perr != nil {
-			writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.shareInvalid", map[string]any{"reason": perr.Error()}))
-			return
-		}
-		shareEntries, err = a.listQuarkShareEntries(ctx, cookie, link)
-		if err != nil {
-			writeAppError(w, r, locale, cloudQuarkAppError(err))
-			return
-		}
-		if len(shareEntries) == 0 {
-			writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.shareInvalid", map[string]any{"reason": "分享内没有文件"}))
+		var aerr *apperr.Error
+		shareEntries, aerr = a.quarkShareEntries(ctx, cookie, resolved)
+		if aerr != nil {
+			writeAppError(w, r, locale, aerr)
 			return
 		}
 	}
@@ -322,6 +387,21 @@ func cloudQuarkAppError(err error) *apperr.Error {
 		}
 	}
 	return apperr.New(http.StatusBadGateway, "PANQUARK_UPSTREAM_ERROR", "errors.storage.upstream", map[string]any{"reason": err.Error()})
+}
+
+func (a *App) quarkShareEntries(ctx context.Context, cookie string, resolved *resolvedCloudImportSource) ([]panquark.ShareEntry, *apperr.Error) {
+	link, perr := panquark.ParseShareURL(resolved.ShareURL, resolved.SharePassword)
+	if perr != nil {
+		return nil, apperr.BadRequest("errors.cloud.shareInvalid", map[string]any{"reason": perr.Error()})
+	}
+	entries, err := a.listQuarkShareEntries(ctx, cookie, link)
+	if err != nil {
+		return nil, cloudQuarkAppError(err)
+	}
+	if len(entries) == 0 {
+		return nil, apperr.BadRequest("errors.cloud.shareInvalid", map[string]any{"reason": "分享内没有文件"})
+	}
+	return entries, nil
 }
 
 func (a *App) listQuarkShareEntries(ctx context.Context, cookie string, link *panquark.ShareLink) ([]panquark.ShareEntry, error) {

@@ -12,7 +12,10 @@ function loadCloudImportDialog() {
     "next-intl": { useTranslations: () => (key) => key },
     "@/components/modal": { Modal: () => null },
     "@/components/torrent-download-button": { SearchKeywordContext: React.createContext("") },
-    "@/lib/api/cloud-import": { importCloudMagnet: async () => ({ files: [] }) },
+    "@/lib/api/cloud-import": {
+      importCloudMagnet: async () => ({ files: [] }),
+      validateCloudSource: async () => ({ valid: true }),
+    },
     "@/lib/api/libraries": { listLibraries: async () => [] },
     "@/lib/api/search": { searchTitles: async () => ({ items: [] }) },
     "@/lib/api/storage-accounts": { listStorageAccounts: async () => [] },
