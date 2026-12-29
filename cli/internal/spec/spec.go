@@ -39,7 +39,7 @@ var ActiveHash string
 // （schema、x-cli-* 扩展、$ref），定义成结构体反而处处要开洞。
 type Spec map[string]any
 
-// Hash 与 amby_api.export_openapi.spec_hash 完全一致的指纹算法。
+// Hash 与服务端 server/contracts/contracts.go 的规范指纹算法一致。
 //
 // 刻意复制而非共享实现：CLI 是独立发行的二进制，不应依赖服务端的可导入性；
 // 两端一致性由测试守护。

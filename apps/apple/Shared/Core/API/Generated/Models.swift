@@ -1,4 +1,4 @@
-// 由 apps/apple/scripts/gen_api.py 生成，勿手改。重新生成见脚本头部说明。
+// 冻结产物：原 apps/apple/scripts/gen_api.py 已随旧 Python 服务端移除，勿手改。
 import Foundation
 
 nonisolated extension API {

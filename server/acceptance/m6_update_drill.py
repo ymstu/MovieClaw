@@ -507,6 +507,7 @@ def main(argv: list[str] | None = None) -> int:
         health = wait_health_version(base_url, container, "1.0.0", args.timeout)
         report["baseline_health"] = health
         c.equal("baseline_version", health.get("version"), "1.0.0")
+        # 历史基线镜像（v1.0.0）的冻结规范哈希；当前规范哈希见 server/contracts/contracts.go。
         c.check("baseline_spec_hash", health.get("spec_hash") == "dc322d18334ee750",
                 f"spec_hash={health.get('spec_hash')}")
 

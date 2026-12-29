@@ -2,22 +2,21 @@
 """
 gen_kotlin_api.py — 从 Amby 服务端 OpenAPI 生成 Kotlin 数据模型(M0 脚手架版)
 
-对标 iOS 端 scripts/gen_api.py 的思路。iOS 生成器跑在服务端 venv 里直接读
-FastAPI 路由表 + Pydantic schema;本脚本先走「离线导出的 OpenAPI JSON」路线,
-覆盖最常见的对象/数组/枚举/标量结构与 snake_case → camelCase 映射,
+原 iOS / Android 生成器已随旧 Python 服务端移除，现有生成物冻结在
+apps/android-core 与 apps/apple 的 generated 目录。本脚本走「冻结的 OpenAPI
+JSON」路线，覆盖最常见的对象/数组/枚举/标量结构与 snake_case → camelCase 映射，
 表达不了的(anyOf 组合、泛型信封、dict)统一落 kotlinx JsonElement。
 
 用法:
-  # 1) 在服务器仓库 venv 内导出 spec(或 GET /api/v1/spec,需管理员):
-  python -m amby_api.export_openapi > openapi.json
+  # 1) 直接使用冻结契约（或先跑 scripts/export-spec.sh 同步给 CLI 的副本）:
+  OPENAPI=server/contracts/openapi.json
 
   # 2) 生成模型到工程:
-  python scripts/gen_kotlin_api.py openapi.json \
+  python3 scripts/gen_kotlin_api.py "$OPENAPI" \
       --package io.amby.android.core.api.generated \
       --out app/src/main/java/io/amby/android/core/api/generated
 
-后续:端点函数(Retrofit 接口)目前手写在 core/api/McApi.kt;
-计划移植 iOS gen_api.py 的「进程内路由表」方案后再生成端点与信封解包。
+后续:端点函数(Retrofit 接口)目前手写在 core/api/McApi.kt。
 """
 
 import argparse

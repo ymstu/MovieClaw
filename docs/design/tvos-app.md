@@ -327,8 +327,8 @@ NFO 里只有姓名、没有 TMDB 影人 id 的导演没有影人页，按确认
   再按一下建好；返回键先退回。按钮一直是同一颗，焦点不会掉。首次使用没保存过智能设置时只提示去手机或网页设置。这两端没有全局提示，结果写在面板里。
 - **分集卡**：还没播的集不置灰、不标缺集，剧照位换成播出日（今天播出描蓝边写入库状态），同手机。
 
-验收：`AmbyTVUITests/TVAirScheduleUITests`（遥控器走全流程，含真实建订阅），夹具 `apps/android-tv/tests/fixture/air_schedule_fixture.py`，
-`TEST_RUNNER_MC_AIR_FIXTURE=1` 才跑。
+验收：`AmbyTVUITests/TVAirScheduleUITests`（遥控器走全流程，含真实建订阅），原夹具 `apps/android-tv/tests/fixture/air_schedule_fixture.py` 已随旧 Python 服务端移除；
+`TEST_RUNNER_MC_AIR_FIXTURE=1` 才跑，需自备满足用例约定的测试服务器。
 
 ## 4. 播放器：一个引擎，两层皮
 

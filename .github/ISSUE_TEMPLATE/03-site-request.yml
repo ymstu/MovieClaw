@@ -1,8 +1,8 @@
 # =============================================================================
 # 新站点接入请求表单
 #
-# 站点接入是本项目高频且高度模式化的请求（声明式 YAML，见
-# src/amby_tracker/sites/configs/_template.yaml），单独建表单把字段
+# 站点接入是本项目高频且高度模式化的请求（声明式 YAML，示例见
+# server/internal/sites/catalog/），单独建表单把字段
 # 结构化：framework / auth 两个 dropdown 直接对应站点配置里的同名字段，
 # 后续自动化可以据此预生成配置草稿。
 # 「协助测试」确认项是关键：PT 站私有，没有账号根本无法开发调试——
@@ -15,9 +15,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        站点接入是声明式 YAML 配置（模板见 `src/amby_tracker/sites/configs/_template.yaml`）。
-        动手能力强的话，你也可以自行适配后放进 `data/site-configs/` 立即使用，
-        并欢迎提交 PR 共享给大家。
+        站点接入由声明式 YAML 配置维护（现有站点示例见 `server/internal/sites/catalog/`）。
+        动手能力强的话，欢迎按现有格式自行适配并提交 PR。
   - type: checkboxes
     id: checklist
     attributes:

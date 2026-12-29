@@ -14,22 +14,14 @@ cd apps/android-tv
 
 ## 接口层
 
-`core/model`、`core/network` 下的 `generated/` 由后端生成，勿手改。后端改了 TV 用到的接口后：
-
-```bash
-.venv/bin/python apps/android-core/scripts/gen_api.py          # 重新生成
-.venv/bin/python apps/android-core/scripts/gen_api.py --check  # CI 用：校验一致
-```
-
-要用新接口，把它加进脚本里的 `ENDPOINTS` 白名单。
+`core/model`、`core/network` 下的 `generated/`（实际位于共用的 `apps/android-core`）已随旧 Python
+服务端移除而冻结，勿手改。后端改了 TV 用到的接口后，需对照 `server/contracts/openapi.json` 手工同步
+生成物。
 
 ## 端到端验收
 
-隔离测试服务器（/tmp 下全新数据库 + 生成的测试片，后端跑当前工作区代码）：
-
-```bash
-.venv/bin/python apps/android-tv/tests/fixture/fixture.py start   # 端口 8810，账号 admin / mclaw-atv-2026
-```
+原隔离测试服务器夹具（`tests/fixture/fixture.py`）已随旧 Python 服务端移除。端到端验收请连接自备的
+测试服务器（全新数据库 + 测试片），下面的调试参数与账号按你的测试环境替换：
 
 模拟器（`Android_TV_API_34`）里用调试参数直达登录、播放（只认 debug 包）：
 

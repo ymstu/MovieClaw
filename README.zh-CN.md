@@ -396,14 +396,14 @@ mclaw subscriptions --help             # 每个域都有 --help，命令和参�
 
 ```bash
 # Docker 部署（容器名按你 compose 里的实际值改）
-docker exec -it amby python -m amby_api.reset_password
+docker exec -it amby amby reset-password
 
-# 源码部署：先 cd 到项目根目录（data/ 的上一级）
-python -m amby_api.reset_password
+# 源码部署：进入 server 目录（data/ 在仓库根）
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby reset-password
 ```
 
 按提示输入两次新密码即可，不必重启服务。连用户名也忘了就加 `--show` 先看一眼。
-想让别处已登录的设备一并下线，再 `docker restart amby`。
+其他设备上已登录的会话会立即失效。
 
 为什么不做网页版"忘记密码"：自托管没有可信第三方能证明"你是账号主人"，真做邮件找回
 就得要求每位部署者先配 SMTP。这里把身份证明换成更硬的一件事：**能访问这台机器的
@@ -495,49 +495,31 @@ Key 也可以写进仓库根目录的 `.env`。注意 `.env.example` 里那行 `
 ./scripts/dev.sh web      # 只启动前端
 ```
 
-脚本会自动完成首次环境准备（建虚拟环境、装依赖、生成 `.env`、`pnpm install`），
+脚本会自动完成首次环境准备（生成 `.env`、`pnpm install`、`go build`），
 日志带 `[api]` / `[web]` 彩色前缀，`Ctrl-C` 一键停止全部（子进程一起收走，端口会释放干净）。
-它建虚拟环境时挑本机最新的 Python（3.14 → 3.11），可能和你 `python3` 指向的不是同一个。
+Go 后端没有热重载：改了后端代码请重新运行脚本（前端 Next.js 自带热更新）。
 
 手动安装要**两个终端**，后端和前端都是前台进程：
 
 ```bash
-# 终端 1：后端（Python 3.11+）
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+# 终端 1：后端（Go 1.25+）
 cp .env.example .env
-uvicorn amby_api.main:app --factory --reload --reload-dir src
+set -a && . ./.env && set +a
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby
 ```
-
-> `--reload-dir src` 别省：uvicorn 默认监听整个当前目录，而运行期日志就写在
-> `data/logs/` 里，写日志触发重载检测、检测本身又写一行日志，刷屏到日志没法看。
-> 用 `./scripts/dev.sh` 起则不用操心，入口里已经钉好了。
 
 ```bash
 # 终端 2：前端（Node.js 20+）
 pnpm install && pnpm web:dev
 ```
 
-Web 控制台 `http://127.0.0.1:3000`，API 文档 `http://127.0.0.1:8000/docs`。
+Web 控制台 `http://127.0.0.1:3000`，健康检查 `http://127.0.0.1:8000/api/v1/health`。
 空 `.env` 不填任何东西也能起来，只是 TMDB 相关功能不可用。
 
 > 要改端口得改两处。后端端口在 `.env` 的 `APP_PORT`，但前端的反代目标默认写死指向
 > `http://127.0.0.1:8000`，**必须同时**在 `apps/web/.env.local` 里设
-> `AMBY_API_PROXY_TARGET` 指向新端口。只改一处的话页面能打开，但所有接口都拿不到数据。
-> 前端的 3000 是硬编码的，不能配。手动路径下 uvicorn 撞端口只会甩一句
-> `[Errno 98] Address already in use`，没有 `dev.sh` 那层中文提示。
-
-源码方式运行时，**种子名结构化抽取依赖的 NER 模型需手动放置**（Docker 镜像已内置）：
-从 [Releases](https://github.com/amby/amby/releases) 下载 `model.int8.onnx`、
-`tokenizer.json`、`labels.json` 放进 `data/models/torrent-ner/`（可用 `AMBY_NER_DIR` 改路径）后重启。
-不放模型服务照常启动，仅该功能不可用：首次真正触发种子名抽取时，日志会打印
-"未找到种子名抽取模型（…），片名/年份/季集字段将保持空值"。
-注意这条提示是**懒加载**的。启动日志里看不到它，别以为没报错就是模型已就位。
-
-源码方式运行还有一条已知边界：AI 助手执行命令期间如果进程被 `kill -9` 或断电这类
-无法收尾的方式杀死，助手启动的子进程可能残留在系统里继续运行（正常停止、超时和
-用户点停止都会整组回收，Docker 部署下容器重启也会连带清干净）。裸机上遇到异常
-停机后可以 `ps` 检查一下有没有残留进程。
+> `AMBY_API_PROXY_TARGET` 指向新端口（用 `./scripts/dev.sh` 时脚本会自动设置）。
+> 只改一处的话页面能打开，但所有接口都拿不到数据。前端的 3000 是硬编码的，不能配。
 
 ## 交流群
 

@@ -18,11 +18,7 @@ from pyicumessageformat import Parser
 # The checker is also imported directly by its tests.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from apple_catalogs import check_apple  # noqa: E402
-from metadata_sources import (  # noqa: E402
-    check_builtin_sources,
-    check_channel_sources,
-    check_manifest_sources,
-)
+from metadata_sources import check_manifest_sources  # noqa: E402
 from swift_strings import literals as swift_literals  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,38 +76,6 @@ def message_variations(nodes: list) -> frozenset:
     return frozenset(result)
 
 
-def call_parameters(node: ast.Call) -> tuple[str, set[str]] | None:
-    """Check explicit call arguments; dynamic **params remain runtime-validated."""
-    name = getattr(node.func, "id", "")
-    if name in {"t", "stored_fields", "reference", "source_text"} and node.args:
-        key = node.args[0]
-        if any(kw.arg is None for kw in node.keywords):
-            return None
-        names = {kw.arg for kw in node.keywords}
-    elif name in {"keyed_error", "keyed"} and len(node.args) >= 2:
-        # keyed_error(ExceptionClass, "key", *constructor_args, **params)
-        key = node.args[1]
-        if any(kw.arg is None for kw in node.keywords):
-            return None
-        names = {kw.arg for kw in node.keywords}
-    else:
-        key = next((kw.value for kw in node.keywords if kw.arg == "message_key"), None)
-        params = next(
-            (kw.value for kw in node.keywords if kw.arg in {"params", "message_params"}), None
-        )
-        if params is None:
-            names = set()
-        elif isinstance(params, ast.Dict) and all(
-            isinstance(name, ast.Constant) and isinstance(name.value, str) for name in params.keys
-        ):
-            names = {name.value for name in params.keys}
-        else:
-            return None
-    if isinstance(key, ast.Constant) and isinstance(key.value, str):
-        return key.value, names
-    return None
-
-
 TARGET_LOCALES = (("en", "English"), ("de", "German"), ("es", "Spanish"))
 
 
@@ -119,12 +83,11 @@ def check_catalogs(warnings: list[str] | None = None) -> list[str]:
     errors = []
     all_translations: dict[str, dict[str, str]] = {lang: {} for lang, _ in TARGET_LOCALES}
     web_source = {}
-    server_source = {}
     web_locales: dict[str, dict[str, str]] = {lang: {} for lang, _ in TARGET_LOCALES}
     web_parameters = {}
     terms_path = ROOT / "scripts/i18n/terms.json"
     terms = json.loads(terms_path.read_text()) if terms_path.exists() else {}
-    for directory in (ROOT / "apps/web/locales", ROOT / "src/amby_api/locales"):
+    for directory in (ROOT / "apps/web/locales",):
         paths = list((directory / "zh-Hans").glob("*.json"))
         is_web = directory.parts[-2] == "web"
         for lang, _ in TARGET_LOCALES:
@@ -183,102 +146,12 @@ def check_catalogs(warnings: list[str] | None = None) -> list[str]:
                     ):
                         errors.append(f"Cross-platform {label} mismatch: {name}")
                     all_translations[lang][name] = translated
-                (web_source if is_web else server_source)[name] = text
-    errors.extend(check_builtin_sources(ROOT, server_source))
+                web_source[name] = text
     errors.extend(check_manifest_sources(ROOT))
-    errors.extend(check_channel_sources(ROOT))
     originals = json.loads((ROOT / "scripts/i18n/migrations.json").read_text())
     for key, original in originals.items():
         if web_source.get(key) != original:
             errors.append(f"Chinese changed during migration: {key}")
-    server_originals = ROOT / "scripts/i18n/server-migrations.json"
-    if server_originals.exists():
-        for key, original in json.loads(server_originals.read_text()).items():
-            if server_source.get(key) != original:
-                errors.append(f"Server Chinese changed during migration: {key}")
-    server_paths = [
-        path
-        for package in (
-            "amby_api",
-            "amby_playback",
-            "amby_jellyfin",
-            "amby_media",
-            "amby_matcher",
-            "amby_scheduler",
-            "amby_downloader",
-            "amby_tracker",
-            "amby_mcp",
-        )
-        for path in (ROOT / "src" / package).rglob("*.py")
-    ]
-    for name, message in server_source.items():
-        # t(key, **params) takes the message key positionally: a "{key}" parameter can't be passed.
-        if "key" in parameters(message):
-            errors.append(f"{name}: rename the {{key}} parameter (it collides with t(key, ...))")
-    for path in server_paths:
-        for node in ast.walk(ast.parse(path.read_text())):
-            keys = []
-            fields = {"message_key", "title_key", "description_key", "label_key", "separator_key"}
-            if isinstance(node, ast.Call):
-                arguments = call_parameters(node)
-                if arguments and arguments[0] in server_source:
-                    name, supplied = arguments
-                    for locale, catalog in (
-                        ("zh-Hans", server_source),
-                        ("en", all_translations["en"]),
-                        ("de", all_translations["de"]),
-                        ("es", all_translations["es"]),
-                    ):
-                        expected = parameters(catalog[name])
-                        for keyword in node.keywords:
-                            if (
-                                keyword.arg in {"title_key", "label_key"}
-                                and isinstance(keyword.value, ast.Constant)
-                                and keyword.value.value in catalog
-                            ):
-                                expected |= parameters(catalog[keyword.value.value])
-                        if supplied != expected:
-                            errors.append(
-                                f"{path.relative_to(ROOT)}:{node.lineno}: "
-                                f"{locale} call parameters differ: {name}"
-                            )
-                if (
-                    isinstance(node.func, ast.Name)
-                    and node.func.id in {"t", "stored_fields", "reference"}
-                    and node.args
-                ):
-                    keys.append(node.args[0])
-                keys.extend(kw.value for kw in node.keywords if kw.arg in fields)
-                if getattr(node.func, "id", "") in {"Rule", "Aggregator"}:
-                    keys.extend(
-                        kw.value
-                        for kw in node.keywords
-                        if kw.arg in {"title", "description", "group"}
-                        and isinstance(kw.value, ast.Constant)
-                        and str(kw.value.value).startswith("notify.")
-                    )
-            elif isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Attribute) and target.attr == "extent_key"
-                for target in node.targets
-            ):
-                keys.extend(
-                    value
-                    for value in ast.walk(node.value)
-                    if isinstance(value, ast.Constant) and isinstance(value.value, str)
-                )
-            elif isinstance(node, ast.Dict):
-                keys.extend(
-                    value
-                    for name, value in zip(node.keys, node.values, strict=True)
-                    if isinstance(name, ast.Constant) and name.value in fields
-                )
-            for key in keys:
-                if (
-                    isinstance(key, ast.Constant)
-                    and isinstance(key.value, str)
-                    and key.value not in server_source
-                ):
-                    errors.append(f"{path.relative_to(ROOT)}: unknown key {key.value}")
     apple_originals = ROOT / "scripts/i18n/apple-migrations.json"
     if apple_originals.exists():
         catalogs = {}
@@ -443,50 +316,27 @@ def check_client_catalogs() -> list[str]:
 def unused_keys() -> list[str]:
     """Conservative hints only: dynamic keys and generated/system consumers need review."""
     warnings = []
-    for base, resources, extension in (
-        (ROOT / "apps/web", "locales/zh-Hans", ".tsx"),
-        (ROOT / "src/amby_api", "locales/zh-Hans", ".py"),
-    ):
-        directories = [base / part for part in ("app", "components", "lib", "themes", "theme-sdk")]
-        if extension == ".tsx":
-            directories.append(ROOT / "plugins/netflix/src")
-        paths = (
-            [
-                p
-                for directory in directories
-                for p in directory.rglob("*")
-                if p.suffix in {".ts", extension}
+    base = ROOT / "apps/web"
+    directories = [base / part for part in ("app", "components", "lib", "themes", "theme-sdk")]
+    directories.append(ROOT / "plugins/netflix/src")
+    paths = [
+        p
+        for directory in directories
+        for p in directory.rglob("*")
+        if p.suffix in {".ts", ".tsx"}
+    ]
+    source = "\n".join(path.read_text() for path in paths)
+    # Index quoted references once instead of rescanning every source file for every key.
+    references = set(re.findall(r"(?=[\"']([^\"'\n]*)[\"'])", source))
+    for catalog in (base / "locales/zh-Hans").glob("*.json"):
+        for key in flatten(json.loads(catalog.read_text())):
+            name = f"{catalog.stem}.{key}"
+            # Translation functions can be scoped to any namespace depth.
+            suffixes = [
+                ".".join(name.split(".")[index:]) for index in range(len(name.split(".")))
             ]
-            if extension == ".tsx"
-            else list(base.rglob("*.py"))
-        )
-        if base.name == "amby_api":
-            paths += [
-                path
-                for package in (
-                    "amby_playback",
-                    "amby_jellyfin",
-                    "amby_media",
-                    "amby_matcher",
-                    "amby_scheduler",
-                    "amby_downloader",
-                    "amby_tracker",
-                    "amby_mcp",
-                )
-                for path in (ROOT / "src" / package).rglob("*.py")
-            ]
-        source = "\n".join(path.read_text() for path in paths)
-        # Index quoted references once instead of rescanning every source file for every key.
-        references = set(re.findall(r"(?=[\"']([^\"'\n]*)[\"'])", source))
-        for catalog in (base / resources).glob("*.json"):
-            for key in flatten(json.loads(catalog.read_text())):
-                name = f"{catalog.stem}.{key}"
-                # Translation functions can be scoped to any namespace depth.
-                suffixes = [
-                    ".".join(name.split(".")[index:]) for index in range(len(name.split(".")))
-                ]
-                if not any(suffix in references for suffix in suffixes):
-                    warnings.append(f"Possibly unused key: {base.relative_to(ROOT)}:{name}")
+            if not any(suffix in references for suffix in suffixes):
+                warnings.append(f"Possibly unused key: {base.relative_to(ROOT)}:{name}")
     base = ROOT / "apps/apple"
     source = "\n".join(
         path.read_text()
@@ -743,10 +593,6 @@ def baseline() -> dict[str, int]:
     counts = json.loads(
         subprocess.check_output(["node", str(ROOT / "scripts/i18n/web-baseline.mjs")])
     )
-    for path in (ROOT / "src/amby_api").rglob("*.py"):
-        count = _python_cjk_count(path)
-        if count:
-            counts[str(path.relative_to(ROOT))] = count
     for path in (ROOT / "apps/apple").rglob("*.swift"):
         if any(part in path.parts for part in (".build", "DerivedData", "SourcePackages")) or any(
             part.endswith("Tests") for part in path.parts

@@ -161,7 +161,7 @@ RUN if [ -n "$APT_MIRROR" ]; then \
 
 # jellyfin-ffmpeg 装在自己的目录里，不占用 /usr/bin/ffmpeg。放进 PATH 即可让
 # 所有调用点（media_probe、字幕抽取、转码会话、硬件自检）按名字找到它。
-ENV PATH="/usr/lib/jellyfin-ffmpeg:${PATH}"
+ENV PATH="/usr/lib/jellyfin-ffmpeg:/app/bin:${PATH}"
 
 # PGS OCR：每个多架构镜像只带与自身匹配的一份 seconv，不在运行时下载。
 COPY --from=seconv-dist /out /opt/amby/seconv

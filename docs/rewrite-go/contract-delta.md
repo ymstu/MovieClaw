@@ -3,7 +3,7 @@
 基线：`ymstu/Amby` `main` @ `eef01afc8`（v0.54.0）
 冻结产物：
 
-- `server/contracts/openapi.json`：v0.54.0 规范导出，467 paths / 547 operations，spec hash `dc322d18334ee750`（SHA-256 前 16 位，基于去掉末尾换行后的规范字节）。
+- `server/contracts/openapi.json`：v0.54.0 规范导出，467 paths / 547 operations，spec hash `3c41ce374f9cf450`（SHA-256 前 16 位，基于去掉末尾换行后的规范字节；旧 Python 导出曾记为 `dc322d18334ee750`）。
 - `server/contracts/schema-baseline.sql`：Alembic head `c4e8a1d7f293`，82 张域表、8 个触发器、222 个显式索引（含 87 个显式表对象与 `library_search_fts` FTS5 虚表）。
 - `server/contracts/removed.go`：Go 侧冻结的移除路由 / 环境变量 / 旧插件表清单，是契约守护测试的唯一事实源。
 
@@ -28,7 +28,7 @@ M0 起 Go 服务端不实现、不注册、不读取以下六类功能：
 
 ## 2. 移除的 API 路由（共 121 条：M0 冻结 54 条 + M5 永久移除 59 条 + Amby Cloud 8 条）
 
-这些路由仍存在于冻结的 v0.54.0 OpenAPI 文档中（用于保持客户端兼容与导出可复现），但 Go 路由表**故意不注册**它们。任何方法/路径组合均返回统一 404：`{"detail":"Not Found"}`，响应仍带 `X-Amby-Spec-Hash: dc322d18334ee750` 与安全响应头。下表为 M0 冻结的 54 条；M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 Amby Cloud 连接/官方推送通道操作同样登记在 `server/contracts/removed.go`，明细见 `m5-plan.md` 与本文件第 1 节。
+这些路由仍存在于冻结的 v0.54.0 OpenAPI 文档中（用于保持客户端兼容与导出可复现），但 Go 路由表**故意不注册**它们。任何方法/路径组合均返回统一 404：`{"detail":"Not Found"}`，响应仍带 `X-Amby-Spec-Hash: 3c41ce374f9cf450` 与安全响应头。下表为 M0 冻结的 54 条；M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 Amby Cloud 连接/官方推送通道操作同样登记在 `server/contracts/removed.go`，明细见 `m5-plan.md` 与本文件第 1 节。
 
 > **Amby Cloud 兼容字段**：`GET /api/v1/push/channels` 仍返回 `cloud_state` 字段且恒为 `"disconnected"`，供尚未更新的原生客户端解码（Apple `PushChannelsView.cloudState` 为 required）；官方通道行不再返回，`PUT /api/v1/push/channels/official` 返回 plain 404。自建推送中继与 IM 推送不受影响。
 
@@ -302,12 +302,12 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 
 **结论**：
 - **冻结时机**：M0 以 v0.54.0（`eef01afc8`）为基线冻结 `server/contracts/openapi.json`，不删除其中已移除路由（保持与 Python v0.54.0 导出字节级一致、客户端兼容、导出脚本可复现）。移除路由由 `contracts/removed.go` + `contract-delta.md` 记录；未来 Go 主 API 实际路由数为 426。
-- **算法**：对去掉末尾 `\n` 的规范 JSON 字节做 SHA-256，取前 16 个十六进制字符；当前值 `dc322d18334ee750`，与 Python live server `/api/v1/health` 及 `X-Amby-Spec-Hash` 一致。
+- **算法**：对去掉末尾 `\n` 的规范 JSON 字节做 SHA-256，取前 16 个十六进制字符；当前值 `3c41ce374f9cf450`（旧 Python 导出曾记为 `dc322d18334ee750`）。
 - **Go 对齐**：Go 嵌入同一份 `openapi.json`，`contracts.SpecHash` 由同一算法计算；`/api/v1/health` 的 `spec_hash` 与所有 `/api/v1` 响应的 `X-Amby-Spec-Hash` 使用该值。测试 `TestSpecHashMatchesFrozenContract` 守护 hash，`TestHealthProofAndHeaders` 守护响应头/字段。
 - **后续变更**：M1+ 若新增/调整 API，必须重新导出并更新冻结文件、hash、路由矩阵与契约测试；不得手改 spec。
 - **CLI 旧 spec 偏斜**：旧 Go CLI 内嵌的 spec 仍包含 121 条移除 operation；调用这些 operation 时服务端返回正常 404（不返回假数据），CLI 应把 404 作为“服务端不支持/功能已移除”处理并提示升级 CLI；CLI 不因 404 崩溃或重试。新 CLI 从更新后的 spec 生成，不再暴露这些命令。
 
-**实现/守护**：`server/contracts/contracts_test.go`（hash、JSON 有效、移除路由存在于冻结 spec、移除清单数量）；`server/internal/httpapi/httpapi_test.go`（health/headers/removed 404）；`server/scripts/export_openapi.py --check` 在 CI contract job 中验证冻结文件与 v0.54.0 导出字节一致；`diff_python_reference.py` 对比 Go 与 Python live `/health` hash。
+**实现/守护**：`server/contracts/contracts_test.go`（hash、JSON 有效、移除路由存在于冻结 spec、移除清单数量）；`server/internal/httpapi/httpapi_test.go`（health/headers/removed 404）；旧 Python 导出/差分脚本已随旧服务端移除；冻结文件由 Go 契约测试守护，`go.yml` 的 contract job 运行 `go test ./contracts ./internal/httpapi`。
 
 ### AMB-008：Go 测试的 fake 上游 / 环境 seam
 

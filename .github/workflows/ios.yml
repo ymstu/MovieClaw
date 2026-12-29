@@ -50,7 +50,7 @@ jobs:
           filters: |
             # 发版 PR（bump 版本号）：三个 App 都按 Release 编
             release: &release
-              - "src/amby_api/__init__.py"
+              - "server/contracts/contracts.go"
             common: &common
               - *release
               - ".github/workflows/ios.yml"

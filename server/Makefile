@@ -1,5 +1,4 @@
 GO ?= go
-PYTHON ?= ../.venv/bin/python
 GOLANGCI_LINT ?= golangci-lint
 VERSION ?= $(shell sed -n 's/^const Version = "\(.*\)"/\1/p' contracts/contracts.go | head -n 1)
 LDFLAGS ?= -s -w -X github.com/amby/amby/server/internal/buildinfo.Version=$(VERSION)
@@ -9,7 +8,7 @@ FILES ?= 70000
 CONCURRENCY ?= 8
 DURATION ?= 3s
 
-.PHONY: fmt fmt-check vet lint test contract seed bench bench-mattn bench-smoke diff cross web-static release-artifacts image ci
+.PHONY: fmt fmt-check vet lint test contract seed bench bench-mattn bench-smoke cross web-static release-artifacts image ci
 
 fmt:
 	gofmt -w .
@@ -27,8 +26,6 @@ test:
 	$(GO) test ./...
 
 contract:
-	$(PYTHON) scripts/export_openapi.py --check
-	$(PYTHON) scripts/export_schema_baseline.py --check
 	$(GO) test ./contracts ./internal/httpapi
 
 seed:
@@ -44,9 +41,6 @@ bench-smoke:
 	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	$(GO) run ./cmd/seeddb -data-dir "$$tmp" -items 500 -files 900 >/dev/null; \
 	$(GO) run ./cmd/bench -db "$$tmp/amby.db" -concurrency 4 -duration 300ms
-
-diff:
-	$(PYTHON) scripts/diff_python_reference.py
 
 cross:
 	mkdir -p dist

@@ -9,7 +9,7 @@ import (
 )
 
 func TestSpecHashMatchesFrozenContract(t *testing.T) {
-	if got, want := SpecHash, "dc322d18334ee750"; got != want {
+	if got, want := SpecHash, "3c41ce374f9cf450"; got != want {
 		t.Fatalf("SpecHash = %s, want %s", got, want)
 	}
 	canonical := strings.TrimSuffix(string(OpenAPI), "\n")

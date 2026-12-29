@@ -10,8 +10,6 @@ on:
     paths:
       - 'apps/android-tv/**'
       - 'apps/android-core/**'
-      - 'src/amby_api/schemas/**'
-      - 'src/amby_api/api/routes/**'
       - '.github/workflows/android-tv.yml'
 
 permissions:
@@ -25,7 +23,6 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ github.event_name == 'push' || steps.filter.outputs.app == 'true' }}
-      api: ${{ github.event_name == 'push' || steps.filter.outputs.api == 'true' }}
     steps:
       - uses: dorny/paths-filter@v3
         if: github.event_name == 'pull_request'
@@ -36,29 +33,6 @@ jobs:
               - 'apps/android-tv/**'
               - 'apps/android-core/**'
               - '.github/workflows/android-tv.yml'
-            api:
-              - 'apps/android-core/scripts/**'
-              - 'apps/android-core/model/src/main/kotlin/**/generated/**'
-              - 'apps/android-core/network/src/main/kotlin/**/generated/**'
-              - 'src/amby_api/schemas/**'
-              - 'src/amby_api/api/routes/**'
-              - '.github/workflows/android-tv.yml'
-
-  # 后端改了 TV 用到的接口或模型却没重新生成 Kotlin：在这里拦住
-  generated:
-    needs: changes
-    if: needs.changes.outputs.api == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-      - run: pip install -e .
-      - name: 生成的 Kotlin 接口与后端一致
-        run: python apps/android-core/scripts/gen_api.py --check
 
   build:
     needs: changes
@@ -96,7 +70,7 @@ jobs:
             apps/android-tv/app/build/outputs/apk/debug/
 
   android-tv-ok:
-    needs: [changes, generated, build]
+    needs: [changes, build]
     if: always()
     runs-on: ubuntu-latest
     steps:

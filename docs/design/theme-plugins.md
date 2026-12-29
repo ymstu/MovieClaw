@@ -198,8 +198,8 @@ SDK 有边界。
   77 组规则为准建表。改部件类名 = 契约主版本变更。
 - 打包工具做静态检查：主题 CSS 里出现的类名，要么带主题前缀，要么在部件表里；否则报错。
 - 迁移顺序：先**原样**把 77 组规则登记成部件（保证逐像素一致），以后有余力再把部件逐步收成变量——这一步不在本次范围。
-- 落地：两张表在 `src/amby_sdk/theme_css.json`（`variables` 可覆盖、`readonly` 只读、`parts` 部件），随服务端发布，
-  `amby_sdk.theme` 读出给插件开发技能的检查脚本用（主题 CSS 没挂作用域却改了表里的东西就报错）；
+- 落地：两张表在 `apps/web/theme_css.json`（`variables` 可覆盖、`readonly` 只读、`parts` 部件），
+  给主题作者与主题检查脚本用（主题 CSS 没挂作用域却改了表里的东西就报错）；
   内核侧由 `apps/web/test/theme-css-contract.test.mjs` 守着表里的名字都还在。作者指南见 `docs/guides/theme-authoring.md`。
 - 契约 1.1（P6）：加 `--scrim-rgb`（全局蒙版颜色）与 `--backdrop-tint`（罩在背景大图上的色）。玻璃版式下页面大面积的颜色
   来自背景大图 + 蒙版，`--bg` 只在图没铺上时露出，原先纯 CSS 主题改不了整体色调；两个变量缺省值与原先的写死值相同，

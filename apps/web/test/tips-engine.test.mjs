@@ -94,10 +94,10 @@ test("频率节流只拦新提示：出现过的提示照常出现，豁免的�
 
 test("标识规则与服务端一致，不合规的定义直接报错", () => {
   const route = readFileSync(
-    new URL("../../../src/amby_api/api/routes/tips.py", import.meta.url),
+    new URL("../../../server/internal/httpapi/m4_tips.go", import.meta.url),
     "utf8",
   );
-  const serverPattern = route.match(/_ID_PATTERN = r"([^"]+)"/)[1];
+  const serverPattern = route.match(/var tipIDPattern = regexp\.MustCompile\(`([^`]+)`\)/)[1];
   assert.equal(TIP_ID_PATTERN.source, serverPattern);
   assert.throws(() => defineTip({ id: "Library.Filter", title: "x" }));
   assert.doesNotThrow(() => defineTip({ id: "library.filter-v2", title: "x" }));

@@ -16,9 +16,13 @@ import (
 
 	"github.com/amby/amby/server/internal/config"
 	"github.com/amby/amby/server/internal/httpapi"
+	"github.com/amby/amby/server/internal/resetpassword"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "reset-password" {
+		os.Exit(resetpassword.Run(os.Args[2:], resetpassword.IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr}))
+	}
 	if code := run(); code != 0 {
 		os.Exit(code)
 	}

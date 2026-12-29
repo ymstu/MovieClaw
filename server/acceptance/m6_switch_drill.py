@@ -43,6 +43,7 @@ if str(HERE) not in sys.path:
 
 import m6_ed25519  # noqa: E402
 
+# 历史镜像（Python v0.54.0 / Go v1.0.0）的冻结规范哈希；当前规范哈希见 server/contracts/contracts.go。
 EXPECTED_SPEC_HASH = "dc322d18334ee750"
 EXPECTED_HEAD = "c4e8a1d7f293"
 ADMIN_HASH = "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0MQ$+Vo/PmQmETy130Gus3H/WCYd9N7VuwBR0exDTIpnGF0"

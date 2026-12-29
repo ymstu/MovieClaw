@@ -13,7 +13,7 @@ spec.loader.exec_module(module)
 class ReleaseStatusTest(unittest.TestCase):
     def test_reads_each_kind_of_version_file(self):
         cases = {
-            "pyproject.toml": '[project]\nname = "x"\nversion = "0.38.0"\n',
+            "server/contracts/contracts.go": 'const Version = "0.38.0"\n',
             "apps/apple/project.yml": 'settings:\n  base:\n    MARKETING_VERSION: "0.7.1"\n',
             "apps/android/version.properties": "# 注释\nversionName=0.3.2\nversionCode=30000006\n",
             "apps/desktop/src-tauri/Cargo.toml": '[package]\nname = "d"\nversion = "0.1.0"\n',

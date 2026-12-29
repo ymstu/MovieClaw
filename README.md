@@ -470,15 +470,14 @@ download clients, libraries, and subscriptions all stay put; only the password c
 
 ```bash
 # Docker deployment (container name as in your compose file)
-docker exec -it amby python -m amby_api.reset_password
+docker exec -it amby amby reset-password
 
-# Source deployment: cd to the project root first (the parent of data/)
-python -m amby_api.reset_password
+# Source deployment: from the server/ directory, pointing at the repo's data/
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby reset-password
 ```
 
 Type the new password twice at the prompt; no restart needed. Forgot the username as
-well? Add `--show` to see it first. To force other signed-in devices out too, follow up
-with `docker restart amby`.
+well? Add `--show` to see it first. Other signed-in devices are signed out immediately.
 
 Why there's no "forgot password" link in the web UI: with self-hosting, there's no
 trusted third party to vouch that you own the account, and real email recovery would
@@ -592,58 +591,35 @@ a port is taken, the dev script fails immediately and tells you how to find the 
 ./scripts/dev.sh web      # frontend only
 ```
 
-The script handles first-run setup on its own (virtualenv, dependencies, `.env`,
-`pnpm install`). Logs carry colored `[api]` / `[web]` prefixes, and `Ctrl-C` tears
-everything down cleanly — child processes included, ports freed. Note that it picks the
-newest Python it can find for the virtualenv (3.14 → 3.11), which may not be the one
-your `python3` points at.
+The script handles first-run setup on its own (`.env`, `pnpm install`, `go build`). Logs
+carry colored `[api]` / `[web]` prefixes, and `Ctrl-C` tears everything down cleanly —
+child processes included, ports freed. The Go backend has no hot reload; restart the
+script after changing backend code (Next.js reloads the frontend on its own).
 
 Going manual takes **two terminals** — backend and frontend are both foreground
 processes:
 
 ```bash
-# Terminal 1: backend (Python 3.11+)
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+# Terminal 1: backend (Go 1.25+)
 cp .env.example .env
-uvicorn amby_api.main:app --factory --reload --reload-dir src
+set -a && . ./.env && set +a
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby
 ```
-
-> Keep `--reload-dir src`. By default uvicorn watches the whole working directory, and
-> runtime logs land in `data/logs/` — so every log write triggers reload detection, the
-> detection writes another log line, and the loop floods the log until it's unreadable.
-> `./scripts/dev.sh` pins this for you.
 
 ```bash
 # Terminal 2: frontend (Node.js 20+)
 pnpm install && pnpm web:dev
 ```
 
-Web console at `http://127.0.0.1:3000`, API docs at `http://127.0.0.1:8000/docs`. A
-blank `.env` boots fine — you just lose the TMDB-dependent features.
+Web console at `http://127.0.0.1:3000`, health check at
+`http://127.0.0.1:8000/api/v1/health`. A blank `.env` boots fine — you just lose the
+TMDB-dependent features.
 
 > Changing the backend port means changing it in two places. `APP_PORT` in `.env` moves
-> the backend, but the frontend's proxy target is hardcoded to default to
-> `http://127.0.0.1:8000` — you **must also** set `AMBY_API_PROXY_TARGET` in
-> `apps/web/.env.local` to the new port. Change only one, and the page loads while every
+> the backend, but the frontend's proxy target defaults to `http://127.0.0.1:8000` — you
+> **must also** set `AMBY_API_PROXY_TARGET` in `apps/web/.env.local` to the new port
+> (`./scripts/dev.sh` sets this for you). Change only one, and the page loads while every
 > API call comes back empty. The frontend's own 3000 is hardcoded and not configurable.
-> And on the manual path, a uvicorn port collision says only
-> `[Errno 98] Address already in use`, without `dev.sh`'s friendlier hint.
-
-When running from source, **the NER model behind torrent-name parsing needs placing by
-hand** (the Docker image includes it): download `model.int8.onnx`, `tokenizer.json`, and
-`labels.json` from [Releases](https://github.com/amby/amby/releases), drop them
-into `data/models/torrent-ner/` (path configurable via `AMBY_NER_DIR`), and restart.
-Without the model, the app runs fine — that one feature just stays off. The first time
-extraction is actually triggered, the log notes that the model is missing and that
-title/year/season/episode fields will stay empty. But that warning is emitted **lazily**:
-it never appears at startup, so a clean boot log is not proof the model is in place.
-
-One more known boundary when running from source: if the process is killed in a way that
-allows no cleanup — `kill -9`, a power cut — while the AI assistant is executing a command,
-the subprocesses it spawned may be left running (normal shutdown, timeouts, and the user's
-stop button all reap the whole process group, and under Docker a container restart cleans
-up as well). After a hard crash on bare metal, a quick `ps` check for leftovers is worth it.
 
 ## Community
 

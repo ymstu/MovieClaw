@@ -9,7 +9,7 @@ src/index.tsx           外框组件（default export 主题定义），只经 @
 src/theme.css           外观：全部规则挂 html[data-theme="netflix"]（主题自有类名带 nf- 前缀）
 ```
 
-构建：在仓库根目录 `pnpm theme:build`，产物进 `src/amby_plugins/netflix/`（随带插件包，不入库）；
+构建：在仓库根目录 `pnpm theme:build`，产物进 `dist/amby-plugins/netflix/`（随带插件包，不入库）；
 `pnpm theme:pack` 另出一份 `netflix-<版本>.mcplugin`，可在「设置 → 插件」上传。
 
 Tailwind 工具类一律带 `nf:` 前缀（`nf:flex`、`nf:md:hidden`）：主题自己的工具类与主程序的同名类不能混在

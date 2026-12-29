@@ -846,7 +846,7 @@ html.detail-preblur[data-scrim-no-blur] body::before {
   filter: none;
 }
 
-/* 主题 CSS 契约公开部件（src/amby_sdk/theme_css.json）：页面实底蒙版，保留类名与基础样式以兼容已发布主题。 */
+/* 主题 CSS 契约公开部件（apps/web/theme_css.json）：页面实底蒙版，保留类名与基础样式以兼容已发布主题。 */
 .page-solid {
   position: fixed;
   inset: 0 0 calc(-1 * var(--vp-overshoot)) 0;

@@ -36,7 +36,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的 tag（如 v0.2.0），须与 pyproject / __version__ 一致"
+        description: "要发布的 tag（如 v0.2.0），须与 server/contracts/contracts.go 的 Version 一致"
         required: true
 
 permissions:
@@ -144,19 +144,9 @@ jobs:
           go-version: "1.24"
           cache-dependency-path: cli/go.sum
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: 安装后端运行依赖（内嵌 spec 现场导出需要拉起 FastAPI app）
-        run: |
-          python -c "import tomllib; deps = tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']; open('requirements.txt', 'w').write('\n'.join(deps))"
-          pip install --no-cache-dir -r requirements.txt
-
-      # 内嵌基线 spec 是构建产物不入 git，这里显式导出一次（goreleaser 的
-      # before hook 还会再导一次，两次结果相同）：导出失败在这一步就以清楚的
-      # Python 报错暴露，而不是埋在 goreleaser 的 hook 输出里。
-      - name: 导出内嵌基线 spec
+      # 内嵌基线 spec 是构建产物不入 git，这里显式复制一次冻结契约
+      # （goreleaser 的 before hook 还会再导一次，两次结果相同）。
+      - name: 准备内嵌基线 spec
         run: scripts/export-spec.sh
 
       # 手动触发通道里 tag 要等 draft 转正才真正创建，checkout 里没有它。

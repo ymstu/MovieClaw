@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// 接口数据模型：纯 Kotlin，生成物在 generated/（apps/android-core/scripts/gen_api.py）
+// 接口数据模型：纯 Kotlin，冻结生成物在 generated/（原 gen_api.py 已随旧 Python 服务端移除）
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.serialization")

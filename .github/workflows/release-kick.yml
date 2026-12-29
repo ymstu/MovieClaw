@@ -6,7 +6,7 @@
 # 最后一步只能等人到 Actions 页面手点。本工作流补上这条通道：
 #
 #   推送 release-kick/vX.Y.Z 分支（内容随意，通常就是 main 的快照）
-#     → 校验版本号格式并与 main 的 pyproject 比对
+#     → 校验版本号格式并与 main 的 server/contracts/contracts.go 比对
 #     → 以 GITHUB_TOKEN 调 release.yml 的 workflow_dispatch（tag=vX.Y.Z）
 #     → 删除点火分支（一次性信使，用完即焚）
 #   独立客户端同理：release-kick/android-vX.Y.Z、release-kick/androidtv-vX.Y.Z 与 main 上
@@ -90,12 +90,12 @@ jobs:
             echo "::error::点火分支名里的 tag 段不合法：$TAG（应形如 v0.4.0）"
             exit 1
           fi
-          # 与 main 的 pyproject 版本比对，拦下「点火分支写错版本号」：
+          # 与 main 的 contracts.go 版本比对，拦下「点火分支写错版本号」：
           # release.yml 的构建脚本也会强校验，这里提前失败、报错更直白
-          PY_VERSION=$(grep -m1 '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/')
+          PY_VERSION=$(sed -n 's/^const Version = "\(.*\)"/\1/p' server/contracts/contracts.go | head -n 1)
           BARE="${TAG#v}"; BARE="${BARE%%-*}"
           if [ "$BARE" != "$PY_VERSION" ]; then
-            echo "::error::tag $TAG 与 main 上 pyproject 的 version=$PY_VERSION 不一致"
+            echo "::error::tag $TAG 与 main 上 server/contracts/contracts.go 的 Version=$PY_VERSION 不一致"
             exit 1
           fi
           echo "触发 release.yml（tag=$TAG，将在 main HEAD 上创建 tag）"

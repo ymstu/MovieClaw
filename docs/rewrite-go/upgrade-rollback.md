@@ -25,7 +25,7 @@
 
 ### 2.2 切换步骤（同机/同卷）
 
-1. 在隔离目录复制一份 `data/` 做预演：启动 Go 探针/服务，检查 `/api/v1/health` 的 `spec_hash = dc322d18334ee750`、`instance_id` 与 Python 一致、带 `nonce` 的 `proof` 可被 Python `/api/v1/server/addresses` 的 `host_key` 验证。
+1. 在隔离目录复制一份 `data/` 做预演：启动 Go 探针/服务，检查 `/api/v1/health` 的 `spec_hash = 3c41ce374f9cf450`、`instance_id` 与 Python 一致、带 `nonce` 的 `proof` 可被 Python `/api/v1/server/addresses` 的 `host_key` 验证。
 2. 用差分脚本或等价冒烟验证登录、`/auth/me`、`/libraries`、旧 Cookie、设置读取。
 3. 正式切换：停止 Python → 备份 → 启动 Go（指向同一 `DATABASE_URL` / `AMBY_DATA_DIR` / `SECRET_KEY_FILE`）→ 健康检查通过后切流量。
 4. 观察日志与指标：启动失败（Alembic 未知、密钥错误、FTS5 缺失、PRAGMA 不匹配）立即停止并回滚。
@@ -42,7 +42,7 @@
 脚本：`server/acceptance/m6_switch_drill.py`（报告：NAS `/volume1/docker/amby-m66/out/switch_drill.json`，38/38 项通过）。
 
 - **数据集**：`/volume1/docker/amby-go/perf/seed-ready.db`（207,450,112 B，79 库 / 69,798 文件 / 37,363 条目）的一次性副本，匹配 `.secret_key`；额外构造 WAL（含一个仅存在于 WAL 的 `app_setting` 行）、Python 签发的真实会话 Cookie、`enc::` GitHub token、旧插件 `data/plugins/` + `data/plugins.yaml` + `data/plugins-boot.json`、`plugin_data` 行与 `data/models` 目录。镜像：Python `amby/amby:latest`（v0.54.0）、Go `ymstu/amby:v1.0.0`；一次性容器 `amby-m66-switch`，端口 `7310`。
-- **Python 基线**：健康 `spec_hash=dc322d18334ee750`、`instance_id=cffe4f2c780436c9398c4fe4b5e2f4a9`、`host_key` 返回、nonce `proof` 验签通过；登录拿到旧 Cookie；79 库；保存 GitHub token 后落库为 `enc::` 密文、API 仅回显 `****1234`。
+- **Python 基线**：健康 `spec_hash=dc322d18334ee750`（当时镜像的规范字节；当前冻结规范哈希为 `3c41ce374f9cf450`）、`instance_id=cffe4f2c780436c9398c4fe4b5e2f4a9`、`host_key` 返回、nonce `proof` 验签通过；登录拿到旧 Cookie；79 库；保存 GitHub token 后落库为 `enc::` 密文、API 仅回显 `****1234`。
 - **切到 Go（同卷同库）**：健康 `spec_hash` 一致、`instance_id` 一致、版本 `1.0.0`、nonce `proof` 用 Python `host_key` 验签通过；旧 Python Cookie 在 Go `/auth/me` 返回 200；Go 新登录成功；79 库一致；GitHub token 解密并仅回显 `****1234`，密文未变；旧插件路由 404；旧插件文件、`plugin_data` 行、`data/models` 均保留；WAL 中的行对 Go 可见。
 - **直接回滚 Go → Python（未迁移 schema）**：Python 健康与 `instance_id` 恢复；旧 Python Cookie 仍可用；Go 签发的 Cookie 在 Python 也返回 200；79 库；旧插件路由恢复 200；旧插件文件/数据仍保留。
 - **模拟已迁移 schema**：把 `alembic_version` 改为 `m6future0001` 后 Go 拒绝启动（exit 1，日志 `unsupported alembic revision "m6future0001"`）；恢复切换前 `pre-switch.db` 备份后 Python 正常启动（79 库，原因记录 `alembic_head_mismatch`）。

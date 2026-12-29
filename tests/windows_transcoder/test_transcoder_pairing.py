@@ -1,6 +1,6 @@
 """设备授权配对：出示配对码 → 人在网页批准 → 令牌只回到发起请求的进程。
 
-请求与响应的形状用服务端自己的 schema 校验（``DeviceAuthorizeRequest`` / ``DeviceAuthorizeView``）。
+请求与响应的形状按服务端冻结契约的字段校验（不依赖已移除的 Python schema）。
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from amby_transcoder.pairing import (
     wait_for_approval,
 )
 
-from amby_api.schemas.auth import DeviceAuthorizeRequest, DeviceAuthorizeView
 
 SERVER = "http://nas:3000"
 
@@ -55,28 +54,24 @@ def scripted(monkeypatch):
 
 
 def test_the_pairing_request_fits_the_servers_schema_and_names_this_machine(scripted):
-    view = DeviceAuthorizeView(
-        user_code="ABCD-EFGH",
-        device_code="dev-code",
-        verification_uri="http://nas:3000/activate",
-        verification_uri_complete="http://nas:3000/activate?code=ABCD-EFGH",
-        interval=5,
-        expires_in=300,
-    )
-    stub = scripted((200, {"data": view.model_dump()}))
+    view = {
+        "user_code": "ABCD-EFGH",
+        "device_code": "dev-code",
+        "verification_uri": "http://nas:3000/activate",
+        "verification_uri_complete": "http://nas:3000/activate?code=ABCD-EFGH",
+        "interval": 5,
+        "expires_in": 300,
+    }
+    stub = scripted((200, {"data": view}))
 
     request = request_pairing(SERVER, "gaming-pc", "install-1")
 
     method, url, body, token = stub.calls[0]
     assert (method, url, token) == ("POST", f"{SERVER}/api/v1/auth/device/authorize", None)
-    sent = DeviceAuthorizeRequest.model_validate(body)  # 服务端认这份请求
-    assert (sent.client_type, sent.client_name, sent.installation_id) == (
-        "worker",
-        "gaming-pc",
-        "install-1",
-    )
-    assert sent.client_version == __version__
-    assert sent.platform is not None and sent.platform.startswith("Windows ")
+    assert body["client_type"] == "worker"
+    assert (body["client_name"], body["installation_id"]) == ("gaming-pc", "install-1")
+    assert body["client_version"] == __version__
+    assert body["platform"].startswith("Windows ")
     assert request == PairingRequest(
         user_code="ABCD-EFGH",
         device_code="dev-code",

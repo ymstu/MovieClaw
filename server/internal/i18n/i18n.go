@@ -1,4 +1,4 @@
-// Package i18n embeds the Python server locale catalogs, negotiates the request
+// Package i18n embeds the server locale catalogs, negotiates the request
 // locale and renders the ICU message subset used by the API.
 package i18n
 
@@ -19,7 +19,7 @@ import (
 //go:embed locales/*/*.json
 var localeFS embed.FS
 
-// SupportedLocales matches amby_api.i18n.SUPPORTED_LOCALES.
+// SupportedLocales lists the locales embedded under locales/.
 var SupportedLocales = []string{"zh-Hans", "en", "de", "es"}
 
 var localeRe = regexp.MustCompile(`(?i)^(zh|en|de|es)(?:-[a-z0-9]{1,8})*$`)
@@ -44,7 +44,7 @@ func NormalizeLocale(value string) (string, bool) {
 	return "", false
 }
 
-// Negotiate mirrors amby_api.i18n.negotiate.
+// Negotiate picks the best supported locale from an Accept-Language header.
 func Negotiate(acceptLanguage string) string {
 	if strings.TrimSpace(acceptLanguage) == "" {
 		return "zh-Hans"

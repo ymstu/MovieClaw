@@ -1,6 +1,6 @@
 import XCTest
 
-/// 播出日历的遥控器验收（issue #547）。只对着专门的夹具跑（apps/android-tv/tests/fixture/air_schedule_fixture.py），
+/// 播出日历的遥控器验收（issue #547）。原夹具脚本已随旧 Python 服务端移除，需自备满足下方约定的隔离测试服务器；
 /// 没设 MC_AIR_FIXTURE=1 时跳过：
 /// - MC_AIR_SERVER（默认 http://127.0.0.1:8840）、MC_AIR_USERNAME / MC_AIR_PASSWORD（默认 admin / mclaw-atv-2026）；
 ///   库 1 的条目 1 / 2 / 3 / 4 依次是：在播已订阅缺第 7 集、海外周更未订阅、已播完、两季长剧；

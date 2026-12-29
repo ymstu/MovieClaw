@@ -67,7 +67,7 @@ Chrome 包不能装进 Firefox（会提示「附加组件已损坏」）：它�
 2. 弹窗顶栏齿轮 → 设置视图，填入后端地址与令牌，「测试连接」→「保存」（保存时一次性申请后端地址访问权限）。
 3. 在受支持且已登录的站点页面点扩展图标 →（首次）授权本站 →「立即同步」。
 
-后端接口一览（详见 `src/amby_api/api/routes/extension.py`）：
+后端接口一览（契约见 `server/contracts/openapi.json` 的 `extension` 标签）：
 
 - `POST /api/v1/extension/cookies` —— 推送某域名 Cookie（需令牌）
 - `GET  /api/v1/extension/sites` —— 支持 cookie 同步的站点及状态（需令牌）

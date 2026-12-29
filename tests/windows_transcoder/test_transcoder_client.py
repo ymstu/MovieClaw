@@ -1,6 +1,6 @@
 """控制连接：握手、心跳、派单与重连（docs/design/remote-transcode.md §1、§3、§5.1）。
 
-握手的 hello 直接交给服务端自己的解析（``RemoteWorkerRegistry``）验收；派单的并发门、重复下发、
+握手的 hello 字段与协议版本由本文件校验；派单的并发门、重复下发、
 seek 换轮次等逻辑用替身 ``Job``；真连接用 ``miniserver.FakeWebSocketServer``。
 """
 
@@ -16,11 +16,8 @@ from amby_transcoder import PROTOCOL_VERSION, __version__
 from amby_transcoder import client as client_module
 from amby_transcoder.client import TranscoderClient, describe_rejection, ws_url
 from amby_transcoder.probe import Capabilities
-from amby_transcoder.telemetry import LoadSampler
 from amby_transcoder.websocket import HandshakeRejected, ServerClosed
 
-from amby_api.services.playback import remote_worker as remote_worker_module
-from amby_api.services.playback.remote_worker import RemoteWorkerRegistry
 
 CAPS = Capabilities(
     ffmpeg_version="7.1.1-Jellyfin",
@@ -168,47 +165,6 @@ def test_hello_declares_exactly_what_this_machine_proved(tmp_path):
     assert capabilities["playback_progress"] is False  # 没有面板，不需要观众位置
     assert capabilities["progressive_segments"] is True
     assert capabilities["server_config"] is True
-
-
-@pytest.mark.asyncio
-async def test_the_servers_registry_accepts_the_hello_and_reads_the_same_capabilities(
-    tmp_path, monkeypatch
-):
-    """hello 交给服务端自己的登记逻辑：能登记、读出来的就是申报的。"""
-    monkeypatch.setattr(remote_worker_module, "remote_worker_enabled", lambda: True)
-
-    class Socket:
-        async def send_json(self, _message):
-            pass
-
-        async def close(self, **_):
-            pass
-
-    registry = RemoteWorkerRegistry()
-    hello = make_client(tmp_path)._hello()
-
-    connection = await registry.register(Socket(), hello, observed_base_url="http://nas:3000")  # type: ignore[arg-type]
-
-    caps = connection.capabilities
-    assert connection.worker_id == "gaming-pc"
-    assert caps.backends == ("nvenc",)
-    assert caps.segment_types == ("fmp4",)
-    assert caps.progressive_segments is True
-    assert caps.server_config is True
-    assert caps.disc_sources is False and caps.playback_progress is False
-    assert caps.hw_decoders == ("h264", "hevc", "vp9")
-    assert caps.filters == ("scale_cuda", "tonemap_cuda", "tonemapx")
-    assert caps.read_options == ("skip_estimate_duration_from_pts",)
-    assert caps.hardware == CAPS.hardware
-    # 命令装配看到的就是申报的能力
-    assert caps.video_caps.hw_decoders == frozenset({"h264", "hevc", "vp9"})
-    assert registry.has_capable_worker("nvenc", "fmp4")
-    assert not registry.has_capable_worker("nvenc", "mpegts")  # TS 分片不会派给它
-    assert not registry.has_capable_worker("nvenc", "fmp4", disc=True)  # 原盘也不会
-    # 心跳里的负载也得被服务端接受：数值范围不对整条会被丢掉
-    registry._update_load(connection, LoadSampler().sample())
-    assert connection.load_seen > 0
-    assert set(connection.load) >= {"cpu", "memory_pressure", "thermal_state"}
 
 
 # -- 派单 -------------------------------------------------------------------

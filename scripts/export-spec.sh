@@ -1,25 +1,15 @@
 #!/usr/bin/env bash
-# 导出 OpenAPI 基线 spec，一次写两处消费方。
+# 把冻结的 v0.54.0 OpenAPI spec 复制给 Go CLI 作为内嵌基线。
 #
-# 两个消费方必须同版（否则模型看到的服务目录和 CLI 能跑的命令对不上）：
-#   src/amby_api/data/spec.json     服务端运行期读它渲染 Agent 服务目录
-#   cli/internal/spec/data/spec.json     Go CLI 构建期 //go:embed 进二进制
-#
-# 两份文件都是构建产物，不入 git（见 .gitignore）：镜像、发版脚本、CI 在
-# 构建期现场导出；本地编译 Go CLI 或跑 go test 前跑一次本脚本；服务端
-# 本地缺文件时会从代码现算，不需要跑。
+# 事实源是 server/contracts/openapi.json（Go 服务端 //go:embed 同一份文件）。
+# cli/internal/spec/data/spec.json 是构建产物，不入 git；本地编译 CLI 或跑
+# go test 前跑一次本脚本即可。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PYTHON=${PYTHON:-}
-if [ -z "$PYTHON" ]; then
-  if [ -x .venv/bin/python ]; then PYTHON=.venv/bin/python; else PYTHON=python3; fi
-fi
-
-SERVER_COPY=src/amby_api/data/spec.json
+SOURCE=server/contracts/openapi.json
 CLI_COPY=cli/internal/spec/data/spec.json
 
-mkdir -p "$(dirname "$SERVER_COPY")" "$(dirname "$CLI_COPY")"
-PYTHONPATH=src "$PYTHON" -m amby_api.export_openapi -o "$SERVER_COPY"
-cp "$SERVER_COPY" "$CLI_COPY"
-echo "已导出基线 spec：$SERVER_COPY 与 $CLI_COPY"
+mkdir -p "$(dirname "$CLI_COPY")"
+cp "$SOURCE" "$CLI_COPY"
+echo "已复制冻结基线 spec：$SOURCE → $CLI_COPY"

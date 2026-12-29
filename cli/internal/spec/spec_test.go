@@ -1,18 +1,33 @@
 package spec
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 )
 
-// TestHashMatchesPythonExporter 是整个偏斜检测机制的前提。
+// TestHashMatchesFrozenContract 是整个偏斜检测机制的前提。
 //
-// Go 与 Python 必须对同一份 spec 算出同一个指纹，否则 CLI 会永远认为「服务端
-// spec 变了」，每次调用都白拉一遍 /spec。两边的实现是独立写的（CLI 是独立发行
-// 的二进制，不该依赖服务端可导入），所以一致性只能靠这条测试守。
-func TestHashMatchesPythonExporter(t *testing.T) {
+// CLI 与服务端对同一份 spec 必须算出同一个指纹，否则 CLI 会永远认为「服务端
+// spec 变了」，每次调用都白拉一遍 /spec。服务端以
+// server/contracts/openapi.json 为冻结事实源，CLI 内嵌的 data/spec.json
+// 必须与它逐字一致。
+func TestHashMatchesFrozenContract(t *testing.T) {
+	embedded, err := os.ReadFile("data/spec.json")
+	if err != nil {
+		t.Fatalf("读取内嵌基线 spec 失败：%v", err)
+	}
+	frozen, err := os.ReadFile("../../../server/contracts/openapi.json")
+	if err != nil {
+		t.Fatalf("读取冻结 spec 失败：%v", err)
+	}
+	if !bytes.Equal(embedded, frozen) {
+		t.Fatal("内嵌基线 spec 与 server/contracts/openapi.json 不一致，请运行 scripts/export-spec.sh")
+	}
+
 	doc, err := LoadBaseline()
 	if err != nil {
 		t.Fatalf("装载基线 spec 失败：%v", err)
@@ -21,33 +36,12 @@ func TestHashMatchesPythonExporter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("计算指纹失败：%v", err)
 	}
-
-	python := findPython(t)
-	cmd := exec.Command(python, "-c",
-		"import json,sys;from amby_api.export_openapi import spec_hash;"+
-			"print(spec_hash(json.load(open(sys.argv[1]))))",
-		"data/spec.json")
-	cmd.Dir = "."
-	cmd.Env = append(os.Environ(), "PYTHONPATH=../../../src")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Skipf("跳过跨语言比对（Python 环境不可用）：%v\n%s", err, out)
-	}
-	want := strings.TrimSpace(string(out))
+	canonical := strings.TrimSuffix(string(frozen), "\n")
+	sum := sha256.Sum256([]byte(canonical))
+	want := hex.EncodeToString(sum[:])[:16]
 	if got != want {
-		t.Fatalf("指纹与 Python 导出器不一致：\n  Go     = %s\n  Python = %s", got, want)
+		t.Fatalf("指纹与冻结契约不一致：\n  CLI      = %s\n  服务端   = %s", got, want)
 	}
-}
-
-func findPython(t *testing.T) string {
-	t.Helper()
-	for _, candidate := range []string{"../../../.venv/bin/python", "python3"} {
-		if path, err := exec.LookPath(candidate); err == nil {
-			return path
-		}
-	}
-	t.Skip("找不到 Python 解释器，跳过跨语言比对")
-	return ""
 }
 
 func TestLoadBaselineHasPaths(t *testing.T) {

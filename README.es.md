@@ -468,15 +468,14 @@ bibliotecas y suscripciones siguen intactos; únicamente cambia la contraseña:
 
 ```bash
 # Despliegue con Docker (nombre del contenedor según tu archivo compose)
-docker exec -it amby python -m amby_api.reset_password
+docker exec -it amby amby reset-password
 
-# Despliegue desde código fuente: entra primero en la raíz del proyecto (la carpeta padre de data/)
-python -m amby_api.reset_password
+# Despliegue desde código fuente: entra en el directorio server (data/ está en la raíz)
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby reset-password
 ```
 
 Escribe dos veces la nueva contraseña cuando te la pida; no hace falta reiniciar. ¿También olvidaste el nombre de
-usuario? Añade `--show` para verlo primero. Si además quieres cerrar sesión en el resto de dispositivos conectados,
-ejecuta después `docker restart amby`.
+usuario? Añade `--show` para verlo primero. El resto de dispositivos con sesión iniciada se cierran de inmediato.
 
 Por qué no existe un enlace de «olvidé mi contraseña» en la interfaz web: en un servicio autoalojado no hay ningún
 tercero de confianza que pueda acreditar que la cuenta es tuya, y una recuperación real por correo obligaría a todo
@@ -586,55 +585,35 @@ script de desarrollo falla al instante y te indica cómo localizar el proceso re
 ./scripts/dev.sh web      # solo frontend
 ```
 
-El script se ocupa por sí solo de la preparación inicial (entorno virtual, dependencias, `.env` y `pnpm install`).
-Los registros llevan prefijos `[api]` y `[web]` en color, y `Ctrl-C` cierra todo limpiamente — incluidos los
-procesos hijos — dejando libres los puertos. Ten en cuenta que para el entorno virtual elige la versión más reciente
-de Python que encuentre (3.14 → 3.11), que puede no coincidir con aquella a la que apunta tu `python3`.
+El script se ocupa por sí solo de la preparación inicial (`.env`, `pnpm install` y `go build`).
+Los registros llevan prefijos `[api]` y `[web]` en color, y `Ctrl-C` cierra todo limpiamente — incluidos
+los procesos hijos — dejando libres los puertos. El backend en Go no tiene recarga en caliente: reinicia
+el script tras cambiar el código del backend (Next.js recarga el frontend por sí solo).
 
 Si prefieres hacerlo a mano, necesitarás **dos terminales**, ya que tanto el backend como el frontend se ejecutan en
 primer plano:
 
 ```bash
-# Terminal 1: backend (Python 3.11+)
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+# Terminal 1: backend (Go 1.25+)
 cp .env.example .env
-uvicorn amby_api.main:app --factory --reload --reload-dir src
+set -a && . ./.env && set +a
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby
 ```
-
-> Conserva `--reload-dir src`. Por defecto, uvicorn vigila todo el directorio de trabajo y los registros en tiempo
-> de ejecución se escriben en `data/logs/`: cada línea escrita dispara la detección de recarga, la detección escribe
-> otra línea en el registro y el bucle inunda el archivo hasta volverlo ilegible. `./scripts/dev.sh` ya fija esta
-> opción por ti.
 
 ```bash
 # Terminal 2: frontend (Node.js 20+)
 pnpm install && pnpm web:dev
 ```
 
-Tienes el panel web en `http://127.0.0.1:3000` y la documentación de la API en `http://127.0.0.1:8000/docs`. Con un
-`.env` vacío arranca sin problemas; simplemente no estarán disponibles las funciones que dependen de TMDB.
+Tienes el panel web en `http://127.0.0.1:3000` y la comprobación de estado en
+`http://127.0.0.1:8000/api/v1/health`. Con un `.env` vacío arranca sin problemas; simplemente no
+estarán disponibles las funciones que dependen de TMDB.
 
 > Cambiar el puerto del backend obliga a modificarlo en dos sitios. `APP_PORT` en `.env` mueve el backend, pero el
-> destino del proxy del frontend apunta por defecto de forma fija a `http://127.0.0.1:8000`: **también debes**
-> definir `AMBY_API_PROXY_TARGET` en `apps/web/.env.local` con el nuevo puerto. Si cambias solo uno de los dos,
-> la página cargará pero todas las llamadas a la API volverán vacías. El puerto 3000 del frontend está fijado en el
-> código y no es configurable. Además, por la vía manual un conflicto de puertos en uvicorn muestra únicamente
-> `[Errno 98] Address already in use`, sin el aviso detallado de `dev.sh`.
-
-Al ejecutar desde el código fuente, **el modelo NER encargado de analizar los nombres de torrents debe colocarse a
-mano** (la imagen de Docker ya lo trae incluido): descarga `model.int8.onnx`, `tokenizer.json` y `labels.json` desde
-[Releases](https://github.com/amby/amby/releases), guárdalos en `data/models/torrent-ner/` (ruta
-configurable mediante `AMBY_NER_DIR`) y reinicia. Sin el modelo, la aplicación funciona con normalidad y solo
-esa función permanece inactiva. La primera vez que se invoca la extracción, el registro avisa de que falta el modelo
-y de que los campos de título, año, temporada y episodio quedarán vacíos. Sin embargo, ese aviso se emite **bajo
-demanda**: no aparece al arrancar, por lo que un registro de inicio limpio no garantiza que el modelo esté instalado.
-
-Un último límite conocido al ejecutar desde el código fuente: si el proceso muere sin posibilidad de limpieza
-(`kill -9`, un corte de luz) justo mientras el asistente de IA ejecuta un comando, los subprocesos que haya lanzado
-pueden quedarse activos (un apagado normal, los tiempos de espera agotados y el botón de detener del usuario
-terminan todo el grupo de procesos, y en Docker reiniciar el contenedor también limpia cualquier resto). Tras una
-caída brusca directamente sobre el sistema anfitrión, conviene echar un vistazo rápido con `ps`.
+> destino del proxy del frontend apunta por defecto a `http://127.0.0.1:8000`: **también debes**
+> definir `AMBY_API_PROXY_TARGET` en `apps/web/.env.local` con el nuevo puerto (`./scripts/dev.sh` lo
+> configura por ti). Si cambias solo uno de los dos, la página cargará pero todas las llamadas a la API
+> volverán vacías. El puerto 3000 del frontend está fijado en el código y no es configurable.
 
 ## Comunidad
 

@@ -102,7 +102,7 @@ func TestHealthProofAndHeaders(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	want := `{"status":"ok","service":"amby","environment":"production","spec_hash":"dc322d18334ee750","version":"0.54.0","instance_id":"e1d187256d85e3ee74d5c4b76d7c8e8e","proof":"Ylp_k_qTaHYQZ5yiCIPrnrVPMNiD8kr0m1cVDwF9-8LDImmK9WgAwIwvVwIgzRFYVzrVUm1RX3DkhTXX2fJQCw"}`
+	want := `{"status":"ok","service":"amby","environment":"production","spec_hash":"3c41ce374f9cf450","version":"0.54.0","instance_id":"e1d187256d85e3ee74d5c4b76d7c8e8e","proof":"4RiKypkIeMG0WsmPnJ5-QWECugKXt2sseUZyiRMrCGI8bMm1YX-6ZqtYMEf6GVWs2EVFdXt2bgDOlMYJJWKoBw"}`
 	if rec.Body.String() != want {
 		t.Fatalf("health body\n got %s\nwant %s", rec.Body.String(), want)
 	}

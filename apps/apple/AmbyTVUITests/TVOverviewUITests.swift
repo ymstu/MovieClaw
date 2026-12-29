@@ -1,12 +1,12 @@
 import XCTest
 
 /// 详情页完整简介（issue #1238）的遥控器验收：首屏截断的简介能聚焦、按确认打开完整简介、按返回关掉；
-/// 分集卡长按菜单里的「完整简介」。对着隔离的测试服务器跑（如 apps/android-tv/tests/fixture/fixture.py），
+/// 分集卡长按菜单里的「完整简介」。对着自备的隔离测试服务器跑（原夹具脚本已随旧 Python 服务端移除），
 /// 环境变量经 TEST_RUNNER_ 前缀转交：
 /// - MC_TEST_SERVER / MC_TEST_USERNAME / MC_TEST_PASSWORD；
-/// - MC_TEST_OVERVIEW_ROUTE：简介超过三行的电影「库id-条目id」（夹具里 1-10《星际回声》）；
+/// - MC_TEST_OVERVIEW_ROUTE：简介超过三行的电影「库id-条目id」（如 1-10《星际回声》）；
 /// - MC_TEST_OVERVIEW_LONG_ROUTE（可选）：简介长到完整简介页一屏放不下的条目，验证上下键滚动；
-/// - MC_TEST_OVERVIEW_SHOW_ROUTE（可选）：有分集简介的剧（夹具里 2-18《雾港疑云》），验证长按菜单；
+/// - MC_TEST_OVERVIEW_SHOW_ROUTE（可选）：有分集简介的剧（如 2-18《雾港疑云》），验证长按菜单；
 /// - MC_SHOT_DIR：截图同时落盘到这个目录。
 final class TVOverviewUITests: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }

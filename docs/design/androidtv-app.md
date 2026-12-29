@@ -210,8 +210,8 @@ Release（同 NER 模型 `torrent-ner-v1` 的做法），构建时下载 + 校�
 | `apps/android-tv/core/session` | 账号库（KeyStore 加密令牌，坏 KeyStore 退回私有目录明文）、服务器探测与最低版本、账号密码登录 |
 | `apps/android-tv/core/playback` | 能力探测（Exo 的解码器清单 + HDMI 透传 + 显示 HDR）、`PlaybackController`（开会话、直连 / HLS、本机选音轨、进度 10 秒 / 心跳 15 秒、失败带 `failed_tiers` 降档） |
 | `apps/android-tv/app` | 登录页、A0 首页（接下来继续 + 各库最近条目）、播放页（确认 播放暂停、左右 ∓10 秒、返回 退出）；调试直达参数 `mc_server / mc_user / mc_pass / mc_play` |
-| `apps/android-tv/scripts/gen_api.py` | 接口生成器（白名单），`--check` 进 CI |
-| `apps/android-tv/tests/fixture/fixture.py` | 隔离测试服务器 + 生成测试片 |
+| ~~`apps/android-tv/scripts/gen_api.py`~~ | 接口生成器已随旧 Python 服务端移除，生成物冻结 |
+| ~~`apps/android-tv/tests/fixture/fixture.py`~~ | 隔离测试服务器夹具已随旧 Python 服务端移除 |
 | `.github/workflows/android-tv.yml` | 生成物校验、单测、lint、debug / release 包；`android-tv-ok` 汇总 |
 | `apps/android-tv/scripts/package-release.sh` / `build-release-metadata.py` | 正式签名 APK 与下载元数据；发版作业 `android-tv-apk`（android-release.md「Android TV」） |
 
@@ -426,4 +426,4 @@ release 包装到 Android 8.0 镜像：登录 NAS、杜比视界服务端流、E
 - 口径在 `ui/detail/AirSchedule.kt`，界面在 `AirSchedulePanel.kt`。minSdk 23 没有 `java.time`、工程也没开脱糖：日历日用 `AirDate`（从 1970-01-01 起的天数）自己算。
 - 页面头部几排有显式的上下焦点（`up` / `down`）：首屏按钮滑走后在几何上和它们叠着，就近找焦点会越过去回首屏。
 - 单测：`AirScheduleTest`（口径）、`AirSchedulePanelTest`（真页面 + 假服务端，遥控器走全流程，出图在 `app/build/ui-previews/air-schedule-*.png`）。
-  模拟器走查用 `tests/fixture/air_schedule_fixture.py`（隔离后端，播出日期按今天现算）。
+  原模拟器走查夹具 `tests/fixture/air_schedule_fixture.py` 已随旧 Python 服务端移除。

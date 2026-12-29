@@ -72,9 +72,7 @@ cli/LICENSE
 # OpenAPI 基线 spec 是构建产物（scripts/export-spec.sh 从代码导出），不入库：
 # 单行 600KB 的生成物入库会让所有改路由的 PR 互相冲突。镜像、发版脚本、
 # CI 都现场导出；本地缺失时服务端从代码现算，编译 Go CLI 前跑一次该脚本。
-src/amby_api/data/spec.json
 cli/internal/spec/data/spec.json
 
-# 随带主题插件的构建产物（plugins/<id>/ 由 pnpm theme:build 编进来，docs/design/theme-plugins.md §8）
-src/amby_plugins/netflix/
+# 随带主题插件的构建产物（plugins/<id>/ 由 pnpm theme:build 编进 dist/amby-plugins/）
 apps/web/package-lock.json

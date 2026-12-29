@@ -16,16 +16,9 @@
 
 Apple `HomeRowsTests` 验证偏好往返、旧值兼容、互斥和类型行。`LibraryUITests/testUnfinishedHomeExpansionAndNativePreferenceRoundTrip` 连接隔离后端，验证首页展开、半看剧保留、已看完剧排除、清除恢复、原生保存排序以及切换回旧的未看筛选。
 
-启动独立夹具，输出必须放在可再生构建目录；Mac Studio 使用已校验的 StudioSSD：
+原独立夹具脚本 `apps/apple/tests/native_unfinished_fixture.py` 已随旧 Python 服务端移除。该用例仍需连接满足上述数据约定的隔离测试服务器，并设置 `TEST_RUNNER_MC_TEST_SERVER`、`TEST_RUNNER_MC_TEST_USERNAME`、`TEST_RUNNER_MC_TEST_PASSWORD` 与 `TEST_RUNNER_MC_TEST_UNFINISHED_FIXTURE=1`。不设置后者时，此特定用例会跳过；不要用个人服务器替代隔离环境。
 
-```sh
-.venv/bin/python apps/apple/tests/native_unfinished_fixture.py \
-  --directory /Volumes/StudioSSD/Developer/BuildScratch/Amby-native-watch-fixture/<run>
-```
-
-夹具输出 `connection.json`，其中只有本地测试服务器和测试账号。按该文件为 `xcodebuild test` 设置 `TEST_RUNNER_MC_TEST_SERVER`、`TEST_RUNNER_MC_TEST_USERNAME`、`TEST_RUNNER_MC_TEST_PASSWORD`，并设置 `TEST_RUNNER_MC_TEST_UNFINISHED_FIXTURE=1`。不设置后者时，此特定用例会跳过；不要用个人服务器替代夹具。按 Ctrl-C 关闭夹具及其子服务。
-
-竞态回归 `LibraryUITests/testDelayedKindSummaryCannotRestoreClearedWatchFilter` 使用夹具参数 `--delay-kind-summary 6`，同时设置 `TEST_RUNNER_MC_TEST_UNFINISHED_DELAY_FIXTURE=1`。本地代理把第一条“未看完”类型墙统计请求延后，状态探针确认旧请求仍未返回时清除筛选，再检查晚到的旧响应不会覆盖完整列表。
+竞态回归 `LibraryUITests/testDelayedKindSummaryCannotRestoreClearedWatchFilter` 需要同样延后第一条“未看完”类型墙统计请求并设置 `TEST_RUNNER_MC_TEST_UNFINISHED_DELAY_FIXTURE=1`（原夹具的 `--delay-kind-summary 6` 参数随脚本移除）；状态探针确认旧请求仍未返回时清除筛选，再检查晚到的旧响应不会覆盖完整列表。
 
 Android 手机与 TV 共用 `apps/android-core` 的构建产物，须**顺序运行**，避免两个 Gradle 工程同时改写同一输出目录：
 
@@ -36,7 +29,7 @@ Android 手机与 TV 共用 `apps/android-core` 的构建产物，须**顺序运
 
 手机的 `LibraryCustomizeProtocolTest` 运行真实 ViewModel、序列化和 HTTP 请求，验证从另一客户端读入、原生修改和保存、切换回未看，以及未展示类型行的字段保留。TV 的 `BigLibraryWallTest` 运行 Compose 遥控交互，核对作品与 facet 请求一致、开关持久化及取消；另有首页合并和查询参数测试。
 
-筛空态：`LibraryUITests/testUnfinishedEmptyKindWallExplainsAndClearsFilter` 需要夹具参数 `--all-tv-watched`（夹具内剧集全部标为看完，「未看完」真实筛空）并设置 `TEST_RUNNER_MC_TEST_UNFINISHED_EMPTY_FIXTURE=1`，验证类型墙说明是观看筛选造成的空结果、一键清除后恢复全部。
+筛空态：`LibraryUITests/testUnfinishedEmptyKindWallExplainsAndClearsFilter` 需要隔离环境里剧集全部标为看完（「未看完」真实筛空；原夹具的 `--all-tv-watched` 参数随脚本移除）并设置 `TEST_RUNNER_MC_TEST_UNFINISHED_EMPTY_FIXTURE=1`，验证类型墙说明是观看筛选造成的空结果、一键清除后恢复全部。
 
 Android 手机 `LibraryDetailStaleResponseTest` 用真实 HTTP 卡住旧请求：清除「未看完」后迟到的旧第一页与旧 A–Z 索引、旧筛选的下一页，以及切换筛选同一帧内的触底加载，都不能覆盖或拼接到新结果。`KindWallWatchFilterTest` 用真实 ViewModel 与 Compose 验证观看筛选的单选语义（TalkBack 可读选中状态）、筛空说明和一键清除。
 

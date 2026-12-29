@@ -5,11 +5,13 @@ import { GENRE_LABELS } from "../lib/genre-labels.ts";
 
 const repo = new URL("../../../", import.meta.url);
 test("类型墙名称保留后端电影与剧集的全部 27 个类型，Apple 与 Web 一致", () => {
-  const source = readFileSync(new URL("src/amby_media/genres.py", repo), "utf8");
+  // 服务端的路由类型表是唯一事实源（Go m2_library_writes.go 的 movieGenreOrder / tvGenreOrder）
+  const source = readFileSync(new URL("server/internal/httpapi/m2_library_writes.go", repo), "utf8");
   const expected = {};
-  for (const table of ["MOVIE_GENRES", "TV_GENRES"]) {
-    const body = source.split(`${table}: dict[int, str] = {`)[1].split("}")[0];
-    for (const [, id, label] of body.matchAll(/\s*(\d+): "([^"]+)"/g)) expected[id] = label;
+  const genres = JSON.parse(readFileSync(new URL("apps/web/locales/zh-Hans/media.json", repo), "utf8")).genres;
+  for (const table of ["movieGenreOrder", "tvGenreOrder"]) {
+    const body = source.split(`var ${table} = []struct {`)[1].split("}\n")[0];
+    for (const [, id, key] of body.matchAll(/\{(\d+), "([^"]+)"\}/g)) expected[id] = genres[key];
   }
   assert.equal(Object.keys(expected).length, 27);
   assert.deepEqual(GENRE_LABELS, expected);

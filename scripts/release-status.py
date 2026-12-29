@@ -33,7 +33,7 @@ class Product(NamedTuple):
 
 
 PRODUCTS = (
-    Product("服务器", "v", "pyproject.toml", (
+    Product("服务器", "v", "server/contracts/contracts.go", (
         ".", *(f":(exclude){p}" for p in (
             "apps/android", "apps/android-tv", "apps/android-core", "apps/harmonyos",
             APPLE, "apps/desktop", "macos",
@@ -82,7 +82,7 @@ def version_in(text: str, file: str) -> str | None:
     if file.endswith(".plist"):
         return plistlib.loads(text.encode()).get("CFBundleShortVersionString")
     patterns = {
-        "pyproject.toml": r'(?m)^version = "([^"]+)"',
+        "contracts.go": r'(?m)^const Version = "([^"]+)"',
         "project.yml": r'(?m)^\s*MARKETING_VERSION:\s*"([^"]+)"',
         "version.properties": r"(?m)^versionName=(\S+)",
         "app.json5": r'"versionName"\s*:\s*"([^"]+)"',

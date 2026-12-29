@@ -4,7 +4,7 @@
 #
 # 用法：docker/image-smoke-test.sh <image>
 # 环境变量：
-#   EXPECTED_SPEC_HASH  期望的 spec_hash（默认冻结值 dc322d18334ee750）
+#   EXPECTED_SPEC_HASH  期望的 spec_hash（默认冻结值 3c41ce374f9cf450）
 #   EXPECTED_VERSION    可选：期望的健康接口 version
 # =============================================================================
 set -euo pipefail
@@ -16,7 +16,7 @@ if [[ -z "$IMAGE" ]]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-EXPECTED_SPEC_HASH="${EXPECTED_SPEC_HASH:-dc322d18334ee750}"
+EXPECTED_SPEC_HASH="${EXPECTED_SPEC_HASH:-3c41ce374f9cf450}"
 EXPECTED_RUNTIME="$(tr -d '[:space:]' < "$SCRIPT_DIR/runtime-version" 2>/dev/null || true)"
 
 CONTAINER="amby-smoke-$$"

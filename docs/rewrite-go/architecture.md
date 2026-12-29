@@ -7,7 +7,7 @@
 - 单二进制、纯 Go 优先（`CGO_ENABLED=0`），支持 `linux/amd64` 与 `linux/arm64` 交叉编译，目标运行环境为 4C8G NAS。
 - 对外保持 v0.54.0 主 API、Jellyfin 兼容 API、OpenAPI/operationId/`x-cli-*`、`X-Amby-Spec-Hash`、统一错误信封、SSE 事件格式、SQLite 82 域表结构与 Alembic head、`data/` 布局、`.secret_key` / `enc::` Fernet、Argon2id、Cookie/会话语义。
 - 明确移除：NER 种子名解析、本地 ASR 字幕生成（含 VAD）、PP-OCR 画面文字识别、旧 `.mcplugin` / Python 插件生态，以及 LLM / Agent / MCP / IM 通道相关 59 条冻结操作（永久 404）。详见 `contract-delta.md`。
-- 不修改现有 Python 服务端 / Web / 客户端 / CLI 源码；Python 服务端只作为开发期差分 oracle，不进生产镜像。
+- 旧 Python 服务端及其测试树已删除，Go 服务端是唯一维护版本；`ml/` 与通用脚本保留。
 
 ## 2. M0 实际包布局
 
@@ -39,10 +39,6 @@ server/
 │   ├── settings/         # app_setting 读写、Fernet 密文、时间格式
 │   ├── update/           # 应用内签名更新、overlay 布局/清理、回滚与停机后恢复
 │   └── updatesign/       # Ed25519 更新签名验签
-├── scripts/
-│   ├── export_openapi.py        # 只读导出/校验 v0.54.0 OpenAPI
-│   ├── export_schema_baseline.py # 只读迁移到 head 并规范化 schema
-│   └── diff_python_reference.py # Go vs Python 差分 harness
 ├── Makefile
 ├── .golangci.yml
 ├── oapi-codegen.yaml
@@ -55,7 +51,7 @@ server/
 
 ### 3.1 契约优先
 
-- `server/contracts/openapi.json` 是 v0.54.0 冻结事实源；`scripts/export_openapi.py --check` 验证与 Python 导出字节一致。
+- `server/contracts/openapi.json` 是 v0.54.0 冻结事实源；规范哈希由 `contracts.SpecHash` 与契约测试守护，CLI 内嵌副本通过 `scripts/export-spec.sh` 同步。
 - `oapi-codegen.yaml` 固定 `operationId` 列表（`health.check`、`auth.login`、`auth.logout`、`auth.me`、`library.list`），生成 `internal/oapi/generated.go`（类型 + chi server 接口）并提交，作为后续 M1 扩展的契约骨架；M0 探针路由由 `internal/httpapi` 手写实现，响应字节与 Python 差分对齐。
 - 移除路由不注册；`contracts.RemovedRoutes` 冻结清单由测试逐条请求验证 404。
 - 后续 M1 起每个新增路由必须先更新 OpenAPI 并重新生成，禁止手写漂移。
@@ -109,7 +105,7 @@ server/
 - `Makefile`：`fmt`、`fmt-check`、`vet`、`lint`、`test`、`contract`、`seed`、`bench`、`bench-mattn`、`bench-smoke`、`diff`、`cross`、`ci`。
 - `golangci-lint v2.10.0`（`.golangci.yml`，standard linters + gofmt formatter），本地与 CI 版本固定（Go 1.25 起 v2.1.6 无法加载目标语言版本）。
 - 交叉编译：`CGO_ENABLED=0 GOOS=linux GOARCH=amd64|arm64 go build ./cmd/amby`；产出静态 ELF，CI `cross-compile` job 用 `file` 验证。
-- `.github/workflows/go.yml`（`go-server-ci`，仅在 `server/**`、`docs/rewrite-go/**`、workflow 自身变更时触发，避免与既有 `ci.yml` 冲突）：`fmt-vet`、`lint`、`unit`、`contract`（Python 导出检查 + Go 守护）、`perf-smoke`、`cross-compile`。
+- `.github/workflows/go.yml`（`go-server-ci`，仅在 `server/**`、`docs/rewrite-go/**`、workflow 自身变更时触发，避免与既有 `ci.yml` 冲突）：`fmt-vet`、`lint`、`unit`、`contract`（`go test ./contracts ./internal/httpapi`）、`perf-smoke`、`cross-compile`。
 - 依赖固定版本（`go.mod`）：chi v5.5.0、modernc.org/sqlite v1.34.5、mattn/go-sqlite3 v1.14.55（仅基准 tag）、oapi-codegen/runtime v1.8.0、golang.org/x/crypto v0.46.0、golang.org/x/text v0.39.0（修复 GO-2026-5970，要求 Go 1.25）、wazero v1.10.0、robfig/cron/v3 v3.0.1、oklog/ulid/v2 v2.1.1；Go 1.25.0（镜像构建阶段使用 `golang:1.25-bookworm`）。
 
 ### 3.8 M1 实现：平台核心 + 只读媒体库 + 直接播放 + Jellyfin 最小闭环

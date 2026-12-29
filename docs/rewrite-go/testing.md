@@ -12,7 +12,7 @@
 
 ## 2. 测试资产盘点
 
-盘点的机器可读明细在 `server/acceptance/test_inventory.json`（由 `build_test_inventory.py` 从 `tests/` 生成，可 `--check` 校验漂移）。
+盘点的机器可读明细在 `server/acceptance/test_inventory.json`（v0.54.0 Python 测试树的冻结快照；旧测试树与生成脚本 `build_test_inventory.py` 已随 Python 服务端移除）。
 
 **总量：756 个测试文件，269,563 行，7,360 个静态 `def test_*` 函数**（pytest 参数化展开后的运行期用例数更高）。另有 62 个 `conftest.py`/测试夹具/launcher 辅助 `.py` 文件共 6,493 行，因此 `tests/` 下 Python 文件整体为 818 个、276,056 行（对应计划中“27.7 万行”口径；辅助文件不单独计入 756 文件分类表）。分类统计：
 
@@ -96,9 +96,9 @@
 | `differential/` | 差分 harness（22 请求、m0 17 / m1 7） | 见 `differential/README.md` |
 | `perf/` | 4C8G 门槛（8 条延迟 + 资源门槛） | 见 `perf/README.md` |
 | `selftest_acceptance.py` | 合成自测（21 个用例） | 覆盖契约/矩阵/探针/差分/性能/种子/假上游/总控；不依赖运行中后端 |
-| `build_test_inventory.py` + `test_inventory.json` | 759 文件分类盘点 | `--check` 检测 `tests/` 变化后的漂移 |
+| `test_inventory.json` | 759 文件分类盘点（冻结快照） | 旧 `tests/` 已移除，不再随源码漂移 |
 
-当前自测结果：`python3 server/acceptance/selftest_acceptance.py` **21/21 通过**。用 dev M0 导出的 `openapi.json`（467 paths / 547 ops，规范 SHA-256 前 16 位 `dc322d18334ee750`）运行静态总控时，除预期中的 12 条移除功能契约错误和 3 条对应 smoke 请求错误外，矩阵/夹具/盘点均通过。冻结前不得把该哈希写入 CI 门槛。
+当前自测结果：`python3 server/acceptance/selftest_acceptance.py` **21/21 通过**。冻结规范（467 paths / 547 ops）的规范 SHA-256 前 16 位是 `3c41ce374f9cf450`。
 
 ## 4. M0 验收清单
 
@@ -119,7 +119,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 - [ ] **Schema 基线**：`server/contracts/schema-baseline.sql` 对应 Alembic head `c4e8a1d7f293`、82 域表、87 显式表（含 3 搜索表、`alembic_version`、1 虚拟 FTS）、8 触发器、222 索引；无 NER/ASR/PP-OCR 专属表/列（`removed_features.json` 已确认现有 schema 无此类表列，不要臆造删除）。
 - [ ] **夹具与盘点一致**：`run_m0_static.py` 结合 spec/schema 对 `seed_manifest` 行/列、secrets 前缀、fake upstream 路由顺序、differential 请求/spec/移除路由、perf 路径/阈值、`test_inventory.json` 全部通过。  
   命令：`python3 server/acceptance/run_m0_static.py --spec server/contracts/openapi.json --schema server/contracts/schema-baseline.sql --expected-version 0.54.0 --json`
-- [ ] **测试脚本自测**：`python3 server/acceptance/selftest_acceptance.py` 21/21 通过；`python3 server/acceptance/build_test_inventory.py --check` 通过。
+- [ ] **测试脚本自测**：`python3 server/acceptance/selftest_acceptance.py` 21/21 通过。
 - [ ] **E2E 接缝**：Go 后端提供测试所需 env/fixture 接缝（TMDB 基地址、UPDATE 基地址、`SCHEDULER_ENABLED`、假上游端口、时钟/随机种子或可归一化输出），不引入 hidden production-only flag；Web 端 AI 入口已清理，原生客户端/CLI 源码未改。
 
 ### 4.2 种子库与数据/密钥兼容（live，一次性副本）
@@ -237,7 +237,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 | AMB-004 | PP-OCR 移除 vs `test_credits.py` 音频/画面混合 | `test_ocr.py`/`test_credits.py` 退役；`test_skip_segments*` 拆分保留音频路径 | 拆分后的音频跳过片头片尾断言清单；PGS Tesseract OCR 保留 |
 | AMB-005 | `tests/enrich/test_enrich.py` 黄金语料混有 NER 字段；`site_torrent.attrs` JSON 形状 | 混合文件保留规则断言、退役 NER 断言；不删除表/列 | `attrs` 中 NER 专属键是禁止还是恒空 |
 | AMB-006 | 计划写 Jellyfin 79 端点，AST 矩阵为 85 模板/70 路径 | 以 85/70 矩阵冻结并标注口径 | 确认预期计数与 OPTIONS/root 别名统计 |
-| AMB-007 | dev M0 `openapi.json` 尚未做 contract-delta（当前含 NER/ASR/插件条目，哈希 `dc322d18334ee750`） | 静态守护预期失败；不冻结哈希 | delta 后重导出再冻结 `--expect-canonical-sha16` |
+| AMB-007 | ~~dev M0 `openapi.json` 尚未做 contract-delta~~（已关闭：冻结规范 467 paths / 547 ops，哈希 `3c41ce374f9cf450`） | 静态守护通过 | 无 |
 | AMB-008 | E2E launcher monkeypatch Python 内部（`QUIET_SECONDS`、hwprobe 缓存、ImageProxy host 校验、`_fake_tmdb.py`） | 列为 Go 侧环境/假上游接缝要求 | 定义正式测试用 env/配置接缝（不放生产后门） |
 
 ### 9.2 其他风险与限制
@@ -248,13 +248,13 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 - **鉴权探测发送空 body**：成员白名单内写接口以 404/422 表示鉴权通过，不能替代正向参数校验/业务 API 测试；后续阶段补充按域的正向请求差分。
 - **`route_auth_guard` 占位符 warning**：矩阵保留 5 个旧路径占位符（`{douban_id}`、`{row_id}`、`{run_id}`、`{tmdb_id}`、`{token_id}`）已不在当前 spec 中，仅 warning；每次导出后清理以保持矩阵整洁。
 - **性能指标来源限制**：海报墙首页/中段/索引的 p95 为暂定值；NAS 延迟是在 v0.43/V1500B 线上测得，4C8G 上需重新获取参考报告做相对比较；长稳 RSS 要独立采样。
-- **测试 classify 是静态计数**：`test_inventory.json` 的 `tests` 为 `def test_*` 数量，不含 pytest 参数化展开和类继承；盘点总数会随 `tests/` 变化，需重跑 `build_test_inventory.py`。
+- **测试 classify 是静态计数**：`test_inventory.json` 的 `tests` 为 `def test_*` 数量，不含 pytest 参数化展开和类继承；旧 `tests/` 与生成脚本已移除，该文件保留为冻结快照。
 - **Python 参考服务可用性**：开发容器可能不具备 v0.54 依赖（本环境系统 Python 也无 pytest/FastAPI/pwdlib/argon2）；差分需在临时参考环境中运行，且参考服务不得进生产镜像。
 - **测试资产与开发范围边界**：`server/contracts/*` 与 `docs/rewrite-go/contract-delta.md` 属开发 M0 交付；测试侧仅消费并在其就绪后冻结。契约 delta 未完成时本分支静态总控的失败是预期的。
 
 ### 9.3 建议的更好做法
 
-- 在 CI 中把 `run_m0_static.py` 作为独立 job，并增加 `build_test_inventory.py --check` 与 `selftest_acceptance.py`；每个开发 PR 由测试 Bot 对一次性种子库跑 live 探针并贴出报告。
+- 在 CI 中把 `run_m0_static.py` 作为独立 job，并增加 `selftest_acceptance.py`；每个开发 PR 由测试 Bot 对一次性种子库跑 live 探针并贴出报告。
 - 种子库生成器与差分请求集应版本化并支持“一键重置 + 固定随机种子/时钟”，避免写接口差分互相污染；扩域时优先增加 golden 语料而不是放宽归一化规则。
 - 使 auth/Jellyfin 矩阵从冻结 spec 与路由注册表自动校验（当前脚本已能发现漂移）；每次 spec 导出后清理 `path_dummies` 并更新矩阵，避免手工漏项。
 - M0 即冻结 `X-Amby-Spec-Hash` 的计算方式与值，并把 `models` 存储键移除纳入 live 验收脚本。
@@ -273,7 +273,7 @@ M0 阶段硬门槛：**单测 + 契约守护全绿；差分零非预期差异；
 ### 10.2 M6.6 真实 v0.54 切换/回滚与更新/回滚演练（通过）
 
 - 脚本：`server/acceptance/m6_switch_drill.py`、`server/acceptance/m6_update_drill.py`、`server/acceptance/m6_ed25519.py`；用法与安全约束见 `server/acceptance/README.md`，详细结果见 `docs/rewrite-go/upgrade-rollback.md` §2.4/§3.1。`m6_ed25519.py` 已纳入 `selftest_acceptance.py`（RFC 8032 向量与篡改拒绝；当前 selftest 21 项通过）。
-- 切换/回滚（38/38 通过）：一次性副本 207,450,112 B（79 库 / 69,798 文件 / 37,363 条目）+ 匹配 `.secret_key`、WAL、Python 旧 Cookie、`enc::` token、旧插件文件/`plugin_data`/`data/models`。验证 Python → Go 健康 `spec_hash=dc322d18334ee750`、`instance_id` 一致、nonce proof 用 Python `host_key` 验签、旧 Cookie 可用、库/设置/登录/`enc::` 解密打码、旧插件路由 404 且文件与数据保留、WAL 行可见；Go → Python 直接回滚后旧 Cookie 与 Go 新 Cookie 均可用、旧插件路由恢复；模拟迁移 `m6future0001` 后 Go 拒绝启动，恢复 `pre-switch.db` 后 Python 正常并记录 `alembic_head_mismatch`。
+- 切换/回滚（38/38 通过）：一次性副本 207,450,112 B（79 库 / 69,798 文件 / 37,363 条目）+ 匹配 `.secret_key`、WAL、Python 旧 Cookie、`enc::` token、旧插件文件/`plugin_data`/`data/models`。验证 Python → Go 健康 `spec_hash=dc322d18334ee750`（当时镜像的规范字节；当前冻结规范哈希为 `3c41ce374f9cf450`）、`instance_id` 一致、nonce proof 用 Python `host_key` 验签、旧 Cookie 可用、库/设置/登录/`enc::` 解密打码、旧插件路由 404 且文件与数据保留、WAL 行可见；Go → Python 直接回滚后旧 Cookie 与 Go 新 Cookie 均可用、旧插件路由恢复；模拟迁移 `m6future0001` 后 Go 拒绝启动，恢复 `pre-switch.db` 后 Python 正常并记录 `alembic_head_mismatch`。
 - 更新/回滚（52/52 通过，约 28.5 s）：一次性容器 + 本地假 GitHub/更新上游（1.0.1 正常、1.0.2 启动失败、1.0.3 篡改签名）。验证基线 1.0.0 → 签名 overlay 1.0.1 应用/退出码 43 重启/overlay 布局与权限/`current` 链接/备份边车；1.0.2 自动标坏 `bad-1.0.2` 并回落 1.0.1；人工 baseline switch 清除链接并保留 overlay 目录；重装后模拟迁移 `m6future0001` 触发 restore 确认、拒绝无确认回滚、停机恢复备份（revision 回到 `c4e8a1d7f293`、状态文件清理、迁移库归档保留 `m6future0001`）、管理员可登录；篡改签名在 check/apply 均拒绝且不安装。NAS 绑定卷 ACL 使容器 `stat` 显示 700，Go 单测断言目录/清单 0755/0644 精确权限与原子替换，演练断言无组/其他写且属主可读。
 
 ### 10.3 M6.7 安全复核与供应链

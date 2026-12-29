@@ -15,7 +15,7 @@
 | `jellyfin_probe.py` | Jellyfin 根挂载与 `/emby` 挂载的公开形状、匿名 401、6 种 token 位置、重登吊销 |
 | `seed_db_probe.py` | 只读检查种子 SQLite：完整性/WAL/外键/ Alembic head/表索引触发器/行数/哈希与密文前缀/明文扫描 |
 | `fake_upstream.py` | 按 `fixtures/fake_upstream_fixtures.json` 启动确定性假外部服务并记录 JSONL 请求日志 |
-| `build_test_inventory.py` | 从 `tests/` 生成 `test_inventory.json`（759 文件分类），`--check` 可校验未漂移 |
+| `test_inventory.json` | v0.54.0 Python 测试树 759 文件分类盘点（冻结快照；旧测试树与生成脚本已随 Python 服务端移除） |
 | `matrices/` | `auth_matrix.json`、`jellyfin_matrix.json`、`removed_features.json` 冻结矩阵 |
 | `fixtures/` | `seed_manifest.json`、`secrets_fixtures.json`、`fake_upstream_fixtures.json` |
 | `differential/` | `diff_harness.py`、`smoke_requests.json`（m0/m1/m4 profile）、`normalize_rules.json`、`README.md` |
@@ -48,8 +48,8 @@ python3 server/acceptance/run_m0_static.py \
 
 说明：
 
-- 契约未完成 `contract-delta` 前，dev 导出的 `openapi.json` 仍含 NER/ASR/Python 插件条目，`contract_guard` 会按预期失败（报告具体残留路由/字段）。这是门槛，不是脚本 bug。
-- 规范哈希要等 `contract-delta` 后重新导出再冻结；当前导出（467 paths / 547 ops）的规范 `sort_keys` 紧凑 JSON SHA-256 前缀是 `dc322d18334ee750`。
+- 冻结契约已完成 `contract-delta`，当前 `server/contracts/openapi.json`（467 paths / 547 ops）的规范 `sort_keys` 紧凑 JSON SHA-256 前缀是 `3c41ce374f9cf450`。
+- 下文 M6.6 切换/更新演练脚本针对历史镜像（Python v0.54.0 / Go v1.0.0，当时规范字节哈希为 `dc322d18334ee750`），脚本内保留该历史常量。
 - `run_m0_static.py` 在未传 `--spec/--schema` 时默认读仓库根目录的 `server/contracts/...`；在测试基线分支可用 `--spec`/`--schema` 指向 dev M0 产物或导出物。
 - `route_auth_guard` 的 `path_dummies` 有 5 个旧占位符已不在当前 spec 路径中（`{douban_id}`、`{row_id}`、`{run_id}`、`{tmdb_id}`、`{token_id}`），只产生无害 warning；每次导出后按提示清理即可。
 

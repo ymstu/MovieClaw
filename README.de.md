@@ -470,15 +470,14 @@ Download-Clients, Mediatheken und Abos bleiben, wie sie sind; nur das Passwort �
 
 ```bash
 # Docker-Installation (Containername wie in deiner Compose-Datei)
-docker exec -it amby python -m amby_api.reset_password
+docker exec -it amby amby reset-password
 
-# Installation aus dem Quellcode: zuerst ins Projektverzeichnis wechseln (das übergeordnete Verzeichnis von data/)
-python -m amby_api.reset_password
+# Installation aus dem Quellcode: ins Verzeichnis server wechseln (data/ liegt in der Projektwurzel)
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby reset-password
 ```
 
 Gib das neue Passwort bei der Abfrage zweimal ein; ein Neustart ist nicht nötig. Den Benutzernamen auch
-vergessen? Mit `--show` siehst du ihn vorher. Um auch andere angemeldete Geräte abzumelden, führe danach
-`docker restart amby` aus.
+vergessen? Mit `--show` siehst du ihn vorher. Andere angemeldete Geräte werden dabei sofort abgemeldet.
 
 Warum es in der Weboberfläche keinen „Passwort vergessen“-Link gibt: Beim Self-Hosting gibt es keine
 vertrauenswürdige dritte Partei, die bestätigen könnte, dass das Konto dir gehört, und eine echte
@@ -590,55 +589,35 @@ ein Port belegt, bricht das Dev-Skript sofort ab und sagt dir, wie du den Verurs
 ./scripts/dev.sh web      # nur Frontend
 ```
 
-Das Skript erledigt die Ersteinrichtung selbst (virtuelle Umgebung, Abhängigkeiten, `.env`,
-`pnpm install`). Die Logs tragen farbige Präfixe `[api]` / `[web]`, und `Strg-C` beendet alles sauber –
-inklusive Kindprozessen, die Ports werden freigegeben. Beachte, dass es für die virtuelle Umgebung das
-neueste Python wählt, das es findet (3.14 → 3.11) – das ist womöglich nicht das, auf das dein `python3` zeigt.
+Das Skript erledigt die Ersteinrichtung selbst (`.env`, `pnpm install`, `go build`). Die Logs tragen
+farbige Präfixe `[api]` / `[web]`, und `Strg-C` beendet alles sauber – inklusive Kindprozessen, die
+Ports werden freigegeben. Das Go-Backend hat kein Hot Reload; starte das Skript nach Änderungen am
+Backend-Code neu (Next.js lädt das Frontend von selbst neu).
 
 Von Hand brauchst du **zwei Terminals** – Backend und Frontend laufen beide als Vordergrundprozesse:
 
 ```bash
-# Terminal 1: Backend (Python 3.11+)
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+# Terminal 1: Backend (Go 1.25+)
 cp .env.example .env
-uvicorn amby_api.main:app --factory --reload --reload-dir src
+set -a && . ./.env && set +a
+cd server && AMBY_DATA_DIR=../data go run ./cmd/amby
 ```
-
-> Behalte `--reload-dir src` bei. Standardmäßig überwacht uvicorn das gesamte Arbeitsverzeichnis, und
-> Laufzeit-Logs landen in `data/logs/` – jeder Log-Eintrag löst also die Reload-Erkennung aus, die
-> Erkennung schreibt eine weitere Log-Zeile, und die Schleife flutet das Log, bis es unlesbar ist.
-> `./scripts/dev.sh` legt das für dich fest.
 
 ```bash
 # Terminal 2: Frontend (Node.js 20+)
 pnpm install && pnpm web:dev
 ```
 
-Web-Konsole unter `http://127.0.0.1:3000`, API-Doku unter `http://127.0.0.1:8000/docs`. Mit einer leeren
-`.env` startet alles problemlos – dir fehlen nur die Funktionen, die TMDB benötigen.
+Web-Konsole unter `http://127.0.0.1:3000`, Healthcheck unter
+`http://127.0.0.1:8000/api/v1/health`. Mit einer leeren `.env` startet alles problemlos – dir fehlen
+nur die Funktionen, die TMDB benötigen.
 
 > Wer den Backend-Port ändert, muss ihn an zwei Stellen ändern. `APP_PORT` in der `.env` verschiebt das
-> Backend, aber das Proxy-Ziel des Frontends ist fest auf `http://127.0.0.1:8000` voreingestellt – du
-> **musst zusätzlich** `AMBY_API_PROXY_TARGET` in `apps/web/.env.local` auf den neuen Port setzen.
-> Änderst du nur eins von beiden, lädt die Seite, aber jeder API-Aufruf kommt leer zurück. Der eigene
-> Port 3000 des Frontends ist fest eingestellt und nicht konfigurierbar. Und auf dem manuellen Weg meldet
-> ein uvicorn-Portkonflikt nur `[Errno 98] Address already in use`, ohne den freundlicheren Hinweis von `dev.sh`.
-
-Beim Betrieb aus dem Quellcode **muss das NER-Modell für das Parsen von Torrent-Namen von Hand abgelegt
-werden** (das Docker-Image enthält es): Lade `model.int8.onnx`, `tokenizer.json` und `labels.json` aus den
-[Releases](https://github.com/amby/amby/releases) herunter, lege sie in `data/models/torrent-ner/`
-ab (Pfad über `AMBY_NER_DIR` konfigurierbar) und starte neu. Ohne das Modell läuft die App problemlos –
-nur diese eine Funktion bleibt aus. Wird die Extraktion zum ersten Mal tatsächlich ausgelöst, vermerkt das
-Log, dass das Modell fehlt und die Felder Titel/Jahr/Staffel/Folge leer bleiben. Diese Warnung erscheint
-allerdings **verzögert**: Beim Start taucht sie nie auf, ein sauberes Start-Log ist also kein Beweis dafür,
-dass das Modell vorhanden ist.
-
-Noch eine bekannte Grenze beim Betrieb aus dem Quellcode: Wird der Prozess so beendet, dass kein Aufräumen
-möglich ist – `kill -9`, ein Stromausfall –, während der KI-Assistent einen Befehl ausführt, können die von
-ihm gestarteten Unterprozesse weiterlaufen (normales Herunterfahren, Timeouts und der Stopp-Button des
-Nutzers beenden jeweils die ganze Prozessgruppe, und unter Docker räumt auch ein Container-Neustart auf).
-Nach einem harten Absturz auf Bare Metal lohnt sich ein kurzer Blick mit `ps` auf Überbleibsel.
+> Backend, aber das Proxy-Ziel des Frontends zeigt standardmäßig auf `http://127.0.0.1:8000` – du
+> **musst zusätzlich** `AMBY_API_PROXY_TARGET` in `apps/web/.env.local` auf den neuen Port setzen
+> (`./scripts/dev.sh` richtet das für dich ein). Änderst du nur eins von beiden, lädt die Seite, aber
+> jeder API-Aufruf kommt leer zurück. Der eigene Port 3000 des Frontends ist fest eingestellt und
+> nicht konfigurierbar.
 
 ## Community
 

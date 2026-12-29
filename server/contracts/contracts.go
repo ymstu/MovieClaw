@@ -31,7 +31,7 @@ var WasmPluginTables = []string{
 	"wasm_plugin_builtin",
 }
 
-// Version is the Python server version the contracts were exported from.
+// Version is the server version. Release tags and manifests must match it.
 const Version = "0.54.0"
 
 // AlembicHead is the migration revision the schema baseline ends at.
@@ -41,7 +41,7 @@ const AlembicHead = "c4e8a1d7f293"
 const DomainTableCount = 82
 
 // SpecHash is the first 16 hex characters of SHA-256 over the canonical spec
-// bytes without the trailing newline. It matches amby_api.export_openapi.
+// bytes without the trailing newline.
 var SpecHash = computeSpecHash(OpenAPI)
 
 func computeSpecHash(spec []byte) string {

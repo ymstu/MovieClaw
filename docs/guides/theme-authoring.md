@@ -1,7 +1,7 @@
 # 网页主题开发指南
 
 本文写给要给 Amby 网页做主题的开发者。设计原理与取舍见 [docs/design/theme-plugins.md](../design/theme-plugins.md)。
-AI 助手做主题走内置技能 `amby-plugin-dev`，它的 `references/themes.md` 是本文的精简版。
+可覆盖的变量与部件见 CSS 契约表 [apps/web/theme_css.json](../../apps/web/theme_css.json)。
 
 ## 1. 主题能做什么
 
@@ -18,7 +18,7 @@ AI 助手做主题走内置技能 `amby-plugin-dev`，它的 `references/themes.
 主题分两种：
 
 - **纯 CSS 主题**：只有 `theme/theme.css`。改变量和部件，版式只能用 `panel`。不用编译，写完就能打包。
-  示例是技能里的 `references/examples/ocean-theme/`（海蓝）。
+  写法见第 3 节；只依赖契约表里的变量和公开部件。
 - **带外框组件的主题**：再加一个 `theme/index.js`（ES 模块），替换坑位、提供整页。`cinema` 版式必须带，
   因为顶栏要由主题提供。源码用 TypeScript + React 写，用主题构建器编译。示例是随应用携带的 `plugins/netflix/`。
 
@@ -73,12 +73,12 @@ glass = true                  # 液态玻璃；false 时内核改用实底面板
 `glass = false` 的主题还会多写一个 `data-glass="off"`。
 
 只用主题自己类名的规则（`.oc-wave`、带前缀的 Tailwind 工具类）可以不挂，因为内核里没有这些类。
-技能的检查脚本 `check_plugin.py` 会拦下三类规则：没挂作用域却改了内核变量、改了内核部件、或改了全局元素。
+以下三类写法会改坏其他主题或内核，务必避免：没挂作用域却改了内核变量、改了内核部件、或改了全局元素。契约表本身由 `apps/web/test/theme-css-contract.test.mjs` 守护。
 
 ### 3.2 先改变量
 
 整套界面都读 CSS 变量。改一处，全站生效；内核改版时变量名不变，主题也不受影响。可覆盖的变量登记在
-**CSS 契约表** [src/amby_sdk/theme_css.json](../../src/amby_sdk/theme_css.json) 的 `variables` 里，每个都写了用途。大致分组：
+**CSS 契约表** [apps/web/theme_css.json](../../apps/web/theme_css.json) 的 `variables` 里，每个都写了用途。大致分组：
 
 - 整体色调与表面：`--scrim-rgb`（全局蒙版颜色）、`--backdrop-tint`（罩在背景大图上的色）、`--bg`、`--surface-raised`、`--surface-inset`、`--poster-placeholder`
 - 文字与描边：`--text*`、`--line*`
@@ -129,9 +129,8 @@ html[data-theme="ocean"] .btn-accent {
 
 ## 4. 纯 CSS 主题的开发流程
 
-1. 生成骨架：`python src/amby_agent/builtin-skills/amby-plugin-dev/scripts/new_plugin.py plugins/ocean --id ocean --title "海蓝" --theme`。
-   也可以手写清单和 `theme/theme.css`。
-2. 检查：`python …/scripts/check_plugin.py plugins/ocean`（需要主程序的 Python 环境）。
+1. 新建主题目录（如 `plugins/ocean/`），手写清单和 `theme/theme.css`；清单格式见第 2 节，完整示例可参考 `plugins/netflix/`。
+2. 检查：对照 [apps/web/theme_css.json](../../apps/web/theme_css.json) 自查变量与部件，并运行 `node --test apps/web/test/theme-css-contract.test.mjs` 验证内核契约。
 3. 装到开发服务器边改边看：`mclaw plugin dev plugins/ocean`，每次改动都会重新打包、上传、批准、加载，刷新页面就能看到。
    只装一次用 `--once`。
 4. 打包分发：`mclaw plugin pack plugins/ocean` 得到 `ocean-1.0.0.mcplugin`，在「设置 → 插件」上传，批准后在「设置 → 外观」选用。
@@ -240,7 +239,7 @@ SDK 出口由快照测试守着。加出口算契约次版本，删或改签名�
 
 ## 7. 发布前自查
 
-- [ ] 所有改内核的规则都挂在 `html[data-theme="<id>"]` 底下（`check_plugin.py` 通过）
+- [ ] 所有改内核的规则都挂在 `html[data-theme="<id>"]` 底下
 - [ ] 只依赖契约表里的变量和部件
 - [ ] `--text` 对页面底色（蒙版压过的背景）和 `--surface-raised` 的对比度至少 4.5:1；强调色上的文字同样要够
 - [ ] 桌面（≥768px）和手机（<768px）都看过：首页、媒体库、详情页、设置、弹窗、菜单、提示条

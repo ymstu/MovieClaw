@@ -5,13 +5,13 @@ import { test } from "node:test";
 
 /**
  * CSS 契约（docs/design/theme-plugins.md §4.4）：主题可以覆盖的内核变量与可以依赖的内核类名
- * （src/amby_sdk/theme_css.json，随服务端发布，插件开发技能的检查脚本也读它）。守护：
+ * （apps/web/theme_css.json，主题作者与主题检查脚本也读它）。守护：
  * 1. 表里的变量、类在内核里都还在——内核改名 / 删除会在这里被拦下（那是契约主版本变更）；
  * 2. 第一方主题引用的内核类都在表里——主题新依赖一个内核类，要有意识地登记。
  */
 const WEB = path.resolve(import.meta.dirname, "..");
 const REPO = path.resolve(WEB, "../..");
-const contract = JSON.parse(fs.readFileSync(path.join(REPO, "src/amby_sdk/theme_css.json"), "utf8"));
+const contract = JSON.parse(fs.readFileSync(path.join(WEB, "theme_css.json"), "utf8"));
 const { parts } = contract;
 
 function walk(dir, exts, out = []) {

@@ -58,7 +58,7 @@
 - 现状：已完成（2026-12-25，NAS 一次性容器 `amby-soak`，30 分钟窗口 1801.16 s / 180 样本，`ok=true`、0 失败门槛）。工具与夹具在 `server/acceptance/soak/`（`prepare_soak.py`、`soak_driver.py`、签名 WASM 插件 fixtures、README）；默认数据集为 `seed-ready.db` 副本（79 库 / 69,798 文件 / 37,363 条目）+ `/media` tiny 真实媒体 + 宿主假 TMDB/qBittorrent 上游（5,684 请求）。负载 65,605 请求 0 错误，覆盖读写、扫描/整理/元数据刷新、订阅/下载、本地软件转码取消回收、远程 Worker 派单/心跳/断连失败、3 个签名 WASM 插件事件/超时/失败死信/重放/启停/每分钟 cron、内置调度任务、jobs/push/search SSE。结果：预热后 RSS baseline 100.74 / steady 72.35 / peak 240.91 MB、斜率 -1.079 MB/min、VmHWM 342.85 MB；cgroup peak 384.66 MB；goroutine 30.88→30.27（peak 83）；fd 30.24→29.64（peak 36）；子进程全程 0、空闲孤儿 0；WAL max 10.648 MB；transcode 3.716 MB / cache 0 B；17/17 异常路径检查通过。期间发现并修复并发登录 Argon2id 64 MiB×并发导致 RSS 瞬时冲高（`cryptox` 并发限流 + 测试）、转码 Worker WebSocket RFC6455 GUID 错误、搜索 SSE 心跳阻塞，并完成 `internal/procgroup` 全量进程组回收（`m6_soak_test.go`）。详细曲线、门槛、限制与复现见 `benchmarks.md` 第 10 节与 `testing.md` 第 10.1 节。
 
 ### M6.6 真实 v0.54 数据切换/回滚演练与自动化回归
-- [x] 构造真实规模 v0.54 数据卷（大库、WAL、旧 Cookie、`enc::` 密文、旧插件残留与 `data/models` 目录），按 `upgrade-rollback.md` §2 执行 Python → Go 切换预演：健康检查 `spec_hash=dc322d18334ee750`、`instance_id` 一致、带 nonce 的 `proof` 验签、旧 Cookie 继续可用、库/设置/登录冒烟
+- [x] 构造真实规模 v0.54 数据卷（大库、WAL、旧 Cookie、`enc::` 密文、旧插件残留与 `data/models` 目录），按 `upgrade-rollback.md` §2 执行 Python → Go 切换预演：健康检查 `spec_hash=dc322d18334ee750`（当时镜像的规范字节；当前冻结规范哈希为 `3c41ce374f9cf450`）、`instance_id` 一致、带 nonce 的 `proof` 验签、旧 Cookie 继续可用、库/设置/登录冒烟
 - [x] 演练 Go → Python v0.54 回滚：未迁移 schema 时直接回滚可用；模拟已迁移/损坏场景验证必须恢复备份并记录原因；确认旧插件配置未被 Go 删除
 - [x] 应用内升级演练：从基线 → 新 overlay 应用/重启/健康检查 → 自动回滚（启动失败、bad 标记）→ 人工回滚（`switch` 与 `restore` 三档、停机后快照恢复、中断撤销）
 - [x] 将切换前检查、备份、切换、回滚与更新/回滚演练固化为可重复执行的验收脚本（`server/acceptance/m6_*`），接入总控/文档

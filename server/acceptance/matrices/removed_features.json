@@ -264,7 +264,7 @@
     {
       "id": "AMB-007",
       "title": "Frozen spec timing and spec hash",
-      "detail": "Dev M0 server/contracts/openapi.json currently still contains NER routes/fields (canonical sha256 prefix dc322d18334ee750, 467 paths/547 ops). It must be regenerated after contract-delta; acceptance cannot freeze a hash until then. contract_guard reports these as failures pre-delta.",
+      "detail": "Historical M0 note: dev server/contracts/openapi.json then still contained NER routes/fields (pre-delta canonical sha256 prefix dc322d18334ee750, 467 paths/547 ops). Contract delta is complete and the frozen spec hash is 3c41ce374f9cf450.",
       "owner": "dev"
     },
     {

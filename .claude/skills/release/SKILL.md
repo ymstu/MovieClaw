@@ -21,7 +21,7 @@ description: 发布 amby 新版本。当用户要求发版、发布新版本、�
 
 | 产品 | tag | 版本号在哪 | 工作流 | Release 标题 | 用户怎么拿到 |
 |---|---|---|---|---|---|
-| 服务器 | `vX.Y.Z` | `pyproject.toml` + `src/amby_api/__init__.py` | `release.yml` | Amby Server X.Y.Z | 设置页一键更新 / Docker 镜像 |
+| 服务器 | `vX.Y.Z` | `server/contracts/contracts.go` 的 `const Version` | `release.yml` | Amby Server X.Y.Z | 设置页一键更新 / Docker 镜像 |
 | iPhone / iPad | `ios-vX.Y.Z` | `apps/apple/project.yml` 的 `MARKETING_VERSION` | `apple-release.yml` | Amby for iPhone and iPad X.Y.Z | TestFlight；未签名 IPA 侧载 |
 | Apple TV | `tvos-vX.Y.Z` | 同上 | `apple-release.yml`（只建说明，无附件） | Amby for Apple TV X.Y.Z | TestFlight |
 | Mac 版 | `macos-vX.Y.Z` | 同上 | `apple-release.yml` | Amby for Mac X.Y.Z | 官网下载公证 DMG（zip 给自动更新） |
@@ -74,8 +74,8 @@ python3 scripts/release-status.py --ref origin/main
   `SessionRepository.kt` 的 `MIN_SERVER_VERSION`、Android TV `AppModel.kt` 的 `MIN_SERVER_VERSION`），
   老服务器上 App 会在登录前提示先升级服务器。这种情况下服务器正文的客户端一节列不出这个 App，
   changelog 里写明「需要 iPhone 0.7.1，随后发布」。
-- **转码器握手协议**（服务端 `src/amby_api/services/playback/remote_worker.py` 的
-  `REMOTE_WORKER_PROTOCOL_VERSION`，转码器 `BuildInfo.swift` 的 `protocolVersion`，同步 +1）：服务端
+- **转码器握手协议**（服务端 `server/internal/httpapi/m4_transcode_ws.go` 的
+  `remoteWorkerProtocolVersion`，转码器 `BuildInfo.swift` 的 `protocolVersion`，同步 +1）：服务端
   对不相等的一律拒绝，**旧转码器连不上新服务器，新转码器也连不上旧服务器**。两个紧挨着发，服务器与
   转码器的 changelog 开头提示框都写明「需要同时更新服务器与 Mac 转码器」。协议没变、只是新能力派给
   新版转码器（按自报能力派发）时，服务器提示框写明需要的转码器版本。
@@ -111,22 +111,23 @@ GitHub 自动生成的提交清单（Windows 用一句默认说明），changelo
 
 ### 服务器（`vX.Y.Z`）
 
-- **版本号三处一致**（构建脚本强制校验）：`pyproject.toml` 的 version、`src/amby_api/__init__.py`
-  的 `__version__`、tag 去掉 `v`。bump 后跑 `scripts/export-spec.sh`（服务端与 Go CLI 两份 spec）；
-  基线 `spec.json` 是构建产物，不入 git。
-- **以发版 PR 的 CI 全绿为准**：改了 `__init__.py` 的版本号会触发全量检查（ruff / pytest / cli / web /
-  Worker 加 iOS 编译），无需本地重跑全量——本地 pytest 要先下载 NER 模型，沙箱代理还会误报。
-- **产物**：应用三件套（app-web.tar.gz / app-backend.tar.gz / manifest.json，启用签名时含
-  manifest.json.sig）、mclaw 六平台归档 + checksums.txt、host-constraints.txt（镜像自带的 Python 包，插件依赖锁文件按它解析）、release.json（官网更新日志读它），同时
-  发布多架构 Docker 镜像（amby/amby：正式版打 vX.Y.Z + runtime-N + latest，预发布只打
-  vX.Y.Z-…）。不带任何客户端。
+- **版本号单一事实源**：`server/contracts/contracts.go` 的 `const Version`，tag 去掉 `v` 必须与它一致
+  （`release-kick.yml` 与构建脚本都会校验）。改了 OpenAPI 契约后要更新冻结的
+  `server/contracts/openapi.json` 并跑 `scripts/export-spec.sh` 同步 CLI 内嵌副本
+  （`cli/internal/spec/data/spec.json` 是构建产物，不入 git）。
+- **以发版 PR 的 CI 全绿为准**：服务端检查见 `.github/workflows/go.yml`（fmt / vet / lint / 单测 /
+  契约 / perf-smoke / 交叉编译 / 镜像），Web / CLI / i18n / Worker 见 `ci.yml`；无需本地重跑全量。
+- **产物**：`amby-linux-amd64.tar.gz`、`amby-linux-arm64.tar.gz`（Go 二进制 + 静态前端 overlay）、
+  `manifest.json`（启用签名时含 `manifest.json.sig`）、mclaw 六平台归档 + `checksums.txt`、
+  `release.json`（官网更新日志读它），同时发布多架构 Docker 镜像（amby/amby：正式版打 vX.Y.Z +
+  runtime-N + latest，预发布只打 vX.Y.Z-…）。不带任何客户端。
 - **正文**：changelog 原文，末尾由 `scripts/publish-release-body.sh` 自动补「Apps / 客户端」一节——
   上一个服务器版本以来新发的 App（带链接），以及每个 App 的最新版本与安装方式。
 - **预发布**：tag 带后缀（`v0.3.0-beta.1`）自动标 prerelease，应用内更新跳过它；后缀数字按数值比较。
 - **Docker 镜像与 runtime 契约**：`docker/runtime-version` 是运行时依赖集合的版本代号。改了
-  `pyproject.toml` 的 dependencies、Node 大版本、Dockerfile 的系统包（ffmpeg 等）或基础镜像、
-  `docker/entrypoint.sh` 的行为契约（重启约定码、目录约定），必须 +1（runtime-guard.yml 会拦漏 bump
-  的 PR）。之后发的 Release 声明新的 `requires_runtime`，旧镜像用户会看到「需升级 Docker 镜像」。
+  Dockerfile 的基础镜像 / 系统包（ffmpeg 等）或外部依赖、`docker/entrypoint.sh` / nginx 模板等只存在于
+  镜像里的文件，必须 +1（runtime-guard.yml 会拦漏 bump 的 PR）。之后发的 Release 声明新的
+  `requires_runtime`，旧镜像用户会看到「需升级 Docker 镜像」。
   镜像随发版自动发布；单独补发到 Actions → docker-image 输入标签；本地构建
   `TMDB_API_KEY=xxx ./scripts/build-image.sh`（启用清单签名时带
   `--build-arg UPDATE_MANIFEST_PUBKEY=<公钥>`）。

@@ -1,4 +1,4 @@
-// 由 apps/apple/scripts/gen_api.py 生成，勿手改。
+// 冻结产物：原 apps/apple/scripts/gen_api.py 已随旧 Python 服务端移除，勿手改。
 // 需要一台运行中的 Amby；设置环境变量 MC_LIVE=1 才会执行
 // （xcodebuild 传 TEST_RUNNER_MC_LIVE=1），地址/账号见 LiveServer。
 import Testing
