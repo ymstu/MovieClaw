@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestExternalBaseURLSeamsAreConfigurable(t *testing.T) {
 	for _, key := range []string{
@@ -65,6 +69,35 @@ func TestSchedulerEnabledEnv(t *testing.T) {
 	}
 	if !cfg.SchedulerEnabled {
 		t.Fatalf("SCHEDULER_ENABLED=true not honored")
+	}
+}
+
+func TestLegacyDatabaseFileIsReusedOnUpgrade(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	dir := t.TempDir()
+	t.Setenv("AMBY_DATA_DIR", dir)
+	legacy := filepath.Join(dir, "movieclaw.db")
+	if err := os.WriteFile(legacy, []byte("legacy"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DatabasePath != legacy {
+		t.Fatalf("DatabasePath = %q, want legacy %q", cfg.DatabasePath, legacy)
+	}
+
+	current := filepath.Join(dir, "amby.db")
+	if err := os.WriteFile(current, []byte("current"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DatabasePath != current {
+		t.Fatalf("DatabasePath = %q, want current %q", cfg.DatabasePath, current)
 	}
 }
 

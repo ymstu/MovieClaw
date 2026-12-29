@@ -64,7 +64,7 @@ type m6Upstream struct {
 func newM6Upstream(t *testing.T, u *m6Upstream) *m6Upstream {
 	t.Helper()
 	if u.tag == "" {
-		u.tag = "v0.55.0"
+		u.tag = "v1.3.0"
 	}
 	if u.body == "" {
 		u.body = "Release notes for the new version"
@@ -492,14 +492,14 @@ func TestM6UpdatePermissionsRemovedModelRoutesAndDevMode(t *testing.T) {
 
 func TestM6UpdateCheckSignedManifestPendingTokenAndETag(t *testing.T) {
 	pub, priv := m6NewSigningKey(t)
-	artifact := m6Artifact(t, "#!/bin/sh\necho v0.55.0\n")
-	manifest := m6Manifest(t, "0.55.0", 1, artifact, nil)
+	artifact := m6Artifact(t, "#!/bin/sh\necho v1.3.0\n")
+	manifest := m6Manifest(t, "1.3.0", 1, artifact, nil)
 	upstream := newM6Upstream(t, &m6Upstream{
-		tag:         "v0.55.0",
+		tag:         "v1.3.0",
 		manifest:    manifest,
 		sig:         m6Sign(priv, manifest),
 		artifact:    artifact,
-		body:        "## v0.55.0\n- signed updates",
+		body:        "## v1.3.0\n- signed updates",
 		publishedAt: "2026-12-01T08:00:00Z",
 		etag:        `"release-etag-1"`,
 	})
@@ -557,9 +557,9 @@ func TestM6UpdateCheckSignedManifestPendingTokenAndETag(t *testing.T) {
 		t.Fatalf("check status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	check := dataMap(t, rec)
-	if check["current_version"] != contracts.Version || check["latest_version"] != "0.55.0" ||
+	if check["current_version"] != contracts.Version || check["latest_version"] != "1.3.0" ||
 		check["update_available"] != true || check["compatible"] != true ||
-		check["requires_runtime"].(float64) != 1 || check["changelog"] != "## v0.55.0\n- signed updates" ||
+		check["requires_runtime"].(float64) != 1 || check["changelog"] != "## v1.3.0\n- signed updates" ||
 		check["published_at"] != "2026-12-01T08:00:00Z" || check["latest_known_bad"] != false {
 		t.Fatalf("check view = %v", check)
 	}
@@ -570,8 +570,8 @@ func TestM6UpdateCheckSignedManifestPendingTokenAndETag(t *testing.T) {
 		t.Fatalf("pending status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	pending := dataMap(t, rec)
-	if pending["app_version"] != "0.55.0" || pending["app_compatible"] != true ||
-		pending["app_changelog"] != "## v0.55.0\n- signed updates" ||
+	if pending["app_version"] != "1.3.0" || pending["app_compatible"] != true ||
+		pending["app_changelog"] != "## v1.3.0\n- signed updates" ||
 		pending["app_published_at"] != "2026-12-01T08:00:00Z" ||
 		pending["model_tag"] != nil {
 		t.Fatalf("pending view = %v", pending)
@@ -649,10 +649,10 @@ func TestM6UpdateCheckSignedManifestPendingTokenAndETag(t *testing.T) {
 
 func TestM6UpdateCheckSignedErrorCases(t *testing.T) {
 	pub, priv := m6NewSigningKey(t)
-	artifact := m6Artifact(t, "#!/bin/sh\necho v0.55.0\n")
-	manifest := m6Manifest(t, "0.55.0", 1, artifact, nil)
+	artifact := m6Artifact(t, "#!/bin/sh\necho v1.3.0\n")
+	manifest := m6Manifest(t, "1.3.0", 1, artifact, nil)
 	upstream := newM6Upstream(t, &m6Upstream{
-		tag:      "v0.55.0",
+		tag:      "v1.3.0",
 		manifest: manifest,
 		sig:      m6Sign(priv, manifest),
 		artifact: artifact,
@@ -666,7 +666,7 @@ func TestM6UpdateCheckSignedErrorCases(t *testing.T) {
 
 	reset := func() {
 		upstream.set(func(u *m6Upstream) {
-			u.tag = "v0.55.0"
+			u.tag = "v1.3.0"
 			u.manifest = manifest
 			u.sig = m6Sign(priv, manifest)
 			u.artifact = artifact
@@ -726,7 +726,7 @@ func TestM6UpdateCheckSignedErrorCases(t *testing.T) {
 
 	// Invalid manifest (sha256 mandatory).
 	reset()
-	badManifest := []byte(`{"version":"0.55.0","requires_runtime":1,"files":{"amby.tar.gz":{"sha256":""}}}`)
+	badManifest := []byte(`{"version":"1.3.0","requires_runtime":1,"files":{"amby.tar.gz":{"sha256":""}}}`)
 	upstream.set(func(u *m6Upstream) {
 		u.manifest = badManifest
 		u.sig = m6Sign(priv, badManifest)
@@ -735,7 +735,7 @@ func TestM6UpdateCheckSignedErrorCases(t *testing.T) {
 
 	// Path traversal in artifact name is rejected as invalid manifest.
 	reset()
-	traversal := []byte(`{"version":"0.55.0","requires_runtime":1,"files":{"../evil.tar.gz":{"sha256":"` + strings.Repeat("a", 64) + `"}}}`)
+	traversal := []byte(`{"version":"1.3.0","requires_runtime":1,"files":{"../evil.tar.gz":{"sha256":"` + strings.Repeat("a", 64) + `"}}}`)
 	upstream.set(func(u *m6Upstream) {
 		u.manifest = traversal
 		u.sig = m6Sign(priv, traversal)
@@ -771,10 +771,10 @@ func TestM6UpdateCheckSignedErrorCases(t *testing.T) {
 }
 
 func TestM6UpdateCheckUnsignedDirectAndRuntimeMismatch(t *testing.T) {
-	artifact := m6Artifact(t, "#!/bin/sh\necho v0.55.0\n")
-	manifest := m6Manifest(t, "0.55.0", 2, artifact, nil)
+	artifact := m6Artifact(t, "#!/bin/sh\necho v1.3.0\n")
+	manifest := m6Manifest(t, "1.3.0", 2, artifact, nil)
 	upstream := newM6Upstream(t, &m6Upstream{
-		tag:        "v0.55.0",
+		tag:        "v1.3.0",
 		manifest:   manifest,
 		artifact:   artifact,
 		includeSig: false,
@@ -822,10 +822,10 @@ func TestM6UpdateCheckUnsignedDirectAndRuntimeMismatch(t *testing.T) {
 
 func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 	pub, priv := m6NewSigningKey(t)
-	goodArtifact := m6Artifact(t, "#!/bin/sh\necho v0.55.0\n")
-	manifest := m6Manifest(t, "0.55.0", 1, goodArtifact, nil)
+	goodArtifact := m6Artifact(t, "#!/bin/sh\necho v1.3.0\n")
+	manifest := m6Manifest(t, "1.3.0", 1, goodArtifact, nil)
 	upstream := newM6Upstream(t, &m6Upstream{
-		tag:         "v0.55.0",
+		tag:         "v1.3.0",
 		manifest:    manifest,
 		sig:         m6Sign(priv, manifest),
 		artifact:    goodArtifact,
@@ -833,7 +833,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 		publishedAt: "2026-12-01T08:00:00Z",
 	})
 	imageRoot := t.TempDir()
-	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.54.0\n"), 0o644)
+	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte(contracts.Version+"\n"), 0o644)
 	t.Setenv("AMBY_RUNTIME_VERSION", "1")
 	t.Setenv("AMBY_CODE_SOURCE", "baseline")
 	t.Setenv("AMBY_APP_ROOT", imageRoot)
@@ -865,7 +865,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 		t.Fatalf("apply tampered status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	progress := m6WaitProgress(t, app, admin)
-	if progress["phase"] != "failed" || progress["target_version"] != "0.55.0" {
+	if progress["phase"] != "failed" || progress["target_version"] != "1.3.0" {
 		t.Fatalf("tampered progress = %v", progress)
 	}
 	errText, _ := progress["error"].(string)
@@ -875,7 +875,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(updatesDir, "current")); !os.IsNotExist(err) {
 		t.Fatalf("current link exists after checksum failure: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(updatesDir, "versions", "v0.55.0")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(updatesDir, "versions", "v1.3.0")); !os.IsNotExist(err) {
 		t.Fatalf("version dir exists after checksum failure: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(updatesDir, "tmp")); !os.IsNotExist(err) {
@@ -888,8 +888,8 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 	}
 
 	// Retry with good artifact: installs overlay, backs up SQLite, clears bad markers.
-	m6WriteFile(t, filepath.Join(updatesDir, "state", "bad-0.55.0"), []byte("bad"), 0o644)
-	m6WriteFile(t, filepath.Join(updatesDir, "state", "failures-0.55.0"), []byte("1"), 0o644)
+	m6WriteFile(t, filepath.Join(updatesDir, "state", "bad-1.3.0"), []byte("bad"), 0o644)
+	m6WriteFile(t, filepath.Join(updatesDir, "state", "failures-1.3.0"), []byte("1"), 0o644)
 	upstream.set(func(u *m6Upstream) { u.artifact = goodArtifact })
 	rec = doRequest(t, app, http.MethodPost, "/api/v1/app/update/apply", "", nil, admin...)
 	if rec.Code != http.StatusOK {
@@ -900,17 +900,17 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 		t.Fatalf("apply message = %v", body["message"])
 	}
 	progress = m6WaitProgress(t, app, admin)
-	if progress["phase"] != "restarting" || progress["target_version"] != "0.55.0" ||
+	if progress["phase"] != "restarting" || progress["target_version"] != "1.3.0" ||
 		progress["error"] != nil || progress["percent"] != nil {
 		t.Fatalf("success progress = %v", progress)
 	}
 	detail, _ := progress["detail"].(string)
-	if !strings.Contains(detail, "0.55.0") {
+	if !strings.Contains(detail, "1.3.0") {
 		t.Fatalf("success detail = %q", detail)
 	}
 	m6RequireRestart(t, restarts, 43)
 
-	finalDir := filepath.Join(updatesDir, "versions", "v0.55.0")
+	finalDir := filepath.Join(updatesDir, "versions", "v1.3.0")
 	binary, err := os.Stat(filepath.Join(finalDir, "amby"))
 	if err != nil || !binary.Mode().IsRegular() || binary.Mode()&0o111 == 0 {
 		t.Fatalf("installed binary stat=%v err=%v", binary, err)
@@ -933,11 +933,11 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 	if err := json.Unmarshal(infoRaw, &releaseInfo); err != nil {
 		t.Fatal(err)
 	}
-	if releaseInfo["version"] != "0.55.0" || releaseInfo["changelog"] != "## Changes\n- one click update" ||
+	if releaseInfo["version"] != "1.3.0" || releaseInfo["changelog"] != "## Changes\n- one click update" ||
 		releaseInfo["published_at"] != "2026-12-01T08:00:00Z" || releaseInfo["installed_at"] == "" {
 		t.Fatalf("release-info = %v", releaseInfo)
 	}
-	for _, marker := range []string{"bad-0.55.0", "failures-0.55.0"} {
+	for _, marker := range []string{"bad-1.3.0", "failures-1.3.0"} {
 		if _, err := os.Stat(filepath.Join(updatesDir, "state", marker)); !os.IsNotExist(err) {
 			t.Fatalf("%s marker not cleared: %v", marker, err)
 		}
@@ -971,7 +971,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 		t.Fatalf("status after apply=%d body=%s", rec.Code, rec.Body.String())
 	}
 	status := dataMap(t, rec)
-	if status["inactive_overlay_version"] != "0.55.0" {
+	if status["inactive_overlay_version"] != "1.3.0" {
 		t.Fatalf("inactive overlay = %v", status)
 	}
 	if reason, _ := status["inactive_overlay_reason"].(string); !strings.Contains(reason, "重启") {
@@ -985,9 +985,9 @@ func TestM6UpdateApplyTarTraversalRejected(t *testing.T) {
 		m6TarEntry{Name: "amby", Data: []byte("#!/bin/sh\n"), Mode: 0o755},
 		m6TarEntry{Name: "../escape", Data: []byte("bad")},
 	)
-	manifest := m6Manifest(t, "0.55.0", 1, badArtifact, nil)
+	manifest := m6Manifest(t, "1.3.0", 1, badArtifact, nil)
 	upstream := newM6Upstream(t, &m6Upstream{
-		tag:      "v0.55.0",
+		tag:      "v1.3.0",
 		manifest: manifest,
 		sig:      m6Sign(priv, manifest),
 		artifact: badArtifact,
@@ -1010,7 +1010,7 @@ func TestM6UpdateApplyTarTraversalRejected(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(app.Cfg.UpdatesDir, "escape")); !os.IsNotExist(err) {
 		t.Fatalf("traversal wrote outside version dir: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(app.Cfg.UpdatesDir, "versions", "v0.55.0")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(app.Cfg.UpdatesDir, "versions", "v1.3.0")); !os.IsNotExist(err) {
 		t.Fatalf("version dir exists after traversal failure: %v", err)
 	}
 	select {
@@ -1033,7 +1033,7 @@ func TestM6UpdateLastExitStatusAndDismiss(t *testing.T) {
 
 	runningDir := m6WriteOverlay(t, updatesDir, contracts.Version, 1, nil, nil)
 	m6WriteOverlay(t, updatesDir, "0.53.5", 1, nil, map[string]any{"changelog": "old", "installed_at": "2026-11-01T00:00:00+00:00"})
-	inactiveDir := m6WriteOverlay(t, updatesDir, "0.55.0", 2, nil, nil)
+	inactiveDir := m6WriteOverlay(t, updatesDir, "1.3.0", 2, nil, nil)
 	m6Symlink(t, inactiveDir, filepath.Join(updatesDir, "current"))
 	m6Symlink(t, filepath.Join(updatesDir, "versions", "v0.53.5"), filepath.Join(updatesDir, "previous"))
 	m6WriteFile(t, filepath.Join(updatesDir, "state", "bad-0.9.0"), []byte("bad"), 0o644)
@@ -1057,7 +1057,7 @@ func TestM6UpdateLastExitStatusAndDismiss(t *testing.T) {
 		status["overlay_version"] != contracts.Version || status["runtime_version"].(float64) != 1 ||
 		status["can_update"] != true || status["has_previous"] != true ||
 		status["previous_version"] != "0.53.5" || status["model_tag"] != nil ||
-		status["inactive_overlay_version"] != "0.55.0" {
+		status["inactive_overlay_version"] != "1.3.0" {
 		t.Fatalf("status = %v", status)
 	}
 	if reason, _ := status["inactive_overlay_reason"].(string); !strings.Contains(reason, "runtime 2") {

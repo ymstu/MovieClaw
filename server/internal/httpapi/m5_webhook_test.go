@@ -13,6 +13,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/amby/amby/server/contracts"
 )
 
 type webhookReceivedRequest struct {
@@ -409,7 +411,7 @@ func TestWebhookTestDeliveryEnvelopeSignatureAndRecords(t *testing.T) {
 	if got.Header.Get("Content-Type") != "application/json; charset=utf-8" {
 		t.Fatalf("content-type=%q", got.Header.Get("Content-Type"))
 	}
-	if got.Header.Get("User-Agent") != "Amby/0.54.0" {
+	if got.Header.Get("User-Agent") != "Amby/"+contracts.Version {
 		t.Fatalf("user-agent=%q", got.Header.Get("User-Agent"))
 	}
 	if got.Header.Get("X-Amby-Event") != "webhook.test" || got.Header.Get("X-Amby-Event-Id") != result["event_id"] {
@@ -439,7 +441,7 @@ func TestWebhookTestDeliveryEnvelopeSignatureAndRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if server["id"] != compat.ServerID || server["name"] != compat.ServerName || server["version"] != "0.54.0" {
+	if server["id"] != compat.ServerID || server["name"] != compat.ServerName || server["version"] != contracts.Version {
 		t.Fatalf("server=%v", server)
 	}
 	data := body["data"].(map[string]any)
@@ -661,7 +663,7 @@ func TestWebhookJellyfinFormatAndTemplateErrors(t *testing.T) {
 	if got.Header.Get("X-Amby-Signature") != "" {
 		t.Fatalf("jellyfin request must not be signed: %v", got.Header)
 	}
-	if got.Header.Get("Authorization") != "Bearer jf" || got.Header.Get("User-Agent") != "Amby/0.54.0" {
+	if got.Header.Get("Authorization") != "Bearer jf" || got.Header.Get("User-Agent") != "Amby/"+contracts.Version {
 		t.Fatalf("jellyfin headers=%v", got.Header)
 	}
 	var rendered map[string]any

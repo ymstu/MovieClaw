@@ -3,6 +3,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -142,7 +143,16 @@ func Load() (Config, error) {
 	if raw := os.Getenv("DATABASE_URL"); raw != "" {
 		cfg.DatabaseURL = raw
 	} else {
-		cfg.DatabaseURL = "sqlite+aiosqlite:///" + filepath.Join(cfg.DataDir, "amby.db")
+		dbPath := filepath.Join(cfg.DataDir, "amby.db")
+		if _, err := os.Stat(dbPath); errors.Is(err, os.ErrNotExist) {
+			// Keep existing data when an installation upgrades from a build
+			// that stored the database as movieclaw.db.
+			legacyPath := filepath.Join(cfg.DataDir, "movieclaw.db")
+			if _, legacyErr := os.Stat(legacyPath); legacyErr == nil {
+				dbPath = legacyPath
+			}
+		}
+		cfg.DatabaseURL = "sqlite+aiosqlite:///" + dbPath
 	}
 	path, err := SQLitePath(cfg.DatabaseURL, cfg.DataDir)
 	if err != nil {
