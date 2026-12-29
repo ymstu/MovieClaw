@@ -251,7 +251,7 @@ export function formatDownloadCount(count: number | null | undefined, locale: Ap
   return t("settings.pluginMarket.downloads", { value: formatted, count: rounded });
 }
 
-const AMBY_PLUGINS_ISSUE_FORM = "/amby/amby-plugins/issues/new";
+const AMBY_PLUGINS_ISSUE_FORM = "/movieclaw/movieclaw-plugins/issues/new";
 
 function safeHttpUrl(value: string | null | undefined): string | null {
   if (typeof value !== "string") return null;

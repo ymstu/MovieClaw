@@ -154,7 +154,7 @@ func runHelperAPI() {
 				_, _ = w.Write([]byte(`{"status":"ok"}`))
 				return
 			}
-			_, _ = w.Write([]byte(`{"status":"ok","service":"amby","environment":"production","spec_hash":"3c41ce374f9cf450","version":"1.2.0","instance_id":null,"proof":null}`))
+			_, _ = w.Write([]byte(`{"status":"ok","service":"amby","environment":"production","spec_hash":"3c41ce374f9cf450","version":"1.2.1","instance_id":null,"proof":null}`))
 			return
 		}
 		w.WriteHeader(http.StatusOK)

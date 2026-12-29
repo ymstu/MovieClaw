@@ -601,7 +601,7 @@ func (a *App) ensureCloudPrepareWithOrigin(ctx context.Context, origin string, r
 }
 
 func cloudRequestOrigin(r *http.Request) string {
-	switch name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Amby-Client"))); name {
+	switch name := strings.ToLower(strings.TrimSpace(requestClientHeader(r))); name {
 	case "cli", "web", "scheduler":
 		return name
 	}

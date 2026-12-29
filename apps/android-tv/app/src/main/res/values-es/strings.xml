@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,TypographyDashes,TypographyQuotes,TypographyEllipsis">
     <string name="about_datasourcebody">Tu servidor obtiene la información y las imágenes de fuentes como TMDB (themoviedb.org). Este producto utiliza la API de TMDB, pero no está avalado ni certificado por TMDB.</string>
     <string name="about_datasourcetitle">Fuentes de datos</string>
-    <string name="about_description">Amby es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/amby/amby</string>
+    <string name="about_description">Amby es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/ymstu/MovieClaw</string>
     <string name="about_licensemissing">(Falta el texto de la licencia: %1$s.txt)</string>
     <string name="about_opensourcebody">La reproducción utiliza AndroidX Media3 (ExoPlayer), distribuido junto con los componentes siguientes bajo sus respectivas licencias de código abierto; puedes obtener, modificar y reemplazar su código fuente según cada licencia. Selecciona un componente para ver su código fuente y el texto completo de la licencia.</string>
     <string name="about_opensourcetitle">Componentes de código abierto</string>
@@ -202,7 +202,7 @@
     <string name="media_kind_video">Video</string>
     <string name="oss_compose_name">Jetpack Compose y AndroidX</string>
     <string name="oss_ffmpeg_name">FFmpeg 6.0.1 (decodificación de audio)</string>
-    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)</string>
+    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/ymstu/MovieClaw)</string>
     <string name="oss_freetype_license">FreeType License (FTL)</string>
     <string name="oss_kotlin_name">Biblioteca estándar de Kotlin y kotlinx.coroutines</string>
     <string name="oss_kotlin_source">https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines</string>

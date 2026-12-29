@@ -32,7 +32,7 @@ var WasmPluginTables = []string{
 }
 
 // Version is the server version. Release tags and manifests must match it.
-const Version = "1.2.0"
+const Version = "1.2.1"
 
 // AlembicHead is the migration revision the schema baseline ends at.
 const AlembicHead = "c4e8a1d7f293"

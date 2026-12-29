@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tag="${1:?需要 Release tag}"
-repo="${GITHUB_REPOSITORY:-amby/Amby}"
+repo="${GITHUB_REPOSITORY:-ymstu/MovieClaw}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

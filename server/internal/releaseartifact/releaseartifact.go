@@ -83,7 +83,7 @@ func Build(opts BuildOptions) (*Manifest, error) {
 	}
 	baseURL := strings.TrimRight(strings.TrimSpace(opts.DownloadBaseURL), "/")
 	if baseURL == "" {
-		baseURL = "https://github.com/amby/amby/releases/download/v" + opts.Version
+		baseURL = "https://github.com/ymstu/MovieClaw/releases/download/v" + opts.Version
 	}
 	heads := opts.AlembicHeads
 	if len(heads) == 0 {

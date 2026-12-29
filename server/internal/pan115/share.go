@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"path"
 	"strings"
 	"time"
 )
@@ -466,10 +465,4 @@ func anyInt64(v any) int64 {
 		return n
 	}
 	return 0
-}
-
-func cleanSharePath(p string) string {
-	p = strings.ReplaceAll(p, "\\", "/")
-	p = path.Clean("/" + p)
-	return strings.TrimPrefix(p, "/")
 }

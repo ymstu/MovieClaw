@@ -497,12 +497,6 @@ func (m *mock115) setDeleteInvalidatesShare(v bool) {
 	m.mu.Unlock()
 }
 
-func (m *mock115) setCDNData(data []byte) {
-	m.mu.Lock()
-	m.cdnData = append([]byte(nil), data...)
-	m.mu.Unlock()
-}
-
 func (m *mock115) mediaSize() int64 {
 	if len(m.cdnData) > 0 {
 		return int64(len(m.cdnData))

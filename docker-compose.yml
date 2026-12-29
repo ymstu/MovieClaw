@@ -16,7 +16,7 @@ services:
   amby:
     # 官方镜像（Docker Hub）。自己用 scripts/build-image.sh 从源码构建的话，
     # 把这一行改成本地镜像名：amby:latest
-    image: amby/amby:latest
+    image: ymstu/amby:latest
     container_name: amby
     init: true
     ports:

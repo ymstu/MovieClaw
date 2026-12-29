@@ -365,7 +365,7 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 		t.Fatal(err)
 	}
 	probe("github")
-	if got := last().URL.String(); got != "https://api.github.com/repos/amby/amby/releases?per_page=1" {
+	if got := last().URL.String(); got != "https://api.github.com/repos/ymstu/MovieClaw/releases?per_page=1" {
 		t.Fatalf("github url=%q", got)
 	}
 	if last().Header.Get("Accept") != "application/vnd.github+json" ||
@@ -599,5 +599,18 @@ func TestEgressTransportReusesConnectionsPerProxy(t *testing.T) {
 	direct := egressHTTPClientForProxy(nil, 10*time.Second, true, nil)
 	if direct.Transport == a.Transport {
 		t.Fatalf("direct and proxied clients must not share transport")
+	}
+}
+
+func TestFilterProxyServicesNormalizesLegacyNames(t *testing.T) {
+	got := filterProxyServices([]string{"movieclaw_push", "douban", "amby_cloud", "movieclaw_cloud", "github", "github"})
+	want := []string{"amby_push", "github"}
+	if len(got) != len(want) {
+		t.Fatalf("services = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("services = %v, want %v", got, want)
+		}
 	}
 }

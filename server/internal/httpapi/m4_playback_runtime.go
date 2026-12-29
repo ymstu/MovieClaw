@@ -16,10 +16,10 @@ type playbackClientInfo struct {
 }
 
 var (
-	appUserAgentRe    = regexp.MustCompile(`Amby-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+\-]+)`)
+	appUserAgentRe    = regexp.MustCompile(`(?:Amby|MovieClaw)-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+\-]+)`)
 	appSystemRe       = regexp.MustCompile(`\b(iOS|iPadOS|tvOS|macOS|Android) ([0-9.]+)`)
 	appHarmonyRe      = regexp.MustCompile(`\b(OpenHarmony|HarmonyOS)[- ]([0-9.]+)`)
-	appModelRe        = regexp.MustCompile(`Amby-[^/]+/\S+ \(([^;)]+);`)
+	appModelRe        = regexp.MustCompile(`(?:Amby|MovieClaw)-[^/]+/\S+ \(([^;)]+);`)
 	appPlatformClient = map[string][2]string{
 		"iOS":       {"Amby iOS", "iPhone"},
 		"tvOS":      {"Amby Apple TV", "Apple TV"},

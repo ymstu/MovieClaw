@@ -4,7 +4,7 @@
 
 推送内容端到端加密：实例加密，只有登录过这台实例的设备能解密。推送中继和云端从头到尾不接触密钥，只看得到密文。本文规定加密格式、密钥管理、各推送类型的明文结构、`collapse_id` 的生成方法和通知扩展的行为。
 
-中继如何转发见公开仓库 [amby/Amby-Push 的 `docs/protocol.md`](https://github.com/amby/Amby-Push/blob/main/docs/protocol.md)。
+中继如何转发见公开仓库 [MovieClaw-Push 的 `docs/protocol.md`](https://github.com/movieclaw/MovieClaw-Push/blob/main/docs/protocol.md)。
 
 ## 1. 密钥
 

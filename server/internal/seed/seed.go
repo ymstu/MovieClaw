@@ -21,9 +21,9 @@ const (
 
 	// FixedSecretKey is the deterministic .secret_key used by generated fixtures.
 	FixedSecretKey = "IUIqPc6v3_vsUvsCi08pVl65fgJcwMNylQBTG4ofASI="
-	// FixedPasswordHash is an Argon2id hash of "amby-m0-pass" produced by
-	// pwdlib's recommended parameters (m=65536,t=3,p=4).
-	FixedPasswordHash = "$argon2id$v=19$m=65536,t=3,p=4$OkRSoAExUWg6fYIqZ9Ax7g$G+lLfr2um3ETFW5AYIBu3qdoCJQh7XoNpUF/SH+Q2Hk"
+	// FixedPasswordHash is an Argon2id hash of "amby-m0-pass"
+	// (m=65536,t=3,p=4).
+	FixedPasswordHash = "$argon2id$v=19$m=65536,t=3,p=4$wkAyK/BvWNkKBYVo8peTNA$jdAgzUYcEL9hxJzIfxWPUKzejqbt1kKgSSZNWCxaHmY"
 	// FixedServerID is the Jellyfin compatibility server id.
 	FixedServerID = "e1d187256d85e3ee74d5c4b76d7c8e8e"
 	// FixedSessionSecretCipher is a Fernet ciphertext (with enc:: prefix) that

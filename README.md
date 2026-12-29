@@ -22,15 +22,15 @@
   <a href="https://amby.io/en/docs">Docs</a> ·
   <a href="docs/design/">Design Docs</a> ·
   <a href="#community">Community</a> ·
-  <a href="https://github.com/amby/amby/issues">Feedback</a>
+  <a href="https://github.com/ymstu/MovieClaw/issues">Feedback</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/amby/amby/releases"><img alt="Release" src="https://img.shields.io/github/v/release/amby/amby?label=release"></a>
-  <a href="https://hub.docker.com/r/amby/amby"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/amby/amby"></a>
-  <a href="https://hub.docker.com/r/amby/amby/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/amby/amby/latest?label=docker%20image"></a>
-  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/amby/amby">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/amby/amby"></a>
+  <a href="https://github.com/ymstu/MovieClaw/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ymstu/MovieClaw?label=release"></a>
+  <a href="https://hub.docker.com/r/ymstu/amby"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/ymstu/amby"></a>
+  <a href="https://hub.docker.com/r/ymstu/amby/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/ymstu/amby/latest?label=docker%20image"></a>
+  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/ymstu/MovieClaw">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/ymstu/MovieClaw"></a>
   <a href="https://t.me/ambyio"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-%40ambyio-26A5E4?logo=telegram&logoColor=white"></a>
 </p>
 
@@ -82,7 +82,7 @@ and Mac share one playback engine of its own: FFmpeg unpacks, Apple plays.
 **Getting the apps**: apps for iPhone, Android, Apple TV, Android TV, and Mac are all on the
 [download page](https://amby.io/en/download), with versions, system requirements, and
 install steps for each. The iPhone app is on its way to the App Store. Until then, download
-`Amby-iOS-unsigned.ipa` from [Releases](https://github.com/amby/amby/releases)
+`Amby-iOS-unsigned.ipa` from [Releases](https://github.com/ymstu/MovieClaw/releases)
 and sideload it with AltStore, SideStore, or Sideloadly using your own Apple ID (iOS 26 or
 later; sideloaded builds can't receive push notifications). Trackers and download clients are
 configured in the web app.
@@ -223,7 +223,7 @@ movies released by the Blender Foundation and others (CC BY).
 ### Plugins
 
 - The core stays general; personal setups are plugins. Messaging channels, downloaders, cloud-drive direct links and more live in the
-  [amby-plugins](https://github.com/amby/amby-plugins) repo. Install them from **Settings → Plugins → Plugin market**; you can still upload a `.mcplugin` by hand.
+  [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins) repo. Install them from **Settings → Plugins → Plugin market**; you can still upload a `.mcplugin` by hand.
 - Want to write one? Start with that repo's `example/GUIDE.md`, or ask the AI assistant to write it for you.
 
 ## Boundaries
@@ -263,7 +263,7 @@ Got one of these? You're good to go:
 
 One prerequisite: Docker (Synology's built-in Container Manager counts; other NAS brands
 have their own Docker packages). The official image
-[`amby/amby`](https://hub.docker.com/r/amby/amby) runs everything in
+[`ymstu/amby`](https://hub.docker.com/r/ymstu/amby) runs everything in
 a single container — no separate database, no Redis, and a TMDB key is already baked in,
 so there's nothing to apply for. One tag covers both x86_64 and ARM64.
 
@@ -272,7 +272,7 @@ so there's nothing to apply for. One tag covers both x86_64 and ARM64.
 ```yaml
 services:
   amby:
-    image: amby/amby:latest
+    image: ymstu/amby:latest
     container_name: amby
     init: true
     ports:
@@ -360,7 +360,7 @@ then:
    downloads from any source flow into the library too.
 
 > Just want one command to try it out?
-> `docker run -d --name amby --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads amby/amby:latest`
+> `docker run -d --name amby --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads ymstu/amby:latest`
 > The mount rules are exactly the same as above. `-p 7359:7359/udp` is LAN auto-discovery; drop it if Jellyfin / Emby already runs on this host.
 
 ### Everyday upgrades skip the image pull
@@ -411,7 +411,7 @@ own (x86 and ARM, on both Linux and macOS), verifies checksums, and installs int
 default PATH — so cron, systemd, and Dock-launched apps can find it too:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ymstu/MovieClaw/main/scripts/install-cli.sh | sh
 ```
 
 <details>
@@ -421,7 +421,7 @@ PowerShell won't pipe into `sh`, so Windows gets its own one-liner — it instal
 thing (amd64 and ARM64 both covered):
 
 ```powershell
-irm https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.ps1 | iex
+irm https://raw.githubusercontent.com/ymstu/MovieClaw/main/scripts/install-cli.ps1 | iex
 ```
 
 </details>
@@ -555,7 +555,7 @@ You'll need a free TMDB API key from
 baked in; only self-builds need their own.
 
 ```bash
-git clone https://github.com/amby/amby.git
+git clone https://github.com/ymstu/MovieClaw.git
 cd amby
 TMDB_API_KEY=your_key ./scripts/build-image.sh
 #   Mirror acceleration for mainland China:  CN_MIRROR=1 TMDB_API_KEY=... ./scripts/build-image.sh
@@ -644,11 +644,11 @@ The reasoning behind this README's own structure is in
 [readme-rewrite.md](docs/design/readme-rewrite.md).
 
 Third-party plugins, and the store metadata next to each of them (`store.json`), live in
-[amby-plugins](https://github.com/amby/amby-plugins). How to write one is in that
+[movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins). How to write one is in that
 repo's `example/GUIDE.md`. The in-app plugin market reads that repo's signed catalog; uploading a `.mcplugin` file works too.
 
 Questions, ideas, bug reports — please
-[open an issue](https://github.com/amby/amby/issues).
+[open an issue](https://github.com/ymstu/MovieClaw/issues).
 
 ## License
 

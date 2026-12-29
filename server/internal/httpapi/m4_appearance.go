@@ -78,7 +78,7 @@ func (a *App) optionalLogin(w http.ResponseWriter, r *http.Request, locale strin
 	if p == nil {
 		return nil, true
 	}
-	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, r.Header.Get("x-amby-timezone")); err != nil {
+	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, requestTimezone(r)); err != nil {
 		writeAppError(w, r, locale, err)
 		return nil, false
 	}
@@ -101,7 +101,7 @@ func (a *App) optionalLoginIgnoreInvalid(r *http.Request) *auth.Principal {
 		return nil
 	}
 	if p != nil {
-		_ = a.Auth.RecordRequestLanguage(ctx, p, localeFrom(r), r.Header.Get("x-amby-timezone"))
+		_ = a.Auth.RecordRequestLanguage(ctx, p, localeFrom(r), requestTimezone(r))
 	}
 	return p
 }

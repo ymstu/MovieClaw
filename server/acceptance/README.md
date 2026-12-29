@@ -97,7 +97,7 @@ python3 server/acceptance/m6_switch_drill.py \
   --seed-db /path/to/seed-ready.db \
   --secret-key /path/to/data/.secret_key \
   --go-image ymstu/amby:v1.0.0 \
-  --python-image amby/amby:latest \
+  --python-image ymstu/amby:latest \
   --port 7310 --report /tmp/m6-switch.json
 
 # 基线 -> 签名 overlay -> 自动/人工回滚 -> 恢复备份（需要本机构建好的新版本 linux/amd64 二进制）

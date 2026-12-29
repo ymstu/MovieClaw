@@ -77,4 +77,4 @@ App 本身不面向特定年龄段收集信息。服务器管理员可以为家�
 
 ## 联系我们
 
-对本政策有疑问，请在项目仓库提交 Issue：https://github.com/amby/amby/issues
+对本政策有疑问，请在项目仓库提交 Issue：https://github.com/ymstu/MovieClaw/issues

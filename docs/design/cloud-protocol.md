@@ -4,7 +4,7 @@
 
 本文是 Amby 实例和 Amby 官方服务（以下称「云端」）之间的协议：发现文档、实例认领、权限范围、续签与上报、解绑。只有官方云端用它。
 
-推送中继的协议另见公开仓库 [amby/Amby-Push 的 `docs/protocol.md`](https://github.com/amby/Amby-Push/blob/main/docs/protocol.md)，推送内容的加密格式见 [`push-payload.md`](push-payload.md)。
+推送中继的协议另见公开仓库 [MovieClaw-Push 的 `docs/protocol.md`](https://github.com/movieclaw/MovieClaw-Push/blob/main/docs/protocol.md)，推送内容的加密格式见 [`push-payload.md`](push-payload.md)。
 
 ## 1. 原则
 

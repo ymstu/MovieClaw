@@ -1,7 +1,7 @@
 {
   "about.dataSourceBody": "Tu servidor obtiene la información y las imágenes de fuentes como TMDB (themoviedb.org). Este producto utiliza la API de TMDB, pero no está avalado ni certificado por TMDB.",
   "about.dataSourceTitle": "Fuentes de datos",
-  "about.description": "Amby es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/amby/amby",
+  "about.description": "Amby es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/ymstu/MovieClaw",
   "about.licenseMissing": "(Falta el texto de la licencia: %1$s.txt)",
   "about.openSourceBody": "La reproducción utiliza AndroidX Media3 (ExoPlayer), distribuido junto con los componentes siguientes bajo sus respectivas licencias de código abierto; puedes obtener, modificar y reemplazar su código fuente según cada licencia. Selecciona un componente para ver su código fuente y el texto completo de la licencia.",
   "about.openSourceTitle": "Componentes de código abierto",
@@ -200,7 +200,7 @@
   "media.kind.video": "Video",
   "oss.compose.name": "Jetpack Compose y AndroidX",
   "oss.ffmpeg.name": "FFmpeg 6.0.1 (decodificación de audio)",
-  "oss.ffmpeg.source": "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)",
+  "oss.ffmpeg.source": "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/ymstu/MovieClaw)",
   "oss.freetype.license": "FreeType License (FTL)",
   "oss.kotlin.name": "Biblioteca estándar de Kotlin y kotlinx.coroutines",
   "oss.kotlin.source": "https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines",

@@ -70,7 +70,7 @@ struct MacAboutView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
-            Link("github.com/amby/amby", destination: URL(string: "https://github.com/amby/amby")!)
+            Link("github.com/ymstu/MovieClaw", destination: URL(string: "https://github.com/ymstu/MovieClaw")!)
                 .font(.system(size: 12))
         }
         .frame(maxWidth: .infinity)

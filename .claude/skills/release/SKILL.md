@@ -119,7 +119,7 @@ GitHub 自动生成的提交清单（Windows 用一句默认说明），changelo
   契约 / perf-smoke / 交叉编译 / 镜像），Web / CLI / i18n / Worker 见 `ci.yml`；无需本地重跑全量。
 - **产物**：`amby-linux-amd64.tar.gz`、`amby-linux-arm64.tar.gz`（Go 二进制 + 静态前端 overlay）、
   `manifest.json`（启用签名时含 `manifest.json.sig`）、mclaw 六平台归档 + `checksums.txt`、
-  `release.json`（官网更新日志读它），同时发布多架构 Docker 镜像（amby/amby：正式版打 vX.Y.Z +
+  `release.json`（官网更新日志读它），同时发布多架构 Docker 镜像（ymstu/amby：正式版打 vX.Y.Z +
   runtime-N + latest，预发布只打 vX.Y.Z-…）。不带任何客户端。
 - **正文**：changelog 原文，末尾由 `scripts/publish-release-body.sh` 自动补「Apps / 客户端」一节——
   上一个服务器版本以来新发的 App（带链接），以及每个 App 的最新版本与安装方式。

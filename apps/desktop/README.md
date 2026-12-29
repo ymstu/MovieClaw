@@ -42,7 +42,7 @@ Packaging verifies pinned archive/binary hashes, DLL imports, runtime startup an
 
 ## Update channel
 
-Official builds default to `amby/Amby`. A community distributor can set `AMBY_RELEASE_REPOSITORY=owner/repository` before building. The channel is fixed at build time; API responses cannot redirect it to a different repository.
+Official builds default to `ymstu/MovieClaw`. A community distributor can set `AMBY_RELEASE_REPOSITORY=owner/repository` before building. The channel is fixed at build time; API responses cannot redirect it to a different repository.
 
 Build numbers use the Desktop CI run number and attempt (`run_number.run_attempt`); CI supplies this automatically. GitHub sanitizes parentheses in resource filenames. The build-labeled installer ZIP preserves a filename such as `Amby-Windows-0.1.0(61.1)-Setup-x64.exe` inside, while GitHub resource labels show the same build number. Legacy installer/portable filenames and checksum entries remain available for installed clients' verified updates. `release-manifest.json` records `buildNumber` and the exact derived artifacts; their installer bytes must match the tested original. Use `label-packages.py --directory dist --build-number 61.1` to label an existing verified build without recompiling it.
 

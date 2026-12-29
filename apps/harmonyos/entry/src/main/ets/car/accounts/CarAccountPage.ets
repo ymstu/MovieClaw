@@ -300,7 +300,7 @@ export struct CarAccountPage {
             .fontWeight(FontWeight.Medium)
             .fontColor(CarColors.text)
           Text('Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，'
-            + 'App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby')
+            + 'App 不向开发者或任何第三方上传数据。项目主页：github.com/ymstu/MovieClaw')
             .fontSize(CarType.footnote)
             .fontColor(CarColors.textMuted)
             .lineHeight(24)

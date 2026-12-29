@@ -144,7 +144,7 @@ func TestOpenSecretBoxCreates0600AndNeverOverwrites(t *testing.T) {
 }
 
 func TestArgon2VerifiesPythonHash(t *testing.T) {
-	hash := "$argon2id$v=19$m=65536,t=3,p=4$OkRSoAExUWg6fYIqZ9Ax7g$G+lLfr2um3ETFW5AYIBu3qdoCJQh7XoNpUF/SH+Q2Hk"
+	hash := "$argon2id$v=19$m=65536,t=3,p=4$wkAyK/BvWNkKBYVo8peTNA$jdAgzUYcEL9hxJzIfxWPUKzejqbt1kKgSSZNWCxaHmY"
 	if !VerifyPassword("amby-m0-pass", hash) {
 		t.Fatal("valid password rejected")
 	}
@@ -164,7 +164,7 @@ func TestArgon2VerifiesPythonHash(t *testing.T) {
 }
 
 func TestArgon2ConcurrentVerify(t *testing.T) {
-	hash := "$argon2id$v=19$m=65536,t=3,p=4$OkRSoAExUWg6fYIqZ9Ax7g$G+lLfr2um3ETFW5AYIBu3qdoCJQh7XoNpUF/SH+Q2Hk"
+	hash := "$argon2id$v=19$m=65536,t=3,p=4$wkAyK/BvWNkKBYVo8peTNA$jdAgzUYcEL9hxJzIfxWPUKzejqbt1kKgSSZNWCxaHmY"
 	var wg sync.WaitGroup
 	errs := make(chan string, 6)
 	for i := 0; i < 6; i++ {
@@ -201,13 +201,13 @@ func TestItsDangerousVectors(t *testing.T) {
 			name:   "admin",
 			salt:   "amby.session.v1",
 			obj:    adminPayload{U: "admin", Exp: 123},
-			expect: "eyJ1IjoiYWRtaW4iLCJleHAiOjEyM30.Rb6ASn9tRwripJ5VVxYniGDWpPw",
+			expect: "eyJ1IjoiYWRtaW4iLCJleHAiOjEyM30.V8CC8VUIySrl9hdulF3hzZbqPok",
 		},
 		{
 			name:   "accounts",
 			salt:   "amby.accounts.v1",
 			obj:    accountsPayload{T: []string{"abc"}},
-			expect: "eyJ0IjpbImFiYyJdfQ.QZAYV_b2PLpYyBs8eLsgQ6tGGFM",
+			expect: "eyJ0IjpbImFiYyJdfQ.uaRoxA6fXsHNr8jvwNiAzfQa-uE",
 		},
 		{
 			name:   "compressed-accounts",
@@ -219,7 +219,7 @@ func TestItsDangerousVectors(t *testing.T) {
 			name:   "compressed-session",
 			salt:   "amby.session.v1",
 			obj:    adminPayload{U: "admin", Exp: 123},
-			expect: "eyJ1IjoiYWRtaW4iLCJleHAiOjEyM30.Rb6ASn9tRwripJ5VVxYniGDWpPw",
+			expect: "eyJ1IjoiYWRtaW4iLCJleHAiOjEyM30.V8CC8VUIySrl9hdulF3hzZbqPok",
 		},
 	}
 	for _, tc := range cases {
@@ -265,7 +265,7 @@ func TestItsDangerousVectors(t *testing.T) {
 	// Python's itsdangerous compressed payload (CPython zlib bytes).
 	pySer := NewURLSafeSerializer("secret", "amby.accounts.v1")
 	var pyOut map[string]any
-	pyToken := ".eJyrVipRsopWyk3OSSyPryAeKOlA9VQSD-B6qogHSrG1AKvzSBk.5M83zlX6x3QS8Us80XxWyU0M-6Y"
+	pyToken := ".eJyrVipRsopWyk3OSSyPryAeKOlA9VQSD-B6qogHSrG1AKvzSBk.WvCV8Mn8UA_h81zubkzd0sWPU-g"
 	if err := pySer.Loads(pyToken, &pyOut); err != nil {
 		t.Fatalf("Loads Python compressed token: %v", err)
 	}

@@ -6,7 +6,7 @@
 > 状态：实施中（2026-10，分支 `feat/cloud-push`）。
 >
 > 依据：云端协议 `docs/design/cloud-protocol.md`、推送中继协议
-> （公开仓库 amby/Amby-Push 的 `docs/protocol.md`）、推送密文格式
+> （公开仓库 movieclaw/MovieClaw-Push 的 `docs/protocol.md`）、推送密文格式
 > `docs/design/push-payload.md`。这三份是实例、云端、App 三方的共同依据；本文只写
 > 实例和 App 这一侧怎么落地，以及它们之间的接口。
 >

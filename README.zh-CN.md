@@ -22,15 +22,15 @@
   <a href="https://amby.io/zh/docs">文档</a> ·
   <a href="docs/design/">设计文档</a> ·
   <a href="#交流群">交流群</a> ·
-  <a href="https://github.com/amby/amby/issues">反馈</a>
+  <a href="https://github.com/ymstu/MovieClaw/issues">反馈</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/amby/amby/releases"><img alt="Release" src="https://img.shields.io/github/v/release/amby/amby?label=release"></a>
-  <a href="https://hub.docker.com/r/amby/amby"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/amby/amby"></a>
-  <a href="https://hub.docker.com/r/amby/amby/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/amby/amby/latest?label=docker%20image"></a>
-  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/amby/amby">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/amby/amby"></a>
+  <a href="https://github.com/ymstu/MovieClaw/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ymstu/MovieClaw?label=release"></a>
+  <a href="https://hub.docker.com/r/ymstu/amby"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/ymstu/amby"></a>
+  <a href="https://hub.docker.com/r/ymstu/amby/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/ymstu/amby/latest?label=docker%20image"></a>
+  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/ymstu/MovieClaw">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/ymstu/MovieClaw"></a>
   <a href="https://t.me/ambyio"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-%40ambyio-26A5E4?logo=telegram&logoColor=white"></a>
 </p>
 
@@ -76,7 +76,7 @@
 - 进度在网页、App 和 Infuse 之间同步，在哪看都接得上。
 - 「片段」：在片库里竖着滑，从自己的电影和剧集里刷精彩片段。
 
-**怎么装 App**：iPhone、Android、Apple TV、Android TV 和 Mac 的 App 都汇总在[官网下载页](https://amby.io/zh/download)，各平台的版本、系统要求和安装方法都在那里。iPhone 版正在上架 App Store，现在可以从 [Releases](https://github.com/amby/amby/releases) 下载 `Amby-iOS-unsigned.ipa`，用 AltStore、SideStore 或 Sideloadly 以自己的 Apple ID 安装，需要 iOS 26 及以上（侧载版收不到推送通知）。资源站点和下载器在网页端配置。
+**怎么装 App**：iPhone、Android、Apple TV、Android TV 和 Mac 的 App 都汇总在[官网下载页](https://amby.io/zh/download)，各平台的版本、系统要求和安装方法都在那里。iPhone 版正在上架 App Store，现在可以从 [Releases](https://github.com/ymstu/MovieClaw/releases) 下载 `Amby-iOS-unsigned.ipa`，用 AltStore、SideStore 或 Sideloadly 以自己的 Apple ID 安装，需要 iOS 26 及以上（侧载版收不到推送通知）。资源站点和下载器在网页端配置。
 
 想在新 App 上架、发布新版本时收到邮件？在官网[订阅动态](https://amby.io/zh/download#updates)，登录后选好收信邮箱就行，随时可以退订。
 
@@ -186,7 +186,7 @@ Amby 把一个自主的通用 Agent 装进了影音服务器。打理片库、�
 ### 插件
 
 - 主程序只做通用能力，个性化玩法交给插件：消息通道、下载器、网盘直链这类插件都在
-  [amby-plugins](https://github.com/amby/amby-plugins) 插件仓库，在「设置 → 插件 → 插件市场」里直接安装；也可以手动上传 `.mcplugin`。
+  [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins) 插件仓库，在「设置 → 插件 → 插件市场」里直接安装；也可以手动上传 `.mcplugin`。
 - 想自己写一个？看插件仓库的 `example/GUIDE.md`，或者直接让 AI 助手帮你写。
 
 <a id="boundaries"></a>
@@ -224,7 +224,7 @@ Amby 把一个自主的通用 Agent 装进了影音服务器。打理片库、�
 - **迷你主机、旧电脑或云服务器**：Linux、Windows 都行，x86 和 ARM 用同一个镜像。
 
 前提只有一个：机器上装好 Docker（群晖用自带的 Container Manager，其他 NAS 用各自的 Docker 套件）。
-官方镜像 [`amby/amby`](https://hub.docker.com/r/amby/amby) 单容器跑全部：
+官方镜像 [`ymstu/amby`](https://hub.docker.com/r/ymstu/amby) 单容器跑全部：
 不用另装数据库、不用配 Redis，连 TMDB Key 都已内置（不必自己去申请）。
 同一个标签同时支持 x86_64 与 ARM64。
 
@@ -233,7 +233,7 @@ Amby 把一个自主的通用 Agent 装进了影音服务器。打理片库、�
 ```yaml
 services:
   amby:
-    image: amby/amby:latest
+    image: ymstu/amby:latest
     container_name: amby
     init: true
     ports:
@@ -299,7 +299,7 @@ docker compose up -d
 4. 可选："设置 → 模型接入"接入大模型、"设置 → AI 设定"选默认模型，解锁 AI 助手；"设置 → 自动入库"加一条"源目录 → 目标库"规则，让任意来源的下载也自动入库。
 
 > 只想试一条命令？
-> `docker run -d --name amby --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads amby/amby:latest`
+> `docker run -d --name amby --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads ymstu/amby:latest`
 > 挂载路径的规则和上面完全一样。`-p 7359:7359/udp` 是局域网自动发现，宿主上已有 Jellyfin / Emby 时去掉它。
 
 ### 日常升级：不用重拉镜像
@@ -344,7 +344,7 @@ docker exec -it amby mclaw status   # 容器名按你 compose 里的实际值改
 核对校验和，装进默认 PATH，这样 cron、systemd 和从 Dock 启动的应用也找得到它：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ymstu/MovieClaw/main/scripts/install-cli.sh | sh
 ```
 
 <details>
@@ -353,7 +353,7 @@ curl -fsSL https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.
 PowerShell 接不了 `sh`，所以 Windows 单独一条，装的是同一份东西（amd64 与 ARM64 都覆盖）：
 
 ```powershell
-irm https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.ps1 | iex
+irm https://raw.githubusercontent.com/ymstu/MovieClaw/main/scripts/install-cli.ps1 | iex
 ```
 
 </details>
@@ -464,7 +464,7 @@ PT 站点保持直连（通常直连更快）。
 （官方镜像已内置，自建才需要）。
 
 ```bash
-git clone https://github.com/amby/amby.git
+git clone https://github.com/ymstu/MovieClaw.git
 cd amby
 TMDB_API_KEY=你的key ./scripts/build-image.sh
 #   国内网络加速：      CN_MIRROR=1 TMDB_API_KEY=... ./scripts/build-image.sh
@@ -541,11 +541,11 @@ Web 控制台 `http://127.0.0.1:3000`，健康检查 `http://127.0.0.1:8000/api/
 本 README 自身的结构依据见 [readme-rewrite.md](docs/design/readme-rewrite.md)。
 
 第三方插件，以及每个插件旁边的商店元数据（`store.json`），在
-[amby-plugins](https://github.com/amby/amby-plugins)。怎么写见该仓库的 `example/GUIDE.md`。
+[movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins)。怎么写见该仓库的 `example/GUIDE.md`。
 应用内的插件市场读这个仓库的签名索引；手动上传 `.mcplugin` 也照样能装。
 
 有问题、有建议、发现 Bug，都欢迎开
-[Issue](https://github.com/amby/amby/issues)。
+[Issue](https://github.com/ymstu/MovieClaw/issues)。
 
 ## License
 

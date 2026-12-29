@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,TypographyDashes,TypographyQuotes,TypographyEllipsis">
     <string name="about_datasourcebody">影视资料与图片由你的服务器从 TMDB（themoviedb.org）等来源获取。本产品使用 TMDB API，但未经 TMDB 认可或认证。</string>
     <string name="about_datasourcetitle">数据来源</string>
-    <string name="about_description">Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby</string>
+    <string name="about_description">Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/ymstu/MovieClaw</string>
     <string name="about_licensemissing">（许可全文缺失：%1$s.txt）</string>
     <string name="about_opensourcebody">播放使用 AndroidX Media3（ExoPlayer），与下方各组件一样按各自的开源许可随 App 分发；你可以按各自的许可获取源码、修改并替换。选中组件可查看源码地址与许可全文。</string>
     <string name="about_opensourcetitle">开源组件</string>
@@ -202,7 +202,7 @@
     <string name="media_kind_video">视频</string>
     <string name="oss_compose_name">Jetpack Compose 与 AndroidX</string>
     <string name="oss_ffmpeg_name">FFmpeg 6.0.1（音频解码）</string>
-    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz；编译脚本 apps/android-core/native/ffmpeg/build.sh（https://github.com/amby/amby）</string>
+    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz；编译脚本 apps/android-core/native/ffmpeg/build.sh（https://github.com/ymstu/MovieClaw）</string>
     <string name="oss_freetype_license">FreeType License（FTL）</string>
     <string name="oss_kotlin_name">Kotlin 标准库与 kotlinx.coroutines</string>
     <string name="oss_kotlin_source">https://github.com/JetBrains/kotlin、https://github.com/Kotlin/kotlinx.coroutines</string>

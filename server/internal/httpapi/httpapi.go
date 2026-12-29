@@ -297,6 +297,22 @@ func (a *App) Close() error {
 
 type localeKey struct{}
 
+// requestClientHeader reads the current client header, falling back to the pre-rename one.
+func requestClientHeader(r *http.Request) string {
+	if value := r.Header.Get("X-Amby-Client"); value != "" {
+		return value
+	}
+	return r.Header.Get("X-MovieClaw-Client")
+}
+
+// requestTimezone reads the current header, falling back to the pre-rename client header.
+func requestTimezone(r *http.Request) string {
+	if tz := r.Header.Get("x-amby-timezone"); tz != "" {
+		return tz
+	}
+	return r.Header.Get("x-movieclaw-timezone")
+}
+
 func localeFrom(r *http.Request) string {
 	if v, ok := r.Context().Value(localeKey{}).(string); ok {
 		return v
@@ -403,6 +419,8 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		w.Header().Set("Vary", "Accept-Language, Cookie")
 		if strings.HasPrefix(r.URL.Path, a.Cfg.APIV1Prefix) {
 			w.Header().Set("X-Amby-Spec-Hash", contracts.SpecHash)
+			// Older clients still look for the pre-rename header.
+			w.Header().Set("X-Movieclaw-Spec-Hash", contracts.SpecHash)
 		}
 		ctx := context.WithValue(r.Context(), localeKey{}, locale)
 		r = r.WithContext(ctx)
@@ -898,7 +916,7 @@ func (a *App) requireLogin(w http.ResponseWriter, r *http.Request, locale string
 		writeAppError(w, r, locale, err)
 		return nil, false
 	}
-	tz := r.Header.Get("x-amby-timezone")
+	tz := requestTimezone(r)
 	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, tz); err != nil {
 		writeAppError(w, r, locale, err)
 		return nil, false

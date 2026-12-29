@@ -167,11 +167,11 @@ export struct AboutPage {
       this.Line('版本', this.buildNo.length > 0 ? `${this.version}（${this.buildNo}）` : this.version)
       Divider().color(Theme.line).margin({ left: 16, right: 16 })
       this.LinkLine('项目主页（开源）', (): void => {
-        this.openUrl('https://github.com/amby/amby');
+        this.openUrl('https://github.com/ymstu/MovieClaw');
       })
       Divider().color(Theme.line).margin({ left: 16, right: 16 })
       this.LinkLine('隐私政策', (): void => {
-        this.openUrl('https://github.com/amby/amby/blob/main/docs/privacy-policy.md');
+        this.openUrl('https://github.com/ymstu/MovieClaw/blob/main/docs/privacy-policy.md');
       })
       Divider().color(Theme.line).margin({ left: 16, right: 16 })
       Text('Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，'

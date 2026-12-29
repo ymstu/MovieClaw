@@ -237,7 +237,7 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 		writeAppError(w, r, locale, err)
 		return false
 	}
-	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, r.Header.Get("x-amby-timezone")); err != nil {
+	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, requestTimezone(r)); err != nil {
 		writeAppError(w, r, locale, err)
 		return false
 	}

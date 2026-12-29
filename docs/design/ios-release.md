@@ -36,8 +36,8 @@ App 里不提供「资源与下载」这组服务器配置（订阅规则、资�
    - 套装 ID 选 `io.amby.app`（没有就先在 developer.apple.com → Identifiers 注册，或让
      Xcode 自动签名首次导出时自动注册）；SKU 随意（如 `amby-ios`）。
 5. **App 信息**：
-   - 隐私政策网址：`https://github.com/amby/amby/blob/main/docs/privacy-policy.md`；
-   - 技术支持网址：`https://github.com/amby/amby/issues`；
+   - 隐私政策网址：`https://github.com/ymstu/MovieClaw/blob/main/docs/privacy-policy.md`；
+   - 技术支持网址：`https://github.com/ymstu/MovieClaw/issues`；
    - 类别：娱乐（或摄影与录像）；价格：免费；
    - App 隐私问卷：**不收集任何数据**（数据都在用户自己的服务器上，见隐私政策）；
    - 年龄分级：内容来自用户自己的服务器，按问卷如实填写（「不受限制的网络访问」选是）。
@@ -113,7 +113,7 @@ TestFlight 的用户：用 AltStore / SideStore / Sideloadly 以自己的 Apple 
   「测试内容」（What to Test）里，只写那一端真有的功能：
 
 ```text
-Amby is the client for Amby, a self-hosted media server that people install on their own hardware, such as a NAS. Source code: https://github.com/amby/Amby. One App Store record covers iPhone, iPad, Apple TV and Mac. The interface is in Simplified Chinese; English translations of labels are in parentheses.
+Amby is the client for Amby, a self-hosted media server that people install on their own hardware, such as a NAS. Source code: https://github.com/ymstu/MovieClaw. One App Store record covers iPhone, iPad, Apple TV and Mac. The interface is in Simplified Chinese; English translations of labels are in parentheses.
 
 PREVIOUS REVIEWS (5.6)
 We are sorry. Our Mac test notes mentioned an AI assistant and subscriptions that the Mac app does not have. This was our mistake, never an attempt to hide anything; nothing in the apps is hidden or remotely switched. Reviewers have full administrator access.

@@ -46,7 +46,7 @@ private struct MacGeneralSettings: View {
                         .foregroundStyle(.secondary)
                 }
                 Link(String(localized: .settingsMacUpdateAllReleases),
-                     destination: URL(string: "https://github.com/amby/Amby/releases?q=macos-v&expanded=true")!)
+                     destination: URL(string: "https://github.com/ymstu/MovieClaw/releases?q=macos-v&expanded=true")!)
             }
         }
         .formStyle(.grouped)

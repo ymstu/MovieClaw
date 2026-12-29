@@ -10570,31 +10570,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby"
+            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/ymstu/MovieClaw"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby"
+            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/ymstu/MovieClaw"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Amby is a client for your self-hosted server. Your media, accounts and watch history stay on the server you deploy. The app does not upload data to the developer or any third party. Project: github.com/amby/amby"
+            "value": "Amby is a client for your self-hosted server. Your media, accounts and watch history stay on the server you deploy. The app does not upload data to the developer or any third party. Project: github.com/ymstu/MovieClaw"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Amby ist ein Client für deinen selbst gehosteten Server. Medien, Konten und Wiedergabeverlauf bleiben auf deinem Server. Die App überträgt keine Daten an den Entwickler oder an Dritte. Projekt: github.com/amby/amby"
+            "value": "Amby ist ein Client für deinen selbst gehosteten Server. Medien, Konten und Wiedergabeverlauf bleiben auf deinem Server. Die App überträgt keine Daten an den Entwickler oder an Dritte. Projekt: github.com/ymstu/MovieClaw"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Amby es un cliente para tu servidor autoalojado. Tus medios, cuentas e historial de visualización permanecen en el servidor que tú despliegas. La aplicación no sube datos al desarrollador ni a terceros. Proyecto: github.com/amby/amby"
+            "value": "Amby es un cliente para tu servidor autoalojado. Tus medios, cuentas e historial de visualización permanecen en el servidor que tú despliegas. La aplicación no sube datos al desarrollador ni a terceros. Proyecto: github.com/ymstu/MovieClaw"
           }
         }
       }

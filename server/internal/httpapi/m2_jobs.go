@@ -377,7 +377,7 @@ func (a *App) handleJobCancel(w http.ResponseWriter, r *http.Request) {
 }
 
 func clientOrigin(r *http.Request, p *auth.Principal) string {
-	name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Amby-Client")))
+	name := strings.ToLower(strings.TrimSpace(requestClientHeader(r)))
 	switch name {
 	case "cli", "web", "scheduler":
 		return name

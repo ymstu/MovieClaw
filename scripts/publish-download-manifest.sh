@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tag="${1:?需要 Release tag}"
-repo="${GITHUB_REPOSITORY:-amby/Amby}"
+repo="${GITHUB_REPOSITORY:-ymstu/MovieClaw}"
 download_dir="$(mktemp -d)"
 trap 'rm -rf "$download_dir"' EXIT
 gh release view "$tag" --repo "$repo" --json assets \

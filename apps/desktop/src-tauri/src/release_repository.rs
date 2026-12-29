@@ -12,7 +12,7 @@ mod tests {
 
     #[test]
     fn release_channel_accepts_explicit_github_owner_and_repository() {
-        for value in ["amby/Amby", "community-owner/Amby-Windows", "owner/repo_name.git"] {
+        for value in ["ymstu/MovieClaw", "community-owner/MovieClaw-Windows", "owner/repo_name.git"] {
             assert!(valid_repository(value), "{value}");
         }
         for value in ["", "Amby", "/repo", "owner/", "-owner/repo", "owner-/repo",

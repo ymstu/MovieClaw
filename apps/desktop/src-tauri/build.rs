@@ -5,7 +5,7 @@ fn main() {
     use std::process::Command;
     println!("cargo:rerun-if-env-changed=AMBY_RELEASE_REPOSITORY");
     let repository = std::env::var("AMBY_RELEASE_REPOSITORY")
-        .unwrap_or_else(|_| "amby/Amby".into());
+        .unwrap_or_else(|_| "ymstu/MovieClaw".into());
     assert!(release_repository::valid_repository(&repository), "AMBY_RELEASE_REPOSITORY must be a GitHub owner/repository");
     println!("cargo:rustc-env=AMBY_RELEASE_REPOSITORY={repository}");
     println!("cargo:rerun-if-env-changed=GITHUB_SHA");

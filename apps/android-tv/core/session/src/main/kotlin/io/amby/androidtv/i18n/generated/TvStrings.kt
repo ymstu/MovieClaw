@@ -399,7 +399,7 @@ object TvStrings {
     private fun build_zh_hans_0(map: MutableMap<String, String>) {
         map["about.dataSourceBody"] = "影视资料与图片由你的服务器从 TMDB（themoviedb.org）等来源获取。本产品使用 TMDB API，但未经 TMDB 认可或认证。" // i18n-ignore
         map["about.dataSourceTitle"] = "数据来源" // i18n-ignore
-        map["about.description"] = "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby" // i18n-ignore
+        map["about.description"] = "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/ymstu/MovieClaw" // i18n-ignore
         map["about.licenseMissing"] = "（许可全文缺失：%1\$s.txt）" // i18n-ignore
         map["about.openSourceBody"] = "播放使用 AndroidX Media3（ExoPlayer），与下方各组件一样按各自的开源许可随 App 分发；你可以按各自的许可获取源码、修改并替换。选中组件可查看源码地址与许可全文。" // i18n-ignore
         map["about.openSourceTitle"] = "开源组件" // i18n-ignore
@@ -601,7 +601,7 @@ object TvStrings {
 
     private fun build_zh_hans_1(map: MutableMap<String, String>) {
         map["oss.ffmpeg.name"] = "FFmpeg 6.0.1（音频解码）" // i18n-ignore
-        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz；编译脚本 apps/android-core/native/ffmpeg/build.sh（https://github.com/amby/amby）" // i18n-ignore
+        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz；编译脚本 apps/android-core/native/ffmpeg/build.sh（https://github.com/ymstu/MovieClaw）" // i18n-ignore
         map["oss.freetype.license"] = "FreeType License（FTL）" // i18n-ignore
         map["oss.kotlin.name"] = "Kotlin 标准库与 kotlinx.coroutines" // i18n-ignore
         map["oss.kotlin.source"] = "https://github.com/JetBrains/kotlin、https://github.com/Kotlin/kotlinx.coroutines" // i18n-ignore
@@ -791,7 +791,7 @@ object TvStrings {
     private fun build_en_0(map: MutableMap<String, String>) {
         map["about.dataSourceBody"] = "Metadata and artwork are fetched by your server from sources such as TMDB (themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB."
         map["about.dataSourceTitle"] = "Data sources"
-        map["about.description"] = "Amby is a client for your self-hosted server: your media, accounts, and watch history stay on your own server, and the app sends no data to the developers or any third party. Project home: github.com/amby/amby"
+        map["about.description"] = "Amby is a client for your self-hosted server: your media, accounts, and watch history stay on your own server, and the app sends no data to the developers or any third party. Project home: github.com/ymstu/MovieClaw"
         map["about.licenseMissing"] = "(License text missing: %1\$s.txt)"
         map["about.openSourceBody"] = "Playback uses AndroidX Media3 (ExoPlayer), distributed with the app under its open-source license alongside the components below; you may obtain, modify, and replace their source code under their respective terms. Select a component to view its source URL and full license."
         map["about.openSourceTitle"] = "Open-source components"
@@ -993,7 +993,7 @@ object TvStrings {
 
     private fun build_en_1(map: MutableMap<String, String>) {
         map["oss.ffmpeg.name"] = "FFmpeg 6.0.1 (audio decoding)"
-        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; build script apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)"
+        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; build script apps/android-core/native/ffmpeg/build.sh (https://github.com/ymstu/MovieClaw)"
         map["oss.freetype.license"] = "FreeType License (FTL)"
         map["oss.kotlin.name"] = "Kotlin Standard Library & kotlinx.coroutines"
         map["oss.kotlin.source"] = "https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines"
@@ -1183,7 +1183,7 @@ object TvStrings {
     private fun build_de_0(map: MutableMap<String, String>) {
         map["about.dataSourceBody"] = "Metadaten und Bilder werden von deinem Server über Quellen wie TMDB (themoviedb.org) bezogen. Dieses Produkt nutzt die TMDB-API, ist jedoch nicht von TMDB unterstützt oder zertifiziert."
         map["about.dataSourceTitle"] = "Datenquellen"
-        map["about.description"] = "Amby ist ein Client für deinen selbst gehosteten Server: Deine Medien, Konten und dein Wiedergabeverlauf bleiben auf deinem eigenen Server; die App überträgt keine Daten an Entwickler oder Dritte. Projektseite: github.com/amby/amby"
+        map["about.description"] = "Amby ist ein Client für deinen selbst gehosteten Server: Deine Medien, Konten und dein Wiedergabeverlauf bleiben auf deinem eigenen Server; die App überträgt keine Daten an Entwickler oder Dritte. Projektseite: github.com/ymstu/MovieClaw"
         map["about.licenseMissing"] = "(Lizenztext fehlt: %1\$s.txt)"
         map["about.openSourceBody"] = "Die Wiedergabe nutzt AndroidX Media3 (ExoPlayer) und wird wie die unten aufgeführten Komponenten unter den jeweiligen Open-Source-Lizenzen mit der App ausgeliefert; du kannst den Quellcode gemäß den jeweiligen Lizenzen beziehen, ändern und ersetzen. Wähle eine Komponente für Quelladresse und Lizenztext."
         map["about.openSourceTitle"] = "Open-Source-Komponenten"
@@ -1385,7 +1385,7 @@ object TvStrings {
 
     private fun build_de_1(map: MutableMap<String, String>) {
         map["oss.ffmpeg.name"] = "FFmpeg 6.0.1 (Audio-Dekodierung)"
-        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; Build-Skript apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)"
+        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; Build-Skript apps/android-core/native/ffmpeg/build.sh (https://github.com/ymstu/MovieClaw)"
         map["oss.freetype.license"] = "FreeType License (FTL)"
         map["oss.kotlin.name"] = "Kotlin-Standardbibliothek & kotlinx.coroutines"
         map["oss.kotlin.source"] = "https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines"
@@ -1575,7 +1575,7 @@ object TvStrings {
     private fun build_es_0(map: MutableMap<String, String>) {
         map["about.dataSourceBody"] = "Tu servidor obtiene la información y las imágenes de fuentes como TMDB (themoviedb.org). Este producto utiliza la API de TMDB, pero no está avalado ni certificado por TMDB."
         map["about.dataSourceTitle"] = "Fuentes de datos"
-        map["about.description"] = "Amby es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/amby/amby"
+        map["about.description"] = "Amby es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/ymstu/MovieClaw"
         map["about.licenseMissing"] = "(Falta el texto de la licencia: %1\$s.txt)"
         map["about.openSourceBody"] = "La reproducción utiliza AndroidX Media3 (ExoPlayer), distribuido junto con los componentes siguientes bajo sus respectivas licencias de código abierto; puedes obtener, modificar y reemplazar su código fuente según cada licencia. Selecciona un componente para ver su código fuente y el texto completo de la licencia."
         map["about.openSourceTitle"] = "Componentes de código abierto"
@@ -1777,7 +1777,7 @@ object TvStrings {
 
     private fun build_es_1(map: MutableMap<String, String>) {
         map["oss.ffmpeg.name"] = "FFmpeg 6.0.1 (decodificación de audio)"
-        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)"
+        map["oss.ffmpeg.source"] = "https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/ymstu/MovieClaw)"
         map["oss.freetype.license"] = "FreeType License (FTL)"
         map["oss.kotlin.name"] = "Biblioteca estándar de Kotlin y kotlinx.coroutines"
         map["oss.kotlin.source"] = "https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines"

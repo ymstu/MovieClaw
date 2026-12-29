@@ -215,6 +215,9 @@ func (d *DB) ApplyExtensions(ctx context.Context) error {
 	if err := d.renameColumnIfExists(ctx, "storage_account", "cookie_encrypted", "credentials_encrypted"); err != nil {
 		return fmt.Errorf("apply storage_account.credentials_encrypted extension: %w", err)
 	}
+	if err := d.renameColumnIfExists(ctx, "subscription_download_attempt", "owned_by_movieclaw", "owned_by_amby"); err != nil {
+		return fmt.Errorf("apply subscription_download_attempt.owned_by_amby extension: %w", err)
+	}
 	return nil
 }
 

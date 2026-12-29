@@ -75,7 +75,7 @@ Obsidian、Vercel、Telegram、flomo、滴答清单、Bear），括号里是出�
 - v0.38.0 之前各客户端随服务器一起发布，那时客户端的变化写在服务器说明里，和服务器功能一样按本指南盘点；
   需要的客户端版本照当时的写法写在功能段落里。这些版本的正文末尾不会自动生成「客户端」一节
   （`build-release-body.py` 只对 v0.38.0 起生效），App 的安装包附在那个服务器 Release 上：下载方式
-  写附件的完整直链（`https://github.com/amby/Amby/releases/download/vX.Y.Z/<文件名>`），
+  写附件的完整直链（`https://github.com/ymstu/MovieClaw/releases/download/vX.Y.Z/<文件名>`），
   「需要 App X.Y.Z」在升级须知里统一写一句，强依赖的条目再单独标。
 - 核对时会查出当时就存在、后来才修好的缺陷：只回填**由本版改动引入或首次暴露**、并且会丢数据或卡死的
   （服务起不来、升级失败、数据被删或被改错，如被误标已看；安全漏洞也算；播放转圈、订阅停住不算），写成「已知问题：……
@@ -243,7 +243,7 @@ The situation → what is possible now → where to start, or that it applies au
 
 - Database migration and rollback (only when applicable), limitations and replacement entry points.
 
-Thanks to @someone. Full changes: [vA.B.C → vX.Y.Z](https://github.com/amby/Amby/compare/vA.B.C...vX.Y.Z).
+Thanks to @someone. Full changes: [vA.B.C → vX.Y.Z](https://github.com/ymstu/MovieClaw/compare/vA.B.C...vX.Y.Z).
 
 ---
 

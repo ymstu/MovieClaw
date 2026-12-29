@@ -98,7 +98,7 @@ func (a *App) loadWebhookSetting(ctx context.Context) (webhookSetting, error) {
 	}
 	for i := range setting.Endpoints {
 		ep := &setting.Endpoints[i]
-		if ep.Format == "" {
+		if ep.Format == "" || ep.Format == "movieclaw" {
 			ep.Format = "amby"
 		}
 		if ep.EgressScope == "" {

@@ -136,7 +136,7 @@ func New(opts Options) *Service {
 	}
 	repo := opts.Repo
 	if repo == "" {
-		repo = "amby/amby"
+		repo = "ymstu/MovieClaw"
 	}
 	token := opts.ProcessToken
 	if token == "" {

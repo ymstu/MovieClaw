@@ -56,4 +56,4 @@ The app does not collect information targeted at any particular age group. Serve
 
 ## Contact
 
-For questions about this policy, open an issue in the project repository: https://github.com/amby/amby/issues
+For questions about this policy, open an issue in the project repository: https://github.com/ymstu/MovieClaw/issues

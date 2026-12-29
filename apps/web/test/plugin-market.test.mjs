@@ -181,7 +181,7 @@ test("下载次数：没有就不显示，万以下分组，再往上紧凑", ()
 
 test("反馈链接：官方表单补版本，作者仓库原样打开，没有地址就藏起来", () => {
   const form =
-    "https://github.com/amby/amby-plugins/issues/new?template=plugin.yml&plugin=cloud-115";
+    "https://github.com/movieclaw/movieclaw-plugins/issues/new?template=plugin.yml&plugin=cloud-115";
   const installed = { version: "1.2.3", source: "package", state: "active", previous_version: null, yanked: null };
   const href = feedbackLink(
     plugin({ feedback_url: form, latest: "9.9.9", installed }),
@@ -213,12 +213,12 @@ test("反馈链接：官方表单补版本，作者仓库原样打开，没有�
     feedbackLink(
       plugin({
         feedback_url: null,
-        homepage: "https://github.com/amby/amby-plugins",
+        homepage: "https://github.com/movieclaw/movieclaw-plugins",
         latest: "1.0.0",
       }),
       "0.42.0",
     ),
-    "https://github.com/amby/amby-plugins/issues/new?plugin_version=1.0.0&amby_version=0.42.0",
+    "https://github.com/movieclaw/movieclaw-plugins/issues/new?plugin_version=1.0.0&amby_version=0.42.0",
   );
   assert.equal(
     feedbackLink(

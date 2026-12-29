@@ -160,7 +160,7 @@ func TestLocalVideoEmbyScanNFOAndAssets(t *testing.T) {
 		t.Fatalf("actors=%v", actors)
 	}
 	firstActor := actors[0].(map[string]any)
-	if firstActor["nfo_thumb"] != "https://img.example.com/a.jpg" {
+	if firstActor["thumb_url"] != "https://img.example.com/a.jpg" {
 		t.Fatalf("actor=%v", firstActor)
 	}
 	if rec := doRequest(t, app, http.MethodGet, "/api/v1"+posterURL, "", nil, admin...); rec.Code != http.StatusOK || rec.Body.Len() == 0 {

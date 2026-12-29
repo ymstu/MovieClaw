@@ -220,5 +220,5 @@ app/src/main/java/io/amby/android/
 
 ## 服务端联调
 
-App 与 `amby/amby` Docker 容器直连(默认 `http://<NAS_IP>:3000`);
+App 与 `ymstu/amby` Docker 容器直连(默认 `http://<NAS_IP>:3000`);
 真机与服务器需在同一局域网。过渡期也可用任意 Jellyfin 兼容客户端直连 Amby 验证播放链路。

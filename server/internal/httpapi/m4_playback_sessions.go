@@ -796,6 +796,7 @@ func (a *App) servePartialSegment(w http.ResponseWriter, r *http.Request, sess *
 	w.Header().Set("Content-Type", "video/mp4")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Amby-Partial-Segment", "1")
+	w.Header().Set("X-MovieClaw-Partial-Segment", "1")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 	if flusher != nil {

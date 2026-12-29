@@ -6,7 +6,7 @@ module.exports=async({route,req,res,state,url,body,json,ok})=>{
  if(req.method==='GET' && ['settings','settings.js','settings.css'].includes(asset)){
   const path=require('node:path'),fs=require('node:fs');
   res.writeHead(200,{'Content-Type':asset==='settings'?'text/html':asset.endsWith('.js')?'text/javascript':'text/css','Cache-Control':'no-store'});
-  res.end(fs.readFileSync(path.resolve(__dirname,'../../../../plugins/watch-presence',asset==='settings'?'settings.html':asset)));return true;
+  res.end(fs.readFileSync(path.resolve(__dirname,'watch-presence',asset==='settings'?'settings.html':asset)));return true;
  }
  if(state.friendsDelay)await new Promise(resolve=>setTimeout(resolve,state.friendsDelay));
  state.friendsPreferences ||= {};const account=state.username || 'fixture';state.friendsPreferences[account] ||= {share_enabled:false,library_ids:[]};

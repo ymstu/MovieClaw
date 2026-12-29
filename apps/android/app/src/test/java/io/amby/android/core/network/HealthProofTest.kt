@@ -9,16 +9,16 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * /health 主机签名校验。向量是服务端（Python cryptography）真实签出来的。
+ * /health 主机签名校验。向量是按服务端 `amby-health` 签名消息生成的测试密钥对。
  *
  * Android 的系统密码库没有 `EdDSA` 这个算法名（Android 16 实测 NoSuchAlgorithmException），
  * 而 JDK 自带——所以这里先摘掉 JDK 里提供 EdDSA 的 Provider，按 Android 的条件跑。
  */
 class HealthProofTest {
-    private val hostKey = "jwj-1mXU5vSSs9R4tjcvJrd2EHRCaUAhb0VUMwicTTo"
+    private val hostKey = "l861HAlcVWMfudfpmH2hZmxAve7yHL4Mog4Z012wDqE"
     private val instanceId = "da940e01e32ae42c8bde610c721bc2a4"
     private val nonce = "WycSLlu_RPhSe3jAqBXoOg"
-    private val proof = "JFzN6b6ttS-tCiqpVY-yxuVPeNxwPYD_00bWuMrDYrdnlsu7gA0PWSLjNUCe1SCzs_DlaQP5cc-nBkdXrOpFDg"
+    private val proof = "3buNbWe3907HFvj2aPMv5oikkKVuXcY7ogHLrIsXfx58r0RVHlqzTgLOzx3ReI9PJhNk7YUc2vCFXTArlrJwDQ"
 
     private val removed = mutableListOf<Pair<Provider, Int>>()
 

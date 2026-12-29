@@ -51,7 +51,7 @@ if str(HERE) not in sys.path:
 
 import m6_ed25519  # noqa: E402
 
-REPO = "ymstu/Amby"
+REPO = "ymstu/MovieClaw"
 ALEMBIC_HEAD = "c4e8a1d7f293"
 COOKIE_NAME = "amby_session"
 ARTIFACT_NAME = "amby-linux-amd64.tar.gz"

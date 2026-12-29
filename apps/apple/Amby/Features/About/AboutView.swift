@@ -14,10 +14,10 @@ struct AboutView: View {
         List {
             SettingsFormSection {
                 LabeledContent(String(localized: .settingsDevicesApprovalVersion), value: Self.versionText)
-                Link(destination: URL(string: "https://github.com/amby/amby")!) {
+                Link(destination: URL(string: "https://github.com/ymstu/MovieClaw")!) {
                     Label(String(localized: .settingsAboutProjectHome), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
-                Link(destination: URL(string: "https://github.com/amby/amby/blob/main/docs/privacy-policy.md")!) {
+                Link(destination: URL(string: "https://github.com/ymstu/MovieClaw/blob/main/docs/privacy-policy.md")!) {
                     Label(String(localized: .settingsAboutPrivacyPolicy), systemImage: "hand.raised")
                 }
             } footer: {

@@ -194,7 +194,7 @@ func (a *App) missingPinyinSortTitles(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer cacheRows.Close()
+	defer func() { _ = cacheRows.Close() }()
 	for cacheRows.Next() {
 		var key string
 		if err := cacheRows.Scan(&key); err != nil {

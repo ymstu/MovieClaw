@@ -87,7 +87,7 @@ func Load() (Config, error) {
 		UpdateAPIBaseURL:     envOr("UPDATE_API_BASE_URL", "https://api.github.com"),
 		UpdateDownloadMirror: envOr("UPDATE_DOWNLOAD_MIRROR", ""),
 		UpdateManifestPubKey: envOr("UPDATE_MANIFEST_PUBKEY", ""),
-		UpdateRepo:           envOr("UPDATE_REPO", "amby/amby"),
+		UpdateRepo:           envOr("UPDATE_REPO", "ymstu/MovieClaw"),
 		Pan115WebAPIBase:     os.Getenv("PAN115_WEBAPI_BASE"),
 		Pan115ProAPIBase:     os.Getenv("PAN115_PROAPI_BASE"),
 		Pan115MyAPIBase:      os.Getenv("PAN115_MY_API_BASE"),

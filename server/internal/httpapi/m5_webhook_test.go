@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -133,7 +134,7 @@ func TestWebhookConfigSecretLifecycleCatalogAndValidation(t *testing.T) {
 		t.Fatalf("default endpoints=%v", view["endpoints"])
 	}
 	catalog := view["catalog"].([]any)
-	if len(catalog) != 38 {
+	if len(catalog) != 37 {
 		t.Fatalf("catalog length=%d", len(catalog))
 	}
 	first := catalog[0].(map[string]any)
@@ -893,5 +894,20 @@ func TestWebhookDeliveryStoreRingBufferUnit(t *testing.T) {
 	}
 	if records[0].EventID != "ev-54" || records[len(records)-1].EventID != "ev-5" {
 		t.Fatalf("order=%s..%s", records[0].EventID, records[len(records)-1].EventID)
+	}
+}
+
+func TestWebhookLegacyMovieclawFormatLoadsAsAmby(t *testing.T) {
+	app := newTestApp(t)
+	raw := `{"enabled":true,"endpoints":[{"id":"legacy","name":"Legacy","url":"http://example.invalid/hook","format":"movieclaw","enabled":true,"events":["playback.started"],"secret":"mcwh_test","egress_scope":"lan"}]}`
+	if err := app.Store.SetRaw(context.Background(), webhookNamespace, raw); err != nil {
+		t.Fatal(err)
+	}
+	setting, err := app.loadWebhookSetting(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(setting.Endpoints) != 1 || setting.Endpoints[0].Format != "amby" {
+		t.Fatalf("endpoints = %+v", setting.Endpoints)
 	}
 }

@@ -405,7 +405,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed-db", type=Path, required=True)
     parser.add_argument("--secret-key", type=Path, required=True)
     parser.add_argument("--go-image", default="ymstu/amby:v1.0.0")
-    parser.add_argument("--python-image", default="amby/amby:latest")
+    parser.add_argument("--python-image", default="ymstu/amby:latest")
     parser.add_argument("--go-binary", type=Path, default=None)
     parser.add_argument("--port", type=int, default=7310)
     parser.add_argument("--timeout", type=float, default=180.0)

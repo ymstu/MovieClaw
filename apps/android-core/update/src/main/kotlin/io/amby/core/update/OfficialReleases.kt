@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
 class OfficialReleases(
     private val product: String,
     private val http: OkHttpClient = defaultClient,
-    private val apiBase: String = "https://api.github.com/repos/amby/amby",
+    private val apiBase: String = "https://api.github.com/repos/ymstu/MovieClaw",
 ) {
     /** 最新正式版与它的 APK 直链 */
     data class Found(val release: ClientReleaseView, val apkUrl: String)

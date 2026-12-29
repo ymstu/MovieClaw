@@ -121,7 +121,7 @@ func (u *m6Upstream) handle(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 		_, _ = w.Write(raw)
 	}
-	if strings.HasPrefix(path, "/github/repos/amby/amby") {
+	if strings.HasPrefix(path, "/github/repos/ymstu/MovieClaw") {
 		if u.releaseStatus != 0 {
 			for k, values := range u.releaseHeaders {
 				for _, v := range values {

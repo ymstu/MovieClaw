@@ -12,7 +12,7 @@
 - [ ] 拉代码：
       ```bash
       mkdir -p ~/workspace && cd ~/workspace
-      git clone https://github.com/amby/amby.git && cd amby
+      git clone https://github.com/ymstu/MovieClaw.git && cd amby
       ```
       已有仓库的机器改为 `git fetch origin && git checkout main && git pull --ff-only`，
       打包前 `git status` 干净、`git log -1 --oneline` 与 GitHub 上 main 最新提交一致（打的就是这个提交）
@@ -43,8 +43,8 @@
 - [ ] App → 新建 App：平台 iOS、名称 Amby（被占用就换）、主要语言简体中文、
       套装 ID `io.amby.app`、SKU `amby-ios`
 - [ ] App 信息：
-  - [ ] 隐私政策网址 `https://github.com/amby/amby/blob/main/docs/privacy-policy.md`
-  - [ ] 技术支持网址 `https://github.com/amby/amby/issues`
+  - [ ] 隐私政策网址 `https://github.com/ymstu/MovieClaw/blob/main/docs/privacy-policy.md`
+  - [ ] 技术支持网址 `https://github.com/ymstu/MovieClaw/issues`
   - [ ] 类别「娱乐」，价格免费
   - [ ] App 隐私问卷：**不收集数据**
   - [ ] 年龄分级问卷（「不受限制的网络访问」选是）

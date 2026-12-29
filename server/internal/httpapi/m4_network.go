@@ -156,14 +156,28 @@ func (a *App) loadNetworkEgressSetting(ctx context.Context) (networkEgressSettin
 	return setting, nil
 }
 
+func normalizeProxyService(service string) string {
+	switch service {
+	case "movieclaw_push":
+		return "amby_push"
+	case "douban", "amby_cloud", "movieclaw_cloud":
+		return ""
+	}
+	return service
+}
+
 // filterProxyServices drops services that never route through the proxy
-// (Douban is always direct) and keeps an empty list non-nil for JSON output.
+// (Douban is always direct), maps legacy names and deduplicates while keeping
+// an empty list non-nil for JSON output.
 func filterProxyServices(list []string) []string {
 	out := make([]string, 0, len(list))
+	seen := make(map[string]bool, len(list))
 	for _, service := range list {
-		if service == "douban" || service == "amby_cloud" {
+		service = normalizeProxyService(service)
+		if service == "" || seen[service] {
 			continue
 		}
+		seen[service] = true
 		out = append(out, service)
 	}
 	return out
@@ -450,15 +464,7 @@ func (a *App) handleNetworkConfigPut(w http.ResponseWriter, r *http.Request) {
 	if pypiPtr != nil {
 		pypiValue = strings.TrimRight(strings.TrimSpace(*pypiPtr), "/")
 	}
-	deduped := map[string]bool{}
-	services := make([]string, 0, len(proxyServices))
-	for _, s := range proxyServices {
-		if s == "douban" || s == "amby_cloud" || deduped[s] {
-			continue
-		}
-		deduped[s] = true
-		services = append(services, s)
-	}
+	services := filterProxyServices(proxyServices)
 	sort.Strings(services)
 	saved := networkEgressSetting{
 		ProxyMode:        proxyMode,

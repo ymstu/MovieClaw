@@ -46,17 +46,17 @@ func TestOpenAppliesBaselineAndVerifiesPragmas(t *testing.T) {
 	if wasmTables != 9 {
 		t.Errorf("wasm plugin extension tables = %d, want 9", wasmTables)
 	}
-	if tables != 90 {
-		t.Errorf("explicit tables = %d, want 90", tables)
+	if tables != 93 {
+		t.Errorf("explicit tables = %d, want 93", tables)
 	}
-	if domain != 85 {
-		t.Errorf("domain tables = %d, want 85", domain)
+	if domain != 88 {
+		t.Errorf("domain tables = %d, want 88", domain)
 	}
 	if triggers != 8 {
 		t.Errorf("triggers = %d, want 8", triggers)
 	}
-	if indexes != 226 {
-		t.Errorf("explicit indexes = %d, want 226", indexes)
+	if indexes != 231 {
+		t.Errorf("explicit indexes = %d, want 231", indexes)
 	}
 	if err := database.ApplyExtensions(ctx); err != nil {
 		t.Fatalf("ApplyExtensions second run: %v", err)
@@ -113,5 +113,52 @@ func TestUnknownAlembicRevisionRejected(t *testing.T) {
 	_, err = Open(ctx, path, 16)
 	if err == nil || !strings.Contains(err.Error(), "unsupported alembic revision") {
 		t.Fatalf("expected unsupported alembic revision error, got %v", err)
+	}
+}
+
+func TestApplyExtensionsRenamesLegacyOwnedByColumn(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "amby.db")
+	database, err := Open(ctx, path, 16)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	if _, err := database.SQL.ExecContext(ctx,
+		"ALTER TABLE subscription_download_attempt RENAME COLUMN owned_by_amby TO owned_by_movieclaw"); err != nil {
+		t.Fatalf("simulate legacy schema: %v", err)
+	}
+	if err := database.Close(); err != nil {
+		t.Fatal(err)
+	}
+	database, err = Open(ctx, path, 16)
+	if err != nil {
+		t.Fatalf("reopen legacy DB: %v", err)
+	}
+	defer func() { _ = database.Close() }()
+	rows, err := database.SQL.QueryContext(ctx, "PRAGMA table_info(subscription_download_attempt)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var hasNew, hasOld bool
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, typ string
+		var defaultValue any
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &pk); err != nil {
+			t.Fatal(err)
+		}
+		if name == "owned_by_amby" {
+			hasNew = true
+		}
+		if name == "owned_by_movieclaw" {
+			hasOld = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if !hasNew || hasOld {
+		t.Fatalf("columns: owned_by_amby=%v owned_by_movieclaw=%v", hasNew, hasOld)
 	}
 }

@@ -791,10 +791,10 @@ func (s *Service) RecordRequestLanguage(ctx context.Context, p *Principal, local
 }
 
 var (
-	appUAPattern      = regexp.MustCompile(`Amby-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+-]+)`)
+	appUAPattern      = regexp.MustCompile(`(?:Amby|MovieClaw)-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+-]+)`)
 	appSysPattern     = regexp.MustCompile(`\b(iOS|iPadOS|tvOS|macOS|Android) ([0-9.]+)`)
 	harmonySysPattern = regexp.MustCompile(`\b(OpenHarmony|HarmonyOS)[- ]([0-9.]+)`)
-	appModelPattern   = regexp.MustCompile(`Amby-[^/]+/\S+ \(([^;)]+);`)
+	appModelPattern   = regexp.MustCompile(`(?:Amby|MovieClaw)-[^/]+/\S+ \(([^;)]+);`)
 )
 
 var appClients = map[string][2]string{

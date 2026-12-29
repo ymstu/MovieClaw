@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,TypographyDashes,TypographyQuotes,TypographyEllipsis">
     <string name="about_datasourcebody">Metadata and artwork are fetched by your server from sources such as TMDB (themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="about_datasourcetitle">Data sources</string>
-    <string name="about_description">Amby is a client for your self-hosted server: your media, accounts, and watch history stay on your own server, and the app sends no data to the developers or any third party. Project home: github.com/amby/amby</string>
+    <string name="about_description">Amby is a client for your self-hosted server: your media, accounts, and watch history stay on your own server, and the app sends no data to the developers or any third party. Project home: github.com/ymstu/MovieClaw</string>
     <string name="about_licensemissing">(License text missing: %1$s.txt)</string>
     <string name="about_opensourcebody">Playback uses AndroidX Media3 (ExoPlayer), distributed with the app under its open-source license alongside the components below; you may obtain, modify, and replace their source code under their respective terms. Select a component to view its source URL and full license.</string>
     <string name="about_opensourcetitle">Open-source components</string>
@@ -202,7 +202,7 @@
     <string name="media_kind_video">Video</string>
     <string name="oss_compose_name">Jetpack Compose &amp; AndroidX</string>
     <string name="oss_ffmpeg_name">FFmpeg 6.0.1 (audio decoding)</string>
-    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; build script apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)</string>
+    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; build script apps/android-core/native/ffmpeg/build.sh (https://github.com/ymstu/MovieClaw)</string>
     <string name="oss_freetype_license">FreeType License (FTL)</string>
     <string name="oss_kotlin_name">Kotlin Standard Library &amp; kotlinx.coroutines</string>
     <string name="oss_kotlin_source">https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines</string>

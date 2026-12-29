@@ -302,5 +302,5 @@ http.createServer(async (req, res) => {
     if (/^\/playback\/sessions\/[^/]+$/.test(route) && req.method === 'DELETE') { state.stopped.push(route.split('/').pop()); return json(res, ok(null)); }
     if (route.endsWith('/ping') || route === '/playback/progress') return json(res, ok(null));
     return json(res, { message: `fixture has no route: ${route}` }, 404);
-  } catch (error) { json(res, { message: error.message }, 500); }
+  } catch (error) { if (!res.headersSent) json(res, { message: error.message }, 500); else res.destroy(); }
 }).listen(4179, '127.0.0.1');

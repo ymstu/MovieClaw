@@ -8,7 +8,7 @@ import { preferences } from '@kit.ArkData';
  */
 export class PrivacyConsent {
   /** 隐私政策全文链接（与「关于」页一致） */
-  static readonly POLICY_URL: string = 'https://github.com/amby/amby/blob/main/docs/privacy-policy.md';
+  static readonly POLICY_URL: string = 'https://github.com/ymstu/MovieClaw/blob/main/docs/privacy-policy.md';
   private static readonly storeName: string = 'amby_ui';
   private static readonly key: string = 'privacy_consent_v1';
   private static readonly agreedAtKey: string = 'privacy_consent_at_v1';
