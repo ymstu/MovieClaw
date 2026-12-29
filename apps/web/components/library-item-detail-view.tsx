@@ -224,6 +224,22 @@ export function LibraryItemDetailView({
   // 剧集详情的 Hero 与分集区必须指向同一集；电影保持为 null。
   const [selectedSeriesEpisode, setSelectedSeriesEpisode] =
     useState<SelectedEpisodeContext | null>(null);
+  // 默认不预选分集，但顶部操作行仍需一个播放入口：分集区把本季锚点
+  // （接着看的那一集，没看过时为第一集）同步过来，只供操作行使用，
+  // 不改变分集选中态、标题下的选中集文案和整剧简介。
+  const [anchorEpisodeState, setAnchorEpisodeState] = useState<{
+    mediaItemId: number;
+    selection: SelectedEpisodeContext | null;
+  } | null>(null);
+  const anchorSeriesEpisode =
+    anchorEpisodeState?.mediaItemId === mediaItemId ? anchorEpisodeState.selection : null;
+  const actionSeriesEpisode = selectedSeriesEpisode ?? anchorSeriesEpisode;
+  const handleAnchorEpisodeChange = useCallback(
+    (selection: SelectedEpisodeContext | null) => {
+      setAnchorEpisodeState({ mediaItemId, selection });
+    },
+    [mediaItemId],
+  );
   // 顶部文件选择器由父级控制，分辨率才能与音轨、字幕同步切换。
   const [selectedTrackFileId, setSelectedTrackFileId] = useState<number | null>(null);
   // 当前播放单元的观看记录（上次看到哪 / 是否看完）。播放按钮据此在
@@ -251,13 +267,13 @@ export function LibraryItemDetailView({
       // 电影与其他库条目都是单一播放单元 (0, 0)
       return { media_item_id: detail.media_item_id, season_number: 0, episode_number: 0 };
     }
-    if (!selectedSeriesEpisode) return null;
+    if (!actionSeriesEpisode) return null;
     return {
       media_item_id: detail.media_item_id,
-      season_number: selectedSeriesEpisode.seasonNumber,
-      episode_number: selectedSeriesEpisode.episode.episode_number,
+      season_number: actionSeriesEpisode.seasonNumber,
+      episode_number: actionSeriesEpisode.episode.episode_number,
     };
-  }, [detail, selectedSeriesEpisode]);
+  }, [detail, actionSeriesEpisode]);
 
   // 单元三元组的字符串形式：detail 每次轮询都是新对象，直接依赖 playUnit
   // 会让刮削期间每两秒重查一次续播点。
@@ -574,6 +590,12 @@ export function LibraryItemDetailView({
     : (selectedSeriesEpisode?.files ?? []);
   // 音轨/规格只认在位文件：缺失与待回收的版本都不该被当作可播内容展示
   const availableTrackFiles = trackFiles.filter((file) => file.state === "in_place");
+  // 操作行在未手动选集时落在锚点集上，保证播放/收藏/已看按钮行始终可用；
+  // 轨道、章节、文件区和选中集文案仍只跟随手动选中的分集。
+  const actionTrackFiles = isMovie
+    ? detail.files
+    : (actionSeriesEpisode?.files ?? []);
+  const actionAvailableTrackFiles = actionTrackFiles.filter((file) => file.state === "in_place");
   // 重复文件入口（docs/design/library-duplicate-files.md §5）：同一单元（电影 = 条目，
   // 剧集 = 某季某集）有两个以上在位文件时，文件区标题旁给「处理重复」，跳到管理页
   // 重复文件标签并按本条目筛选——同一张表只有一处
@@ -933,7 +955,7 @@ export function LibraryItemDetailView({
               位置刻意排在音轨 / 字幕之后：这一屏的动线是「先挑版本与轨道，
               再决定开播」，播放键作为这段选择的落点，而不是把它插在标题与
               轨道之间、把一次连续的阅读切成两截。 */}
-          {availableTrackFiles.length > 0 && (isMovie || selectedSeriesEpisode) && (
+          {actionAvailableTrackFiles.length > 0 && (
             <PlayAction
               watched={watched}
               favorite={favorite}
@@ -947,7 +969,7 @@ export function LibraryItemDetailView({
                       ...playUnit,
                       file_id: pickedVersionFileId(
                         selectedTrackFileId,
-                        availableTrackFiles.map((file) => file.id),
+                        actionAvailableTrackFiles.map((file) => file.id),
                       ),
                     }
                   : undefined
@@ -962,19 +984,19 @@ export function LibraryItemDetailView({
                 router.push(
                   playHref(detail.media_item_id, {
                     season:
-                      !isMovie && selectedSeriesEpisode
-                        ? selectedSeriesEpisode.seasonNumber
+                      !isMovie && actionSeriesEpisode
+                        ? actionSeriesEpisode.seasonNumber
                         : undefined,
                     episode:
-                      !isMovie && selectedSeriesEpisode
-                        ? selectedSeriesEpisode.episode.episode_number
+                      !isMovie && actionSeriesEpisode
+                        ? actionSeriesEpisode.episode.episode_number
                         : undefined,
                     // 用户在版本选择器里明确选过：播放页锁定这个文件起播，
                     // 不做多版本自动择优（否则 720p 测试直出会压过 4K 转码）。
                     // 没碰过选择器（默认高亮的第一个）不锁：交给服务端按观看场景择优
                     fileId: pickedVersionFileId(
                       selectedTrackFileId,
-                      availableTrackFiles.map((file) => file.id),
+                      actionAvailableTrackFiles.map((file) => file.id),
                     ),
                   }) as Route,
                 );
@@ -1035,6 +1057,7 @@ export function LibraryItemDetailView({
             initialSeason={initialSeason}
             initialEpisode={initialEpisode}
             onEpisodeChange={setSelectedSeriesEpisode}
+            onAnchorChange={handleAnchorEpisodeChange}
             refreshKey={episodesVersion}
             externalPlayer
             airCalendar={{
@@ -1900,6 +1923,7 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
   initialSeason,
   initialEpisode,
   onEpisodeChange,
+  onAnchorChange,
   fetchEpisodes,
   refreshKey = 0,
   airCalendar,
@@ -1910,6 +1934,8 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
   initialSeason?: number;
   initialEpisode?: number;
   onEpisodeChange?: (selection: SelectedEpisodeContext<F> | null) => void;
+  /** 未手动选集时供顶部操作行使用的锚点集（本季接着看 / 第一集） */
+  onAnchorChange?: (selection: SelectedEpisodeContext<F> | null) => void;
   /** 分集数据源；缺省按库详情接口拉。影片分享页传访客通道的取数函数 */
   fetchEpisodes?: (mediaItemId: number, season: number) => Promise<SeasonEpisodes>;
   /** 变化即静默重拉本季分集（页面内改了观看状态后），不重置选中集与滚动位置 */
@@ -2057,6 +2083,21 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
     [data],
   );
   const anchor = useMemo(() => (data ? seasonAnchor(data) : null), [data]);
+  useEffect(() => {
+    if (!onAnchorChange) return;
+    const episode =
+      data?.season_number === season && anchor != null
+        ? (data.episodes.find((e) => e.episode_number === anchor) ?? null)
+        : null;
+    if (!episode) {
+      onAnchorChange(null);
+      return;
+    }
+    const files = (episode.file_ids ?? [])
+      .map((id) => filesById.get(id))
+      .filter((f): f is F => Boolean(f));
+    onAnchorChange({ seasonNumber: season, episode, files });
+  }, [anchor, data, filesById, onAnchorChange, season]);
   // 「接着看」只标有观看记录的季：一集都没碰过的季，锚点只是退回规则落的第一集，标了是噪音
   const watched = data?.episodes.some((e) => e.played || e.position_ms > 0) ?? false;
   const currentRange =
