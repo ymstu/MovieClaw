@@ -12,6 +12,7 @@ import (
 var (
 	cloudStandaloneEpisodeRe = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(?:ep|e)[\s._-]?(\d{1,3})(?:[^a-z0-9]|$)`)
 	cloudDashEpisodeRe       = regexp.MustCompile(`(?:^|\s-\s)(\d{1,3})(?:\s*[\[\(]|$)`)
+	cloudLeadingEpisodeRe    = regexp.MustCompile(`(?i)^(\d{1,3})(?:\s*-\s*|\s+)(?:4k|8k|\d{3,4}p)(?:[^a-z0-9]|$)`)
 	cloudNumericStemRe       = regexp.MustCompile(`^\d{1,3}$`)
 )
 
@@ -22,6 +23,11 @@ func cloudStandaloneEpisode(stem string) int {
 		}
 	}
 	if m := cloudDashEpisodeRe.FindStringSubmatch(stem); m != nil {
+		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
+			return n
+		}
+	}
+	if m := cloudLeadingEpisodeRe.FindStringSubmatch(strings.TrimSpace(stem)); m != nil {
 		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
 			return n
 		}
@@ -136,11 +142,6 @@ func DetectCloudEpisodes(paths []string, preferredSeason int) (int, []int) {
 	if len(bySeason) == 0 {
 		return 0, nil
 	}
-	if preferredSeason >= 0 {
-		if eps := bySeason[preferredSeason]; len(eps) > 0 {
-			return preferredSeason, sortedEpisodeSet(eps)
-		}
-	}
 	known := make([]int, 0, len(bySeason))
 	for season := range bySeason {
 		if season >= 0 {
@@ -148,8 +149,25 @@ func DetectCloudEpisodes(paths []string, preferredSeason int) (int, []int) {
 		}
 	}
 	sort.Ints(known)
+	mergeSeasonless := func(season int, eps map[int]bool) []int {
+		merged := make(map[int]bool, len(eps))
+		for ep := range eps {
+			merged[ep] = true
+		}
+		if len(known) <= 1 {
+			for ep := range bySeason[-1] {
+				merged[ep] = true
+			}
+		}
+		return sortedEpisodeSet(merged)
+	}
+	if preferredSeason >= 0 {
+		if eps := bySeason[preferredSeason]; len(eps) > 0 {
+			return preferredSeason, mergeSeasonless(preferredSeason, eps)
+		}
+	}
 	if len(known) == 1 {
-		return known[0], sortedEpisodeSet(bySeason[known[0]])
+		return known[0], mergeSeasonless(known[0], bySeason[known[0]])
 	}
 	if len(known) == 0 {
 		season := preferredSeason

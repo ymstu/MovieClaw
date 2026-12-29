@@ -1,10 +1,14 @@
 package httpapi
 
 import (
+	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/movieclaw/movieclaw/server/internal/auth"
 )
 
 func TestCloudTVShareImportAutoDetectsEpisodes(t *testing.T) {
@@ -105,5 +109,47 @@ func TestCloudTVImportWithoutEpisodesFailsWhenUndetectable(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "未能自动检测到集数") {
 		t.Fatalf("body=%s", rec.Body.String())
+	}
+}
+
+func TestCloudTVImportCompletesWhenClientContextCanceled(t *testing.T) {
+	app, fake, tmdb := newCloudTestApp(t)
+	const totalEpisodes = 12
+	tmdb.addShow(913, "后台导入剧集", 2024, totalEpisodes)
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	entries := make([]map[string]any, 0, totalEpisodes)
+	for ep := 1; ep <= totalEpisodes; ep++ {
+		entries = append(entries, map[string]any{
+			"fid": fmt.Sprintf("sfid-%d", ep), "file_name": fmt.Sprintf("Background.Show.S01E%02d.mkv", ep),
+			"size": 100, "file": true, "share_fid_token": fmt.Sprintf("t%d", ep),
+		})
+	}
+	fake.mu.Lock()
+	fake.shareEntries = map[string][]map[string]any{"0": entries}
+	fake.mu.Unlock()
+	libID := createCloudLibrary(t, app, admin, "tv", true, "")
+
+	body := fmt.Sprintf(`{"provider":"quark","account_id":%d,"share_url":"https://pan.quark.cn/s/tvbg1","title":"后台导入剧集","tmdb_id":913,"year":2024,"season":1}`, accountID)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/libraries/%d/cloud-import", libID), strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req = req.WithContext(withPrincipal(ctx, &auth.Principal{Kind: "admin", Name: "admin", IsAdmin: true}))
+	rec := httptest.NewRecorder()
+	app.Router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var count int
+	if err := app.DB.SQL.QueryRowContext(context.Background(),
+		`SELECT COUNT(*) FROM library_file WHERE library_id = ?`, libID).Scan(&count); err != nil {
+		t.Fatalf("count library files: %v", err)
+	}
+	if count != totalEpisodes {
+		t.Fatalf("library files=%d want %d", count, totalEpisodes)
+	}
+	if calls := tmdb.callCount("/3/tv/913"); calls >= totalEpisodes {
+		t.Fatalf("tmdb profile fetched %d times, expected cached reuse", calls)
 	}
 }

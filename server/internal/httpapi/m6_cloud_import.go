@@ -115,7 +115,7 @@ func (a *App) handleCloudImportValidate(w http.ResponseWriter, r *http.Request) 
 }
 
 func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
+	ctx := context.WithoutCancel(r.Context())
 	locale := localeFrom(r)
 	p, ok := a.requireLogin(w, r, locale)
 	if !ok {

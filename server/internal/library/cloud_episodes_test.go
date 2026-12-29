@@ -56,3 +56,33 @@ func TestDetectCloudEpisodesParsesCommonMarkers(t *testing.T) {
 		t.Fatalf("ambiguous season=%d episodes=%v", season, episodes)
 	}
 }
+
+func TestDetectCloudEpisodesLeadingNumberAndSeasonless(t *testing.T) {
+	season, episodes := DetectCloudEpisodes([]string{
+		"Share/219-4K.mkv",
+		"Share/194 4k.mkv",
+		"Share/191 4k改.mp4",
+		"Share/2024 4k.mp4",
+	}, 1)
+	if season != 1 || !reflect.DeepEqual(episodes, []int{191, 194, 219}) {
+		t.Fatalf("leading season=%d episodes=%v", season, episodes)
+	}
+
+	season, episodes = DetectCloudEpisodes([]string{
+		"Share/001-100/S05E001.mp4",
+		"Share/001-100/S05E002.mp4",
+		"Share/194 4k.mp4",
+		"Share/219-4K.mkv",
+	}, 5)
+	want := []int{1, 2, 194, 219}
+	if season != 5 || !reflect.DeepEqual(episodes, want) {
+		t.Fatalf("mixed season=%d episodes=%v", season, episodes)
+	}
+	season, episodes = DetectCloudEpisodes([]string{
+		"Share/001-100/S05E001.mp4",
+		"Share/194 4k.mp4",
+	}, 1)
+	if season != 5 || !reflect.DeepEqual(episodes, []int{1, 194}) {
+		t.Fatalf("single season merge=%d episodes=%v", season, episodes)
+	}
+}

@@ -239,6 +239,7 @@ func cloudTargets(meta *LibraryRoots, title string, season int, episodes []int) 
 // library files. It never calls Quark. Normal libraries get .strm files;
 // virtual libraries get library_file rows immediately.
 func (s *Service) ImportCloudMagnet(ctx context.Context, in CloudImportInput) (*CloudImportResult, error) {
+	ctx, _ = withImportCache(ctx)
 	meta, err := s.Meta(ctx, in.LibraryID)
 	if err != nil {
 		return nil, err
