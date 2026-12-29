@@ -889,6 +889,9 @@
     "accountRequired": "Bitte zuerst ein verfügbares Quark-Konto auswählen",
     "invalidSelection": "Bitte eine Datei zum Herunterladen auswählen",
     "importFailed": "Cloud-Import fehlgeschlagen: {reason}",
-    "prepareFailed": "Vorbereiten der Cloud-Ressource fehlgeschlagen: {reason}"
+    "shareInvalid": "Der Quark-Freigabelink ist ungültig oder abgelaufen: {reason}",
+    "prepareFailed": "Vorbereiten der Cloud-Ressource fehlgeschlagen: {reason}",
+    "episodesNotFound": "Folgen konnten nicht automatisch erkannt werden; bitte Staffel und Folgen eingeben und erneut versuchen",
+    "episodesDetectFailed": "Automatische Folienerkennung fehlgeschlagen: {reason}"
   }
 }

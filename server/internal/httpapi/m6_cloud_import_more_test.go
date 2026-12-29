@@ -711,6 +711,13 @@ func TestCloudImportValidationAndSiteMagnetPaths(t *testing.T) {
 	oldSearch := siteSearchBaseURL
 	siteSearchBaseURL = func(cfg sites.SiteConfig) string { return uhdcSrv.URL }
 	t.Cleanup(func() { siteSearchBaseURL = oldSearch })
+	fake.mu.Lock()
+	fake.shareEntries = map[string][]map[string]any{
+		"0": {
+			{"fid": "sfid-uhdc", "file_name": "UHDC.Movie.2024.mkv", "size": 1000, "file": true, "share_fid_token": "tuhdc"},
+		},
+	}
+	fake.mu.Unlock()
 	rec = doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/libraries/%d/cloud-import", libID),
 		fmt.Sprintf(`{"provider":"quark","account_id":%d,"site_id":"uhdc","download_url":"https://www.uhdc.top/resource/123?id=1-517527","title":"校验测试","tmdb_id":555}`, accountID), nil, admin...)
 	if rec.Code != http.StatusOK {
@@ -735,7 +742,8 @@ func TestCloudImportValidationAndSiteMagnetPaths(t *testing.T) {
 	if shareSourceType != "quark_share" || shareURL != quarkShare || sharePassword != "QK01" {
 		t.Fatalf("uhdc quark share source type=%q url=%q pass=%q", shareSourceType, shareURL, sharePassword)
 	}
-	// TV imports require episode identity.
+	// TV imports without episodes trigger magnet episode detection; no offline
+	// submission or transfer is started.
 	tvLib := createCloudLibrary(t, app, admin, "tv", true, "")
 	rec = doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/libraries/%d/cloud-import", tvLib),
 		fmt.Sprintf(`{"provider":"quark","account_id":%d,"magnet_url":%q,"title":"校验测试","tmdb_id":556,"season":1}`, accountID, magnet), nil, admin...)
@@ -743,10 +751,9 @@ func TestCloudImportValidationAndSiteMagnetPaths(t *testing.T) {
 		t.Fatalf("tv without episodes status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	fake.mu.Lock()
-	if fake.parseCalls != 0 || fake.submitCalls != 0 || fake.taskCalls != 0 ||
-		fake.shareTokenCalls != 0 || fake.shareDetailCalls != 0 || fake.shareSaveCalls != 0 {
-		t.Fatalf("import called Quark: parse=%d submit=%d task=%d share=%d/%d/%d", fake.parseCalls, fake.submitCalls, fake.taskCalls,
-			fake.shareTokenCalls, fake.shareDetailCalls, fake.shareSaveCalls)
+	if fake.submitCalls != 0 || fake.taskCalls != 0 || fake.shareSaveCalls != 0 {
+		t.Fatalf("import started transfer: submit=%d task=%d shareSave=%d",
+			fake.submitCalls, fake.taskCalls, fake.shareSaveCalls)
 	}
 	fake.mu.Unlock()
 }

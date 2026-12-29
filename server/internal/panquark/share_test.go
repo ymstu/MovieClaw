@@ -3,6 +3,7 @@ package panquark
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -169,6 +170,23 @@ func TestShareTokenTreeSaveAndSavedFIDs(t *testing.T) {
 	// Empty task id with status 2 means the transfer completed synchronously.
 	if _, _, err := c.SaveShareFile(context.Background(), cookie, DefaultUA, "abc123", stoken, "target-dir", ShareEntry{}); err == nil || !strings.Contains(err.Error(), "缺少转存令牌") {
 		t.Fatalf("invalid share entry err=%v", err)
+	}
+}
+
+func TestShareTokenClassifiesInvalidShare(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":400,"code":41008,"message":"分享链接已失效"}`))
+	}))
+	defer srv.Close()
+	c := NewClient(Config{PanBase: srv.URL, DriveBase: srv.URL, UOPBase: srv.URL})
+	_, err := c.ShareToken(context.Background(), "cookie", DefaultUA, "expired", "")
+	if err == nil {
+		t.Fatal("expected invalid share error")
+	}
+	var pe *Error
+	if !errors.As(err, &pe) || pe.Kind != KindShareInvalid || pe.Message != "分享链接已失效" {
+		t.Fatalf("err=%v", err)
 	}
 }
 

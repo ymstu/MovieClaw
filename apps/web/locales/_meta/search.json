@@ -958,5 +958,11 @@
   },
   "cloudImport.doneHintPlay": {
     "sourceHash": "af2fb579ffb47d4dc928da5bca1e17b87cbdfbd8e8b7bc9b93794764e47d44a5"
+  },
+  "cloudImport.episodesPlaceholder": {
+    "sourceHash": "489957e0a28a60fd093ba99e66b70d1485a89c1f9defaaf642b83d202ad251c1"
+  },
+  "cloudImport.episodesAutoHint": {
+    "sourceHash": "fa48f47e126263a0328bd865881119885fa84409611d58031de0e2592c14b060"
   }
 }

@@ -40,8 +40,8 @@ func TestCloudShareImportPreparesSelectedFileOnPlay(t *testing.T) {
 	first, _ := files[0].(map[string]any)
 	libraryFileID := int64(first["library_file_id"].(float64))
 	fake.mu.Lock()
-	if fake.shareTokenCalls != 0 || fake.shareDetailCalls != 0 || fake.shareSaveCalls != 0 {
-		t.Fatalf("import called Quark share APIs: token=%d detail=%d save=%d",
+	if fake.shareTokenCalls != 1 || fake.shareDetailCalls != 2 || fake.shareSaveCalls != 0 {
+		t.Fatalf("import should validate share: token=%d detail=%d save=%d",
 			fake.shareTokenCalls, fake.shareDetailCalls, fake.shareSaveCalls)
 	}
 	fake.mu.Unlock()
@@ -74,7 +74,7 @@ func TestCloudShareImportPreparesSelectedFileOnPlay(t *testing.T) {
 	moves := append([]fakeCloudMove(nil), fake.moves...)
 	shareSavedFID := fake.shareSavedFID
 	fake.mu.Unlock()
-	if tokenCalls != 1 || detailCalls != 2 || saveCalls != 1 {
+	if tokenCalls != 2 || detailCalls != 4 || saveCalls != 1 {
 		t.Fatalf("share calls token=%d detail=%d save=%d", tokenCalls, detailCalls, saveCalls)
 	}
 	if tokenBody["pwd_id"] != "abc123" || tokenBody["passcode"] != "XY12" || tokenBody["support_visit_limit_private_share"] != true {
@@ -221,6 +221,45 @@ func TestCloudShareOrganizeUsesConfiguredCategoryRules(t *testing.T) {
 	}
 	if remoteDirPath != wantDir {
 		t.Fatalf("remoteDir=%q want=%q", remoteDirPath, wantDir)
+	}
+}
+
+func TestCloudShareImportRejectsInvalidQuarkShare(t *testing.T) {
+	app, fake, tmdb := newCloudTestApp(t)
+	tmdb.addMovie(564, "失效分享电影", 2024)
+	admin := adminCookies(t, app)
+	accountID := createTestQuarkAccount(t, app, "夸克账号")
+	fake.mu.Lock()
+	fake.shareTokenStatus = 400
+	fake.shareTokenCode = 41008
+	fake.shareTokenMessage = "分享链接已失效"
+	fake.mu.Unlock()
+	libID := createCloudLibrary(t, app, admin, "movie", true, "")
+	body := fmt.Sprintf(`{"provider":"quark","account_id":%d,"share_url":"https://pan.quark.cn/s/expired01","title":"失效分享电影","tmdb_id":564,"year":2024}`, accountID)
+	rec := doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/libraries/%d/cloud-import", libID), body, nil, admin...)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "夸克分享链接无效或已失效") || !strings.Contains(rec.Body.String(), "分享链接已失效") {
+		t.Fatalf("body=%s", rec.Body.String())
+	}
+	var sources int
+	if err := app.DB.SQL.QueryRow(`SELECT COUNT(*) FROM library_cloud_source WHERE library_id = ?`, libID).Scan(&sources); err != nil {
+		t.Fatal(err)
+	}
+	if sources != 0 {
+		t.Fatalf("invalid share created %d sources", sources)
+	}
+
+	fake.mu.Lock()
+	fake.shareTokenStatus = 0
+	fake.shareTokenCode = 0
+	fake.shareTokenMessage = ""
+	fake.shareEntries = map[string][]map[string]any{}
+	fake.mu.Unlock()
+	rec = doRequest(t, app, http.MethodPost, fmt.Sprintf("/api/v1/libraries/%d/cloud-import", libID), body, nil, admin...)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "分享内没有文件") {
+		t.Fatalf("empty share status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
 

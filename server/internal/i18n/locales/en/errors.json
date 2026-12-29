@@ -889,6 +889,9 @@
     "accountRequired": "Choose an available Quark account first",
     "invalidSelection": "Choose a file to download",
     "importFailed": "Cloud import failed: {reason}",
-    "prepareFailed": "Preparing the cloud resource failed: {reason}"
+    "shareInvalid": "The Quark share link is invalid or expired: {reason}",
+    "prepareFailed": "Preparing the cloud resource failed: {reason}",
+    "episodesNotFound": "Could not detect episodes automatically; enter the season and episodes and try again",
+    "episodesDetectFailed": "Auto-detecting episodes failed: {reason}"
   }
 }

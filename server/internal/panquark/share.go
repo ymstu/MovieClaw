@@ -109,7 +109,7 @@ func (c *Client) ShareToken(ctx context.Context, cookie, userAgent, pwdID, passc
 	}
 	token := firstNonEmpty(resp.Stoken, resp.Token)
 	if token == "" {
-		return "", &Error{Kind: KindUpstream, Message: "夸克没有返回分享访问令牌"}
+		return "", &Error{Kind: KindShareInvalid, Message: "夸克没有返回分享访问令牌"}
 	}
 	return token, nil
 }

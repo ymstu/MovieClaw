@@ -299,10 +299,12 @@ export function CloudImportDialog({
         setError(t("search.cloudImport.episodesInvalid"));
         return;
       }
-      episodeList = parseEpisodes(episodes);
-      if (episodeList.length === 0) {
-        setError(t("search.cloudImport.episodesInvalid"));
-        return;
+      if (episodes.trim() !== "") {
+        episodeList = parseEpisodes(episodes);
+        if (episodeList.length === 0) {
+          setError(t("search.cloudImport.episodesInvalid"));
+          return;
+        }
       }
     }
     setBusy(true);
@@ -338,7 +340,7 @@ export function CloudImportDialog({
       tmdb_id: identity.tmdbId,
       ...(identity.year ? { year: identity.year } : {}),
       ...(identity.kind === "tv"
-        ? { season: seasonNumber, episodes: episodeList }
+        ? { season: seasonNumber, ...(episodeList ? { episodes: episodeList } : {}) }
         : {}),
       save_resource: saveResource,
     })
@@ -546,31 +548,36 @@ export function CloudImportDialog({
               </label>
             )}
             {identity?.kind === "tv" && (
-              <div className="grid gap-3 sm:grid-cols-[110px_1fr]">
-                <div>
-                  <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
-                    {t("search.cloudImport.season")}
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={season}
-                    onChange={(e) => setSeason(e.target.value)}
-                    className="field-shell w-full rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-ui text-[var(--text)] outline-none"
-                  />
+              <div className="space-y-1.5">
+                <div className="grid gap-3 sm:grid-cols-[110px_1fr]">
+                  <div>
+                    <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+                      {t("search.cloudImport.season")}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={season}
+                      onChange={(e) => setSeason(e.target.value)}
+                      className="field-shell w-full rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-ui text-[var(--text)] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
+                      {t("search.cloudImport.episodes")}
+                    </label>
+                    <input
+                      type="text"
+                      value={episodes}
+                      onChange={(e) => setEpisodes(e.target.value)}
+                      placeholder={t("search.cloudImport.episodesPlaceholder")}
+                      className="field-shell w-full rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-ui text-[var(--text)] outline-none"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1.5 block text-caption font-medium text-[var(--text-muted)]">
-                    {t("search.cloudImport.episodes")}
-                  </label>
-                  <input
-                    type="text"
-                    value={episodes}
-                    onChange={(e) => setEpisodes(e.target.value)}
-                    placeholder={t("search.cloudImport.episodesPlaceholder")}
-                    className="field-shell w-full rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2 text-ui text-[var(--text)] outline-none"
-                  />
-                </div>
+                <p className="text-caption leading-5 text-[var(--text-muted)]">
+                  {t("search.cloudImport.episodesAutoHint")}
+                </p>
               </div>
             )}
             {error && (

@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -119,6 +120,48 @@ func (a *App) handleLibraryCloudImport(w http.ResponseWriter, r *http.Request) {
 	if account == nil || account.Provider != "quark" {
 		writeAppError(w, r, locale, apperr.NotFound("errors.storage.accountNotFound", map[string]any{"id": req.AccountID}))
 		return
+	}
+	var cookie string
+	var shareEntries []panquark.ShareEntry
+	if resolved.SourceType == library.CloudSourceTypeQuarkShare {
+		cookie, err = a.decryptStorageCookie(ctx, req.AccountID)
+		if err != nil {
+			writeAppError(w, r, locale, err)
+			return
+		}
+		link, perr := panquark.ParseShareURL(resolved.ShareURL, resolved.SharePassword)
+		if perr != nil {
+			writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.shareInvalid", map[string]any{"reason": perr.Error()}))
+			return
+		}
+		shareEntries, err = a.listQuarkShareEntries(ctx, cookie, link)
+		if err != nil {
+			writeAppError(w, r, locale, cloudQuarkAppError(err))
+			return
+		}
+		if len(shareEntries) == 0 {
+			writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.shareInvalid", map[string]any{"reason": "分享内没有文件"}))
+			return
+		}
+	}
+	if meta.Kind == "tv" && len(req.Episodes) == 0 {
+		if cookie == "" {
+			cookie, err = a.decryptStorageCookie(ctx, req.AccountID)
+			if err != nil {
+				writeAppError(w, r, locale, err)
+				return
+			}
+		}
+		season, episodes, derr := a.detectCloudSourceEpisodes(ctx, cookie, resolved, shareEntries, req.Season)
+		if derr != nil {
+			writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.episodesDetectFailed", map[string]any{"reason": derr.Error()}))
+			return
+		}
+		if len(episodes) == 0 {
+			writeAppError(w, r, locale, apperr.BadRequest("errors.cloud.episodesNotFound", nil))
+			return
+		}
+		req.Season, req.Episodes = season, episodes
 	}
 	res, err := a.Library.ImportCloudMagnet(ctx, library.CloudImportInput{
 		LibraryID: libID, AccountID: req.AccountID, Provider: "quark",
@@ -262,6 +305,85 @@ func (a *App) resolveCloudImportSource(ctx context.Context, req cloudImportSourc
 		}, nil
 	}
 	return nil, apperr.BadRequest("errors.cloud.magnetRequired", nil)
+}
+
+func cloudQuarkAppError(err error) *apperr.Error {
+	var pe *panquark.Error
+	if errors.As(err, &pe) {
+		switch pe.Kind {
+		case panquark.KindShareInvalid:
+			return apperr.New(http.StatusBadRequest, "CLOUD_SHARE_INVALID", "errors.cloud.shareInvalid", map[string]any{"reason": pe.Message})
+		case panquark.KindAuth:
+			return apperr.BadRequest("errors.storage.cookieInvalid", map[string]any{"reason": pe.Message})
+		case panquark.KindRiskControl:
+			return apperr.New(http.StatusTooManyRequests, "RISK_CONTROL", "errors.storage.riskControl", map[string]any{"reason": pe.Message})
+		default:
+			return apperr.New(http.StatusBadGateway, "PANQUARK_UPSTREAM_ERROR", "errors.storage.upstream", map[string]any{"reason": pe.Message})
+		}
+	}
+	return apperr.New(http.StatusBadGateway, "PANQUARK_UPSTREAM_ERROR", "errors.storage.upstream", map[string]any{"reason": err.Error()})
+}
+
+func (a *App) listQuarkShareEntries(ctx context.Context, cookie string, link *panquark.ShareLink) ([]panquark.ShareEntry, error) {
+	if a.PanQuark == nil {
+		return nil, &panquark.Error{Kind: panquark.KindUpstream, Message: "夸克客户端未配置"}
+	}
+	stoken, err := a.PanQuark.ShareToken(ctx, cookie, panquark.DefaultUA, link.PwdID, link.Passcode)
+	if err != nil {
+		return nil, err
+	}
+	return a.PanQuark.ListShareTree(ctx, cookie, panquark.DefaultUA, link.PwdID, stoken)
+}
+
+func cloudShareVideoPaths(entries []panquark.ShareEntry) []string {
+	paths := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if !isCloudVideo(entry.FileName) && !isCloudVideo(entry.Path) {
+			continue
+		}
+		p := strings.TrimSpace(entry.Path)
+		if p == "" {
+			p = entry.FileName
+		}
+		paths = append(paths, p)
+	}
+	return paths
+}
+
+// detectCloudSourceEpisodes lists the resource's video files from Quark and
+// derives the season/episode numbers when the caller did not supply episodes.
+func (a *App) detectCloudSourceEpisodes(ctx context.Context, cookie string, resolved *resolvedCloudImportSource, shareEntries []panquark.ShareEntry, preferredSeason int) (int, []int, error) {
+	if a.PanQuark == nil {
+		return 0, nil, errors.New("夸克客户端未配置")
+	}
+	var paths []string
+	switch resolved.SourceType {
+	case library.CloudSourceTypeQuarkShare:
+		paths = cloudShareVideoPaths(shareEntries)
+	case "magnet":
+		parsed, err := a.PanQuark.ParseMagnet(ctx, cookie, panquark.DefaultUA, resolved.MagnetURL, "")
+		if err != nil {
+			return 0, nil, err
+		}
+		for _, file := range parsed.Files {
+			name := strings.TrimSpace(file.FileName)
+			if name == "" {
+				name = path.Base(strings.TrimSpace(file.Path))
+			}
+			if !isCloudVideo(name) && !isCloudVideo(file.Path) {
+				continue
+			}
+			p := strings.TrimSpace(file.Path)
+			if p == "" {
+				p = name
+			}
+			paths = append(paths, p)
+		}
+	default:
+		return 0, nil, errors.New("不支持的云端来源")
+	}
+	season, episodes := library.DetectCloudEpisodes(paths, preferredSeason)
+	return season, episodes, nil
 }
 
 // cloudFileAccess checks login, optional admin requirement and library

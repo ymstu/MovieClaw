@@ -188,7 +188,11 @@ func (c *Client) doOfflineAPIWithReferer(ctx context.Context, method, path strin
 	// flat shape as valid regardless of whether it also carries a data field.
 	flatTask := path == "/task" && code == 0 && env.Status >= 0 && env.Status <= 4
 	if !flatTask && (env.Status != 0 && env.Status != http.StatusOK || code != 0) {
-		return raw, &Error{Kind: KindUpstream, Message: firstNonEmpty(env.Message, "夸克接口返回错误"), Status: resp.StatusCode, Code: code}
+		kind := KindUpstream
+		if path == "/share/sharepage/token" || path == "/share/sharepage/detail" {
+			kind = KindShareInvalid
+		}
+		return raw, &Error{Kind: kind, Message: firstNonEmpty(env.Message, "夸克接口返回错误"), Status: resp.StatusCode, Code: code}
 	}
 	if out != nil {
 		if len(env.Data) == 0 || string(env.Data) == "null" {

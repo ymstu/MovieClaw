@@ -889,6 +889,9 @@
     "accountRequired": "请先选择可用的夸克账号",
     "invalidSelection": "请选择要下载的文件",
     "importFailed": "云端入库失败：{reason}",
-    "prepareFailed": "云端资源准备失败：{reason}"
+    "shareInvalid": "夸克分享链接无效或已失效：{reason}",
+    "prepareFailed": "云端资源准备失败：{reason}",
+    "episodesNotFound": "未能自动检测到集数，请填写季数和集数后重试",
+    "episodesDetectFailed": "自动检测集数失败：{reason}"
   }
 }

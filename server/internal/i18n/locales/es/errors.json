@@ -889,6 +889,9 @@
     "accountRequired": "Elige primero una cuenta de Quark disponible",
     "invalidSelection": "Elige un archivo para descargar",
     "importFailed": "Error al importar a la nube: {reason}",
-    "prepareFailed": "Error al preparar el recurso en la nube: {reason}"
+    "shareInvalid": "El enlace de Quark no es válido o ha caducado: {reason}",
+    "prepareFailed": "Error al preparar el recurso en la nube: {reason}",
+    "episodesNotFound": "No se pudieron detectar episodios automáticamente; introduce la temporada y los episodios e inténtalo de nuevo",
+    "episodesDetectFailed": "Error al detectar episodios automáticamente: {reason}"
   }
 }

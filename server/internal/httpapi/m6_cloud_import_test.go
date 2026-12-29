@@ -62,15 +62,18 @@ type fakeQuarkCloud struct {
 	renames          []fakeCloudRename
 	moves            []fakeCloudMove
 
-	shareTokenCalls  int
-	shareDetailCalls int
-	shareSaveCalls   int
-	shareTaskCalls   int
-	shareTokenBody   map[string]any
-	shareSaveBody    map[string]any
-	shareReferers    []string
-	shareEntries     map[string][]map[string]any
-	shareSavedFID    string
+	shareTokenCalls   int
+	shareDetailCalls  int
+	shareSaveCalls    int
+	shareTaskCalls    int
+	shareTokenBody    map[string]any
+	shareSaveBody     map[string]any
+	shareReferers     []string
+	shareEntries      map[string][]map[string]any
+	shareSavedFID     string
+	shareTokenStatus  int
+	shareTokenCode    int
+	shareTokenMessage string
 
 	cdnUnauthorizedLeft int
 }
@@ -260,7 +263,13 @@ func (f *fakeQuarkCloud) serve(w http.ResponseWriter, r *http.Request) {
 		f.shareTokenCalls++
 		f.shareTokenBody = body
 		f.shareReferers = append(f.shareReferers, r.Header.Get("Referer"))
+		status, code, message := f.shareTokenStatus, f.shareTokenCode, f.shareTokenMessage
 		f.mu.Unlock()
+		if status != 0 || code != 0 {
+			raw, _ := json.Marshal(map[string]any{"status": status, "code": code, "message": message})
+			_, _ = w.Write(raw)
+			return
+		}
 		_, _ = w.Write([]byte(`{"status":200,"code":0,"data":{"stoken":"st-fake","title":"Share"}}`))
 	case "/1/clouddrive/share/sharepage/detail":
 		parent := r.URL.Query().Get("pdir_fid")

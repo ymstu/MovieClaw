@@ -32,10 +32,11 @@ const (
 
 // Error kinds exposed to callers so HTTP layers can map user-facing text.
 const (
-	KindAuth        = "auth"
-	KindRiskControl = "risk_control"
-	KindUpstream    = "upstream"
-	KindParse       = "parse"
+	KindAuth         = "auth"
+	KindRiskControl  = "risk_control"
+	KindUpstream     = "upstream"
+	KindParse        = "parse"
+	KindShareInvalid = "share_invalid"
 )
 
 // Error is a classified Quark failure.
