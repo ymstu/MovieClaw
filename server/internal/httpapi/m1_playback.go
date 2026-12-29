@@ -507,7 +507,8 @@ func (a *App) handlePlaybackResume(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	raw, has := r.URL.Query()["media_item_id"]
+	query := r.URL.Query()
+	raw, has := query["media_item_id"]
 	if !has || len(raw) == 0 || strings.TrimSpace(raw[0]) == "" {
 		validationError(w, r, locale, []map[string]any{detail("missing", []string{"query", "media_item_id"}, "Field required", nil)})
 		return
@@ -517,6 +518,30 @@ func (a *App) handlePlaybackResume(w http.ResponseWriter, r *http.Request) {
 		validationError(w, r, locale, []map[string]any{detail("int_parsing", []string{"query", "media_item_id"}, "Input should be a valid integer", raw[0])})
 		return
 	}
+	parseOptionalInt := func(name string) (int64, bool) {
+		values, present := query[name]
+		if !present {
+			return 0, true
+		}
+		if len(values) == 0 || strings.TrimSpace(values[0]) == "" {
+			validationError(w, r, locale, []map[string]any{detail("int_parsing", []string{"query", name}, "Input should be a valid integer", "")})
+			return 0, false
+		}
+		v, err := strconv.ParseInt(strings.TrimSpace(values[0]), 10, 64)
+		if err != nil {
+			validationError(w, r, locale, []map[string]any{detail("int_parsing", []string{"query", name}, "Input should be a valid integer", values[0])})
+			return 0, false
+		}
+		return v, true
+	}
+	season, ok := parseOptionalInt("season_number")
+	if !ok {
+		return
+	}
+	episode, ok := parseOptionalInt("episode_number")
+	if !ok {
+		return
+	}
 	if _, _, err := a.visibleItemLibrary(ctx, p, itemID); err != nil {
 		writeAppError(w, r, locale, err)
 		return
@@ -524,20 +549,20 @@ func (a *App) handlePlaybackResume(w http.ResponseWriter, r *http.Request) {
 	var position, played, playCount int64
 	var audio, subtitle sql.NullString
 	err = a.DB.SQL.QueryRowContext(ctx, `SELECT position_ms, played, play_count, audio_track, subtitle_track
-FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number = 0 AND episode_number = 0`,
-		p.OwnerID(), itemID).Scan(&position, &played, &playCount, &audio, &subtitle)
+FROM playback_state WHERE member_id = ? AND media_item_id = ? AND season_number = ? AND episode_number = ?`,
+		p.OwnerID(), itemID, season, episode).Scan(&position, &played, &playCount, &audio, &subtitle)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		writeAppError(w, r, locale, err)
 		return
 	}
 	var durationMs int64
-	file, err := a.findFileForItem(ctx, itemID, 0, 0, false)
+	runtimeMs, err := a.playbackUnitRuntimeMs(ctx, itemID, season, episode, nil)
 	if err != nil {
 		writeAppError(w, r, locale, err)
 		return
 	}
-	if file != nil && file.DurationSeconds != nil {
-		durationMs = int64(*file.DurationSeconds) * 1000
+	if runtimeMs != nil {
+		durationMs = *runtimeMs
 	}
 	writeOK(w, playbackResumeView{
 		PositionMs: position, Played: played != 0, PlayCount: playCount, DurationMs: durationMs,

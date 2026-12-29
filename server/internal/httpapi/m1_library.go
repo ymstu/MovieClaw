@@ -2067,7 +2067,8 @@ FROM media_episode WHERE media_item_id = ? AND season_number = ? ORDER BY episod
 		eps = append(eps, e)
 	}
 	_ = rows.Close()
-	for _, e := range eps {
+	playedAt := make([]sql.NullString, len(eps))
+	for i, e := range eps {
 		stillPath := ""
 		if e.stillPath.Valid {
 			stillPath = e.stillPath.String
@@ -2087,14 +2088,50 @@ WHERE media_item_id = ? AND season_number = ? AND episode_number = ? AND ignored
 			_ = frows.Close()
 		}
 		var pos, playedInt, count int64
-		err = a.DB.SQL.QueryRowContext(ctx, `SELECT position_ms, played, play_count FROM playback_state
+		var lastPlayed sql.NullString
+		err = a.DB.SQL.QueryRowContext(ctx, `SELECT position_ms, played, play_count, last_played_at FROM playback_state
 WHERE member_id = ? AND media_item_id = ? AND season_number = ? AND episode_number = ?`,
-			ownerID, itemID, seasonNumber, e.number).Scan(&pos, &playedInt, &count)
+			ownerID, itemID, seasonNumber, e.number).Scan(&pos, &playedInt, &count, &lastPlayed)
 		if err == nil {
 			ev.PositionMs = pos
 			ev.Played = playedInt != 0
+			playedAt[i] = lastPlayed
 		}
 		resp.Episodes = append(resp.Episodes, ev)
+	}
+	// 本季接着看的那一集（与首页「接下来继续」同规则）：锚点是本季最近播放的
+	// 那一集；它没看完（或看完后重看到一半）就是它，看完了往后找第一个没看完
+	// 且有片源的，往后都看完了停在锚点本身。本季没播放过为 null。
+	anchorIndex := -1
+	var anchorAt time.Time
+	var anchorEpisode int
+	for i := range resp.Episodes {
+		if !playedAt[i].Valid {
+			continue
+		}
+		t, err := settings.ParseDBTime(playedAt[i].String)
+		if err != nil {
+			continue
+		}
+		ep := resp.Episodes[i].EpisodeNumber
+		if anchorIndex < 0 || t.After(anchorAt) || (t.Equal(anchorAt) && ep >= anchorEpisode) {
+			anchorIndex = i
+			anchorAt = t
+			anchorEpisode = ep
+		}
+	}
+	if anchorIndex >= 0 {
+		resume := anchorEpisode
+		for _, ev := range resp.Episodes {
+			if ev.EpisodeNumber < anchorEpisode || !ev.Owned {
+				continue
+			}
+			if !ev.Played || ev.PositionMs > 0 {
+				resume = ev.EpisodeNumber
+				break
+			}
+		}
+		resp.ResumeEpisode = resume
 	}
 	return resp, nil
 }

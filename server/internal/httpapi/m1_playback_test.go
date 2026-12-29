@@ -78,6 +78,75 @@ WHERE media_item_id = 2 AND season_number = 1 AND episode_number = 1`); err != n
 	}
 }
 
+func TestM1PlaybackResumeUsesUnitQuery(t *testing.T) {
+	app := newAcceptanceTestApp(t)
+	admin := adminCookies(t, app)
+
+	// 电影 (0, 0) 沿用验收种子里的续播点与片长。
+	movie := doRequest(t, app, http.MethodGet, "/api/v1/playback/resume?media_item_id=1", "", nil, admin...)
+	if movie.Code != http.StatusOK {
+		t.Fatalf("movie resume status=%d body=%s", movie.Code, movie.Body.String())
+	}
+	movieData := dataMap(t, movie)
+	if movieData["position_ms"].(float64) != 60000 || movieData["duration_ms"].(float64) != 5700000 {
+		t.Errorf("movie resume = %#v", movieData)
+	}
+
+	now := formatDBNow()
+	if _, err := app.DB.SQL.Exec(`INSERT INTO playback_state
+(created_at, updated_at, member_id, media_item_id, season_number, episode_number, position_ms, played, play_count, is_favorite, last_played_at, favorited_at, continue_dismissed)
+VALUES (?, ?, 0, 2, 1, 1, 888615, 0, 2, 0, ?, NULL, 0)`, now, now, now); err != nil {
+		t.Fatal(err)
+	}
+	episode := doRequest(t, app, http.MethodGet, "/api/v1/playback/resume?media_item_id=2&season_number=1&episode_number=1", "", nil, admin...)
+	if episode.Code != http.StatusOK {
+		t.Fatalf("episode resume status=%d body=%s", episode.Code, episode.Body.String())
+	}
+	episodeData := dataMap(t, episode)
+	if episodeData["position_ms"].(float64) != 888615 || episodeData["duration_ms"].(float64) != 2700000 || episodeData["play_count"].(float64) != 2 {
+		t.Errorf("episode resume = %#v", episodeData)
+	}
+	otherSeason := doRequest(t, app, http.MethodGet, "/api/v1/playback/resume?media_item_id=2&season_number=2&episode_number=1", "", nil, admin...)
+	if otherSeason.Code != http.StatusOK {
+		t.Fatalf("other season resume status=%d body=%s", otherSeason.Code, otherSeason.Body.String())
+	}
+	if otherData := dataMap(t, otherSeason); otherData["position_ms"].(float64) != 0 || otherData["play_count"].(float64) != 0 {
+		t.Errorf("other season resume = %#v", otherData)
+	}
+
+	for _, tc := range []struct {
+		target, field string
+	}{
+		{"/api/v1/playback/resume?media_item_id=2&season_number=abc", "season_number"},
+		{"/api/v1/playback/resume?media_item_id=2&episode_number=abc", "episode_number"},
+		{"/api/v1/playback/resume?media_item_id=2&season_number=", "season_number"},
+	} {
+		rec := doRequest(t, app, http.MethodGet, tc.target, "", nil, admin...)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s status=%d body=%s", tc.target, rec.Code, rec.Body.String())
+			continue
+		}
+		body := decodeJSON(t, rec)
+		if body["code"] != "VALIDATION_ERROR" {
+			t.Errorf("%s code=%v body=%s", tc.target, body["code"], rec.Body.String())
+			continue
+		}
+		details, _ := body["details"].([]any)
+		if len(details) == 0 {
+			t.Errorf("%s missing details: %s", tc.target, rec.Body.String())
+			continue
+		}
+		first, _ := details[0].(map[string]any)
+		if first["type"] != "int_parsing" {
+			t.Errorf("%s type=%v", tc.target, first["type"])
+		}
+		loc, _ := first["location"].([]any)
+		if len(loc) != 2 || loc[1] != tc.field {
+			t.Errorf("%s location=%#v", tc.target, loc)
+		}
+	}
+}
+
 func TestM1PlaybackDecideContract(t *testing.T) {
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)

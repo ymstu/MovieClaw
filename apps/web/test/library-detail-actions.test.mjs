@@ -20,3 +20,9 @@ test("剧集详情页未预选分集时也显示操作按钮行，并作用在�
   assert.match(source, /\{!isMovie && selectedSeriesEpisode && \(/);
   assert.match(source, /: \(selectedSeriesEpisode\?\.episode\.overview \?\? meta\?\.plot\);/);
 });
+
+test("未预选分集时横滚区落在锚点段并定位锚点卡片", () => {
+  assert.match(source, /rowScrollTarget\.current = initialEpisodeFocus\(result, \{/);
+  assert.match(source, /rangeContaining\(ranges, anchor\)/);
+  assert.match(source, /const target = rowScrollTarget\.current;\n    if \(target == null\) return;/);
+});

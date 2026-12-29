@@ -123,6 +123,7 @@ import {
   type EpisodeRange,
   episodeRangeLabel,
   episodeRanges,
+  initialEpisodeFocus,
   initialEpisodeSelection,
   rangeContaining,
   rangeEntry,
@@ -1986,9 +1987,13 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
         if (cancelled) return;
         setData(result);
         // 默认不预选分集：只有带明确 episode 参数进入时才选中目标集；
-        // 目标已不在库时落在接着看的那一集（锚点）。
+        // 目标已不在库时落在接着看的那一集（锚点）。未选中时横滚仍定位到锚点。
         const target = initialEpisodeSelection(result, { season, requestedSeason, initialEpisode });
-        rowScrollTarget.current = target;
+        rowScrollTarget.current = initialEpisodeFocus(result, {
+          season,
+          requestedSeason,
+          initialEpisode,
+        });
         setSelected(target);
       })
       .catch(() => {
@@ -2102,7 +2107,9 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
   const watched = data?.episodes.some((e) => e.played || e.position_ms > 0) ?? false;
   const currentRange =
     ranges.length > 0
-      ? ((selected != null ? rangeContaining(ranges, selected) : undefined) ?? ranges[0])
+      ? ((selected != null ? rangeContaining(ranges, selected) : undefined) ??
+        (anchor != null ? rangeContaining(ranges, anchor) : undefined) ??
+        ranges[0])
       : null;
   const currentRangePos = currentRange ? ranges.indexOf(currentRange) : -1;
   // 站点季号说明（issue #1155）：去重后整行列出，与分集横滚卡分开排
@@ -2135,10 +2142,11 @@ export function SeasonEpisodesSection<F extends { id: number; season_number: num
   // 手动换段：段里有锚点选锚点，否则段首
   const selectRange = (range: EpisodeRange) => selectEpisode(rangeEntry(range, anchor));
 
-  // 程序改了选中集：横排（只横向，不带动整页纵向滚动）把那张卡滚到中间
+  // 程序改了选中集或初始锚点：横排（只横向，不带动整页纵向滚动）把那张卡
+  // 滚到中间。未预选分集时 target 是锚点（selected 仍为 null），也要定位过去。
   useEffect(() => {
     const target = rowScrollTarget.current;
-    if (target == null || target !== selected) return;
+    if (target == null) return;
     const card = sectionRef.current?.querySelector<HTMLElement>(
       `[data-episode-number="${target}"]`,
     );

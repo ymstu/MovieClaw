@@ -81,6 +81,17 @@ export function initialEpisodeSelection(
   return requested?.episode_number ?? seasonAnchor(data);
 }
 
+/**
+ * 进页时横滚卡片的初始定位目标：带明确 episode 参数时是选中的目标集；
+ * 普通进入不选中任何分集，但把本季锚点（接着看的那一集）的卡片滚到眼前。
+ */
+export function initialEpisodeFocus(
+  data: { episodes: AnchorEpisode[]; resume_episode?: number | null },
+  options: { season: number; requestedSeason?: number; initialEpisode?: number },
+): number | null {
+  return initialEpisodeSelection(data, options) ?? seasonAnchor(data);
+}
+
 export function seasonAnchor(data: {
   episodes: AnchorEpisode[];
   resume_episode?: number | null;

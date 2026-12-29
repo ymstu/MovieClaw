@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   episodeRangeLabel,
   episodeRanges,
+  initialEpisodeFocus,
   initialEpisodeSelection,
   rangeContaining,
   rangeEntry,
@@ -95,5 +96,27 @@ test("详情页默认不预选分集，只有带明确 episode 参数进入才�
   assert.equal(
     initialEpisodeSelection(data, { season: 2, requestedSeason: 1, initialEpisode: 1 }),
     null,
+  );
+});
+
+test("详情页默认不选中但横滚定位到锚点，明确选集时定位到目标集", () => {
+  const episodes = [episode(1), episode(2), episode(3, { owned: false }), episode(4)];
+  const data = { episodes, resume_episode: 2 };
+  // 普通进入：不选中，但定位锚点（续播集）
+  assert.equal(initialEpisodeSelection(data, { season: 1, requestedSeason: 1 }), null);
+  assert.equal(initialEpisodeFocus(data, { season: 1, requestedSeason: 1 }), 2);
+  // 没播放过的季退回第一个可看集
+  assert.equal(
+    initialEpisodeFocus({ episodes, resume_episode: null }, { season: 1 }),
+    1,
+  );
+  // 明确 season+episode：定位目标集；目标缺集时落到锚点
+  assert.equal(
+    initialEpisodeFocus(data, { season: 1, requestedSeason: 1, initialEpisode: 1 }),
+    1,
+  );
+  assert.equal(
+    initialEpisodeFocus(data, { season: 1, requestedSeason: 1, initialEpisode: 3 }),
+    2,
   );
 });
