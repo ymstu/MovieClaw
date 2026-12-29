@@ -50,7 +50,7 @@ func TestGenerateDeterministicFixture(t *testing.T) {
 	}
 
 	rows := func(dir string) [][]any {
-		db, err := sql.Open("sqlite", filepath.Join(dir, "movieclaw.db"))
+		db, err := sql.Open("sqlite", filepath.Join(dir, "amby.db"))
 		if err != nil {
 			t.Fatal(err)
 		}

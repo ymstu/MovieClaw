@@ -16,15 +16,15 @@ from functools import partial
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import JobStatus
-from movieclaw_db.models.scheduled_task import TriggerType
-from movieclaw_db.repositories.scheduled_task_repo import ScheduledTaskRepository
-from movieclaw_kernel import Entry, plugin
-from movieclaw_scheduler import SCHEDULED_TASKS, TaskDefinition, get_scheduler
-from movieclaw_scheduler.registry import contribute_tasks, declared_tasks
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_db.engine import get_database
+from amby_db.models import JobStatus
+from amby_db.models.scheduled_task import TriggerType
+from amby_db.repositories.scheduled_task_repo import ScheduledTaskRepository
+from amby_kernel import Entry, plugin
+from amby_scheduler import SCHEDULED_TASKS, TaskDefinition, get_scheduler
+from amby_scheduler.registry import contribute_tasks, declared_tasks
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def make_client(tmp_path, monkeypatch):
     def factory(*, scheduler: bool):
         monkeypatch.setenv("SCHEDULER_ENABLED", "true" if scheduler else "false")
         get_settings.cache_clear()
-        from movieclaw_api.app import create_app
+        from amby_api.app import create_app
 
         app = create_app()
         return app, TestClient(app)
@@ -209,7 +209,7 @@ def test_disabling_builtin_domain_plugin_withdraws_its_tasks(make_client) -> Non
 
 
 def test_effective_tables_follow_kernel_and_fall_back_after_stop(make_client) -> None:
-    from movieclaw_scheduler.registry import iter_tasks
+    from amby_scheduler.registry import iter_tasks
 
     app, client = make_client(scheduler=False)
     with client:
@@ -223,8 +223,8 @@ def test_effective_tables_follow_kernel_and_fall_back_after_stop(make_client) ->
 
 
 def test_declared_tasks_only_counts_functions_defined_in_the_module() -> None:
-    from movieclaw_api.services.library import scan
-    from movieclaw_scheduler import tasks as builtin
+    from amby_api.services.library import scan
+    from amby_scheduler import tasks as builtin
 
     assert [d.key for d in declared_tasks(scan)] == ["library_reconcile"]
     assert {d.key for d in declared_tasks(builtin)} == {
@@ -244,7 +244,7 @@ def test_declared_tasks_only_counts_functions_defined_in_the_module() -> None:
 
 
 def test_declared_job_handlers_cover_stacked_decorators() -> None:
-    from movieclaw_api.services.library import batch_transfer
+    from amby_api.services.library import batch_transfer
 
     assert [t for t, _ in jobs.declared_job_handlers(batch_transfer)] == [
         "library.consolidate-roots",
@@ -258,8 +258,8 @@ def test_plugin_can_replace_a_builtin_subscription_stage(make_client) -> None:
     插件以同一个 key 覆盖贡献主动搜索任务：生效的是插件的实现，调度照常；插件卸下，
     内置实现自动恢复（注册表覆盖栈），不需要重启、不丢用户改过的周期。
     """
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
-    from movieclaw_scheduler.registry import get_task
+    from amby_api.services.subscription.wanted_search import search_wanted
+    from amby_scheduler.registry import get_task
 
     async def my_search() -> None:
         return None

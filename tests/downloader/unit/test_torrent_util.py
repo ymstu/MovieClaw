@@ -7,8 +7,8 @@ import hashlib
 
 import pytest
 
-from movieclaw_downloader.exceptions import TorrentParseError
-from movieclaw_downloader.torrent import compute_info_hash, parse_magnet_info_hash
+from amby_downloader.exceptions import TorrentParseError
+from amby_downloader.torrent import compute_info_hash, parse_magnet_info_hash
 
 # 手工构造的最小 info 字典（合法 bencode，key 按规范排序）
 INFO_BYTES = (

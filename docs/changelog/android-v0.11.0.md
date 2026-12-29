@@ -2,7 +2,7 @@
 
 Local and NFO cast cards can now open the same library filtered to one actor. This release also fixes the Android 0.10.0 crash when closing the in-player episode drawer or choosing another episode. The Android interface remains Chinese.
 
-> ✅ Works with MovieClaw Server 0.33.0 or later, the same as 0.10.0. The new actor-filtered wall requires Server 0.48.0 or later. Install from https://movieclaw.io/download/android.apk
+> ✅ Works with Amby Server 0.33.0 or later, the same as 0.10.0. The new actor-filtered wall requires Server 0.48.0 or later. Install from https://amby.io/download/android.apk
 
 ### Highlights
 
@@ -14,7 +14,7 @@ On an item detail page, tap an actor who has no online person page. Android open
 
 - Closing the **选集** drawer, pressing back while it is open, or choosing another episode no longer crashes the app during the closing animation.
 
-Thanks to @Migflyway and @anlan-home. Full changes: [android-v0.10.0 → android-v0.11.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.10.0...android-v0.11.0).
+Thanks to @Migflyway and @anlan-home. Full changes: [android-v0.10.0 → android-v0.11.0](https://github.com/amby/Amby/compare/android-v0.10.0...android-v0.11.0).
 
 ---
 
@@ -24,7 +24,7 @@ Thanks to @Migflyway and @anlan-home. Full changes: [android-v0.10.0 → android
 
 本地库和 NFO 库里的演员卡现在可以打开同库中这位演员的作品。Android 0.10.0 关闭播放器选集抽屉或换集时的闪退也已修好。Android 界面仍是中文。
 
-> ✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用，与 0.10.0 相同。新的演员筛选海报墙需要服务器 0.48.0 或更新版本。从 https://movieclaw.io/download/android.apk 安装。
+> ✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用，与 0.10.0 相同。新的演员筛选海报墙需要服务器 0.48.0 或更新版本。从 https://amby.io/download/android.apk 安装。
 
 ### 本版亮点
 
@@ -36,4 +36,4 @@ Thanks to @Migflyway and @anlan-home. Full changes: [android-v0.10.0 → android
 
 - 打开播放器「选集」后，点关闭、按返回键或选择另一集时，App 不会再在收起动画中闪退。
 
-感谢 @Migflyway 与 @anlan-home。完整改动：[android-v0.10.0 → android-v0.11.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.10.0...android-v0.11.0)。
+感谢 @Migflyway 与 @anlan-home。完整改动：[android-v0.10.0 → android-v0.11.0](https://github.com/amby/Amby/compare/android-v0.10.0...android-v0.11.0)。

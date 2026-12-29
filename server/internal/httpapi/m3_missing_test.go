@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func TestMissingRedownload(t *testing.T) {

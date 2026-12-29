@@ -18,6 +18,6 @@ fi
 bash gradlew :app:assembleRelease :app:lintRelease -PrequireFfmpeg=true --no-configuration-cache --no-daemon
 tools="$(ls -d "$sdk"/build-tools/* | sort -V | tail -1)"
 mkdir -p build/release
-apk="build/release/MovieClaw-AndroidTV.apk"
+apk="build/release/Amby-AndroidTV.apk"
 cp app/build/outputs/apk/release/app-release.apk "$apk"
 python3 scripts/build-release-metadata.py "$apk" --aapt2 "$tools/aapt2" --apksigner "$tools/apksigner"

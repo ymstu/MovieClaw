@@ -10,12 +10,12 @@ import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.discover_library import DiscoverLibraryProjectionService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, Library, LibraryFile, MediaItem, utcnow
-from movieclaw_media.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.discover_library import DiscoverLibraryProjectionService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, Library, LibraryFile, MediaItem, utcnow
+from amby_media.models import (
     DiscoverLayout,
     DiscoverRowStub,
     MediaCard,
@@ -46,9 +46,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -325,7 +325,7 @@ def test_discover_endpoints_serialize_summary_and_detail_links(
     client: TestClient, monkeypatch
 ) -> None:
     """Hero、行、豆瓣完整榜单和两类详情都走同一投影，列表不泄漏文件明细。"""
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     ids = client.portal.call(_seed_library_status, get_database())
     monkeypatch.setattr(media_discover, "get_media_service", lambda: _TmdbDiscoverStub())
@@ -385,7 +385,7 @@ def test_discover_upstream_wait_holds_no_db_connection(client: TestClient, monke
     会话一路占着连接等上游，十几行就把连接池（5 + 溢出 10）占满，整站接口排队
     30 秒超时。上游返回后投影照常生效。
     """
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     ids = client.portal.call(_seed_library_status, get_database())
     checked_out: list[int] = []

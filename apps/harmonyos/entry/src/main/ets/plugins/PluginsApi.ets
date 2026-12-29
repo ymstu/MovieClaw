@@ -5,7 +5,7 @@ import { ApiClient } from '../api/ApiClient';
 import { AppModel } from '../common/AppModel';
 import { PackageResultView } from '../api/Models';
 
-/** 一条路径授权：`path` 是 movieclaw 视角的别名或绝对路径，`mode` 是 read / rw */
+/** 一条路径授权：`path` 是 amby 视角的别名或绝对路径，`mode` 是 read / rw */
 export interface PluginPathGrant {
   path: string;
   mode: string;

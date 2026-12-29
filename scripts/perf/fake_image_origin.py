@@ -24,7 +24,7 @@ JPEG 压出来只有几 KB，测不出真实的传输与解码成本。
 
 怎么接进后端（不改 ``src/``）
 -----------------------------
-后端所有远程图片都经「出网层」（``movieclaw_net.egress``，服务标签 ``image``）回源。
+后端所有远程图片都经「出网层」（``amby_net.egress``，服务标签 ``image``）回源。
 实验室在「设置 → 网络」里配手动代理 ``http://127.0.0.1:18603``、走代理的服务为
 ``image`` 与 ``tmdb``，并用环境变量把 ``TMDB_IMAGE_BASE_URL`` 设为
 **http**://image.tmdb.org/t/p：
@@ -597,7 +597,7 @@ class FakeOrigin:
 
 
 class FakeQbittorrent:
-    """qBittorrent WebUI API v2 的最小替身，只实现 MovieClaw 读任务要用的几个端点。
+    """qBittorrent WebUI API v2 的最小替身，只实现 Amby 读任务要用的几个端点。
 
     任务清单来自 ``seed_subscriptions_dataset.py --qbt-json``（与在途工单同一批
     infohash），每次请求都重新读文件——reset 后不必重启本进程。进度是静态快照：

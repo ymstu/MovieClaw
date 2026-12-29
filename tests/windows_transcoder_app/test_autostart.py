@@ -7,9 +7,9 @@ import sys
 import uuid
 
 import pytest
-from movieclaw_transcoder_app import autostart
+from amby_transcoder_app import autostart
 
-TEST_KEY = f"Software\\MovieClawTranscoderAppTest-{uuid.uuid4().hex[:8]}"
+TEST_KEY = f"Software\\AmbyTranscoderAppTest-{uuid.uuid4().hex[:8]}"
 
 
 def teardown_function() -> None:

@@ -2,7 +2,7 @@
 
 This is a small update: the player window can be made smaller without cutting off its controls, and films kept on a cloud drive play more reliably away from home.
 
-> ✅ Works with MovieClaw Server 0.31.0 or later, the same as 0.9.0. Download from https://movieclaw.io/en/download and replace the old app.
+> ✅ Works with Amby Server 0.31.0 or later, the same as 0.9.0. Download from https://amby.io/en/download and replace the old app.
 
 ### More features and improvements
 
@@ -13,7 +13,7 @@ This is a small update: the player window can be made smaller without cutting of
 
 - Dragging the player window smaller during a widescreen film could cut off the controls and the title bar.
 
-Full changes: [macos-v0.9.0 → macos-v0.9.1](https://github.com/movieclaw/MovieClaw/compare/macos-v0.9.0...macos-v0.9.1).
+Full changes: [macos-v0.9.0 → macos-v0.9.1](https://github.com/amby/Amby/compare/macos-v0.9.0...macos-v0.9.1).
 
 ---
 
@@ -23,7 +23,7 @@ Full changes: [macos-v0.9.0 → macos-v0.9.1](https://github.com/movieclaw/Movie
 
 这是一个小更新：播放窗口可以拖得更小，控制条也不会被切掉；放在网盘上的片子，在外面播放更稳。
 
-> ✅ 搭配 MovieClaw 服务器 0.31.0 或更新版本即可使用，与 0.9.0 相同。从 https://movieclaw.io/zh/download 下载，替换旧版 App。
+> ✅ 搭配 Amby 服务器 0.31.0 或更新版本即可使用，与 0.9.0 相同。从 https://amby.io/zh/download 下载，替换旧版 App。
 
 ### 其他新功能与改进
 
@@ -34,4 +34,4 @@ Full changes: [macos-v0.9.0 → macos-v0.9.1](https://github.com/movieclaw/Movie
 
 - 播放宽银幕电影时把窗口拖小，控制条和标题栏会被切掉的问题已修复。
 
-完整改动：[macos-v0.9.0 → macos-v0.9.1](https://github.com/movieclaw/MovieClaw/compare/macos-v0.9.0...macos-v0.9.1)。
+完整改动：[macos-v0.9.0 → macos-v0.9.1](https://github.com/amby/Amby/compare/macos-v0.9.0...macos-v0.9.1)。

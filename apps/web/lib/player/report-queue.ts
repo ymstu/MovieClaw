@@ -16,8 +16,8 @@
 
 import type { PlaybackRecordPayload } from "./playback-record";
 
-const QUEUE_KEY = "movieclaw.player.report-queue";
-const ACTIVE_PREFIX = "movieclaw.player.active.";
+const QUEUE_KEY = "amby.player.report-queue";
+const ACTIVE_PREFIX = "amby.player.active.";
 /** 队列最多留几条、几天（一直发不出去的，例如服务器已经不用了） */
 export const MAX_QUEUE = 20;
 export const MAX_AGE_MS = 7 * 24 * 3600 * 1000;

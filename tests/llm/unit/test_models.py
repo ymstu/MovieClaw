@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from movieclaw_llm import (
+from amby_llm import (
     ChatMessage,
     ChatResponse,
     ImagePart,

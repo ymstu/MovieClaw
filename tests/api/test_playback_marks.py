@@ -16,12 +16,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -29,8 +29,8 @@ from movieclaw_db.models import (
     MediaItem,
     PlaybackState,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_jellyfin.ids import item_guid
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_jellyfin.ids import item_guid
 
 _PB = "/api/v1/playback"
 _ADMIN = {"username": "admin", "password": "Sup3rSecret!"}
@@ -47,9 +47,9 @@ def client(tmp_path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    monkeypatch.setattr("movieclaw_api.api.routes.playback.available_backends", lambda: ())
+    monkeypatch.setattr("amby_api.api.routes.playback.available_backends", lambda: ())
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -67,7 +67,7 @@ def emitted(monkeypatch) -> list:
     import inspect
     from types import SimpleNamespace
 
-    from movieclaw_api import events
+    from amby_api import events
 
     captured: list = []
 
@@ -294,7 +294,7 @@ def test_marks_emit_webhook_events_with_web_client(client, tmp_path, emitted):
     assert names.count("playback.marked_played") == 1  # 级联三集合成一个事件
     fav = next(e for e in emitted if e.event == "library.item.favorited")
     assert fav.data.level == "series"
-    assert fav.data.client.name == "MovieClaw Web"
+    assert fav.data.client.name == "Amby Web"
     # 已登录的网页会话：设备标识是这次登录的登录设备（docs/design/login-devices.md §7）
     assert fav.data.client.device_id.startswith("ld-")
     marked = next(e for e in emitted if e.event == "playback.marked_played")

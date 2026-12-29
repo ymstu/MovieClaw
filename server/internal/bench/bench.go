@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/internal/db"
 )
 
 // Query is one benchmark workload item.

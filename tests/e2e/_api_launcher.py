@@ -26,7 +26,7 @@ if os.environ.get("E2E_I18N_DISCOVERY") == "1":
 if os.environ.get("E2E_I18N_ARTWORK") == "1":
     from urllib.parse import urlsplit
 
-    from movieclaw_api.services.image_proxy import ImageProxy
+    from amby_api.services.image_proxy import ImageProxy
 
     _validate_image_host = ImageProxy._validated_host
 
@@ -45,19 +45,19 @@ if os.environ.get("E2E_I18N_ARTWORK") == "1":
 
 if os.environ.get("E2E_NO_HW_TRANSCODE") == "1":
     # 硬件自检结论写成「没有显卡」：跑在带 VideoToolbox 的 Mac 上也走无显卡的路
-    from movieclaw_api.services.playback import hwprobe
+    from amby_api.services.playback import hwprobe
 
     hwprobe._cache = []
 
 import uvicorn  # noqa: E402
 
-import movieclaw_api.services.library.ingest as ingest_mod  # noqa: E402
-import movieclaw_api.services.library.scan as scan_mod  # noqa: E402
+import amby_api.services.library.ingest as ingest_mod  # noqa: E402
+import amby_api.services.library.scan as scan_mod  # noqa: E402
 
 ingest_mod.QUIET_SECONDS = 0
 scan_mod.NEW_FILE_QUIET_SECONDS = 0
 
-from movieclaw_api.app import create_app  # noqa: E402
+from amby_api.app import create_app  # noqa: E402
 
 if __name__ == "__main__":
     uvicorn.run(

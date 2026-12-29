@@ -18,21 +18,21 @@ import pytest_asyncio
 from fastapi import BackgroundTasks
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_api.services.library.scan import preview_root_path_reconcile, scan_library
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subtitle_gen import translate
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import JobResource, JobStatus, Library, LibraryFile, MediaItem, WantedItem
-from movieclaw_db.models.library_file import IdentitySource, UnidentifiedCode
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_api.services.library.scan import preview_root_path_reconcile, scan_library
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subtitle_gen import translate
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import JobResource, JobStatus, Library, LibraryFile, MediaItem, WantedItem
+from amby_db.models.library_file import IdentitySource, UnidentifiedCode
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -1391,8 +1391,8 @@ async def test_scan_clears_strm_spec_when_the_link_points_to_another_file(
     只换签名参数 → 规格照旧。定期对账不碰（不 stat 本体），手动扫描才看。"""
     import os
 
-    from movieclaw_api.services.media_probe import MediaSpec
-    from movieclaw_api.services.playback import strm_probe
+    from amby_api.services.media_probe import MediaSpec
+    from amby_api.services.playback import strm_probe
 
     spec = MediaSpec("1080p", "h264", None, 8, 30, 4_000_000)
     monkeypatch.setattr(strm_probe, "probe_media", lambda *_a, **_k: spec)
@@ -1566,11 +1566,11 @@ async def test_identity_review_lifecycle(db, tmp_path, monkeypatch) -> None:
     """身份对账全链路：入账盖版本戳 → 识别器升级后扫描自动复核 →
     结论一致只更新戳、不一致进复核清单（身份不动）→ 用户拍板后转人工、
     永不再打扰。"""
-    from movieclaw_api.api.routes.libraries import (
+    from amby_api.api.routes.libraries import (
         list_identity_review,
         resolve_identity_review,
     )
-    from movieclaw_api.schemas.library import ReviewResolvePayload
+    from amby_api.schemas.library import ReviewResolvePayload
 
     root = tmp_path / "media" / "tv"
     show = root / "某剧 (2024)" / "Season 01"
@@ -1646,8 +1646,8 @@ async def test_identity_review_lifecycle(db, tmp_path, monkeypatch) -> None:
 
 async def test_identity_review_reject_keeps_identity(db, tmp_path, monkeypatch) -> None:
     """复核拍板选「维持现状」：身份不变、建议清除、转人工不再打扰。"""
-    from movieclaw_api.api.routes.libraries import resolve_identity_review
-    from movieclaw_api.schemas.library import ReviewResolvePayload
+    from amby_api.api.routes.libraries import resolve_identity_review
+    from amby_api.schemas.library import ReviewResolvePayload
 
     root = tmp_path / "media" / "tv"
     show = root / "某剧 (2024)" / "Season 01"
@@ -1722,7 +1722,7 @@ async def test_owned_units_skip_wanted_and_show_in_prepare(db, tmp_path) -> None
         service = SubscriptionService(session, MediaLibraryService(session, _fake_tmdb()))
         # prepare：S1 已播 3 集，库里有 2 集
         item, seasons, _existing = await service.prepare(MediaKind.TV, 200)
-        from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
+        from amby_db.repositories.library_file_repo import LibraryFileRepository
 
         owned = await LibraryFileRepository(session).owned_units(item.id)
         assert owned == {(1, 1), (1, 2)}
@@ -1741,8 +1741,8 @@ async def test_scan_progress_observable_and_cleared(db, tmp_path, monkeypatch) -
     """扫描进行中能轮询到 (已处理, 总数)，结束后进度清空——前端进度环的数据源。"""
     import asyncio
 
-    import movieclaw_api.services.library.scan as scan_mod
-    from movieclaw_api.services.library.scan import scan_progress
+    import amby_api.services.library.scan as scan_mod
+    from amby_api.services.library.scan import scan_progress
 
     root = _make_tv_library(tmp_path)
     async with db.session() as session:
@@ -1785,7 +1785,7 @@ async def test_asset_phase_reports_its_own_phase_and_denominator(db, tmp_path, m
     回归：这一段曾经挂在扫描阶段下静默执行，进度长时间僵在"文件数/文件数"
     ——一部剧几百张分集剧照能下十几分钟，用户看到的是一个撞了墙的进度条。
     """
-    import movieclaw_api.services.media_scrape as scrape_mod
+    import amby_api.services.media_scrape as scrape_mod
 
     root = _make_tv_library(tmp_path)
     async with db.session() as session:
@@ -1826,8 +1826,8 @@ async def test_asset_phase_picks_up_items_left_without_images_by_a_restart(
     import asyncio
     from datetime import timedelta
 
-    import movieclaw_api.services.media_scrape as scrape_mod
-    from movieclaw_db.models import Job, utcnow
+    import amby_api.services.media_scrape as scrape_mod
+    from amby_db.models import Job, utcnow
 
     root = _make_tv_library(tmp_path)
     async with db.session() as session:
@@ -1885,7 +1885,7 @@ async def test_asset_phase_honors_stop_request(db, tmp_path, monkeypatch) -> Non
     ——界面还显示"扫描中"，点停止毫无反应。文件此时已全部入账，缺的图片
     由任一后续刷新入口自愈，没有理由让用户干等。
     """
-    import movieclaw_api.services.media_scrape as scrape_mod
+    import amby_api.services.media_scrape as scrape_mod
 
     root = tmp_path / "media" / "tv"
     # 两部剧 → 两个条目：第一个补齐时喊停，第二个必须不再开工
@@ -1978,7 +1978,7 @@ async def test_reconcile_marks_missing_and_rescan_restores(db, tmp_path) -> None
     summary = await scan_library(library.id)
     assert summary.marked_missing == 1
     # 最近扫描结论要留档（前端"点了有反应"的反馈数据源）
-    from movieclaw_api.services.library.scan import last_scan
+    from amby_api.services.library.scan import last_scan
 
     record = last_scan(library.id)
     assert record is not None and record[1].marked_missing == 1
@@ -2277,10 +2277,10 @@ async def test_refresh_episode_unit_preserves_without_safe_replacement(
 
 async def test_scan_relink_26_episodes_e2e(db, tmp_path, monkeypatch) -> None:
     """重放 0.47.1 的 S0E0 台账：25 行归并 + 1 集新入账，HTTP 分集全部在库。"""
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_api.services.media_probe import MediaSpec
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
+    from amby_api.services.media_probe import MediaSpec
 
     monkeypatch.setitem(
         _ROUTES,
@@ -2387,7 +2387,7 @@ async def test_scan_relink_preserves_manual_claim(db, tmp_path) -> None:
         )
     await scan_library(library.id)
 
-    from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
+    from amby_db.repositories.library_file_repo import LibraryFileRepository
 
     junk = root / "未知内容目录" / "zzqx.mkv"
     async with db.session() as session:
@@ -2476,7 +2476,7 @@ async def test_scan_records_unidentified_reason_and_claim_clears(db, tmp_path) -
     await scan_library(library.id)
 
     async with db.session() as session:
-        from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
+        from amby_db.repositories.library_file_repo import LibraryFileRepository
 
         repo = LibraryFileRepository(session)
         unknown = (await repo.list_unidentified(library_id=library.id))[0]
@@ -2497,7 +2497,7 @@ async def test_scan_records_unidentified_reason_and_claim_clears(db, tmp_path) -
 async def test_scan_stop_request_cancels_early(db, tmp_path) -> None:
     """停止请求让扫描提前收尾：cancelled 标记置位、剩余文件不入账；
     没有扫描在跑时 request_stop_scan 返回 False。"""
-    from movieclaw_api.services.library.scan import request_stop_scan
+    from amby_api.services.library.scan import request_stop_scan
 
     root = _make_tv_library(tmp_path)
     async with db.session() as session:
@@ -2742,7 +2742,7 @@ def _make_ambiguous_show(tmp_path):
 
 async def test_ambiguous_scan_records_candidates_and_groups(db, tmp_path, monkeypatch) -> None:
     """判不了时：原因说清"为什么判不了" + 候选落账 + 清单按条目目录成一组。"""
-    from movieclaw_api.api.routes.libraries import list_unidentified
+    from amby_api.api.routes.libraries import list_unidentified
 
     client = _ambiguous_tmdb()
     monkeypatch.setattr(discover_mod, "get_tmdb_client", lambda: client)
@@ -2774,9 +2774,9 @@ async def test_ambiguous_scan_records_candidates_and_groups(db, tmp_path, monkey
 
 async def test_claim_batch_fixes_whole_group_at_once(db, tmp_path, monkeypatch) -> None:
     """整组认领：一次点击全组生效，每个文件沿用自己已解析的季集号。"""
-    import movieclaw_api.api.routes.libraries as routes_mod
-    from movieclaw_api.api.routes.libraries import claim_files_batch
-    from movieclaw_api.schemas.library import ClaimBatchPayload
+    import amby_api.api.routes.libraries as routes_mod
+    from amby_api.api.routes.libraries import claim_files_batch
+    from amby_api.schemas.library import ClaimBatchPayload
 
     client = _ambiguous_tmdb()
     monkeypatch.setattr(discover_mod, "get_tmdb_client", lambda: client)
@@ -2815,7 +2815,7 @@ async def test_ignored_file_stays_ignored_across_rescans(db, tmp_path, monkeypat
     这是「忽略」曾经的硬伤——早先实现是删台账行，而扫描器判定"新文件"
     就看台账有没有这条路径，删了下轮扫描原样再来一遍。
     """
-    from movieclaw_api.api.routes.libraries import ignore_file, list_unidentified
+    from amby_api.api.routes.libraries import ignore_file, list_unidentified
 
     root = tmp_path / "media" / "tv"
     junk = root / "无从辨认的花絮" / "zzqx.mkv"
@@ -2913,7 +2913,7 @@ async def test_disc_dir_reads_nfo_inside_disc(db, tmp_path) -> None:
 
 
 def _spec(duration_seconds: int):
-    from movieclaw_api.services.media_probe import MediaSpec
+    from amby_api.services.media_probe import MediaSpec
 
     return MediaSpec(
         resolution="2160p",
@@ -2981,7 +2981,7 @@ async def test_pinned_id_survives_runtime_agreement(db, tmp_path, monkeypatch) -
 def test_pinned_mismatch_short_title_containment() -> None:
     """包含判定的短边下限：单字符标题（《4》）不认包含，两字符（《24》
     ⊂「24小时」）照常认——那是真实的中英片名对应关系。"""
-    from movieclaw_api.services.library.resolve import LocalEvidence
+    from amby_api.services.library.resolve import LocalEvidence
 
     short = MediaItem(kind="movie", tmdb_id=888, title="4", original_title="4", year=2020)
     # 单字符包含不作数：年份矛盾时该推翻就推翻
@@ -2998,8 +2998,8 @@ async def test_claim_rewrites_poisoned_nfo(db, tmp_path) -> None:
     """认领反哺盘面：认领结论与目录里 NFO 声明的 tmdbid 矛盾时，NFO 被
     原地改写为认领身份——否则下次全量重扫会把毒 NFO 原样读回（识别链
     NFO 优先是自我固化的），Emby/Jellyfin 也继续错挂。"""
-    from movieclaw_api.services.library.claim import claim_files
-    from movieclaw_api.services.library.nfo import read_tmdb_id
+    from amby_api.services.library.claim import claim_files
+    from amby_api.services.library.nfo import read_tmdb_id
 
     root = tmp_path / "media" / "movies"
     entry = root / "神奇4侠：初露锋芒 (2025)"
@@ -3126,7 +3126,7 @@ def test_unit_for_trailing_index_episode(tmp_path) -> None:
     """裸尾号命名（「走向共和01」）：常规 SxxExx 全灭时以结尾数字为集号，
     否则整目录几十集坍缩成同一个 E0 单元（NAS 实测 70 个特别篇合并成一格）。
     技术尾巴（x264、4 位年份）不得误吃。"""
-    from movieclaw_api.services.library.layout import trailing_index_episode
+    from amby_api.services.library.layout import trailing_index_episode
 
     specials = tmp_path / "走向共和 (2003)" / "Specials"
     assert scan_mod._unit_for(MediaKind.TV, specials / "走向共和01.mp4") == (0, 1)
@@ -3144,7 +3144,7 @@ def test_unit_for_explicit_sxxeyy(tmp_path) -> None:
     """显式 SxxEyy 标记确定性解析、压过模型：NAS 实测 torrent-ner-v2 对
     《十三邀》纯场景命名的单集文件名漏抽集号（"S06E01" 的 01 被错标成季号），
     整个季包挂成「解析不出集号」。显式标记在时季集号不再依赖模型。"""
-    from movieclaw_api.services.library.layout import explicit_unit
+    from amby_api.services.library.layout import explicit_unit
 
     entry = tmp_path / "十三邀第六季.Thirteen.Talks.S06.2021.2160p.WEB-DL.H265.AAC-HHWEB"
     assert scan_mod._unit_for(
@@ -3166,7 +3166,7 @@ def test_unit_for_explicit_sxxeyy(tmp_path) -> None:
 
 
 def test_unit_for_cross_season_absolute_episode(tmp_path) -> None:
-    from movieclaw_matcher.seasons import EpisodeRange, SeasonMapping
+    from amby_matcher.seasons import EpisodeRange, SeasonMapping
 
     mapping = SeasonMapping(
         episode_ranges=(EpisodeRange(1, 1, 61), EpisodeRange(21, 892, 1088))
@@ -3236,13 +3236,13 @@ async def test_conflicting_path_tags_fall_back_to_resolution(db, tmp_path) -> No
 
 async def test_restore_ignored_returns_to_unidentified(db, tmp_path) -> None:
     """恢复：清掉忽略标记，文件回到待识别清单并重新参与识别。"""
-    from movieclaw_api.api.routes.libraries import (
+    from amby_api.api.routes.libraries import (
         ignore_file,
         list_ignored,
         list_unidentified,
         restore_ignored_files,
     )
-    from movieclaw_api.schemas.library import RestorePayload
+    from amby_api.schemas.library import RestorePayload
 
     root = tmp_path / "media" / "tv"
     junk = root / "无从辨认的花絮" / "zzqx.mkv"
@@ -3272,7 +3272,7 @@ async def test_restore_ignored_returns_to_unidentified(db, tmp_path) -> None:
 
 async def test_ignored_file_survives_disappear_and_return(db, tmp_path) -> None:
     """忽略过的文件消失又回来：忽略状态保留，missing 标记自动清掉。"""
-    from movieclaw_api.api.routes.libraries import ignore_file
+    from amby_api.api.routes.libraries import ignore_file
 
     root = tmp_path / "media" / "tv"
     junk = root / "无从辨认的花絮" / "zzqx.mkv"
@@ -3346,7 +3346,7 @@ async def test_scan_reconciles_rows_inside_disc_dir_by_stat(db, tmp_path) -> Non
     在盘不误标缺失、真消失标缺失、回归自动复活——扫描不进原盘目录，
     seen 集合恒不含这类行，按 seen 判会误标且永不自愈
     （docs/design/disc-version-layout.md §4）。"""
-    from movieclaw_db.models import FileSource, FileState
+    from amby_db.models import FileSource, FileState
 
     root = tmp_path / "movies"
     disc = root / "某电影 (2020)"
@@ -3512,10 +3512,10 @@ async def test_unresolved_season_goes_pending_and_claims_with_season(
     认出的作品作为候选带上；整组认领不指定季号会被拒（沿用落的 0 等于认领进
     特别篇），指定季号后集号照旧沿用各文件解析结果。
     """
-    import movieclaw_api.api.routes.libraries as routes_mod
-    from movieclaw_api.api.routes.libraries import claim_files_batch
-    from movieclaw_api.exceptions import BadRequestException
-    from movieclaw_api.schemas.library import ClaimBatchPayload
+    import amby_api.api.routes.libraries as routes_mod
+    from amby_api.api.routes.libraries import claim_files_batch
+    from amby_api.exceptions import BadRequestException
+    from amby_api.schemas.library import ClaimBatchPayload
 
     client = _fake_tmdb()
     monkeypatch.setattr(routes_mod, "get_tmdb_client", lambda: client)
@@ -3567,7 +3567,7 @@ async def test_unresolved_season_goes_pending_and_claims_with_season(
 def test_pinned_mismatch_tv_year_uses_airing_span() -> None:
     """剧集的本地年份常是季播年：落在「首播年 ~ 最后一季首播年」内不算反证；
     远在区间之外（标记打错数字）照样推翻。"""
-    from movieclaw_api.services.library.resolve import LocalEvidence
+    from amby_api.services.library.resolve import LocalEvidence
 
     house = MediaItem(kind="tv", tmdb_id=1408, title="豪斯医生", original_title="House", year=2004)
     season_four = LocalEvidence(title="某个对不上的名字", year=2007)
@@ -3584,7 +3584,7 @@ def test_series_dir_name_beats_truncated_ner_title(tmp_path, monkeypatch) -> Non
     「庆余年」→ 空），不带年份的剧集目录没有「Title (Year)」惯例名兜底，截断
     结果会直接变成查询词。这里把模型打桩成确定的截断/漏抽，只验证代码侧的兜底。
     """
-    from movieclaw_enrich.models import TorrentAttrs
+    from amby_enrich.models import TorrentAttrs
 
     real_enrich = scan_mod.enrich
 
@@ -3618,9 +3618,9 @@ async def test_scanned_files_keep_scan_time_name_for_release_name(db, tmp_path) 
     「未命名」。这里走真实扫描 + 真实整理：先按默认模板改名，再切到
     {release_name}，文件要回到扫描时的名字。
     """
-    import movieclaw_api.services.scrape_config as scrape_cfg
-    from movieclaw_api.services.library.organize import build_organize_plan, organize_library
-    from movieclaw_api.settings import MetadataScrapeSetting
+    import amby_api.services.scrape_config as scrape_cfg
+    from amby_api.services.library.organize import build_organize_plan, organize_library
+    from amby_api.settings import MetadataScrapeSetting
 
     root = _make_tv_library(tmp_path)
     async with db.session() as session:
@@ -3674,8 +3674,8 @@ async def test_anime_traditional_episode_fallback_and_split_season_scan_e2e(
     使用受控假 TMDB 与受控 enrich 输出，验证不依赖 ONNX 模型文件即可在完整
     scan_library 链路中一次落对条目、季号与集号。
     """
-    import movieclaw_api.services.library.units as units_mod
-    from movieclaw_enrich.models import TorrentAttrs
+    import amby_api.services.library.units as units_mod
+    from amby_enrich.models import TorrentAttrs
 
     routes = {
         "/3/tv/210232": {

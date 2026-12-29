@@ -4,7 +4,7 @@ import { AppNavBar } from '../common/AppNavBar';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import {
   AppConfigView,
@@ -121,7 +121,7 @@ export struct AppMaintenanceSection {
     this.stopProgressPoll();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -130,7 +130,7 @@ export struct AppMaintenanceSection {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -152,7 +152,7 @@ export struct AppMaintenanceSection {
 
   /** 服务器状态：失败静默（老服务端没有这个接口时只是少显示几行） */
   private async loadStatus(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -165,7 +165,7 @@ export struct AppMaintenanceSection {
 
   /** 确认「应用曾异常退出」提示，之后不再展示（同 iOS `dismissExit`） */
   private async dismissAbnormalExit(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -205,7 +205,7 @@ export struct AppMaintenanceSection {
   }
 
   private async loadCheck(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -220,7 +220,7 @@ export struct AppMaintenanceSection {
   }
 
   private async loadStorage(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -314,7 +314,7 @@ export struct AppMaintenanceSection {
   }
 
   private async applyUpdate(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.updating) {
       return;
     }
@@ -345,7 +345,7 @@ export struct AppMaintenanceSection {
   }
 
   private async pollProgress(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -365,7 +365,7 @@ export struct AppMaintenanceSection {
   }
 
   private async saveToken(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -405,7 +405,7 @@ export struct AppMaintenanceSection {
   }
 
   private async clean(dir: DirUsageView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -430,7 +430,7 @@ export struct AppMaintenanceSection {
   // MARK: 定时任务
 
   private async loadTasks(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -461,7 +461,7 @@ export struct AppMaintenanceSection {
 
   /** 保存单个任务；返回错误文案，空串 = 成功 */
   private async saveTask(taskKey: string, body: ScheduledTaskUpdate): Promise<string> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return '未连接服务器';
     }
@@ -811,7 +811,7 @@ export struct AppMaintenanceSection {
           .borderRadius(12)
           .clip(true)
         Column({ space: 3 }) {
-          Text('MovieClaw 服务器')
+          Text('Amby 服务器')
             .fontSize(13)
             .fontColor(Theme.textMuted)
           Text(`v${this.currentVersion()}`)

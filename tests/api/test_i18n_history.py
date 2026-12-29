@@ -8,10 +8,10 @@ client = auth.client
 
 
 def test_stored_notice_renders_for_each_reader_and_keeps_chinese_for_rollback(client):
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.services.system_notice import upsert_notice
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import NoticeSeverity, SystemNotice
+    from amby_api.i18n import use_locale
+    from amby_api.services.system_notice import upsert_notice
+    from amby_db.engine import get_database
+    from amby_db.models import NoticeSeverity, SystemNotice
 
     auth._bootstrap(client)
 
@@ -53,8 +53,8 @@ def test_stored_notice_renders_for_each_reader_and_keeps_chinese_for_rollback(cl
 
 
 def test_old_fixed_notice_can_be_translated_and_unknown_legacy_text_stays_intact(client):
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import SystemNotice
+    from amby_db.engine import get_database
+    from amby_db.models import SystemNotice
 
     auth._bootstrap(client)
 

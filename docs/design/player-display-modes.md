@@ -34,4 +34,4 @@ iOS 的 AVPlayer 通路保持原来的根 AVPlayerLayer 结构，只切换 video
 - 同剧连播保留模式，换影片恢复默认；旋转保留模式、控制层和字幕仍在可见范围。
 - ASS 带 pos 定位和矢量图形的字幕与画面参照物在三个模式下对齐；切回完整显示恢复位置。
 
-参考：[维护者统一设计意见](https://github.com/movieclaw/MovieClaw/pull/972#issuecomment-6329270186)。
+参考：[维护者统一设计意见](https://github.com/amby/Amby/pull/972#issuecomment-6329270186)。

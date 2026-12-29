@@ -15,19 +15,19 @@ function pe(dll) {
 }
 
 test('clean-device import audit accepts bundled loaders and rejects developer-only CRT dependencies', t=>{
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'movieclaw-deps-'));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'amby-deps-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   fs.mkdirSync(path.join(dir,'mpv'));
-  fs.writeFileSync(path.join(dir,'movieclaw-desktop.exe'),pe('KERNEL32.dll'));
+  fs.writeFileSync(path.join(dir,'amby-desktop.exe'),pe('KERNEL32.dll'));
   fs.writeFileSync(path.join(dir,'mpv','mpv.exe'),pe('vulkan-1.dll'));
   const run=()=>spawnSync(process.platform==='win32'?'python':'python3',[path.resolve(__dirname,'../scripts/audit-dependencies.py'),'--package',dir,'--output',path.join(dir,'imports.json')],{encoding:'utf8'});
   assert.notEqual(run().status,0);
   fs.writeFileSync(path.join(dir,'mpv','vulkan-1.dll'),pe('api-ms-win-crt-runtime-l1-1-0.dll'));
   assert.equal(run().status,0);
   const imports=JSON.parse(fs.readFileSync(path.join(dir,'imports.json'),'utf8'));
-  assert.deepEqual(imports['movieclaw-desktop.exe'],['kernel32.dll']);
-  fs.writeFileSync(path.join(dir,'movieclaw-desktop.exe'),pe('VCRUNTIME140.dll'));
+  assert.deepEqual(imports['amby-desktop.exe'],['kernel32.dll']);
+  fs.writeFileSync(path.join(dir,'amby-desktop.exe'),pe('VCRUNTIME140.dll'));
   assert.notEqual(run().status,0);
-  fs.writeFileSync(path.join(dir,'movieclaw-desktop.exe'),Buffer.from('broken executable'));
+  fs.writeFileSync(path.join(dir,'amby-desktop.exe'),Buffer.from('broken executable'));
   assert.notEqual(run().status,0);
 });

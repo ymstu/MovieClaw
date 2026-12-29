@@ -26,7 +26,7 @@ import { useSession } from "@/lib/session";
  * 「我的」页（路由 /my，主题 pages.my 坑位的基础实现）——银玻璃移动端液态玻璃
  * 底栏最右的头像页签（docs/design/web-themes-mobile/04-iOS-液态玻璃底栏.md §3.1）。
  *
- * 版式对齐原生 App 的「我的」页（apps/apple/MovieClaw/Features/Root/MorePage.swift），
+ * 版式对齐原生 App 的「我的」页（apps/apple/Amby/Features/Root/MorePage.swift），
  * iOS 设置式分组列表（inset grouped）：
  *   - 头像卡：头像 + 昵称 + `@用户名 · 角色`，整张卡可点进「个人信息」（同 iOS 设置 App
  *     顶部的账户卡），因此常用组里不再单列「个人信息」行；

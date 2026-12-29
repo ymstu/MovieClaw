@@ -10,9 +10,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from movieclaw_api.api.routes.libraries import delete_file_subtitle
-from movieclaw_api.exceptions import BadRequestException, NotFoundException
-from movieclaw_db.models import LibraryFile
+from amby_api.api.routes.libraries import delete_file_subtitle
+from amby_api.exceptions import BadRequestException, NotFoundException
+from amby_db.models import LibraryFile
 
 
 def _file(tmp_path) -> LibraryFile:

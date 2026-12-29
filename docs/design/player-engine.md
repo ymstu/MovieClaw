@@ -229,13 +229,13 @@ HLS 一路 404 被判「文件放不了」→ 系统播放器 + 转码；之后�
 
 引擎源码唯一维护在 [yipengfei329/AetherEngine](https://github.com/yipengfei329/AetherEngine)，
 上游为 [superuser404notfound/AetherEngine](https://github.com/superuser404notfound/AetherEngine)。
-MovieClaw 不再存放 Vendor 副本：`project.yml` 引用 fork 的完整提交 SHA，
+Amby 不再存放 Vendor 副本：`project.yml` 引用 fork 的完整提交 SHA，
 `apps/apple/Package.resolved` 同时锁定引擎、FFmpegBuild、LibDovi、Nuke 和传递依赖。
 `main` 是 fork 的维护主线，功能在分支开发；升级引擎必须显式更新 App 的 SHA，不跟随远程 main 自动变化。
 补丁清单在 [fork 的 PATCHES.md](https://github.com/yipengfei329/AetherEngine/blob/main/PATCHES.md)。
 
 App 只通过 `AetherCore.framework` 调用引擎，维持动态链接边界；FFmpeg 动态框架仍由各 App 嵌入。
-引擎算法、网络读取、光盘、缓存改动在 fork；业务路由、服务器配合、字幕叠加、界面及引擎适配在 MovieClaw。
+引擎算法、网络读取、光盘、缓存改动在 fork；业务路由、服务器配合、字幕叠加、界面及引擎适配在 Amby。
 App 测试保留消费端兼容性回归；引擎自身的完整单元测试在 fork 运行。
 
 所有构建、测试与打包入口先调用 `apps/apple/scripts/prepare-project.py`：校验 SHA 与锁文件一致，
@@ -243,7 +243,7 @@ App 测试保留消费端兼容性回归；引擎自身的完整单元测试在 
 缺失或冲突的锁定版本直接失败。Xcode 直接打开工程前也先运行该脚本。
 CI 的三个 App 与 App 发版使用 Xcode 27，与引擎上游的受测工具链一致。
 
-AetherEngine 为 LGPL-3.0 加 App Store 例外，MovieClaw 为 MIT；许可全文仍随 App 分发。
+AetherEngine 为 LGPL-3.0 加 App Store 例外，Amby 为 MIT；许可全文仍随 App 分发。
 三端关于页的源码地址由同一个准备脚本从锁定依赖生成，指向实际使用的 fork 提交，避免源码说明跟版本脱节。
 生成文件不提交，新的工作区通过准备脚本重建；它只包含公开源码地址，不含账号或签名信息。
 
@@ -254,7 +254,7 @@ AetherEngine 为 LGPL-3.0 加 App Store 例外，MovieClaw 为 MIT；许可全�
 2. 在引擎仓库执行 `swift build`、`swift test`，检查失败是否来自本次修改。
    有意改变的策略须同步其断言；既有失败须如实记录，不能把筛选用例通过当作全套测试通过。
    完成引擎验证后推到自己的 fork；给上游提交可独立审阅的 PR，描述使用英文。
-3. 在 MovieClaw 工作分支把 `project.yml` 的 `AetherEngine.revision` 改为经过验证的完整 SHA，然后执行：
+3. 在 Amby 工作分支把 `project.yml` 的 `AetherEngine.revision` 改为经过验证的完整 SHA，然后执行：
 
 ```sh
 apps/apple/scripts/prepare-project.py --update-lock
@@ -268,11 +268,11 @@ apps/apple/scripts/prepare-project.py --update-lock
    引擎回归未通过时保留在工作分支；回滚只需恢复上一组 SHA 与锁文件并重新运行准备脚本。
 
 ```sh
-apps/apple/scripts/ci-build.sh MovieClaw iOS Debug
-apps/apple/scripts/ci-build.sh MovieClawTV tvOS Debug
-apps/apple/scripts/ci-build.sh MovieClawMac macOS Debug
-MC_SIM='<专用 iPhone 模拟器名>' apps/apple/scripts/test.sh -only-testing:MovieClawTests
-MC_SIM='<专用 iPhone 模拟器名>' apps/apple/scripts/test.sh -only-testing:MovieClawUITests/PlayerUITests
+apps/apple/scripts/ci-build.sh Amby iOS Debug
+apps/apple/scripts/ci-build.sh AmbyTV tvOS Debug
+apps/apple/scripts/ci-build.sh AmbyMac macOS Debug
+MC_SIM='<专用 iPhone 模拟器名>' apps/apple/scripts/test.sh -only-testing:AmbyTests
+MC_SIM='<专用 iPhone 模拟器名>' apps/apple/scripts/test.sh -only-testing:AmbyUITests/PlayerUITests
 ```
 
 ### 5.3 可重复的真实播放回归
@@ -290,7 +290,7 @@ UDF DVD 镜像、VC-1 蓝光目录和蓝光镜像；每类两次跳转，MKV 另
 ```sh
 MC_SIM='<专用模拟器名或 UDID>' MC_SERVER='http://<测试服务器>:3000' \
   MC_TEST_USERNAME='<测试账号>' MC_TEST_PASSWORD='<测试密码>' \
-  MC_FAULT_OUT='/tmp/movieclaw-engine-regression' \
+  MC_FAULT_OUT='/tmp/amby-engine-regression' \
   apps/apple/scripts/playback-regression.py /path/to/playback-samples.json
 ```
 
@@ -501,7 +501,7 @@ VP9 解码器登记后可用，补丁 P14 让软件通路的 VP9 走硬解：同
 
 口径同 8.2：AVPlayer 的解码与合成在系统进程里，不计入本进程 CPU；温度状态是 `ProcessInfo.thermalState`。
 
-**存储占用**：设置里 MovieClaw 占 16 GB。被杀掉的播放会话在临时目录留下分片（每个最多 2 GB）与软件通路包缓存（1 GB 上下），
+**存储占用**：设置里 Amby 占 16 GB。被杀掉的播放会话在临时目录留下分片（每个最多 2 GB）与软件通路包缓存（1 GB 上下），
 原来要等 1 小时 / 24 小时才清，一夜测试攒了 8.9 + 6.6 GB——前一天《他是谁》因手机写满起播失败即此。补丁 P16 按存活锁立刻清、
 App 启动时再清一遍后，临时目录 0.08 GB。
 

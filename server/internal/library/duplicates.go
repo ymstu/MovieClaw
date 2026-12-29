@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 // Duplicate detection: find multi-file units, decide whether the copies are the

@@ -17,12 +17,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from tests.api.test_plugin_packages import MANIFEST, approve, data_dir, package, start  # noqa: F401
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import plugin_market
+from amby_api.core.config import get_settings
+from amby_api.services import plugin_market
 
-INDEX_URL = "https://github.com/movieclaw/movieclaw-plugins/releases/download/catalog/index.json"
-REL = "https://github.com/movieclaw/movieclaw-plugins/releases/download"
-RAW = "https://raw.githubusercontent.com/movieclaw/movieclaw-plugins"
+INDEX_URL = "https://github.com/amby/amby-plugins/releases/download/catalog/index.json"
+REL = "https://github.com/amby/amby-plugins/releases/download"
+RAW = "https://raw.githubusercontent.com/amby/amby-plugins"
 ICON = b'<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>'
 README = "# 包插件\n\n给测试用的插件。\n".encode()
 
@@ -85,8 +85,8 @@ def _version(version: str, archive: bytes, **extra) -> dict:
         "released_at": "2026-10-20T00:00:00Z",
         "yanked": None,
         "notes": f"- {version} 的说明\n",
-        "changelog_url": f"https://github.com/movieclaw/movieclaw-plugins/releases/tag/{tag}",
-        "source_url": f"https://github.com/movieclaw/movieclaw-plugins/tree/{tag}/plugins/acme-pkg",
+        "changelog_url": f"https://github.com/amby/amby-plugins/releases/tag/{tag}",
+        "source_url": f"https://github.com/amby/amby-plugins/tree/{tag}/plugins/acme-pkg",
         "readme": _asset(f"{RAW}/{tag}/plugins/acme-pkg/README.md", README),
         "runtime": "process",
         "sdk": "^1.0",
@@ -143,7 +143,7 @@ def publish(
         "generated_at": generated_at,
         "signed": signed,
         "key_id": "test-1" if signed else None,
-        "repository": "https://github.com/movieclaw/movieclaw-plugins",
+        "repository": "https://github.com/amby/amby-plugins",
         "plugins": [
             {
                 "id": "acme-pkg",
@@ -151,9 +151,9 @@ def publish(
                 "summary": "一句话",
                 "description": "长一点的说明",
                 "category": "tools",
-                "author": {"name": "MovieClaw", "url": "https://github.com/movieclaw"},
-                "homepage": "https://github.com/movieclaw/movieclaw-plugins",
-                "repository": "https://github.com/movieclaw/movieclaw-plugins/tree/main/plugins/acme-pkg",
+                "author": {"name": "Amby", "url": "https://github.com/amby"},
+                "homepage": "https://github.com/amby/amby-plugins",
+                "repository": "https://github.com/amby/amby-plugins/tree/main/plugins/acme-pkg",
                 "license": "MIT",
                 "origin": "official",
                 "icon": icon,
@@ -362,7 +362,7 @@ def test_downloads_feedback_and_screenshots_pass_through_signed_index(
     featured = document["plugins"][0]
     featured["downloads"] = 12847
     featured["feedback_url"] = (
-        "https://github.com/movieclaw/movieclaw-plugins/issues/new?template=plugin.yml&plugin=acme-pkg"
+        "https://github.com/amby/amby-plugins/issues/new?template=plugin.yml&plugin=acme-pkg"
     )
     featured["screenshots"] = [
         shot,

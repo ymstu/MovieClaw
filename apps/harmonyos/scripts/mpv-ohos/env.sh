@@ -1,5 +1,5 @@
 #!/bin/zsh
-# MovieClaw mpv 交叉编译环境（aarch64-linux-ohos）
+# Amby mpv 交叉编译环境（aarch64-linux-ohos）
 # 被 build-all.sh source；不要单独执行。
 # DevEco Studio 自带的 OpenHarmony NDK（macOS），Windows 下回退到 ~/ohos-ndk
 if [ -d "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/native/llvm/bin" ]; then

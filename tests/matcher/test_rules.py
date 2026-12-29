@@ -6,8 +6,8 @@ import logging
 
 import pytest
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import RuleSetSpec, TorrentCandidate, evaluate_rules
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import RuleSetSpec, TorrentCandidate, evaluate_rules
 
 
 def _candidate(**kwargs) -> TorrentCandidate:
@@ -361,7 +361,7 @@ def test_bare_hdr_in_rule_levels_normalizes_instead_of_being_dropped() -> None:
 def test_unknown_hdr_value_is_dropped_with_a_warning(caplog) -> None:
     """值域外的值仍然丢弃（读取路径永远宽容），但要留一条日志——静默吞掉
     会让用户配出来的东西和自己以为的不一样，且毫无提示。"""
-    with caplog.at_level(logging.WARNING, logger="movieclaw_matcher.models"):
+    with caplog.at_level(logging.WARNING, logger="amby_matcher.models"):
         spec = RuleSetSpec.model_validate({"hdr_levels": ["HDR10", "HDR42"]})
     assert spec.hdr_levels == ["HDR10"]
     assert any("HDR42" in record.getMessage() for record in caplog.records)
@@ -449,7 +449,7 @@ def test_dv_p5_stacks_with_a_dv_whitelist() -> None:
 
 def test_dv_p5_is_block_only_and_its_spellings_are_normalized(caplog) -> None:
     """P5 只有「排除」的意义：写进白名单按未知值丢掉并留一条日志；黑名单认几种写法。"""
-    with caplog.at_level(logging.WARNING, logger="movieclaw_matcher.models"):
+    with caplog.at_level(logging.WARNING, logger="amby_matcher.models"):
         spec = RuleSetSpec(hdr_levels=["DV P5", "DV"])
     assert spec.hdr_levels == ["DV"]
     assert "DV P5" in caplog.text

@@ -50,7 +50,7 @@ function render(){
  const n = notes[design], stage = $('#stage');
  stage.className = `${device} ${design} ${$('#long').checked?'long-label':''}`;
  stage.style.width = dimensions[device][0]+'px';stage.style.height = dimensions[device][1]+'px';
- const brand = '<span class="brand"><img src="../../../../apps/web/public/brand/movieclaw-mark-ui.png" alt="">MovieClaw</span>';
+ const brand = '<span class="brand"><img src="../../../../apps/web/public/brand/amby-mark-ui.png" alt="">Amby</span>';
  const nav = [['star','新会话'],['library','媒体库'],['film','发现电影'],['film','发现剧集'],['bookmark','我的订阅'],['activity','活动']];
  stage.innerHTML = `<aside class="sidebar">${brand}${nav.map(([ic,l],i)=>`<div class="side-item ${i===1?'active':''}">${icon(ic)}${l}</div>`).join('')}<div class="side-label">最近会话</div><div class="side-item" style="font-size:11px;color:#666770">今晚想看点什么？</div><div class="side-foot"><span class="avatar">MC</span><span>我的影院<br><small>个人媒体库</small></span></div></aside>
  <div class="statusbar"><span>9:41</span><span class="island"></span><span>▂▄▆ &nbsp;◒ ▰</span></div><div class="tv-nav">${brand}<span class="active">首页</span><span>媒体库</span><span>发现</span><span>搜索</span></div>

@@ -18,7 +18,7 @@
 订阅到能看要快。** 上传只是手段。
 
 同类工具（LitePan、SmartStrm、CloudDrive2 + MoviePilot……）的形态是「网盘 → strm 文件 → Emby」：strm、nfo、定时
-扫网盘、刷新 Emby，都是因为下游媒体服务器是黑盒、只认文件。MovieClaw 从订阅、下载、入库到播放器全是自己的，这层
+扫网盘、刷新 Emby，都是因为下游媒体服务器是黑盒、只认文件。Amby 从订阅、下载、入库到播放器全是自己的，这层
 间接可以拿掉。
 
 **结论（用户决策 2026-10-17）：**
@@ -41,7 +41,7 @@
 9. **先让存量能看，再做上传**（§13）：里程碑一「115 里的片子能看」不涉及任何不可逆操作，还能先用真实播放把直链、
    转发、风控摸清；里程碑二再做上传与释放本地。
 
-strm 不废弃：外部工具生成的 strm 照旧能导入、能播放（strm-playback.md），只是 MovieClaw 自己的 115 库不走 strm。
+strm 不废弃：外部工具生成的 strm 照旧能导入、能播放（strm-playback.md），只是 Amby 自己的 115 库不走 strm。
 
 ## 1. 与现有设计的关系
 
@@ -88,7 +88,7 @@ strm 不废弃：外部工具生成的 strm 照旧能导入、能播放（strm-p
 
 **第一次用（两分钟）：**
 
-1. 设置 → 网盘 → 添加 115：扫码（登录端已默认选好，避开浏览器），或在已登录 115 的网页上点一下 MovieClaw 浏览器扩展。
+1. 设置 → 网盘 → 添加 115：扫码（登录端已默认选好，避开浏览器），或在已登录 115 的网页上点一下 Amby 浏览器扩展。
 2. 新建媒体库 → 根目录点「＋ 115 网盘目录」→ 在弹出的 115 目录树里勾选已有的文件夹（如 `影视/电影`）。沿用现有规则
    「第一个为主根，新内容落在这里」：主根是 115 文件夹，新片就上传到这里、本地自动腾空。
 3. 库卡片显示「正在纳管：已识别 1,820 / 2,400」，几分钟后海报墙出现，点开就能播。
@@ -213,7 +213,7 @@ strm 不废弃：外部工具生成的 strm 照旧能导入、能播放（strm-p
 - **纳管就是扫描的一部分**：挂上的网盘目录（`library_cloud_folder`）在扫描里用 `list_tree` 代替遍历，列出来的视频并进
   同一个待处理列表，走同一条识别与入账链（`services/library/cloud.py`）。所以进度、停止、作业恢复、补图、文件入账事件
   全部现成。整树列举之外，契约（注册表 `drive-backends` 1.2）还加了 `list_dir`（目录选择器）与 `changes`（操作动态）。
-- **虚拟位置**：`主根/.movieclaw-cloud/<账号 id>/<网盘路径>/<相对路径>`。扫描不进隐藏目录，本地不建任何视频文件；
+- **虚拟位置**：`主根/.amby-cloud/<账号 id>/<网盘路径>/<相对路径>`。扫描不进隐藏目录，本地不建任何视频文件；
   已入账的按（账号、网盘文件 id）认回原行，在网盘里挪了位置台账路径也不变，只更新 `remote_path`。
 - **列谁**：新挂上的立刻只列它（`cloud_only` 的扫描，不碰本地根目录）；手动扫描（库菜单「扫描库」）全部重新列；
   6 小时定期对账只列没列过或到了一周复查时间的。没有单独的「立即同步」按钮——扫描库就是。
@@ -327,7 +327,7 @@ strm 不废弃：外部工具生成的 strm 照旧能导入、能播放（strm-p
 
 - **复制入库**：删了就回来。
 - **硬链接入库**：库文件与下载目录是同一份数据，还在做种。下载模块订阅 `library.file.local-released`，对来源种子尝试删种，
-  条件复用删除参与方的判断（`services/remove_source.py` 的 `_skip_reason`，执行时重新校验）：是 MovieClaw 投递的、种子不再
+  条件复用删除参与方的判断（`services/remove_source.py` 的 `_skip_reason`，执行时重新校验）：是 Amby 投递的、种子不再
   供着库里其他本地文件、删种否决钩子不反对、不是 H&R 种子。下载设置里一个开关「文件上传到网盘后自动删除下载任务」（默认开）。
 - **H&R 现在只是一个布尔值**，没有做种时长、分享率的达标判断：一期 H&R 种子一律不自动删，库卡片列出「因 H&R 保留 N GB」；
   做种达标策略另起设计。
@@ -342,7 +342,7 @@ strm 不废弃：外部工具生成的 strm 照旧能导入、能播放（strm-p
 - **时机**：上传核验后当场试一次；过不了的由定时任务 `drive_release_sweep`（10 分钟）再试。
 - **本地又有了**（拷回原位、重新下载到同一路径）：扫描看到就把行改回 `local_bytes = true`，播放读本地。
 - **下载任务**：事件 `library.file.local-released` 由下载模块接（`remove_source.after_local_released`）。种子不再供着任何
-  本地库文件、是 MovieClaw 投递的、没有 H&R 才删（连同下载目录的数据）；删不掉发系统通知。开关放在「设置 → 网盘 →
+  本地库文件、是 Amby 投递的、没有 H&R 才删（连同下载目录的数据）；删不掉发系统通知。开关放在「设置 → 网盘 →
   上传到网盘之后」（设置域 `drives.release`，默认开）——下载器页不放用途配置。「因 H&R 保留 N GB」还没做。
 - `library.keep_local`：编辑库里主根在网盘时出现「本地也保留一份」。
 
@@ -412,13 +412,13 @@ strm 的那些规则（不探规格、不挑字幕）也是为「没有规格和
   `worker:<会话>` / `offline:<成员>:<文件>`），会话结束让出。名额满了取流返回 503 并带上面那句原因。
   §7.3 的「顺序读并预读的单连接」没做：转发沿用现有的按 Range 转发（`RemoteRelayResponse`），实测再说。
 - **直链**：按（账号、文件、UA）缓存插件给的时长（最长一小时，提前 30 秒作废），同一把钥匙并发只取一次。
-  服务器自己读一律用 `SERVER_USER_AGENT`（浏览器样 UA + MovieClaw），转发时带着它去取字节——按 UA 签发的直链换了
+  服务器自己读一律用 `SERVER_USER_AGENT`（浏览器样 UA + Amby），转发时带着它去取字节——按 UA 签发的直链换了
   UA 就不认。
 - **服务器读字节**：只在网盘上的文件按台账路径登记在内存（`services/drives/sources.py`），播放层的
   `media_input` / `open_strm_range` / `file_stamp` 据此换成网盘直链与台账的（大小, 修改时间），转码、抽字幕、读索引、
   抽字体、缩略图都不用各自认识网盘；`is_remote()`（strm 或网盘文件）替代原来按 `.strm` 扩展名做的「别通读」判断。
   同步读取在工作线程里时回事件循环取链；在事件循环上调用只用缓存（转码会话启动、seek 重启前先 `prefetch`）。
-- **「自动」的直连条件**：客户端在取流请求上带 `X-MovieClaw-Relay-Fallback: 1`（或查询参数 `fallback=1`，见 §7.5）声明
+- **「自动」的直连条件**：客户端在取流请求上带 `X-Amby-Relay-Fallback: 1`（或查询参数 `fallback=1`，见 §7.5）声明
   「直连失败会带 `relay=1` 改走转发」。没声明的一律经家里转发。网页播放器按第三方处理。设置项：`playback.policy.cloud_stream_mode`（auto / relay / direct）。
 - **内外网**：起初按 `request.client.host`，外层反代后面全被判成家里（#947）；改按入口判，见 `server-addresses.md` §5。
 
@@ -442,7 +442,7 @@ strm 的那些规则（不探规格、不挑字幕）也是为「没有规格和
   上传、规格补探、动态拉取、复查）。后台用量到预算的 70% 就停，余量留给播放；限流、风控期间后台与用户操作直接拒绝
   （告诉用户约几分钟后恢复；再打出去每被拒一次冷却就往后推），播放照常尝试。
 - **按请求计，不按调用计**（#907）：网盘按 HTTP 请求计频率，而一次 `list_tree` 要翻几十上百页。调用本身先领一个名额，
-  之后插件经 SDK 网络出口（`movieclaw_sdk.net.http_transport`）每多发一个请求再领一个、计一次预算——宿主调后端时把这次
+  之后插件经 SDK 网络出口（`amby_sdk.net.http_transport`）每多发一个请求再领一个、计一次预算——宿主调后端时把这次
   调用的限速器放进上下文，进程内由出口直接读到，进程外由出口带着调用号回宿主领（`net.pace`）。翻页之间播放可以插队；
   账号中途被限流（别的调用吃了 405），下一页就停下，不再接着打。网盘插件必须走这个出口（也是代理设置生效的地方），
   不走的至少按调用限速，宿主日志会警告一次。
@@ -501,10 +501,10 @@ strm 的那些规则（不探规格、不挑字幕）也是为「没有规格和
   留在原处、按文件 id 认，原来的库复查时认出它已转走、不再入账。跟着搬网盘上的文件（`move` / `rename`）没做。
 - 没做：硬链接 / 可释放空间预览按台账算、按指纹判重复文件。
 
-## 11. 存储后端契约（`movieclaw_sdk.drives`）
+## 11. 存储后端契约（`amby_sdk.drives`）
 
 > 命名（2026-10-17 实施时定）：主程序里已有缓存管理的 `storage` 模块与 `/app/storage` 接口，网盘这一套统一叫
-> `drive`——SDK `movieclaw_sdk.drives`、注册表 `drive-backends`、接口 `/drives`、表 `drive_account`、宿主模块
+> `drive`——SDK `amby_sdk.drives`、注册表 `drive-backends`、接口 `/drives`、表 `drive_account`、宿主模块
 > `services/drives/`。文中「存储后端」「存储账号」即网盘后端、网盘账号。
 
 ### 11.1 登记
@@ -564,7 +564,7 @@ strm 的那些规则（不探规格、不挑字幕）也是为「没有规格和
 
 ### 11.5 浏览器扩展导入 Cookie
 
-MovieClaw 浏览器扩展本来就能读当前网页的 Cookie（含 httpOnly）推给宿主（`POST /api/v1/extension/cookies`），现在只认 PT 站点，
+Amby 浏览器扩展本来就能读当前网页的 Cookie（含 httpOnly）推给宿主（`POST /api/v1/extension/cookies`），现在只认 PT 站点，
 其他域名返回「未匹配到任何受支持的站点」。**扩展本身不用改**，宿主侧：
 
 - **推送分发**：先按 PT 站点匹配；没匹配上时查存储后端的 `cookie_domains`，命中就交给存储模块（领域中立的「Cookie 接收方」
@@ -690,13 +690,13 @@ CloudDrive2 的地址与令牌、S3 的密钥对都是同一个形状——用�
 
 | 功能 | 位置 | 现在本地缺失时 |
 |---|---|---|
-| 直出取流 | `movieclaw_api/api/routes/playback.py:2028` | 404「文件已不在磁盘上」 |
+| 直出取流 | `amby_api/api/routes/playback.py:2028` | 404「文件已不在磁盘上」 |
 | 远程转码 Worker 取源 | `api/routes/transcode_worker.py:559` | 404 |
-| Jellyfin 取流 / 下载 | `movieclaw_jellyfin/routes/playback.py:688`、`:843` | 404 |
+| Jellyfin 取流 / 下载 | `amby_jellyfin/routes/playback.py:688`、`:843` | 404 |
 | 离线下载原文件、离线导出 | `api/routes/offline.py:164`；`services/offline/exports.py:657` | 404；`ExportUnavailable` |
 | 转码输入 | `services/playback/session.py:1040` `_local_command` | 只有 `.strm` 才解析，其余直接交给 ffmpeg，失败 |
-| 关键帧间隔、关键帧索引 | `playback/plan.py:157`、`warmup.py:95`；`movieclaw_playback/keyframes.py:123` | 静默降级：起播变慢、不能精确 seek |
-| 容器头（直出字节补丁、MP4 样本描述、容器索引、刷片段落） | `movieclaw_playback/streaming.py:471`、`mp4_sample_entry.py:54`、`container_index.py:118`、`reels/segments.py:242` | 失败或跳过 |
+| 关键帧间隔、关键帧索引 | `playback/plan.py:157`、`warmup.py:95`；`amby_playback/keyframes.py:123` | 静默降级：起播变慢、不能精确 seek |
+| 容器头（直出字节补丁、MP4 样本描述、容器索引、刷片段落） | `amby_playback/streaming.py:471`、`mp4_sample_entry.py:54`、`container_index.py:118`、`reels/segments.py:242` | 失败或跳过 |
 | 内封字幕、字体 | `services/media_extract.py:221`；`playback/embedded_subs.py:148` | 抽不出字幕；字体为空 |
 | 缩略图、章节截图、trickplay | `library/thumbs.py:120`、`chapters.py:526`、`playback/trickplay.py:161` | 跳过（trickplay 已有缓存不受影响） |
 | 片头片尾识别 | `library/skip_segments.py:689` | 报错 |

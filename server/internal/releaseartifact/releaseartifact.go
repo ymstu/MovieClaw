@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
+	"github.com/amby/amby/server/contracts"
 )
 
 var (
@@ -83,7 +83,7 @@ func Build(opts BuildOptions) (*Manifest, error) {
 	}
 	baseURL := strings.TrimRight(strings.TrimSpace(opts.DownloadBaseURL), "/")
 	if baseURL == "" {
-		baseURL = "https://github.com/movieclaw/movieclaw/releases/download/v" + opts.Version
+		baseURL = "https://github.com/amby/amby/releases/download/v" + opts.Version
 	}
 	heads := opts.AlembicHeads
 	if len(heads) == 0 {
@@ -303,13 +303,13 @@ func PublicKeyB64(keyPEM []byte) (string, error) {
 }
 
 func artifactName(platform string) string {
-	return "movieclaw-" + strings.ReplaceAll(platform, "/", "-") + ".tar.gz"
+	return "amby-" + strings.ReplaceAll(platform, "/", "-") + ".tar.gz"
 }
 
 func validateStage(stageDir string) error {
-	info, err := os.Stat(filepath.Join(stageDir, "movieclaw"))
+	info, err := os.Stat(filepath.Join(stageDir, "amby"))
 	if err != nil || !info.Mode().IsRegular() {
-		return errors.New("missing regular movieclaw binary")
+		return errors.New("missing regular amby binary")
 	}
 	index, err := os.Stat(filepath.Join(stageDir, "web", "index.html"))
 	if err != nil || !index.Mode().IsRegular() {
@@ -369,7 +369,7 @@ func writeArtifactTarGz(stageDir, target string) error {
 		}
 		name := filepath.ToSlash(rel)
 		mode := int64(0o644)
-		if name == "movieclaw" || info.Mode()&0o111 != 0 {
+		if name == "amby" || info.Mode()&0o111 != 0 {
 			mode = 0o755
 		}
 		hdr := &tar.Header{
@@ -459,9 +459,9 @@ func validateArtifactTarGz(path string) error {
 			}
 		}
 		switch filepath.ToSlash(clean) {
-		case "movieclaw":
+		case "amby":
 			if hdr.Typeflag != tar.TypeReg || hdr.Mode&0o111 == 0 {
-				return errors.New("movieclaw is not executable")
+				return errors.New("amby is not executable")
 			}
 			hasBinary = true
 		case "web/index.html":
@@ -471,7 +471,7 @@ func validateArtifactTarGz(path string) error {
 		}
 	}
 	if !hasBinary {
-		return errors.New("artifact missing movieclaw")
+		return errors.New("artifact missing amby")
 	}
 	if !hasWebIndex {
 		return errors.New("artifact missing web/index.html")

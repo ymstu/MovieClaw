@@ -3,7 +3,7 @@ import { AppNavBar } from '../common/AppNavBar';
 import { SettingsSwitchRow } from '../common/SettingsControls';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { PlaybackPolicyPayload, PlaybackPolicyView, ReelClipProgressView, ReelClipStatsView } from '../api/Models';
 import { Formatters } from '../common/Formatters';
 import { AppFooter } from '../common/AppFooter';
@@ -68,7 +68,7 @@ export struct PlaybackSection {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -91,7 +91,7 @@ export struct PlaybackSection {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -116,7 +116,7 @@ export struct PlaybackSection {
 
   /** 改即存：乐观更新本地视图，失败回滚并给出提示（同 iOS） */
   private async setPolicy(kind: string, on: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: PlaybackPolicyView | null = this.policy;
     if (api === null || view === null || this.busy) {
       return;
@@ -170,7 +170,7 @@ export struct PlaybackSection {
 
   /** 片段预切开关：开启直接存；关闭先查已切数量，非空先问要不要一并删除（同 iOS toggleClips） */
   private async onClipsToggle(on: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -214,7 +214,7 @@ export struct PlaybackSection {
 
   /** 片段预切的保存（同 iOS savePolicy(clips:purgeClips:)）：purge=true 时关掉后把已切片段删掉 */
   private async saveClips(on: boolean, purge: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: PlaybackPolicyView | null = this.policy;
     if (api === null || view === null || this.busy) {
       return;
@@ -240,7 +240,7 @@ export struct PlaybackSection {
 
   /** 开着且还在切时刷新进度（同 iOS refreshClipProgress） */
   private async refreshClipProgress(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const current: PlaybackPolicyView | null = this.policy;
     if (api === null || this.busy || current === null || current.reel_clips_enabled !== true) {
       return;

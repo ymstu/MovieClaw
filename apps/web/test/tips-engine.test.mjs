@@ -94,7 +94,7 @@ test("频率节流只拦新提示：出现过的提示照常出现，豁免的�
 
 test("标识规则与服务端一致，不合规的定义直接报错", () => {
   const route = readFileSync(
-    new URL("../../../src/movieclaw_api/api/routes/tips.py", import.meta.url),
+    new URL("../../../src/amby_api/api/routes/tips.py", import.meta.url),
     "utf8",
   );
   const serverPattern = route.match(/_ID_PATTERN = r"([^"]+)"/)[1];

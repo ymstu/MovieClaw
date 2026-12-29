@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   sync:
-    if: github.repository == 'movieclaw/MovieClaw'
+    if: github.repository == 'amby/Amby'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- src/movieclaw_llm/providers/catalog; then
+          if git diff --quiet -- src/amby_llm/providers/catalog; then
             echo "快照无变化"; exit 0
           fi
           branch="chore/model-catalog-$(date -u +%Y%m%d)"
@@ -46,7 +46,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add src/movieclaw_llm/providers/catalog
+          git add src/amby_llm/providers/catalog
           git commit -m "$title"
           git push --force origin "$branch"
           gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/report.md" \

@@ -19,8 +19,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 type sessionPlan struct {
@@ -394,7 +394,7 @@ func (s *transcodeSession) waitChanged() chan struct{} {
 	return s.changed
 }
 
-// --- HLS builders (mirrors movieclaw_playback.hls_vod) ---
+// --- HLS builders (mirrors amby_playback.hls_vod) ---
 
 func buildMediaPlaylist(plan *sessionPlan, initName string, query string, startS float64, fromIndex int) string {
 	return buildMediaPlaylistNamed(plan, initName, plan.segmentPattern(), query, startS, fromIndex)
@@ -795,7 +795,7 @@ func (a *App) servePartialSegment(w http.ResponseWriter, r *http.Request, sess *
 	}
 	w.Header().Set("Content-Type", "video/mp4")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-MovieClaw-Partial-Segment", "1")
+	w.Header().Set("X-Amby-Partial-Segment", "1")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 	if flusher != nil {
@@ -875,9 +875,9 @@ func materializeSessionSegment(sess *transcodeSession, name string) error {
 	if err := os.MkdirAll(sess.Dir, 0o755); err != nil {
 		return err
 	}
-	data := []byte("movieclaw-m4-" + sess.ID + "-" + name)
+	data := []byte("amby-m4-" + sess.ID + "-" + name)
 	if name == "init.mp4" {
-		data = []byte("movieclaw-m4-init-" + sess.ID)
+		data = []byte("amby-m4-init-" + sess.ID)
 	}
 	tmp, err := os.CreateTemp(sess.Dir, "."+name+".*")
 	if err != nil {

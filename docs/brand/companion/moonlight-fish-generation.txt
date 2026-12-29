@@ -1,6 +1,6 @@
 Tool: built-in imagegen (edit, transparent_background=true)
 Source: AgentMoonCompanion.imageset/moonlight.png (first version)
-Output: apps/apple/MovieClaw/Assets.xcassets/AgentMoonCompanion.imageset/moonlight.png
+Output: apps/apple/Amby/Assets.xcassets/AgentMoonCompanion.imageset/moonlight.png
 
 Use case: precise-object-edit.
 Edit target: the attached 4-column by 6-row transparent sprite atlas of the cream Moonlight companion cat. Keep the exact same 1024x1536 canvas, 256x256 cell grid, character identity, hand drawn linework, cream body, mint/lavender ear tips, gradient triangular tail tip, consistent scale and cell positions.

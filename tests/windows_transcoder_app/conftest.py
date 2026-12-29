@@ -11,16 +11,16 @@ from pathlib import Path
 
 import pytest
 
-WORKER_DIR = Path(__file__).resolve().parents[2] / "windows" / "MovieClawTranscoder"
+WORKER_DIR = Path(__file__).resolve().parents[2] / "windows" / "AmbyTranscoder"
 for path in (str(WORKER_DIR), str(WORKER_DIR / "app"), str(Path(__file__).resolve().parent)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from movieclaw_transcoder import i18n  # noqa: E402
+from amby_transcoder import i18n  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def _default_test_locale(monkeypatch: pytest.MonkeyPatch) -> None:
     """历史单测断言中文文案：统一将测试默认环境钉在 zh-Hans（专门的 i18n 单测可自行改写）。"""
-    monkeypatch.setenv("MOVIECLAW_TRANSCODER_LANG", "zh-Hans")
+    monkeypatch.setenv("AMBY_TRANSCODER_LANG", "zh-Hans")
     i18n.set_language("auto")

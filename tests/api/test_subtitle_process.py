@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.subtitle_gen import process
+from amby_api.services.subtitle_gen import process
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="进程组语义只在 POSIX 上验证")
 

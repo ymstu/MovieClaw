@@ -13,11 +13,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -105,8 +105,8 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.api.routes import subscriptions as routes
-    from movieclaw_api.app import create_app
+    from amby_api.api.routes import subscriptions as routes
+    from amby_api.app import create_app
 
     monkeypatch.setattr(routes, "get_tmdb_client", _fake_tmdb)
     app = create_app()
@@ -159,7 +159,7 @@ def test_create_from_title_ref_and_set_tracking_state(client: TestClient) -> Non
 
 def test_detail_reports_background_forecast_refresh(client: TestClient, monkeypatch) -> None:
     """预测刷新挪到后台后，详情接口要如实告诉前端「预测还在路上」。"""
-    from movieclaw_api.services.subscription import release_forecast
+    from amby_api.services.subscription import release_forecast
 
     created = client.post("/api/v1/subscriptions", json={"title_ref": "tmdb:movie:100"})
     assert created.status_code == 200, created.text
@@ -388,9 +388,9 @@ def test_subscribing_existing_show_makes_overdue_metadata_refreshable(
 
     from sqlmodel import select
 
-    from movieclaw_api.services import media_discover, media_refresh
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import MediaEpisode, MediaItem, utcnow
+    from amby_api.services import media_discover, media_refresh
+    from amby_db.engine import get_database
+    from amby_db.models import MediaEpisode, MediaItem, utcnow
 
     preview = client.post("/api/v1/subscriptions/title-preview", json={"title_ref": "tmdb:tv:200"})
     assert preview.status_code == 200, preview.text

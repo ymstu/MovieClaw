@@ -1,7 +1,7 @@
-# MCP Server 端点：把 movieclaw 的服务目录开放给外部 AI 客户端
+# MCP Server 端点：把 amby 的服务目录开放给外部 AI 客户端
 
 > 状态：**已实现**（P1 落地，六条拍板见 §11）。本文与代码同步：
-> `src/movieclaw_mcp/`（协议与调度）、`src/movieclaw_api/{settings,services,schemas,api/routes}/mcp*`
+> `src/amby_mcp/`（协议与调度）、`src/amby_api/{settings,services,schemas,api/routes}/mcp*`
 > （管理面）、`apps/web/components/mcp-section.tsx`（设置分区）、`tests/mcp_server/`（守护）。
 > 配套样稿：`docs/design/mockups/mcp-server-demo.html`（管理页每个功能一屏）。
 > 相关设计：`docs/design/agent-cli-integration.md`（产品内 Agent 的 mclaw 工具）、
@@ -54,7 +54,7 @@ MCP 端点**：选哪些服务，这个端点就只有那些工具；端点各�
 
 对我们是**利好**：无状态意味着 MCP 端点就是一个普通的 `POST` 接口，
 不需要会话表、不需要粘性路由、不需要在多 worker 部署下共享状态——
-这和 movieclaw「一个容器、uvicorn 多 worker」的部署形态天然契合。
+这和 amby「一个容器、uvicorn 多 worker」的部署形态天然契合。
 
 ### 2.2 传输：单端点 POST，没有别的形态
 
@@ -70,7 +70,7 @@ MCP 端点**：选哪些服务，这个端点就只有那些工具；端点各�
 - 头与包体不一致（如 `Mcp-Name` ≠ `params.name`）→ `400` + JSON-RPC `-32020`。
 - 不认识的方法 → `404` + `-32601`；不支持的协议版本 → `400` + `-32022`（带 `supported` 列表）。
 - 开 SSE 时建议带 `X-Accel-Buffering: no`（防反代缓冲——**这条对我们尤其重要**，
-  movieclaw 的 Web 层就是 Next 反代到后端）。
+  amby 的 Web 层就是 Next 反代到后端）。
 
 ### 2.3 授权：规范里是**可选**的，但一旦做就得做全套 OAuth
 
@@ -133,7 +133,7 @@ RFC 9728 受保护资源元数据、客户端必须走 OAuth 2.1 + PKCE + RFC 87
    │  Authorization: Bearer mcp_xxxxxxxx
    ▼
 ┌──────────────────────────────────────────────────────────┐
-│ 我们写的调度层 src/movieclaw_mcp/         （不进业务 OpenAPI）│
+│ 我们写的调度层 src/amby_mcp/         （不进业务 OpenAPI）│
 │  ├ 解析 /mcp/<slug> → 端点配置（禁用/不存在 → 404）           │
 │  ├ 鉴权：令牌哈希常量时间比对 → 401（在进 SDK 之前挡住）        │
 │  └ 取该端点的 SDK Server 实例（按配置版本缓存），改写 path 后转交 │
@@ -218,7 +218,7 @@ Web 设置页「MCP 服务」 ──REST──> /api/v1/mcp/endpoints…（管�
 > 靠描述里的字段清单引导。真需要强类型就打开展开模式——这正是这个开关的意义。
 
 > 为什么默认展开而不是默认折叠：默认值应该服务「第一次用的人」。展开模式下模型
-> 不需要理解 movieclaw 的参数体系，照 schema 填就行，首次成功率更高。老练用户
+> 不需要理解 amby 的参数体系，照 schema 填就行，首次成功率更高。老练用户
 > 想要小而稳的工具面时，一个开关就切过去。
 
 ### 4.1.1 举例：同一个「订阅」服务，两种模式下模型看到什么
@@ -324,14 +324,14 @@ async with httpx.AsyncClient(transport=transport, base_url="http://mcp.internal"
 2. 上传/下载类接口（CLI 里的 `--file` / `--output-file`）**直接从工具面过滤掉**：
    MCP 客户端没有服务端文件系统的概念，这类工具给出去只会让模型反复失败。
 
-顺带：MCP 层从此与 CLI 完全解耦（不 import `movieclaw_agent`，不依赖 mclaw 二进制），
+顺带：MCP 层从此与 CLI 完全解耦（不 import `amby_agent`，不依赖 mclaw 二进制），
 产品内 Agent 的 mclaw 工具**一行不改**，两条路各走各的。
 
 ### 4.3 协议实现：用官方 `mcp` SDK
 
 **已定**：协议层不自己写，引官方 SDK。MCP 还在快速演进
 （一年内经历了传输换代 + 无状态化两次大改），协议编解码与版本兼容是**别人会持续维护
-的部分**，我们只该维护「movieclaw 有什么工具」这件自己的事。
+的部分**，我们只该维护「amby 有什么工具」这件自己的事。
 
 用法（低阶 `Server`，正是为动态工具面准备的那层）：
 
@@ -346,7 +346,7 @@ def build_server(endpoint: McpEndpoint) -> Server:
     async def on_call_tool(ctx, params: CallToolRequestParams) -> CallToolResult:
         return await dispatch(endpoint, params.name, params.arguments or {})   # §4.2
 
-    return Server(f"movieclaw/{endpoint.slug}",
+    return Server(f"amby/{endpoint.slug}",
                   on_list_tools=on_list_tools, on_call_tool=on_call_tool)
 
 # 挂载形态：恒 JSON 应答、无会话、Host 白名单（§4.8 / §8）
@@ -497,7 +497,7 @@ server.streamable_http_app(
 代价写明白：开了 `json_response=True` 之后，若将来真要推进度或回问客户端，
 SDK 会在那条腿上抛 `NoBackChannelError`——那时把这个开关关掉即可，属于一行的事。
 
-顺带的好处：JSON 应答对反代最友好。movieclaw 的 Web 层是 Next 反代到后端，
+顺带的好处：JSON 应答对反代最友好。amby 的 Web 层是 Next 反代到后端，
 SSE 要处理缓冲（`X-Accel-Buffering: no`）、空闲超时、连接数，恒 JSON 一个都不用管。
 
 ---
@@ -505,7 +505,7 @@ SSE 要处理缓冲（`X-Accel-Buffering: no`）、空闲超时、连接数，�
 ## 5. 数据模型
 
 ```python
-# src/movieclaw_api/settings/mcp.py
+# src/amby_api/settings/mcp.py
 @register_setting(namespace="mcp.endpoints", title="MCP 服务端点")
 class McpEndpointsSetting(SettingSchema):
     enabled: bool = False          # 总开关：关掉后所有端点一律 404
@@ -709,15 +709,15 @@ class McpEndpoint(BaseModel):
 新增文件（预计）：
 
 ```
-src/movieclaw_mcp/__init__.py        # 包入口与 register(app)
-src/movieclaw_mcp/app.py             # ASGI 调度器（鉴权，不导入 SDK）
-src/movieclaw_mcp/server.py          # SDK Server 构建与应答；首个合法请求才加载（SDK 常驻约 25MB）
-src/movieclaw_mcp/tools.py           # spec → Tool[]（两种模式、注解、过滤）
-src/movieclaw_mcp/dispatch.py        # 工具调用 → 本机 API → CallToolResult
-src/movieclaw_api/settings/mcp.py    # mcp.endpoints 配置域
-src/movieclaw_api/api/routes/mcp.py  # 管理面 REST
-src/movieclaw_api/schemas/mcp.py     # 管理面请求/响应模型
-src/movieclaw_mcp/selfcheck.py       # 连通性自检（SDK 内存客户端跑真实一轮）
+src/amby_mcp/__init__.py        # 包入口与 register(app)
+src/amby_mcp/app.py             # ASGI 调度器（鉴权，不导入 SDK）
+src/amby_mcp/server.py          # SDK Server 构建与应答；首个合法请求才加载（SDK 常驻约 25MB）
+src/amby_mcp/tools.py           # spec → Tool[]（两种模式、注解、过滤）
+src/amby_mcp/dispatch.py        # 工具调用 → 本机 API → CallToolResult
+src/amby_api/settings/mcp.py    # mcp.endpoints 配置域
+src/amby_api/api/routes/mcp.py  # 管理面 REST
+src/amby_api/schemas/mcp.py     # 管理面请求/响应模型
+src/amby_mcp/selfcheck.py       # 连通性自检（SDK 内存客户端跑真实一轮）
 apps/web/components/mcp-section.tsx  # 设置分区外壳（列表 / 详情 / 创建三态）
 apps/web/components/mcp/…            # 工具目录、端点表单、端点详情与共用小部件
 apps/web/lib/api/mcp.ts              # 前端接口封装

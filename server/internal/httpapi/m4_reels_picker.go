@@ -6,7 +6,7 @@ import (
 )
 
 // Reels segment picker: pure functions ported from
-// movieclaw_api.services.reels.picker. Times are seconds on the original
+// amby_api.services.reels.picker. Times are seconds on the original
 // file timeline; byte ranges are absolute file offsets.
 
 const (

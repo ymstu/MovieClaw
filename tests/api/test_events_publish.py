@@ -1,4 +1,4 @@
-"""事件的唯一产生入口 ``movieclaw_api.events``（docs/design/domain-events.md §4、§5）。"""
+"""事件的唯一产生入口 ``amby_api.events``（docs/design/domain-events.md §4、§5）。"""
 
 from __future__ import annotations
 
@@ -9,15 +9,15 @@ import pytest_asyncio
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 
-from movieclaw_api import events
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.events import durable_events
-from movieclaw_api.plugins.keys import DB
-from movieclaw_api.services import durable_events as svc
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import DomainEvent, EventConsumer
-from movieclaw_kernel import (
+from amby_api import events
+from amby_api.core.config import get_settings
+from amby_api.plugins.events import durable_events
+from amby_api.plugins.keys import DB
+from amby_api.services import durable_events as svc
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import DomainEvent, EventConsumer
+from amby_kernel import (
     DURABLE_EVENTS,
     Event,
     Mode,
@@ -27,7 +27,7 @@ from movieclaw_kernel import (
     current_origin,
     plugin,
 )
-from movieclaw_kernel.testing import KernelHarness
+from amby_kernel.testing import KernelHarness
 
 
 class Thing(BaseModel):

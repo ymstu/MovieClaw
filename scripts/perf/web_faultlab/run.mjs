@@ -121,7 +121,7 @@ async function runScenario(name, scenario) {
         return { creationTime: q.creationTime, totalVideoFrames: q.totalVideoFrames, droppedVideoFrames: 0, corruptedVideoFrames: 0 };
       };
     });
-    const seed = { "movieclaw.player.lab": `rig:${name}`, ...(scenario.localStorage?.(scenario.route) ?? {}) };
+    const seed = { "amby.player.lab": `rig:${name}`, ...(scenario.localStorage?.(scenario.route) ?? {}) };
     await context.addInitScript((entries) => {
       try {
         if (sessionStorage.getItem("__faultlab_seeded")) return;

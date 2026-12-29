@@ -1,5 +1,5 @@
-// 由 tools/gen_api_arkts.py 从 MovieClaw iOS 端 Endpoints.swift 自动转译，勿手改。
-// 源文件：MovieClaw/apps/apple/MovieClaw/Core/API/Generated/Endpoints.swift
+// 由 tools/gen_api_arkts.py 从 Amby iOS 端 Endpoints.swift 自动转译，勿手改。
+// 源文件：Amby/apps/apple/Amby/Core/API/Generated/Endpoints.swift
 // 方法名、路径、查询参数与 iOS 端逐字一致；路径相对 /api/v1。
 import { ApiClient, ApiQuery, QueryPair } from './ApiClient';
 import { JsonValue } from './JsonValue';
@@ -178,8 +178,8 @@ import {
   MissingClearPayload,
   MissingItemView,
   ModelUpdateCheckView,
-  MovieclawApiApiRoutesImportWatchClaimPayload,
-  MovieclawApiSchemasLibraryClaimPayload,
+  AmbyApiApiRoutesImportWatchClaimPayload,
+  AmbyApiSchemasLibraryClaimPayload,
   MyPushView,
   NetworkConfigPayload,
   NetworkConfigView,
@@ -376,8 +376,8 @@ interface AutoSkipPayload {
   enabled: boolean;
 }
 
-/// MovieClaw 全量业务接口（对应 iOS 端 `extension APIClient` 的生成方法）。
-export class MovieClawApi {
+/// Amby 全量业务接口（对应 iOS 端 `extension APIClient` 的生成方法）。
+export class AmbyApi {
   private client: ApiClient;
 
   constructor(client: ApiClient) {
@@ -937,20 +937,20 @@ export class MovieClawApi {
     return this.client.del<Record<string, JsonValue>>(`/channels/${channelId}/accounts/${accountId}`, null);
   }
 
-  /** MovieClaw Cloud 的连接状态 */
+  /** Amby Cloud 的连接状态 */
   /** `GET /cloud` */
   cloudStatus(): Promise<CloudStatusView> {
     return this.client.get<CloudStatusView>('/cloud');
   }
 
-  /** 断开 MovieClaw Cloud（云端连不上时可强制只删本地凭证） */
+  /** 断开 Amby Cloud（云端连不上时可强制只删本地凭证） */
   /** `POST /cloud/disconnect` */
   cloudDisconnect(body: CloudDisconnectRequest): Promise<CloudStatusView> {
     const bodyText = (body === undefined || body === null) ? null : JSON.stringify(body);
     return this.client.post<CloudStatusView>('/cloud/disconnect', bodyText);
   }
 
-  /** 关掉一条 MovieClaw Cloud 的服务通知 */
+  /** 关掉一条 Amby Cloud 的服务通知 */
   /** `POST /cloud/notices/{notice_id}/dismiss` */
   cloudNoticesDismiss(noticeId: string): Promise<CloudStatusView> {
     return this.client.post<CloudStatusView>(`/cloud/notices/${noticeId}/dismiss`, null);
@@ -962,14 +962,14 @@ export class MovieClawApi {
     return this.client.del<CloudStatusView>('/cloud/pairing', null);
   }
 
-  /** 开始连接：申请配对码，到 movieclaw.io 批准 */
+  /** 开始连接：申请配对码，到 amby.io 批准 */
   /** `POST /cloud/pairing` */
   cloudPairingStart(body: CloudPairingRequest): Promise<CloudStatusView> {
     const bodyText = (body === undefined || body === null) ? null : JSON.stringify(body);
     return this.client.post<CloudStatusView>('/cloud/pairing', bodyText);
   }
 
-  /** 立即和 MovieClaw Cloud 同步一次 */
+  /** 立即和 Amby Cloud 同步一次 */
   /** `POST /cloud/renew` */
   cloudRenew(): Promise<CloudStatusView> {
     return this.client.post<CloudStatusView>('/cloud/renew', null);
@@ -1344,7 +1344,7 @@ export class MovieClawApi {
 
   /** 认领条目：钉到指定 TMDB 身份并恢复后台入库作业 */
   /** `POST /import-watch/entries/{entry_id}/claim` */
-  watchEntriesClaim(entryId: number, body: MovieclawApiApiRoutesImportWatchClaimPayload): Promise<IngestEntryView> {
+  watchEntriesClaim(entryId: number, body: AmbyApiApiRoutesImportWatchClaimPayload): Promise<IngestEntryView> {
     const bodyText = (body === undefined || body === null) ? null : JSON.stringify(body);
     return this.client.post<IngestEntryView>(`/import-watch/entries/${entryId}/claim`, bodyText);
   }
@@ -1576,7 +1576,7 @@ export class MovieClawApi {
 
   /** 把一个文件明确关联到 Discover 影视条目 */
   /** `POST /libraries/identification/files/{file_id}/title-assignment` */
-  libraryIdentificationAssignFileToTitle(fileId: number, body: MovieclawApiSchemasLibraryClaimPayload): Promise<Record<string, JsonValue>> {
+  libraryIdentificationAssignFileToTitle(fileId: number, body: AmbyApiSchemasLibraryClaimPayload): Promise<Record<string, JsonValue>> {
     const bodyText = (body === undefined || body === null) ? null : JSON.stringify(body);
     return this.client.post<Record<string, JsonValue>>(`/libraries/identification/files/${fileId}/title-assignment`, bodyText);
   }

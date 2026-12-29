@@ -18,10 +18,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _MEMBERS = "/api/v1/members"
@@ -45,7 +45,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -62,20 +62,20 @@ def _login(client: TestClient, username: str, password: str) -> str:
     client.cookies.clear()
     resp = client.post(f"{_AUTH}/login", json={"username": username, "password": password})
     assert resp.status_code == 200, resp.text
-    return client.cookies.get("movieclaw_session")
+    return client.cookies.get("amby_session")
 
 
 def _use(client: TestClient, cookie: str) -> None:
     """切换当前会话到指定 Cookie。"""
     client.cookies.clear()
-    client.cookies.set("movieclaw_session", cookie)
+    client.cookies.set("amby_session", cookie)
 
 
 def _setup_admin_and_member(client: TestClient) -> tuple[str, str, int]:
     """建超管 + 建默认成员，返回 (超管 Cookie, 成员 Cookie, 成员 id)。"""
     resp = client.post(f"{_AUTH}/bootstrap", json=_ADMIN)
     assert resp.status_code == 200, resp.text
-    admin_cookie = client.cookies.get("movieclaw_session")
+    admin_cookie = client.cookies.get("amby_session")
 
     created = client.post(_MEMBERS, json=_MEMBER)
     assert created.status_code == 200, created.text

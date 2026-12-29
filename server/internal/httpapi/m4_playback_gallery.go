@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 var favoriteSortNaturalAsc = map[string]bool{

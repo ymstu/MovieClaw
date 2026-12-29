@@ -187,8 +187,8 @@ public final class AetherPlayback {
     /// 开发期：字幕列表变化时把文字字幕连同 ASS 定位打到控制台（排查字幕摆放用）
     nonisolated(unsafe) public static var logsCues = false
 
-    /// 让 MovieClaw 的引擎配置生效（只做一次）。引擎 fork 的每个下游开关默认都是上游行为（方便逐项提交上游），
-    /// MovieClaw 用的那套在 `engineConfiguration` 里逐项打开。本类里碰引擎全局状态的入口（建实例、预连、预取、
+    /// 让 Amby 的引擎配置生效（只做一次）。引擎 fork 的每个下游开关默认都是上游行为（方便逐项提交上游），
+    /// Amby 用的那套在 `engineConfiguration` 里逐项打开。本类里碰引擎全局状态的入口（建实例、预连、预取、
     /// 清缓存、各开关的读写）都先调它：片源字节缓存这类状态第一次用到时就定型了，刷片预取可能早于第一个引擎；
     /// 开发期开关（`NativeEngine.prepareEngineEnvironment`）也总在它之后覆盖
     public nonisolated static func configureEngine() { _ = engineConfiguration }
@@ -214,7 +214,7 @@ public final class AetherPlayback {
         // P32 的后台写盘引擎默认已开；这里不碰，它的 setter 会提前建出共享缓存
     }()
 
-    /// 当前生效的引擎配置（单元测试核对 MovieClaw 那套没漏项）
+    /// 当前生效的引擎配置（单元测试核对 Amby 那套没漏项）
     public nonisolated static var engineConfigurationSnapshot: [String: String] {
         configureEngine()
         return [
@@ -280,7 +280,7 @@ public final class AetherPlayback {
     }
 
     /// 预先和源站建好取源连接（引擎补丁 P43）：点播放时调，起播协商回来前把 TCP / TLS 握手做掉。
-    /// url 是同一源站上任何一个便宜的地址（MovieClaw 用健康检查），headers 同装载时的
+    /// url 是同一源站上任何一个便宜的地址（Amby 用健康检查），headers 同装载时的
     public nonisolated static func preconnect(url: URL, headers: [String: String] = [:]) {
         configureEngine()
         AetherEngine.preconnect(url: url, httpHeaders: headers)
@@ -311,7 +311,7 @@ public final class AetherPlayback {
     }
 
     /// 点播分片边产出边送、分片内每 0.5 秒一个片段（上游 7.32.0 的 `LoadOptions.progressiveSegmentDelivery`，
-    /// 源自引擎补丁 P57）。按次装载生效，MovieClaw 默认开；对照时关掉
+    /// 源自引擎补丁 P57）。按次装载生效，Amby 默认开；对照时关掉
     nonisolated(unsafe) private static var progressiveSegmentDelivery = true
 
     public static func setServesSegmentsProgressively(_ on: Bool) {
@@ -422,7 +422,7 @@ public final class AetherPlayback {
     }
 
     /// 装载并（按需）起播。start 为源文件时间秒数；headers 附在每一次取源请求上
-    /// （App 用它带上自己的 User-Agent，服务端的活动页据此认出「MovieClaw iOS」）
+    /// （App 用它带上自己的 User-Agent，服务端的活动页据此认出「Amby iOS」）
     public func load(url: URL, start: Double?, autoplay: Bool, headers: [String: String] = [:]) {
         load(source: .file(url), start: start, autoplay: autoplay, headers: headers)
     }

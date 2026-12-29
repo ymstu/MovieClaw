@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/amby/amby/server/internal/apperr"
 )
 
 func (a *App) handleItemArtwork(w http.ResponseWriter, r *http.Request) {

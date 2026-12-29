@@ -88,16 +88,16 @@ class ReleaseInfoTest(unittest.TestCase):
             release(
                 "v0.39.0",
                 **{
-                    "MovieClawTranscoder-macos-arm64.zip": "sha256:a",
-                    "MovieClaw-macos-arm64.zip": "sha256:b",
+                    "AmbyTranscoder-macos-arm64.zip": "sha256:a",
+                    "Amby-macos-arm64.zip": "sha256:b",
                 },
             ),
             release(
                 "v0.40.0",
                 **{
-                    "MovieClawTranscoder-macos-arm64.zip": "sha256:a",  # 沿用
-                    "MovieClaw-macos-arm64.zip": "sha256:c",  # 重新构建
-                    "MovieClaw-Android-arm64.apk": "sha256:d",  # 上一版没有
+                    "AmbyTranscoder-macos-arm64.zip": "sha256:a",  # 沿用
+                    "Amby-macos-arm64.zip": "sha256:c",  # 重新构建
+                    "Amby-Android-arm64.apk": "sha256:d",  # 上一版没有
                     "manifest.json": "sha256:e",
                 },
             ),
@@ -107,7 +107,7 @@ class ReleaseInfoTest(unittest.TestCase):
         )
 
     def test_missing_previous_release_counts_as_rebuilt(self):
-        releases = [release("v0.40.0", **{"MovieClaw-iOS-unsigned.ipa": "sha256:a"})]
+        releases = [release("v0.40.0", **{"Amby-iOS-unsigned.ipa": "sha256:a"})]
         self.assertEqual(module.updated("v0.40.0", "v0.39.0", releases), ["server", "iphone"])
 
     def test_server_release_names_its_product(self):

@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.playback import hwprobe
-from movieclaw_api.services.playback import plan as plan_module
-from movieclaw_api.services.playback import remote_worker as remote_worker_module
-from movieclaw_api.services.playback.ffmpeg_args import (
+from amby_api.services.playback import hwprobe
+from amby_api.services.playback import plan as plan_module
+from amby_api.services.playback import remote_worker as remote_worker_module
+from amby_api.services.playback.ffmpeg_args import (
     NVENC_TONEMAP,
     VAAPI_LOW_POWER,
     WorkerVideoCaps,
@@ -22,9 +22,9 @@ from movieclaw_api.services.playback.ffmpeg_args import (
     register_encoder_options,
     register_native_tonemap,
 )
-from movieclaw_api.services.playback.hwprobe import HwBackendStatus
-from movieclaw_api.services.playback.remote_worker import REMOTE_BACKENDS, RemoteWorkerRegistry
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_api.services.playback.hwprobe import HwBackendStatus
+from amby_api.services.playback.remote_worker import REMOTE_BACKENDS, RemoteWorkerRegistry
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
 
 
 class FakeWebSocket:
@@ -221,7 +221,7 @@ async def test_same_backend_on_both_sides_keeps_two_separate_entries(registry, m
 async def test_worker_hello_never_touches_local_probe_results(registry):
     """Worker 的申报只用于派给它的任务，不写进 NAS 本机的自检结论：本机也有 NVIDIA 卡时，
     两边是两个 ffmpeg 构建，一边的结论套到另一边就会装出缺滤镜的链。上线、断开都不动它。"""
-    from movieclaw_api.services.playback.ffmpeg_args import HW_BACKENDS, native_tonemap_filter
+    from amby_api.services.playback.ffmpeg_args import HW_BACKENDS, native_tonemap_filter
 
     connection = await _connect(registry, "win", "nvenc", filters=["scale_cuda", "tonemap_cuda"])
     nvenc = HW_BACKENDS["nvenc"]

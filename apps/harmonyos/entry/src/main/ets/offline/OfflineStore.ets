@@ -1,5 +1,5 @@
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { OfflineDisk } from './OfflineDisk';
 import {
   OfflineItemSummary,
@@ -74,7 +74,7 @@ export class OfflineStore {
    * 以这个账号的身份使用：找到它的存档（按实例号；还不知道实例号时按地址 + 用户名找），
    * 读进内存。实例号向服务器问一次（`/health`），之后记在 owner.json 里，离线也认得出。
    */
-  async adopt(origin: string, username: string, api: MovieClawApi): Promise<void> {
+  async adopt(origin: string, username: string, api: AmbyApi): Promise<void> {
     const token: string = `${origin}|${username}`;
     if (this.adoptingToken === token && this.owner !== null) {
       return;
@@ -579,7 +579,7 @@ export class OfflineStore {
   }
 
   /** AppModel 当前会话的取用（便捷口） */
-  static currentApi(): MovieClawApi | null {
+  static currentApi(): AmbyApi | null {
     return AppModel.shared.api;
   }
 }

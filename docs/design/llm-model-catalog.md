@@ -90,7 +90,7 @@
                                                                         │
  实例 /models ─保存、每天、手动─▶ llm_provider.model_listing ──┐          │
                                                               ▼          ▼
-                     yaml 修正、实例 extra_models ──────▶ 按字段合并（movieclaw_llm.catalog）
+                     yaml 修正、实例 extra_models ──────▶ 按字段合并（amby_llm.catalog）
                                                               │
                      llm_provider.model_visibility ──────────▶ 显示规则 → GET /llm/models
                                                               │
@@ -99,9 +99,9 @@
 
 | 模块 | 职责 | IO |
 |---|---|---|
-| `movieclaw_llm/catalog.py`（新） | models.dev 投影、思考控制推导、五层合并、资格与默认显示判定 | 无（纯函数，便于测试） |
-| `movieclaw_llm/providers/catalog/*.json`（新） | 随包分发的投影快照 | — |
-| `movieclaw_api/services/llm_catalog.py`（新） | 拉 models.dev、读写本地缓存、刷新实例列表、每日任务 | 走 `egress_transport("llm")` |
+| `amby_llm/catalog.py`（新） | models.dev 投影、思考控制推导、五层合并、资格与默认显示判定 | 无（纯函数，便于测试） |
+| `amby_llm/providers/catalog/*.json`（新） | 随包分发的投影快照 | — |
+| `amby_api/services/llm_catalog.py`（新） | 拉 models.dev、读写本地缓存、刷新实例列表、每日任务 | 走 `egress_transport("llm")` |
 | `services/llm_config.py`（改） | `provider_catalog` / `build_model_options` / `to_domain_config` 改用合并结果 | |
 | `LlmRouter`（小改） | `_catalog` 读 `config.catalog`（由应用层注入），不再自己拼 yaml | |
 | `scripts/sync_model_catalog.py` + 每周 Action（新） | 生成快照与变化报告 | |
@@ -262,7 +262,7 @@ G4 不变量靠这一步守住，而不是像 finx 那样用 128K 默认值顶�
 ### 9.1 随包快照
 
 - `scripts/sync_model_catalog.py`：下载 api.json → 只取需要的家 → 按 §3 表投影 → 写
-  `src/movieclaw_llm/providers/catalog/<catalog_id>.json`（键排序、固定格式，diff 可读），外加一份
+  `src/amby_llm/providers/catalog/<catalog_id>.json`（键排序、固定格式，diff 可读），外加一份
   全部 233 家的 `{id, name, api}` 索引（供 §5.2 base_url 识别）。
 - 收录范围：五个预设的家 + 借用原厂目录 + 常见兼容端点（openrouter、siliconflow-cn、volcengine、
   stepfun、ollama-cloud；minimax-cn 是 Anthropic 协议，不收），按行排版入库约 430 KB（紧凑约 260 KB）。

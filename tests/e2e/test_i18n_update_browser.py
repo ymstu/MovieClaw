@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from movieclaw_api import __version__
+from amby_api import __version__
 
 from . import test_theme_device_class_browser as theme
 from .test_i18n_content_browser import _snapshot
@@ -54,7 +54,7 @@ def artifacts():
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory, artifacts):
-    from movieclaw_api.core.config import Settings
+    from amby_api.core.config import Settings
 
     root = tmp_path_factory.mktemp("update-browser")
     data = root / "data"
@@ -87,11 +87,11 @@ def stack(tmp_path_factory, artifacts):
     env = {
         **os.environ,
         **{Settings.model_fields[key].alias: str(data / value) for key, value in paths.items()},
-        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'movieclaw.db'}",
+        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'amby.db'}",
         "SCHEDULER_ENABLED": "false",
-        "MOVIECLAW_RUNTIME_VERSION": "1",
-        "MOVIECLAW_CODE_SOURCE": "overlay",
-        "MOVIECLAW_OVERLAY_VERSION": __version__,
+        "AMBY_RUNTIME_VERSION": "1",
+        "AMBY_CODE_SOURCE": "overlay",
+        "AMBY_OVERLAY_VERSION": __version__,
         "UPDATE_DOWNLOAD_MIRROR": artifacts[0],
         "E2E_UPDATE_ROOT": str(root),
         "PYTHONPATH": f"{REPO / 'src'}:{REPO}",
@@ -120,7 +120,7 @@ def stack(tmp_path_factory, artifacts):
         cwd=WEB,
         env={
             **env,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-update-e2e",
         },
         stdout=logs[1],
@@ -318,7 +318,7 @@ def test_update_controls_progress_and_rollback_language(stack, browser, artifact
     assert (updates / "current").resolve().name == "v0.4.0"
     assert (updates / "previous").resolve().name == "v" + __version__
     assert json.loads((root / "restart-requests.jsonl").read_text().strip()) == {"code": 43}
-    assert list((updates / "backup").glob("movieclaw-v" + __version__ + "-*.db"))
+    assert list((updates / "backup").glob("amby-v" + __version__ + "-*.db"))
     english()
     _snapshot(page, shots / "rollback-waiting-en.png")
     assert not errors, errors

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/amby/amby/server/internal/auth"
 )
 
 // ratingAges mirrors services/library/content_rating.py::_RATING_AGES.

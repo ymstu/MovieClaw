@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // MediaShare mirrors the media_share table row for item shares.

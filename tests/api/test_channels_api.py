@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
+from amby_api.core.config import get_settings
 
 
 class FakeGateway:
@@ -90,14 +90,14 @@ async def fake_poll(base_url: str, qrcode: str, verify_code: str | None = None) 
 
 @pytest.fixture
 def app_env(tmp_path, monkeypatch):
-    from movieclaw_api.services import channel_agent
-    from movieclaw_db.repositories.llm_provider_repo import LlmProviderRepository
-    from movieclaw_plugins.weixin.weixin_channel import binding, driver
+    from amby_api.services import channel_agent
+    from amby_db.repositories.llm_provider_repo import LlmProviderRepository
+    from amby_plugins.weixin.weixin_channel import binding, driver
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'ch.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     global GATEWAY
@@ -122,9 +122,9 @@ def app_env(tmp_path, monkeypatch):
 
 
 def make_client() -> TestClient:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     get_settings.cache_clear()
     app = create_app()
@@ -144,7 +144,7 @@ def wait(predicate, timeout: float = 5.0) -> None:
 
 
 def test_public_prefill_drops_secrets() -> None:
-    from movieclaw_api.services.channel_hub import _public_prefill
+    from amby_api.services.channel_hub import _public_prefill
 
     assert _public_prefill(
         {
@@ -161,7 +161,7 @@ def test_public_prefill_drops_secrets() -> None:
 def test_binding_input_schema_allows_empty_and_128() -> None:
     from pydantic import ValidationError
 
-    from movieclaw_api.schemas.channels import ChannelBindingInputPayload
+    from amby_api.schemas.channels import ChannelBindingInputPayload
 
     assert ChannelBindingInputPayload(value="").value == ""
     assert ChannelBindingInputPayload().value == ""
@@ -329,8 +329,8 @@ def test_expired_credentials_raise_a_notice_until_rebound(app_env) -> None:
 
 
 def test_disabled_channel_plugin_is_reported_not_500(app_env) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     # 旧 id（随带通道改名前写的补丁）：启动时迁移成新 id，照样生效
     (app_env / "plugins.yaml").write_text(

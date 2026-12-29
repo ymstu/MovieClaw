@@ -3,7 +3,7 @@ package library
 import (
 	"context"
 
-	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/amby/amby/server/internal/auth"
 )
 
 // VisibleIDs returns the libiraries the authenticated principal may browse.

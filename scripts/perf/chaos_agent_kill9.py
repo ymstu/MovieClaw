@@ -19,11 +19,11 @@ from pathlib import Path
 import httpx
 
 REPO = Path(__file__).resolve().parents[2]
-CHAOS = Path(tempfile.mkdtemp(prefix="movieclaw-chaos-"))
+CHAOS = Path(tempfile.mkdtemp(prefix="amby-chaos-"))
 MOCK_LLM = Path(__file__).with_name("chaos_agent_mock_llm.py")
 PY = sys.executable
 API = "http://127.0.0.1:18801/api/v1"
-MARKER = "movieclaw-chaos-marker"
+MARKER = "amby-chaos-marker"
 
 ENV = {
     **os.environ,
@@ -39,7 +39,7 @@ def start_api(log_name: str) -> subprocess.Popen:
     log = open(CHAOS / log_name, "w")  # noqa: SIM115
     proc = subprocess.Popen(
         [
-            PY, "-m", "uvicorn", "movieclaw_api.main:app", "--factory",
+            PY, "-m", "uvicorn", "amby_api.main:app", "--factory",
             "--host", "127.0.0.1", "--port", "18801",
         ],
         cwd=CHAOS,

@@ -2,7 +2,7 @@
 
 一台服务器同时有内网地址（`http://192.168.1.10:3300`）和外网地址（`https://movie.example.com`）。App 自己判断现在该连哪个，用户不用选。服务端不再靠「请求从哪个 IP 来」猜内外网，改为看「客户端走的是哪个入口」。
 
-起因是 [#947](https://github.com/movieclaw/MovieClaw/issues/947)：外层反代把所有外网请求都变成了反代自己的私网地址，服务端于是判为「在家」，上传让路和网盘直连都失效了。只看对端 IP 永远判不准：反代、Cloudflare Tunnel、frp、Docker NAT 正是会抹掉 IP 的东西。内外双地址的依据是**入口**。入口由客户端自己选，经过多少层反代都改不掉；而我们关心的「这路流量走没走家里上行」，正好由入口决定。
+起因是 [#947](https://github.com/amby/Amby/issues/947)：外层反代把所有外网请求都变成了反代自己的私网地址，服务端于是判为「在家」，上传让路和网盘直连都失效了。只看对端 IP 永远判不准：反代、Cloudflare Tunnel、frp、Docker NAT 正是会抹掉 IP 的东西。内外双地址的依据是**入口**。入口由客户端自己选，经过多少层反代都改不掉；而我们关心的「这路流量走没走家里上行」，正好由入口决定。
 
 相关：`lan-discovery.md`（发现协议）、`cloud-storage.md` §5.3 / §7.2（上行让路、取流方式，内外网判定改按本文）、`offline-download.md` §2 / §9（可达性、`instance_id`）、`login-devices.md`（设备令牌）。
 
@@ -82,7 +82,7 @@
 服务端首次启动时生成一对 Ed25519 密钥，私钥和配置存储放在一起，永不轮换（重装即换，相当于换了一台服务器）。
 
 - `GET /server/addresses` 带上公钥 `host_key`（base64url 的 32 字节原始公钥）。
-- `/health?nonce=<客户端随机 16 字节>` 回 `proof = sign("movieclaw-health\n" + instance_id + "\n" + nonce)`。
+- `/health?nonce=<客户端随机 16 字节>` 回 `proof = sign("amby-health\n" + instance_id + "\n" + nonce)`。
 
 ## 4. 客户端：选地址
 
@@ -151,7 +151,7 @@
 
 带令牌之前，一个候选地址要过三关：
 
-1. 响应带 `X-Movieclaw-Spec-Hash`（门户页、反代错误页过不了，同 `offline-download.md` §2.2）；
+1. 响应带 `X-Amby-Spec-Hash`（门户页、反代错误页过不了，同 `offline-download.md` §2.2）；
 2. `instance_id` 等于这台服务器的实例号；
 3. `proof` 能用登录时记下的 `host_key` 验过。
 
@@ -185,7 +185,7 @@ Tailscale 子网路由、WireGuard 回家时，人在外面也能连上内网地
 
 ### 5.2 路线怎么传
 
-- 自家 App 所有 API 请求带 `X-MovieClaw-Route: lan | vpn | wan`：用地址簿里 `kind` 为 `lan` 的地址、且没走 VPN 时为 `lan`；走了 VPN 为 `vpn`；其余为 `wan`。
+- 自家 App 所有 API 请求带 `X-Amby-Route: lan | vpn | wan`：用地址簿里 `kind` 为 `lan` 的地址、且没走 VPN 时为 `lan`；走了 VPN 为 `vpn`；其余为 `wan`。
 - 播放引擎自己发的取流请求带不了自定义头：服务端在签发取流 token 时把这次 API 请求声明的路线写进 token（中间件把请求头放进上下文，`issue_stream_token` 读它），取流时从 token 里读出来。不用往取流地址里再加参数，也不在服务端记任何状态。出门换了地址，App 会重新起播拿新 token，路线跟着更新。
 
 伪造路线只会害自己：在外面声称在家，结果走家里转发，更慢；在家声称在外面，结果网盘直连，出口 IP 相同，也没有风险。所以路线只用于内外网判定，不用于审计、限流和权限。
@@ -218,7 +218,7 @@ Tailscale 子网路由、WireGuard 回家时，人在外面也能连上内网地
 
 | 组合 | 行为 |
 |---|---|
-| 新客户端 + 旧服务器 | `/server/addresses` 404 时退回单地址（只用登录时的地址，不竞速）。`/health` 有 `instance_id`（离线下载那一版起就有）就照样迁键；`X-MovieClaw-Route` 被忽略 |
+| 新客户端 + 旧服务器 | `/server/addresses` 404 时退回单地址（只用登录时的地址，不竞速）。`/health` 有 `instance_id`（离线下载那一版起就有）就照样迁键；`X-Amby-Route` 被忽略 |
 | 旧客户端 + 新服务器 | 不带路线头，服务端按入口地址判。#947 的场景对旧客户端也修好了 |
 | 新字段 | 响应里的新字段一律可空，iOS 与 Android TV 两个生成器都要跑（`api-compat-enum-fields`） |
 
@@ -251,7 +251,7 @@ Tailscale 子网路由、WireGuard 回家时，人在外面也能连上内网地
 
 - 不读 Wi-Fi 名，不申请定位权限：VPN 场景改用网卡识别。
 - 网页不自动切换地址，不加「改用内网地址更快」的提示条（工具栏宁少勿多）。
-- 不经 MovieClaw Cloud 中转地址簿：App 从不连接云端（`cloud-protocol.md` §1）。家里公网 IP 变了又没配 DDNS 的情况，留给云端协议里预留的 `remote_domain`。
+- 不经 Amby Cloud 中转地址簿：App 从不连接云端（`cloud-protocol.md` §1）。家里公网 IP 变了又没配 DDNS 的情况，留给云端协议里预留的 `remote_domain`。
 - 内网地址是 http，令牌在局域网里明文传输。这和现在用户直接填局域网 IP 一样，本文不变坏也不变好；局域网 TLS（Plex 的 `plex.direct` 那种）以后再议。
 - 访客 Wi-Fi 开了客户端隔离：内网不通，走外网（NAT 回环），按在外面处理，代价见 §5.1。
 - 只考虑 IPv4 内网地址：内网地址簿与 `lan_subnets` 都是 IPv4。家里设备用公网 IPv6 经域名访问时，按入口判为在外面，属于上面那种便宜的错误。

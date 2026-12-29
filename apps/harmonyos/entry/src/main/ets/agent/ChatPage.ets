@@ -7,7 +7,7 @@ import { AppNavBar } from '../common/AppNavBar';
 import { ShellChrome } from '../common/ShellChrome';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { EventStream, ServerEvent, StreamHandle } from '../common/EventStream';
 import {
   LlmModelOptionView,
@@ -136,7 +136,7 @@ export struct ChatPage {
 
   /** 「＋」面板：每次打开现拉技能清单（服务端改技能即生效，同 iOS） */
   private async loadSkillsForMenu(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -149,7 +149,7 @@ export struct ChatPage {
 
   /** 可选模型清单（同 iOS `AgentCatalog.modelOptions`：一分钟内不重复请求） */
   private loadModels(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -283,7 +283,7 @@ export struct ChatPage {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -293,7 +293,7 @@ export struct ChatPage {
 
   /** 技能清单（气泡判断「哪些 token 是已知技能」用；失败不影响主流程） */
   private async loadSkills(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -475,7 +475,7 @@ export struct ChatPage {
   // MARK: 加载
 
   private async load(silent: boolean = false): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.sessionId.length === 0) {
       return;
     }
@@ -626,7 +626,7 @@ export struct ChatPage {
   }
 
   private async send(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const content: string = this.draft.trim();
     if (api === null || this.sending || this.uploading > 0) {
       return;
@@ -697,7 +697,7 @@ export struct ChatPage {
   }
 
   /** 改写重问：确认后服务端一次完成「丢弃旧轨迹 + 提交新问题」，成功后本地替换时间线 */
-  private async submitRetry(api: MovieClawApi, content: string): Promise<void> {
+  private async submitRetry(api: AmbyApi, content: string): Promise<void> {
     const messageId: string = this.editTarget;
     let index: number = -1;
     for (let i = 0; i < this.turns.length; i++) {
@@ -856,7 +856,7 @@ export struct ChatPage {
   }
 
   private async stop(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

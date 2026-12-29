@@ -1,7 +1,7 @@
 # 网页主题开发指南
 
-本文写给要给 MovieClaw 网页做主题的开发者。设计原理与取舍见 [docs/design/theme-plugins.md](../design/theme-plugins.md)。
-AI 助手做主题走内置技能 `movieclaw-plugin-dev`，它的 `references/themes.md` 是本文的精简版。
+本文写给要给 Amby 网页做主题的开发者。设计原理与取舍见 [docs/design/theme-plugins.md](../design/theme-plugins.md)。
+AI 助手做主题走内置技能 `amby-plugin-dev`，它的 `references/themes.md` 是本文的精简版。
 
 ## 1. 主题能做什么
 
@@ -25,7 +25,7 @@ AI 助手做主题走内置技能 `movieclaw-plugin-dev`，它的 `references/th
 ## 2. 插件包结构
 
 ```
-movieclaw-plugin.toml
+amby-plugin.toml
 theme/
 ├── theme.css        必需：外观
 ├── index.js         可选：外框组件（构建产物）
@@ -78,7 +78,7 @@ glass = true                  # 液态玻璃；false 时内核改用实底面板
 ### 3.2 先改变量
 
 整套界面都读 CSS 变量。改一处，全站生效；内核改版时变量名不变，主题也不受影响。可覆盖的变量登记在
-**CSS 契约表** [src/movieclaw_sdk/theme_css.json](../../src/movieclaw_sdk/theme_css.json) 的 `variables` 里，每个都写了用途。大致分组：
+**CSS 契约表** [src/amby_sdk/theme_css.json](../../src/amby_sdk/theme_css.json) 的 `variables` 里，每个都写了用途。大致分组：
 
 - 整体色调与表面：`--scrim-rgb`（全局蒙版颜色）、`--backdrop-tint`（罩在背景大图上的色）、`--bg`、`--surface-raised`、`--surface-inset`、`--poster-placeholder`
 - 文字与描边：`--text*`、`--line*`
@@ -129,7 +129,7 @@ html[data-theme="ocean"] .btn-accent {
 
 ## 4. 纯 CSS 主题的开发流程
 
-1. 生成骨架：`python src/movieclaw_agent/builtin-skills/movieclaw-plugin-dev/scripts/new_plugin.py plugins/ocean --id ocean --title "海蓝" --theme`。
+1. 生成骨架：`python src/amby_agent/builtin-skills/amby-plugin-dev/scripts/new_plugin.py plugins/ocean --id ocean --title "海蓝" --theme`。
    也可以手写清单和 `theme/theme.css`。
 2. 检查：`python …/scripts/check_plugin.py plugins/ocean`（需要主程序的 Python 环境）。
 3. 装到开发服务器边改边看：`mclaw plugin dev plugins/ocean`，每次改动都会重新打包、上传、批准、加载，刷新页面就能看到。
@@ -143,9 +143,9 @@ html[data-theme="ocean"] .btn-accent {
 主题源码目录（参照 `plugins/netflix/`）：
 
 ```
-movieclaw-plugin.toml
+amby-plugin.toml
 package.json        构建脚本与开发依赖（esbuild、tailwindcss、@tailwindcss/postcss、postcss、react 与类型、typescript）
-tsconfig.json       类型检查：@movieclaw/theme-sdk 指向 apps/web/theme-sdk/index.ts
+tsconfig.json       类型检查：@amby/theme-sdk 指向 apps/web/theme-sdk/index.ts
 src/index.tsx       default export 主题定义
 src/theme.css       外观（第 3 节）
 src/assets/         可选，原样拷到 theme/assets/
@@ -166,7 +166,7 @@ node <仓库>/apps/web/theme-sdk/build.mjs --prefix oc --pack <输出目录>
 构建器做了这些事：
 
 - **JS**：esbuild 把 `src/index.tsx` 打成一个 ES 模块。`react`、`react-dom`、`react/jsx-runtime`、`next/link`、
-  `next/navigation`、`@movieclaw/theme-sdk` 是外部模块，运行时由页面的 import map 指到主程序自己的实例
+  `next/navigation`、`@amby/theme-sdk` 是外部模块，运行时由页面的 import map 指到主程序自己的实例
   （共用一份 React，hooks、Context 都通）。除此之外**只能 import 主题目录里的相对路径**，引了别的直接构建失败。
 - **CSS**：Tailwind 只生成带前缀的工具类（`--prefix oc` → `oc:flex`、`oc:md:hidden`）。设计变量经 SDK 预设映射到主程序的运行时变量，
   `oc:bg-[var(--bg)]` 这类写法也照常可用。随后接上 `src/theme.css`。
@@ -182,7 +182,7 @@ node <仓库>/apps/web/theme-sdk/build.mjs --prefix oc --pack <输出目录>
 ### 5.3 主题定义
 
 ```tsx
-import { type ThemeDefinition, PageNav, useIsMobile } from "@movieclaw/theme-sdk";
+import { type ThemeDefinition, PageNav, useIsMobile } from "@amby/theme-sdk";
 import { OceanTopNav } from "./chrome/top-nav";
 
 const theme: ThemeDefinition = {
@@ -212,7 +212,7 @@ export default theme;
 
 ### 5.4 主题 SDK
 
-主题能用的内核能力全部在 `@movieclaw/theme-sdk`（[apps/web/theme-sdk/index.ts](../../apps/web/theme-sdk/index.ts)）：
+主题能用的内核能力全部在 `@amby/theme-sdk`（[apps/web/theme-sdk/index.ts](../../apps/web/theme-sdk/index.ts)）：
 外壳（`PageNav`、`usePageChrome`、`useIsMobile`、`useUiPrefs`）、导航（`useAppNavLinks`、`usePluginNavItems`）、
 账户与权限（`useSession`、`usePermissions`、`signOut`）、搜索、通知与任务、海报与图片地址、媒体库与续播、订阅与下载，
 以及图标、品牌标、空状态、横滑容器这些原件。内核其余模块对主题不可见。

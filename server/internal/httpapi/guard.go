@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
 )
 
 type principalContextKey struct{}
@@ -237,7 +237,7 @@ func (a *App) guardBusiness(w http.ResponseWriter, r *http.Request) bool {
 		writeAppError(w, r, locale, err)
 		return false
 	}
-	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, r.Header.Get("x-movieclaw-timezone")); err != nil {
+	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, r.Header.Get("x-amby-timezone")); err != nil {
 		writeAppError(w, r, locale, err)
 		return false
 	}

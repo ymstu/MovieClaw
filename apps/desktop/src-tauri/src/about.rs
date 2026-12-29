@@ -39,7 +39,7 @@ fn jassub_notice() -> &'static str {
 pub fn get_about_info() -> AboutInfo {
     AboutInfo {
         version: env!("CARGO_PKG_VERSION"),
-        revision: env!("MOVIECLAW_BUILD_REVISION"),
+        revision: env!("AMBY_BUILD_REVISION"),
         components: vec![
             Component { name: crate::i18n::tr("about.mpv_copyright_name"), source: "https://github.com/shinchiro/mpv-winbuild-cmake/tree/b2856ee6deed6957380b32465f359e67f67fafd8", text: include_str!("../../scripts/licenses/MPV-Copyright.txt") },
             Component { name: "mpv — GPL", source: "https://github.com/mpv-player/mpv/tree/b2c255c13e8e37952dbac6c34da56a690560378b", text: include_str!("../../scripts/licenses/MPV-GPL.txt") },

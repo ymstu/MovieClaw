@@ -1,19 +1,19 @@
 # MC 海报屏保：媒体库待机轮播（DayDream）——小设计
 
 > 状态：设计稿（2026-10-25）。是 [androidtv-home.md](androidtv-home.md) §13.3 的第 3 步；
-> 配合 aerial fork（「MovieClaw 桌面」aerial 版）使用，也可独立于换桌面功能使用。
+> 配合 aerial fork（「Amby 桌面」aerial 版）使用，也可独立于换桌面功能使用。
 > 未实现；排期在换桌面 P1 之后。
 
 ## 0. 一句话
 
-电视待机时，屏保轮播**你媒体库的海报与剧照**，角标 MovieClaw——待机的每一分钟都在说「这是你的片库」，
+电视待机时，屏保轮播**你媒体库的海报与剧照**，角标 Amby——待机的每一分钟都在说「这是你的片库」，
 也是「MC 是这台电视的默认播放器」事实三件套（§13.2）的最后一环。
 
 ## 1. 形态
 
-- **同一个 APK 里的 DreamService**（`io.movieclaw.androidtv.dream.LibraryDream`）：不新增应用、不需要新签名与发版渠道，
-  随 MC Android TV 正常发版。用户在 系统设置 → 屏保 里选「MovieClaw」；插件的 agent 也可以经 adb 直接设
-  （`settings put secure screensaver_components io.movieclaw.androidtv/io.movieclaw.androidtv.dream.LibraryDream`，
+- **同一个 APK 里的 DreamService**（`io.amby.androidtv.dream.LibraryDream`）：不新增应用、不需要新签名与发版渠道，
+  随 MC Android TV 正常发版。用户在 系统设置 → 屏保 里选「Amby」；插件的 agent 也可以经 adb 直接设
+  （`settings put secure screensaver_components io.amby.androidtv/io.amby.androidtv.dream.LibraryDream`，
   adb shell 自带该权限，免 root——aerial-tv 同款路径，§12 已验证）。
 - **渲染是独立的轻实现**：不复用 AppRoot/导航栈（桌面壳一节的教训——重组件不进常驻前台职责）。
   DreamService 里一个自持协程作用域 + 简单 Compose/View 画层：全屏剧照 Ken Burns 慢移、底部小字片名/年份/进度
@@ -27,7 +27,7 @@
 - **缓存**：App 每次回前台时顺手把「继续观看 + 最近入库」条目的剧照落盘（上限 ~40 张，LRU）；
   DreamService 只读这份磁盘缓存——**待机时一帧网络都不拉**（待机 Wi-Fi 可能已断、也不该唤醒网络），
   新鲜度靠 App 使用期内的顺手更新。
-- 无登录/空库时：MC 标 + 时钟 + 「打开 MovieClaw 看片」一句话，不加任何网络逻辑。
+- 无登录/空库时：MC 标 + 时钟 + 「打开 Amby 看片」一句话，不加任何网络逻辑。
 
 ## 3. 与 aerial 桌面的协调（单槽互斥）
 

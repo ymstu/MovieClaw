@@ -92,7 +92,7 @@ def _wait_for(read, *, timeout: float, what: str, interval: float = 1.0):
 
 def _run_db(database_url: str, work):
     """在独立事件循环里对 SQLite 跑一段异步读写（测试进程不共享服务端的循环）。"""
-    from movieclaw_db.engine import Database
+    from amby_db.engine import Database
 
     async def _run():
         db = Database(database_url)
@@ -125,14 +125,14 @@ def stack(tmp_path_factory):
         "APP_RELOAD": "false",
         "APP_PORT": str(api_port),
         "DATABASE_URL": database_url,
-        "MOVIECLAW_DATA_DIR": str(data),
+        "AMBY_DATA_DIR": str(data),
         "AGENT_SESSIONS_DIR": str(data / "agent-sessions"),
         "AGENT_WORKSPACE_DIR": str(data / "agent-workspace"),
         "AGENT_SKILLS_DIR": str(data / "agent-skills"),
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
-        "MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": str(data / "cache/subtitle-generation"),
-        "MOVIECLAW_TRANSCODE_DIR": str(data / "transcodes"),
-        "MOVIECLAW_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
+        "AMBY_SUBTITLE_GEN_CACHE_DIR": str(data / "cache/subtitle-generation"),
+        "AMBY_TRANSCODE_DIR": str(data / "transcodes"),
+        "AMBY_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
         "IMAGE_CACHE_DIR": str(data / "cache/images"),
         "PEOPLE_IMAGES_DIR": str(data / "metadata/people"),
         "METADATA_DIR": str(data / "metadata"),
@@ -154,7 +154,7 @@ def stack(tmp_path_factory):
         env={
             **os.environ,
             "NEXT_DIST_DIR": ".next-e2e",
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         },
         stdout=web_log,
         stderr=subprocess.STDOUT,
@@ -198,7 +198,7 @@ def _chromium_kwargs() -> dict:
 
 
 def _hit(torrent_id: str, title: str, attrs: dict | None, seeders: int) -> dict:
-    from movieclaw_api.schemas.search import TorrentHit
+    from amby_api.schemas.search import TorrentHit
 
     return TorrentHit.model_validate(
         {
@@ -225,7 +225,7 @@ def _seed_snapshot(database_url: str) -> int:
     """
     from datetime import UTC, datetime
 
-    from movieclaw_db.models import SearchHistory
+    from amby_db.models import SearchHistory
 
     items = [
         _hit(
@@ -263,7 +263,7 @@ def _seed_snapshot(database_url: str) -> int:
 def _intent(database_url: str) -> dict | None:
     from sqlmodel import select
 
-    from movieclaw_db.models import ManualDownloadIntent, MediaItem
+    from amby_db.models import ManualDownloadIntent, MediaItem
 
     async def work(session):
         row = (

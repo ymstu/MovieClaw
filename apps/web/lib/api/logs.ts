@@ -1,6 +1,6 @@
 import { request } from "@/lib/http";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -13,7 +13,7 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
 }
 
 // ---------------------------------------------------------------------------
-// 系统日志：后端按天落盘的运行日志（见 movieclaw_api.api.routes.logs）
+// 系统日志：后端按天落盘的运行日志（见 amby_api.api.routes.logs）
 // ---------------------------------------------------------------------------
 
 /** 一个可查看的日志日期（对应服务端磁盘上的一个日志文件） */

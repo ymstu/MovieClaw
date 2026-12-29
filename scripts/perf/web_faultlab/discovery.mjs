@@ -4,7 +4,7 @@
 // node scripts/perf/web_faultlab/discovery.mjs http://127.0.0.1:3047
 // 截图默认写到 .tmp-uidev/discovery；API 使用固定数据，验证真实页面、路由和请求。
 // agent-browser 人工验收可先运行 --serve-fixtures，并设置
-// MOVIECLAW_API_PROXY_TARGET=http://127.0.0.1:8047 启动上述 dev server。
+// AMBY_API_PROXY_TARGET=http://127.0.0.1:8047 启动上述 dev server。
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -130,7 +130,7 @@ if (process.argv.includes('--serve-fixtures')) {
         if (message.type() === 'error') errors.push(message.text());
       });
       await context.addInitScript((theme) => {
-        localStorage.setItem('movieclaw.ui-prefs', JSON.stringify({ theme }));
+        localStorage.setItem('amby.ui-prefs', JSON.stringify({ theme }));
       }, theme);
       await page.route('**/api/v1/**', async (route) => {
         const url = new URL(route.request().url());

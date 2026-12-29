@@ -27,12 +27,12 @@ pnpm web:lint
 pnpm web:typecheck
 TZ=Asia/Shanghai pnpm --filter web test
 pnpm web:build
-PYTHON_BIN=.venv/bin/python VERSION=0.43.0 bash scripts/build-release-artifacts.sh /tmp/movieclaw-release-artifacts
+PYTHON_BIN=.venv/bin/python VERSION=0.43.0 bash scripts/build-release-artifacts.sh /tmp/amby-release-artifacts
 (cd cli && go vet ./... && go test ./...)
 (cd apps/desktop && npm ci && npm test)
-apps/apple/scripts/ci-build.sh MovieClaw iOS Release
-apps/apple/scripts/ci-build.sh MovieClawTV tvOS Release
-apps/apple/scripts/ci-build.sh MovieClawMac macOS Release
+apps/apple/scripts/ci-build.sh Amby iOS Release
+apps/apple/scripts/ci-build.sh AmbyTV tvOS Release
+apps/apple/scripts/ci-build.sh AmbyMac macOS Release
 (cd apps/android && bash gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug)
 (cd apps/android-tv && bash gradlew :core:network:test :core:session:testDebugUnitTest :core:playback:testDebugUnitTest :core:update:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease)
 ```
@@ -54,9 +54,9 @@ bash apps/android-tv/scripts/package-release.sh
 Windows 转码器安装包与真正的硬件端到端（Windows 10/11 + NVENC + jellyfin-ffmpeg）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File windows\MovieClawTranscoder\scripts\build-app.ps1 -Makensis 'C:\Program Files (x86)\NSIS\makensis.exe' -OutDir "$env:TEMP\MovieClawTranscoder-release-prep-0.1.0"
+powershell -ExecutionPolicy Bypass -File windows\AmbyTranscoder\scripts\build-app.ps1 -Makensis 'C:\Program Files (x86)\NSIS\makensis.exe' -OutDir "$env:TEMP\AmbyTranscoder-release-prep-0.1.0"
 # OutDir 应是本次新建的输出目录；脚本会清空指定目录。
-$env:MOVIECLAW_TEST_FFMPEG = 'C:\jellyfin-ffmpeg\ffmpeg.exe'
+$env:AMBY_TEST_FFMPEG = 'C:\jellyfin-ffmpeg\ffmpeg.exe'
 python -m pytest -m integration tests/playback/test_windows_transcoder_e2e.py tests/playback/test_windows_transcoder_matrix.py tests/playback/test_windows_transcoder_app_e2e.py tests/playback/test_windows_transcoder_browser.py
 ```
 
@@ -115,21 +115,21 @@ Windows 转码器暂时没有可直接触发的现成发布工作流。建议独
 
 ```bash
 # 准备含英文和中文的最终 notes，并确认 dist 是通过测试的同一份 Windows 产物。
-gh release create windows-transcoder-v0.1.0 --repo movieclaw/MovieClaw \
+gh release create windows-transcoder-v0.1.0 --repo amby/Amby \
   --target "$RELEASE_SHA" --draft --latest=false \
-  --title 'MovieClaw Transcoder for Windows 0.1.0' --notes-file windows-transcoder-notes.md
-gh release upload windows-transcoder-v0.1.0 --repo movieclaw/MovieClaw \
-  dist/MovieClawTranscoder-0.1.0-setup-x64.exe \
-  dist/MovieClawTranscoder-0.1.0-portable-x64.zip dist/SHA256SUMS.txt
+  --title 'Amby Transcoder for Windows 0.1.0' --notes-file windows-transcoder-notes.md
+gh release upload windows-transcoder-v0.1.0 --repo amby/Amby \
+  dist/AmbyTranscoder-0.1.0-setup-x64.exe \
+  dist/AmbyTranscoder-0.1.0-portable-x64.zip dist/SHA256SUMS.txt
 # 核验下载、校验和、签名声明和版本后才转正。
-gh release edit windows-transcoder-v0.1.0 --repo movieclaw/MovieClaw --draft=false --latest=false
+gh release edit windows-transcoder-v0.1.0 --repo amby/Amby --draft=false --latest=false
 ```
 
 发布后只读检查：
 
 ```bash
-gh release view v0.43.0 --repo movieclaw/MovieClaw --json tagName,isDraft,isPrerelease,assets
+gh release view v0.43.0 --repo amby/Amby --json tagName,isDraft,isPrerelease,assets
 # 对每个客户端 tag 同样检查附件和正文。
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 # 预期 v0.43.0，避免 CLI 安装脚本下载到客户端 Release 后 404。
 ```

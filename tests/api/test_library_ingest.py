@@ -22,17 +22,17 @@ import pytest_asyncio
 from sqlmodel import select
 from tests.api.test_bluray_clpi import _mpls
 
-import movieclaw_api.services.library.ingest as ingest_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services import acquisition_ingest, jobs
-from movieclaw_api.services.import_watch_config import ImportWatchConfigService
-from movieclaw_api.services.library.bluray import disc_playlist_stale
-from movieclaw_api.services.library.layout import explicit_unit
-from movieclaw_api.services.media_probe import MediaSpec
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.library.ingest as ingest_mod
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services import acquisition_ingest, jobs
+from amby_api.services.import_watch_config import ImportWatchConfigService
+from amby_api.services.library.bluray import disc_playlist_stale
+from amby_api.services.library.layout import explicit_unit
+from amby_api.services.media_probe import MediaSpec
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloaderClient,
     FileSource,
     ImportWatch,
@@ -47,12 +47,12 @@ from movieclaw_db.models import (
     MediaItem,
     SystemNotice,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.models.downloader_client import ClientType
-from movieclaw_db.models.manual_download_intent import MANUAL_DOWNLOAD_INTENT_TTL
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.models import MediaKind
+from amby_db.models.base import utcnow
+from amby_db.models.downloader_client import ClientType
+from amby_db.models.manual_download_intent import MANUAL_DOWNLOAD_INTENT_TTL
+from amby_db.models.site_credential import ConfigStatus
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.models import MediaKind
 
 _FAKE_SPEC = SimpleNamespace(
     resolution="1080p",
@@ -1034,7 +1034,7 @@ async def test_ingest_job_reports_only_files_added_by_current_run(db, tmp_path, 
     async def no_assets(_media_item_id: int) -> None:
         return None
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
 
     entry = watch / "Some.Show.S01"
     entry.mkdir()
@@ -1207,7 +1207,7 @@ async def test_tv_import_and_incremental_episodes(db, tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_downloader_signal_is_authoritative(db, tmp_path, monkeypatch):
     """名称匹配到下载器种子：未完成时任凭静默也不导入；完成则单轮立即导入。"""
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "movies", tmp_path / "watch"
     watch.mkdir()
@@ -1248,7 +1248,7 @@ async def test_completed_files_are_ingested_while_same_torrent_keeps_downloading
     db, tmp_path, monkeypatch
 ):
     """季包尚未整体完成时，下载器确认完成的单集先入库，剩余文件继续挂起。"""
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -1329,7 +1329,7 @@ async def test_completed_file_waits_when_another_torrent_still_writes_same_path(
     db, tmp_path, monkeypatch
 ):
     """同名种子的文件路径重叠时，任一写入者未完成都不能提前入库。"""
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -1409,7 +1409,7 @@ async def test_completed_torrent_creates_file_scoped_job_while_sibling_downloads
     db, tmp_path, monkeypatch
 ):
     """《重器》同类场景：已完成种子的独立文件先进入持久化入库作业。"""
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -1423,7 +1423,7 @@ async def test_completed_torrent_creates_file_scoped_job_while_sibling_downloads
     async def no_assets(_media_item_id: int) -> None:
         return None
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
     entry = watch / "Shared.Show.S01"
     entry.mkdir()
     ep1 = entry / "ep1.mkv"
@@ -1525,7 +1525,7 @@ async def test_downloading_disc_never_imports_completed_stream_segments(
     db, tmp_path, monkeypatch, relative_path
 ):
     """原盘下载中已完成的 m2ts 不是正片；单盘和合集嵌套盘都必须整种等待。"""
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "movies", tmp_path / "watch"
     watch.mkdir()
@@ -1772,7 +1772,7 @@ async def test_one_unreachable_downloader_makes_combined_brief_incomplete(db, mo
             return None
 
     monkeypatch.setattr(
-        "movieclaw_downloader.create_downloader",
+        "amby_downloader.create_downloader",
         lambda config: Adapter(config.url),
     )
     acquisition_ingest._briefs_cache = (float("-inf"), None)
@@ -2004,7 +2004,7 @@ async def test_file_scoped_blocked_job_not_woken_by_tree_fingerprint(db, tmp_pat
     批次记录的 ready: 指纹与全树指纹永不相等，内容变化唤醒若不排除文件级
     作业，会让 blocked 批次每轮巡检被拉起重跑再挂起（无限唤醒，回归）。
     """
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -2109,7 +2109,7 @@ async def test_blocked_batch_does_not_stall_remaining_episodes(db, tmp_path, mon
     于是 E01 识别失败挂起会把 E02–E10 全部永久堵死，而任务中心只显示那一个
     受阻任务，用户看不出后面还有几集被连累（回归）。
     """
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -2122,7 +2122,7 @@ async def test_blocked_batch_does_not_stall_remaining_episodes(db, tmp_path, mon
     async def no_assets(_media_item_id: int) -> None:
         return None
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
     # ep1 解析不出集号 → 第一批挂起；ep2 正常
     _stub_unit(
         monkeypatch,
@@ -2261,7 +2261,7 @@ async def _seed_redelivered_movie(db, tmp_path, monkeypatch, *, attempt_created_
     模拟 NAS《恶人传》：入库后用户删了文件、作品被清掉，之后重新订阅，仍在下载器
     里做种的同一颗种子被原样再投递；条目指纹没变，旧台账仍是 imported。
     """
-    from movieclaw_db.models import (
+    from amby_db.models import (
         DownloadAttemptStatus,
         RuleSet,
         Subscription,
@@ -2269,7 +2269,7 @@ async def _seed_redelivered_movie(db, tmp_path, monkeypatch, *, attempt_created_
         WantedItem,
         WantedStatus,
     )
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "movies", tmp_path / "watch"
     watch.mkdir()
@@ -2413,7 +2413,7 @@ async def test_redelivered_torrent_reingests_through_job_executor(db, tmp_path, 
 @pytest.mark.asyncio
 async def test_manual_download_identity_claim_via_info_hash(db, tmp_path, monkeypatch):
     """手动下载投到共享监听目录后，按提交时锚定的身份和库入库。"""
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     default_root, target_root, watch = tmp_path / "default", tmp_path / "target", tmp_path / "watch"
     watch.mkdir()
@@ -2476,7 +2476,7 @@ async def test_manual_download_identity_claim_via_info_hash(db, tmp_path, monkey
         row = (await session.execute(select(LibraryFile))).scalar_one()
         assert row.info_hash == "manualhash"
         # 种子关联归下载领域（library-boundary.md §5）：入库桥同时记一份
-        from movieclaw_db.models import DownloadFileSource
+        from amby_db.models import DownloadFileSource
 
         source = (await session.execute(select(DownloadFileSource))).scalar_one()
         assert source.library_file_id == row.id and source.info_hash == "manualhash"
@@ -2488,9 +2488,9 @@ async def test_manual_download_import_notifies_submitter(db, tmp_path, monkeypat
 
     成员选库下载没有手动下载锚（身份靠入库时识别），照样要推给他。
     """
-    from movieclaw_api.services.push import downloads as push_downloads
-    from movieclaw_db.models import LibraryFile, PushDownloadWatch
-    from movieclaw_downloader import TorrentBrief
+    from amby_api.services.push import downloads as push_downloads
+    from amby_db.models import LibraryFile, PushDownloadWatch
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "movies", tmp_path / "watch"
     watch.mkdir()
@@ -2778,14 +2778,14 @@ async def test_subscription_extra_same_tier_file_not_imported_as_new_version(
     多余版本（NAS 实测：洗 E04/E06 的 CHDWEB 包把 E01 的 .mp4 又入了一份，
     与已有 .mkv 并存成垃圾副本）。目标集照常入库，且文件行带来源戳——
     洗版验证靠它精确匹配「文件 ↔ 投递」，不再退化到时间兜底误配。"""
-    from movieclaw_db.models import (
+    from amby_db.models import (
         RuleSet,
         Subscription,
         SubscriptionDownloadAttempt,
         WantedItem,
         WantedStatus,
     )
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -2886,7 +2886,7 @@ async def test_subscription_extra_same_tier_file_not_imported_as_new_version(
 
 async def _seed_episode_deliveries(db, item, library_id, deliveries):
     """订阅 + 逐集 grabbed 工单 + 投递记录；deliveries: {集号: (info_hash, torrent_id)}。"""
-    from movieclaw_db.models import (
+    from amby_db.models import (
         RuleSet,
         Subscription,
         SubscriptionDownloadAttempt,
@@ -2935,7 +2935,7 @@ async def _ingest_shared_folder(db, tmp_path, monkeypatch, *, deliveries, torren
     torrents: {info_hash: 该种子写入的文件名}；statuses 为 True 时向入库提供
     下载器文件清单证据，否则模拟清单不可用。
     """
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -3049,8 +3049,8 @@ async def test_ingest_records_the_source_torrent_of_each_file(db, tmp_path, monk
 @pytest.mark.asyncio
 async def test_ingest_records_imported_event_for_subscribed_plugins(db, tmp_path, monkeypatch):
     """有插件订阅「入库完成」时，入库结论提交的同时写下事件：条目、新入账文件（带来源种子）、hash。"""
-    from movieclaw_api.services import durable_events
-    from movieclaw_db.models import DomainEvent, EventConsumer
+    from amby_api.services import durable_events
+    from amby_db.models import DomainEvent, EventConsumer
 
     async with db.session() as session:
         session.add(
@@ -3157,7 +3157,7 @@ async def test_upgrade_delivery_follows_rule_set_ladder_not_neutral(db, tmp_path
     文件不能被"同档预检"按中性阶梯当成低档重复拦在库外——预检、抓取判定、
     洗版验证必须同一把尺子。放行后验证端实测确认：旧 2160p 版本让位，
     工单基线刷新为 1080p，洗版任务收口为已入库。"""
-    from movieclaw_db.models import (
+    from amby_db.models import (
         DownloadAttemptStatus,
         RuleSet,
         Subscription,
@@ -3165,7 +3165,7 @@ async def test_upgrade_delivery_follows_rule_set_ladder_not_neutral(db, tmp_path
         WantedItem,
         WantedStatus,
     )
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -3295,8 +3295,8 @@ async def test_all_dup_skipped_still_closes_fulfilled_wanted(db, tmp_path, monke
     """整包都被同档跳过时也要做库存对账：工单集早已由别的源入库的投递，
     结论「无需整理」的同时必须关闭已满足的工单——否则下载任务永远挂在
     「等待入库」（NAS 实测 S06E11）。"""
-    from movieclaw_db.models import RuleSet, Subscription, WantedItem, WantedStatus
-    from movieclaw_downloader import TorrentBrief
+    from amby_db.models import RuleSet, Subscription, WantedItem, WantedStatus
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -3442,7 +3442,7 @@ async def test_upgrade_retries_legacy_partial_import_through_job(db, tmp_path, m
         return None
 
     _stub_unit(monkeypatch, parse_unit)
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
 
     entry = watch / "测试剧集 S01"
     entry.mkdir()
@@ -3484,8 +3484,8 @@ async def test_upgrade_retries_legacy_partial_import_through_job(db, tmp_path, m
 @pytest.mark.asyncio
 async def test_wanted_identity_claim_via_info_hash(db, tmp_path, monkeypatch):
     """订阅身份优先认领；同 hash 的手动锚仍随成功入库一起消费。"""
-    from movieclaw_db.models import RuleSet, Subscription, WantedItem, WantedStatus
-    from movieclaw_downloader import TorrentBrief
+    from amby_db.models import RuleSet, Subscription, WantedItem, WantedStatus
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "movies", tmp_path / "watch"
     watch.mkdir()
@@ -3730,7 +3730,7 @@ async def test_network_mounted_watch_dir_swept_every_fallback_round(db, tmp_path
     await _make_rule(db, library_id=library_id, source=remote)
     await _make_rule(db, library_id=library_id, source=local)
 
-    from movieclaw_api.services.library import mounts
+    from amby_api.services.library import mounts
 
     table = mounts.parse_mounts(
         f"//nas/temp/download {remote} cifs rw 0 0\n/dev/sda1 / ext4 rw 0 0"
@@ -3847,7 +3847,7 @@ async def test_persistent_ingest_copy_resumes_after_dispatcher_restart(db, tmp_p
     async def no_assets(_media_item_id: int) -> None:
         return None
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
 
     entry = watch / "续传电影 (2026)"
     entry.mkdir()
@@ -3933,7 +3933,7 @@ async def test_pending_ingest_claim_unblocks_same_job(db, tmp_path, monkeypatch)
 
     monkeypatch.setattr(ingest_mod, "_identify", identify_none)
     monkeypatch.setattr(ingest_mod.MediaLibraryService, "ensure_media_item", ensure_item)
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
 
     entry = watch / "unknown-release"
     entry.mkdir()
@@ -3985,7 +3985,7 @@ async def test_upgrade_unblocks_old_revision_parser_gap_job(db, tmp_path, monkey
         return None
 
     _stub_unit(monkeypatch, parse_unit)
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
 
     entry = watch / "补偿剧集 S01"
     entry.mkdir()
@@ -4056,7 +4056,7 @@ async def _make_blocked_parser_gap_job(db, tmp_path, monkeypatch, *, title: str)
         return None
 
     _stub_unit(monkeypatch, parse_unit)
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
 
     entry = watch / f"{title} S01"
     entry.mkdir()
@@ -4107,12 +4107,12 @@ async def test_model_upgrade_wakes_blocked_parser_gap_job(db, tmp_path, monkeypa
         db, tmp_path, monkeypatch, title="模型剧集"
     )
 
-    # 模拟应用内一键更新模型后的重启：MOVIECLAW_NER_DIR 指向带新 tag 的目录，
+    # 模拟应用内一键更新模型后的重启：AMBY_NER_DIR 指向带新 tag 的目录，
     # 同时新模型解析能力覆盖 ep2
     model_dir = tmp_path / "models" / "torrent-ner-v9"
     model_dir.mkdir(parents=True)
     (model_dir / ".release-tag").write_text("torrent-ner-v9\n", encoding="utf-8")
-    monkeypatch.setenv("MOVIECLAW_NER_DIR", str(model_dir))
+    monkeypatch.setenv("AMBY_NER_DIR", str(model_dir))
     _stub_unit(monkeypatch, lambda file: (1, int(file.stem.removeprefix("ep"))))
 
     await ingest_mod._sweep_dir(rule, library)
@@ -4265,7 +4265,7 @@ async def test_auto_routed_ingest_adds_target_library_resource(db, tmp_path, mon
     async def no_assets(_media_item_id: int) -> None:
         return None
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
     entry = watch / "自动路由电影 (2026)"
     entry.mkdir()
     (entry / "movie.mkv").write_bytes(b"video")
@@ -4301,7 +4301,7 @@ async def test_auto_routed_ingest_adds_target_library_resource(db, tmp_path, mon
 async def test_deferred_recheck_polls_api_and_wakes_on_flip(db, tmp_path, monkeypatch):
     """挂起条目的状态轮询自检：种子未完成时只查 API 重挂下一轮（不触发
     巡检）；翻转成完成后立即唤醒对应目录的巡检。"""
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     watch = tmp_path / "watch"
     watch.mkdir()
@@ -4336,7 +4336,7 @@ async def test_network_mounted_watch_dir_polled_without_pending_entries(tmp_path
     remote.mkdir()
     local.mkdir()
 
-    from movieclaw_api.services.library import mounts
+    from amby_api.services.library import mounts
 
     table = mounts.parse_mounts(
         f"//nas/temp/download {remote} cifs rw 0 0\n/dev/sda1 / ext4 rw 0 0"
@@ -4592,7 +4592,7 @@ async def test_movie_collection_unresolved_film_claimed_per_file(db, tmp_path, m
         return None
 
     monkeypatch.setattr(ingest_mod.MediaLibraryService, "ensure_media_item", ensure_item)
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
     _write_collection(watch, _TRANSFORMERS_FILES)
 
     async with db.session() as session:
@@ -4826,7 +4826,7 @@ async def test_job_transfer_base_freed_skips_version_already_in_place(tmp_path):
 
 async def _seed_upgraded_remux(db, *, item, library_id, root, stamped: bool):
     """库里已有洗版落成的 Remux（在退让名上，基础名已空）+ 订阅与该次投递。"""
-    from movieclaw_db.models import (
+    from amby_db.models import (
         RuleSet,
         Subscription,
         SubscriptionDownloadAttempt,
@@ -4893,7 +4893,7 @@ async def _seed_upgraded_remux(db, *, item, library_id, root, stamped: bool):
 async def test_covered_by_library_reads_remux_from_delivery_stamp(db, tmp_path):
     """在位文件带来源戳时，出处维度取投递定格的种子名解析：改名后的
     「… - 2160p.mkv」读不出 Remux，同一份 Remux 来件不能因此被判成升级。"""
-    from movieclaw_matcher import QualitySnapshot, RuleSetSpec
+    from amby_matcher import QualitySnapshot, RuleSetSpec
 
     root = tmp_path / "movies"
     library_id = await _make_library(db, kind=MediaKind.MOVIE, root=root)
@@ -4911,7 +4911,7 @@ async def test_covered_by_library_reads_remux_from_delivery_stamp(db, tmp_path):
 async def test_covered_by_library_unstamped_file_still_parses_file_name(db, tmp_path):
     """没有来源戳（扫描收编等）的在位文件维持原口径：只看文件名与文件行，
     读不出 Remux 时同档 Remux 来件仍算更优——修复只收紧有证据的情形。"""
-    from movieclaw_matcher import QualitySnapshot, RuleSetSpec
+    from amby_matcher import QualitySnapshot, RuleSetSpec
 
     root = tmp_path / "movies"
     library_id = await _make_library(db, kind=MediaKind.MOVIE, root=root)
@@ -4931,7 +4931,7 @@ async def test_upgraded_remux_redelivery_not_imported_again(db, tmp_path, monkey
     Remux 在退让名、基础名已空。同档预检必须认出「已在库」，基础名不得
     再出现一份（来件尺寸与在库文件不同，专门绕开落位解析的同内容判定，
     单测同档预检这一道闸）。"""
-    from movieclaw_downloader import TorrentBrief
+    from amby_downloader import TorrentBrief
 
     root, watch = tmp_path / "movies", tmp_path / "watch"
     watch.mkdir()
@@ -5002,8 +5002,8 @@ async def test_reprocessed_entry_same_payload_on_version_name_is_idempotent(
 async def test_staged_files_feed_the_ingest_staged_slot(db, tmp_path, monkeypatch):
     """暂存规则把文件放好后，为流水线槽位 ingest.staged 的每个插件步骤建一个下游任务
     （plugin-phase2b.md §7），载荷带最终路径与季集；没有步骤时什么都不建。"""
-    from movieclaw_api import pipeline
-    from movieclaw_kernel import Registry
+    from amby_api import pipeline
+    from amby_kernel import Registry
 
     root, watch, staging = tmp_path / "tv", tmp_path / "watch", tmp_path / "staging"
     watch.mkdir()
@@ -5349,7 +5349,7 @@ async def test_subscription_single_file_bare_episode_uses_delivery_target_unit(
 ):
     """issue #1374：多正片季剧单文件种子仅带全剧连续集号（E41，无季号）时，
     应按 info_hash 唯一对应的订阅投递目标单元（S02E01）自动入库，并在活动与日志中说明。"""
-    from movieclaw_db.models import (
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaSeason,
         RuleSet,
@@ -5358,7 +5358,7 @@ async def test_subscription_single_file_bare_episode_uses_delivery_target_unit(
         WantedItem,
         WantedStatus,
     )
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -5373,7 +5373,7 @@ async def test_subscription_single_file_bare_episode_uses_delivery_target_unit(
     async def unexpected_identify(*_args, **_kwargs):
         pytest.fail("应通过订阅 info_hash 认领身份，不走名称识别")
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
     monkeypatch.setattr(ingest_mod, "_identify", unexpected_identify)
 
     filename = "The.Legend.of.LUOXIAOHEI.2011.E41.WEB-DL.4K.H264.AAC.mp4"
@@ -5488,7 +5488,7 @@ async def test_subscription_delivery_unit_boundaries_and_conflicts(db, tmp_path,
     3. 无订阅上下文（手动拖入）行为不变；
     4. 自动入库清单手动忽略与恢复行为不变。
     """
-    from movieclaw_db.models import (
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaSeason,
         RuleSet,
@@ -5497,7 +5497,7 @@ async def test_subscription_delivery_unit_boundaries_and_conflicts(db, tmp_path,
         WantedItem,
         WantedStatus,
     )
-    from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
+    from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
 
     root, watch = tmp_path / "tv", tmp_path / "watch"
     watch.mkdir()
@@ -5512,7 +5512,7 @@ async def test_subscription_delivery_unit_boundaries_and_conflicts(db, tmp_path,
     async def identify_item(*_args, **_kwargs):
         return item
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
     monkeypatch.setattr(ingest_mod, "_identify", identify_item)
 
     async with db.session() as session:

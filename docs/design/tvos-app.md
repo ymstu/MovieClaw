@@ -69,7 +69,7 @@
 | 发现 | 暂不提供 | 不在 App 里（§3.3）。将来的做法：大图轮播 + 榜单横排；详情页「订阅」一键提交，「已在库」直接播放 | 发现接口与模型 |
 | 我的订阅 | 暂不提供 | 不在 App 里（§3.3）。将来的做法：刚刚入库（点了就播）、本周日程、在追的海报墙；不做编辑规则、整理、体检 | `SubscriptionsHomeModel` 的判定口径 |
 | 片段 | 暂不提供 | 不在 App 里（§3.3）。将来的做法：全屏自动连播，左右切换下一段，按确认键接着看正片 | `ReelsStore`、片段接口 |
-| Top Shelf | 系统入口 | 在主屏选中 MovieClaw 图标时，上方的大图区显示「接下来继续」，选中直接续播 | 首页的数据 |
+| Top Shelf | 系统入口 | 在主屏选中 Amby 图标时，上方的大图区显示「接下来继续」，选中直接续播 | 首页的数据 |
 | 关于 | 收进账号菜单 | 版本号与开源组件许可（**LGPL 合规必需**，不能省） | `Shared/Resources/Licenses` 下的许可文本 |
 | 照片类媒体库 | 后续 | 首版不做；以后可以做成幻灯片放映 | — |
 | 设置、活动、AI 助手、待处理事项、站点资源搜索 / 下载、媒体库管理（整理 / 删除 / 转移 / 重新识别 / 字幕生成 / 合集编辑）、分享 | **不做** | 在电视上没有意义，或必须大量打字 | — |
@@ -102,7 +102,7 @@
   代价是各页签不再各自记住浏览位置，现在只有三项，影响很小。
 - **订阅、发现、片段暂不提供**：2026-10-03 用户决定 Apple TV 先只打磨首页与播放体验，侧边栏只有账号 / 搜索 / 首页三项。
   2026-10-10 起这几页连同路由、登录时的订阅数据预读与对应 UI 测试一起从 App 里移除：App 里不留编进构建却用不到的
-  功能（审核条款 2.3.1）。要做回来时从 git 历史取 `MovieClawTV/Discover`、`Subscriptions`、`Reels`，并恢复
+  功能（审核条款 2.3.1）。要做回来时从 git 历史取 `AmbyTV/Discover`、`Subscriptions`、`Reels`，并恢复
   `TVNavigation` 里的页签与路由。条目详情「作品系列」里库中没有的片标「未入库」、不能选中（同 Mac 版）。
 
 - **演变**：侧边栏（第一版）→ 自绘顶栏 → 系统顶部标签栏 + 左上头像 + 右上标志 → 系统可收起侧边栏（本版）。
@@ -327,7 +327,7 @@ NFO 里只有姓名、没有 TMDB 影人 id 的导演没有影人页，按确认
   再按一下建好；返回键先退回。按钮一直是同一颗，焦点不会掉。首次使用没保存过智能设置时只提示去手机或网页设置。这两端没有全局提示，结果写在面板里。
 - **分集卡**：还没播的集不置灰、不标缺集，剧照位换成播出日（今天播出描蓝边写入库状态），同手机。
 
-验收：`MovieClawTVUITests/TVAirScheduleUITests`（遥控器走全流程，含真实建订阅），夹具 `apps/android-tv/tests/fixture/air_schedule_fixture.py`，
+验收：`AmbyTVUITests/TVAirScheduleUITests`（遥控器走全流程，含真实建订阅），夹具 `apps/android-tv/tests/fixture/air_schedule_fixture.py`，
 `TEST_RUNNER_MC_AIR_FIXTURE=1` 才跑。
 
 ## 4. 播放器：一个引擎，两层皮
@@ -456,7 +456,7 @@ tvOS 系统播放器**，用户不需要重新学：
 
 ### 6.1 结构
 
-- 同一个 `apps/apple/project.yml` 里新增 `MovieClawTV` 目标（tvOS 26.0 起，设备族 3），
+- 同一个 `apps/apple/project.yml` 里新增 `AmbyTV` 目标（tvOS 26.0 起，设备族 3），
   像 iOS 目标一样嵌入 `AetherFFmpegBuild`；`AetherCore` 改成同时面向 iOS 和 tvOS。
   Info.plist 去掉屏幕方向、相机、相册这些 iOS 专属的键。
 - AetherCore 给 TV 补几个透传：引擎的 Now Playing 会话、`audioBridgeMode`、`displayCapabilities`，
@@ -464,12 +464,12 @@ tvOS 系统播放器**，用户不需要重新学：
 - 素材：tvOS 要分层的 App 图标和 Top Shelf 图，现在的资源目录里只有 iOS 的平面图标。
 - 目录：
   - 新建 `apps/apple/Shared/`，放 Core、播放逻辑、各页面的数据层（Store / Model）、主题令牌；
-  - `apps/apple/MovieClaw/` 保持现名，作为 iOS 界面层——不按 ios-app.md 当初设想的那样改名为 `iOS/`，
+  - `apps/apple/Amby/` 保持现名，作为 iOS 界面层——不按 ios-app.md 当初设想的那样改名为 `iOS/`，
     以免一次改名波及所有并行分支；
-  - 新建 `apps/apple/MovieClawTV/` 放 tvOS 界面层。
+  - 新建 `apps/apple/AmbyTV/` 放 tvOS 界面层。
 - 文件搬迁单独提一个 PR，只做 `git mv` 和 §6.2 的解耦，不夹带功能改动；动手前先确认没有其他会话正在改这些文件。
-- 标识：沿用 `io.movieclaw.app`（同一条 App Store 记录，一次购买两端通用，ios-app.md §2 已定）；
-  请求标识 `MovieClaw-tvOS/<版本>`；设备类型 `tvos`。
+- 标识：沿用 `io.amby.app`（同一条 App Store 记录，一次购买两端通用，ios-app.md §2 已定）；
+  请求标识 `Amby-tvOS/<版本>`；设备类型 `tvos`。
 
 ### 6.2 共享前要拆的耦合
 
@@ -479,7 +479,7 @@ tvOS 系统播放器**，用户不需要重新学：
 | `DesignSystem/Theme.swift` 的 `appBackground()` | `scrollContentBackground` 在 tvOS 上不存在 | 按平台分支 |
 | `App/AppModel.swift` | 登录 / 切换状态机本身可共用，但引用了 iOS 的 `MainTab`、`AppRoute` 里的续播点、`SessionPrewarm` | 把这几处抽成参数或协议，状态机进共享层 |
 | `App/Routing/Router.swift` 里的 `PlayRequest`、`PlaybackClip` | 播放逻辑依赖它们，但它们和 iOS 的标签、导航栈写在一起 | 挪进共享层；`Router` 本身各平台各写一份 |
-| 客户端标识：`APIClient` 的 User-Agent，`TokenVault` 的 `kind` / `platform` / 安装标识前缀 `ios-`，`PlaybackController`、`PlaybackRecord` 里的上报字段 | 写死了 iOS | 按平台取值（`MovieClaw-tvOS`、`tvos`） |
+| 客户端标识：`APIClient` 的 User-Agent，`TokenVault` 的 `kind` / `platform` / 安装标识前缀 `ios-`，`PlaybackController`、`PlaybackRecord` 里的上报字段 | 写死了 iOS | 按平台取值（`Amby-tvOS`、`tvos`） |
 | `PlayerCapability` 的 HDR 判断 | tvOS 上读数恒为 1.00 | 见 §4.3 |
 | `PlaybackController` 的音频会话（P47、提前激活、`.longFormVideo`） | tvOS 上不存在，而且会害全景声 | tvOS 交给引擎默认（§4.3） |
 | `NativeEngine`、`AVPlayerEngine` 的自动画中画；`DeviceVitals`、`PlaybackRecord` 的电池读数 | tvOS 上不存在 | `#if os(iOS)` |
@@ -507,7 +507,7 @@ tvOS 系统播放器**，用户不需要重新学：
 
 | 阶段 | 内容 | 验收 |
 |---|---|---|
-| **T0 骨架** | 抽出 `Shared/` 并拆掉 §6.2 的耦合；`MovieClawTV` 空壳加最简播放页；调试参数直达播放（同 iOS 的 `-mcServer -mcUser -mcPass`） | iOS 测试全部通过。Apple TV 4K 真机播完一组样片（沿用网页故障注入实验台的 NAS 测试片）：① HEVC 4K HDR10 与杜比视界，服务端给的是原文件而不是降级的流；② 24 帧片源让电视切到 24Hz；③ 接功放时 EAC3 全景声、TrueHD 7.1 不被降混成立体声；④ 软解的 VP9、AV1、隔行 MPEG-2 在 A15 上不掉帧；⑤ 暂停后「正在播放」仍在；⑥ 按主屏键离开再回来能续播 |
+| **T0 骨架** | 抽出 `Shared/` 并拆掉 §6.2 的耦合；`AmbyTV` 空壳加最简播放页；调试参数直达播放（同 iOS 的 `-mcServer -mcUser -mcPass`） | iOS 测试全部通过。Apple TV 4K 真机播完一组样片（沿用网页故障注入实验台的 NAS 测试片）：① HEVC 4K HDR10 与杜比视界，服务端给的是原文件而不是降级的流；② 24 帧片源让电视切到 24Hz；③ 接功放时 EAC3 全景声、TrueHD 7.1 不被降混成立体声；④ 软解的 VP9、AV1、隔行 MPEG-2 在 A15 上不掉帧；⑤ 暂停后「正在播放」仍在；⑥ 按主屏键离开再回来能续播 |
 | **T1 能看** | 账号密码登录 + 局域网发现、谁在看、标签栏、首页、媒体库、详情、播放器、搜索、关于 | 只用方向键、确认键、返回键，能走完「开机 → 选人 → 选片 → 播放 → 下一集 → 返回」；每一页焦点都能走到所有元素 |
 | **T2 好用** | 扫码登录（含服务端 `PAIRING_KINDS` 改动）、跟随 Apple TV 系统用户、Top Shelf「接下来继续」 | 全家共用一台 Apple TV 时，换系统用户后直接进入对应账号；主屏选中图标时显示继续观看 |
 | **T3 二级功能** | 发现（含一键订阅）、我的订阅、片段 | 发现、订阅是标签栏页签，片段在发现页里；三个页面都没有任何需要打字的地方 |
@@ -542,9 +542,9 @@ tvOS 系统播放器**，用户不需要重新学：
 | 目录 / 目标 | 内容 |
 |---|---|
 | `apps/apple/Shared/` | 两个 App 共同编译：`App/`（AppModel、调试参数、首帧闸门）、`Core/`（生成的接口层、令牌、局域网发现）、`DesignSystem/`（主题、图片、三态加载、反馈）、`Player/`（播放逻辑全套 + 画面宿主）、`Library/`（首页行清单与数据、筛选）、`Discover/`、`Subscriptions/`、`Reels/`（数据层）、`Welcome/`（星空与台词）、`About/`、`Resources/`（许可全文、欢迎页宋体子集） |
-| `MovieClawTV`（tvOS 26 App） | 电视界面层：标签栏外壳、首页、媒体库、详情、搜索、发现、订阅、片段、播放器、欢迎与登录、谁在看、关于 |
-| `MovieClawTVTopShelf`（扩展） | 只读 App Group 里的「接下来继续」交给系统（`TopShelfSnapshot`，App 写、扩展读） |
-| `MovieClawTVUITests` | 遥控器操作的端到端验收（`TVFlowUITests`，环境变量见文件头） |
+| `AmbyTV`（tvOS 26 App） | 电视界面层：标签栏外壳、首页、媒体库、详情、搜索、发现、订阅、片段、播放器、欢迎与登录、谁在看、关于 |
+| `AmbyTVTopShelf`（扩展） | 只读 App Group 里的「接下来继续」交给系统（`TopShelfSnapshot`，App 写、扩展读） |
+| `AmbyTVUITests` | 遥控器操作的端到端验收（`TVFlowUITests`，环境变量见文件头） |
 | `AetherCore` | 改成同一个框架目标同时面向 iOS 与 tvOS（`supportedDestinations`） |
 
 平台差异一律在共享代码里用 `#if os(tvOS)` 收口，清单见 §6.2；新增的两处：令牌与账号列表在 tvOS 上存全家共用的钥匙串

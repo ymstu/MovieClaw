@@ -521,7 +521,7 @@
     "nameSeparator": "",
     "noWorkNeeded": "{parts}，无需整理",
     "queued": "等待自动整理入库",
-    "upgradeActor": "MovieClaw 升级补偿",
+    "upgradeActor": "Amby 升级补偿",
     "sweepActor": "监听导入巡检",
     "listActor": "自动入库清单",
     "baselineIgnored": "规则生效时已存在于源目录，按「跳过存量」设置未处理；可在清单中恢复处理",

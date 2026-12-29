@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from movieclaw_cache import StoredEntry, SwrCache
+from amby_cache import StoredEntry, SwrCache
 
 FRESH = 60.0
 STALE = 3600.0

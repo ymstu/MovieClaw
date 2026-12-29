@@ -279,7 +279,7 @@ export struct CarAccountPage {
           SymbolGlyph($r('sys.symbol.info_circle'))
             .fontSize(22)
             .fontColor([CarColors.textMuted])
-          Text('关于 MovieClaw')
+          Text('关于 Amby')
             .fontSize(CarType.body)
             .fontColor(CarColors.text)
           Blank()
@@ -299,8 +299,8 @@ export struct CarAccountPage {
             .fontSize(CarType.body)
             .fontWeight(FontWeight.Medium)
             .fontColor(CarColors.text)
-          Text('MovieClaw 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，'
-            + 'App 不向开发者或任何第三方上传数据。项目主页：github.com/movieclaw/movieclaw')
+          Text('Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，'
+            + 'App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby')
             .fontSize(CarType.footnote)
             .fontColor(CarColors.textMuted)
             .lineHeight(24)

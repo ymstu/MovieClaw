@@ -13,7 +13,7 @@
  * 焦点三路统一（遥控器方向键 / 灵犀指针悬停 / 确认键）由 TvFocusable 承担。
  */
 import { BusinessError } from '@kit.BasicServicesKit';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   FacetValueView,
   FavoritesView,
@@ -1117,7 +1117,7 @@ export struct TvLibraryWall {
 
   /** 筛选面板的候选值与计数（每一维排除自身条件后算；画质维度要 tier=all 才有） */
   private loadFacets(gen: number): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1143,7 +1143,7 @@ export struct TvLibraryWall {
 
   /** 索引条原始数据（按标题/上映/评分排序才有） */
   private loadIndex(gen: number): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || !TvWallIndex.supports(this.prefs.sort)) {
       return;
     }
@@ -1168,7 +1168,7 @@ export struct TvLibraryWall {
 
   /** 按模式取一页（offset 是整份结果里的位置，窗口式分页的核心） */
   private fetchPage(offset: number, limit: number): Promise<TvWallPage> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return Promise.reject<TvWallPage>(new Error('未连接服务器'));
     }
@@ -1208,7 +1208,7 @@ export struct TvLibraryWall {
     return parts[2] === 'last_played' ? 'seen' : parts[5] === 'true' ? 'unfinished' : parts[4] === 'true' ? 'unwatched' : undefined;
   }
 
-  private fetchRowWallPage(api: MovieClawApi, offset: number, limit: number): Promise<TvWallPage> {
+  private fetchRowWallPage(api: AmbyApi, offset: number, limit: number): Promise<TvWallPage> {
     const parts: string[] = this.sourceKey.split(':');
     if (parts[0] === 'lib' && parts.length >= 5) {
       const id: number = Number(parts[1]);

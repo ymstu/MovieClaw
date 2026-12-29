@@ -7,7 +7,7 @@
  * - 进详情/影人页再返回不重复重搜（页签常驻，结果与输入都留在原地）；无结果/空关键词各给占位。
  */
 import { BusinessError } from '@kit.BasicServicesKit';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import { LibrarySearchHit, LibrarySearchPerson, LibrarySearchView } from '../../api/Models';
 import { AppModel } from '../../common/AppModel';
 import { ImageUrls } from '../../common/ImageUrls';
@@ -230,7 +230,7 @@ export struct TvSearchPage {
       clearTimeout(this.debounceId);
       this.debounceId = -1;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const q: string = this.trimmed();
     this.generation += 1;
     const gen: number = this.generation;
@@ -274,7 +274,7 @@ export struct TvSearchPage {
     if (this.moreLoading || this.searching || this.nextCursor === null || this.lastQuery.length === 0) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

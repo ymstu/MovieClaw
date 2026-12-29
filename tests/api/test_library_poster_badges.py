@@ -14,22 +14,22 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import event
 
-from movieclaw_api.api.deps import wall_badges
-from movieclaw_api.api.routes.libraries import get_library_item, list_library_items
-from movieclaw_api.app import create_app
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.library import LibraryItemView
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.items import (
+from amby_api.api.deps import wall_badges
+from amby_api.api.routes.libraries import get_library_item, list_library_items
+from amby_api.app import create_app
+from amby_api.core.config import get_settings
+from amby_api.schemas.library import LibraryItemView
+from amby_api.services.auth import Principal
+from amby_api.services.library.items import (
     WALL_BADGE_GROUPS,
     _best_dynamic_range,
     build_library_wall,
     parse_wall_badges,
 )
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -37,7 +37,7 @@ from movieclaw_db.models import (
     PlaybackState,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _ADMIN = Principal(kind="admin", name="tester")
 _ALL = frozenset(WALL_BADGE_GROUPS)
@@ -52,7 +52,7 @@ def _item(**fields) -> MediaItem:
 async def db(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'badges.db'}")
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     get_settings.cache_clear()
     reset_setting_store()
     init_db(get_settings().database_url, echo=False)

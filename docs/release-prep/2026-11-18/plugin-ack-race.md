@@ -2,7 +2,7 @@
 
 ## 真正失败的位置
 
-`e77dcbba2b2eed16d210fb15e1413eb16d127410` 的 [CI 44143371496](https://github.com/movieclaw/MovieClaw/actions/runs/44143371496) 中，Python 1/3 job `134251878709` 实际 exit 1：
+`e77dcbba2b2eed16d210fb15e1413eb16d127410` 的 [CI 44143371496](https://github.com/amby/Amby/actions/runs/44143371496) 中，Python 1/3 job `134251878709` 实际 exit 1：
 
 ```text
 FAILED tests/api/test_plugin_events.py::test_process_plugin_subscribes_to_another_running_plugin[True-True]
@@ -42,4 +42,4 @@ PR #1295 / `358b4a816a83f97115b24f2431f5cd88cf72471d` 新增的测试直接在�
 
 `test_plugin_events.py`、`test_remote_plugin_events.py`、`test_durable_events.py` 串行合计 **39 passed**；加上事件发布 / domain / 内核事件测试，以 `-n 4 --dist loadfile --timeout=180` 并行执行六文件，共 **126 passed**，Ruff 全仓与 diff-check 通过。本地为 Darwin / Python 3.11.16，最终提交仍须通过 Linux 全量 CI 和独立复审；硬件 P1 不变，不能据本地绿色发布。
 
-原始证据在 `/private/tmp/movieclaw-release-20261118-a8LBTT/`：`ci-e77-python1.log`、`plugin-ack-stable2-red.log`、`plugin-main-red.log`、`plugin-barrier-main-red.log` / `.json`、`plugin-barrier-fixed-green.log` / `.json`、`plugin-events-green.log` / `.xml`、`plugin-events-parallel.log` / `.xml`；可重放探针为 `plugin-ack-race/ack_probe.py`，旧屏障版本也保留。它们随本批证据持久保存，不提交临时数据或密钥。
+原始证据在 `/private/tmp/amby-release-20261118-a8LBTT/`：`ci-e77-python1.log`、`plugin-ack-stable2-red.log`、`plugin-main-red.log`、`plugin-barrier-main-red.log` / `.json`、`plugin-barrier-fixed-green.log` / `.json`、`plugin-events-green.log` / `.xml`、`plugin-events-parallel.log` / `.xml`；可重放探针为 `plugin-ack-race/ack_probe.py`，旧屏障版本也保留。它们随本批证据持久保存，不提交临时数据或密钥。

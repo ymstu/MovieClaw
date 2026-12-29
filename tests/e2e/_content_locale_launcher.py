@@ -306,9 +306,9 @@ os.environ["DOUBAN_API_BASE_URL"] = f"http://127.0.0.1:{_port}/douban"
 
 import uvicorn  # noqa: E402
 
-import movieclaw_api.services.library.ingest as ingest_mod  # noqa: E402
-import movieclaw_api.services.library.scan as scan_mod  # noqa: E402
-from movieclaw_api.services.media_probe import MediaSpec  # noqa: E402
+import amby_api.services.library.ingest as ingest_mod  # noqa: E402
+import amby_api.services.library.scan as scan_mod  # noqa: E402
+from amby_api.services.media_probe import MediaSpec  # noqa: E402
 
 _SPEC = MediaSpec("1080p", "h264", None, 8, 3600, None)
 ingest_mod.QUIET_SECONDS = 0
@@ -316,9 +316,9 @@ scan_mod.NEW_FILE_QUIET_SECONDS = 0
 scan_mod.probe_media = lambda _path: _SPEC
 ingest_mod.probe_media = lambda _path: _SPEC
 
-import movieclaw_api.services.site_search as site_search  # noqa: E402
-from movieclaw_api.app import create_app  # noqa: E402
-from movieclaw_tracker.models import SearchResult  # noqa: E402
+import amby_api.services.site_search as site_search  # noqa: E402
+from amby_api.app import create_app  # noqa: E402
+from amby_tracker.models import SearchResult  # noqa: E402
 
 search_log: list[str] = []
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """按天统计后端访问日志的接口延迟（docs/perf/nas-server-baseline-2026-10.md）。
 
-读 ``movieclaw_api.access`` 行的 ``duration_ms``，路径里的数字/哈希 id 归一成 ``{id}``，
+读 ``amby_api.access`` 行的 ``duration_ms``，路径里的数字/哈希 id 归一成 ``{id}``，
 每个接口出 n / p50 / p95 / p99 / max / 总耗时；另附健康接口 >50ms 的次数——它不碰库，
 慢了就是事件循环被别的活卡住了。
 
 用法::
 
-    ssh nas 'cat /volume1/docker_stable/movieclaw/logs/movieclaw-2026-10-26.log' \\
+    ssh nas 'cat /volume1/docker_stable/amby/logs/amby-2026-10-26.log' \\
         | python3 scripts/perf/access_log_stats.py [--top 30] [--json]
 """
 
@@ -20,7 +20,7 @@ import re
 import sys
 
 _ACCESS = re.compile(
-    r"^(\S+ \S+) \| \w+ \| movieclaw_api\.access \| method=(\S+) path=(\S+) "
+    r"^(\S+ \S+) \| \w+ \| amby_api\.access \| method=(\S+) path=(\S+) "
     r"status_code=(\d+) duration_ms=([\d.]+)"
 )
 _ID = re.compile(r"/(?:[0-9a-f]{8,}(?:-[0-9a-f]{4,})*|\d+)(?=/|$)")

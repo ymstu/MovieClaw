@@ -5,7 +5,7 @@ import { AppFooter } from '../common/AppFooter';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { MemberView, MediaActivityTarget, PlaybackHistoryView, PlaybackLogEntryView } from '../api/Models';
 import { ItemRouteParams } from '../library/LibraryItemDetailPage';
 
@@ -57,14 +57,14 @@ export struct ActivityPlaysPage {
   private generation: number = 0;
   private started: boolean = false;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async loadMembers(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -77,7 +77,7 @@ export struct ActivityPlaysPage {
 
   /** 首屏：清空重拉（切筛选后调用） */
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -113,7 +113,7 @@ export struct ActivityPlaysPage {
 
   /** 续页：有游标才请求，追加到末尾 */
   private async loadMore(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const cursor: number | null = this.nextCursor;
     if (api === null || cursor === null || this.loadingMore || this.loading) {
       return;

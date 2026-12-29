@@ -7,7 +7,7 @@ ffmpeg 写出来的地址是裸相对路径，浏览器按播放列表自身 URL
 
 from __future__ import annotations
 
-from movieclaw_api.api.routes.playback import playlist_with_tokens
+from amby_api.api.routes.playback import playlist_with_tokens
 
 # ffmpeg 实际产出的样子（-hls_segment_type fmp4 + EVENT 播放列表）
 PLAYLIST = """#EXTM3U

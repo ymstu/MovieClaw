@@ -60,7 +60,7 @@ def test_content_browsing_uses_the_reader_language(stack, browser):
     page.goto(f"{stack}/library")
     expect(page.get_by_role("heading", name="A home for your collection")).to_be_visible()
     expect(page.get_by_role("link", name="Create your first library")).to_be_visible()
-    expect(page).to_have_title("Library · MovieClaw")
+    expect(page).to_have_title("Library · Amby")
     _snapshot(page, artifacts / "library-empty-en.png")
 
     page.goto(f"{stack}/discover/movie")
@@ -71,7 +71,7 @@ def test_content_browsing_uses_the_reader_language(stack, browser):
     expect(page.get_by_role("menuitem", name="Japan", exact=True)).to_be_visible()
     page.get_by_role("menuitem", name="Japan", exact=True).click()
     expect(page.get_by_role("button", name="Japan", exact=True)).to_be_visible()
-    expect(page).to_have_title("Discover · MovieClaw")
+    expect(page).to_have_title("Discover · Amby")
     _snapshot(page, artifacts / "discover-en.png")
 
     page.goto(f"{stack}/discover/movie?country=JP&year=2024&rating=8&runtime=90&sort=rating")

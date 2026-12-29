@@ -2,7 +2,7 @@
 
 On a series that is still airing, the detail page shows an air schedule above the episodes. Episodes that have not aired are no longer greyed out as missing.
 
-> ✅ Works with MovieClaw Server 0.31.0 or later, the same as 0.12.3. The air schedule needs Server 0.44.0; on an older server the strip stays hidden and unaired episodes stay greyed out as missing. Download from https://movieclaw.io/en/download and replace the old app. The direct-download edition updates itself.
+> ✅ Works with Amby Server 0.31.0 or later, the same as 0.12.3. The air schedule needs Server 0.44.0; on an older server the strip stays hidden and unaired episodes stay greyed out as missing. Download from https://amby.io/en/download and replace the old app. The direct-download edition updates itself.
 
 ### Highlights
 
@@ -18,7 +18,7 @@ An episode that has not aired no longer looks like a missing file. Its still sho
 
 - Confirming **Follow new episodes** after smart selection changed while the panel was open used to fail, and pressing confirm again failed the same way. The summary is read again. Press confirm once more. It does not send the old draft again.
 
-Full changes: [macos-v0.12.3 → macos-v0.12.4](https://github.com/movieclaw/MovieClaw/compare/macos-v0.12.3...macos-v0.12.4).
+Full changes: [macos-v0.12.3 → macos-v0.12.4](https://github.com/amby/Amby/compare/macos-v0.12.3...macos-v0.12.4).
 
 ---
 
@@ -28,7 +28,7 @@ Full changes: [macos-v0.12.3 → macos-v0.12.4](https://github.com/movieclaw/Mov
 
 还在播出的剧，详情页在分集上面显示播出日历。还没播的集不再被当成缺集置灰。
 
-> ✅ 搭配 MovieClaw 服务器 0.31.0 或更新版本即可使用，与 0.12.3 相同。播出日历需要服务器 0.44.0；更旧的服务器上这条不出现，还没播的集仍按缺集置灰。从 https://movieclaw.io/zh/download 下载，替换旧版 App。官网直装版会自己更新。
+> ✅ 搭配 Amby 服务器 0.31.0 或更新版本即可使用，与 0.12.3 相同。播出日历需要服务器 0.44.0；更旧的服务器上这条不出现，还没播的集仍按缺集置灰。从 https://amby.io/zh/download 下载，替换旧版 App。官网直装版会自己更新。
 
 ### 本版亮点
 
@@ -44,4 +44,4 @@ Full changes: [macos-v0.12.3 → macos-v0.12.4](https://github.com/movieclaw/Mov
 
 - 面板开着的时候智能选择被改过，再确认「订阅追更」会失败，再按一次还是失败。现在会重新读一遍摘要。再按一次确认。不会再用打开时的旧稿提交。
 
-完整改动：[macos-v0.12.3 → macos-v0.12.4](https://github.com/movieclaw/MovieClaw/compare/macos-v0.12.3...macos-v0.12.4)。
+完整改动：[macos-v0.12.3 → macos-v0.12.4](https://github.com/amby/Amby/compare/macos-v0.12.3...macos-v0.12.4)。

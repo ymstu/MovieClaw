@@ -5,7 +5,7 @@
   "decision": {
     "discImage": "Disc image bytes are sent directly; the player reads the disc structure locally",
     "discImageUnreadable": "The server cannot read the structure of this disc image (ISO) to remux or transcode it for this player",
-    "discImageHint": "Use a player that supports ISO directly (MovieClaw for iOS / Apple TV, Infuse, etc.), or extract the main feature and add it to your library again",
+    "discImageHint": "Use a player that supports ISO directly (Amby for iOS / Apple TV, Infuse, etc.), or extract the main feature and add it to your library again",
     "discClips": "The main feature has {count, plural, one {# clip} other {# clips}}. The player joins them locally using the playlist; the server only serves file bytes.",
     "discFolder": "Disc folder direct play: the player reads playlists and clip information to seek locally; the server only serves file bytes",
     "dvdFolder": "DVD folder direct play: the player reads IFO to select the main feature and joins VOB files locally; the server only serves file bytes",

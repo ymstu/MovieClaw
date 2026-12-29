@@ -4,7 +4,7 @@ import Foundation
 /// 离线存档的路径与读写（不在主线程）。写一律原子（临时文件 + 改名），所有写都排在同一个串行队列上：
 /// 下载回调、删除、元数据刷新、进度写入不会互相踩。
 nonisolated enum OfflineDisk {
-    static let queue = DispatchQueue(label: "io.movieclaw.offline.disk", qos: .utility)
+    static let queue = DispatchQueue(label: "io.amby.offline.disk", qos: .utility)
 
     static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()

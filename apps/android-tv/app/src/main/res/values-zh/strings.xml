@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,TypographyDashes,TypographyQuotes,TypographyEllipsis">
     <string name="about_datasourcebody">影视资料与图片由你的服务器从 TMDB（themoviedb.org）等来源获取。本产品使用 TMDB API，但未经 TMDB 认可或认证。</string>
     <string name="about_datasourcetitle">数据来源</string>
-    <string name="about_description">MovieClaw 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/movieclaw/movieclaw</string>
+    <string name="about_description">Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby</string>
     <string name="about_licensemissing">（许可全文缺失：%1$s.txt）</string>
     <string name="about_opensourcebody">播放使用 AndroidX Media3（ExoPlayer），与下方各组件一样按各自的开源许可随 App 分发；你可以按各自的许可获取源码、修改并替换。选中组件可查看源码地址与许可全文。</string>
     <string name="about_opensourcetitle">开源组件</string>
@@ -27,7 +27,7 @@
     <string name="air_airedrange">已播出 · %1$s–%2$s</string>
     <string name="air_airedsingle">已播出 · %1$s</string>
     <string name="air_airstoday">今天播出</string>
-    <string name="air_alreadysubscribed">该剧集已在订阅中，movieclaw 正在持续追踪资源。</string>
+    <string name="air_alreadysubscribed">该剧集已在订阅中，amby 正在持续追踪资源。</string>
     <string name="air_arrivaldownloading">下载中</string>
     <string name="air_arrivalexpectedat">预计 %1$s 入库</string>
     <string name="air_arrivalorganizing">整理中</string>
@@ -91,7 +91,7 @@
     <string name="air_weekday_thu">周四</string>
     <string name="air_weekday_tue">周二</string>
     <string name="air_weekday_wed">周三</string>
-    <string name="app_name">MovieClaw</string>
+    <string name="app_name">Amby</string>
     <string name="cards_seeall">查看全部</string>
     <string name="common_all">全部</string>
     <string name="common_back">返回</string>
@@ -150,7 +150,7 @@
     <string name="detail_versionselectedres">版本 · %1$s</string>
     <string name="detail_watchedatclock">看到 %1$s</string>
     <string name="detail_watchedatpercent">看到 %1$d%%</string>
-    <string name="dream_library">MovieClaw 海报墙</string>
+    <string name="dream_library">Amby 海报墙</string>
     <string name="format_hoursandminutes">%1$d 小时 %2$d 分钟</string>
     <string name="format_hoursandshortminutes">%1$d 小时 %2$d 分</string>
     <string name="format_hoursonly">%1$d 小时</string>
@@ -202,7 +202,7 @@
     <string name="media_kind_video">视频</string>
     <string name="oss_compose_name">Jetpack Compose 与 AndroidX</string>
     <string name="oss_ffmpeg_name">FFmpeg 6.0.1（音频解码）</string>
-    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz；编译脚本 apps/android-core/native/ffmpeg/build.sh（https://github.com/movieclaw/movieclaw）</string>
+    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz；编译脚本 apps/android-core/native/ffmpeg/build.sh（https://github.com/amby/amby）</string>
     <string name="oss_freetype_license">FreeType License（FTL）</string>
     <string name="oss_kotlin_name">Kotlin 标准库与 kotlinx.coroutines</string>
     <string name="oss_kotlin_source">https://github.com/JetBrains/kotlin、https://github.com/Kotlin/kotlinx.coroutines</string>
@@ -275,18 +275,18 @@
     <string name="search_topresultssection">最相关的影片</string>
     <string name="serverpicker_connect">连接</string>
     <string name="serverpicker_connectdiscovered">连接局域网里的「%1$s」· %2$s</string>
-    <string name="serverpicker_discovering">正在局域网里寻找 MovieClaw…</string>
+    <string name="serverpicker_discovering">正在局域网里寻找 Amby…</string>
     <string name="serverpicker_invalidaddress">地址格式不对：请填写完整地址，例如 http://192.168.0.100:3000</string>
     <string name="serverpicker_manualplaceholder">手动输入地址，例如 http://192.168.0.100:3000</string>
     <string name="serverpicker_nonefound">没在局域网里找到服务器（Docker 部署要映射 UDP 7359）</string>
     <string name="serverpicker_recentservers">登录过的服务器</string>
     <string name="serverpicker_searchagain">重新查找</string>
-    <string name="serverpicker_subtitle">服务器地址就是在浏览器里打开 MovieClaw 时地址栏里的那一串。</string>
+    <string name="serverpicker_subtitle">服务器地址就是在浏览器里打开 Amby 时地址栏里的那一串。</string>
     <string name="session_login422">这台服务器还不认识Android TV 版 App：服务器版本太旧，请把服务器升级到最新版本后再登录（错误码 422）</string>
     <string name="session_loginfailed">登录失败</string>
     <string name="session_logoutunreachable">已退出「%1$s」。服务器暂时连不上，恢复后点「重试」进入其他账号</string>
     <string name="session_needspassword">「%1$s」的登录已失效，请重新输入密码</string>
-    <string name="session_notmovieclawserver">该地址能访问，但不是 MovieClaw 服务器（请填写浏览器打开 MovieClaw 时地址栏里的地址）</string>
+    <string name="session_notambyserver">该地址能访问，但不是 Amby 服务器（请填写浏览器打开 Amby 时地址栏里的地址）</string>
     <string name="session_servertoooldunknown">服务器版本太旧，App 需要 v%1$s 或更新版本。请先在网页「设置 → 更新与维护」里把服务器升级到最新版</string>
     <string name="session_servertoooldwithversion">服务器版本 v%1$s 太旧，App 需要 v%2$s 或更新版本。请先在网页「设置 → 更新与维护」里把服务器升级到最新版</string>
     <string name="session_unhealthystatus">服务器状态异常：%1$s</string>
@@ -299,10 +299,10 @@
     <string name="signin_changeservershort">更换</string>
     <string name="signin_connecting">正在连接…</string>
     <string name="signin_expiredprompt">「%1$s」的登录已失效，请重新输入密码。</string>
-    <string name="signin_formtitle">登录 MovieClaw</string>
+    <string name="signin_formtitle">登录 Amby</string>
     <string name="signin_newcode">换一个码</string>
     <string name="signin_password">密码</string>
-    <string name="signin_qrinstructions">用手机相机，或 iPhone 上 MovieClaw「我的」页右上角的扫码，扫右边的二维码后批准。不方便扫码的话，在任何已登录的电脑或手机浏览器里打开下面的地址，输入配对码。谁批准，这台电视就登录成谁。</string>
+    <string name="signin_qrinstructions">用手机相机，或 iPhone 上 Amby「我的」页右上角的扫码，扫右边的二维码后批准。不方便扫码的话，在任何已登录的电脑或手机浏览器里打开下面的地址，输入配对码。谁批准，这台电视就登录成谁。</string>
     <string name="signin_qrtitle">用手机扫码登录</string>
     <string name="signin_relogintitle">重新登录</string>
     <string name="signin_requestingcode">正在向服务器申请配对码…</string>

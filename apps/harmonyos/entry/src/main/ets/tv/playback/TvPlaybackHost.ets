@@ -21,14 +21,14 @@ import {
   assToSrt,
   parseSubtitleCues,
   subtitleCueTextAt
-} from '@movieclaw/playback';
-import { AUDIO_ONLY_SURFACE, DefaultEngineFactory, EngineEvent, EngineFailure } from '@movieclaw/player-engine';
+} from '@amby/playback';
+import { AUDIO_ONLY_SURFACE, DefaultEngineFactory, EngineEvent, EngineFailure } from '@amby/player-engine';
 import { AppModel } from '../../common/AppModel';
 import { ContinuationBridge } from '../../common/ContinuationBridge';
 import { ImageUrls } from '../../common/ImageUrls';
 import { PlayRequest } from '../../playback/PlayRequest';
 import { ApiError } from '../../api/ApiClient';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   AudioTrackView,
   ClientCapabilityIn,
@@ -47,7 +47,7 @@ import {
 } from '../../api/Models';
 import { PlayerPrefs, SubStyle } from '../../player/PlayerPrefs';
 import { DeviceCapability } from '../../playback/DeviceCapability';
-import { MovieClawPlaybackGateway } from '../../playback/MovieClawPlaybackGateway';
+import { AmbyPlaybackGateway } from '../../playback/AmbyPlaybackGateway';
 import { MpvTrust } from '../../playback/MpvTrust';
 import { PgsPrepareGuard, PgsPrepareTracker } from '../../playback/PgsPrepareGuard';
 import {
@@ -217,7 +217,7 @@ export class TvPlaybackHost {
     });
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -620,7 +620,7 @@ export class TvPlaybackHost {
       }
     }
 
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       this.fail('未连接服务器', '请检查智慧屏网络连接后重试', 'network');
       return;
@@ -658,7 +658,7 @@ export class TvPlaybackHost {
       const profile = this.clientKind === DeviceCapability.carClient
         ? DeviceCapability.car(this.deviceId)
         : DeviceCapability.tv(this.deviceId);
-      const gateway: MovieClawPlaybackGateway = new MovieClawPlaybackGateway(
+      const gateway: AmbyPlaybackGateway = new AmbyPlaybackGateway(
         api,
         '',
         (eng: string, pgs: boolean): ClientCapabilityIn => DeviceCapability.forProfile(profile, eng, pgs)
@@ -1223,7 +1223,7 @@ export class TvPlaybackHost {
   }
 
   async grantConsent(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.consentSaving) {
       return;
     }
@@ -1466,7 +1466,7 @@ export class TvPlaybackHost {
   }
 
   private pollDiagnostics(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const sessionId: string = this.session?.session_id ?? '';
     if (api === null || sessionId.length === 0) {
       this.diag = null;
@@ -1555,7 +1555,7 @@ export class TvPlaybackHost {
       this.startOverrideConsumed = true;
       return this.request.startMs > 0 ? this.request.startMs : 0;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api !== null) {
       const state: PlaybackStateView | null = await this.raceResume(
         api.playbackResume(
@@ -1708,7 +1708,7 @@ export class TvPlaybackHost {
   }
 
   private loadArtwork(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1730,7 +1730,7 @@ export class TvPlaybackHost {
   }
 
   private loadEpisodes(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.currentSeason <= 0 || this.currentEpisode <= 0) {
       this.episodes = [];
       return;
@@ -1769,7 +1769,7 @@ export class TvPlaybackHost {
     }
     try {
       if (TvPlaybackHost.deviceStore === null) {
-        TvPlaybackHost.deviceStore = await preferences.getPreferences(raw, 'movieclaw_tv');
+        TvPlaybackHost.deviceStore = await preferences.getPreferences(raw, 'amby_tv');
       }
       this.deviceId = await TvPlaybackHost.deviceStore.get('tv.installation_id', '') as string;
     } catch (_err) {
@@ -1864,7 +1864,7 @@ export class TvPlayback {
   private static host: TvPlaybackHost | null = null;
 
   static begin(request: PlayRequest): TvPlaybackHost {
-    hilog.info(0x0000, 'MovieClawTV', 'PLAYBACK_BEGIN item=%{public}d', request.itemId);
+    hilog.info(0x0000, 'AmbyTV', 'PLAYBACK_BEGIN item=%{public}d', request.itemId);
     TvPlayback.end();
     const host: TvPlaybackHost = new TvPlaybackHost(request);
     TvPlayback.host = host;

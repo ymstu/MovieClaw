@@ -9,7 +9,7 @@ import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { DeviceText, GrantText } from '../common/DeviceText';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   ApiTokenCreatedView,
   AppConfigView,
@@ -118,7 +118,7 @@ export struct SettingsSectionPage {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -142,7 +142,7 @@ export struct SettingsSectionPage {
    * 否则每 15 秒整页会闪一下「正在加载设备…」（用户报的「页面时不时闪一下」就是它）。
    */
   private async loadDevices(silent: boolean = false): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -545,7 +545,7 @@ export struct SettingsSectionPage {
           this.TokenForm()
         } else {
           Text('没法按下批准的环境——NAS 上的定时任务、CI、无界面容器、命令行模式的转码器——'
-            + '在这里创建一枚令牌，用 MOVIECLAW_SERVER 和 MOVIECLAW_TOKEN 两个环境变量注入。'
+            + '在这里创建一枚令牌，用 AMBY_SERVER 和 AMBY_TOKEN 两个环境变量注入。'
             + '能打开浏览器的机器请直接运行 mclaw login 配对，不必走这里。')
             .fontSize(13)
             .fontColor(Theme.textMuted)
@@ -717,7 +717,7 @@ export struct SettingsSectionPage {
         .border({ width: 1, color: Theme.line })
 
       if (this.createdToken !== null && this.createdToken.scope === 'transcode') {
-        Text('接在 movieclaw-transcoder --headless 后面即可，--worker-id、--ffmpeg 等其余参数照常。')
+        Text('接在 amby-transcoder --headless 后面即可，--worker-id、--ffmpeg 等其余参数照常。')
           .fontSize(12)
           .fontColor(Theme.textFaint)
           .width('100%')
@@ -798,7 +798,7 @@ export struct SettingsSectionPage {
       this.approvalInitialHint = '';
     } else if (outcome.kind === ScanOutcomeKind.unrecognized) {
       this.approvalInitialCode = '';
-      this.approvalInitialHint = '这不是 MovieClaw 的登录二维码，换一张试试';
+      this.approvalInitialHint = '这不是 Amby 的登录二维码，换一张试试';
     } else {
       this.approvalInitialCode = '';
       this.approvalInitialHint = '这台设备上用不了相机扫码，请改为手动输入配对码';
@@ -857,7 +857,7 @@ export struct SettingsSectionPage {
   }
 
   private async loadExternalUrl(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || !this.isAdmin()) {
       return;
     }
@@ -872,7 +872,7 @@ export struct SettingsSectionPage {
   // MARK: 清理长期没用的设备
 
   private async previewCleanup(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -894,7 +894,7 @@ export struct SettingsSectionPage {
   }
 
   private async runCleanup(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -969,11 +969,11 @@ export struct SettingsSectionPage {
     if (token.scope === 'transcode') {
       return `--nas-url ${this.serverAddress()} --token ${token.token}`;
     }
-    return `MOVIECLAW_SERVER=${this.serverAddress()}\nMOVIECLAW_TOKEN=${token.token}`;
+    return `AMBY_SERVER=${this.serverAddress()}\nAMBY_TOKEN=${token.token}`;
   }
 
   private async createToken(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

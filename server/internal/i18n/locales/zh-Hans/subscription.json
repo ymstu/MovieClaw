@@ -185,7 +185,7 @@
     "trialRemoveFailed": "{reason}；移除失败试用任务失败：{error}",
     "outOfScopeOldUntouched": "关联单元已退出当前订阅范围；旧下载器任务保持不动",
     "outOfScopeReplacementStopped": "关联单元已退出当前订阅范围；替代源停止观察",
-    "oldPreexisting": "旧任务在 MovieClaw 投递前已经存在，保留用户任务",
+    "oldPreexisting": "旧任务在 Amby 投递前已经存在，保留用户任务",
     "oldHitAndRun": "旧任务存在 H&R 风险或考核状态未知，未自动删除",
     "oldNoDownloader": "无法确认旧任务所在下载器，未自动删除",
     "oldDownloaderGone": "旧下载器配置已不存在，无法自动删除任务",

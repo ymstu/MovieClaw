@@ -3,11 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tag="${1:?需要 Release tag}"
-repo="${GITHUB_REPOSITORY:-movieclaw/MovieClaw}"
+repo="${GITHUB_REPOSITORY:-amby/Amby}"
 download_dir="$(mktemp -d)"
 trap 'rm -rf "$download_dir"' EXIT
 gh release view "$tag" --repo "$repo" --json assets \
-  --jq '.assets[].name | select(test("^MovieClaw.*-macos-.*\\.zip$|^MovieClaw-macos-.*\\.dmg$|^MovieClaw-macos-.*\\.zip\\.edsig$|^MovieClaw-Android-.*\\.(apk|json)$|^MovieClaw-HarmonyOS\\.(hap|json)$|^MovieClaw-AndroidTV\\.(apk|json)$|^MovieClaw-iOS-.*\\.ipa$|^MovieClaw-Windows-[0-9.]+-(Setup-x64\\.exe|portable-x64\\.zip)$|^release-manifest\\.json$"))' > "$download_dir/assets.txt"
+  --jq '.assets[].name | select(test("^Amby.*-macos-.*\\.zip$|^Amby-macos-.*\\.dmg$|^Amby-macos-.*\\.zip\\.edsig$|^Amby-Android-.*\\.(apk|json)$|^Amby-HarmonyOS\\.(hap|json)$|^Amby-AndroidTV\\.(apk|json)$|^Amby-iOS-.*\\.ipa$|^Amby-Windows-[0-9.]+-(Setup-x64\\.exe|portable-x64\\.zip)$|^release-manifest\\.json$"))' > "$download_dir/assets.txt"
 while IFS= read -r asset; do
   gh release download "$tag" --repo "$repo" --pattern "$asset" --dir "$download_dir"
 done < "$download_dir/assets.txt"

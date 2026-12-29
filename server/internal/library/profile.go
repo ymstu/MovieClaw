@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
-// MediaProfile mirrors movieclaw_media.library.MediaProfile: everything one
+// MediaProfile mirrors amby_media.library.MediaProfile: everything one
 // TMDB fetch yields for a single item (identity + display fields + seasons).
 type MediaProfile struct {
 	Kind                 string
@@ -48,7 +48,7 @@ type MediaProfile struct {
 	SeriesName           *string
 }
 
-// SeasonProfile mirrors SeasonProfile in movieclaw_media/library.py.
+// SeasonProfile mirrors SeasonProfile in amby_media/library.py.
 type SeasonProfile struct {
 	SeasonNumber     int
 	Name             string
@@ -753,7 +753,7 @@ func ensureOriginalLanguageImages(ctx context.Context, client *tmdb.Client, kind
 }
 
 // FetchProfile pulls one item's full TMDB profile the same way
-// movieclaw_media.library.fetch_media_profile does.
+// amby_media.library.fetch_media_profile does.
 func FetchProfile(ctx context.Context, client *tmdb.Client, kind string, tmdbID int64, opts ProfileFetchOptions) (*MediaProfile, error) {
 	languages := opts.Languages
 	if len(languages) == 0 {
@@ -905,7 +905,7 @@ func FetchProfile(ctx context.Context, client *tmdb.Client, kind string, tmdbID 
 	designatedBackdrop := nonEmptyPtr(jsonString(data, "backdrop_path"))
 	if prefs.PosterMode == "language" {
 		// Explicit language priority wins, but an empty candidate pool still
-		// falls back to TMDB's designated poster (movieclaw_media/library.py).
+		// falls back to TMDB's designated poster (amby_media/library.py).
 		if picked := pickPoster(data, posterLangs, prefs.PosterMinWidth, prefs.PosterSources); picked != nil {
 			profile.PosterPath = picked
 		} else {

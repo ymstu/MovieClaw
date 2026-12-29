@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 func TestSiteCatalogBT(t *testing.T) {

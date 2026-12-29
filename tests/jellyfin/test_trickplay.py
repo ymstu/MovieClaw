@@ -16,15 +16,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import jf_login
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.playback import trickplay
-from movieclaw_jellyfin.ids import decode_guid, item_guid
+from amby_api.core.config import get_settings
+from amby_api.services.playback import trickplay
+from amby_jellyfin.ids import decode_guid, item_guid
 
 
 @pytest.fixture
 def trickplay_root(seeded, tmp_path: Path, monkeypatch) -> Path:
     root = tmp_path / "trickplay"
-    monkeypatch.setenv("MOVIECLAW_TRICKPLAY_CACHE_DIR", str(root))
+    monkeypatch.setenv("AMBY_TRICKPLAY_CACHE_DIR", str(root))
     get_settings.cache_clear()
     return root
 

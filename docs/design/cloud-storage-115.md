@@ -1,10 +1,10 @@
 # 115 网盘存储后端插件——设计
 
-> 状态：插件第一版已写完（2026-10-18，[movieclaw-plugins#4](https://github.com/movieclaw/movieclaw-plugins/pull/4)，对仿 115 测过），
+> 状态：插件第一版已写完（2026-10-18，[amby-plugins#4](https://github.com/amby/amby-plugins/pull/4)，对仿 115 测过），
 > 【待实测】各项还没在真账号上跑。内核侧见 [cloud-storage.md](cloud-storage.md)，本文只写「怎么跟 115 说话」。
-> 插件代码放插件仓库 [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins) 的 `plugins/cloud-115/`，
+> 插件代码放插件仓库 [amby-plugins](https://github.com/amby/amby-plugins) 的 `plugins/cloud-115/`，
 > 不进主仓库（主程序只做通用能力，主仓库用测试内的假后端验证契约）。
-> 依赖内核新契约 `drive-backends`，插件仓库 CI 先钉 main 上带该契约的提交（`MOVIECLAW_DEPS_REF`），发版后并回 `MOVIECLAW_REF`。
+> 依赖内核新契约 `drive-backends`，插件仓库 CI 先钉 main 上带该契约的提交（`AMBY_DEPS_REF`），发版后并回 `AMBY_REF`。
 >
 > **用户决策（2026-10-17）：先走 Cookie 登录**（扫码选登录端 + 浏览器扩展导入），不等开放平台应用资质；
 > 开放平台登录以后作为同一个 `115` 后端的第二种登录方式补上。
@@ -72,7 +72,7 @@ StorageCapabilities(
 
 ### 2.2 Cookie：浏览器扩展导入（方便）
 
-用户在已登录 115 的网页上点 MovieClaw 浏览器扩展，扩展把 115 的 Cookie 推给宿主（内核侧见 cloud-storage.md §11.5）。
+用户在已登录 115 的网页上点 Amby 浏览器扩展，扩展把 115 的 Cookie 推给宿主（内核侧见 cloud-storage.md §11.5）。
 插件实现 `login_with_cookie(cookie_header)`：从中挑出上面四个 Cookie，调用户信息接口校验，成功即得到凭据。
 
 代价：这是**网页端**的登录态，NAS 与浏览器共用同一个会话。

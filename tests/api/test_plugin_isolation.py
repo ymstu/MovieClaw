@@ -17,15 +17,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events, plugin_isolation, plugin_runtime
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events, plugin_isolation, plugin_runtime
 
 
 @pytest.fixture
 def runtime_root(monkeypatch):
     # pytest 的 root 临时目录上层是 0700，降权后的 nobody 无法穿过它。
     # 与生产环境一样从公开可遍历的 /tmp 建独立运行目录，不改 pytest 的权限。
-    with tempfile.TemporaryDirectory(prefix="movieclaw-isolation-", dir="/tmp") as directory:
+    with tempfile.TemporaryDirectory(prefix="amby-isolation-", dir="/tmp") as directory:
         root = Path(directory)
         monkeypatch.setattr(plugin_isolation, "runtime_root", lambda: root)
         yield root
@@ -33,18 +33,18 @@ def runtime_root(monkeypatch):
 
 def test_stage_source_copies_once_without_caches(tmp_path, runtime_root) -> None:
     src = tmp_path / "src"
-    (src / "movieclaw_api" / "__pycache__").mkdir(parents=True)
-    (src / "movieclaw_api" / "__init__.py").write_text("__version__ = 'x'\n")
-    (src / "movieclaw_api" / "__pycache__" / "a.pyc").write_bytes(b"x")
-    (src / "movieclaw_api" / "secret.py").write_text("X = 1\n")
-    os.chmod(src / "movieclaw_api" / "secret.py", 0o600)
+    (src / "amby_api" / "__pycache__").mkdir(parents=True)
+    (src / "amby_api" / "__init__.py").write_text("__version__ = 'x'\n")
+    (src / "amby_api" / "__pycache__" / "a.pyc").write_bytes(b"x")
+    (src / "amby_api" / "secret.py").write_text("X = 1\n")
+    os.chmod(src / "amby_api" / "secret.py", 0o600)
 
     first = plugin_isolation.stage_source(src, "1.0")
-    assert (first / "movieclaw_api" / "__init__.py").exists()
-    assert not (first / "movieclaw_api" / "__pycache__").exists()
+    assert (first / "amby_api" / "__init__.py").exists()
+    assert not (first / "amby_api" / "__pycache__").exists()
     # 插件用户只读：目录 0755、文件 0644（原来 0600 的也放开读，但不可写）
-    assert stat.S_IMODE((first / "movieclaw_api" / "secret.py").stat().st_mode) == 0o644
-    assert stat.S_IMODE((first / "movieclaw_api").stat().st_mode) == 0o755
+    assert stat.S_IMODE((first / "amby_api" / "secret.py").stat().st_mode) == 0o644
+    assert stat.S_IMODE((first / "amby_api").stat().st_mode) == 0o755
     # 同一版本复用；换版本重拷并清掉旧副本
     assert plugin_isolation.stage_source(src, "1.0") == first
     second = plugin_isolation.stage_source(src, "2.0")
@@ -61,11 +61,11 @@ def test_stage_plugin_copies_only_its_own_code(tmp_path, runtime_root) -> None:
 
     package = tmp_path / "pkg"
     (package / "vendor").mkdir(parents=True)
-    (package / "movieclaw-plugin.toml").write_text("")
+    (package / "amby-plugin.toml").write_text("")
     (package / "entry.py").write_text("")
     (package / "vendor" / "dep.py").write_text("")
     staged = plugin_isolation.stage_plugin("acme.pkg", package, "entry")
-    assert (staged / "vendor" / "dep.py").exists() and (staged / "movieclaw-plugin.toml").exists()
+    assert (staged / "vendor" / "dep.py").exists() and (staged / "amby-plugin.toml").exists()
 
     scratch = plugin_isolation.scratch_dir("acme.pkg", plugin_isolation.Isolation())
     assert stat.S_IMODE(scratch.stat().st_mode) == 0o700
@@ -105,15 +105,15 @@ def test_staged_copies_drop_source_acl(tmp_path, runtime_root) -> None:
     """#1049：数据卷带 ACL 时，副本不能继承源的 ACL，否则插件用户读不了自己的代码。"""
     package = tmp_path / "pkg"
     (package / "vendor").mkdir(parents=True)
-    (package / "movieclaw-plugin.toml").write_text("")
+    (package / "amby-plugin.toml").write_text("")
     (package / "entry.py").write_text("")
     (package / "vendor" / "dep.py").write_text("")
     deps = tmp_path / "deps" / "abc-linux"
     (deps / "lib").mkdir(parents=True)
     (deps / "lib" / "m.py").write_text("")
     src = tmp_path / "src"
-    (src / "movieclaw_api").mkdir(parents=True)
-    (src / "movieclaw_api" / "__init__.py").write_text("")
+    (src / "amby_api").mkdir(parents=True)
+    (src / "amby_api" / "__init__.py").write_text("")
     try:
         for root in (package, deps, src):
             for path in [root, *root.rglob("*")]:
@@ -137,15 +137,15 @@ PLUGIN = """
 import os
 import sys
 
-import movieclaw_api
-from movieclaw_api import hooks
-from movieclaw_sdk import plugin
+import amby_api
+from amby_api import hooks
+from amby_sdk import plugin
 
 
 @plugin("acme.jail", title="隔离验收")
 async def apply(ctx) -> None:
     def pick(query):
-        where = f"{os.getuid()}|{movieclaw_api.__file__}|{os.environ.get('HOME')}|{os.getcwd()}"
+        where = f"{os.getuid()}|{amby_api.__file__}|{os.environ.get('HOME')}|{os.getcwd()}"
         return hooks.DownloaderChoice(downloader_id=1, reason=where)
 
     ctx.on(hooks.DOWNLOADER_SELECT, pick, id="pick")
@@ -157,7 +157,7 @@ def jailed(tmp_path, runtime_root, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'jail.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     if os.geteuid() != 0:
         # 不是 root：强制开启隔离，但「插件用户」就是自己（只验证运行目录与环境）
@@ -181,7 +181,7 @@ def jailed(tmp_path, runtime_root, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as client:
@@ -191,7 +191,7 @@ def jailed(tmp_path, runtime_root, monkeypatch):
 
 
 def where(client) -> list[str]:
-    from movieclaw_api import hooks
+    from amby_api import hooks
 
     async def ask():
         choice = await hooks.bail(

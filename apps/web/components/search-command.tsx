@@ -111,7 +111,7 @@ export interface SearchPaletteDraft {
 }
 
 /** 请求打开面板的全局事件名（见 openSearchPalette） */
-const OPEN_PALETTE_EVENT = "movieclaw:search-palette-open";
+const OPEN_PALETTE_EVENT = "amby:search-palette-open";
 
 /**
  * 让当前挂着的那份 SearchCommand 带着草稿打开面板。
@@ -125,7 +125,7 @@ export function openSearchPalette(draft: SearchPaletteDraft): void {
 }
 
 /** 搜索面板上次停留位置的浏览器级记忆，不随账号同步。 */
-const SEARCH_PALETTE_STATE_KEY = "movieclaw.search-palette-state";
+const SEARCH_PALETTE_STATE_KEY = "amby.search-palette-state";
 
 interface SearchPaletteState {
   mode: SearchVertical;

@@ -10,8 +10,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/updatesign"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/updatesign"
 )
 
 const (

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // Identity reconciliation after an identifier upgrade. A row stamped with an

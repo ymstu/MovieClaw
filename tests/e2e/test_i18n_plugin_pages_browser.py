@@ -22,7 +22,7 @@ def package():
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as archive:
         archive.writestr(
-            "movieclaw-plugin.toml",
+            "amby-plugin.toml",
             '[plugin]\nid="i18n-board"\ntitle="Fixture Board"\nversion="1.0.0"\n',
         )
         archive.writestr("web/index.html", "<!doctype html><title>Fixture Board</title>Sentinel")

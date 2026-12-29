@@ -54,7 +54,7 @@ nonisolated enum PushAppGroup {
 nonisolated final class PushLoginRegistry: @unchecked Sendable {
     static let shared = PushLoginRegistry(defaults: PushAppGroup.defaults)
 
-    private static let key = "movieclaw.push.logins"
+    private static let key = "amby.push.logins"
     private let defaults: UserDefaults
     private let lock = NSLock()
 
@@ -127,7 +127,7 @@ nonisolated final class PushKeyStore: @unchecked Sendable {
     private let accessGroup: String?
     private let lock = NSLock()
 
-    init(service: String = "io.movieclaw.app.push-keys", registry: PushLoginRegistry = .shared,
+    init(service: String = "io.amby.app.push-keys", registry: PushLoginRegistry = .shared,
          accessGroup: String? = PushAppGroup.keychainAccessGroup) {
         self.service = service
         self.registry = registry

@@ -40,7 +40,7 @@ class EngineDependencyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "Shared").mkdir()
-            (root / "MovieClaw.xcodeproj").mkdir()
+            (root / "Amby.xcodeproj").mkdir()
             (root / "Shared/Localizable.xcstrings").write_text(
                 json.dumps(
                     {
@@ -49,7 +49,7 @@ class EngineDependencyTests(unittest.TestCase):
                     }
                 )
             )
-            project = root / "MovieClaw.xcodeproj/project.pbxproj"
+            project = root / "Amby.xcodeproj/project.pbxproj"
             project.write_text('knownRegions = ("zh-Hans", Base);')
             prepare.stage_catalogs(root)
             prepare.add_catalog_regions(root)

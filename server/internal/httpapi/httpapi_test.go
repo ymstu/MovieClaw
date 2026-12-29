@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/config"
-	"github.com/movieclaw/movieclaw/server/internal/seed"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/config"
+	"github.com/amby/amby/server/internal/seed"
 )
 
 func newTestApp(t *testing.T) *App {
@@ -26,15 +26,15 @@ func newTestApp(t *testing.T) *App {
 	for _, key := range []string{
 		"APP_NAME", "APP_ENV", "DATABASE_URL", "MASTER_KEY", "SECRET_KEY_FILE",
 		"MEDIA_DIR", "METADATA_DIR", "LOG_DIR", "SESSION_COOKIE_SECURE",
-		"PEOPLE_IMAGES_DIR", "MOVIECLAW_TRANSCODE_DIR", "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR",
-		"MOVIECLAW_TRICKPLAY_CACHE_DIR", "MOVIECLAW_REELS_CACHE_DIR", "MOVIECLAW_REELS_CLIPS_DIR",
-		"IMAGE_CACHE_DIR", "MOVIECLAW_OFFLINE_EXPORTS_DIR", "MOVIECLAW_PLAYBACK_CUES_CACHE_DIR",
-		"MOVIECLAW_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "MOVIECLAW_UPDATES_DIR", "MOVIECLAW_WEB_PORT_FILE",
-		"MOVIECLAW_WEB_DIR",
+		"PEOPLE_IMAGES_DIR", "AMBY_TRANSCODE_DIR", "AMBY_PLAYBACK_SUBS_CACHE_DIR",
+		"AMBY_TRICKPLAY_CACHE_DIR", "AMBY_REELS_CACHE_DIR", "AMBY_REELS_CLIPS_DIR",
+		"IMAGE_CACHE_DIR", "AMBY_OFFLINE_EXPORTS_DIR", "AMBY_PLAYBACK_CUES_CACHE_DIR",
+		"AMBY_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "AMBY_UPDATES_DIR", "AMBY_WEB_PORT_FILE",
+		"AMBY_WEB_DIR",
 	} {
 		t.Setenv(key, "")
 	}
-	t.Setenv("MOVIECLAW_DATA_DIR", dir)
+	t.Setenv("AMBY_DATA_DIR", dir)
 	if _, err := seed.Generate(context.Background(), seed.Options{DataDir: dir, Items: 100, Files: 180}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestHealthProofAndHeaders(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	want := `{"status":"ok","service":"movieclaw","environment":"production","spec_hash":"dc322d18334ee750","version":"0.54.0","instance_id":"e1d187256d85e3ee74d5c4b76d7c8e8e","proof":"Ylp_k_qTaHYQZ5yiCIPrnrVPMNiD8kr0m1cVDwF9-8LDImmK9WgAwIwvVwIgzRFYVzrVUm1RX3DkhTXX2fJQCw"}`
+	want := `{"status":"ok","service":"amby","environment":"production","spec_hash":"dc322d18334ee750","version":"0.54.0","instance_id":"e1d187256d85e3ee74d5c4b76d7c8e8e","proof":"Ylp_k_qTaHYQZ5yiCIPrnrVPMNiD8kr0m1cVDwF9-8LDImmK9WgAwIwvVwIgzRFYVzrVUm1RX3DkhTXX2fJQCw"}`
 	if rec.Body.String() != want {
 		t.Fatalf("health body\n got %s\nwant %s", rec.Body.String(), want)
 	}
@@ -114,7 +114,7 @@ func TestHealthProofAndHeaders(t *testing.T) {
 		"X-Frame-Options":         "DENY",
 		"Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
 		"Referrer-Policy":         "no-referrer",
-		"X-Movieclaw-Spec-Hash":   contracts.SpecHash,
+		"X-Amby-Spec-Hash":        contracts.SpecHash,
 	} {
 		if got := rec.Header().Get(k); got != v {
 			t.Errorf("header %s = %q, want %q", k, got, v)
@@ -163,7 +163,7 @@ func TestLocaleNegotiation(t *testing.T) {
 
 func TestAdminLoginMeLibrariesAndLogout(t *testing.T) {
 	app := newTestApp(t)
-	cookies, rec := loginCookies(t, app, "admin", "movieclaw-m0-pass")
+	cookies, rec := loginCookies(t, app, "admin", "amby-m0-pass")
 	if got := rec.Header().Get("Content-Language"); got != "zh-Hans" {
 		t.Fatalf("Content-Language=%q", got)
 	}
@@ -171,11 +171,11 @@ func TestAdminLoginMeLibrariesAndLogout(t *testing.T) {
 	if len(rawCookies) != 2 {
 		t.Fatalf("Set-Cookie count = %d: %v", len(rawCookies), rawCookies)
 	}
-	if !strings.HasPrefix(rawCookies[0], "movieclaw_session=mclaw_") ||
+	if !strings.HasPrefix(rawCookies[0], "amby_session=mclaw_") ||
 		!strings.HasSuffix(rawCookies[0], "; HttpOnly; Max-Age=604800; Path=/; SameSite=lax") {
 		t.Errorf("session cookie format: %s", rawCookies[0])
 	}
-	if !strings.HasPrefix(rawCookies[1], "movieclaw_accounts=") ||
+	if !strings.HasPrefix(rawCookies[1], "amby_accounts=") ||
 		!strings.HasSuffix(rawCookies[1], "; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax") {
 		t.Errorf("accounts cookie format: %s", rawCookies[1])
 	}
@@ -183,7 +183,7 @@ func TestAdminLoginMeLibrariesAndLogout(t *testing.T) {
 	if rec.Body.String() != wantLogin {
 		t.Fatalf("login body\n got %s\nwant %s", rec.Body.String(), wantLogin)
 	}
-	session := findCookie(cookies, "movieclaw_session")
+	session := findCookie(cookies, "amby_session")
 	if session == nil {
 		t.Fatal("missing session cookie")
 	}
@@ -278,11 +278,11 @@ func TestAdminLoginMeLibrariesAndLogout(t *testing.T) {
 
 func TestMemberLoginVisibilityAndAccountSwitching(t *testing.T) {
 	app := newTestApp(t)
-	adminCookies, _ := loginCookies(t, app, "admin", "movieclaw-m0-pass")
-	adminSession := findCookie(adminCookies, "movieclaw_session")
-	adminAccounts := findCookie(adminCookies, "movieclaw_accounts")
+	adminCookies, _ := loginCookies(t, app, "admin", "amby-m0-pass")
+	adminSession := findCookie(adminCookies, "amby_session")
+	adminAccounts := findCookie(adminCookies, "amby_accounts")
 
-	memberCookies, rec := loginCookies(t, app, "viewer", "movieclaw-m0-pass", adminSession, adminAccounts)
+	memberCookies, rec := loginCookies(t, app, "viewer", "amby-m0-pass", adminSession, adminAccounts)
 	loginBody := decodeJSON(t, rec)
 	data := loginBody["data"].(map[string]any)
 	if data["role"] != "member" || data["username"] != "viewer" {
@@ -293,8 +293,8 @@ func TestMemberLoginVisibilityAndAccountSwitching(t *testing.T) {
 		caps["allow_direct_download"] != false || caps["allow_video_download"] != true {
 		t.Errorf("member capabilities = %#v", caps)
 	}
-	memberSession := findCookie(memberCookies, "movieclaw_session")
-	memberAccounts := findCookie(memberCookies, "movieclaw_accounts")
+	memberSession := findCookie(memberCookies, "amby_session")
+	memberAccounts := findCookie(memberCookies, "amby_accounts")
 	if memberSession == nil || memberAccounts == nil {
 		t.Fatal("missing member cookies")
 	}
@@ -391,7 +391,7 @@ func TestErrorEnvelopesValidationAndRemovedRoutes(t *testing.T) {
 	if notFound.Code != http.StatusNotFound || notFound.Body.String() != `{"detail":"Not Found"}` {
 		t.Errorf("unknown route = %d %s", notFound.Code, notFound.Body.String())
 	}
-	if notFound.Header().Get("X-Movieclaw-Spec-Hash") != contracts.SpecHash {
+	if notFound.Header().Get("X-Amby-Spec-Hash") != contracts.SpecHash {
 		t.Errorf("404 missing spec hash")
 	}
 	methodNotAllowed := doRequest(t, app, http.MethodPost, "/api/v1/health", "", nil)
@@ -410,7 +410,7 @@ func TestErrorEnvelopesValidationAndRemovedRoutes(t *testing.T) {
 		if rec.Body.String() != `{"detail":"Not Found"}` {
 			t.Errorf("removed route %s %s body=%s", route.Method, path, rec.Body.String())
 		}
-		if rec.Header().Get("X-Movieclaw-Spec-Hash") != contracts.SpecHash {
+		if rec.Header().Get("X-Amby-Spec-Hash") != contracts.SpecHash {
 			t.Errorf("removed route %s %s missing spec hash", route.Method, path)
 		}
 	}
@@ -418,21 +418,21 @@ func TestErrorEnvelopesValidationAndRemovedRoutes(t *testing.T) {
 
 func TestRemovedConfigAndSourceTokensAbsent(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("MOVIECLAW_DATA_DIR", dir)
+	t.Setenv("AMBY_DATA_DIR", dir)
 	for _, key := range []string{"DATABASE_URL", "MASTER_KEY", "SECRET_KEY_FILE", "MEDIA_DIR", "METADATA_DIR", "LOG_DIR"} {
 		t.Setenv(key, "")
 	}
 	removedEnv := map[string]string{
-		"MOVIECLAW_OCR_DIR":                filepath.Join(dir, "ppocr"),
-		"MOVIECLAW_ASR_DIR":                filepath.Join(dir, "asr"),
-		"MOVIECLAW_VAD_DIR":                filepath.Join(dir, "silero-vad"),
-		"MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": filepath.Join(dir, "subtitle_gen"),
-		"MOVIECLAW_MODELS_DIR":             filepath.Join(dir, "models"),
-		"MOVIECLAW_NER_DIR":                filepath.Join(dir, "ner"),
-		"MOVIECLAW_SAFE_MODE":              "1",
-		"MOVIECLAW_PLUGIN_UID":             "65534",
-		"PLUGIN_CATALOG_URL":               "https://example.invalid/catalog.json",
-		"PLUGIN_CATALOG_ALLOW_UNSIGNED":    "1",
+		"AMBY_OCR_DIR":                  filepath.Join(dir, "ppocr"),
+		"AMBY_ASR_DIR":                  filepath.Join(dir, "asr"),
+		"AMBY_VAD_DIR":                  filepath.Join(dir, "silero-vad"),
+		"AMBY_SUBTITLE_GEN_CACHE_DIR":   filepath.Join(dir, "subtitle_gen"),
+		"AMBY_MODELS_DIR":               filepath.Join(dir, "models"),
+		"AMBY_NER_DIR":                  filepath.Join(dir, "ner"),
+		"AMBY_SAFE_MODE":                "1",
+		"AMBY_PLUGIN_UID":               "65534",
+		"PLUGIN_CATALOG_URL":            "https://example.invalid/catalog.json",
+		"PLUGIN_CATALOG_ALLOW_UNSIGNED": "1",
 	}
 	for k, v := range removedEnv {
 		t.Setenv(k, v)

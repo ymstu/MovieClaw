@@ -144,7 +144,7 @@ tick → SELECT wanted WHERE status='wanted' AND next_search_at<=now
 细节：
 
 1. submit 参数：save_path/category/tags 从下载器配置与全局设置取，tag 建议打
-   `movieclaw-sub` 便于后续对账。
+   `amby-sub` 便于后续对账。
 2. `already_exists=True`（下载器里已有同 hash）视为成功，正常推进状态。
 3. **能力缺口**：确认下载完成需要 `BaseDownloader` 补 `get_torrent(info_hash)` 查询接口
    （qB/Tr 各实现一次），配一个低频轮询任务。**第一版可以先到 grabbed 为止**（提交即视为
@@ -187,29 +187,29 @@ tick → SELECT wanted WHERE status='wanted' AND next_search_at<=now
 ## 三、模块落点
 
 ```
-src/movieclaw_db/models/          media_item.py / subscription.py(含wanted) / rule_set.py / match_record.py
+src/amby_db/models/          media_item.py / subscription.py(含wanted) / rule_set.py / match_record.py
 alembic/versions/                 对应迁移（media 一支，subscription 一支，match_record 一支）
 
-src/movieclaw_media/library.py    ✅ 纯函数：fetch_media_profile（档案拉取+别名构建）、resolve_douban_to_tmdb
+src/amby_media/library.py    ✅ 纯函数：fetch_media_profile（档案拉取+别名构建）、resolve_douban_to_tmdb
                                   （media 包不依赖 db，落库编排在 api 层——见下）
-src/movieclaw_media/douban.py     [后续] 补详情取 IMDb ID
+src/amby_media/douban.py     [后续] 补详情取 IMDb ID
 
-src/movieclaw_matcher/            ★ 新包：公共匹配内核，纯函数无 IO
+src/amby_matcher/            ★ 新包：公共匹配内核，纯函数无 IO
   ├─ models.py                    输入/输出契约（候选种子、匹配结果、拒绝原因枚举）
   ├─ identity.py                  第一级：身份匹配（归一化、别名包含、年份/季集约束、ID 精确）
   ├─ rules.py                     第二级：RuleSet 评估 + 评分
   └─ decision.py                  决策：去重、多候选选优、洗版比较（预留）
 
-src/movieclaw_api/services/
+src/amby_api/services/
   ├─ media_library.py             ✅ MediaLibraryService：ensure_media_item 落库编排、豆瓣收敛入口
   ├─ subscription.py              订阅 CRUD、prepare、wanted 生成/重算
   ├─ media_refresh.py             F3 定时任务（@register_task）
   ├─ wanted_search.py             F4 worker（@register_task）：分组搜索/退避/限流
   ├─ torrent_matcher.py           F2 钩子编排：粗筛→调内核→落台账→调投递；水位管理
   └─ download_dispatch.py         F5：取种子字节 → submit → 状态推进
-src/movieclaw_api/api/routes/     subscriptions.py / rule_sets.py
+src/amby_api/api/routes/     subscriptions.py / rule_sets.py
 
-src/movieclaw_downloader/         [P5] base.py 增 get_torrent；qbittorrent/transmission 实现
+src/amby_downloader/         [P5] base.py 增 get_torrent；qbittorrent/transmission 实现
 
 apps/web/
   ├─ lib/api/subscriptions.ts     API client
@@ -238,7 +238,7 @@ apps/web/
 | # | 事项 | 验证 |
 |---|---|---|
 | 2.1 | ✅ `subscription`/`wanted_item`/`rule_set` 模型 + 迁移（c8d5e9f3a627）+ 默认规则组懒种子 | ✅ 升/降/升；seed 幂等 |
-| 2.2 | ✅ prepare / CRUD API + wanted 生成与 diff 重算（movieclaw_matcher 包以 RuleSetSpec 起步） | ✅ 13 例单测：三类调度语义、diff 不回收 grabbed、派生状态、规则组禁删 |
+| 2.2 | ✅ prepare / CRUD API + wanted 生成与 diff 重算（amby_matcher 包以 RuleSetSpec 起步） | ✅ 13 例单测：三类调度语义、diff 不回收 grabbed、派生状态、规则组禁删 |
 | 2.3 | ✅ 前端：订阅弹层（季选择/追新/规则组/豆瓣候选确认）、列表页替换 mock、详情按钮接线 | ✅ 浏览器 e2e（stub TMDB）：订阅→已订阅态→取消→重订→列表进度全链路 |
 
 ### Phase 3 匹配内核（依赖 P1，可与 P2 并行）✅（2026-07-12 完成）

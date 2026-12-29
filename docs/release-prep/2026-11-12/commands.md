@@ -15,7 +15,7 @@ for tag in \
   androidtv-v0.9.0 \
   windows-v0.2.0
 do
-  gh api repos/movieclaw/MovieClaw/git/refs \
+  gh api repos/amby/Amby/git/refs \
     -f ref="refs/tags/$tag" \
     -f sha="$SHA"
 done
@@ -24,7 +24,7 @@ done
 从 Actions 列表找到六个 tag 对应的工作流 run。只轮询状态，不使用 `gh run watch`：
 
 ```bash
-gh run view <id> --repo movieclaw/MovieClaw --json status,conclusion
+gh run view <id> --repo amby/Amby --json status,conclusion
 ```
 
 确认每个 GitHub Release 已公开、不是 prerelease、不是 latest，并核对对应工作流要求的附件：
@@ -38,11 +38,11 @@ for tag in \
   androidtv-v0.9.0 \
   windows-v0.2.0
 do
-  gh release view "$tag" --repo movieclaw/MovieClaw \
+  gh release view "$tag" --repo amby/Amby \
     --json tagName,isDraft,isPrerelease,name,url,assets
 done
 
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 预期 `releases/latest` 仍是 `v0.50.0`。本轮不创建 `v0.51.0`：PR #1263 的硬件转码改动缺少修复后 NAS seek 真机复测。
@@ -54,7 +54,7 @@ gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
 ```bash
 for tag in v0.50.0 latest runtime-25
 do
-  docker buildx imagetools inspect "movieclaw/movieclaw:$tag"
+  docker buildx imagetools inspect "amby/amby:$tag"
 done
 ```
 

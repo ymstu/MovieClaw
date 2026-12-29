@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/internal/db"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 
 	// FixedSecretKey is the deterministic .secret_key used by generated fixtures.
 	FixedSecretKey = "IUIqPc6v3_vsUvsCi08pVl65fgJcwMNylQBTG4ofASI="
-	// FixedPasswordHash is an Argon2id hash of "movieclaw-m0-pass" produced by
+	// FixedPasswordHash is an Argon2id hash of "amby-m0-pass" produced by
 	// pwdlib's recommended parameters (m=65536,t=3,p=4).
 	FixedPasswordHash = "$argon2id$v=19$m=65536,t=3,p=4$OkRSoAExUWg6fYIqZ9Ax7g$G+lLfr2um3ETFW5AYIBu3qdoCJQh7XoNpUF/SH+Q2Hk"
 	// FixedServerID is the Jellyfin compatibility server id.
@@ -98,7 +98,7 @@ func Generate(ctx context.Context, opts Options) (Summary, error) {
 		return Summary{}, fmt.Errorf("files (%d) cannot exceed 2*items (%d)", opts.Files, 2*opts.Items)
 	}
 	if opts.DBPath == "" {
-		opts.DBPath = filepath.Join(opts.DataDir, "movieclaw.db")
+		opts.DBPath = filepath.Join(opts.DataDir, "amby.db")
 	}
 	movieItems := opts.Items * 24000 / 37000
 	tvItems := opts.Items - movieItems
@@ -178,7 +178,7 @@ func populate(ctx context.Context, database *db.DB, opts Options, movieItems, tv
 		value     string
 	}{
 		{1, "push.arrivals", `{"started_at": "2026-01-01T00:00:00.000000", "marks": {}, "held": {}}`},
-		{2, "jellyfin.compat", `{"enabled": true, "server_id": "` + FixedServerID + `", "published_server_url": "", "server_name": "MovieClaw"}`},
+		{2, "jellyfin.compat", `{"enabled": true, "server_id": "` + FixedServerID + `", "published_server_url": "", "server_name": "Amby"}`},
 		{3, "auth.admin", `{"username": "admin", "password_hash": "` + FixedPasswordHash + `", "nickname": "admin", "created_at": "2026-01-01T00:00:00+00:00"}`},
 		{4, "auth.session", `{"secret": "` + FixedSessionSecretCipher + `"}`},
 		{5, "auth.locale", `{"last_locale": "zh-Hans"}`},
@@ -507,7 +507,7 @@ func nameTokens(text, pinyin, initials string) string {
 // by server/acceptance/fixtures/seed_manifest.json.
 func generateAcceptance(ctx context.Context, opts Options) (Summary, error) {
 	if opts.DBPath == "" {
-		opts.DBPath = filepath.Join(opts.DataDir, "movieclaw.db")
+		opts.DBPath = filepath.Join(opts.DataDir, "amby.db")
 	}
 	for _, dir := range []string{
 		opts.DataDir,
@@ -559,7 +559,7 @@ func generateAcceptance(ctx context.Context, opts Options) (Summary, error) {
 		{`INSERT INTO app_setting (id, created_at, updated_at, namespace, value_json) VALUES (?, ?, ?, ?, ?)`,
 			[]any{1, ts, ts, "auth.admin", `{"username": "admin", "password_hash": "` + adminHash + `", "nickname": "Admin", "created_at": "2026-01-01T00:00:00Z"}`}},
 		{`INSERT INTO app_setting (id, created_at, updated_at, namespace, value_json) VALUES (?, ?, ?, ?, ?)`,
-			[]any{2, ts, ts, "jellyfin.compat", `{"enabled": true, "server_id": "0123456789abcdef0123456789abcdef", "published_server_url": "", "server_name": "MovieClaw"}`}},
+			[]any{2, ts, ts, "jellyfin.compat", `{"enabled": true, "server_id": "0123456789abcdef0123456789abcdef", "published_server_url": "", "server_name": "Amby"}`}},
 		{`INSERT INTO member (id, created_at, updated_at, username, password_hash, nickname, avatar_path, status, token_version, last_login_at, allow_subscribe, allow_search, allow_direct_download, all_libraries, all_sites, ui_prefs, content_age_limit, allow_unrated, allow_video_download, last_locale)
 VALUES (1, ?, ?, 'family', ?, 'Family', NULL, 'active', 0, NULL, 1, 0, 0, 1, 1, NULL, NULL, 0, 1, NULL)`,
 			[]any{ts, ts, memberHash}},

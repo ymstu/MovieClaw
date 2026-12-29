@@ -1,7 +1,7 @@
 # =============================================================================
 # Windows 客户端发版流水线（apps/desktop）
 #
-# 推 windows-vX.Y.Z tag → 核对版本 → 建 draft（MovieClaw for Windows X.Y.Z）→ 调用 Desktop CI
+# 推 windows-vX.Y.Z tag → 核对版本 → 建 draft（Amby for Windows X.Y.Z）→ 调用 Desktop CI
 # 跑完整测试并打包 → 校验安装包就是测试过的那份（check-release-evidence.py，ci-verified）
 # → 上传 → 转正，始终 --latest=false（latest 只能是服务器版本）。
 # 版本号在 apps/desktop/src-tauri/Cargo.toml，与 apps/desktop/package.json 一起改。
@@ -53,13 +53,13 @@ jobs:
           if [ -f "docs/changelog/$RELEASE_TAG.md" ]; then
             cp "docs/changelog/$RELEASE_TAG.md" "$RUNNER_TEMP/notes.md"
           else
-            echo "MovieClaw for Windows $version." > "$RUNNER_TEMP/notes.md"
+            echo "Amby for Windows $version." > "$RUNNER_TEMP/notes.md"
           fi
           cat apps/desktop/release/ci-verified-scope.md >> "$RUNNER_TEMP/notes.md"
           if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --draft --latest=false \
-              --title "MovieClaw for Windows $version" --notes-file "$RUNNER_TEMP/notes.md"
+              --title "Amby for Windows $version" --notes-file "$RUNNER_TEMP/notes.md"
           elif [ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = "true" ]; then
             # 同 release.yml：上一轮失败留下的 draft 还锁着旧提交，校正到本轮
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
@@ -113,8 +113,8 @@ jobs:
           # 官网下载清单（安装版与便携版）与版本信息
           python3 scripts/build-download-manifest.py --tag "$RELEASE_TAG" --directory dist
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            "dist/MovieClaw-Windows-$version-Setup-x64.exe" \
-            "dist/MovieClaw-Windows-$version-portable-x64.zip" \
+            "dist/Amby-Windows-$version-Setup-x64.exe" \
+            "dist/Amby-Windows-$version-portable-x64.zip" \
             "${labeled[@]}" dist/SHA256SUMS.txt dist/release-manifest.json dist/downloads.json
           bash scripts/publish-release-info.sh "$RELEASE_TAG"
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false

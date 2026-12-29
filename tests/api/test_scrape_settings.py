@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.media_discover import reset_media_service
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.media_discover import reset_media_service
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def client(tmp_path, monkeypatch):
     reset_media_service()
     reset_scrape_config()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -84,7 +84,7 @@ def test_scrape_config_save_and_effective(client: TestClient) -> None:
     assert data["effective"]["still_size"] == "original"  # 空 = 继续跟随 env
     assert data["effective"]["image_quality"] == "custom"  # 显式配了档位 → 界面落在「自定义」
 
-    from movieclaw_api.services.scrape_config import (
+    from amby_api.services.scrape_config import (
         effective_image_prefs,
         effective_languages,
     )
@@ -131,7 +131,7 @@ def test_naming_templates_save_and_validate(client: TestClient) -> None:
     )
 
     # 保存即生效：渲染器读的是同一份快照
-    from movieclaw_api.services.library.naming import effective_templates
+    from amby_api.services.library.naming import effective_templates
 
     templates = effective_templates()
     assert templates.entry_dir == "{title} ({year}) [tmdbid-{tmdb_id}]"
@@ -149,8 +149,8 @@ def test_naming_templates_save_and_validate(client: TestClient) -> None:
 
 def test_free_naming_templates_save_globally_and_per_library(client: TestClient, tmp_path) -> None:
     """原始文件名、ID 目录与自定义季名可以保存、读回并立即生效。"""
-    from movieclaw_api.services.library.naming import effective_templates
-    from movieclaw_db.models import Library
+    from amby_api.services.library.naming import effective_templates
+    from amby_db.models import Library
 
     payload = {
         "naming_entry_dir": "{tmdb_id}",
@@ -198,7 +198,7 @@ def test_discover_region_defaults_and_save(client: TestClient) -> None:
     assert resp.status_code == 200
     assert resp.json()["data"]["region"] == "US"
 
-    from movieclaw_api.services.scrape_config import effective_region
+    from amby_api.services.scrape_config import effective_region
 
     assert effective_region() == "US"
     assert client.get("/api/v1/discover/region").json()["data"]["region"] == "US"
@@ -238,11 +238,11 @@ def test_library_scrape_overrides_roundtrip(client: TestClient, tmp_path) -> Non
     assert library["scrape_overrides"]["naming_entry_dir"] == "{original_title} ({year})"
 
     # 合并读取：该库用覆盖值，其余字段继续跟全局
-    from movieclaw_api.services.scrape_config import (
+    from amby_api.services.scrape_config import (
         effective_mirror_flags,
         effective_naming_templates,
     )
-    from movieclaw_db.models import Library
+    from amby_db.models import Library
 
     row = Library(
         name="动漫库",

@@ -33,7 +33,7 @@
       "ratioBoostTitle": "Automatic ratio boosting",
       "ratioBoostDescription": "Watch for new freeleech torrents on enabled sites and seed them promptly to improve the share ratio. Replace tasks with low upload efficiency within each site’s storage budget.",
       "checkDownloadProgressTitle": "Check subscription download sources",
-      "checkDownloadProgressDescription": "Monitor downloaded-byte heartbeats: warn after 15 minutes without progress and search other sites for an equivalent-quality replacement after 30 minutes. Keep the old source until the replacement proves downloadable. Also verify completed download locations: warn when MovieClaw cannot see files, and reopen only missing episodes when content is incomplete. Watched import or library scanning handles ingestion; inventory reconciliation closes work orders.",
+      "checkDownloadProgressDescription": "Monitor downloaded-byte heartbeats: warn after 15 minutes without progress and search other sites for an equivalent-quality replacement after 30 minutes. Keep the old source until the replacement proves downloadable. Also verify completed download locations: warn when Amby cannot see files, and reopen only missing episodes when content is incomplete. Watched import or library scanning handles ingestion; inventory reconciliation closes work orders.",
       "syncSiteTorrentsTitle": "Sync latest site torrents",
       "syncSiteTorrentsDescription": "On each global tick, inspect site cursors and fetch newly published torrents only for sites due for a sync, adding them to the local index.",
       "refreshMediaMetadataTitle": "Scheduled metadata refresh",
@@ -211,8 +211,8 @@
       "doubanHint": "Douban charts and search; direct access usually works within China",
       "webhookLabel": "Event webhook",
       "webhookHint": "Send playback, favorite and other events to external services. Targets are often on a local network; each endpoint can use direct access (default) or the proxy",
-      "movieclawPushLabel": "App push notifications",
-      "movieclawPushHint": "Self-hosted public push relays. Self-hosted local network relays always connect directly",
+      "ambyPushLabel": "App push notifications",
+      "ambyPushHint": "Self-hosted public push relays. Self-hosted local network relays always connect directly",
       "pypiLabel": "Plugin dependencies",
       "pypiHint": "Python packages needed by third-party plugins, from pypi.org by default. You can select the Tsinghua mirror below",
       "githubLabel": "GitHub updates",
@@ -284,7 +284,7 @@
       "unclosed": "Unclosed template block helper (missing {tag})"
     },
     "sampleTitle": "Sample Show",
-    "sampleClient": "MovieClaw Settings"
+    "sampleClient": "Amby Settings"
   },
   "update": {
     "verifying": "Verifying the downloaded files…",

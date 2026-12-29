@@ -1,9 +1,9 @@
 # =============================================================================
-# movieclaw 容器内的统一前门（nginx）。entrypoint 启动时把 __WEB_PORT__ /
-# __API_PORT__ / __ASSETS_DIR__ 替换成实际值后渲染到 /run/movieclaw/nginx.conf 再拉起。
+# amby 容器内的统一前门（nginx）。entrypoint 启动时把 __WEB_PORT__ /
+# __API_PORT__ / __ASSETS_DIR__ 替换成实际值后渲染到 /run/amby/nginx.conf 再拉起。
 #
-# 进程模型（Go 单二进制）：Go 后端（movieclaw）监听 127.0.0.1:__API_PORT__，
-# 同时托管 API、Jellyfin 兼容层与静态前端（MOVIECLAW_WEB_DIR）；容器内
+# 进程模型（Go 单二进制）：Go 后端（amby）监听 127.0.0.1:__API_PORT__，
+# 同时托管 API、Jellyfin 兼容层与静态前端（AMBY_WEB_DIR）；容器内
 # 不再有 Python/Next 进程。nginx 负责对外唯一端口、静态占位页与大文件反代。
 #
 # 路由规则（全部直达 Go 后端；保留 Jellyfin/WebSocket 精确 location 是为了
@@ -15,12 +15,12 @@
 #   - 其余                            → 后端（静态前端或 SPA 回退由 Go 托管）
 #
 # 启动/重启窗口：上游连接不上（502/504）时，页面请求回「正在启动」占位页
-# （200 + X-Movieclaw-Starting 头，页面脚本据此轮询自动进入应用），
+# （200 + X-Amby-Starting 头，页面脚本据此轮询自动进入应用），
 # /api/* 一律 503 业务信封——Docker healthcheck 与设置页的重启轮询都按未就绪
 # 处理，不会被占位页误判成健康。只拦 nginx 自己产生的错误
 # （proxy_intercept_errors 关闭），上游真实返回的 5xx 原样透传。
 # =============================================================================
-pid /run/movieclaw/nginx.pid;
+pid /run/amby/nginx.pid;
 worker_processes 2;
 # 容器默认 nofile 软限制常是 1024，低于下面的 worker_connections；root 可自行抬高
 worker_rlimit_nofile 8192;
@@ -60,8 +60,8 @@ http {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     # 外层若还有一层 HTTPS 反代（Synology / Caddy / Traefik），沿用它给的
     # 协议与主机；否则用本层看到的。Jellyfin 的 /System/Info 用它拼对外地址
-    proxy_set_header X-Forwarded-Proto $movieclaw_forwarded_proto;
-    proxy_set_header X-Forwarded-Host $movieclaw_forwarded_host;
+    proxy_set_header X-Forwarded-Proto $amby_forwarded_proto;
+    proxy_set_header X-Forwarded-Host $amby_forwarded_host;
     proxy_set_header Connection "";
     proxy_connect_timeout 5s;
     # SSE（任务中心）与慢客户端的长下载：读写超时都放到 1 小时
@@ -78,23 +78,23 @@ http {
     gzip_types application/json application/javascript text/css text/plain
                application/xml image/svg+xml;
 
-    map $http_x_forwarded_proto $movieclaw_forwarded_proto {
+    map $http_x_forwarded_proto $amby_forwarded_proto {
         default $http_x_forwarded_proto;
         ""      $scheme;
     }
-    map $http_x_forwarded_host $movieclaw_forwarded_host {
+    map $http_x_forwarded_host $amby_forwarded_host {
         default $http_x_forwarded_host;
         ""      $http_host;
     }
     # WebSocket 的 Upgrade/Connection 是 hop-by-hop 头，nginx 不会自动转发。
     # 普通 API 请求仍保持 Connection 为空；只有带 Upgrade 的连接才切换到
     # upgrade，避免把后端的 keep-alive 请求误当成长连接。
-    map $http_upgrade $movieclaw_connection_upgrade {
+    map $http_upgrade $amby_connection_upgrade {
         default upgrade;
         ""      close;
     }
 
-    upstream movieclaw_api {
+    upstream amby_api {
         server 127.0.0.1:__API_PORT__;
         keepalive 32;
     }
@@ -110,53 +110,53 @@ http {
         # 后端会把它当普通 HTTP GET，最终表现为 /api/v1/transcode-worker/ws 404。
         location = /api/v1/transcode-worker/ws {
             error_page 502 503 504 @api_starting;
-            proxy_pass http://movieclaw_api;
+            proxy_pass http://amby_api;
             proxy_http_version 1.1;
             # nginx 的 proxy_set_header 是「整组覆盖」而非逐条合并：本 location
             # 只要写了一条，http 段那一整组就全部不再继承，Host 会退回默认的
-            # $proxy_host——也就是上游名 movieclaw_api。远程转码握手时服务端正是
+            # $proxy_host——也就是上游名 amby_api。远程转码握手时服务端正是
             # 从 Host 推断「该告诉 Worker 去哪儿读源、往哪儿回传」
             # （routes/transcode_worker.py::_observed_base_url），推出来的
-            # http://movieclaw_api 只在容器里有意义，Worker 上的 ffmpeg 解析不了，
+            # http://amby_api 只在容器里有意义，Worker 上的 ffmpeg 解析不了，
             # 表现为退出码 187 / Error opening input。所以这里必须原样重写一遍。
             proxy_set_header Host $http_host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $movieclaw_forwarded_proto;
-            proxy_set_header X-Forwarded-Host $movieclaw_forwarded_host;
+            proxy_set_header X-Forwarded-Proto $amby_forwarded_proto;
+            proxy_set_header X-Forwarded-Host $amby_forwarded_host;
             proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection $movieclaw_connection_upgrade;
+            proxy_set_header Connection $amby_connection_upgrade;
             proxy_read_timeout 3600s;
             proxy_send_timeout 3600s;
         }
         location ~* ^/api/v1(/|$) {
             error_page 502 503 504 @api_starting;
-            proxy_pass http://movieclaw_api;
+            proxy_pass http://amby_api;
         }
         location ~* ^/(system|users|userviews|useritems|userplayeditems|userfavoriteitems|items|persons|livestreams|videos|shows|playingitems|branding|quickconnect|plugins|packages|mediasegments|displaypreferences|emby)(/|$) {
             error_page 502 503 504 @api_starting;
-            proxy_pass http://movieclaw_api;
+            proxy_pass http://amby_api;
         }
         # /Search 只放行 /Search/Hints 子路径：网页端自己有 /search 页面。
         # Infuse 的搜索是 /Items?searchTerm= 与 /Persons?searchTerm= 两路并发
         # （部分版本再加 /Search/Hints），任何一路失败客户端都会判整次搜索失败。
         location ~* ^/search/hints(/|$) {
             error_page 502 503 504 @api_starting;
-            proxy_pass http://movieclaw_api;
+            proxy_pass http://amby_api;
         }
         location ~* ^/sessions(/(capabilities|playing)(/|$)|$) {
             error_page 502 503 504 @api_starting;
-            proxy_pass http://movieclaw_api;
+            proxy_pass http://amby_api;
         }
         location ~* ^/library/(virtualfolders|mediafolders|physicalpaths|refresh)(/|$) {
             error_page 502 503 504 @api_starting;
-            proxy_pass http://movieclaw_api;
+            proxy_pass http://amby_api;
         }
 
         # ---- 其余交给 Go（静态前端 / SPA 回退） -------------------------
         location / {
             error_page 502 503 504 =200 @web_starting;
-            proxy_pass http://movieclaw_api;
+            proxy_pass http://amby_api;
         }
 
         location @api_starting {
@@ -167,7 +167,7 @@ http {
         location @web_starting {
             root __ASSETS_DIR__;
             add_header Cache-Control no-store always;
-            add_header X-Movieclaw-Starting 1 always;
+            add_header X-Amby-Starting 1 always;
             rewrite ^ /starting.html break;
         }
     }

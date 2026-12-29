@@ -14,7 +14,7 @@ from sqlalchemy import (
     tuple_,
 )
 
-from movieclaw_db.rowvalues import tuple_in
+from amby_db.rowvalues import tuple_in
 
 _meta = MetaData()
 _unit = Table(

@@ -9,12 +9,12 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.download_sources import record_source
-from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.download_sources import record_source
+from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     FileSource,
     FileState,
@@ -29,7 +29,7 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 def _write_seeded(path, data: bytes) -> None:
@@ -181,8 +181,8 @@ async def test_confirm_upgrade_replaces_old_and_chains_cleanup(db, tmp_path):
         assert wanted.upgrade_verify_failures == 0
         # 旧文件物理移入回收站
         assert not old_file.exists()
-        assert (root / ".movieclaw-trash").is_dir()
-        assert len(list((root / ".movieclaw-trash").iterdir())) == 1
+        assert (root / ".amby-trash").is_dir()
+        assert len(list((root / ".amby-trash").iterdir())) == 1
         # 旧 attempt 进入清理通道，新 attempt 完结并记录替换关系
         old_attempt = (
             await session.execute(
@@ -384,7 +384,7 @@ async def test_no_upgrade_rule_never_touches_files(db, tmp_path):
         wanted = await session.get(WantedItem, wanted_id)
         assert wanted.quality["resolution"] == "2160p"  # 基线静默刷新
         assert old_file.exists() and better.exists()  # 两份文件都原地不动
-        assert not (root / ".movieclaw-trash").exists()
+        assert not (root / ".amby-trash").exists()
         acts = list(
             (
                 await session.execute(
@@ -750,7 +750,7 @@ async def test_confirm_recycles_single_link_old_file_too(db, tmp_path):
         probed={"resolution": "1080p", "bit_rate": 30_000_000},
     )
     async with db.session() as session:
-        from movieclaw_api.services.subscription.upgrade import verify_upgrades
+        from amby_api.services.subscription.upgrade import verify_upgrades
 
         await verify_upgrades(session, item_id)
         wanted = await session.get(WantedItem, wanted_id)
@@ -767,7 +767,7 @@ async def test_confirm_recycles_single_link_old_file_too(db, tmp_path):
         trashed = [f for f in files if f.state == FileState.TRASHED]
         assert len(trashed) == 1
         assert trashed[0].purge_after is not None  # 一律按保留期倒计时
-        assert ".movieclaw-trash" in trashed[0].file_path
+        assert ".amby-trash" in trashed[0].file_path
         activities = list(
             (
                 await session.execute(
@@ -799,7 +799,7 @@ async def test_confirm_keep_old_coexists(db, tmp_path):
         probed={"resolution": "1080p", "bit_rate": 30_000_000},
     )
     async with db.session() as session:
-        from movieclaw_api.services.subscription.upgrade import verify_upgrades
+        from amby_api.services.subscription.upgrade import verify_upgrades
 
         await verify_upgrades(session, item_id)
         wanted = await session.get(WantedItem, wanted_id)
@@ -892,10 +892,10 @@ async def test_upgrade_reclaims_canonical_name_with_sidecars_and_idempotent_inge
     """完整端到端洗版路径：旧版占基础主名 → 新版经 _transfer 落退让名 `` - 2160p`` →
     洗版确认将旧版送进回收站后，最佳版本连同 NFO/缩略图/字幕/trickplay 一起安全改回
     基础主名，台账同步更新，重复入库幂等跳过，存量整理识别为已规范。"""
-    from movieclaw_api.services.library.ingest import _resolve_transfer_target, _transfer
-    from movieclaw_api.services.library.organize import build_organize_plan
-    from movieclaw_api.services.library.subtitles import discover_external_subtitles_async
-    from movieclaw_db.models import Library
+    from amby_api.services.library.ingest import _resolve_transfer_target, _transfer
+    from amby_api.services.library.organize import build_organize_plan
+    from amby_api.services.library.subtitles import discover_external_subtitles_async
+    from amby_db.models import Library
 
     root = tmp_path / "tv"
     season_dir = root / "罗小黑战记 (2011)" / "Season 01"
@@ -1120,7 +1120,7 @@ async def test_upgrade_keep_old_and_custom_template_do_not_strip_suffix(db, tmp_
     2. 库命名模板本身含 `` - {resolution}`` 时不误剥后缀；
     3. 非版本标签的自定义后缀（如 `` - 导演剪辑版``）不误改名。
     """
-    from movieclaw_api.services.library.organize import reclaim_canonical_name
+    from amby_api.services.library.organize import reclaim_canonical_name
 
     # 场景 1：保留共存模式，旧版还在位，退让名原样保留
     root1 = tmp_path / "tv_keep"
@@ -1328,8 +1328,8 @@ async def test_upgrade_reclaim_skips_when_base_path_occupied_in_ledger(db, tmp_p
 async def test_upgrade_reclaim_during_scan_only_reclaims_vacated_path(db, tmp_path):
     """扫描进行中触发洗版时：只认本轮刚腾空的主名路径（保证该路径在 scan seen_paths 内），
     不盲改到扫描未遍历过的新路径以避免收尾误标 missing。"""
-    import movieclaw_api.services.library.scan as scan_mod
-    from movieclaw_api.services.library.organize import reclaim_canonical_name
+    import amby_api.services.library.scan as scan_mod
+    from amby_api.services.library.organize import reclaim_canonical_name
 
     root = tmp_path / "movies_scan"
     entry = root / "扫描片 (2024)"
@@ -1390,10 +1390,10 @@ async def test_scan_library_backfill_upgrade_reclaim_does_not_overwrite_trashed_
        绝不能把新版 2160p/hevc/size_bytes 覆写到回收站旧行上，且新版不误标 missing。"""
     import httpx
 
-    import movieclaw_api.services.library.scan as scan_mod
-    from movieclaw_api.services.library.scan import scan_library
-    from movieclaw_api.services.media_probe import MediaSpec
-    from movieclaw_media.tmdb import TmdbClient
+    import amby_api.services.library.scan as scan_mod
+    from amby_api.services.library.scan import scan_library
+    from amby_api.services.media_probe import MediaSpec
+    from amby_media.tmdb import TmdbClient
 
     root = tmp_path / "tv_scan_reclaim"
     season_dir = root / "罗小黑战记 (2011)" / "Season 01"
@@ -1537,7 +1537,7 @@ async def test_scan_library_backfill_upgrade_reclaim_does_not_overwrite_trashed_
         in_place = next(r for r in rows if r.id != old_row_id)
         # 回收站旧行原规格完整保留，绝不被新版 2160p/hevc 覆写
         assert trashed.state == FileState.TRASHED
-        assert ".movieclaw-trash" in trashed.file_path
+        assert ".amby-trash" in trashed.file_path
         assert trashed.resolution == "1080p"
         assert trashed.video_codec == "h264"
         assert trashed.size_bytes == len(old_bytes)

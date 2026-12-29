@@ -31,9 +31,9 @@ def stack(tmp_path_factory):
         "SCHEDULER_ENABLED": "false",
         "METADATA_DIR": str(root / "metadata"),
         "LOG_DIR": str(root / "logs"),
-        "MOVIECLAW_WEB_PORT_FILE": str(root / "config/web-port"),
-        "MOVIECLAW_WEB_PORT": str(default_web_port),
-        "MOVIECLAW_CODE_SOURCE": "baseline",
+        "AMBY_WEB_PORT_FILE": str(root / "config/web-port"),
+        "AMBY_WEB_PORT": str(default_web_port),
+        "AMBY_CODE_SOURCE": "baseline",
         "E2E_NETWORK_ROOT": str(root),
         "PYTHONPATH": f"{REPO / 'src'}:{REPO}",
         **{
@@ -88,7 +88,7 @@ def stack(tmp_path_factory):
                 cwd=WEB,
                 env={
                     **env,
-                    "MOVIECLAW_API_PROXY_TARGET": api_base,
+                    "AMBY_API_PROXY_TARGET": api_base,
                     "NEXT_DIST_DIR": ".next-network-e2e",
                 },
                 stdout=web_log,

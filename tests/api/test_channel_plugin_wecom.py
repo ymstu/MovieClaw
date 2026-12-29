@@ -31,15 +31,15 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
 
 EXAMPLE = (
     Path(__file__).resolve().parents[2]
     / "src"
-    / "movieclaw_agent"
+    / "amby_agent"
     / "builtin-skills"
-    / "movieclaw-plugin-dev"
+    / "amby-plugin-dev"
     / "references"
     / "examples"
     / "wecom-channel"
@@ -112,10 +112,10 @@ def wecom():
 
 @pytest.fixture(params=["inline", "process"])
 def world(request, tmp_path, monkeypatch):
-    from movieclaw_api.services import channel_agent
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
-    from movieclaw_db.repositories.llm_provider_repo import LlmProviderRepository
+    from amby_api.services import channel_agent
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
+    from amby_db.repositories.llm_provider_repo import LlmProviderRepository
 
     # 配置存储是进程级的：同一进程里先跑的测试若设过对外地址，回调地址会带上它
     reset_setting_store()
@@ -123,7 +123,7 @@ def world(request, tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'wecom.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     (tmp_path / "plugins").mkdir()
@@ -158,9 +158,9 @@ def world(request, tmp_path, monkeypatch):
 
 
 def make_client() -> TestClient:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     get_settings.cache_clear()
     app = create_app()

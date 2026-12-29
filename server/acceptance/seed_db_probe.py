@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed database probe for the MovieClaw Go rewrite (stdlib only).
+"""Seed database probe for the Amby Go rewrite (stdlib only).
 
 Opens the SQLite database read-only and verifies the M0 deterministic seed
 plan from ``fixtures/seed_manifest.json`` and ``server/contracts/schema-baseline.sql``:

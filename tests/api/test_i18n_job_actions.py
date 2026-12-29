@@ -1,7 +1,7 @@
 """Real job action receipts follow request language without changing action semantics."""
 
-from movieclaw_api.services import jobs
-from movieclaw_db.models import JobStatus
+from amby_api.services import jobs
+from amby_db.models import JobStatus
 
 from . import test_jobs_dismiss as original
 

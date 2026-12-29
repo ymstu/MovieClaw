@@ -2,7 +2,7 @@
 
 Press down and **倍速 (Speed)** is the fourth column. A CA installed on the TV is trusted. The Android TV interface remains Chinese in this release.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.7.1. Install from https://movieclaw.io/download/androidtv.apk
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.7.1. Install from https://amby.io/download/androidtv.apk
 
 ### Highlights
 
@@ -12,10 +12,10 @@ Press down during playback, or the remote's Menu key. The panel is **字幕 (Sub
 
 ### Fixed
 
-- MovieClaw trusts CAs installed on the device, as well as the system CAs. A server that uses a private certificate can be reached after you install that CA.
+- Amby trusts CAs installed on the device, as well as the system CAs. A server that uses a private certificate can be reached after you install that CA.
 - A decoder is set aside only when decoding itself is the final failure. An ordinary playback error no longer disables that decoder for later titles.
 
-Full changes: [androidtv-v0.7.1 → androidtv-v0.7.2](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.7.1...androidtv-v0.7.2).
+Full changes: [androidtv-v0.7.1 → androidtv-v0.7.2](https://github.com/amby/Amby/compare/androidtv-v0.7.1...androidtv-v0.7.2).
 
 ---
 
@@ -25,7 +25,7 @@ Full changes: [androidtv-v0.7.1 → androidtv-v0.7.2](https://github.com/moviecl
 
 按下键，第四栏是「倍速」。装在电视上的 CA 会被信任。这一版界面仍是中文。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.7.1 相同。从 https://movieclaw.io/download/androidtv.apk 安装。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.7.1 相同。从 https://amby.io/download/androidtv.apk 安装。
 
 ### 本版亮点
 
@@ -35,7 +35,7 @@ Full changes: [androidtv-v0.7.1 → androidtv-v0.7.2](https://github.com/moviecl
 
 ### 修好了
 
-- MovieClaw 信任装在设备上的 CA，也信任系统 CA。服务器用私有证书时，装上那张 CA 就能连。
+- Amby 信任装在设备上的 CA，也信任系统 CA。服务器用私有证书时，装上那张 CA 就能连。
 - 只有解码本身是最终失败时，才会停用这个解码器。普通的播放失败不再让后面的片子都避开它。
 
-完整改动：[androidtv-v0.7.1 → androidtv-v0.7.2](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.7.1...androidtv-v0.7.2)。
+完整改动：[androidtv-v0.7.1 → androidtv-v0.7.2](https://github.com/amby/Amby/compare/androidtv-v0.7.1...androidtv-v0.7.2)。

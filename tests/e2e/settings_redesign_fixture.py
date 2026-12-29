@@ -1,6 +1,6 @@
 """iOS 设置验收夹具。只监听 8130；配置写入只修改内存，禁止转发其他写请求。
 
-先启动 8128 临时 MovieClaw，再用 MC_TEST_PASSWORD 启动本脚本。
+先启动 8128 临时 Amby，再用 MC_TEST_PASSWORD 启动本脚本。
 """
 
 import copy
@@ -39,7 +39,7 @@ initial["/cloud"] = dict(
     state="connected",
     health="ok",
     health_message=None,
-    cloud_url="https://api.movieclaw.io",
+    cloud_url="https://api.amby.io",
     custom_cloud_url=False,
     server_name="家庭影院",
     report_stats=True,
@@ -332,7 +332,7 @@ class Handler(BaseHTTPRequestHandler):
                 provider.update({k: v for k, v in data.items() if k != "api_key"})
             return self.reply(provider)
         if path == "/approval":
-            payload = b"<html><body><h1>MovieClaw fixture approval</h1></body></html>"
+            payload = b"<html><body><h1>Amby fixture approval</h1></body></html>"
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.send_header("Content-Length", str(len(payload)))

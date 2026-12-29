@@ -9,19 +9,19 @@ from alembic import command
 from sqlalchemy.engine import make_url
 from tests.api import test_downloaders as downloaders
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_db.migrations import _build_config
-from movieclaw_downloader import (
+from amby_api.core.config import get_settings
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value
+from amby_db.migrations import _build_config
+from amby_downloader import (
     DownloaderAuthError,
     DownloaderConnectError,
     DownloaderDeleteError,
     DownloaderSubmitError,
     TorrentParseError,
 )
-from movieclaw_downloader.registry import builtin_adapters
-from movieclaw_sdk.config_schema import connection_schema
+from amby_downloader.registry import builtin_adapters
+from amby_sdk.config_schema import connection_schema
 
 client = downloaders.client
 

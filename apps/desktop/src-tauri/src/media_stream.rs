@@ -24,7 +24,7 @@ static CONNECTIONS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semapho
 static CLIENT: LazyLock<Client> = LazyLock::new(|| {
     Client::builder()
         .user_agent(concat!(
-            "MovieClaw-Windows/",
+            "Amby-Windows/",
             env!("CARGO_PKG_VERSION"),
             " (Windows)"
         ))

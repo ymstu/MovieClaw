@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services import media_extract
-from movieclaw_db.models import FileSource, FileState, LibraryFile
-from movieclaw_playback import subtitle_cues
-from movieclaw_playback.subtitle_cues import build_subtitle_mkv
+from amby_api.services import media_extract
+from amby_db.models import FileSource, FileState, LibraryFile
+from amby_playback import subtitle_cues
+from amby_playback.subtitle_cues import build_subtitle_mkv
 
 FIXTURE = Path(__file__).parent / "fixtures" / "subtitle_cues" / "subtitles.mkv"
 

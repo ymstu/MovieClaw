@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import inspect
 
-from movieclaw_agent.tools.media_ui import TOOL_NAME
-from movieclaw_api.api.routes import agent as agent_routes
-from movieclaw_api.services import agent_toolkit, channel_agent
+from amby_agent.tools.media_ui import TOOL_NAME
+from amby_api.api.routes import agent as agent_routes
+from amby_api.services import agent_toolkit, channel_agent
 
 
 def _names(tools) -> set[str]:

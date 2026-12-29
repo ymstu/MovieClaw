@@ -48,7 +48,7 @@ ROUTES = {
     "disc": os.environ.get("MC_FAULT_DISC"),
     "iso": os.environ.get("MC_FAULT_ISO"),
 }
-APP_ID = "io.movieclaw.app"
+APP_ID = "io.amby.app"
 SKIP_HEADERS = ("connection:", "host:", "keep-alive:", "proxy-connection:")
 
 
@@ -322,7 +322,7 @@ async def run(name):
     # （slow-link 接受提议、quality-switch 中途失败都会留下）
     await quiet("xcrun", "simctl", "spawn", SIM, "defaults", "delete",
                 (await app_tmp())[:-len("/tmp")] + f"/Library/Preferences/{APP_ID}",
-                "movieclaw.player.quality-by-title")
+                "amby.player.quality-by-title")
     if spec["tmp"]:
         # 量占用前清掉上一轮留下的缓存（分片、片源字节缓存都只是缓存），否则峰值里混着别的场景的
         await clear_caches()

@@ -5,7 +5,7 @@ import openai
 import pytest
 from openai.types.chat import ChatCompletion, ChatCompletionChunk
 
-from movieclaw_llm import (
+from amby_llm import (
     ChatMessage,
     ChatRequest,
     ImagePart,
@@ -22,8 +22,8 @@ from movieclaw_llm import (
     ToolCall,
     ToolDefinition,
 )
-from movieclaw_llm.protocols.openai_chat import OpenAIChatProtocol
-from movieclaw_llm.providers import get_preset
+from amby_llm.protocols.openai_chat import OpenAIChatProtocol
+from amby_llm.providers import get_preset
 
 
 def make_protocol(provider_type: str = "bailian") -> OpenAIChatProtocol:
@@ -117,10 +117,10 @@ def test_custom_user_agent_overrides_sdk_default():
         provider_type="openai_compat",
         api_key="sk-test",
         base_url="http://192.168.1.5:8000/v1",
-        user_agent="movieclaw/1.0",
+        user_agent="amby/1.0",
     )
     p = OpenAIChatProtocol(config, get_preset("openai_compat"))
-    assert p._client.default_headers["User-Agent"] == "movieclaw/1.0"
+    assert p._client.default_headers["User-Agent"] == "amby/1.0"
 
 
 # -- 请求转换 ---------------------------------------------------------------
@@ -480,7 +480,7 @@ def test_protocol_constructs_for_all_presets(provider_type):
 
 def test_content_with_harmony_residue_logs_warning(caplog):
     """正文泄漏 Harmony 标记（后端解析失败的特征）→ 打中文告警引导修后端。"""
-    from movieclaw_llm.protocols.openai_chat import _warn_harmony_residue_in_content
+    from amby_llm.protocols.openai_chat import _warn_harmony_residue_in_content
 
     with caplog.at_level("WARNING"):
         _warn_harmony_residue_in_content("<|channel|>analysis<|message|>思考内容……")

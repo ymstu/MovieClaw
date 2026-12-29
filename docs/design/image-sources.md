@@ -41,7 +41,7 @@ clearart、碟面、横幅、角色图没有消费方，不做。
 `logo_language_priority`，都属条目态、可按库覆盖。来源顺序必须恰好是全部来源的一个排列
 （「不用某个来源」走开关，不靠删顺序）。
 
-**客户端**：`movieclaw_media/fanart.py`。电影按 TMDB 编号查，剧集按 TVDB 编号查（从 TMDB 详情
+**客户端**：`amby_media/fanart.py`。电影按 TMDB 编号查，剧集按 TVDB 编号查（从 TMDB 详情
 的 `external_ids` 取，用户无需配置）。响应归一化成与 TMDB images 同形的字典，`file_path`
 是 Fanart 图床的**绝对地址**——与 TMDB 相对路径共用 `poster_path` 等列，出图处统一经
 `tmdb_images.remote_image_url` 区分。2026-10-04 用真实 Key 核对过的响应要点：

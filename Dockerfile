@@ -2,23 +2,23 @@
 # BuildKit 内置前端就支持的特性。声明了反而要求每次构建先从 Docker Hub 拉
 # frontend 镜像，网络不畅时整个构建会卡在第一步（国内部署者尤其常见）。
 # =============================================================================
-# movieclaw 单容器镜像：Go 单二进制服务（API + 静态前端托管）+ nginx 前门。
+# amby 单容器镜像：Go 单二进制服务（API + 静态前端托管）+ nginx 前门。
 #
 # 设计要点（docs/rewrite-go/m6-plan.md M6.3）：
 #   - 服务端 CGO_ENABLED=0 交叉编译 linux/amd64 / linux/arm64，版本号经
 #     -ldflags 注入 internal/buildinfo.Version
 #   - 静态前端在构建期由 Node 打包成纯静态 SPA（scripts/build-web-static.mjs），
-#     运行镜像不保留 Node 运行时；Go 进程通过 MOVIECLAW_WEB_DIR 托管 /app/web
+#     运行镜像不保留 Node 运行时；Go 进程通过 AMBY_WEB_DIR 托管 /app/web
 #   - 运行镜像只保留必要外部依赖：jellyfin-ffmpeg7（ffmpeg/ffprobe）、seconv
 #     （PGS 字幕转换）、Tesseract 语言包、字体与 nginx 前门；不带 Python/Node
 #     运行时、NER/OCR/ASR 模型与旧插件运行时
 #   - TMDB Key 通过构建参数烧进镜像（运行时可用环境变量覆盖）
-#   - 对外只暴露一个端口（默认 3000，可用 MOVIECLAW_WEB_PORT 环境变量或应用内
+#   - 对外只暴露一个端口（默认 3000，可用 AMBY_WEB_PORT 环境变量或应用内
 #     「设置 → 应用设置」改），由容器内 nginx 前门接住，统一反代到 Go 后端
 #   - 运行期数据全部落在 /app/data，挂载这一个卷即可持久化
 #
 # 构建（推荐用 scripts/build-image.sh，会自动带上版本号与 TMDB Key）：
-#   docker build --build-arg VERSION=0.54.0 --build-arg TMDB_API_KEY=xxx -t movieclaw:latest .
+#   docker build --build-arg VERSION=0.54.0 --build-arg TMDB_API_KEY=xxx -t amby:latest .
 #
 # 国内网络加速（可选）：
 #   --build-arg NPM_REGISTRY=https://registry.npmmirror.com
@@ -53,11 +53,11 @@ RUN pnpm config set registry "$NPM_REGISTRY" && pnpm install --frozen-lockfile
 FROM node-deps AS ext-builder
 RUN pnpm ext:zip && pnpm ext:zip:firefox \
     && mkdir -p /out \
-    && cp "$(ls -t apps/extension/.output/*-chrome.zip | head -1)" /out/movieclaw-extension.zip \
-    && cp "$(ls -t apps/extension/.output/*-firefox.zip | head -1)" /out/movieclaw-extension-firefox.zip
+    && cp "$(ls -t apps/extension/.output/*-chrome.zip | head -1)" /out/amby-extension.zip \
+    && cp "$(ls -t apps/extension/.output/*-firefox.zip | head -1)" /out/amby-extension-firefox.zip
 
 FROM node-deps AS web-builder
-COPY --from=ext-builder /out/movieclaw-extension.zip /out/movieclaw-extension-firefox.zip apps/web/public/extension/
+COPY --from=ext-builder /out/amby-extension.zip /out/amby-extension-firefox.zip apps/web/public/extension/
 # 输出重定向到文件、仅失败时回放：构建日志量大时避免 BuildKit 管道拥塞挂起。
 RUN node scripts/build-web-static.mjs /out/web > /tmp/web-build.log 2>&1 || (cat /tmp/web-build.log; exit 1)
 
@@ -77,8 +77,8 @@ RUN go mod download
 COPY server ./
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH \
         go build -trimpath \
-        -ldflags="-s -w -X github.com/movieclaw/movieclaw/server/internal/buildinfo.Version=$VERSION" \
-        -o /out/movieclaw ./cmd/movieclaw
+        -ldflags="-s -w -X github.com/amby/amby/server/internal/buildinfo.Version=$VERSION" \
+        -o /out/amby ./cmd/amby
 
 # ---------------------------------------------------------------------------
 # 阶段 3：PGS 转换器（按目标架构选 Subtitle Edit seconv 官方产物）
@@ -164,18 +164,18 @@ RUN if [ -n "$APT_MIRROR" ]; then \
 ENV PATH="/usr/lib/jellyfin-ffmpeg:${PATH}"
 
 # PGS OCR：每个多架构镜像只带与自身匹配的一份 seconv，不在运行时下载。
-COPY --from=seconv-dist /out /opt/movieclaw/seconv
-COPY docker/subtitle-smoke-test.sh /usr/local/bin/movieclaw-subtitle-smoke-test
+COPY --from=seconv-dist /out /opt/amby/seconv
+COPY docker/subtitle-smoke-test.sh /usr/local/bin/amby-subtitle-smoke-test
 # 构建期就在目标架构执行真实 PGS → SRT：架构、延迟加载的动态库、字体、
 # ffmpeg 或任一承诺的语言包不完整时，直接阻断镜像产出。
-RUN chmod +x /usr/local/bin/movieclaw-subtitle-smoke-test \
-    && /usr/local/bin/movieclaw-subtitle-smoke-test
+RUN chmod +x /usr/local/bin/amby-subtitle-smoke-test \
+    && /usr/local/bin/amby-subtitle-smoke-test
 
 WORKDIR /app
 
 # 基线 Go 服务端二进制与静态前端产物（overlay 更新时 entrypoint 会改指
-# data/updates/versions/v<ver>/ 下的 movieclaw 与 web/）。
-COPY --from=go-builder /out/movieclaw ./bin/movieclaw
+# data/updates/versions/v<ver>/ 下的 amby 与 web/）。
+COPY --from=go-builder /out/amby ./bin/amby
 COPY --from=web-builder /out/web ./web
 # 基线版本号：应用内回滚据此找到「离开镜像基线时」的自动备份。
 ARG VERSION
@@ -187,21 +187,21 @@ COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/resolve-web-port.sh /resolve-web-port.sh
 RUN chmod +x /entrypoint.sh /resolve-web-port.sh
 # nginx 前门的配置模板（entrypoint 启动时渲染端口后拉起）与启动期占位页
-COPY docker/nginx.conf.template /etc/movieclaw/nginx.conf.template
-COPY docker/starting.html /usr/share/movieclaw/starting.html
+COPY docker/nginx.conf.template /etc/amby/nginx.conf.template
+COPY docker/starting.html /usr/share/amby/starting.html
 # 构建期就校验一次渲染后的配置：模板写错不该等到用户容器起不来才发现
-RUN mkdir -p /run/movieclaw \
+RUN mkdir -p /run/amby \
     && sed -e "s|__WEB_PORT__|3000|g" -e "s|__API_PORT__|8000|g" \
-        -e "s|__ASSETS_DIR__|/usr/share/movieclaw|g" \
-        /etc/movieclaw/nginx.conf.template > /run/movieclaw/nginx.conf \
-    && nginx -t -c /run/movieclaw/nginx.conf
+        -e "s|__ASSETS_DIR__|/usr/share/amby|g" \
+        /etc/amby/nginx.conf.template > /run/amby/nginx.conf \
+    && nginx -t -c /run/amby/nginx.conf
 
 # 运行时版本（依赖集合的代号，docker/runtime-version 是唯一事实源）：
 # entrypoint 据此判断 data 卷上的应用内更新 overlay 与本镜像是否兼容，
 # Release 产物的 manifest.requires_runtime 也取自同一个文件（构建脚本读取）。
 # 凡是改动外部依赖（系统包、基础镜像、seconv/Tesseract/ffmpeg）或 entrypoint
 # 契约，必须 bump docker/runtime-version 并发布新镜像。
-COPY docker/runtime-version /etc/movieclaw-runtime
+COPY docker/runtime-version /etc/amby-runtime
 
 # TMDB API Key 在构建时烧入镜像（部署者可用同名环境变量覆盖）
 ARG TMDB_API_KEY=""
@@ -213,12 +213,12 @@ ENV TMDB_API_KEY=${TMDB_API_KEY}
 ARG UPDATE_MANIFEST_PUBKEY=""
 ENV UPDATE_MANIFEST_PUBKEY=${UPDATE_MANIFEST_PUBKEY}
 
-ENV MOVIECLAW_SECONV_PATH=/opt/movieclaw/seconv/seconv
+ENV AMBY_SECONV_PATH=/opt/amby/seconv/seconv
 
 # 运行期数据（SQLite、日志、缓存、上传、密钥）全部落在这个目录
 VOLUME /app/data
 
-# 默认对外端口。改了端口（MOVIECLAW_WEB_PORT 或应用内设置）时这行不会跟着变，
+# 默认对外端口。改了端口（AMBY_WEB_PORT 或应用内设置）时这行不会跟着变，
 # 它只是镜像元数据；bridge 部署真正决定映射的是 compose 的 ports。
 EXPOSE 3000
 # Jellyfin 兼容层的局域网自动发现（可选，docs/design/jellyfin-compat.md §3.1）。

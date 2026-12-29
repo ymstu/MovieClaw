@@ -5,7 +5,7 @@
 
 ## 复现环境
 - **设备**: HUAWEI Pura X, HarmonyOS 7
-- **应用**: 自研播放器 io.movieclaw.HUAWEI，使用系统 AVPlayer API
+- **应用**: 自研播放器 io.amby.HUAWEI，使用系统 AVPlayer API
 - **播放模式**: HTTP 拉流直出（档位0，files/{id}/stream），AVPlayer + HiStreamer 引擎
 - **SDK**: HarmonyOS NEXT SDK API 26 (DevEco Studio)
 

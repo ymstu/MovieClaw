@@ -69,7 +69,7 @@ def test_endpoint_lifecycle_and_language_preserve_protocol(stack, browser, theme
         return pending.value.json()["data"]
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute(
                 "SELECT value_json FROM app_setting WHERE namespace='mcp.endpoints'"
             ).fetchone()[0]

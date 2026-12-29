@@ -14,7 +14,7 @@ from urllib.parse import quote
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import ADMIN, AUTH_HEADER, jf_login
-from movieclaw_jellyfin.ids import episode_guid, item_guid, library_guid, season_guid
+from amby_jellyfin.ids import episode_guid, item_guid, library_guid, season_guid
 
 TICKS_PER_MS = 10_000
 
@@ -306,8 +306,8 @@ def test_virtual_folders_refresh_status(
     """扫描/元数据刷新任务线映射到 Active(+百分比)/Queued 三态（救回自 a50127f）。"""
     from types import SimpleNamespace
 
-    from movieclaw_api.services import media_scrape
-    from movieclaw_api.services.library import scan as scan_module
+    from amby_api.services import media_scrape
+    from amby_api.services.library import scan as scan_module
 
     token = jf_login(client)
     auth = {"ApiKey": token}
@@ -349,7 +349,7 @@ def test_item_detail_triggers_self_heal(client: TestClient, seeded: dict, monkey
     import sqlite3
     import time
 
-    from movieclaw_api.services import media_scrape
+    from amby_api.services import media_scrape
 
     calls: list[int] = []
 
@@ -601,7 +601,7 @@ def test_item_image_three_layers(
             assert "/fallback.jpg" in url
             return SimpleNamespace(path=fake_file, content_type="image/jpeg", version="v1")
 
-    from movieclaw_api.services import image_cache as image_cache_module
+    from amby_api.services import image_cache as image_cache_module
 
     monkeypatch.setattr(image_cache_module, "get_image_cache", lambda: _FakeCache())
 
@@ -774,8 +774,8 @@ async def _reset_strm_spec(strm: Path) -> None:
     """把 strm 行改成扫描入账时的样子：容器记 ``strm``、没有规格（片子是假字节，探测读不出）。"""
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile
 
     async with get_database().session() as session:
         row = (
@@ -834,8 +834,8 @@ def test_mount_file_claimed_by_a_plugin_is_redirected_to_its_direct_link(
 ) -> None:
     """插件经 ``playback.strm.direct-link`` 认领挂载文件：取流与下载都 302 到它给的网盘直链，
     带着播放器自己的 UA 去问（strm-playback.md §10）。"""
-    from movieclaw_api import hooks
-    from movieclaw_api.services.playback import strm_direct
+    from amby_api import hooks
+    from amby_api.services.playback import strm_direct
 
     target = tmp_path / "CloudNAS" / "115" / "电影" / "盗梦空间.2010.1080p.mkv"
     target.parent.mkdir(parents=True)
@@ -1036,7 +1036,7 @@ def test_admin_end_playback_blocks_stream_until_device_restarts(
     client: TestClient, seeded: dict
 ) -> None:
     """管理员「结束播放」后拒绝窗口内取流被拒；设备重新上报开始播放即解除。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     activity.reset()
     token = jf_login(client)
@@ -1061,7 +1061,7 @@ def test_admin_end_playback_blocks_stream_until_device_restarts(
 def test_stream_rebuilds_session_after_restart(client: TestClient, seeded: dict) -> None:
     """服务重启（注册表清空）后 Infuse 不发心跳只拉字节：取流即重建实时会话，
     位置与开始时间取自本场尚未收口的播放日志；HEAD 探测不算播放。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     activity.reset()
     token = jf_login(client)
@@ -1123,7 +1123,7 @@ def test_stopped_cancels_device_streams_even_when_failed(
     client: TestClient, seeded: dict, monkeypatch
 ) -> None:
     """Stopped 是取流停止信号；Failed 只跳过播放状态写入，不能留下预读。"""
-    from movieclaw_api.services.playback import watch
+    from amby_api.services.playback import watch
 
     token = jf_login(client)
     calls: list[str] = []

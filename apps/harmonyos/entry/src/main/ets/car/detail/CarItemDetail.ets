@@ -14,7 +14,7 @@
  * 播放器关闭（playerRequest 置空）后重拉续播与分集刷新按钮。无片源：播放/已看置灰，可浏览可收藏。
  */
 import { AppModel } from '../../common/AppModel';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   AudioStreamView,
   EpisodeView,
@@ -319,7 +319,7 @@ export struct CarItemDetail {
   // MARK: - 加载
 
   private async reload(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.failed = true;
       return;
@@ -358,13 +358,13 @@ export struct CarItemDetail {
   }
 
   /** 相似推荐（电影且有待拉系列时简化省略系列结构，只拉相似） */
-  private async loadRelated(api: MovieClawApi, fresh: LibraryItemDetailView): Promise<void> {
+  private async loadRelated(api: AmbyApi, fresh: LibraryItemDetailView): Promise<void> {
     const similarTask: Promise<LibraryItemViewLite[]> = this.fetchSimilar(api, fresh);
     const items: LibraryItemViewLite[] = await similarTask;
     this.similar = items;
   }
 
-  private async fetchSimilar(api: MovieClawApi,
+  private async fetchSimilar(api: AmbyApi,
     fresh: LibraryItemDetailView): Promise<LibraryItemViewLite[]> {
     try {
       const isMovie: boolean = fresh.kind !== 'tv';
@@ -452,7 +452,7 @@ export struct CarItemDetail {
 
   /** 下半截换一季（首屏那一季不动） */
   private async loadBrowse(seasonNumber: number): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -465,7 +465,7 @@ export struct CarItemDetail {
     }
   }
 
-  private async loadFavorite(api: MovieClawApi): Promise<void> {
+  private async loadFavorite(api: AmbyApi): Promise<void> {
     try {
       const marks: PlaybackMarksView = await api.playbackMarksGet(this.itemId);
       this.favorite = marks.is_favorite;
@@ -475,7 +475,7 @@ export struct CarItemDetail {
 
   /** 首屏当前单元的续播态（主按钮三态：播放/继续 mm:ss/重新播放） */
   private async loadResume(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null) {
       return;
@@ -502,7 +502,7 @@ export struct CarItemDetail {
 
   /** 播放器关闭后：锚点可能挪了（看完了这一集），首屏与横排跟到新锚点 */
   private async refreshAfterPlayback(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null) {
       return;
@@ -536,7 +536,7 @@ export struct CarItemDetail {
   // MARK: - 写操作（收藏 / 标为已看，即时反馈）
 
   private async toggleFavorite(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.marking) {
       return;
     }
@@ -555,7 +555,7 @@ export struct CarItemDetail {
   }
 
   private async togglePlayed(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null || this.marking) {
       return;

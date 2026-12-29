@@ -7,7 +7,7 @@
 - 起播多快：从点播放（开会话）到第一个分片完整可取；
 - 稳态多快：Worker 从出第一批字节到转完的速度（倍实时）。
 
-要把整张表跑一遍约十几分钟，默认跳过：``MOVIECLAW_MATRIX=1`` 打开，``MOVIECLAW_MATRIX_OUT=<文件>``
+要把整张表跑一遍约十几分钟，默认跳过：``AMBY_MATRIX=1`` 打开，``AMBY_MATRIX_OUT=<文件>``
 把每行结果以 JSON 行追加进去（文档里的表就是据此整理的）。需要 NVIDIA 显卡与 jellyfin-ffmpeg，
 见 ``windows_transcoder_stack``。
 """
@@ -38,7 +38,7 @@ from windows_transcoder_stack import (
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
-        not os.environ.get("MOVIECLAW_MATRIX"), reason="样片矩阵要十几分钟，MOVIECLAW_MATRIX=1 才跑"
+        not os.environ.get("AMBY_MATRIX"), reason="样片矩阵要十几分钟，AMBY_MATRIX=1 才跑"
     ),
 ]
 
@@ -249,7 +249,7 @@ def _pixel(stack, data: dict[str, Any], seconds: float, point: tuple[int, int]) 
 
 def _record(row: dict[str, Any]) -> None:
     print("MATRIX", json.dumps(row, ensure_ascii=False))
-    out = os.environ.get("MOVIECLAW_MATRIX_OUT")
+    out = os.environ.get("AMBY_MATRIX_OUT")
     if out:
         with open(out, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")

@@ -14,19 +14,19 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException, ConflictException
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.rule_sets import RuleSetService
-from movieclaw_api.services.subscription import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException, ConflictException
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.rule_sets import RuleSetService
+from amby_api.services.subscription import (
     FUTURE_GRACE,
     MOVIE_RELEASE_GRACE,
     SubscriptionService,
 )
-from movieclaw_api.services.subscription.matching import publish_calendar_date
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.subscription.matching import publish_calendar_date
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     NoticeStatus,
     SubscriptionDownloadAttempt,
@@ -35,9 +35,9 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -834,7 +834,7 @@ async def test_write_paths_kick_instant_search(db, monkeypatch) -> None:
     回归背景：触发曾散落在 HTTP 路由层，媒体库"缺失重下"入口漏加，
     电影订阅创建后只能干等定时 tick。
     """
-    from movieclaw_api.services.subscription import wanted_search
+    from amby_api.services.subscription import wanted_search
 
     kicks: list[int] = []
     monkeypatch.setattr(wanted_search, "kick_search_soon", lambda: kicks.append(1))

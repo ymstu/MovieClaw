@@ -1,4 +1,4 @@
-"""Jellyfin 客户端的默认轨走同一个默认轨策略（``movieclaw_playback.track_policy``）。
+"""Jellyfin 客户端的默认轨走同一个默认轨策略（``amby_playback.track_policy``）。
 
 PlaybackInfo 的 DefaultAudioStreamIndex / DefaultSubtitleStreamIndex 按原声、库语言给；
 客户端每次进度都带着当前轨，报的就是这两条时不算用户的选择。
@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from jellyfin.helpers import jf_login
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.models import LibraryFile, MediaMetadata, PlaybackState
-from movieclaw_jellyfin.ids import item_guid
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.models import LibraryFile, MediaMetadata, PlaybackState
+from amby_jellyfin.ids import item_guid
 
 # 没有外挂字幕：video=0、音轨 1/2、内封字幕 3/4（jellyfin-subtitle.md §4.1）
 DUB_AUDIO, ORIGINAL_AUDIO = 1, 2
@@ -26,7 +26,7 @@ ENGLISH_SUBTITLE, CHINESE_SUBTITLE = 3, 4
 def policy_env(seeded: dict, monkeypatch) -> dict:
     """把《盗梦空间》改成：国语配音标了默认、英语原声第二；英文字幕标了默认、中文第二；
     原始语言英语。媒体库语言是默认的 zh-CN。"""
-    from movieclaw_api.core.config import get_settings
+    from amby_api.core.config import get_settings
 
     monkeypatch.setenv("TMDB_LANGUAGE", "zh-CN")
     get_settings.cache_clear()

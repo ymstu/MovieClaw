@@ -16,9 +16,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/pyjson"
 )
 
 // Namespaces used by M0.
@@ -238,7 +238,7 @@ func (s *Store) SetAdminLocale(ctx context.Context, locale string) error {
 func (s *Store) GetJellyfinCompat(ctx context.Context) (JellyfinCompat, error) {
 	setting := JellyfinCompat{
 		Enabled:            true,
-		ServerName:         "MovieClaw",
+		ServerName:         "Amby",
 		PublishedServerURL: "",
 	}
 	ok, err := s.getJSON(ctx, NSJellyfin, &setting)
@@ -248,10 +248,10 @@ func (s *Store) GetJellyfinCompat(ctx context.Context) (JellyfinCompat, error) {
 	if !ok {
 		// Defaults match the Pydantic model.
 		setting.Enabled = true
-		setting.ServerName = "MovieClaw"
+		setting.ServerName = "Amby"
 	}
 	if setting.ServerName == "" {
-		setting.ServerName = "MovieClaw"
+		setting.ServerName = "Amby"
 	}
 	if setting.ServerID == "" {
 		buf := make([]byte, 16)

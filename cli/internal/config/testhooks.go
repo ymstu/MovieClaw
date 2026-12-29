@@ -1,6 +1,6 @@
 package config
 
-// systemConfigPathFn 让测试替换机器级配置路径——真实路径 /etc/movieclaw
+// systemConfigPathFn 让测试替换机器级配置路径——真实路径 /etc/amby
 // 在测试环境里既不可写也不该被污染。
 var systemConfigPathFn = defaultSystemConfigPath
 

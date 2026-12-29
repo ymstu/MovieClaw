@@ -16,12 +16,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (
@@ -84,19 +84,19 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 		opts.DataDir = "wasm-plugins"
 	}
 	if opts.Runtime.MaxMemoryPages == 0 {
-		opts.Runtime.MaxMemoryPages = uint32(envUint("MOVIECLAW_WASM_MEMORY_MB", 64) * 16) // pages of 64 KiB
+		opts.Runtime.MaxMemoryPages = uint32(envUint("AMBY_WASM_MEMORY_MB", 64) * 16) // pages of 64 KiB
 	}
 	if opts.Runtime.CallTimeout <= 0 {
-		opts.Runtime.CallTimeout = time.Duration(envInt("MOVIECLAW_WASM_TIMEOUT_MS", 5000)) * time.Millisecond
+		opts.Runtime.CallTimeout = time.Duration(envInt("AMBY_WASM_TIMEOUT_MS", 5000)) * time.Millisecond
 	}
 	if opts.Runtime.EventTimeout <= 0 {
-		opts.Runtime.EventTimeout = time.Duration(envInt("MOVIECLAW_WASM_EVENT_TIMEOUT_MS", 30000)) * time.Millisecond
+		opts.Runtime.EventTimeout = time.Duration(envInt("AMBY_WASM_EVENT_TIMEOUT_MS", 30000)) * time.Millisecond
 	}
 	if opts.Runtime.Fuel == 0 {
-		opts.Runtime.Fuel = envUint("MOVIECLAW_WASM_FUEL", 200000)
+		opts.Runtime.Fuel = envUint("AMBY_WASM_FUEL", 200000)
 	}
 	if opts.Runtime.MaxInstances <= 0 {
-		opts.Runtime.MaxInstances = envInt("MOVIECLAW_WASM_MAX_INSTANCES", 4)
+		opts.Runtime.MaxInstances = envInt("AMBY_WASM_MAX_INSTANCES", 4)
 	}
 	svc := &Service{
 		db:               opts.DB,

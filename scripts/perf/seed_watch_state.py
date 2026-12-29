@@ -27,13 +27,13 @@ iOS 性能实验室（``ios_lab.sh``）的媒体库首页有两行完全由「�
   成员的「我的订阅」只看自己发起 + 关注的；
 - 12 个收藏、5 个续播点、3 部关注剧的观看历史。
 
-写入走 ``movieclaw_db.models`` 的 ORM 模型（与服务层同一套约束，唯一键冲突会当场
+写入走 ``amby_db.models`` 的 ORM 模型（与服务层同一套约束，唯一键冲突会当场
 报错）。本地图片资产复用离线假图床（fake_image_origin.py）的底图池，硬链到
 ``<METADATA_DIR>/images/<条目 id>/``，与刮削管线的落盘布局一致。
 
 用法::
 
-    PYTHONPATH=src python scripts/perf/seed_watch_state.py --db <lab>/data/movieclaw.db \\
+    PYTHONPATH=src python scripts/perf/seed_watch_state.py --db <lab>/data/amby.db \\
         --metadata-dir <lab>/data/metadata --pool-dir <lab>/origin-pool --member member
 """
 
@@ -50,7 +50,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, event, text
 from sqlmodel import Session
 
-from movieclaw_db.models import PlaybackState, SubscriptionFollower, utcnow
+from amby_db.models import PlaybackState, SubscriptionFollower, utcnow
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fake_image_origin import ImagePool, spec_for  # noqa: E402  同目录的图片生成器

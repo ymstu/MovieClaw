@@ -291,7 +291,7 @@ export class AgentTranscript {
   }
 }
 
-/** 实时事件（SSE data 载荷，见后端 `movieclaw_agent/events.py`） */
+/** 实时事件（SSE data 载荷，见后端 `amby_agent/events.py`） */
 export class AgentStreamEvent {
   readonly type: string;
   readonly delta: string;

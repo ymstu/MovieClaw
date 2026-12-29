@@ -2,7 +2,7 @@
 
 The player now skips ads by itself and learns which shows you skip the intro on. Your playback speed is remembered per title, and the app finds your server on the network more often.
 
-> ✅ Works with MovieClaw Server 0.33.0 or later, the same as 0.5.0. Remembering intros needs Server 0.41.0. The app offers this update itself, or download it from https://movieclaw.io/download/android.apk.
+> ✅ Works with Amby Server 0.33.0 or later, the same as 0.5.0. Remembering intros needs Server 0.41.0. The app offers this update itself, or download it from https://amby.io/download/android.apk.
 
 ### Highlights
 
@@ -29,7 +29,7 @@ The speed you picked used to reset with every new video. Now it is remembered pe
 
 - **Finding the server**: the server shows up when signing in even with Jellyfin compatibility off (Server 0.41.0), and the app keeps the port the server reports. Typing just an address like 192.168.1.10 tries port 3000, then 80, then https.
 
-Full changes: [android-v0.5.0 → android-v0.6.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.5.0...android-v0.6.0).
+Full changes: [android-v0.5.0 → android-v0.6.0](https://github.com/amby/Amby/compare/android-v0.5.0...android-v0.6.0).
 
 ---
 
@@ -39,7 +39,7 @@ Full changes: [android-v0.5.0 → android-v0.6.0](https://github.com/movieclaw/M
 
 播放器现在会自动跳过广告，也会记住你在哪些剧里跳过片头。播放速度按片子记住，App 在局域网里也更容易找到服务器。
 
-> ✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用，与 0.5.0 相同。记住片头需要服务器 0.41.0。App 会自己提示这次更新，也可以从 https://movieclaw.io/download/android.apk 下载。
+> ✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用，与 0.5.0 相同。记住片头需要服务器 0.41.0。App 会自己提示这次更新，也可以从 https://amby.io/download/android.apk 下载。
 
 ### 本版亮点
 
@@ -66,4 +66,4 @@ Full changes: [android-v0.5.0 → android-v0.6.0](https://github.com/movieclaw/M
 
 - **找服务器**：服务器关掉 Jellyfin 兼容时，登录时也能找到它（需要服务器 0.41.0），并沿用服务器报来的端口。只填 192.168.1.10 这样的地址时，会依次试 3000 端口、80 端口和 https。
 
-完整改动：[android-v0.5.0 → android-v0.6.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.5.0...android-v0.6.0)。
+完整改动：[android-v0.5.0 → android-v0.6.0](https://github.com/amby/Amby/compare/android-v0.5.0...android-v0.6.0)。

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
+from amby_api.core.config import get_settings
 
 _BASE = "/api/v1/libraries"
 
@@ -50,10 +50,10 @@ def client(tmp_path: Path, media_dir: Path, monkeypatch):
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.api.routes import libraries as library_routes
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.api.routes import libraries as library_routes
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     async def skip_initial_scan(*_args, **_kwargs) -> None:  # noqa: ANN002, ANN003
         """封面用例不执行异步扫描。"""
@@ -171,7 +171,7 @@ def test_upload_rejects_bad_input(
 
 def test_upload_rejects_oversized(client: TestClient, tmp_path: Path) -> None:
     """超过体积上限在解码前就挡下（防滥用硬闸）。"""
-    from movieclaw_api.services.library.cover import MAX_UPLOAD_BYTES
+    from amby_api.services.library.cover import MAX_UPLOAD_BYTES
 
     library_id = _create(client, tmp_path)
     blob = b"\xff" * (MAX_UPLOAD_BYTES + 1)

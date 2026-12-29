@@ -58,8 +58,8 @@ export const GALLERY_PAGE_SIZE = 24;
  */
 export const GALLERY_LOAD_MARGIN = "1200px 0px";
 
-const MODE_STORAGE_KEY = "movieclaw.library.gallery-mode";
-const GROUPED_STORAGE_KEY = "movieclaw.library.gallery-grouped";
+const MODE_STORAGE_KEY = "amby.library.gallery-mode";
+const GROUPED_STORAGE_KEY = "amby.library.gallery-grouped";
 
 function readStoredFlag(key: string, fallback: boolean): boolean {
   try {

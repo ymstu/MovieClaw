@@ -1,16 +1,16 @@
 #!/bin/bash
 # =============================================================================
-# movieclaw 容器入口：Go 单二进制服务 + nginx 前门。
+# amby 容器入口：Go 单二进制服务 + nginx 前门。
 #
 # 进程模型：
-#   - nginx 监听对外唯一端口（默认 3000，可经环境变量 MOVIECLAW_WEB_PORT 或
+#   - nginx 监听对外唯一端口（默认 3000，可经环境变量 AMBY_WEB_PORT 或
 #     应用内「设置 → 应用设置」改，解析规则见 docker/resolve-web-port.sh），
 #     容器启动第一件事就是拉起它，并在容器整个生命周期内常驻。路由见
 #     docker/nginx.conf.template：/api/v1 与 Jellyfin 命名空间直达
-#     Go 后端，其余页面与静态资源也由 Go 进程托管（MOVIECLAW_WEB_DIR）；
+#     Go 后端，其余页面与静态资源也由 Go 进程托管（AMBY_WEB_DIR）；
 #     启动/重启窗口内 nginx 回「正在启动」占位页与 503，端口永不消失。
-#   - Go 后端（movieclaw 单二进制）监听容器内 127.0.0.1:8000，可经
-#     MOVIECLAW_API_PORT 改内部端口以避开 host 网络下的宿主端口冲突。
+#   - Go 后端（amby 单二进制）监听容器内 127.0.0.1:8000，可经
+#     AMBY_API_PORT 改内部端口以避开 host 网络下的宿主端口冲突。
 #   - 后端以约定码 42 退出表示「设置页请求的重启」：只重启服务进程，保持
 #     当前代码来源；重启失败升级为完整重启（重新解析 overlay）。
 #   - 后端以约定码 43 退出表示「应用内更新/回退后的全量重启」：重新解析
@@ -19,13 +19,13 @@
 #     启动后读取并在 UI 外显——无人值守的自愈不能悄无声息。
 #
 # 代码来源解析（应用内更新机制，docs/design/in-app-update.md）：
-#   镜像内 /app/bin/movieclaw 是基线二进制，永远完整可运行；
+#   镜像内 /app/bin/amby 是基线二进制，永远完整可运行；
 #   /app/data/updates/versions/v<ver>/ 是应用内更新下载的 overlay（data 卷上，
-#   容器重建不丢），包含 movieclaw 与 manifest.json。本脚本启动时按
+#   容器重建不丢），包含 amby 与 manifest.json。本脚本启动时按
 #   current → previous → 基线 的顺序解析出实际启动的二进制——更新从不覆盖
 #   镜像内文件，只改变启动指向。
 #   overlay 必须通过 manifest 完整性、runtime 兼容校验（requires_runtime 与
-#   镜像的 /etc/movieclaw-runtime 一致）且未被标记 bad 才会被采用；启动后
+#   镜像的 /etc/amby-runtime 一致）且未被标记 bad 才会被采用；启动后
 #   短时间内连续失败 2 次的 overlay 会被标记为 bad 并自动回落。
 #
 # 本脚本烧在镜像里、无法应用内更新，因此只保留最小且稳定的逻辑：解析启动
@@ -33,48 +33,48 @@
 # 切换/回退）都在可更新的 Go 后端代码里（internal/update）。
 #
 # 测试钩子：`entrypoint.sh resolve` 只打印解析结果不拉进程；路径可用
-# MOVIECLAW_APP_ROOT / MOVIECLAW_DATA_DIR / MOVIECLAW_RUNTIME_FILE 覆盖，
+# AMBY_APP_ROOT / AMBY_DATA_DIR / AMBY_RUNTIME_FILE 覆盖，
 # 供 Go 镜像契约测试在临时目录里验证解析矩阵。
 # =============================================================================
 set -euo pipefail
 
-APP_ROOT="${MOVIECLAW_APP_ROOT:-/app}"
-DATA_DIR="${MOVIECLAW_DATA_DIR:-$APP_ROOT/data}"
-RUNTIME_FILE="${MOVIECLAW_RUNTIME_FILE:-/etc/movieclaw-runtime}"
-UPDATES_DIR="${MOVIECLAW_UPDATES_DIR:-$DATA_DIR/updates}"
+APP_ROOT="${AMBY_APP_ROOT:-/app}"
+DATA_DIR="${AMBY_DATA_DIR:-$APP_ROOT/data}"
+RUNTIME_FILE="${AMBY_RUNTIME_FILE:-/etc/amby-runtime}"
+UPDATES_DIR="${AMBY_UPDATES_DIR:-$DATA_DIR/updates}"
 STATE_DIR="$UPDATES_DIR/state"
-WEB_PORT_FILE="${MOVIECLAW_WEB_PORT_FILE:-$DATA_DIR/config/web-port}"
-export MOVIECLAW_WEB_PORT_FILE="$WEB_PORT_FILE"
+WEB_PORT_FILE="${AMBY_WEB_PORT_FILE:-$DATA_DIR/config/web-port}"
+export AMBY_WEB_PORT_FILE="$WEB_PORT_FILE"
 # overlay 启动失败的判定窗口与次数：启动后不足 GRACE 秒即退出算「启动失败」，
 # 同一版本连续失败 MAX 次即标记 bad 并回落。
-STARTUP_GRACE_SECONDS="${MOVIECLAW_STARTUP_GRACE_SECONDS:-60}"
+STARTUP_GRACE_SECONDS="${AMBY_STARTUP_GRACE_SECONDS:-60}"
 MAX_STARTUP_FAILURES=2
-API_STARTUP_TIMEOUT_SECONDS="${MOVIECLAW_API_STARTUP_TIMEOUT_SECONDS:-300}"
+API_STARTUP_TIMEOUT_SECONDS="${AMBY_API_STARTUP_TIMEOUT_SECONDS:-300}"
 # 设置页请求重启时服务已运行过，应很快恢复；失败后升级为完整启动/回退。
-API_RESTART_TIMEOUT_SECONDS="${MOVIECLAW_API_RESTART_TIMEOUT_SECONDS:-60}"
-HEALTHCHECK_INTERVAL_SECONDS="${MOVIECLAW_HEALTHCHECK_INTERVAL_SECONDS:-10}"
-HEALTHCHECK_FAILURE_THRESHOLD="${MOVIECLAW_HEALTHCHECK_FAILURE_THRESHOLD:-6}"
-SHUTDOWN_GRACE_SECONDS="${MOVIECLAW_SHUTDOWN_GRACE_SECONDS:-20}"
+API_RESTART_TIMEOUT_SECONDS="${AMBY_API_RESTART_TIMEOUT_SECONDS:-60}"
+HEALTHCHECK_INTERVAL_SECONDS="${AMBY_HEALTHCHECK_INTERVAL_SECONDS:-10}"
+HEALTHCHECK_FAILURE_THRESHOLD="${AMBY_HEALTHCHECK_FAILURE_THRESHOLD:-6}"
+SHUTDOWN_GRACE_SECONDS="${AMBY_SHUTDOWN_GRACE_SECONDS:-20}"
 
 # Go 服务内部监听口（只给 nginx 反代用；host 网络下也占用宿主端口）
-API_PORT="${MOVIECLAW_API_PORT:-8000}"
+API_PORT="${AMBY_API_PORT:-8000}"
 if [[ ! "$API_PORT" =~ ^[0-9]{1,5}$ ]] || [ "$API_PORT" -lt 1 ] || [ "$API_PORT" -gt 65535 ]; then
-    echo "[entrypoint] MOVIECLAW_API_PORT 非法：${API_PORT}，须为 1–65535 的端口。" >&2
+    echo "[entrypoint] AMBY_API_PORT 非法：${API_PORT}，须为 1–65535 的端口。" >&2
     exit 1
 fi
 
 # 基线二进制与静态前端目录；overlay 命中时改指版本目录。
-BASELINE_BIN="${MOVIECLAW_BASELINE_BIN:-$APP_ROOT/bin/movieclaw}"
-BASELINE_WEB_DIR="${MOVIECLAW_BASELINE_WEB_DIR:-$APP_ROOT/web}"
+BASELINE_BIN="${AMBY_BASELINE_BIN:-$APP_ROOT/bin/amby}"
+BASELINE_WEB_DIR="${AMBY_BASELINE_WEB_DIR:-$APP_ROOT/web}"
 
 API_HEALTH_URL="http://127.0.0.1:$API_PORT/api/v1/health"
 # 对外完整链路探测：nginx → Go，即用户/Docker healthcheck 实际走的路径。
 FRONT_HEALTH_URL=""
 
-NGINX_BIN="${MOVIECLAW_NGINX_BIN:-nginx}"
-NGINX_TEMPLATE="${MOVIECLAW_NGINX_TEMPLATE:-/etc/movieclaw/nginx.conf.template}"
-NGINX_ASSETS_DIR="${MOVIECLAW_NGINX_ASSETS_DIR:-/usr/share/movieclaw}"
-NGINX_RUN_DIR="${MOVIECLAW_NGINX_RUN_DIR:-/run/movieclaw}"
+NGINX_BIN="${AMBY_NGINX_BIN:-nginx}"
+NGINX_TEMPLATE="${AMBY_NGINX_TEMPLATE:-/etc/amby/nginx.conf.template}"
+NGINX_ASSETS_DIR="${AMBY_NGINX_ASSETS_DIR:-/usr/share/amby}"
+NGINX_RUN_DIR="${AMBY_NGINX_RUN_DIR:-/run/amby}"
 # 看门狗以此约定码退出；主循环会把它转换成容器失败退出，不能与后端的 42/43
 # 重启约定混用。
 HEALTH_WATCHDOG_EXIT_CODE=75
@@ -89,7 +89,7 @@ fi
 case "$RUNTIME_VERSION" in
     ''|*[!0-9]*) RUNTIME_VERSION=0 ;;
 esac
-export MOVIECLAW_RUNTIME_VERSION="$RUNTIME_VERSION"
+export AMBY_RUNTIME_VERSION="$RUNTIME_VERSION"
 
 # ---------------------------------------------------------------------------
 # 对外端口解析
@@ -98,7 +98,7 @@ export MOVIECLAW_RUNTIME_VERSION="$RUNTIME_VERSION"
 # Docker 的 HEALTHCHECK 调用的是同一个脚本——「nginx 监听的口」与「健康检查
 # 探的口」必须永远是同一个。
 _ENTRYPOINT_DIR="$(dirname -- "${BASH_SOURCE[0]}")"
-PORT_RESOLVER="${MOVIECLAW_PORT_RESOLVER:-${_ENTRYPOINT_DIR%/}/resolve-web-port.sh}"
+PORT_RESOLVER="${AMBY_PORT_RESOLVER:-${_ENTRYPOINT_DIR%/}/resolve-web-port.sh}"
 WEB_PORT=3000
 WEB_PORT_SOURCE=default
 
@@ -123,7 +123,7 @@ apply_resolved_web_port() {
 
 resolve_web_port() {
     if [ ! -r "$PORT_RESOLVER" ]; then
-        echo "[entrypoint] 找不到端口解析脚本 ${PORT_RESOLVER}：本次退回默认端口 3000，MOVIECLAW_WEB_PORT 与应用内端口设置都不会生效（镜像可能不完整）。" >&2
+        echo "[entrypoint] 找不到端口解析脚本 ${PORT_RESOLVER}：本次退回默认端口 3000，AMBY_WEB_PORT 与应用内端口设置都不会生效（镜像可能不完整）。" >&2
     fi
     apply_resolved_web_port
     # 试绑只对"新"端口有意义：nginx 常驻，运行期（43 全量重启）重新解析出的
@@ -171,8 +171,8 @@ overlay_version_if_valid() {
         echo "[entrypoint] overlay $dir 缺少 manifest.json，忽略该版本" >&2
         return 0
     fi
-    if [ ! -f "$dir/movieclaw" ] || [ ! -x "$dir/movieclaw" ]; then
-        echo "[entrypoint] overlay $dir 缺少可执行的 movieclaw，忽略该版本" >&2
+    if [ ! -f "$dir/amby" ] || [ ! -x "$dir/amby" ]; then
+        echo "[entrypoint] overlay $dir 缺少可执行的 amby，忽略该版本" >&2
         return 0
     fi
     if ! grep -Eq '"files"[[:space:]]*:' "$manifest"; then
@@ -207,7 +207,7 @@ overlay_version_if_valid() {
 # 解析启动指向，结果写入全局变量并导出给子进程（后端靠这些感知运行形态）：
 #   ACTIVE_SOURCE=overlay|baseline  ACTIVE_VERSION（overlay 时非空）
 #   ACTIVE_CODE_ROOT（基线为 $APP_ROOT，overlay 为版本目录）
-#   ACTIVE_BINARY（实际启动的 movieclaw 路径）
+#   ACTIVE_BINARY（实际启动的 amby 路径）
 #   ACTIVE_WEB_DIR（静态前端根目录；overlay 自带 web/ 时优先用 overlay）
 resolve_code() {
     ACTIVE_SOURCE=baseline
@@ -224,7 +224,7 @@ resolve_code() {
             ACTIVE_SOURCE=overlay
             ACTIVE_VERSION="$version"
             ACTIVE_CODE_ROOT="$(cd -P -- "$target" && pwd -P)"
-            ACTIVE_BINARY="$ACTIVE_CODE_ROOT/movieclaw"
+            ACTIVE_BINARY="$ACTIVE_CODE_ROOT/amby"
             if [ -d "$ACTIVE_CODE_ROOT/web" ]; then
                 ACTIVE_WEB_DIR="$ACTIVE_CODE_ROOT/web"
             fi
@@ -235,17 +235,17 @@ resolve_code() {
         fi
     done
 
-    export MOVIECLAW_CODE_SOURCE="$ACTIVE_SOURCE"
-    export MOVIECLAW_CODE_ROOT="$ACTIVE_CODE_ROOT"
+    export AMBY_CODE_SOURCE="$ACTIVE_SOURCE"
+    export AMBY_CODE_ROOT="$ACTIVE_CODE_ROOT"
     # 更新目录以 entrypoint 的 DATA_DIR 为唯一事实源导出给后端，堵死
     # 「更新装到 A 目录、启动解析 B 目录」的 split-brain
-    export MOVIECLAW_UPDATES_DIR="$UPDATES_DIR"
-    export MOVIECLAW_APP_ROOT="$APP_ROOT"
-    export MOVIECLAW_WEB_DIR="$ACTIVE_WEB_DIR"
+    export AMBY_UPDATES_DIR="$UPDATES_DIR"
+    export AMBY_APP_ROOT="$APP_ROOT"
+    export AMBY_WEB_DIR="$ACTIVE_WEB_DIR"
     if [ -n "$ACTIVE_VERSION" ]; then
-        export MOVIECLAW_OVERLAY_VERSION="$ACTIVE_VERSION"
+        export AMBY_OVERLAY_VERSION="$ACTIVE_VERSION"
     else
-        unset MOVIECLAW_OVERLAY_VERSION || true
+        unset AMBY_OVERLAY_VERSION || true
     fi
 }
 
@@ -422,17 +422,17 @@ wait_for_health() {
 }
 
 start_service() {
-    echo "[entrypoint] 启动服务 (movieclaw, 127.0.0.1:$API_PORT)……来源：$ACTIVE_SOURCE${ACTIVE_VERSION:+ v$ACTIVE_VERSION}"
+    echo "[entrypoint] 启动服务 (amby, 127.0.0.1:$API_PORT)……来源：$ACTIVE_SOURCE${ACTIVE_VERSION:+ v$ACTIVE_VERSION}"
     API_START_TS="$(date +%s)"
     APP_HOST=127.0.0.1 APP_PORT="$API_PORT" \
-        MOVIECLAW_DATA_DIR="$DATA_DIR" \
-        MOVIECLAW_APP_ROOT="$APP_ROOT" \
-        MOVIECLAW_UPDATES_DIR="$UPDATES_DIR" \
-        MOVIECLAW_WEB_PORT_FILE="$WEB_PORT_FILE" \
-        MOVIECLAW_WEB_DIR="$ACTIVE_WEB_DIR" \
-        MOVIECLAW_RUNTIME_VERSION="$RUNTIME_VERSION" \
-        MOVIECLAW_CODE_SOURCE="$ACTIVE_SOURCE" \
-        MOVIECLAW_CODE_ROOT="$ACTIVE_CODE_ROOT" \
+        AMBY_DATA_DIR="$DATA_DIR" \
+        AMBY_APP_ROOT="$APP_ROOT" \
+        AMBY_UPDATES_DIR="$UPDATES_DIR" \
+        AMBY_WEB_PORT_FILE="$WEB_PORT_FILE" \
+        AMBY_WEB_DIR="$ACTIVE_WEB_DIR" \
+        AMBY_RUNTIME_VERSION="$RUNTIME_VERSION" \
+        AMBY_CODE_SOURCE="$ACTIVE_SOURCE" \
+        AMBY_CODE_ROOT="$ACTIVE_CODE_ROOT" \
         "$ACTIVE_BINARY" &
     API_PID=$!
 }

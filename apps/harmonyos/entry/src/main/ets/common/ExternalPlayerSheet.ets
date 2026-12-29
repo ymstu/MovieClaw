@@ -4,7 +4,7 @@ import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from './GlassControls';
 import { Haptics } from './Haptics';
 import { AppModel } from './AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   PlaybackExternalLinkView,
   PlaybackExternalSubtitleView
@@ -35,7 +35,7 @@ export struct ExternalPlayerSheet {
   }
 
   private async fetchLink(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.mediaItemId <= 0) {
       this.loading = false;
       this.errorText = '当前未连接服务器';

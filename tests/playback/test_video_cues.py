@@ -11,17 +11,17 @@ import asyncio
 import pytest
 from test_container_index import _build_mkv  # 同目录的 MKV 拼装工具
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.playback import video_cues
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, FileState, LibraryFile
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback import container_index as ci
+from amby_api.core.config import get_settings
+from amby_api.services.playback import video_cues
+from amby_db.engine import get_database
+from amby_db.models import FileSource, FileState, LibraryFile
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback import container_index as ci
 
 
 @pytest.fixture(autouse=True)
 def _cues_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv("MOVIECLAW_PLAYBACK_CUES_CACHE_DIR", str(tmp_path / "cues"))
+    monkeypatch.setenv("AMBY_PLAYBACK_CUES_CACHE_DIR", str(tmp_path / "cues"))
     get_settings.cache_clear()
     video_cues._pending.clear()
     yield

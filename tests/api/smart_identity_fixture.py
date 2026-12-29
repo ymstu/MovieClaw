@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, patch
 
 from sqlmodel import select
 
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_db.models import (
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_db.models import (
     MediaItem,
     SiteTorrent,
     Subscription,
@@ -14,7 +14,7 @@ from movieclaw_db.models import (
     WantedItem,
     utcnow,
 )
-from movieclaw_matcher.smart import SmartPolicy
+from amby_matcher.smart import SmartPolicy
 
 
 async def seed_identity_case(session, *, verified=False):
@@ -103,7 +103,7 @@ async def seed_identity_case(session, *, verified=False):
         return candidate
 
     with patch(
-        "movieclaw_api.services.subscription.matching.fetch_external_ids",
+        "amby_api.services.subscription.matching.fetch_external_ids",
         new=AsyncMock(side_effect=no_external_detail),
     ):
         result = await evaluate_and_dispatch(

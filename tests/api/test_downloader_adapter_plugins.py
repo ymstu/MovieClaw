@@ -14,20 +14,20 @@ from functools import partial
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
-from movieclaw_downloader import DownloaderConfig, DownloadRequest, create_downloader
-from movieclaw_downloader.exceptions import DownloaderDeleteError
-from movieclaw_downloader.models import DownloaderLimits
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
+from amby_downloader import DownloaderConfig, DownloadRequest, create_downloader
+from amby_downloader.exceptions import DownloaderDeleteError
+from amby_downloader.models import DownloaderLimits
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 
 PLUGIN = """
 from pydantic import BaseModel, Field, SecretStr
 
-from movieclaw_sdk import plugin
-from movieclaw_sdk.downloaders import (
+from amby_sdk import plugin
+from amby_sdk.downloaders import (
     DOWNLOADER_ADAPTERS,
     BaseDownloader,
     DownloaderAdapter,
@@ -126,14 +126,14 @@ async def apply(ctx) -> None:
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch):
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'dl.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     reset_setting_store()
@@ -153,7 +153,7 @@ def client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -252,7 +252,7 @@ def test_connection_fields_are_limited_to_the_stored_columns() -> None:
     """连接参数只能落进下载器配置已有的三栏；多出来的字段没处存，登记时就拒绝。"""
     from pydantic import BaseModel
 
-    from movieclaw_downloader.registry import DownloaderAdapter
+    from amby_downloader.registry import DownloaderAdapter
 
     class Extra(BaseModel):
         url: str

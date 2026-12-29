@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/clierr"
 )
 
 // unauthorized 起一个只会回 401 的服务端，用来观察 CLI 侧的错误映射。
@@ -54,12 +54,12 @@ func TestUnauthorizedHintFollowsCredentialSource(t *testing.T) {
 	server := unauthorized(t, `{"success":false,"code":"UNAUTHORIZED","message":"令牌无效或已吊销"}`)
 
 	t.Run("凭证来自环境变量", func(t *testing.T) {
-		t.Setenv("MOVIECLAW_TOKEN", "mclaw_被吊销的令牌")
+		t.Setenv("AMBY_TOKEN", "mclaw_被吊销的令牌")
 		cliErr := requestErr(t, server)
 		if cliErr.ExitCode != clierr.Auth {
 			t.Errorf("退出码应当是认证失败：%d", cliErr.ExitCode)
 		}
-		if !strings.Contains(cliErr.Hint, "MOVIECLAW_TOKEN") {
+		if !strings.Contains(cliErr.Hint, "AMBY_TOKEN") {
 			t.Errorf("没点名当前凭证来自哪个环境变量：%q", cliErr.Hint)
 		}
 		if !strings.Contains(cliErr.Hint, "吊销") {
@@ -71,8 +71,8 @@ func TestUnauthorizedHintFollowsCredentialSource(t *testing.T) {
 	})
 
 	t.Run("凭证来自本地文件", func(t *testing.T) {
-		t.Setenv("MOVIECLAW_TOKEN", "")
-		t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
+		t.Setenv("AMBY_TOKEN", "")
+		t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
 		cliErr := requestErr(t, server)
 		if !strings.Contains(cliErr.Hint, "mclaw login") {
 			t.Errorf("没有环境变量时应当指向配对：%q", cliErr.Hint)
@@ -83,7 +83,7 @@ func TestUnauthorizedHintFollowsCredentialSource(t *testing.T) {
 // TestUnauthorizedPassesServerMessageThrough 校验服务端说了具体原因就用它的话，
 // 别用「未登录或会话已过期」把「令牌已吊销」这种确切结论盖掉。
 func TestUnauthorizedPassesServerMessageThrough(t *testing.T) {
-	t.Setenv("MOVIECLAW_TOKEN", "mclaw_x")
+	t.Setenv("AMBY_TOKEN", "mclaw_x")
 	server := unauthorized(t, `{"success":false,"code":"UNAUTHORIZED","message":"令牌无效或已吊销"}`)
 	if got := requestErr(t, server).Message; got != "令牌无效或已吊销" {
 		t.Errorf("服务端的具体原因被盖掉了：%q", got)
@@ -109,7 +109,7 @@ func recorder(t *testing.T) (string, *http.Header) {
 // Go 标准库的 Go-http-client/1.1，设备列表里看不出这是哪个客户端、哪个版本。
 func TestRequestsCarryUserAgent(t *testing.T) {
 	server, seen := recorder(t)
-	t.Setenv("MOVIECLAW_TOKEN", "mclaw_x")
+	t.Setenv("AMBY_TOKEN", "mclaw_x")
 	previous := Version
 	Version = "9.9.9"
 	t.Cleanup(func() { Version = previous })
@@ -133,7 +133,7 @@ func TestRequestsCarryUserAgent(t *testing.T) {
 // CI，要是被 logout 顺手注销，别处会莫名其妙掉线。
 func TestNewWithTokenIgnoresEnvironment(t *testing.T) {
 	server, seen := recorder(t)
-	t.Setenv("MOVIECLAW_TOKEN", "mclaw_env")
+	t.Setenv("AMBY_TOKEN", "mclaw_env")
 
 	client, err := NewWithToken(server, "mclaw_local", 5*time.Second, false)
 	if err != nil {
@@ -150,9 +150,9 @@ func TestNewWithTokenIgnoresEnvironment(t *testing.T) {
 // TestTokenForPrefersEnv 校验环境变量优先于落盘凭证——这是 Agent 工作区与
 // 无人值守环境的主通道，且此时完全不读凭证文件（只读文件系统里也能跑）。
 func TestTokenForPrefersEnv(t *testing.T) {
-	t.Setenv("MOVIECLAW_TOKEN", "mclaw_来自环境变量")
+	t.Setenv("AMBY_TOKEN", "mclaw_来自环境变量")
 	// 指向一个不存在的目录：真去读凭证文件的话这里会暴露出来
-	t.Setenv("MOVIECLAW_CONFIG_DIR", "/nonexistent/movieclaw-config")
+	t.Setenv("AMBY_CONFIG_DIR", "/nonexistent/amby-config")
 
 	token, err := TokenFor("http://192.168.1.10:3000")
 	if err != nil {

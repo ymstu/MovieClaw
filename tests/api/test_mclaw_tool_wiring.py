@@ -7,16 +7,16 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_agent.tools.mclaw import DESCRIPTION
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.mclaw_tool import (
+from amby_agent.tools.mclaw import DESCRIPTION
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.mclaw_tool import (
     _DOMAIN_LINES,
     render_service_block,
     spec_domains,
 )
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _SNAPSHOT = Path(__file__).parent / "mclaw_tool_description_snapshot.txt"
 _SERVICE_SNAPSHOT = Path(__file__).parent / "mclaw_service_block_snapshot.txt"
@@ -135,7 +135,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -151,7 +151,7 @@ def test_agent_token_cannot_start_or_send_session_message(client: TestClient) ->
     """Agent 令牌不能开始会话或发送消息，且硬闸先于资源/模型校验。"""
     import asyncio
 
-    from movieclaw_api.services import auth as auth_service
+    from amby_api.services import auth as auth_service
 
     token = asyncio.run(auth_service.issue_agent_token("sess-x"))
 
@@ -183,7 +183,7 @@ def test_agent_token_cannot_stop_its_own_session(client: TestClient) -> None:
     """即使绕过 mclaw 工具直调 API，当前 Agent 也不能自我终止。"""
     import asyncio
 
-    from movieclaw_api.services import auth as auth_service
+    from amby_api.services import auth as auth_service
 
     token = asyncio.run(auth_service.issue_agent_token("sess-x"))
     fresh = TestClient(client.app, headers={"Accept-Language": "zh-Hans"})

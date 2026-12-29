@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/procmetrics"
+	"github.com/amby/amby/server/internal/procmetrics"
 )
 
 type fakeProcessResourceSampler struct {

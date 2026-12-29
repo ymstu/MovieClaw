@@ -11,10 +11,10 @@ from datetime import timedelta
 from tests.api.smart_memory_fixture import MOVIES, ROUTES, SHOWS
 from tests.api.test_subscription_pipeline import _fake_tmdb
 
-from movieclaw_api.api.routes import subscriptions
-from movieclaw_api.app import create_app
-from movieclaw_api.services import media_discover
-from movieclaw_media.service import MediaDiscoverService
+from amby_api.api.routes import subscriptions
+from amby_api.app import create_app
+from amby_api.services import media_discover
+from amby_media.service import MediaDiscoverService
 
 # Isolated i18n wait scenarios use unambiguous ASCII original titles for TV releases.
 if os.environ.get("MC_LAB_SMART_SELECTION") == "1":
@@ -58,11 +58,11 @@ async def release(
     （如 ``中字,DoVi``），用来造「不要杜比视界 Profile 5」的验收场景。"""
     from sqlmodel import select
 
-    from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import SiteTorrent, Subscription, WantedItem
-    from movieclaw_db.models.base import utcnow
-    from movieclaw_db.models.site_torrent import TorrentSource
+    from amby_api.services.subscription.matching import evaluate_and_dispatch
+    from amby_db.engine import get_database
+    from amby_db.models import SiteTorrent, Subscription, WantedItem
+    from amby_db.models.base import utcnow
+    from amby_db.models.site_torrent import TorrentSource
 
     data = (MOVIES if kind == "movie" else SHOWS)[tmdb_id]
     original = data.get("original_title") or data.get("original_name")
@@ -119,8 +119,8 @@ async def release(
 @app.post("/__lab/evaluate/{subscription_id}")
 async def evaluate(subscription_id: int):
     """到期扫描：让「这次先下原版」之类的人工请求立即被处理。"""
-    from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-    from movieclaw_db.engine import get_database
+    from amby_api.services.subscription.matching import evaluate_and_dispatch
+    from amby_db.engine import get_database
 
     async with get_database().session() as session:
         result = await evaluate_and_dispatch(

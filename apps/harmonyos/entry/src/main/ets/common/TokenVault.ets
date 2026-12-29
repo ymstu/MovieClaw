@@ -18,7 +18,7 @@ import { preferences } from '@kit.ArkData';
  * 只为「退出全部账号」时能枚举出所有条目；令牌本身只存在关键资产里。
  */
 export class TokenVault {
-  private static readonly indexStoreName: string = 'movieclaw_token_index';
+  private static readonly indexStoreName: string = 'amby_token_index';
   private static readonly indexKey: string = 'aliases';
 
   private static indexStore: preferences.Preferences | null = null;

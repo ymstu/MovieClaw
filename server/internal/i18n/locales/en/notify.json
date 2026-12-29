@@ -26,7 +26,7 @@
   "update": {
     "inApp": "Update under Settings > Updates and maintenance.",
     "docker": "This version requires updating the Docker image. See Settings > Updates and maintenance for instructions.",
-    "title": "MovieClaw {version} is available"
+    "title": "Amby {version} is available"
   },
   "tips": {
     "prewarmTitle": "Precut clips for smoother trailers and browsing",
@@ -58,7 +58,7 @@
     "alertResolvedTitle": "Problem resolved",
     "alertResolvedDescription": "Replace the original notification with a quiet resolution notice when the problem disappears",
     "updateTitle": "New version available",
-    "updateDescription": "Notify once for each new MovieClaw version",
+    "updateDescription": "Notify once for each new Amby version",
     "tipTitle": "Tips",
     "tipDescription": "Notify once when a setting could improve your experience, such as precutting clips for browsing and TV trailers"
   },
@@ -140,7 +140,7 @@
     "unknown": "Unknown reason"
   },
   "downloaderPaths": {
-    "title": "MovieClaw cannot see the download directory for \"{name}\"",
+    "title": "Amby cannot see the download directory for \"{name}\"",
     "body": "The connection works, but {count, plural, one {# mapped local path is} other {# mapped local paths are}} unavailable. Completed downloads cannot be imported. {detail}"
   },
   "siteSyncStopped": {
@@ -162,16 +162,16 @@
     "title": "{status, select, auth_expired {Sign in again to cloud drive \"{name}\"} other {The API for cloud drive \"{name}\" has changed}}"
   },
   "landingGroup": {
-    "title": "MovieClaw cannot see directory {path} for downloader \"{name}\"",
+    "title": "Amby cannot see directory {path} for downloader \"{name}\"",
     "body": "{detail}. {count, plural, one {# completed download is} other {# completed downloads are}} stuck in this directory ({size, number, 0.0} GB), affecting {subscriptions, plural, one {# subscription} other {# subscriptions}}. Automatic release replacement is paused for these subscriptions until the directory is accessible; downloading more releases would repeat the same content."
   },
   "landingFailed": {
     "title": "\"{name}\" finished downloading but cannot be imported",
-    "body": "{healthy, select, yes {\"{name}\" finished downloading. MovieClaw can see {path}, but \"{root}\" is missing. The files may have been moved or renamed in downloader \"{downloader}\". Check the task’s save location, or delete the task and download again.} other {\"{name}\" finished downloading, but MovieClaw cannot find it at {path}. {detail}}}"
+    "body": "{healthy, select, yes {\"{name}\" finished downloading. Amby can see {path}, but \"{root}\" is missing. The files may have been moved or renamed in downloader \"{downloader}\". Check the task’s save location, or delete the task and download again.} other {\"{name}\" finished downloading, but Amby cannot find it at {path}. {detail}}}"
   },
   "ingestFailed": {
     "title": "{count, plural, one {# entry failed} other {# entries failed}} to import from watch folder {path}",
-    "body": "{names}{overflow, select, yes { and other entries (# {count} total)} other {}} failed to process. MovieClaw will retry with backoff. See the list in Settings → Automatic import for details.",
+    "body": "{names}{overflow, select, yes { and other entries (# {count} total)} other {}} failed to process. Amby will retry with backoff. See the list in Settings → Automatic import for details.",
     "names": "{count, plural, =1 {\"{first}\"} =2 {\"{first}\", \"{second}\"} other {\"{first}\", \"{second}\", \"{third}\"}}"
   },
   "pluginRollback": {

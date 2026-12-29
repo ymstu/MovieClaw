@@ -15,13 +15,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import ADMIN
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     Library,
     LibraryFile,
@@ -32,7 +32,7 @@ from movieclaw_db.models import (
     MediaSeason,
     Person,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest.fixture
@@ -267,7 +267,7 @@ def seeded(tmp_path: Path, media_root: Path, monkeypatch) -> dict:
 
 @pytest.fixture
 def client(seeded, monkeypatch):
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as c:

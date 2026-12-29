@@ -91,14 +91,14 @@ func runHelperAPI() {
 			"binary":        os.Getenv("M6_API_BINARY"),
 			"app_host":      os.Getenv("APP_HOST"),
 			"app_port":      os.Getenv("APP_PORT"),
-			"code_source":   os.Getenv("MOVIECLAW_CODE_SOURCE"),
-			"code_root":     os.Getenv("MOVIECLAW_CODE_ROOT"),
-			"overlay":       os.Getenv("MOVIECLAW_OVERLAY_VERSION"),
-			"web_dir":       os.Getenv("MOVIECLAW_WEB_DIR"),
-			"runtime":       os.Getenv("MOVIECLAW_RUNTIME_VERSION"),
-			"updates_dir":   os.Getenv("MOVIECLAW_UPDATES_DIR"),
-			"data_dir":      os.Getenv("MOVIECLAW_DATA_DIR"),
-			"web_port_file": os.Getenv("MOVIECLAW_WEB_PORT_FILE"),
+			"code_source":   os.Getenv("AMBY_CODE_SOURCE"),
+			"code_root":     os.Getenv("AMBY_CODE_ROOT"),
+			"overlay":       os.Getenv("AMBY_OVERLAY_VERSION"),
+			"web_dir":       os.Getenv("AMBY_WEB_DIR"),
+			"runtime":       os.Getenv("AMBY_RUNTIME_VERSION"),
+			"updates_dir":   os.Getenv("AMBY_UPDATES_DIR"),
+			"data_dir":      os.Getenv("AMBY_DATA_DIR"),
+			"web_port_file": os.Getenv("AMBY_WEB_PORT_FILE"),
 			"process":       "api",
 		})
 		_ = os.WriteFile(snapshot, data, 0o644)
@@ -154,7 +154,7 @@ func runHelperAPI() {
 				_, _ = w.Write([]byte(`{"status":"ok"}`))
 				return
 			}
-			_, _ = w.Write([]byte(`{"status":"ok","service":"movieclaw","environment":"production","spec_hash":"dc322d18334ee750","version":"0.54.0","instance_id":null,"proof":null}`))
+			_, _ = w.Write([]byte(`{"status":"ok","service":"amby","environment":"production","spec_hash":"dc322d18334ee750","version":"0.54.0","instance_id":null,"proof":null}`))
 			return
 		}
 		w.WriteHeader(http.StatusOK)
@@ -264,9 +264,9 @@ func runHelperNginx() {
 				_, _ = w.Write([]byte(`{"success":false,"code":"APP_STARTING","message":"应用正在启动，请稍候","details":null}`))
 			} else {
 				w.Header().Set("Cache-Control", "no-store")
-				w.Header().Set("X-Movieclaw-Starting", "1")
+				w.Header().Set("X-Amby-Starting", "1")
 				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write([]byte("<html>movieclaw 正在启动</html>"))
+				_, _ = w.Write([]byte("<html>amby 正在启动</html>"))
 			}
 			return
 		}
@@ -365,7 +365,7 @@ func newLayout(t *testing.T) *layout {
 	}
 	l.updatesDir = filepath.Join(l.dataDir, "updates")
 	l.stateDir = filepath.Join(l.updatesDir, "state")
-	l.baselineBin = filepath.Join(l.appRoot, "bin", "movieclaw")
+	l.baselineBin = filepath.Join(l.appRoot, "bin", "amby")
 	l.webDir = filepath.Join(l.appRoot, "web")
 	for _, dir := range []string{l.appRoot, l.dataDir, filepath.Dir(l.baselineBin), l.webDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -406,9 +406,9 @@ func baseEnv(l *layout, extras ...string) []string {
 	env := []string{
 		"PATH=" + path,
 		"HOME=" + os.Getenv("HOME"),
-		"MOVIECLAW_APP_ROOT=" + l.appRoot,
-		"MOVIECLAW_DATA_DIR=" + l.dataDir,
-		"MOVIECLAW_RUNTIME_FILE=" + l.runtimeFile,
+		"AMBY_APP_ROOT=" + l.appRoot,
+		"AMBY_DATA_DIR=" + l.dataDir,
+		"AMBY_RUNTIME_FILE=" + l.runtimeFile,
 	}
 	return append(env, extras...)
 }
@@ -432,7 +432,7 @@ func writeOverlay(t *testing.T, l *layout, version string, opts overlayOptions) 
 		if opts.nonExecutable {
 			mode = 0o644
 		}
-		if err := os.WriteFile(filepath.Join(vdir, "movieclaw"), []byte(l.script), mode); err != nil {
+		if err := os.WriteFile(filepath.Join(vdir, "amby"), []byte(l.script), mode); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -445,7 +445,7 @@ func writeOverlay(t *testing.T, l *layout, version string, opts overlayOptions) 
 		}
 		if !opts.omitFiles {
 			obj["files"] = map[string]any{
-				"movieclaw.tar.gz": map[string]any{"sha256": strings.Repeat("0", 64), "size": 1},
+				"amby.tar.gz": map[string]any{"sha256": strings.Repeat("0", 64), "size": 1},
 			}
 		}
 		raw, err := json.Marshal(obj)
@@ -648,7 +648,7 @@ func TestImageResolveOverlayMatrix(t *testing.T) {
 			if tc.wantSource == "overlay" {
 				vdir := filepath.Join(l.updatesDir, "versions", "v"+tc.wantVer)
 				resolved, _ := filepath.EvalSymlinks(vdir)
-				if out["code_root"] != resolved || out["binary"] != filepath.Join(resolved, "movieclaw") {
+				if out["code_root"] != resolved || out["binary"] != filepath.Join(resolved, "amby") {
 					t.Fatalf("overlay paths = %v (vdir=%s)", out, resolved)
 				}
 				if tc.name == "overlay web dir wins" {
@@ -691,7 +691,7 @@ func TestImageResolveImageUpgradeIgnoresStaleOverlay(t *testing.T) {
 
 func TestImageResolvePortMatrix(t *testing.T) {
 	l := newLayout(t)
-	if out := runResolve(t, l, "MOVIECLAW_WEB_PORT=8096"); out["web_port"] != "8096" || out["web_port_source"] != "env" {
+	if out := runResolve(t, l, "AMBY_WEB_PORT=8096"); out["web_port"] != "8096" || out["web_port_source"] != "env" {
 		t.Fatalf("env port = %v", out)
 	}
 	portFile := filepath.Join(l.dataDir, "config", "web-port")
@@ -701,25 +701,25 @@ func TestImageResolvePortMatrix(t *testing.T) {
 	if err := os.WriteFile(portFile, []byte("9123\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if out := runResolve(t, l, "MOVIECLAW_WEB_PORT=8096"); out["web_port"] != "9123" || out["web_port_source"] != "setting" {
+	if out := runResolve(t, l, "AMBY_WEB_PORT=8096"); out["web_port"] != "9123" || out["web_port_source"] != "setting" {
 		t.Fatalf("setting port = %v", out)
 	}
 	for _, bad := range []string{"", "abc", "0", "65536", "99999999999"} {
 		if err := os.WriteFile(portFile, []byte(bad), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if out := runResolve(t, l, "MOVIECLAW_WEB_PORT=8096"); out["web_port"] != "8096" || out["web_port_source"] != "env" {
+		if out := runResolve(t, l, "AMBY_WEB_PORT=8096"); out["web_port"] != "8096" || out["web_port_source"] != "env" {
 			t.Fatalf("bad port file %q -> %v", bad, out)
 		}
 	}
-	if out := runResolve(t, l, "MOVIECLAW_WEB_PORT=8096", "MOVIECLAW_API_PORT=13001"); out["api_port"] != "13001" || out["web_port"] != "8096" {
+	if out := runResolve(t, l, "AMBY_WEB_PORT=8096", "AMBY_API_PORT=13001"); out["api_port"] != "13001" || out["web_port"] != "8096" {
 		t.Fatalf("custom ports = %v", out)
 	}
 	for _, bad := range []string{"abc", "-1", "0", "65536", "99999999999", "13001;exit"} {
 		cmd := exec.Command("bash", entrypointPath(t), "resolve")
-		cmd.Env = baseEnv(l, "MOVIECLAW_API_PORT="+bad)
+		cmd.Env = baseEnv(l, "AMBY_API_PORT="+bad)
 		raw, err := cmd.CombinedOutput()
-		if err == nil || !strings.Contains(string(raw), "MOVIECLAW_API_PORT") || !strings.Contains(string(raw), "非法") {
+		if err == nil || !strings.Contains(string(raw), "AMBY_API_PORT") || !strings.Contains(string(raw), "非法") {
 			t.Fatalf("bad api port %q err=%v output=%s", bad, err, raw)
 		}
 	}
@@ -740,7 +740,7 @@ func TestImageResolveUnbindableSettingPortIsDiscarded(t *testing.T) {
 	if err := os.WriteFile(portFile, []byte(port+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	out := runResolve(t, l, "MOVIECLAW_WEB_PORT=8096")
+	out := runResolve(t, l, "AMBY_WEB_PORT=8096")
 	if out["web_port"] != "8096" || out["web_port_source"] != "env" {
 		t.Fatalf("unbindable setting port = %v", out)
 	}
@@ -761,7 +761,7 @@ func TestImageResolveUnbindableEnvPortIsKept(t *testing.T) {
 	}
 	defer func() { _ = occupied.Close() }()
 	_, port, _ := net.SplitHostPort(occupied.Addr().String())
-	out := runResolve(t, l, "MOVIECLAW_WEB_PORT="+port)
+	out := runResolve(t, l, "AMBY_WEB_PORT="+port)
 	if out["web_port"] != port || out["web_port_source"] != "env" {
 		t.Fatalf("env port = %v", out)
 	}
@@ -801,7 +801,7 @@ func newSupervision(t *testing.T) *supervision {
 	if err := os.MkdirAll(assetsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(assetsDir, "starting.html"), []byte("<html>movieclaw 正在启动</html>"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(assetsDir, "starting.html"), []byte("<html>amby 正在启动</html>"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	webPort := freePort(t)
@@ -815,20 +815,20 @@ func newSupervision(t *testing.T) *supervision {
 	s.env = []string{
 		"PATH=" + path,
 		"HOME=" + os.Getenv("HOME"),
-		"MOVIECLAW_APP_ROOT=" + l.appRoot,
-		"MOVIECLAW_DATA_DIR=" + l.dataDir,
-		"MOVIECLAW_RUNTIME_FILE=" + l.runtimeFile,
-		"MOVIECLAW_WEB_PORT=" + webPort,
-		"MOVIECLAW_API_PORT=" + apiPort,
-		"MOVIECLAW_NGINX_BIN=" + nginxBin,
-		"MOVIECLAW_NGINX_TEMPLATE=" + filepath.Join(repoRoot(t), "docker", "nginx.conf.template"),
-		"MOVIECLAW_NGINX_ASSETS_DIR=" + assetsDir,
-		"MOVIECLAW_NGINX_RUN_DIR=" + nginxRun,
-		"MOVIECLAW_API_STARTUP_TIMEOUT_SECONDS=6",
-		"MOVIECLAW_API_RESTART_TIMEOUT_SECONDS=3",
-		"MOVIECLAW_HEALTHCHECK_INTERVAL_SECONDS=1",
-		"MOVIECLAW_HEALTHCHECK_FAILURE_THRESHOLD=2",
-		"MOVIECLAW_SHUTDOWN_GRACE_SECONDS=1",
+		"AMBY_APP_ROOT=" + l.appRoot,
+		"AMBY_DATA_DIR=" + l.dataDir,
+		"AMBY_RUNTIME_FILE=" + l.runtimeFile,
+		"AMBY_WEB_PORT=" + webPort,
+		"AMBY_API_PORT=" + apiPort,
+		"AMBY_NGINX_BIN=" + nginxBin,
+		"AMBY_NGINX_TEMPLATE=" + filepath.Join(repoRoot(t), "docker", "nginx.conf.template"),
+		"AMBY_NGINX_ASSETS_DIR=" + assetsDir,
+		"AMBY_NGINX_RUN_DIR=" + nginxRun,
+		"AMBY_API_STARTUP_TIMEOUT_SECONDS=6",
+		"AMBY_API_RESTART_TIMEOUT_SECONDS=3",
+		"AMBY_HEALTHCHECK_INTERVAL_SECONDS=1",
+		"AMBY_HEALTHCHECK_FAILURE_THRESHOLD=2",
+		"AMBY_SHUTDOWN_GRACE_SECONDS=1",
 		"M6_TEST_BIN=" + bin,
 		"M6_API_MODE=serve",
 		"M6_API_START_COUNT=" + filepath.Join(l.root, "api-start-count"),
@@ -1033,7 +1033,7 @@ func TestImagePlaceholderAndStartupOrder(t *testing.T) {
 	}()
 	// nginx 必须先于服务就绪；启动窗口内页面 200 占位页、API 503。
 	page := waitForHTTPStatus(t, s.frontURL("/"), http.StatusOK, 3*time.Second)
-	if !strings.Contains(page.Body, "正在启动") || page.Header.Get("X-Movieclaw-Starting") != "1" {
+	if !strings.Contains(page.Body, "正在启动") || page.Header.Get("X-Amby-Starting") != "1" {
 		t.Fatalf("placeholder = %+v", page)
 	}
 	api := waitForHTTPStatus(t, s.frontURL("/api/v1/health"), http.StatusServiceUnavailable, 2*time.Second)
@@ -1088,7 +1088,7 @@ func TestImageOverlayStartsAndExportsEnv(t *testing.T) {
 	env := readEnvSnapshot(t, s.l)
 	resolved, _ := filepath.EvalSymlinks(vdir)
 	if env["code_source"] != "overlay" || env["code_root"] != resolved ||
-		env["overlay"] != "1.0.0" || env["binary"] != filepath.Join(resolved, "movieclaw") {
+		env["overlay"] != "1.0.0" || env["binary"] != filepath.Join(resolved, "amby") {
 		t.Fatalf("overlay env = %v", env)
 	}
 	_ = stopProcess(t, cmd)
@@ -1098,7 +1098,7 @@ func TestImageOverlayStartsAndExportsEnv(t *testing.T) {
 func TestImageHealthRequiresSpecHashAndVersion(t *testing.T) {
 	s := newSupervision(t)
 	s.with("M6_API_MODE", "bad-health")
-	s.with("MOVIECLAW_API_STARTUP_TIMEOUT_SECONDS", "2")
+	s.with("AMBY_API_STARTUP_TIMEOUT_SECONDS", "2")
 	cmd, buf := s.start(t)
 	code := waitExit(t, cmd, 10*time.Second)
 	if code != 124 {
@@ -1363,7 +1363,7 @@ func TestImageNginxTemplateContract(t *testing.T) {
 			t.Fatalf("nginx template missing placeholder %s", token)
 		}
 	}
-	for _, forbidden := range []string{"__NEXT_PORT__", "movieclaw_web", "127.0.0.1:3001"} {
+	for _, forbidden := range []string{"__NEXT_PORT__", "amby_web", "127.0.0.1:3001"} {
 		if strings.Contains(text, forbidden) {
 			t.Fatalf("nginx template still contains Next assumption %s", forbidden)
 		}
@@ -1391,12 +1391,12 @@ func TestImageNginxTemplateContract(t *testing.T) {
 	for _, directive := range []string{
 		"proxy_http_version 1.1;",
 		"proxy_set_header Upgrade $http_upgrade;",
-		"proxy_set_header Connection $movieclaw_connection_upgrade;",
+		"proxy_set_header Connection $amby_connection_upgrade;",
 		"proxy_set_header Host $http_host;",
 		"proxy_set_header X-Real-IP $remote_addr;",
 		"proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;",
-		"proxy_set_header X-Forwarded-Proto $movieclaw_forwarded_proto;",
-		"proxy_set_header X-Forwarded-Host $movieclaw_forwarded_host;",
+		"proxy_set_header X-Forwarded-Proto $amby_forwarded_proto;",
+		"proxy_set_header X-Forwarded-Host $amby_forwarded_host;",
 	} {
 		if !strings.Contains(match[1], directive) {
 			t.Fatalf("websocket location missing %s", directive)

@@ -129,7 +129,7 @@ test('drawer fits narrow windows, names are escaped and closing stops polling an
  expect((await state(request)).requests.filter(r=>r.path.endsWith('/watch-presence/members')).length).toBe(count);
 });
 test('picture in picture closes the friend drawer and cancels its refresh',async({page,request})=>{
- await playing(page,request);await expect.poll(()=>page.evaluate(()=>MovieClawPlatform.status?.active)).toBe(true);
+ await playing(page,request);await expect.poll(()=>page.evaluate(()=>AmbyPlatform.status?.active)).toBe(true);
  await page.evaluate(()=>Player.togglePip());await expect(page.locator('#playerView')).toHaveClass(/native-pip/);
  await expect(page.locator('#playerFriendsPanel')).toBeHidden();await expect(page.locator('.friends-member')).toHaveCount(0);
  const count=(await state(request)).requests.filter(r=>r.path.endsWith('/watch-presence/members')).length;

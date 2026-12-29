@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
+	"github.com/amby/amby/server/contracts"
 )
 
 func TestM1BootstrapSettingsAndCapabilities(t *testing.T) {
@@ -80,7 +80,7 @@ func TestM1RemovedRoutesReturnPlain404ForAllRequests(t *testing.T) {
 			if rec.Body.String() != `{"detail":"Not Found"}` {
 				t.Errorf("%s %s body=%s", route.Method, target, rec.Body.String())
 			}
-			if rec.Header().Get("X-Movieclaw-Spec-Hash") != contracts.SpecHash {
+			if rec.Header().Get("X-Amby-Spec-Hash") != contracts.SpecHash {
 				t.Errorf("%s %s missing spec hash header", route.Method, target)
 			}
 		}
@@ -104,7 +104,7 @@ func TestM1AuthEnvelopeI18nSecurityHeaders(t *testing.T) {
 		"X-Content-Type-Options": "nosniff",
 		"X-Frame-Options":        "DENY",
 		"Referrer-Policy":        "no-referrer",
-		"X-Movieclaw-Spec-Hash":  contracts.SpecHash,
+		"X-Amby-Spec-Hash":       contracts.SpecHash,
 	} {
 		if got := rec.Header().Get(k); got != want {
 			t.Errorf("header %s = %q, want %q", k, got, want)

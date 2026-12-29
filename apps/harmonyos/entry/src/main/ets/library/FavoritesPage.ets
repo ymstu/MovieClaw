@@ -5,7 +5,7 @@ import { AppModel } from '../common/AppModel';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { FavoriteItemView, FavoritesView, LibraryGalleryGroupView } from '../api/Models';
 import { ItemRouteParams } from './LibraryItemDetailPage';
 import { AppFooter } from '../common/AppFooter';
@@ -30,7 +30,7 @@ const SORT_OPTIONS: WallSortOption[] = [
   new WallSortOption('last_played', '最近观看', WallSortDirections.of('last_played'))
 ];
 
-const SORT_STORAGE_KEY: string = 'movieclaw.favorites.wall-sort';
+const SORT_STORAGE_KEY: string = 'amby.favorites.wall-sort';
 
 /** 上次浏览的位置（按作品计）：先记在进程里（iOS/Web 存本机持久化，这里跨重启不记得） */
 class FavoritesRecall {
@@ -141,7 +141,7 @@ export struct FavoritesPage {
     return values;
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -159,7 +159,7 @@ export struct FavoritesPage {
   }
 
   private async loadPage(offset: number): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.loadingMore) {
       return;
     }
@@ -236,7 +236,7 @@ export struct FavoritesPage {
 
   /** 图廊取数：与海报墙同一份排序口径 */
   private fetchGallery(offset: number, limit: number): Promise<LibraryGalleryGroupView[]> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return Promise.resolve<LibraryGalleryGroupView[]>([]);
     }

@@ -27,9 +27,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 CONTENT = bytes(range(256)) * 64  # 16 KB，按位置可辨认
@@ -40,8 +40,8 @@ from urllib.parse import quote
 
 from pydantic import BaseModel
 
-from movieclaw_sdk import plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS,
     AccountInfo,
     AuthExpired,
@@ -150,15 +150,15 @@ def cdn():
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch, cdn):
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.services.drives import gateway, sources
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.services.drives import gateway, sources
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'drives.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     get_settings.cache_clear()
@@ -182,7 +182,7 @@ def client(request, tmp_path, monkeypatch, cdn):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -209,17 +209,17 @@ def call(client: TestClient, fn, *args, **kwargs):
 
 async def _seed_cloud_file(tmp_path: Path, account_id: int) -> tuple[int, str]:
     """一个只在网盘上的库文件：本地路径不存在，副本已核验。"""
-    from movieclaw_api.services.drives import sources
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.drives import sources
+    from amby_db.engine import get_database
+    from amby_db.models import (
         FileSource,
         FileState,
         LibraryFile,
         LibraryFileReplica,
         MediaItem,
     )
-    from movieclaw_db.models.base import utcnow
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.models.base import utcnow
+    from amby_db.repositories.library_repo import LibraryRepository
 
     root = tmp_path / "cloud-lib"
     root.mkdir(exist_ok=True)
@@ -274,7 +274,7 @@ OUTSIDE_HOST = "movie.example.com:8888"
 
 
 def _token(client: TestClient, file_id: int, device: str = "dev-a") -> str:
-    from movieclaw_api.services.playback.signing import issue_stream_token
+    from amby_api.services.playback.signing import issue_stream_token
 
     return call(client, issue_stream_token, member_id=0, file_id=file_id, device_id=device)
 
@@ -290,7 +290,7 @@ def _stream(client: TestClient, file_id: int, *, device: str = "dev-a", **kwargs
 
 
 def test_home_clients_get_bytes_relayed_with_the_server_user_agent(client, tmp_path, cdn):
-    from movieclaw_api.services.drives.sources import SERVER_USER_AGENT
+    from amby_api.services.drives.sources import SERVER_USER_AGENT
 
     file_id, path = seed(client, tmp_path)
     assert not Path(path).exists()
@@ -306,7 +306,7 @@ def test_home_clients_get_bytes_relayed_with_the_server_user_agent(client, tmp_p
 def test_direct_mode_redirects_outside_clients_with_their_own_user_agent(
     client, tmp_path, cdn, monkeypatch
 ):
-    from movieclaw_api.services.drives import sources
+    from amby_api.services.drives import sources
 
     # 测试里的假 CDN 在回环地址上，真直链是公网地址：这里测的是公网直链（内网地址一律转发，
     # 见 test_media_server_plugin.py）
@@ -338,7 +338,7 @@ def test_direct_mode_redirects_outside_clients_with_their_own_user_agent(
 
 
 def test_auto_mode_gives_direct_links_to_one_outside_place_at_a_time():
-    from movieclaw_api.services.drives import sources
+    from amby_api.services.drives import sources
 
     sources.reset_state()
     choose = partial(
@@ -373,7 +373,7 @@ def test_auto_mode_gives_direct_links_to_one_outside_place_at_a_time():
 def test_concurrent_playback_slots(client, tmp_path):
     file_id, _path = seed(client, tmp_path)
     client.patch(f"/api/v1/drives/accounts/{client.account_id}", json={"read_slots": 1})
-    from movieclaw_api.services.drives import sources
+    from amby_api.services.drives import sources
 
     sources.forget_limits(client.account_id)
     assert _stream(client, file_id, device="dev-a").status_code == 200
@@ -389,7 +389,7 @@ def test_concurrent_playback_slots(client, tmp_path):
 
 
 def test_direct_links_are_cached_and_coalesced(client, tmp_path):
-    from movieclaw_api.services.drives import gateway, sources
+    from amby_api.services.drives import gateway, sources
 
     file_id, _path = seed(client, tmp_path)
     before = gateway.usage_today(client.account_id)
@@ -411,8 +411,8 @@ def test_direct_links_are_cached_and_coalesced(client, tmp_path):
 
 def test_byte_readers_resolve_cloud_paths(client, tmp_path):
     """转码、抽字幕、读索引用的同步入口：网盘文件读服务器直链，缓存指纹用台账。"""
-    from movieclaw_api.services.drives.sources import SERVER_USER_AGENT
-    from movieclaw_playback import streaming
+    from amby_api.services.drives.sources import SERVER_USER_AGENT
+    from amby_playback import streaming
 
     _file_id, path = seed(client, tmp_path)
     assert streaming.is_cloud(path) and streaming.is_remote(path)
@@ -435,8 +435,8 @@ def test_byte_readers_resolve_cloud_paths(client, tmp_path):
 
 
 def test_auth_expired_drive_gives_a_clear_reason(client, tmp_path):
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.drive_account_repo import DriveAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.drive_account_repo import DriveAccountRepository
 
     file_id, _path = seed(client, tmp_path)
 
@@ -458,7 +458,7 @@ def test_auto_mode_redirects_apps_that_declare_fallback_in_the_query(
     client, tmp_path, monkeypatch
 ):
     """自研播放引擎自己发取流请求、带不了请求头：在地址上带 fallback=1 声明能降级。"""
-    from movieclaw_api.services.drives import sources
+    from amby_api.services.drives import sources
 
     monkeypatch.setattr(sources, "strm_needs_relay", lambda *_args: False)  # 假 CDN 在回环地址上
     file_id, _path = seed(client, tmp_path)
@@ -467,13 +467,13 @@ def test_auto_mode_redirects_apps_that_declare_fallback_in_the_query(
         return client.get(
             f"/api/v1/playback/files/{file_id}/stream",
             params={"token": _token(client, file_id), **params},
-            headers={"User-Agent": "MovieClawPlayer", "X-Forwarded-Host": OUTSIDE_HOST},
+            headers={"User-Agent": "AmbyPlayer", "X-Forwarded-Host": OUTSIDE_HOST},
             follow_redirects=False,
         )
 
     assert stream().status_code == 200  # 没声明：转发
     direct = stream(fallback="1")
-    assert direct.status_code == 302 and "ua=MovieClawPlayer" in direct.headers["location"]
+    assert direct.status_code == 302 and "ua=AmbyPlayer" in direct.headers["location"]
     # 直连失败后带 relay=1 重来：转发
     retried = stream(fallback="1", relay="1")
     assert retried.status_code == 200 and retried.content == CONTENT
@@ -481,8 +481,8 @@ def test_auto_mode_redirects_apps_that_declare_fallback_in_the_query(
 
 def test_session_says_whether_the_source_is_on_a_drive(client, tmp_path):
     """App 只对只在网盘上的文件带 fallback=1、直连失败才改走转发：会话的 source.on_drive 告诉它。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile
 
     file_id, path = seed(client, tmp_path)
     capability = {

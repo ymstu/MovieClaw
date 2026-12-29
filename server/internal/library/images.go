@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Image selection rules mirroring movieclaw_media/library.py (docs/design/
+// Image selection rules mirroring amby_media/library.py (docs/design/
 // metadata.md 6.3). Language tiers always win over source order: a language
 // tier with candidates decides the pick, and source order only orders the
 // candidates inside that tier.

@@ -8,11 +8,11 @@
   "platforms": {
     "ios": {
       "platform": "IOS",
-      "ipa": "apps/apple/build-release/MovieClaw-0.14.1-202611180130/MovieClaw.ipa",
+      "ipa": "apps/apple/build-release/Amby-0.14.1-202611180130/Amby.ipa",
       "sha256": "a709cc428ec2430f040dcdb3de42edb4588c5e7afd447de4e54aa9f4035910e9",
       "bundles": [
         {
-          "bundleId": "io.movieclaw.app",
+          "bundleId": "io.amby.app",
           "platform": [
             "iPhoneOS"
           ],
@@ -32,7 +32,7 @@
           ]
         },
         {
-          "bundleId": "io.movieclaw.app.notification-content",
+          "bundleId": "io.amby.app.notification-content",
           "platform": [
             "iPhoneOS"
           ],
@@ -50,7 +50,7 @@
           ]
         },
         {
-          "bundleId": "io.movieclaw.app.notification-service",
+          "bundleId": "io.amby.app.notification-service",
           "platform": [
             "iPhoneOS"
           ],
@@ -73,9 +73,9 @@
     },
     "tvos": {
       "platform": "TV_OS",
-      "ipa": "apps/apple/build-release/MovieClawTV-0.14.1-202611180130/MovieClawTV.ipa",
+      "ipa": "apps/apple/build-release/AmbyTV-0.14.1-202611180130/AmbyTV.ipa",
       "sha256": "1880170ca7b123bdcacbe019f2f48dff346fae6178039703a81d4247ce397260",
-      "bundleId": "io.movieclaw.app",
+      "bundleId": "io.amby.app",
       "version": "0.14.1",
       "build": "202611180130",
       "signature_verified": true,
@@ -97,9 +97,9 @@
     },
     "macos": {
       "platform": "MAC_OS",
-      "pkg": "apps/apple/build-release/MovieClawMac-0.14.1-202611180130/MovieClaw.pkg",
+      "pkg": "apps/apple/build-release/AmbyMac-0.14.1-202611180130/Amby.pkg",
       "sha256": "e26326067a555b89d2df5c9935147291248c56851513285e1733332a262c0bf0",
-      "bundleId": "io.movieclaw.app",
+      "bundleId": "io.amby.app",
       "version": "0.14.1",
       "build": "202611180130",
       "signature_verified": true,

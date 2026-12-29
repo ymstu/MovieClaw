@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/config"
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
-	"github.com/movieclaw/movieclaw/server/internal/seed"
+	"github.com/amby/amby/server/internal/config"
+	"github.com/amby/amby/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/seed"
 )
 
 func newAcceptanceTestApp(t *testing.T) *App {
@@ -30,15 +30,15 @@ func newAcceptanceTestAppRaw(t *testing.T) *App {
 	for _, key := range []string{
 		"APP_NAME", "APP_ENV", "DATABASE_URL", "MASTER_KEY", "SECRET_KEY_FILE",
 		"MEDIA_DIR", "METADATA_DIR", "LOG_DIR", "SESSION_COOKIE_SECURE",
-		"PEOPLE_IMAGES_DIR", "MOVIECLAW_TRANSCODE_DIR", "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR",
-		"MOVIECLAW_TRICKPLAY_CACHE_DIR", "MOVIECLAW_REELS_CACHE_DIR", "MOVIECLAW_REELS_CLIPS_DIR",
-		"IMAGE_CACHE_DIR", "MOVIECLAW_OFFLINE_EXPORTS_DIR", "MOVIECLAW_PLAYBACK_CUES_CACHE_DIR",
-		"MOVIECLAW_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "MOVIECLAW_UPDATES_DIR", "MOVIECLAW_WEB_PORT_FILE",
-		"MOVIECLAW_WEB_DIR",
+		"PEOPLE_IMAGES_DIR", "AMBY_TRANSCODE_DIR", "AMBY_PLAYBACK_SUBS_CACHE_DIR",
+		"AMBY_TRICKPLAY_CACHE_DIR", "AMBY_REELS_CACHE_DIR", "AMBY_REELS_CLIPS_DIR",
+		"IMAGE_CACHE_DIR", "AMBY_OFFLINE_EXPORTS_DIR", "AMBY_PLAYBACK_CUES_CACHE_DIR",
+		"AMBY_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "AMBY_UPDATES_DIR", "AMBY_WEB_PORT_FILE",
+		"AMBY_WEB_DIR",
 	} {
 		t.Setenv(key, "")
 	}
-	t.Setenv("MOVIECLAW_DATA_DIR", dir)
+	t.Setenv("AMBY_DATA_DIR", dir)
 	if _, err := seed.Generate(context.Background(), seed.Options{DataDir: dir, Profile: "acceptance"}); err != nil {
 		t.Fatalf("seed acceptance: %v", err)
 	}

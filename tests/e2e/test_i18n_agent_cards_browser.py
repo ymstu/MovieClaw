@@ -20,11 +20,11 @@ pytestmark = pytest.mark.integration
 async def _seed(stack, folder, identity):
     from tests.api import test_upgrade_run as upgrades
 
-    from movieclaw_api.services.agent_sessions import AgentSessionStore
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Library, MediaItem, PlaybackState, Subscription
-    from movieclaw_db.repositories.agent_session_repo import AgentSessionRepository
-    from movieclaw_llm import ChatMessage, ToolCall
+    from amby_api.services.agent_sessions import AgentSessionStore
+    from amby_db.engine import Database
+    from amby_db.models import Library, MediaItem, PlaybackState, Subscription
+    from amby_db.repositories.agent_session_repo import AgentSessionRepository
+    from amby_llm import ChatMessage, ToolCall
 
     database = Database(stack["database_url"])
     store = AgentSessionStore(stack["data"] / "agent-sessions")
@@ -141,7 +141,7 @@ def test_history_cards_keep_ids_and_source_text_across_languages(stack, browser,
     )
 
     def facts():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return [
                 db.execute(sql, (identity,)).fetchall()
                 for sql, identity in [

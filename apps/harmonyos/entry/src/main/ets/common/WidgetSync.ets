@@ -2,7 +2,7 @@ import { preferences } from '@kit.ArkData';
 import { Context } from '@kit.AbilityKit';
 import { UpNextItemView } from '../api/Models';
 
-const WIDGET_STORE_NAME: string = 'movieclaw_widget';
+const WIDGET_STORE_NAME: string = 'amby_widget';
 const KEY_PAYLOAD: string = 'payload_v1';
 const KEY_FORM_IDS: string = 'form_ids_v1';
 

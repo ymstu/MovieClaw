@@ -12,8 +12,8 @@
 
 ## 1. 与 iPhone / Apple TV 版的关系
 
-同一个 Xcode 工程加第三个目标 `MovieClawMac`（macOS 26 起），共用 `Shared/`（接口层、登录与账号、
-`AppModel`、各页面数据层、播放逻辑）与 `AetherCore`（自研引擎）。只重写界面层，放在 `apps/apple/MovieClawMac/`。
+同一个 Xcode 工程加第三个目标 `AmbyMac`（macOS 26 起），共用 `Shared/`（接口层、登录与账号、
+`AppModel`、各页面数据层、播放逻辑）与 `AetherCore`（自研引擎）。只重写界面层，放在 `apps/apple/AmbyMac/`。
 
 共享层为 Mac 补的平台分支（全部用 `#if os(...)` / `#if canImport(UIKit)` 收口，iPhone 与 Apple TV 行为不变）：
 
@@ -24,13 +24,13 @@
 | `PlayerSurface`、`AVPlayerEngine`、`CosmosBackdrop` | 各加一份 `NSViewRepresentable` / `NSView` 版本 |
 | 音频会话（`PlaybackController`、`PlaybackRecord`、`AVPlayerEngine`、`NativeEngine`） | Mac 没有 `AVAudioSession`：不激活、不监听打断，输出口记 `other`；引擎自管（`hostManagesAudioSessionCategory = false`） |
 | 前后台通知 | Mac 不会被挂起：改听 `NSApplication.willTerminateNotification`；进度上报不需要后台任务 |
-| `ClientPlatform` | `kind = macos`、`MovieClaw-macOS`、`macOS`；文案里对设备的称呼 `deviceNoun`（手机 / Apple TV / 电脑） |
+| `ClientPlatform` | `kind = macos`、`Amby-macOS`、`macOS`；文案里对设备的称呼 `deviceNoun`（手机 / Apple TV / 电脑） |
 | 机型 | `uname` 的 machine 在 Mac 上只是 `arm64`，改读 `hw.model`（`Mac16,10`） |
 | 屏幕读数 | 倍率、尺寸、HDR 能力读 `NSScreen.main`（`backingScaleFactor`、`maximumPotentialExtendedDynamicRangeColorComponentValue`） |
 | `AppModel.minimumServerVersion` | Mac 版 0.31.0：以 `macos` 设备类型登录，服务端从这一版起才认 |
 
 服务端：`login_devices` 新增 `macos`（显示名「Mac App」，人直接操作的客户端，账号密码登录与扫码配对都放行），
-`DeviceClientInfo.kind` 允许 `macos`，活动页能认出 `MovieClaw-macOS/…` 的 User-Agent。推送本轮不做，`PUSH_KINDS` 不加。
+`DeviceClientInfo.kind` 允许 `macos`，活动页能认出 `Amby-macOS/…` 的 User-Agent。推送本轮不做，`PUSH_KINDS` 不加。
 
 ## 2. 范围（2026-10-04 用户定）
 
@@ -69,7 +69,7 @@ Mac 用户习惯从菜单栏找功能（Music、TV 都是这样），侧边栏�
 
 | 菜单 | 项 |
 |---|---|
-| MovieClaw | 关于 MovieClaw（独立窗口：版本、开源许可——LGPL 合规必需） |
+| Amby | 关于 Amby（独立窗口：版本、开源许可——LGPL 合规必需） |
 | 前往 | 首页 ⌘1、我的收藏 ⌘2、各个媒体库 ⌘3…⌘9、返回 ⌘[、搜索 ⌘F |
 | 账号 | 本机登录过的全部账号（当前打勾，点一下切换）、退出登录 |
 | 窗口 | 播放时置顶（默认开：播放期间窗口浮在所有窗口前面，全屏时不置顶；关掉记在本机） |
@@ -125,7 +125,7 @@ Mac 用户习惯从菜单栏找功能（Music、TV 都是这样），侧边栏�
 ## 5. 账号
 
 - 侧边栏底部当前账号（头像、昵称、服务器），点开一块浮层：大头像 + 昵称 + 用户名 · 身份 + 服务器；「切换到」列出本机其他账号
-  （跨服务器，换一枚令牌、不联网、不用密码，主界面整棵重建）；添加账号… / 关于 MovieClaw / 退出登录…（确认框说明会在服务器上注销）。
+  （跨服务器，换一枚令牌、不联网、不用密码，主界面整棵重建）；添加账号… / 关于 Amby / 退出登录…（确认框说明会在服务器上注销）。
 - 菜单栏「账号」菜单同一份。切换、退出后自动切到别的账号时，窗口顶上浮一行提示（`AppModel.takeNotice`）。
 - 登录过期被送回登录页：重新登录后回到原来那一页（`captureResume` / `takeResume`）。
 - 欢迎与登录：星空背景 + 玻璃卡片；局域网发现 / 手填地址 → 账号密码或扫码（配对码）登录；未初始化、连不上、选人各有一屏。
@@ -145,10 +145,10 @@ Mac 用户习惯从菜单栏找功能（Music、TV 都是这样），侧边栏�
 
 GitHub 发的 Mac 版（`macos-vX.Y.Z`）有两个包，都由 `apps/apple/scripts/package-mac-app.sh` 生成、Developer ID 签名并公证：
 
-- **安装盘** `MovieClaw-macos-arm64.dmg`：给人下载安装，官网下载页给的就是它。打开是「左边 App、右边应用程序、中间箭头」的拖拽窗口，
+- **安装盘** `Amby-macos-arm64.dmg`：给人下载安装，官网下载页给的就是它。打开是「左边 App、右边应用程序、中间箭头」的拖拽窗口，
   布局由 dmgbuild 按 `scripts/dmg/settings.py` 直接写进 `.DS_Store`（不经 Finder，流水线上也能排版）；背景图由
   `scripts/dmg/make-background.swift` 生成并提交。卷名带版本号。DMG 本身也公证、钉票据，断网打开不会被拦。
-- **更新包** `MovieClaw-macos-arm64.zip`：给 App 自动更新用（不用挂载，替换更快）。`downloads.json` 里安装盘记 `variant: installer`、
+- **更新包** `Amby-macos-arm64.zip`：给 App 自动更新用（不用挂载，替换更快）。`downloads.json` 里安装盘记 `variant: installer`、
   更新包记 `variant: update`。
 
 **必须装在「应用程序」里**（`MacInstallGate.swift`）：留在安装盘上或「下载」里直接打开时，App 的位置是只读的（从网上下载的还会被系统
@@ -163,30 +163,30 @@ GitHub 发的 Mac 版（`macos-vX.Y.Z`）有两个包，都由 `apps/apple/scrip
   只读镜像挂载，用 `statfs` 取挂载来源还原原来的位置（沙盒读不了安装盘里的文件，也不用私有接口）。可写的外接硬盘算「别的地方」。
 - 不检查：TestFlight / App Store 版（有商店收据）、Debug 构建、Xcode 的编译目录（`/Build/Products/`）、启动参数 `-mcSkipInstallCheck`。
 
-**自动更新**（`MacUpdater.swift`，Sparkle 2.10）：只在 GitHub 直接分发版里。工程里有两个 Mac 目标，共用全部代码：`MovieClawMac`
-给 TestFlight / App Store（商店不许自带更新机制，不链接 Sparkle），`MovieClawMacDirect` 给 `package-mac-app.sh`（多链 Sparkle，代码里按
+**自动更新**（`MacUpdater.swift`，Sparkle 2.10）：只在 GitHub 直接分发版里。工程里有两个 Mac 目标，共用全部代码：`AmbyMac`
+给 TestFlight / App Store（商店不许自带更新机制，不链接 Sparkle），`AmbyMacDirect` 给 `package-mac-app.sh`（多链 Sparkle，代码里按
 `canImport(Sparkle)` 区分）。
 
-- 更新源 `https://movieclaw.io/updates/mac/appcast.xml`：官网按各 `macos-v` Release 的 `downloads.json` 生成，只收带 EdDSA 签名的更新包
+- 更新源 `https://amby.io/updates/mac/appcast.xml`：官网按各 `macos-v` Release 的 `downloads.json` 生成，只收带 EdDSA 签名的更新包
   （zip，`variant: update`，`edSignature`）。公钥写在 `project.yml` 的 `SUPublicEDKey`；私钥在仓库密钥 `SPARKLE_ED_PRIVATE_KEY`
-  （本机钥匙串 `movieclaw` 账户有一份）。打包脚本签完用 App 里的公钥再验一遍，对不上就失败——两边不是一对时所有客户端都会拒收。
+  （本机钥匙串 `amby` 账户有一份）。打包脚本签完用 App 里的公钥再验一遍，对不上就失败——两边不是一对时所有客户端都会拒收。
 - 沙盒里经 Sparkle 的安装器 XPC 服务替换自己：`SUEnableInstallerLauncherService`，打包脚本加 `-spks` / `-spki` 两个 mach-lookup 例外，
   并按 Sparkle 文档的顺序先签它内部的 XPC 服务与辅助程序。
 - 体验（设计稿 https://claude.ai/artifact/CuajVxuZxUfSqr2tnsV8Uh ）：启动 30 秒后再开始，之后每 24 小时查一次；默认自动下载、退出时安装，
   不问用户（`SUEnableAutomaticChecks` / `SUAutomaticallyUpdate`，设置里能关），不上报系统信息。下好后只在两处安静提示：侧边栏底部
-  的胶囊、菜单「MovieClaw › 重新启动以更新到 x…」。关了自动下载的人有新版时由 Sparkle 弹窗问一次（gentle reminders）；正在播放就不弹，
+  的胶囊、菜单「Amby › 重新启动以更新到 x…」。关了自动下载的人有新版时由 Sparkle 弹窗问一次（gentle reminders）；正在播放就不弹，
   改亮胶囊。更新后第一次进主界面，顶上提示「已更新到 x」。
 - 入口：菜单「检查更新…」（商店版是灰的「由 TestFlight 更新」，开发版没有）、关于窗口的状态与按钮、设置（⌘,）「通用 › 软件更新」。
 - 还没做：GitHub 连不上时改走自己服务器的兜底、服务器要求新客户端时的强制更新、下好 7 天仍没退出时的系统通知。
 
 ## 8. 开发与验收
 
-- 编译：`xcodebuild -scheme MovieClawMac -destination platform=macOS`。Debug 构建不开沙盒（调试驱动要和外面交换文件），Release 开沙盒
+- 编译：`xcodebuild -scheme AmbyMac -destination platform=macOS`。Debug 构建不开沙盒（调试驱动要和外面交换文件），Release 开沙盒
   + 网络进出（局域网发现要收 UDP 应答）。
 - 签名：本机开发用 Apple Development 证书手动签名；换签名身份（如临时签名）后，旧的钥匙串条目会弹授权框卡住 App，删掉
-  `io.movieclaw.app.*` 的旧条目即可。
+  `io.amby.app.*` 的旧条目即可。
 - **调试驱动**（`MacDebugDriver`，只在 Debug 构建）：开发会话没有录屏权限、也开不了系统 UI 自动化（XCUITest 跑不起来），
-  于是 App 读 `/tmp/movieclaw-mac-debug/inbox/` 里的命令文件，自己截自己的窗口（截进程自己的窗口不需要录屏权限）、
+  于是 App 读 `/tmp/amby-mac-debug/inbox/` 里的命令文件，自己截自己的窗口（截进程自己的窗口不需要录屏权限）、
   往自己的窗口合成鼠标 / 键盘 / 滚轮事件、切页签、压栈、起播。环境变量 `MC_FORCE_HOVER=1` 让卡片一直是悬停样子（合成的移动事件
   触发不了系统的悬停追踪）。已知限制：不在前台的窗口里，表格（侧边栏）吞掉第一下点击；SwiftUI 的无障碍树在没有辅助技术连着时是空壳，
   按标识找控件不可用，按截图坐标点。

@@ -12,7 +12,7 @@ func TestExternalBaseURLSeamsAreConfigurable(t *testing.T) {
 	} {
 		t.Setenv(key, "")
 	}
-	t.Setenv("MOVIECLAW_DATA_DIR", t.TempDir())
+	t.Setenv("AMBY_DATA_DIR", t.TempDir())
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +49,7 @@ func TestExternalBaseURLSeamsAreConfigurable(t *testing.T) {
 }
 
 func TestSchedulerEnabledEnv(t *testing.T) {
-	t.Setenv("MOVIECLAW_DATA_DIR", t.TempDir())
+	t.Setenv("AMBY_DATA_DIR", t.TempDir())
 	t.Setenv("SCHEDULER_ENABLED", "false")
 	cfg, err := Load()
 	if err != nil {
@@ -69,8 +69,8 @@ func TestSchedulerEnabledEnv(t *testing.T) {
 }
 
 func TestPprofAddrDefaultsOffAndReadsEnv(t *testing.T) {
-	t.Setenv("MOVIECLAW_DATA_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_PPROF_ADDR", "")
+	t.Setenv("AMBY_DATA_DIR", t.TempDir())
+	t.Setenv("AMBY_PPROF_ADDR", "")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -78,12 +78,12 @@ func TestPprofAddrDefaultsOffAndReadsEnv(t *testing.T) {
 	if cfg.PprofAddr != "" {
 		t.Fatalf("pprof should default off, got %q", cfg.PprofAddr)
 	}
-	t.Setenv("MOVIECLAW_PPROF_ADDR", "127.0.0.1:6060")
+	t.Setenv("AMBY_PPROF_ADDR", "127.0.0.1:6060")
 	cfg, err = Load()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cfg.PprofAddr != "127.0.0.1:6060" {
-		t.Fatalf("MOVIECLAW_PPROF_ADDR not honored: %q", cfg.PprofAddr)
+		t.Fatalf("AMBY_PPROF_ADDR not honored: %q", cfg.PprofAddr)
 	}
 }

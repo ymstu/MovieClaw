@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from movieclaw_playback.streaming import (
+from amby_playback.streaming import (
     ClientDisconnected,
     DisconnectAwareFileResponse,
     await_unless_disconnected,
@@ -71,7 +71,7 @@ async def test_disconnect_aware_file_response_skips_open_when_client_is_gone(
     async def should_not_open(*args: Any, **kwargs: Any) -> None:
         raise AssertionError("断开的客户端不应继续打开媒体文件")
 
-    monkeypatch.setattr("movieclaw_playback.streaming.anyio.open_file", should_not_open)
+    monkeypatch.setattr("amby_playback.streaming.anyio.open_file", should_not_open)
     response = DisconnectAwareFileResponse(video)
     # 第一次 receive 就是 http.disconnect：监听任务先于打开文件前置位
     await response(_scope(), _receiver(disconnect_after=1), _sender(messages))
@@ -117,7 +117,7 @@ async def test_stopped_playback_signal_skips_opening_the_file(
     async def should_not_open(*args: Any, **kwargs: Any) -> None:
         raise AssertionError("Stopped 后不应继续打开媒体文件")
 
-    monkeypatch.setattr("movieclaw_playback.streaming.anyio.open_file", should_not_open)
+    monkeypatch.setattr("amby_playback.streaming.anyio.open_file", should_not_open)
     response = DisconnectAwareFileResponse(
         video,
         session_stopped=stopped,

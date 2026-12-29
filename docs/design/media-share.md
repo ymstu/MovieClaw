@@ -102,7 +102,7 @@
   │     POST /api/v1/share/{slug}/unlock {password}
   │        ├─ 401 SHARE_PASSWORD_INVALID → 「密码不对」
   │        ├─ 429 TOO_MANY_ATTEMPTS      → 「尝试次数过多，N 秒后再试」
-  │        └─ 200 + Set-Cookie movieclaw_share（Path 收窄到本分享）
+  │        └─ 200 + Set-Cookie amby_share（Path 收窄到本分享）
   │
   └─ 影片页  GET /api/v1/share/{slug}/item
         ├─ 电影：剧照背景 + 海报 + 标题/年份/评分/简介/演职员 + 版本 + 章节条
@@ -113,7 +113,7 @@
 
 - **密码之前不露任何信息**：不显示片名、不显示海报。密码就是为了不让拿到链接
   的人知道里面是什么，先露标题再要密码等于白设。
-- 影片页顶部只有一条细栏：左侧 movieclaw 字标（不可点），右侧「链接 3 天后
+- 影片页顶部只有一条细栏：左侧 amby 字标（不可点），右侧「链接 3 天后
   失效」。没有登录入口、没有搜索、没有侧栏。
 - **续播记在访客自己的浏览器里**（`localStorage`，键含 slug 与季集），换浏览器
   就从头看；没有「已看」标记、没有播放次数。
@@ -149,7 +149,7 @@
 ### 2.3 密码明文对创建者可见：**Fernet 加密存储，可回显**
 
 「再次点击时提醒可访问的分享链接」要连密码一起显示，否则创建者自己都找不回
-密码，只能取消重建。所以密码用 `movieclaw_db/crypto.py` 的 Fernet 加密落库
+密码，只能取消重建。所以密码用 `amby_db/crypto.py` 的 Fernet 加密落库
 （与站点凭据、渠道 token 同一套），验证时解密比对。它是一个 6 位访问码，
 不是账号密码，这个取舍成立。
 
@@ -201,14 +201,14 @@ class ShareGrant:
     share_id: int; slug: str; media_item_id: int; library_id: int; expires_at: datetime
 
 SHARE_VISITOR_MEMBER_ID = -1        # 访客哨兵：无成员行、无观看状态、活动页显示「分享访客」
-SHARE_COOKIE_NAME = "movieclaw_share"
-_SHARE_SALT = "movieclaw.share.v1"  # itsdangerous 签名域，与会话 / 取流 token 隔离
+SHARE_COOKIE_NAME = "amby_share"
+_SHARE_SALT = "amby.share.v1"  # itsdangerous 签名域，与会话 / 取流 token 隔离
 ```
 
 - `Principal` 加一个字段 `share: ShareGrant | None = None`；分享主体为
   `Principal(kind="share", name=f"share:{slug}", member_id=-1, is_admin=False, share=…)`。
 - 它**只由**分享路由自己的依赖 `require_share_access(slug)` 产出：查行 → 判有效
-  → 无密码直接放行；有密码则读 Cookie `movieclaw_share`，验签并核对
+  → 无密码直接放行；有密码则读 Cookie `amby_share`，验签并核对
   `{slug, pv}`，不符即 401 `SHARE_LOCKED`。`optional_login` / `require_login`
   一行不动，所以分享主体永远进不了既有业务接口。
 - 解锁 Cookie：`HttpOnly; SameSite=Lax; Secure=按 session_cookie_secure;
@@ -347,7 +347,7 @@ export const DEFAULT_PLAYBACK_SCOPE: PlaybackApiScope = { base: "/playback", pro
 - `startPlaybackSession(body, scope = DEFAULT_PLAYBACK_SCOPE)` 等函数多一个
   尾参；既有调用点零改动。
 - `progress: "local"` 时 `reportPlaybackProgress` 写 `localStorage`
-  （键 `movieclaw.share.<slug>.<s>x<e>`），`fetchResumeState` 读它；
+  （键 `amby.share.<slug>.<s>x<e>`），`fetchResumeState` 读它；
   `telemetry: false` 时 metrics / client-log 直接返回。
 - 退出目标：分享播放器的 `onExit` 固定回 `/s/{slug}`，不走
   `sessionStorage` 的 return-to。
@@ -429,7 +429,7 @@ export const DEFAULT_PLAYBACK_SCOPE: PlaybackApiScope = { base: "/playback", pro
 
 ## 10. 实施记录与偏差（2026-09-06）
 
-迁移 `e2f3a4b5c6d7`、模型 `movieclaw_db/models/media_share.py`、服务
+迁移 `e2f3a4b5c6d7`、模型 `amby_db/models/media_share.py`、服务
 `services/share.py`、路由 `api/routes/shares.py`（管理 / 访客两个路由器）、
 测试 `tests/api/test_share.py`；前端 `lib/share.ts`、`lib/api/shares.ts`、
 `lib/player/local-progress.ts`、`components/share-dialog.tsx`、

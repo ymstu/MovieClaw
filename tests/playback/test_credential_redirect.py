@@ -17,10 +17,10 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 
-from movieclaw_api.api.routes.ffmpeg_relay import relay_url, router
-from movieclaw_playback import credential_redirects
-from movieclaw_playback.remote_range import RemoteRangeFile
-from movieclaw_playback.streaming import RemoteRelayResponse, StrmLink, strm_source_input
+from amby_api.api.routes.ffmpeg_relay import relay_url, router
+from amby_playback import credential_redirects
+from amby_playback.remote_range import RemoteRangeFile
+from amby_playback.streaming import RemoteRelayResponse, StrmLink, strm_source_input
 
 TOKEN = "emby-secret"
 BODY = b"0123456789abcdef"
@@ -94,7 +94,7 @@ class _Origin:
 
 def _headers() -> dict[str, str]:
     return {
-        "User-Agent": "MovieClaw",
+        "User-Agent": "Amby",
         "Referer": "https://emby.local/web",
         "X-Emby-Token": TOKEN,
     }
@@ -109,7 +109,7 @@ def test_cross_origin_redirect_strips_vendor_token_on_every_read_path():
             assert remote.read(4) == BODY[4:8]
         assert src.seen[0]["token"] == TOKEN
         assert dest.seen and all(item["token"] is None for item in dest.seen)
-        assert all(item["ua"] == "MovieClaw" for item in dest.seen)
+        assert all(item["ua"] == "Amby" for item in dest.seen)
         assert all(item["referer"] == "https://emby.local/web" for item in dest.seen)
         # 第一跳之后直接打最终地址，不再回到原来的源
         assert len(src.seen) == 1
@@ -143,7 +143,7 @@ def test_cross_origin_redirect_strips_vendor_token_on_every_read_path():
         assert httpx.get(url, trust_env=False).content == BODY
         flat = " ".join(args)
         assert "X-Emby-Token" not in flat and TOKEN not in flat
-        assert dest.seen[-1]["ua"] == "MovieClaw"
+        assert dest.seen[-1]["ua"] == "Amby"
         assert dest.seen[-1]["referer"] == "https://emby.local/web"
         assert dest.seen[-1]["token"] is None
     finally:
@@ -221,7 +221,7 @@ def test_ffmpeg_actual_redirect_after_same_origin_range_probe():
             assert response.content == expected
         assert [item["token"] for item in src.seen] == [TOKEN] * 4
         assert [item["token"] for item in dest.seen] == [None] * 3
-        assert all(item["ua"] == "MovieClaw" for item in dest.seen)
+        assert all(item["ua"] == "Amby" for item in dest.seen)
         assert all(item["referer"] == "https://emby.local/web" for item in dest.seen)
     finally:
         src.close()
@@ -266,7 +266,7 @@ def test_redirect_chain_deadline_and_event_loop_progress():
 
 @pytest.mark.asyncio
 async def test_async_probe_uses_relay_without_blocking_loop(monkeypatch):
-    from movieclaw_api.services.playback import strm_probe
+    from amby_api.services.playback import strm_probe
 
     src = _Origin(redirect_to=None, delay=0.3)
     try:

@@ -1,7 +1,7 @@
 import { Want } from '@kit.AbilityKit';
 
 /**
- * 跨端接续与深链载荷（手机 ↔ 平板 ↔ 折叠屏 ↔ 智慧屏 分布式流转 + movieclaw:// 深链）。
+ * 跨端接续与深链载荷（手机 ↔ 平板 ↔ 折叠屏 ↔ 智慧屏 分布式流转 + amby:// 深链）。
  *
  * `kind`:
  * - `'play'`：直接续播指定条目（带 mediaItemId / fileId / season / episode / positionMs）
@@ -77,19 +77,19 @@ function parseQueryMap(search: string): Map<string, string> {
 }
 
 /**
- * 解析 `movieclaw://` 深链（纯函数，单测与 EntryAbility 共用）：
- * - `movieclaw://play/{mediaItemId}?file=0&season=1&episode=2&pos=12000`
- * - `movieclaw://item/{libraryId}/{mediaItemId}?season=1&episode=2`
- * - `movieclaw://subscriptions/{subscriptionId}`
- * - `movieclaw://search?q=星际穿越`
- * - `movieclaw://continue`
+ * 解析 `amby://` 深链（纯函数，单测与 EntryAbility 共用）：
+ * - `amby://play/{mediaItemId}?file=0&season=1&episode=2&pos=12000`
+ * - `amby://item/{libraryId}/{mediaItemId}?season=1&episode=2`
+ * - `amby://subscriptions/{subscriptionId}`
+ * - `amby://search?q=星际穿越`
+ * - `amby://continue`
  */
-export function parseMovieClawUri(uri: string): ContinuationTarget | null {
+export function parseAmbyUri(uri: string): ContinuationTarget | null {
   const trimmed: string = uri.trim();
-  if (!trimmed.toLowerCase().startsWith('movieclaw://')) {
+  if (!trimmed.toLowerCase().startsWith('amby://')) {
     return null;
   }
-  const rest: string = trimmed.substring('movieclaw://'.length);
+  const rest: string = trimmed.substring('amby://'.length);
   const qIndex: number = rest.indexOf('?');
   const pathPart: string = qIndex >= 0 ? rest.substring(0, qIndex) : rest;
   const queryMap: Map<string, string> = qIndex >= 0 ? parseQueryMap(rest.substring(qIndex)) : new Map<string, string>();
@@ -288,7 +288,7 @@ export class ContinuationBridge {
     this.pendingSeq = this.pendingSeq + 1;
   }
 
-  /** 从 Ability 的 Want 里识别分布式接续参数或 `movieclaw://` 深链 */
+  /** 从 Ability 的 Want 里识别分布式接续参数或 `amby://` 深链 */
   captureFromWant(want: Want): boolean {
     const fromParams: ContinuationTarget | null = decodeContinueParams(want.parameters);
     if (fromParams !== null) {
@@ -297,7 +297,7 @@ export class ContinuationBridge {
     }
     const uri: string = want.uri ?? '';
     if (uri.length > 0) {
-      const fromUri: ContinuationTarget | null = parseMovieClawUri(uri);
+      const fromUri: ContinuationTarget | null = parseAmbyUri(uri);
       if (fromUri !== null) {
         this.handOff(fromUri);
         return true;

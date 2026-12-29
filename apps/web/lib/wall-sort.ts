@@ -96,7 +96,7 @@ export function sortDirections(locale?: AppLocale): Record<
 export const SORT_DIRECTIONS = sortDirections("zh-Hans");
 
 /** 单库页的偏好键：全站共用一个（在哪个库里选的「按评分」，换个库还是按评分）。 */
-export const WALL_SORT_STORAGE_KEY = "movieclaw.library.wall-sort";
+export const WALL_SORT_STORAGE_KEY = "amby.library.wall-sort";
 
 /** 能从 storage 里认回来的排序偏好；其余一律当默认序（防老版本或手改出来的脏值） */
 const WALL_SORT_PREFS: readonly WallSortPref[] = [

@@ -102,7 +102,7 @@ invalidateTip("library.filter");
 
 ## Apple 用法
 
-`Shared/Tips/TipsStore.swift` 是 Apple 端引擎（与 Web 同一套接口与判定），`MovieClaw/DesignSystem/TipCard.swift` 是 TipKit 式的内联卡片。
+`Shared/Tips/TipsStore.swift` 是 Apple 端引擎（与 Web 同一套接口与判定），`Amby/DesignSystem/TipCard.swift` 是 TipKit 式的内联卡片。
 页面在出现时 `ensureLoaded(api:owner:)` 拉快照，用 `eligible(_:)` 加上页面自己的条件决定显不显示，卡片上屏时 `recordDisplay`，
 用过功能或点关闭时 `invalidate(_:reason:)`。现在只实现了第一条提示用得上的部分（作废判定）；事件计数规则、展示次数上限、
 同屏排队与频率节流，等 App 里有提示用得上时再按上面的判定规则补齐。

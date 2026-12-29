@@ -69,7 +69,7 @@ function emptyDraft(catalog: WebhookCatalogEntry[]): WebhookEndpointPayload {
     id: "",
     name: "",
     url: "",
-    format: "movieclaw",
+    format: "amby",
     enabled: true,
     // 默认勾选 default_on 的事件：progress 这类高频事件按目录约定默认关闭
     events: catalog.filter((c) => c.default_on).map((c) => c.event),
@@ -200,8 +200,8 @@ export function WebhookSection() {
     });
     if (view == null) return;
     setDraft(null);
-    // 响应里带明文 secret 的两种来路都要展示：新建 movieclaw endpoint，
-    // 以及既有 endpoint 从 jellyfin 切换到 movieclaw（后端补发密钥）
+    // 响应里带明文 secret 的两种来路都要展示：新建 amby endpoint，
+    // 以及既有 endpoint 从 jellyfin 切换到 amby（后端补发密钥）
     const revealedEp = view.endpoints.find((ep) => ep.secret);
     if (revealedEp?.secret) {
       setRevealed({ name: revealedEp.name || revealedEp.url, secret: revealedEp.secret });
@@ -423,7 +423,7 @@ function EndpointRow({
             {endpoint.name || endpoint.url}
           </p>
           <span className="shrink-0 rounded-full bg-white/[0.08] px-2 py-0.5 text-caption text-[var(--text-muted)]">
-            {endpoint.format === "movieclaw" ? t("settings.webhook.ui.nativeFormat") : t("settings.webhook.ui.jellyfinFormat")}
+            {endpoint.format === "amby" ? t("settings.webhook.ui.nativeFormat") : t("settings.webhook.ui.jellyfinFormat")}
           </span>
         </div>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-caption text-[var(--text-faint)]">
@@ -581,7 +581,7 @@ function EndpointEditor({
           <span className="mb-1.5 block text-caption text-[var(--text-muted)]">{t("settings.webhook.ui.format")}</span>
           <SettingsTabs
             tabs={[
-              { id: "movieclaw", label: t("settings.webhook.ui.nativeTab") },
+              { id: "amby", label: t("settings.webhook.ui.nativeTab") },
               { id: "jellyfin", label: t("settings.webhook.ui.jellyfinTab") },
             ]}
             value={draft.format}
@@ -693,7 +693,7 @@ function EndpointEditor({
           />
         </div>
 
-        {draft.id && draft.format === "movieclaw" && (
+        {draft.id && draft.format === "amby" && (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-3.5 py-2.5">
             <p className="min-w-0 text-caption text-[var(--text-muted)]">
               {t.rich("settings.webhook.ui.secretHint", {secret: secretMasked || t("settings.webhook.ui.none"), code: chunks => <code className="font-mono">{chunks}</code>})}

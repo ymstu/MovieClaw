@@ -1,4 +1,4 @@
-// Package auth implements MovieClaw's session authentication: Argon2id password
+// Package auth implements Amby's session authentication: Argon2id password
 // verification, per-username login throttling, login_device tokens, legacy
 // itsdangerous cookies and the browser accounts bag.
 package auth
@@ -17,20 +17,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (
-	SessionCookieName         = "movieclaw_session"
-	AccountsCookieName        = "movieclaw_accounts"
+	SessionCookieName         = "amby_session"
+	AccountsCookieName        = "amby_accounts"
 	SessionTTLSeconds         = 7 * 24 * 3600
 	SessionTTLRememberSeconds = 30 * 24 * 3600
-	SessionSalt               = "movieclaw.session.v1"
-	AccountsSalt              = "movieclaw.accounts.v1"
+	SessionSalt               = "amby.session.v1"
+	AccountsSalt              = "amby.accounts.v1"
 	TokenPrefix               = "mclaw_"
 	MaxSavedAccounts          = 5
 )
@@ -791,19 +791,19 @@ func (s *Service) RecordRequestLanguage(ctx context.Context, p *Principal, local
 }
 
 var (
-	appUAPattern      = regexp.MustCompile(`MovieClaw-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+-]+)`)
+	appUAPattern      = regexp.MustCompile(`Amby-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+-]+)`)
 	appSysPattern     = regexp.MustCompile(`\b(iOS|iPadOS|tvOS|macOS|Android) ([0-9.]+)`)
 	harmonySysPattern = regexp.MustCompile(`\b(OpenHarmony|HarmonyOS)[- ]([0-9.]+)`)
-	appModelPattern   = regexp.MustCompile(`MovieClaw-[^/]+/\S+ \(([^;)]+);`)
+	appModelPattern   = regexp.MustCompile(`Amby-[^/]+/\S+ \(([^;)]+);`)
 )
 
 var appClients = map[string][2]string{
-	"iOS":       {"MovieClaw iOS", "iPhone"},
-	"tvOS":      {"MovieClaw Apple TV", "Apple TV"},
-	"macOS":     {"MovieClaw Mac", "Mac"},
-	"Android":   {"MovieClaw Android", "Android"},
-	"AndroidTV": {"MovieClaw Android TV", "Android TV"},
-	"HarmonyOS": {"MovieClaw HarmonyOS", "HarmonyOS"},
+	"iOS":       {"Amby iOS", "iPhone"},
+	"tvOS":      {"Amby Apple TV", "Apple TV"},
+	"macOS":     {"Amby Mac", "Mac"},
+	"Android":   {"Amby Android", "Android"},
+	"AndroidTV": {"Amby Android TV", "Android TV"},
+	"HarmonyOS": {"Amby HarmonyOS", "HarmonyOS"},
 }
 
 var browsers = [][2]string{{"Edg/", "Edge"}, {"OPR/", "Opera"}, {"Firefox/", "Firefox"}, {"Chrome/", "Chrome"}, {"Safari/", "Safari"}}

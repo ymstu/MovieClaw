@@ -2,7 +2,7 @@
 
 全局待处理事项（状态化告警中心）：需要用户行动才能推进的运行时故障，
 按 dedupe_key 幂等收敛、问题消失时自动 resolve。设计背景见
-movieclaw_db.models.system_notice 模块头。
+amby_db.models.system_notice 模块头。
 
 Revision ID: b9c2e5a0f718
 Revises: a8b1d4f9e607

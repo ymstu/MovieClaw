@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // ---------------------------------------------------------------------------
@@ -567,7 +567,7 @@ func (a *App) webhookJellyfinRender(ctx context.Context, info webhookDeliveryInf
 	}
 	headers := http.Header{}
 	headers.Set("Content-Type", "application/json; charset=utf-8")
-	headers.Set("User-Agent", "MovieClaw/"+server.Version)
+	headers.Set("User-Agent", "Amby/"+server.Version)
 	out := make([]webhookOutboundRequest, 0, len(wanted))
 	for _, target := range wanted {
 		episodeTitle := ""

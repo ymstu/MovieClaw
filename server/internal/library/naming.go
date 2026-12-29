@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/scrapeconf"
 )
 
 // NamingTemplates mirrors library.naming.NamingTemplates.

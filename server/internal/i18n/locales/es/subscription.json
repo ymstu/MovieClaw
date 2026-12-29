@@ -185,7 +185,7 @@
     "trialRemoveFailed": "{reason}; no se pudo quitar la tarea de prueba fallida: {error}",
     "outOfScopeOldUntouched": "Los elementos vinculados salieron del alcance de la suscripción; la tarea anterior del descargador se dejó sin cambios",
     "outOfScopeReplacementStopped": "Los elementos vinculados salieron del alcance de la suscripción; se dejó de supervisar la fuente de reemplazo",
-    "oldPreexisting": "La tarea anterior ya existía antes de que MovieClaw la enviara, por lo que se conserva la tarea del usuario",
+    "oldPreexisting": "La tarea anterior ya existía antes de que Amby la enviara, por lo que se conserva la tarea del usuario",
     "oldHitAndRun": "La tarea anterior puede estar sujeta a H&R o su estado es desconocido, por lo que no se eliminó automáticamente",
     "oldNoDownloader": "No se pudo confirmar el descargador de la tarea anterior, por lo que no se eliminó automáticamente",
     "oldDownloaderGone": "La configuración del descargador anterior ya no existe, por lo que la tarea no se puede eliminar automáticamente",

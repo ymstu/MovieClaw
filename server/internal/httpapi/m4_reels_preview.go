@@ -10,12 +10,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/library"
 )
 
-// Reels preview mirrors movieclaw_api.services.reels.preview: the large card
+// Reels preview mirrors amby_api.services.reels.preview: the large card
 // preview plays either the 30 seconds before the resume point (source=resume)
 // or the same highlight picked for the reel feed (source=highlight).
 

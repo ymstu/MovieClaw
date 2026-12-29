@@ -19,18 +19,18 @@ import pytest_asyncio
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.core import expected_units
-from movieclaw_api.services.subscription.episode_cap import EpisodeCap, caps_of, windows_of
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.core import expected_units
+from amby_api.services.subscription.episode_cap import EpisodeCap, caps_of, windows_of
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     MediaEpisode,
     Subscription,
     SubscriptionActivity,
@@ -38,9 +38,9 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _AIRED = (utcnow().date() - timedelta(days=30)).isoformat()
@@ -444,11 +444,11 @@ async def test_window_validation(db) -> None:
 
 async def test_window_survives_metadata_refresh(db, monkeypatch) -> None:
     """TMDB 又多录了 5 集：end 设值的窗口不把窗口外的集重新展开；end=None 的照常纳入。"""
-    from movieclaw_api.services.media_scrape import scrape_media_item
+    from amby_api.services.media_scrape import scrape_media_item
 
     routes = _routes()
     monkeypatch.setattr(
-        "movieclaw_api.services.media_discover.get_tmdb_client", lambda: _fake_tmdb(routes)
+        "amby_api.services.media_discover.get_tmdb_client", lambda: _fake_tmdb(routes)
     )
     async with db.session() as session:
         service = _service(session, routes)
@@ -477,11 +477,11 @@ async def test_window_survives_metadata_refresh(db, monkeypatch) -> None:
 
 async def test_head_window_grows_with_metadata_refresh(db, monkeypatch) -> None:
     """end=None 的窗口：TMDB 多录的 5 集照常补工单——追新与窗口不互斥。"""
-    from movieclaw_api.services.media_scrape import scrape_media_item
+    from amby_api.services.media_scrape import scrape_media_item
 
     routes = _routes()
     monkeypatch.setattr(
-        "movieclaw_api.services.media_discover.get_tmdb_client", lambda: _fake_tmdb(routes)
+        "amby_api.services.media_discover.get_tmdb_client", lambda: _fake_tmdb(routes)
     )
     async with db.session() as session:
         service = _service(session, routes)
@@ -515,8 +515,8 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.api.routes import subscriptions as routes
-    from movieclaw_api.app import create_app
+    from amby_api.api.routes import subscriptions as routes
+    from amby_api.app import create_app
 
     monkeypatch.setattr(routes, "get_tmdb_client", lambda: _fake_tmdb(_routes()))
     with TestClient(create_app()) as test_client:
@@ -638,7 +638,7 @@ def test_list_priority_ignores_the_part_of_a_windowed_season_the_user_did_not_su
     """订阅墙排序：只订阅了一段、这段都在库、还在洗版——没订的集不算缺集。"""
     from types import SimpleNamespace
 
-    from movieclaw_api.schemas.subscription import (
+    from amby_api.schemas.subscription import (
         EpisodeWindowView,
         SeasonOverview,
         SubscriptionView,

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
-# movieclaw Go 应用内更新的 Release 产物构建（docs/rewrite-go/m6-plan.md M6.3）
+# amby Go 应用内更新的 Release 产物构建（docs/rewrite-go/m6-plan.md M6.3）
 #
 # 产出（供 GitHub Release assets，也是应用内更新的下载物）：
-#   movieclaw-linux-amd64.tar.gz   overlay 产物：movieclaw 可执行文件 + web/ 静态前端
-#   movieclaw-linux-arm64.tar.gz   同上，目标架构 arm64
+#   amby-linux-amd64.tar.gz   overlay 产物：amby 可执行文件 + web/ 静态前端
+#   amby-linux-arm64.tar.gz   同上，目标架构 arm64
 #   manifest.json                  版本、requires_runtime、平台映射、sha256、下载 URL、changelog
 #   manifest.json.sig              Ed25519 签名（配置 RELEASE_SIGNING_KEY 时生成）
 #
@@ -36,7 +36,7 @@ fi
 mkdir -p "$OUT_DIR"
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 
-echo "==> 构建 movieclaw v${VERSION} 的更新产物（requires_runtime=${RUNTIME_VERSION}）"
+echo "==> 构建 amby v${VERSION} 的更新产物（requires_runtime=${RUNTIME_VERSION}）"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
@@ -55,8 +55,8 @@ for arch in amd64 arm64; do
         cd server
         CGO_ENABLED=0 GOOS=linux GOARCH="$arch" \
             go build -trimpath \
-            -ldflags="-s -w -X github.com/movieclaw/movieclaw/server/internal/buildinfo.Version=$VERSION" \
-            -o "$STAGE/linux-$arch/movieclaw" ./cmd/movieclaw
+            -ldflags="-s -w -X github.com/amby/amby/server/internal/buildinfo.Version=$VERSION" \
+            -o "$STAGE/linux-$arch/amby" ./cmd/amby
     )
     cp -a "$STAGE/web" "$STAGE/linux-$arch/web"
 done

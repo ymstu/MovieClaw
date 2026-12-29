@@ -4,7 +4,7 @@ import {
   ContinuationTarget,
   decodeContinueParams,
   encodeContinueParams,
-  parseMovieClawUri
+  parseAmbyUri
 } from '../main/ets/common/ContinuationBridge';
 import { buildWidgetSnapshotFromUpNext, snapshotToFormPayload } from '../main/ets/common/WidgetSync';
 import { intentToContinuationTarget } from '../main/ets/insight/XiaoyiIntentModel';
@@ -12,11 +12,11 @@ import { Chapters } from '../main/ets/player/Chapters';
 import { DeviceVitals } from '../main/ets/player/DeviceVitals';
 import { NetBench } from '../main/ets/player/NetBench';
 import { ReelsFloorState } from '../main/ets/library/ReelsFloorModel';
-import { MovieClawPlaybackGateway } from '../main/ets/playback/MovieClawPlaybackGateway';
+import { AmbyPlaybackGateway } from '../main/ets/playback/AmbyPlaybackGateway';
 import { DeviceCapability } from '../main/ets/playback/DeviceCapability';
 import { TvCarPlaybackSession } from '../main/ets/playback/TvCarPlaybackSession';
-import { HdrCapabilityProbe } from '@movieclaw/player-engine';
-import { MovieClawApi } from '../main/ets/api/Endpoints';
+import { HdrCapabilityProbe } from '@amby/player-engine';
+import { AmbyApi } from '../main/ets/api/Endpoints';
 import { PlaybackChapterMarkView, PlaybackProgressRequest, PlaybackSessionView, UpNextItemView } from '../main/ets/api/Models';
 
 class FakeProgressResult {
@@ -49,9 +49,9 @@ class FakeTvApi {
 
 export default function harmonyUpgradesTest(): void {
   describe('HarmonyUpgradesTest', () => {
-    it('parses_movieclaw_deep_links_and_roundtrips_continuation_params', 0, () => {
-      const playTarget: ContinuationTarget | null = parseMovieClawUri(
-        'movieclaw://play/42?library=3&file=9&season=2&episode=5&pos=185000&title=%E7%B9%81%E8%8A%B1'
+    it('parses_amby_deep_links_and_roundtrips_continuation_params', 0, () => {
+      const playTarget: ContinuationTarget | null = parseAmbyUri(
+        'amby://play/42?library=3&file=9&season=2&episode=5&pos=185000&title=%E7%B9%81%E8%8A%B1'
       );
       expect(playTarget !== null).assertTrue();
       if (playTarget !== null) {
@@ -75,10 +75,10 @@ export default function harmonyUpgradesTest(): void {
         }
       }
 
-      const contTarget: ContinuationTarget | null = parseMovieClawUri('movieclaw://continue');
+      const contTarget: ContinuationTarget | null = parseAmbyUri('amby://continue');
       expect(contTarget !== null && contTarget.kind === 'continue_latest').assertTrue();
 
-      const searchTarget: ContinuationTarget | null = parseMovieClawUri('movieclaw://search?q=%E6%B5%81%E6%B5%AA%E5%9C%B0%E7%90%83');
+      const searchTarget: ContinuationTarget | null = parseAmbyUri('amby://search?q=%E6%B5%81%E6%B5%AA%E5%9C%B0%E7%90%83');
       expect(searchTarget !== null && searchTarget.query === '流浪地球').assertTrue();
 
       const bridge: ContinuationBridge = ContinuationBridge.shared();
@@ -119,7 +119,7 @@ export default function harmonyUpgradesTest(): void {
     });
 
     it('declares_hdr_vivid_av3a_av1_and_tv_multichannel_capabilities', 0, () => {
-      const phoneAvp = MovieClawPlaybackGateway.capability('avplayer', true, true);
+      const phoneAvp = AmbyPlaybackGateway.capability('avplayer', true, true);
       expect(phoneAvp.hdr_passthrough).assertEqual(HdrCapabilityProbe.hdrPassthrough);
       expect(phoneAvp.video.some((v): boolean => v.codec === 'av1')).assertTrue();
       expect(phoneAvp.audio.some((a): boolean => a.codec === 'av3a')).assertTrue();
@@ -196,7 +196,7 @@ export default function harmonyUpgradesTest(): void {
 
     it('reports_tv_playback_session_with_harmony_tv_client_and_device_id', 0, async () => {
       const fake = new FakeTvApi();
-      const fakeApi: MovieClawApi = fake as Object as MovieClawApi;
+      const fakeApi: AmbyApi = fake as Object as AmbyApi;
 
       const view: PlaybackSessionView = {
         decision: { outcome: 'plan', tier: 0, file_id: 55, audio_tracks: [], subtitles: [], reason: 'direct' },

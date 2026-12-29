@@ -1,7 +1,7 @@
 """add downloader path_mappings
 
-下载器路径映射：movieclaw 与下载器不在同一容器/主机时，同一块盘两边
-路径不同，提交下载前需要把 movieclaw 视角的保存目录翻译成下载器视角。
+下载器路径映射：amby 与下载器不在同一容器/主机时，同一块盘两边
+路径不同，提交下载前需要把 amby 视角的保存目录翻译成下载器视角。
 NULL = 两边视角一致（存量配置行为不变）。
 
 Revision ID: e6a9c4d2b718

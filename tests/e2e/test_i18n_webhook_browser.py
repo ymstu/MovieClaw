@@ -93,7 +93,7 @@ def test_webhook_editor_deliveries_rotation_and_language(stack, browser, receive
         assert len(handler.received) == before + 1
         body, headers = handler.received[-1]
         assert (
-            headers["X-MovieClaw-Signature"]
+            headers["X-Amby-Signature"]
             == "sha256=" + hmac.new(key.encode(), body, hashlib.sha256).hexdigest()
         )
         assert json.loads(body)["type"] == "webhook.test"
@@ -164,7 +164,7 @@ def test_webhook_editor_deliveries_rotation_and_language(stack, browser, receive
         send_and_verify(rotated)
         body, headers = handler.received[-1]
         assert (
-            headers["X-MovieClaw-Signature"]
+            headers["X-Amby-Signature"]
             != "sha256=" + hmac.new(key.encode(), body, hashlib.sha256).hexdigest()
         )
         # The translated labels do not change event names or outgoing format selection.
@@ -182,7 +182,7 @@ def test_webhook_editor_deliveries_rotation_and_language(stack, browser, receive
         page.locator(".toast-item").evaluate_all("nodes => nodes.forEach(n => n.click())")
         _snapshot(page, shots / f"{theme_id}-{width}-jellyfin-en.png")
         page.get_by_role("button", name="Cancel", exact=True).click()
-        assert api("get", "/webhook")["endpoints"][0]["format"] == "movieclaw"
+        assert api("get", "/webhook")["endpoints"][0]["format"] == "amby"
         page.get_by_role("button", name="Edit", exact=True).click()
         page.get_by_role("button", name="Jellyfin compatible (template)", exact=True).click()
         page.get_by_label(re.compile("^Handlebars template")).fill(
@@ -201,7 +201,7 @@ def test_webhook_editor_deliveries_rotation_and_language(stack, browser, receive
         assert len(handler.received) == before + 1
         body, headers = handler.received[-1]
         assert json.loads(body)["event"] == "PlaybackStop"
-        assert headers["X-Raw"] == "raw value" and "X-MovieClaw-Signature" not in headers
+        assert headers["X-Raw"] == "raw value" and "X-Amby-Signature" not in headers
         page.locator(".toast-item").evaluate_all("nodes => nodes.forEach(n => n.click())")
         # Delete cancellation never removes the persisted endpoint.
         menu("Delete")

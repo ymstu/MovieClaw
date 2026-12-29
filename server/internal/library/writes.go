@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // WriteInput is the validated payload used to create or update a library.

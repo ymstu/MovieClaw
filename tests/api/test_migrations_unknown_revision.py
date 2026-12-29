@@ -6,8 +6,8 @@ import sqlite3
 
 import pytest
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db import migrations
+from amby_api.core.config import get_settings
+from amby_db import migrations
 
 
 def test_unknown_revision_explains_itself(tmp_path, monkeypatch) -> None:

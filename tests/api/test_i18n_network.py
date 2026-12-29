@@ -47,8 +47,8 @@ def test_network_catalog_and_validation_names_follow_the_reader(client):
         "fanart",
         "web_search",
         "github",
-        "movieclaw_cloud",
-        "movieclaw_push",
+        "amby_cloud",
+        "amby_push",
         "telegram",
         "discord",
         "image",
@@ -56,8 +56,8 @@ def test_network_catalog_and_validation_names_follow_the_reader(client):
 )
 @pytest.mark.parametrize("status", [200, 401, 403, 429, 503])
 def test_probe_references_keep_status_and_renderable_parameters(service, status, monkeypatch):
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.services import fanart, network_config
+    from amby_api.i18n import use_locale
+    from amby_api.services import fanart, network_config
 
     monkeypatch.setattr(fanart, "current_fanart_setting", lambda: SimpleNamespace(api_key=""))
     results = []
@@ -73,7 +73,7 @@ def test_probe_references_keep_status_and_renderable_parameters(service, status,
 
 @pytest.mark.parametrize("failure", ["timeout", "connection"])
 def test_failed_probe_keeps_reference_and_original_external_reason(client, monkeypatch, failure):
-    from movieclaw_api.services import network_config
+    from amby_api.services import network_config
 
     def handle(request):
         if failure == "timeout":

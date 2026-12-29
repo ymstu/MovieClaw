@@ -17,26 +17,26 @@ import pytest_asyncio
 from PIL import Image
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-import movieclaw_api.services.scrape_config as cfg
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.asset_reuse import derivable, derive, tier_rank
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.media_scrape import (
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+import amby_api.services.scrape_config as cfg
+from amby_api.core.config import get_settings
+from amby_api.services.asset_reuse import derivable, derive, tier_rank
+from amby_api.services.library.scan import scan_library
+from amby_api.services.media_scrape import (
     AssetTally,
     assets_root,
     download_item_assets,
     mirror_media_dir_assets,
     scrape_media_item,
 )
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_api.settings import MetadataScrapeSetting
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, LibraryFile, MediaItem
-from movieclaw_db.repositories import MediaItemRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_api.settings import MetadataScrapeSetting
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, LibraryFile, MediaItem
+from amby_db.repositories import MediaItemRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _KEY = "0123456789abcdef0123456789abcdef"
 # 各图「原图」的尺寸：档位 wN 时按宽等比缩
@@ -113,7 +113,7 @@ class _Proxy:
 
 @pytest_asyncio.fixture
 async def env(tmp_path, monkeypatch):
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'dedup.db'}")
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
@@ -135,7 +135,7 @@ async def env(tmp_path, monkeypatch):
     monkeypatch.setattr(scan_mod, "get_tmdb_client", lambda: client)
     monkeypatch.setattr(scan_mod, "NEW_FILE_QUIET_SECONDS", 0)
     proxy = _Proxy()
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: proxy)
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: proxy)
     yield proxy
     await dispose_db()
     reset_scrape_config()
@@ -337,8 +337,8 @@ async def test_original_from_other_scraper_is_adopted_then_shrunk(env, tmp_path)
 
 async def test_avatar_lower_tier_is_derived_from_larger_tier(env, tmp_path) -> None:
     """头像换小档位：原图层里已有这个人 → 缩出来，不重下。"""
-    from movieclaw_api.services.media_scrape import _sync_avatar
-    from movieclaw_api.services.people_images import avatar_file
+    from amby_api.services.media_scrape import _sync_avatar
+    from amby_api.services.people_images import avatar_file
 
     proxy = env
     _ORIGINAL["/face.jpg"] = (600, 900)

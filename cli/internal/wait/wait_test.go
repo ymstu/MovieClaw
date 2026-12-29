@@ -3,8 +3,8 @@ package wait
 import (
 	"testing"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/jsonval"
 )
 
 // decode 走 api 层同一个解码器（保序 *jsonval.Map），否则 jsonval.Object

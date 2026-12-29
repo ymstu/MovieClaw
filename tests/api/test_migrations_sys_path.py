@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from movieclaw_db import migrations
+from amby_db import migrations
 
 
 def test_alembic_prepends_absolute_src_of_running_code() -> None:

@@ -7,11 +7,11 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
-// storedFields mirrors movieclaw_api.i18n.stored.stored_fields: the source
+// storedFields mirrors amby_api.i18n.stored.stored_fields: the source
 // (Chinese) text beside the catalog reference, for a JSON history column.
 func storedFields(key string, params map[string]any) map[string]any {
 	if params == nil {

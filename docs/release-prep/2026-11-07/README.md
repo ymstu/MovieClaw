@@ -30,7 +30,7 @@
 
 ## 验证与风险
 
-- 版本应为：服务器 `pyproject.toml` 与 `src/movieclaw_api/__init__.py` 均是 0.49.0；Apple 共用 `MARKETING_VERSION` 是 0.12.5。
+- 版本应为：服务器 `pyproject.toml` 与 `src/amby_api/__init__.py` 均是 0.49.0；Apple 共用 `MARKETING_VERSION` 是 0.12.5。
 - `release-status.py --ref HEAD --offline` 应显示服务器和 iPhone / iPad 可以发；Apple TV 与 Mac 会因为共用的 `MARKETING_VERSION` 机械显示可以发，但它们没有用户可见产品变化，不打 tag。
 - `downloads / metadata` 首次运行和一次重跑都暴露了同一处确定性问题：Harmony CLI 测试包仍写 `versionCode=1000000`，但当前 `AppScope/app.json5` 已是 `1000002`。本 PR 同步这一个测试夹具字段；真实 CLI 的版本一致性校验保持不变。
 - iOS 改了返回转场布局。CI 编译和测试之外，仍建议在 iPhone 与 iPad 宽度各检查一次完成/取消返回手势和键盘展开/收起。

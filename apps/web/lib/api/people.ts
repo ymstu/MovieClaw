@@ -2,7 +2,7 @@ import { request } from "@/lib/http";
 import { imageUrl } from "@/lib/image-proxy";
 import type { MediaType } from "@/lib/media-types";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;

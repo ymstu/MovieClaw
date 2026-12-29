@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Black-box auth/removal probe for the MovieClaw Go rewrite (stdlib only).
+"""Black-box auth/removal probe for the Amby Go rewrite (stdlib only).
 
 Sends real HTTP requests to a running, disposable backend seeded according to
 ``fixtures/seed_manifest.json`` (admin + default-capability member ``family``).
@@ -74,7 +74,7 @@ class HttpSession:
         req_headers = {
             "Accept": "application/json",
             "Accept-Language": self.accept_language,
-            "User-Agent": "movieclaw-acceptance-probe/1",
+            "User-Agent": "amby-acceptance-probe/1",
         }
         if body is not None:
             req_headers["Content-Type"] = "application/json"
@@ -88,7 +88,7 @@ class HttpSession:
         except urllib.error.HTTPError as exc:
             return exc.code, exc.read(), dict(exc.headers.items())
 
-    def login(self, username: str, password: str, cookie_name: str = "movieclaw_session") -> str:
+    def login(self, username: str, password: str, cookie_name: str = "amby_session") -> str:
         payload = json.dumps({"username": username, "password": password}).encode("utf-8")
         self.jar.clear()
         status, body, headers = self.request(
@@ -172,7 +172,7 @@ def probe_member(
     *,
     username: str = "family",
     password: str = "family-pass-1",
-    cookie_name: str = "movieclaw_session",
+    cookie_name: str = "amby_session",
     timeout: float = 30.0,
 ) -> dict:
     ops = spec_operations(spec)
@@ -302,7 +302,7 @@ def build_report(
     *,
     member_user: str = "family",
     member_password: str = "family-pass-1",
-    cookie_name: str = "movieclaw_session",
+    cookie_name: str = "amby_session",
     timeout: float = 30.0,
 ) -> dict:
     spec = load_json(spec_path)
@@ -347,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--member-user", default="family")
     parser.add_argument("--member-password", default="family-pass-1")
-    parser.add_argument("--cookie-name", default="movieclaw_session")
+    parser.add_argument("--cookie-name", default="amby_session")
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)

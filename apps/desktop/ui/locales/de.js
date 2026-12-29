@@ -1,9 +1,9 @@
-// MovieClaw Desktop — de locale catalog
+// Amby Desktop — de locale catalog
 (() => {
   const root = typeof window === 'object' && window ? window : globalThis;
-  root.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES || {};
-  globalThis.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES;
-  root.MOVIECLAW_LOCALES["de"] = {
+  root.AMBY_LOCALES = root.AMBY_LOCALES || {};
+  globalThis.AMBY_LOCALES = root.AMBY_LOCALES;
+  root.AMBY_LOCALES["de"] = {
   "common.retry": "Erneut versuchen",
   "common.cancel": "Abbrechen",
   "common.confirm": "Bestätigen",
@@ -61,7 +61,7 @@
   "languages.hin": "Hindi",
   "languages.other": "Weitere Sprachen",
   "languages.unknown": "Unbekannte Sprache",
-  "connect.pageTitle": "MovieClaw — Mit Server verbinden",
+  "connect.pageTitle": "Amby — Mit Server verbinden",
   "connect.subtitle": "Verbinde dich mit deinem Medienserver",
   "connect.serverUrlLabel": "Serveradresse",
   "connect.connectBtn": "Verbinden",
@@ -106,11 +106,11 @@
   "api.httpError": "Anfrage fehlgeschlagen (HTTP {status})",
   "auth.sessionExpiredReenter": "Deine Sitzung ist abgelaufen. Bitte gib dein Passwort erneut ein.",
   "auth.accountExpiredReenter": "Die Sitzung dieses Kontos ist abgelaufen. Bitte gib das Passwort erneut ein.",
-  "auth.selectServerFirst": "Wähle zuerst einen MovieClaw-Server aus.",
-  "auth.unhealthyServer": "Diese Adresse hat keinen erreichbaren MovieClaw-Dienst zurückgegeben. Prüfe die Serveradresse.",
+  "auth.selectServerFirst": "Wähle zuerst einen Amby-Server aus.",
+  "auth.unhealthyServer": "Diese Adresse hat keinen erreichbaren Amby-Dienst zurückgegeben. Prüfe die Serveradresse.",
   "auth.missingRequiredEndpoints": "Dem Server fehlen für diese Version erforderliche Schnittstellen. Aktualisiere den Server und versuche es erneut.",
   "auth.missingLibraryEndpoints": "Dem Server fehlen Mediathek- oder Sammlungs-Schnittstellen. Aktualisiere den Server und versuche es erneut.",
-  "auth.titleIncompatible": "Kompatibler MovieClaw-Server erforderlich",
+  "auth.titleIncompatible": "Kompatibler Amby-Server erforderlich",
   "auth.titleNeedsServer": "Mit Server verbinden",
   "auth.titleUnreachable": "Server nicht erreichbar",
   "auth.changeServer": "Server wechseln",
@@ -140,7 +140,7 @@
   "auth.pairingCancelAdd": "Konto hinzufügen abbrechen",
   "auth.pairingUsePassword": "Mit Passwort anmelden",
   "auth.pairingQrAria": "QR-Code zur Anmeldung",
-  "auth.pairingInstructions": "Scanne den Code mit der MovieClaw-App oder gib ihn auf dem Server in der Geräteverwaltung ein",
+  "auth.pairingInstructions": "Scanne den Code mit der Amby-App oder gib ihn auf dem Server in der Geräteverwaltung ein",
   "auth.pairingCancelFailed": "Kopplung konnte nicht beendet werden: {reason}",
   "auth.pairingExpired": "Der Kopplungscode ist abgelaufen. Bitte erstelle einen neuen.",
   "auth.pairingWaiting": "Warten auf Bestätigung am Smartphone · läuft in {seconds} Sek. ab",
@@ -295,7 +295,7 @@
   "detail.versionsLabel": "Versionen",
   "account.confirmLogout": "Vom aktuellen Konto abmelden? Andere gespeicherte Konten bleiben erhalten.",
   "account.loadingAccounts": "Konten werden geladen …",
-  "account.aboutMovieClaw": "Über MovieClaw",
+  "account.aboutAmby": "Über Amby",
   "account.signOutCurrent": "Abmelden",
   "account.currentBadge": "Aktiv",
   "account.switchBtn": "Wechseln",
@@ -305,7 +305,7 @@
   "about.closeAria": "Über-Dialog schließen",
   "about.loading": "Wird geladen …",
   "about.versionBuild": "Version {version} · Build {revision}",
-  "about.serverDataNote": "Medien, Konten und Wiedergabeverlauf werden auf dem verbundenen MovieClaw-Server gespeichert.",
+  "about.serverDataNote": "Medien, Konten und Wiedergabeverlauf werden auf dem verbundenen Amby-Server gespeichert.",
   "about.dataSourcesHeading": "Datenquellen",
   "about.tmdbAttribution": "Metadaten und Bilder werden vom Server über TMDB und andere Quellen bezogen. Dieses Produkt nutzt die TMDB-API, ist jedoch nicht von TMDB unterstützt oder zertifiziert.",
   "about.openSourceHeading": "Open-Source-Komponenten",
@@ -678,9 +678,9 @@
   "updater.retryCheck": "Erneut prüfen",
   "updater.openReleasePage": "Release-Seite öffnen",
   "updater.hide": "Ausblenden",
-  "updater.msg.unsignedWarning": "Die SHA-256-Prüfung war erfolgreich, aber dieses Paket hat keine digitale Signatur. Fortfahren beendet MovieClaw und startet das Installationsprogramm.",
-  "updater.msg.portableReady": "Die portable Version wurde geprüft. Zum manuellen Update: Datei anzeigen, MovieClaw beenden und das Archiv in das Programmverzeichnis entpacken.",
-  "updater.msg.nsisReady": "SHA-256-Prüfung bestanden. Die Installation beendet MovieClaw und startet das Setup.",
+  "updater.msg.unsignedWarning": "Die SHA-256-Prüfung war erfolgreich, aber dieses Paket hat keine digitale Signatur. Fortfahren beendet Amby und startet das Installationsprogramm.",
+  "updater.msg.portableReady": "Die portable Version wurde geprüft. Zum manuellen Update: Datei anzeigen, Amby beenden und das Archiv in das Programmverzeichnis entpacken.",
+  "updater.msg.nsisReady": "SHA-256-Prüfung bestanden. Die Installation beendet Amby und startet das Setup.",
   "updater.msg.checking": "Update-Server wird kontaktiert …",
   "updater.msg.downloading": "Ausgewählte Version wird heruntergeladen und anschließend auf Integrität geprüft.",
   "updater.msg.verifying": "SHA-256-Prüfsumme und digitale Signatur werden geprüft …",

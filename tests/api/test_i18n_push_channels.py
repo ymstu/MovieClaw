@@ -5,10 +5,10 @@ import re
 
 import httpx
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import reference, render_value
-from movieclaw_api.services.push import channels
-from movieclaw_api.services.push.relay import RelayError
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import reference, render_value
+from amby_api.services.push import channels
+from amby_api.services.push.relay import RelayError
 
 from . import test_cloud_push as cloud_fixture
 
@@ -24,7 +24,7 @@ def _view(connection, language):
 def test_official_and_custom_channel_metadata_change_only_for_readers(client, world):
     from sqlalchemy import text
 
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     _data(
         client.post(
@@ -44,9 +44,9 @@ def test_official_and_custom_channel_metadata_change_only_for_readers(client, wo
     before = client.portal.call(original)
     english, chinese, again = [_view(client, lang) for lang in ("en", "zh-Hans", "en")]
     assert english == again
-    assert english["channels"][0]["name"] == "MovieClaw official push"
-    assert chinese["channels"][0]["name"] == "MovieClaw 官方推送"
-    assert english["channels"][0]["status_text"] == "Not connected to MovieClaw Cloud"
+    assert english["channels"][0]["name"] == "Amby official push"
+    assert chinese["channels"][0]["name"] == "Amby 官方推送"
+    assert english["channels"][0]["status_text"] == "Not connected to Amby Cloud"
     assert english["channels"][1]["status_text"] == "Working"
     assert chinese["channels"][1]["status_text"] == "正常"
     assert english["channels"][1]["name"] == chinese["channels"][1]["name"] == "作者中继"
@@ -58,7 +58,7 @@ def test_official_and_custom_channel_metadata_change_only_for_readers(client, wo
     with use_locale("en"):
         neutral = client.portal.call(channels.load_channels)
     assert neutral[0].name == channels.OFFICIAL_NAME
-    assert neutral[0].problem == "未连接 MovieClaw Cloud"
+    assert neutral[0].problem == "未连接 Amby Cloud"
 
 
 def test_probe_errors_warnings_and_nested_runtime_references(client, world, monkeypatch):

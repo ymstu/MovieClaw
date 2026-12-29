@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.en.jpg" width="900" alt="MovieClaw: the next-gen AI media server">
+  <img src="docs/images/banner.en.jpg" width="900" alt="Amby: the next-gen AI media server">
 </p>
 
 <p align="center">
@@ -14,41 +14,41 @@
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
-  <a href="https://demo.movieclaw.io">Live Demo</a> ·
-  <a href="https://movieclaw.io/en/download">Download</a> ·
+  <a href="https://demo.amby.io">Live Demo</a> ·
+  <a href="https://amby.io/en/download">Download</a> ·
   <a href="#just-say-the-word-it-handles-the-rest">AI Agent</a> ·
   <a href="#boundaries">Boundaries</a> ·
   <a href="#control-it-from-anywhere">CLI</a> ·
-  <a href="https://movieclaw.io/en/docs">Docs</a> ·
+  <a href="https://amby.io/en/docs">Docs</a> ·
   <a href="docs/design/">Design Docs</a> ·
   <a href="#community">Community</a> ·
-  <a href="https://github.com/movieclaw/movieclaw/issues">Feedback</a>
+  <a href="https://github.com/amby/amby/issues">Feedback</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/movieclaw/movieclaw/releases"><img alt="Release" src="https://img.shields.io/github/v/release/movieclaw/movieclaw?label=release"></a>
-  <a href="https://hub.docker.com/r/movieclaw/movieclaw"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/movieclaw/movieclaw"></a>
-  <a href="https://hub.docker.com/r/movieclaw/movieclaw/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/movieclaw/movieclaw/latest?label=docker%20image"></a>
-  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/movieclaw/movieclaw">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/movieclaw/movieclaw"></a>
-  <a href="https://t.me/movieclawio"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-%40movieclawio-26A5E4?logo=telegram&logoColor=white"></a>
+  <a href="https://github.com/amby/amby/releases"><img alt="Release" src="https://img.shields.io/github/v/release/amby/amby?label=release"></a>
+  <a href="https://hub.docker.com/r/amby/amby"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/amby/amby"></a>
+  <a href="https://hub.docker.com/r/amby/amby/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/amby/amby/latest?label=docker%20image"></a>
+  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/amby/amby">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/amby/amby"></a>
+  <a href="https://t.me/ambyio"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-%40ambyio-26A5E4?logo=telegram&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/subscriptions.jpg" width="900" alt="The Subscriptions page in the MovieClaw web app: newly added titles in the carousel, with Just Added below">
+  <img src="docs/images/subscriptions.jpg" width="900" alt="The Subscriptions page in the Amby web app: newly added titles in the carousel, with Just Added below">
 </p>
 
 <p align="center">
-  Want to look around first? Open the <a href="https://demo.movieclaw.io">live demo</a>: the sign-in page lists four demo accounts, one click each.
+  Want to look around first? Open the <a href="https://demo.amby.io">live demo</a>: the sign-in page lists four demo accounts, one click each.
   It's read-only and resets every day. (The interface and logs are currently in Chinese.)
 </p>
 
 ## One install. That's all you need.
 
 It used to take six or seven services, six or seven configs, and a lot of effort to keep
-them all agreeing about the same library. Now it's just MovieClaw:
+them all agreeing about the same library. Now it's just Amby:
 
-| The job | The usual stack | MovieClaw |
+| The job | The usual stack | Amby |
 | --- | --- | --- |
 | Playback, poster wall, watch progress | Jellyfin / Emby / Plex | Built in |
 | Disc rips and 4K HDR on an iPhone | A third-party player like Infuse | A native app of its own, and Infuse still connects |
@@ -70,7 +70,7 @@ and Mac share one playback engine of its own: FFmpeg unpacks, Apple plays.
 <p align="center">
   <img src="docs/images/player.jpg" width="900" alt="Landscape playback on iPhone: Liquid Glass controls, audio and subtitle tracks, AirPlay, and live download speed">
   <br>
-  <sub>Frame from the public trailer for Avatar: Fire and Ash, shown only to demonstrate playback. All rights belong to their owners. Rights holders can email service@movieclaw.io to have it removed.</sub>
+  <sub>Frame from the public trailer for Avatar: Fire and Ash, shown only to demonstrate playback. All rights belong to their owners. Rights holders can email service@amby.io to have it removed.</sub>
 </p>
 
 - Dolby Vision and Dolby Atmos; 4K HDR and Blu-ray disc rips play directly.
@@ -80,15 +80,15 @@ and Mac share one playback engine of its own: FFmpeg unpacks, Apple plays.
 - **Clips**: swipe vertically through highlights pulled from your own movies and shows.
 
 **Getting the apps**: apps for iPhone, Android, Apple TV, Android TV, and Mac are all on the
-[download page](https://movieclaw.io/en/download), with versions, system requirements, and
+[download page](https://amby.io/en/download), with versions, system requirements, and
 install steps for each. The iPhone app is on its way to the App Store. Until then, download
-`MovieClaw-iOS-unsigned.ipa` from [Releases](https://github.com/movieclaw/movieclaw/releases)
+`Amby-iOS-unsigned.ipa` from [Releases](https://github.com/amby/amby/releases)
 and sideload it with AltStore, SideStore, or Sideloadly using your own Apple ID (iOS 26 or
 later; sideloaded builds can't receive push notifications). Trackers and download clients are
 configured in the web app.
 
 Want an email when a new app launches or a new version ships?
-[Get updates](https://movieclaw.io/en/download#updates) on the website. Sign in, pick an
+[Get updates](https://amby.io/en/download#updates) on the website. Sign in, pick an
 email address, and unsubscribe anytime.
 
 The web app is liquid glass: the sidebar, inputs, and floating buttons refract whatever
@@ -101,7 +101,7 @@ Windows client development is available in [`apps/desktop`](apps/desktop/README.
 
 ## Just say the word. It handles the rest.
 
-MovieClaw puts an autonomous, general-purpose AI agent inside your media server.
+Amby puts an autonomous, general-purpose AI agent inside your media server.
 Organizing your library, making subtitles, handling all those quirky one-off requests:
 all you have to do is ask.
 
@@ -163,7 +163,7 @@ Subscribe to a show, and everything after that (search, download, identify, fetc
 metadata, import, notify) runs on its own. No more keeping settings in sync across a
 handful of services.
 
-- Quality upgrades: describe your target quality as a rule and MovieClaw swaps in better releases as they appear. Replaced files go to a delayed-deletion recycle queue, and if you'd rather keep the 1080p REMUX *and* the 4K, turn on side-by-side versions.
+- Quality upgrades: describe your target quality as a rule and Amby swaps in better releases as they appear. Replaced files go to a delayed-deletion recycle queue, and if you'd rather keep the 1080p REMUX *and* the 4K, turn on side-by-side versions.
 - Health check: dry-runs every step of the chain (trackers, download client, library) so you can spot where it would get stuck.
 - Just joined a private tracker and need to protect your ratio? Turn on site protection: subscriptions steer around that site while manual search still works, so you can build up your ratio before opening it up.
 
@@ -186,13 +186,13 @@ handful of services.
       <p><b>8:30 PM, living room</b>: everyone watches their own thing. Everyone gets an account, the kids only see cartoons rated for them, and nobody's in anyone's way.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/scene-4.en.jpg" alt="Asking MovieClaw in a chat app to pick a cartoon and subscribe (illustration)">
+      <img src="docs/images/scene-4.en.jpg" alt="Asking Amby in a chat app to pick a cartoon and subscribe (illustration)">
       <p><b>11:10 PM, in bed</b>: ask in a chat tonight, watch it tomorrow. It finds the title and subscribes; by morning it's on your poster wall. <sub>(Chat window is an illustration.)</sub></p>
     </td>
   </tr>
 </table>
 
-Screenshots are from the public [live demo](https://demo.movieclaw.io), featuring open
+Screenshots are from the public [live demo](https://demo.amby.io), featuring open
 movies released by the Blender Foundation and others (CC BY).
 
 ## The little things, already taken care of
@@ -200,14 +200,14 @@ movies released by the Blender Foundation and others (CC BY).
 ### Library
 
 - You open the app to a poster wall. Synopses, ratings, cast, and episode stills are all stored locally, so you can browse completely offline.
-- It never demands renaming: point it at your existing directories and it works with them as-is. Letting MovieClaw organize your files is a separate opt-in, off by default.
+- It never demands renaming: point it at your existing directories and it works with them as-is. Letting Amby organize your files is a separate opt-in, off by default.
 - Scraping is a matter of taste, so it's configurable: language, artwork, naming templates, NFO files, episode stills, all under **Settings → Scraping & Organizing**. Don't like an auto-picked poster? Replace it and lock it in.
 - An **"Other"** library takes home videos and recordings: nothing gets identified or renamed, a sidecar NFO is honored when present, and thumbnails are grabbed from the video itself.
 - A **"Photos"** library lays your images out as a masonry wall grouped by month, ordered by EXIF capture time. The wall only ever loads thumbnails.
 
 ### Playback
 
-- Add the server address to Infuse or VidHub and you're in: MovieClaw looks exactly like a Jellyfin server to third-party players, and watch progress syncs back.
+- Add the server address to Infuse or VidHub and you're in: Amby looks exactly like a Jellyfin server to third-party players, and watch progress syncs back.
 - Play straight in the browser too. Direct play whenever possible; transcoding only kicks in for codecs the browser can't handle, and it tells you the cost first.
 - No hardware transcoding on your box? Hand it to a Mac: the remote transcoder is a menu-bar app for Apple Silicon that encodes through VideoToolbox.
 
@@ -223,16 +223,16 @@ movies released by the Blender Foundation and others (CC BY).
 ### Plugins
 
 - The core stays general; personal setups are plugins. Messaging channels, downloaders, cloud-drive direct links and more live in the
-  [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins) repo. Install them from **Settings → Plugins → Plugin market**; you can still upload a `.mcplugin` by hand.
+  [amby-plugins](https://github.com/amby/amby-plugins) repo. Install them from **Settings → Plugins → Plugin market**; you can still upload a `.mcplugin` by hand.
 - Want to write one? Start with that repo's `example/GUIDE.md`, or ask the AI assistant to write it for you.
 
 ## Boundaries
 
 ### What it won't do
 
-- Downloading stays with qBittorrent or Transmission — MovieClaw doesn't replace your download client.
-- Hardware transcoding either exists on your machine or it doesn't; MovieClaw can't invent it. Software transcoding eats CPU, and the UI says so plainly before you turn it on.
-- Remote access is yours to arrange (Tailscale, WireGuard, a reverse proxy). MovieClaw never touches your traffic.
+- Downloading stays with qBittorrent or Transmission — Amby doesn't replace your download client.
+- Hardware transcoding either exists on your machine or it doesn't; Amby can't invent it. Software transcoding eats CPU, and the UI says so plainly before you turn it on.
+- Remote access is yours to arrange (Tailscale, WireGuard, a reverse proxy). Amby never touches your traffic.
 - It ships no media content, ever. Tracker accounts are your own; the bundled site configs just save you setup time.
 
 ### What stays yours
@@ -263,7 +263,7 @@ Got one of these? You're good to go:
 
 One prerequisite: Docker (Synology's built-in Container Manager counts; other NAS brands
 have their own Docker packages). The official image
-[`movieclaw/movieclaw`](https://hub.docker.com/r/movieclaw/movieclaw) runs everything in
+[`amby/amby`](https://hub.docker.com/r/amby/amby) runs everything in
 a single container — no separate database, no Redis, and a TMDB key is already baked in,
 so there's nothing to apply for. One tag covers both x86_64 and ARM64.
 
@@ -271,15 +271,15 @@ so there's nothing to apply for. One tag covers both x86_64 and ARM64.
 
 ```yaml
 services:
-  movieclaw:
-    image: movieclaw/movieclaw:latest
-    container_name: movieclaw
+  amby:
+    image: amby/amby:latest
+    container_name: amby
     init: true
     ports:
       # Left side is the host port — if it's taken, change the left side
       # (e.g. "8096:3000") and keep the right side at 3000
       - "3000:3000"
-      # LAN auto-discovery: MovieClaw's apps and Jellyfin players use it to
+      # LAN auto-discovery: Amby's apps and Jellyfin players use it to
       # find the server. Comment it out if Jellyfin / Emby already runs on this
       # host — the port clash would stop the container from starting
       - "7359:7359/udp"
@@ -314,8 +314,8 @@ services:
 
 **Step 2**: Point the `volumes` entries at real paths on your machine. There's one rule
 to remember: **left of the colon** is a directory on your machine; **right of the colon**
-is what MovieClaw sees inside the container — and it's the right-hand path you'll type
-into the web UI later. Do mount your download client's save directory, or MovieClaw can't
+is what Amby sees inside the container — and it's the right-hand path you'll type
+into the web UI later. Do mount your download client's save directory, or Amby can't
 see finished downloads and can't file them into your library.
 
 > **The left-hand directory must already exist on the machine.** Docker doesn't error on
@@ -333,7 +333,7 @@ docker compose up -d
 
 First start takes about ten seconds on a fast machine, a minute or two on a slower NAS.
 Meanwhile the page just shows "connecting to the service…" — that's normal. You'll know
-it's actually up when `docker logs movieclaw` prints `前端反代 已就绪` ("frontend proxy
+it's actually up when `docker logs amby` prints `前端反代 已就绪` ("frontend proxy
 ready"). If the
 command instead fails with
 `failed to bind host port 0.0.0.0:3000/tcp: address already in use`, port 3000 is
@@ -351,7 +351,7 @@ then:
    and the results read "root path does not exist, skipped". That line means the path is
    wrong.
 2. **Connect your download client**: **Settings → Download Clients**, for qBittorrent /
-   Transmission. If the client and MovieClaw see different paths, set up the path mapping
+   Transmission. If the client and Amby see different paths, set up the path mapping
    here.
 3. **Connect your sites**: **Settings → Resource Sites** — paste cookies / API keys, or
    let the browser extension sync them automatically.
@@ -360,13 +360,13 @@ then:
    downloads from any source flow into the library too.
 
 > Just want one command to try it out?
-> `docker run -d --name movieclaw --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads movieclaw/movieclaw:latest`
+> `docker run -d --name amby --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads amby/amby:latest`
 > The mount rules are exactly the same as above. `-p 7359:7359/udp` is LAN auto-discovery; drop it if Jellyfin / Emby already runs on this host.
 
 ### Everyday upgrades skip the image pull
 
 From then on, day-to-day upgrades happen in **Settings → Updates & Maintenance**:
-MovieClaw pulls a few-megabyte artifact package from GitHub Releases (mirrors
+Amby pulls a few-megabyte artifact package from GitHub Releases (mirrors
 configurable), applies it on the `data` volume, and the result survives container
 recreation. If an update misbehaves, roll back on the same page — and a genuinely broken
 one rolls itself back automatically.
@@ -377,7 +377,7 @@ explicitly say an update carries dependency changes and requires a new image. Th
 
 ## Bring Your Own Player
 
-MovieClaw speaks Jellyfin's playback API, so third-party players connect to it **as if it
+Amby speaks Jellyfin's playback API, so third-party players connect to it **as if it
 were a Jellyfin server** — just add the address. Support by client below; "verified on
 device" means someone actually connected and played on real hardware:
 
@@ -386,8 +386,8 @@ device" means someone actually connected and played on real hardware:
 | Web player | Built in | Direct play first; transcodes only what the browser can't handle, and tells you the cost before it starts |
 | Infuse / VidHub | **Verified on device** | Connects as a Jellyfin server: browsing, direct play, progress sync — zero changes on the player side |
 | Fileball / SenPlayer | Same API | Rides the same Jellyfin-compatible path, but hasn't been individually verified on device |
-| Emby / Jellyfin official apps | Not applicable | They connect to their own servers; MovieClaw can notify an Emby/Jellyfin instance to refresh after imports |
-| LAN auto-discovery | Yes | Requires mapping `7359/udp`. On a bridged network the container doesn't know the host's LAN address: open MovieClaw once in a browser by its LAN address (e.g. `http://192.168.1.10:3000`) and the server remembers it, or set **Settings → Network → External URL** |
+| Emby / Jellyfin official apps | Not applicable | They connect to their own servers; Amby can notify an Emby/Jellyfin instance to refresh after imports |
+| LAN auto-discovery | Yes | Requires mapping `7359/udp`. On a bridged network the container doesn't know the host's LAN address: open Amby once in a browser by its LAN address (e.g. `http://192.168.1.10:3000`) and the server remembers it, or set **Settings → Network → External URL** |
 | Remote hardware transcoding | macOS Apple Silicon | Menu-bar app encoding through VideoToolbox (an always-on Mac mini is plenty). The protocol is open — other platforms can implement it |
 
 Details in [jellyfin-compat.md](docs/design/jellyfin-compat.md),
@@ -396,14 +396,14 @@ Details in [jellyfin-compat.md](docs/design/jellyfin-compat.md),
 
 ## Control It from Anywhere
 
-`mclaw`, MovieClaw's command-line client, is a single static binary — no Python, no Node,
+`mclaw`, Amby's command-line client, is a single static binary — no Python, no Node,
 no package manager. Install it on any machine, and that machine can drive your library:
 search titles, create subscriptions, monitor jobs, organize files.
 
 **On the server itself there's nothing to install** — the image already ships it:
 
 ```sh
-docker exec -it movieclaw mclaw status   # container name as in your compose file
+docker exec -it amby mclaw status   # container name as in your compose file
 ```
 
 **Everywhere else, it's one command.** The installer detects OS and architecture on its
@@ -411,7 +411,7 @@ own (x86 and ARM, on both Linux and macOS), verifies checksums, and installs int
 default PATH — so cron, systemd, and Dock-launched apps can find it too:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/install-cli.sh | sh
+curl -fsSL https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.sh | sh
 ```
 
 <details>
@@ -421,7 +421,7 @@ PowerShell won't pipe into `sh`, so Windows gets its own one-liner — it instal
 thing (amd64 and ARM64 both covered):
 
 ```powershell
-irm https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/install-cli.ps1 | iex
+irm https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.ps1 | iex
 ```
 
 </details>
@@ -435,7 +435,7 @@ clipboard or shell history.
 
 Where nobody can click "approve" in a browser (NAS cron jobs, CI, headless containers),
 use **Create token manually** on the same Devices page and inject the two lines it gives
-you — `MOVIECLAW_SERVER` and `MOVIECLAW_TOKEN` — as environment variables. Credentials
+you — `AMBY_SERVER` and `AMBY_TOKEN` — as environment variables. Credentials
 never touch disk.
 
 ### Built for agents, too
@@ -444,7 +444,7 @@ The command tree is generated from the server's OpenAPI spec: add an endpoint to
 backend and the CLI picks up the matching command automatically — no guesswork. Outside a terminal
 (pipes, agents), it emits JSON by default, so there are no human-formatted tables to
 parse; destructive operations demand an explicit `--yes`. Any assistant that can run a
-shell can drive MovieClaw with it — the built-in AI assistant goes through exactly this
+shell can drive Amby with it — the built-in AI assistant goes through exactly this
 path.
 
 ```sh
@@ -465,20 +465,20 @@ who approved it, and revoking one is a single click on the Devices page.
 <details>
 <summary><b>I forgot the admin password</b></summary>
 
-Run one command on the machine hosting MovieClaw. **Nothing else is touched** — sites,
+Run one command on the machine hosting Amby. **Nothing else is touched** — sites,
 download clients, libraries, and subscriptions all stay put; only the password changes:
 
 ```bash
 # Docker deployment (container name as in your compose file)
-docker exec -it movieclaw python -m movieclaw_api.reset_password
+docker exec -it amby python -m amby_api.reset_password
 
 # Source deployment: cd to the project root first (the parent of data/)
-python -m movieclaw_api.reset_password
+python -m amby_api.reset_password
 ```
 
 Type the new password twice at the prompt; no restart needed. Forgot the username as
 well? Add `--show` to see it first. To force other signed-in devices out too, follow up
-with `docker restart movieclaw`.
+with `docker restart amby`.
 
 Why there's no "forgot password" link in the web UI: with self-hosting, there's no
 trusted third party to vouch that you own the account, and real email recovery would
@@ -497,12 +497,12 @@ Change the **left** side of the `ports` colon — e.g. `"8096:3000"` — and bro
 `http://<host-ip>:8096`. The container-side port stays as it is.
 
 Only under `--network host` does the container port become the host port, and only then
-do you actually change the listening port: add `-e MOVIECLAW_WEB_PORT=8096`, or change it
+do you actually change the listening port: add `-e AMBY_WEB_PORT=8096`, or change it
 after setup under **Settings → Network** (restarts itself on save).
 
 **Host networking has a further trap**: the container's internal frontend (3001) and
-backend (8000) also bind directly on the host. `MOVIECLAW_WEB_PORT` only changes nginx's
-public port. If 3001 is taken, set `MOVIECLAW_NEXT_PORT=13001` (or another free port) to
+backend (8000) also bind directly on the host. `AMBY_WEB_PORT` only changes nginx's
+public port. If 3001 is taken, set `AMBY_NEXT_PORT=13001` (or another free port) to
 move the internal frontend; the backend still requires port 8000 to be free. With host
 networking, remove `ports` because port mappings are ignored. This frontend port option
 requires a new Docker image: pull the updated image and recreate the container; an
@@ -536,7 +536,7 @@ stay on direct connections (usually faster that way).
 Mounted media directories **must be writable** — filing imports and recycling replaced
 versions both move files, and a read-only mount breaks those features. If the directories
 belong to another user on your NAS, root can generally still write there; the friction
-runs the other way — your own account may lack permissions on directories MovieClaw
+runs the other way — your own account may lack permissions on directories Amby
 creates. If that matters to you, loosen the directory permissions on the host before
 mounting.
 </details>
@@ -556,8 +556,8 @@ You'll need a free TMDB API key from
 baked in; only self-builds need their own.
 
 ```bash
-git clone https://github.com/movieclaw/movieclaw.git
-cd movieclaw
+git clone https://github.com/amby/amby.git
+cd amby
 TMDB_API_KEY=your_key ./scripts/build-image.sh
 #   Mirror acceleration for mainland China:  CN_MIRROR=1 TMDB_API_KEY=... ./scripts/build-image.sh
 #   Cross-building for a NAS:                PLATFORM=linux/amd64 TMDB_API_KEY=... ./scripts/build-image.sh
@@ -573,14 +573,14 @@ a corporate proxy that intercepts and re-signs TLS, the build dies at
 `curl ... exit code 60` or pip's `CERTIFICATE_VERIFY_FAILED` — that's a certificate-trust
 problem, not a script bug.
 
-Then point the `image:` line in `docker-compose.yml` at `movieclaw:latest` and start.
+Then point the `image:` line in `docker-compose.yml` at `amby:latest` and start.
 As a self-check, the build generates PGS test samples and OCRs them back to SRT, failing
 hard on any mismatch. The subtitle runtime and its release gates are described in
 [docker-subtitle-runtime.md](docs/design/docker-subtitle-runtime.md).
 
 ## Local Development
 
-**First, free up ports 3000 and 8000.** If this machine also runs the MovieClaw Docker
+**First, free up ports 3000 and 8000.** If this machine also runs the Amby Docker
 container, `docker compose down` it first — "used the image, now wants to hack on the
 code" is the single most common contributor story, and the collision is guaranteed. When
 a port is taken, the dev script fails immediately and tells you how to find the culprit
@@ -606,7 +606,7 @@ processes:
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-uvicorn movieclaw_api.main:app --factory --reload --reload-dir src
+uvicorn amby_api.main:app --factory --reload --reload-dir src
 ```
 
 > Keep `--reload-dir src`. By default uvicorn watches the whole working directory, and
@@ -624,7 +624,7 @@ blank `.env` boots fine — you just lose the TMDB-dependent features.
 
 > Changing the backend port means changing it in two places. `APP_PORT` in `.env` moves
 > the backend, but the frontend's proxy target is hardcoded to default to
-> `http://127.0.0.1:8000` — you **must also** set `MOVIECLAW_API_PROXY_TARGET` in
+> `http://127.0.0.1:8000` — you **must also** set `AMBY_API_PROXY_TARGET` in
 > `apps/web/.env.local` to the new port. Change only one, and the page loads while every
 > API call comes back empty. The frontend's own 3000 is hardcoded and not configurable.
 > And on the manual path, a uvicorn port collision says only
@@ -632,8 +632,8 @@ blank `.env` boots fine — you just lose the TMDB-dependent features.
 
 When running from source, **the NER model behind torrent-name parsing needs placing by
 hand** (the Docker image includes it): download `model.int8.onnx`, `tokenizer.json`, and
-`labels.json` from [Releases](https://github.com/movieclaw/movieclaw/releases), drop them
-into `data/models/torrent-ner/` (path configurable via `MOVIECLAW_NER_DIR`), and restart.
+`labels.json` from [Releases](https://github.com/amby/amby/releases), drop them
+into `data/models/torrent-ner/` (path configurable via `AMBY_NER_DIR`), and restart.
 Without the model, the app runs fine — that one feature just stays off. The first time
 extraction is actually triggered, the log notes that the model is missing and that
 title/year/season/episode fields will stay empty. But that warning is emitted **lazily**:
@@ -651,10 +651,10 @@ Deployment questions, setup tips, feature ideas, or just showing off your librar
 come say hello:
 
 <p align="center">
-  <a href="https://t.me/movieclawio"><img src="https://img.shields.io/badge/Telegram-%40movieclawio-26A5E4?logo=telegram&logoColor=white&style=for-the-badge" alt="Telegram group"></a>
+  <a href="https://t.me/ambyio"><img src="https://img.shields.io/badge/Telegram-%40ambyio-26A5E4?logo=telegram&logoColor=white&style=for-the-badge" alt="Telegram group"></a>
   <br><br>
   <b>Telegram</b><br>
-  <a href="https://t.me/movieclawio">t.me/movieclawio</a>
+  <a href="https://t.me/ambyio">t.me/ambyio</a>
   <br><br>
   Open to everyone, no invite needed.
 </p>
@@ -668,15 +668,15 @@ The reasoning behind this README's own structure is in
 [readme-rewrite.md](docs/design/readme-rewrite.md).
 
 Third-party plugins, and the store metadata next to each of them (`store.json`), live in
-[movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins). How to write one is in that
+[amby-plugins](https://github.com/amby/amby-plugins). How to write one is in that
 repo's `example/GUIDE.md`. The in-app plugin market reads that repo's signed catalog; uploading a `.mcplugin` file works too.
 
 Questions, ideas, bug reports — please
-[open an issue](https://github.com/movieclaw/movieclaw/issues).
+[open an issue](https://github.com/amby/amby/issues).
 
 ## License
 
-Versions released after v0.27.0 are licensed under the [MovieClaw License](LICENSE):
+Versions released after v0.27.0 are licensed under the [Amby License](LICENSE):
 the Apache License 2.0 with additional conditions.
 
 - **Free for non-commercial use**: personal and household self-hosting, sharing
@@ -686,4 +686,4 @@ the Apache License 2.0 with additional conditions.
   devices, paid deployment services, and use by companies.
 
 v0.27.0 and earlier releases remain under the MIT License. For commercial
-licensing, please email [service@movieclaw.io](mailto:service@movieclaw.io).
+licensing, please email [service@amby.io](mailto:service@amby.io).

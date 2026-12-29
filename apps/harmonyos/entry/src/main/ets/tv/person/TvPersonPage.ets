@@ -7,7 +7,7 @@ import { AppModel } from '../../common/AppModel';
 import { ImageUrls, ImageVariant } from '../../common/ImageUrls';
 import { Permissions } from '../../common/Permissions';
 import { RemoteImage } from '../../common/RemoteImage';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   DiscoveredPersonDetailsView,
   DiscoveredTitleView,
@@ -43,7 +43,7 @@ export struct TvPersonPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.tmdbPersonId <= 0) {
       this.loading = false;
       this.failed = true;
@@ -265,7 +265,7 @@ export struct TvPersonPage {
     if (this.busyRef.length > 0) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

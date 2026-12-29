@@ -8,10 +8,10 @@ import textwrap
 import pytest
 from sqlalchemy import text
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_db.engine import get_database
-from movieclaw_sdk import channels as ch
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_db.engine import get_database
+from amby_sdk import channels as ch
 
 from .test_channels_api import make_client
 
@@ -141,8 +141,8 @@ def test_localized_wire_copies_nested_maps_in_both_directions():
 
 
 PLUGIN = """
-from movieclaw_sdk import plugin
-from movieclaw_sdk.channels import (
+from amby_sdk import plugin
+from amby_sdk.channels import (
     IM_CHANNELS, Binding, BindResult, Capabilities,
     ChannelDriver, ChannelInputError, FlowState, FormField,
 )
@@ -203,7 +203,7 @@ def world(request, tmp_path, monkeypatch):
         "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path / 'channels.db'}",
         "SECRET_KEY_FILE": str(tmp_path / ".secret_key"),
         "SITE_CONFIGS_DIR": str(tmp_path / "sites"),
-        "MOVIECLAW_DATA_DIR": str(tmp_path),
+        "AMBY_DATA_DIR": str(tmp_path),
         "SCHEDULER_ENABLED": "false",
     }.items():
         monkeypatch.setenv(name, value)

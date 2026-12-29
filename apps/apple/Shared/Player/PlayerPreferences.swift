@@ -35,31 +35,31 @@ struct SubtitleStyle: Equatable, Codable {
     }
 }
 
-/// 播放器的本机偏好。键名带 `movieclaw.player.` 前缀，与 Web localStorage 的键同名同义。
+/// 播放器的本机偏好。键名带 `amby.player.` 前缀，与 Web localStorage 的键同名同义。
 enum PlayerPreferences {
     private static let defaults = UserDefaults.standard
 
     static var subtitleStyle: SubtitleStyle {
         get {
-            guard let data = defaults.data(forKey: "movieclaw.player.subtitle-style"),
+            guard let data = defaults.data(forKey: "amby.player.subtitle-style"),
                   let style = try? JSONDecoder().decode(SubtitleStyle.self, from: data) else { return SubtitleStyle() }
             return style
         }
         set {
             if let data = try? JSONEncoder().encode(newValue) {
-                defaults.set(data, forKey: "movieclaw.player.subtitle-style")
+                defaults.set(data, forKey: "amby.player.subtitle-style")
             }
         }
     }
 
     /// 本机的播放设备标识（活动页「正在播放」按它区分会话；服务端会再加上成员命名空间）
     static var deviceId: String {
-        if let stored = defaults.string(forKey: "movieclaw.player.device-id"),
+        if let stored = defaults.string(forKey: "amby.player.device-id"),
            stored.range(of: "^[A-Za-z0-9_-]{8,64}$", options: .regularExpression) != nil {
             return stored
         }
         let generated = "ios-" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(20).lowercased()
-        defaults.set(generated, forKey: "movieclaw.player.device-id")
+        defaults.set(generated, forKey: "amby.player.device-id")
         return generated
     }
 }
@@ -103,7 +103,7 @@ enum PlaybackSpeed {
 /// 倍速按片记（2026-10-19 用户拍板）：同一部剧换集、下次再打开都保持，换一部片从正常速度起。
 /// 只存不是正常速度的选择，选回正常就删掉；最多 `limit` 条，超出按最久没用的先丢（同 `QualityMemory`）
 enum SpeedMemory {
-    private static let key = "movieclaw.player.speed-by-title"
+    private static let key = "amby.player.speed-by-title"
     static let limit = 300
 
     /// [条目 id: [倍速, 记下的时刻]]
@@ -144,7 +144,7 @@ enum ShareLocalProgress {
     }
 
     private static func key(_ slug: String, _ unit: PlaybackUnit) -> String {
-        "movieclaw.share.progress.\(slug).\(unit.mediaItemId).\(unit.season)x\(unit.episode)"
+        "amby.share.progress.\(slug).\(unit.mediaItemId).\(unit.season)x\(unit.episode)"
     }
 
     static func read(_ slug: String, _ unit: PlaybackUnit) -> Record? {
@@ -170,7 +170,7 @@ enum ShareLocalProgress {
 /// 每部片各记各的，剧集整部剧共用一份（按条目 id）。只存限了画质的选择，选回「自动」就删掉这一条。
 /// 原来画质是全局一个值：路上选一次 720p，之后所有片子、回到家也都在转码。
 enum QualityMemory {
-    private static let key = "movieclaw.player.quality-by-title"
+    private static let key = "amby.player.quality-by-title"
     /// 最多记这么多条，超出按最久没用的先丢
     static let limit = 300
 

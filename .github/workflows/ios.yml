@@ -50,7 +50,7 @@ jobs:
           filters: |
             # 发版 PR（bump 版本号）：三个 App 都按 Release 编
             release: &release
-              - "src/movieclaw_api/__init__.py"
+              - "src/amby_api/__init__.py"
             common: &common
               - *release
               - ".github/workflows/ios.yml"
@@ -64,17 +64,17 @@ jobs:
               - "apps/apple/Package.resolved"
             iphone:
               - *common
-              - "apps/apple/MovieClaw/**"
-              - "apps/apple/MovieClawNotificationService/**"
+              - "apps/apple/Amby/**"
+              - "apps/apple/AmbyNotificationService/**"
               - "apps/apple/PushShared/**"
             tv:
               - *common
-              - "apps/apple/MovieClawTV/**"
-              - "apps/apple/MovieClawTVTopShelf/**"
+              - "apps/apple/AmbyTV/**"
+              - "apps/apple/AmbyTVTopShelf/**"
             mac:
               - *common
-              - "apps/apple/MovieClawMac/**"
-              - "apps/apple/MovieClawMacDirect/**"
+              - "apps/apple/AmbyMac/**"
+              - "apps/apple/AmbyMacDirect/**"
               - "apps/apple/tests/mac_player_menu_*"
 
   iphone:
@@ -103,14 +103,14 @@ jobs:
         run: python3 -m unittest discover -s apps/apple/scripts/tests
 
       - name: 编译 iPhone 版（${{ needs.changes.outputs.configuration }}）
-        run: apps/apple/scripts/ci-build.sh MovieClaw iOS ${{ needs.changes.outputs.configuration }}
+        run: apps/apple/scripts/ci-build.sh Amby iOS ${{ needs.changes.outputs.configuration }}
 
       - name: 失败时上传完整编译日志
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: iphone-build-log
-          path: apps/apple/build-ci/MovieClaw.log
+          path: apps/apple/build-ci/Amby.log
 
   # Apple TV 版（docs/design/tvos-app.md）：与 iPhone 版共用 Shared/ 与播放引擎，改到共享代码时两端都要能编过
   tv:
@@ -133,14 +133,14 @@ jobs:
           restore-keys: ios-spm-
 
       - name: 编译 Apple TV 版（${{ needs.changes.outputs.configuration }}）
-        run: apps/apple/scripts/ci-build.sh MovieClawTV tvOS ${{ needs.changes.outputs.configuration }}
+        run: apps/apple/scripts/ci-build.sh AmbyTV tvOS ${{ needs.changes.outputs.configuration }}
 
       - name: 失败时上传完整编译日志
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: tv-build-log
-          path: apps/apple/build-ci/MovieClawTV.log
+          path: apps/apple/build-ci/AmbyTV.log
 
   # Mac 版（docs/design/macos-app.md）：与 iPhone、Apple TV 版共用 Shared/ 与播放引擎
   mac:
@@ -168,18 +168,18 @@ jobs:
         run: python3 apps/apple/tests/mac_player_menu_regression.py
 
       - name: 编译 Mac 版（${{ needs.changes.outputs.configuration }}）
-        run: apps/apple/scripts/ci-build.sh MovieClawMac macOS ${{ needs.changes.outputs.configuration }}
+        run: apps/apple/scripts/ci-build.sh AmbyMac macOS ${{ needs.changes.outputs.configuration }}
 
       # GitHub 直接分发版：同一份代码多链 Sparkle 自动更新（canImport(Sparkle) 那部分只有这个目标编得到）
       - name: 编译 Mac 直接分发版（${{ needs.changes.outputs.configuration }}）
-        run: apps/apple/scripts/ci-build.sh MovieClawMacDirect macOS ${{ needs.changes.outputs.configuration }}
+        run: apps/apple/scripts/ci-build.sh AmbyMacDirect macOS ${{ needs.changes.outputs.configuration }}
 
       - name: 失败时上传完整编译日志
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: mac-build-log
-          path: apps/apple/build-ci/MovieClawMac*.log
+          path: apps/apple/build-ci/AmbyMac*.log
 
   apple-ok:
     needs: [changes, iphone, tv, mac]

@@ -7,7 +7,7 @@
 
 ## 0. 定位与目标
 
-**movieclaw 升级为自足媒体库**（用户决策，2026-07-25）：像 Emby/Plex 一样，
+**amby 升级为自足媒体库**（用户决策，2026-07-25）：像 Emby/Plex 一样，
 **一次入库刮削，本地即拥有完整展示数据**；简介/评分/演职员/分集详情等元数据
 结构化存储在自己的表里，详情页断网可用。TMDB 从「每次展示的实时数据源」降级为
 「刮削与刷新时才访问的上游」。
@@ -34,7 +34,7 @@
 展示数据按 `(media_item_id, season, episode)` 唯一键查询。
 
 **明确不抄**（重申 library.md 的教训）：moviebot 的 `media_metadata` 挂
-`library_id`，同一部片两个库两份元数据。movieclaw 的元数据挂**全局
+`library_id`，同一部片两个库两份元数据。amby 的元数据挂**全局
 `media_item`**，与订阅、匹配、库存共享同一身份锚——一部片全局一份元数据，
 无论它的文件散在几个库。
 
@@ -70,7 +70,7 @@ wanted 生成的输入。新表 `media_episode` 与它在 name/air_date 上重�
 ### 不建 person 表
 
 演职员以 JSON 内嵌在 `media_metadata`（前 40 位，与现有 NFO 展示上限一致）。
-Emby 建了 People 实体表是为了「按演员浏览/搜索」，movieclaw 暂无此需求，
+Emby 建了 People 实体表是为了「按演员浏览/搜索」，amby 暂无此需求，
 建表属过度工程。未来若做演员页，届时从 JSON 迁移，成本可控。
 
 ## 2. 表结构
@@ -155,7 +155,7 @@ still_file          str|NULL    本地剧照资产路径
 
 ## 3. 刮削管线（media_scrape 服务）
 
-新建 `movieclaw_api/services/media_scrape.py`，唯一入口：
+新建 `amby_api/services/media_scrape.py`，唯一入口：
 
 ```
 async def scrape_media_item(media_item_id, *, force=False) -> ScrapeResult
@@ -176,7 +176,7 @@ async def scrape_media_item(media_item_id, *, force=False) -> ScrapeResult
 
 **并发防护**：进程内 `_scraping: set[int]` 单飞（同扫描的 `_scanning` 模式），
 同一条目并发刮削后到者直接返回。TMDB 限速依赖现有 `TmdbClient` 的限速与
-`movieclaw_net` 出口层，不另建队列。
+`amby_net` 出口层，不另建队列。
 
 **语言开口**：`language=zh-CN` 时 TMDB 部分条目 overview/集名缺中文。v1 策略：
 中文为主，条目级 overview 为空时补拉一次 `language=en-US` 兜底（只对条目级，
@@ -413,7 +413,7 @@ Primary、媒体目录镜像（`<视频名>-thumb.jpg`）零改动就能用。**
 - 写失败（只读挂载/权限）只告警不阻断刮削事务。
 
 翻转的代价要明说：TMM/Emby 刮的富 NFO 从此会被我们的 TMDB 口径档案覆盖
-（内容以 movieclaw 库内档案为准）。这是「本地数据的唯一事实源是库内档案，
+（内容以 amby 库内档案为准）。这是「本地数据的唯一事实源是库内档案，
 NFO 是它的镜像」这一定位的必然结果——两套刮削成果并存只会重演"NFO 挡住
 新数据"的陈旧问题（2026-08-04 Infuse 联调实测：NFO 层的 78 位演员遮蔽了
 库内新档案）。
@@ -428,7 +428,7 @@ TMDB 详情里的 `backdrop_path` / `poster_path` 是"按投票排序的第一�
 直接用有两个通病：① 票王常是**烧了片名文字的横图**，铺全屏做沉浸背景很脏；
 ② 少量投票就能把一张低分辨率图顶上去。分两层解决：
 
-**自动策略**（`movieclaw_media.library` 的 `pick_backdrop` / `pick_poster`，
+**自动策略**（`amby_media.library` 的 `pick_backdrop` / `pick_poster`，
 纯函数、可单测）——详情请求的 `append_to_response` 加 `images` +
 `include_image_language=null,zh,en`，**零额外请求**拿到全量候选：
 

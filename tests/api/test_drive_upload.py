@@ -29,9 +29,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 PART = 64 * 1024
@@ -43,8 +43,8 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from movieclaw_sdk import plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS, AccountInfo, AuthExpired, Capabilities, ChangePage, Conflict, DirectLink,
     DriveBackend, Login, LoginResult, NotFound, RemoteDir, RemoteFile, RemoteTree, Transient,
     UploadStep,
@@ -230,16 +230,16 @@ def _blob(seed: int, size: int) -> bytes:
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch):
-    import movieclaw_api.services.library.scan as scan_mod
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.services.drives import gateway, sources, uplink
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    import amby_api.services.library.scan as scan_mod
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.services.drives import gateway, sources, uplink
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'drives.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "")
     monkeypatch.setattr(scan_mod, "NEW_FILE_QUIET_SECONDS", 0)
@@ -270,7 +270,7 @@ def client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -311,8 +311,8 @@ def edit_drive(client: TestClient, edit) -> None:
 async def _replicas(library_id: int) -> dict[str, dict]:
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile, LibraryFileReplica
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile, LibraryFileReplica
 
     async with get_database().session() as session:
         rows = (
@@ -429,7 +429,7 @@ def test_new_local_files_upload_rapid_or_in_parts_and_verify(client, tmp_path):
 
 async def _run_job(library_id: int, progress: dict | None = None):
     """直接跑处理器（不经执行器）：拿到它写的进度与抛出的控制异常。"""
-    from movieclaw_api.services.drives import uploads
+    from amby_api.services.drives import uploads
 
     class Context:
         job_id = "test"
@@ -461,10 +461,10 @@ async def _run_job(library_id: int, progress: dict | None = None):
 
 
 async def _candidates(library_id: int) -> int:
-    from movieclaw_api.services.drives import uploads
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.base import utcnow
-    from movieclaw_db.repositories.library_cloud_repo import LibraryCloudRepository
+    from amby_api.services.drives import uploads
+    from amby_db.engine import get_database
+    from amby_db.models.base import utcnow
+    from amby_db.repositories.library_cloud_repo import LibraryCloudRepository
 
     async with get_database().session() as session:
         rows = await LibraryCloudRepository(session).upload_candidates(
@@ -475,7 +475,7 @@ async def _candidates(library_id: int) -> int:
 
 def _pause_auto_uploads(client: TestClient, monkeypatch) -> None:
     """不让入库事件自动排任务：这几个用例自己按步骤跑处理器。"""
-    from movieclaw_api.services.drives import uploads
+    from amby_api.services.drives import uploads
 
     async def nothing(*_args, **_kwargs):
         return []
@@ -484,7 +484,7 @@ def _pause_auto_uploads(client: TestClient, monkeypatch) -> None:
 
 
 def test_resume_after_a_failed_part_skips_parts_already_sent(client, tmp_path, monkeypatch):
-    from movieclaw_sdk.jobs import JobRetry
+    from amby_sdk.jobs import JobRetry
 
     _pause_auto_uploads(client, monkeypatch)
     data = _blob(3, 5 * PART + 100)
@@ -508,7 +508,7 @@ def test_resume_after_a_failed_part_skips_parts_already_sent(client, tmp_path, m
 
 
 def test_uploads_yield_while_someone_outside_is_watching(client, tmp_path, monkeypatch):
-    from movieclaw_api.services.drives import uplink, uploads
+    from amby_api.services.drives import uplink, uploads
 
     _pause_auto_uploads(client, monkeypatch)
     monkeypatch.setattr(uploads, "YIELD_POLL_S", 0.05)
@@ -526,7 +526,7 @@ def test_uploads_yield_while_someone_outside_is_watching(client, tmp_path, monke
 
 
 def test_mismatch_and_changed_files_are_recorded_and_skipped(client, tmp_path, monkeypatch):
-    from movieclaw_api.services.drives import uploads
+    from amby_api.services.drives import uploads
 
     _pause_auto_uploads(client, monkeypatch)
     library_id = _library(client, tmp_path, {"a.mkv": _blob(5, PART), "b.mkv": _blob(6, PART)})
@@ -556,7 +556,7 @@ def test_mismatch_and_changed_files_are_recorded_and_skipped(client, tmp_path, m
 
 
 def test_relogin_needed_blocks_the_job(client, tmp_path, monkeypatch):
-    from movieclaw_sdk.jobs import JobBlocked
+    from amby_sdk.jobs import JobBlocked
 
     _pause_auto_uploads(client, monkeypatch)
     library_id = _library(client, tmp_path, {"a.mkv": _blob(7, PART)})
@@ -568,7 +568,7 @@ def test_relogin_needed_blocks_the_job(client, tmp_path, monkeypatch):
 
 
 def test_recheck_keeps_uploaded_local_rows_and_reuploads_lost_ones(client, tmp_path, monkeypatch):
-    from movieclaw_api.services.library.scan import scan_library
+    from amby_api.services.library.scan import scan_library
 
     _pause_auto_uploads(client, monkeypatch)
     library_id = _library(client, tmp_path, {"a.mkv": _blob(8, PART), "b.mkv": _blob(9, PART)})
@@ -597,9 +597,9 @@ def test_recheck_keeps_uploaded_local_rows_and_reuploads_lost_ones(client, tmp_p
 
 async def _verified_replica(file_id: int, account_id: int) -> None:
     """模拟修复前已经被传上去并核验过的副本。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFileReplica
-    from movieclaw_db.models.base import utcnow
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFileReplica
+    from amby_db.models.base import utcnow
 
     async with get_database().session() as session:
         session.add(
@@ -617,7 +617,7 @@ async def _verified_replica(file_id: int, account_id: int) -> None:
 
 def test_strm_placeholders_never_upload_or_release(client, tmp_path, monkeypatch):
     """strm 认路径不认容器列：探过规格后容器列是直链的真实容器、改写后被清空（#921）。"""
-    from movieclaw_api.services.drives import release, uploads
+    from amby_api.services.drives import release, uploads
 
     enqueue = uploads.enqueue
     _pause_auto_uploads(client, monkeypatch)
@@ -653,8 +653,8 @@ def test_strm_placeholders_never_upload_or_release(client, tmp_path, monkeypatch
 
 async def _set_probed(file_id: int, **extra) -> None:
     """测试用的字节不是真视频，规格探不出来：直接写上规格（规格闸门）。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile
 
     async with get_database().session() as session:
         row = await session.get(LibraryFile, file_id)
@@ -668,8 +668,8 @@ async def _set_probed(file_id: int, **extra) -> None:
 
 
 async def _set_library(library_id: int, **values) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Library
+    from amby_db.engine import get_database
+    from amby_db.models import Library
 
     async with get_database().session() as session:
         row = await session.get(Library, library_id)
@@ -690,7 +690,7 @@ def _uploaded(client: TestClient, tmp_path: Path, monkeypatch, files: dict[str, 
 
 
 def test_release_waits_for_gates_then_frees_local_bytes(client, tmp_path, monkeypatch):
-    from movieclaw_api.services.drives import release, sources
+    from amby_api.services.drives import release, sources
 
     data = _blob(10, 2 * PART)
     library_id = _uploaded(client, tmp_path, monkeypatch, {"电影/a.mkv": data})
@@ -718,7 +718,7 @@ def test_release_waits_for_gates_then_frees_local_bytes(client, tmp_path, monkey
     # 之后读网盘：登记进了读字节入口
     assert sources.cloud_file(str(local)) is not None
     # 实时监控 / 对账看到本地没了：不标缺失
-    from movieclaw_api.services.library.scan import scan_library
+    from amby_api.services.library.scan import scan_library
 
     summary = call(client, scan_library, library_id, backfill_existing_specs=False)
     assert summary.marked_missing == 0
@@ -733,8 +733,8 @@ def test_release_waits_for_gates_then_frees_local_bytes(client, tmp_path, monkey
 
 
 async def _set_segments(file_id: int, **values) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile, MediaSegmentState
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile, MediaSegmentState
 
     async with get_database().session() as session:
         file = await session.get(LibraryFile, file_id)
@@ -750,9 +750,9 @@ async def _set_segments(file_id: int, **values) -> None:
 def test_release_waits_for_whole_season_segment_detection(client, tmp_path, monkeypatch):
     """剧集库开着片头片尾识别（#1094）：指纹算完、画面核对还没落库时不能腾空——画面核对要读本地
     抽帧，删了就被静默截断；识别结果落库后才腾空。"""
-    from movieclaw_api.services.drives import release
-    from movieclaw_api.services.library.skip_segments import ALGO_VERSION
-    from movieclaw_db.models.base import utcnow
+    from amby_api.services.drives import release
+    from amby_api.services.library.skip_segments import ALGO_VERSION
+    from amby_db.models.base import utcnow
 
     library_id = _uploaded(client, tmp_path, monkeypatch, {"S01E01.mkv": _blob(17, PART)})
     call(client, _set_library, library_id, kind="tv", detect_media_segments=True)
@@ -779,7 +779,7 @@ def test_release_waits_for_whole_season_segment_detection(client, tmp_path, monk
 
 
 def test_release_prunes_only_directories_it_empties(client, tmp_path, monkeypatch):
-    from movieclaw_api.services.drives import release
+    from amby_api.services.drives import release
 
     library_id = _uploaded(
         client,
@@ -813,7 +813,7 @@ def test_release_prunes_only_directories_it_empties(client, tmp_path, monkeypatc
 def test_release_rechecks_local_and_remote_and_times_out_gates(client, tmp_path, monkeypatch):
     from datetime import timedelta
 
-    from movieclaw_api.services.drives import release
+    from amby_api.services.drives import release
 
     library_id = _uploaded(
         client, tmp_path, monkeypatch, {"a.mkv": _blob(11, PART), "b.mkv": _blob(12, PART)}
@@ -836,10 +836,10 @@ def test_release_rechecks_local_and_remote_and_times_out_gates(client, tmp_path,
     edit_drive(client, lambda d: None)
 
     async def age(file_id: int) -> None:
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import LibraryFile
-        from movieclaw_db.models.base import utcnow
-        from movieclaw_db.repositories.library_cloud_repo import LibraryCloudRepository
+        from amby_db.engine import get_database
+        from amby_db.models import LibraryFile
+        from amby_db.models.base import utcnow
+        from amby_db.repositories.library_cloud_repo import LibraryCloudRepository
 
         async with get_database().session() as session:
             replica = await LibraryCloudRepository(session).replica_of(file_id)
@@ -851,7 +851,7 @@ def test_release_rechecks_local_and_remote_and_times_out_gates(client, tmp_path,
             await session.commit()
 
     (tmp_path / "staging" / "c.mkv").write_bytes(_blob(13, PART))
-    from movieclaw_api.services.library.scan import scan_library
+    from amby_api.services.library.scan import scan_library
 
     call(client, scan_library, c_lib, backfill_existing_specs=False)
     _progress, outcome = call(client, _run_job, c_lib)
@@ -863,9 +863,9 @@ def test_release_rechecks_local_and_remote_and_times_out_gates(client, tmp_path,
 
 
 def test_download_tasks_are_removed_after_release_unless_kept(client, monkeypatch):
-    from movieclaw_api.services import download_tasks, remove_source
-    from movieclaw_api.services.download_sources import FileTorrent
-    from movieclaw_sdk.events import LocalReleased
+    from amby_api.services import download_tasks, remove_source
+    from amby_api.services.download_sources import FileTorrent
+    from amby_sdk.events import LocalReleased
 
     def torrent(name: str, **over) -> FileTorrent:
         values = {
@@ -874,7 +874,7 @@ def test_download_tasks_are_removed_after_release_unless_kept(client, monkeypatc
             "downloader_name": "qb",
             "title": name,
             "source": "subscription",
-            "owned_by_movieclaw": True,
+            "owned_by_amby": True,
             "hit_and_run": False,
         }
         values.update(over)
@@ -883,7 +883,7 @@ def test_download_tasks_are_removed_after_release_unless_kept(client, monkeypatc
     torrents = [
         torrent("plain"),
         torrent("hnr", hit_and_run=True),
-        torrent("foreign", owned_by_movieclaw=False),
+        torrent("foreign", owned_by_amby=False),
         torrent("pack", other_file_ids=(424242,)),  # 还供着的文件不在库里了（视为已腾空）
     ]
 
@@ -969,7 +969,7 @@ def _sidecar_library(client: TestClient, tmp_path: Path, **extra: object) -> int
 
 def sweep(client: TestClient) -> list[str]:
     """跑一次上传巡检（等价于每 10 分钟的定时任务），返回排上的任务。"""
-    from movieclaw_api.services.drives import uploads
+    from amby_api.services.drives import uploads
 
     return call(client, uploads.enqueue)
 
@@ -1107,8 +1107,8 @@ def sidecar_ledger(client: TestClient, tmp_path: Path) -> dict[str, dict]:
 async def _sidecar_rows() -> list:
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryCloudSidecar
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryCloudSidecar
 
     async with get_database().session() as session:
         return list((await session.execute(select(LibraryCloudSidecar))).scalars().all())
@@ -1166,7 +1166,7 @@ def test_a_same_content_file_already_on_the_drive_is_never_claimed_or_deleted(cl
 def test_old_version_deleted_then_upload_failed_is_reuploaded_on_retry(
     client, tmp_path, restore_mtime
 ):
-    from movieclaw_sdk.jobs import JobRetry
+    from amby_sdk.jobs import JobRetry
 
     library_id = _sidecar_library(client, tmp_path)
     _wait(lambda: "影视/剧集/第一季/S01E01.zh.srt" in drive_files(client))

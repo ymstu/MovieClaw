@@ -95,12 +95,12 @@ export class WatchFormat {
   }
 
   /**
-   * 客户端 · 设备名（对齐 Web `deviceLabel`）：自家客户端的「MovieClaw 」品牌前缀没有信息量，去掉；
+   * 客户端 · 设备名（对齐 Web `deviceLabel`）：自家客户端的「Amby 」品牌前缀没有信息量，去掉；
    * 设备名里已有某段以客户端名打头时不再重复
    * （「Apple TV」+「Apple TV · tvOS 27.0」→「Apple TV · tvOS 27.0」）。
    */
   static deviceLabel(client: string, deviceName: string): string {
-    const name: string = client.startsWith('MovieClaw ') ? client.substring('MovieClaw '.length) : client;
+    const name: string = client.startsWith('Amby ') ? client.substring('Amby '.length) : client;
     if (deviceName.length === 0) {
       return name.length === 0 ? '未知设备' : name;
     }
@@ -265,7 +265,7 @@ export class DownloadTasks {
 
   /**
    * 这一组下载要不要用户处理（iOS `downloadTaskNeedsAttention`）。
-   * 外部任务（非 MovieClaw 投递）只观察不报警。
+   * 外部任务（非 Amby 投递）只观察不报警。
    */
   static needsAttention(group: DownloadGroup): boolean {
     for (const task of group.tasks) {
@@ -430,7 +430,7 @@ export class DownloadTasks {
         waiting ? 'waiting' : 'current'));
     }
     if ((task.landing_error ?? '').length > 0) {
-      steps.push(new LifecycleStep('无法入库', 'MovieClaw 看不到已下载的文件', 'attention'));
+      steps.push(new LifecycleStep('无法入库', 'Amby 看不到已下载的文件', 'attention'));
       return steps;
     }
     if (task.state === 'completed') {

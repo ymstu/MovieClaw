@@ -7,11 +7,11 @@
 
 - 下载器类型不再写死。每种下载器是一个**适配器**（实现 `BaseDownloader`），由插件往注册表
   `downloader-adapters`（`EXPERIMENTAL`）登记；工厂 `create_downloader` 按配置里的类型值查注册表。
-- qBittorrent、Transmission 是**随应用提供的官方插件**（`src/movieclaw_plugins/{qbittorrent,transmission}/`），
+- qBittorrent、Transmission 是**随应用提供的官方插件**（`src/amby_plugins/{qbittorrent,transmission}/`），
   与四个 IM 通道同一套：只依赖 SDK 与各自的协议库，能原样打成 `.mcplugin`，装同 id 的插件包即替换，卸载恢复。
 - 第三方插件能登记新类型；配置下载器时就能选到，网页的类型列表、地址叫法与示例都由服务端给出。
 
-## 2. 契约（`movieclaw_sdk.downloaders`）
+## 2. 契约（`amby_sdk.downloaders`）
 
 | 名字 | 说明 |
 |---|---|

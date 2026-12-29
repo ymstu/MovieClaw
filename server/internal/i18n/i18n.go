@@ -19,7 +19,7 @@ import (
 //go:embed locales/*/*.json
 var localeFS embed.FS
 
-// SupportedLocales matches movieclaw_api.i18n.SUPPORTED_LOCALES.
+// SupportedLocales matches amby_api.i18n.SUPPORTED_LOCALES.
 var SupportedLocales = []string{"zh-Hans", "en", "de", "es"}
 
 var localeRe = regexp.MustCompile(`(?i)^(zh|en|de|es)(?:-[a-z0-9]{1,8})*$`)
@@ -44,7 +44,7 @@ func NormalizeLocale(value string) (string, bool) {
 	return "", false
 }
 
-// Negotiate mirrors movieclaw_api.i18n.negotiate.
+// Negotiate mirrors amby_api.i18n.negotiate.
 func Negotiate(acceptLanguage string) string {
 	if strings.TrimSpace(acceptLanguage) == "" {
 		return "zh-Hans"

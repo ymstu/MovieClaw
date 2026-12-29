@@ -1,6 +1,6 @@
 # Docker 字幕运行时打包与多架构契约
 
-本文是 MovieClaw 官方 Docker 镜像的字幕运行时事实源。目标不是“依赖能够
+本文是 Amby 官方 Docker 镜像的字幕运行时事实源。目标不是“依赖能够
 安装”，而是发布到 Docker Hub 的每个架构都能真实完成 PGS → SRT。
 
 ## 1. 支持矩阵
@@ -68,12 +68,12 @@ PaddleOCR，应用的 `auto` 模式会在健康时优先使用它。
 
 ## 5. 三层发布门禁
 
-1. **Dockerfile 构建层**：`movieclaw-subtitle-smoke-test` 检查架构、ffmpeg/
+1. **Dockerfile 构建层**：`amby-subtitle-smoke-test` 检查架构、ffmpeg/
    ffprobe、全部 `.so` 的 `ldd`、11 个语言包；再用合成 SRT 生成 PGS、封装进
    MKV、通过 FFmpeg 抽出 SUP，并由 Tesseract OCR 回内容一致的 SRT。测试素材
    运行时生成，不携带媒体样本或版权内容。
 2. **单架构 digest 层**：CI 推送 amd64/arm64 digest 后分别拉回，复验镜像架构、
-   端到端探针，以及 MovieClaw Python 预检对 11 种语言均返回可用。
+   端到端探针，以及 Amby Python 预检对 11 种语言均返回可用。
 3. **manifest 层**：只有两个架构作业都成功才合并标签；合并后精确断言 manifest
    同时含 `linux/amd64` 和 `linux/arm64`。
 
@@ -90,8 +90,8 @@ PLATFORM=linux/amd64 TMDB_API_KEY=... ./scripts/build-image.sh
 
 # 对已有镜像单独复验
 docker run --rm \
-  --entrypoint /usr/local/bin/movieclaw-subtitle-smoke-test \
-  movieclaw:latest
+  --entrypoint /usr/local/bin/amby-subtitle-smoke-test \
+  amby:latest
 ```
 
 ## 7. 本地语音识别（runtime 25）

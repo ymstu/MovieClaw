@@ -2,7 +2,7 @@
 """同步公共模型目录快照（docs/design/llm-model-catalog.md §9.1）。
 
 下载 https://models.dev/api.json，只取需要的服务商、需要的字段，写到
-src/movieclaw_llm/providers/catalog/：每家一个 <catalog_id>.json，外加全部服务商
+src/amby_llm/providers/catalog/：每家一个 <catalog_id>.json，外加全部服务商
 的 _index.json（兼容端点按地址识别用）。打印变化报告：新增/删除的模型、变化的
 参数，以及预设 yaml 修正里与公共目录一致（可删）或冲突的字段。
 
@@ -26,18 +26,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from movieclaw_llm.catalog import (  # noqa: E402
+from amby_llm.catalog import (  # noqa: E402
     BORROW_SOURCES,
     explicit_fields,
     project_catalog,
     provider_index,
     public_model_fields,
 )
-from movieclaw_llm.models import ModelInfo  # noqa: E402
-from movieclaw_llm.providers import list_presets  # noqa: E402
+from amby_llm.models import ModelInfo  # noqa: E402
+from amby_llm.providers import list_presets  # noqa: E402
 
 URL = "https://models.dev/api.json"
-OUT = ROOT / "src/movieclaw_llm/providers/catalog"
+OUT = ROOT / "src/amby_llm/providers/catalog"
 LICENSE = "models.dev, MIT License, Copyright (c) 2025 models.dev"
 
 #: 预设与借用源之外，随包收录的常见 OpenAI 兼容端点
@@ -63,7 +63,7 @@ def snapshot_ids() -> list[str]:
 def load(path: str | None) -> dict:
     if path:
         return json.loads(Path(path).read_text(encoding="utf-8"))
-    request = urllib.request.Request(URL, headers={"User-Agent": "movieclaw-catalog-sync"})
+    request = urllib.request.Request(URL, headers={"User-Agent": "amby-catalog-sync"})
     with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 -- 固定 HTTPS 地址
         return json.loads(response.read())
 

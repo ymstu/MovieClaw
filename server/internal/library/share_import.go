@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/pan115"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/pan115"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/settings"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
 // ShareImportInput describes one import request from a cloud share into a
@@ -222,7 +222,7 @@ func importCacheSetSeasons(ctx context.Context, kind string, tmdbID int64, profi
 }
 
 // ImportShare imports one or more 115 share links into a library. Normal
-// libraries get .strm files pointing at the stable MovieClaw share playback
+// libraries get .strm files pointing at the stable Amby share playback
 // endpoint; virtual libraries get library_file rows linked to share files.
 func (s *Service) ImportShare(ctx context.Context, in ShareImportInput) (*ShareImportResult, error) {
 	ctx, _ = withImportCache(ctx)

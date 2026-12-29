@@ -6,8 +6,8 @@ from dataclasses import asdict
 
 import pytest
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.services.storage import registry, service
+from amby_api.i18n import use_locale
+from amby_api.services.storage import registry, service
 
 from . import test_storage as storage
 
@@ -100,7 +100,7 @@ def test_every_registered_directory_text_has_an_identical_catalog_source(field):
     """登记表里的中文是回滚默认值：每条都必须有同文目录键，读取时才真的按读者语言渲染。"""
     import re
 
-    from movieclaw_api.i18n import messages
+    from amby_api.i18n import messages
 
     chinese, english = messages("zh-Hans"), messages("en")
     for directory in registry.DATA_DIRS:

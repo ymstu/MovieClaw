@@ -11,15 +11,15 @@ from datetime import timedelta
 
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileState, LibraryFile, MediaItem, MediaSeason
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.models.media_metadata import MediaEpisode
-from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_db.repositories.media_repo import MediaItemRepository
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileState, LibraryFile, MediaItem, MediaSeason
+from amby_db.models.base import utcnow
+from amby_db.models.media_metadata import MediaEpisode
+from amby_db.repositories.library_file_repo import LibraryFileRepository
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.media_repo import MediaItemRepository
 
 
 @pytest_asyncio.fixture

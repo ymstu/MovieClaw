@@ -7,30 +7,30 @@ on:
     paths:
       - 'plugins/watch-presence/**'
       - '.github/workflows/watch-presence.yml'
-      - 'src/movieclaw_api/plugins/**'
-      - 'src/movieclaw_api/api/deps.py'
-      - 'src/movieclaw_api/services/auth.py'
-      - 'src/movieclaw_api/services/library/access.py'
-      - 'src/movieclaw_api/services/playback_activity.py'
-      - 'src/movieclaw_db/**'
-      - 'src/movieclaw_kernel/**'
-      - 'src/movieclaw_playback/activity.py'
-      - 'src/movieclaw_playback/events.py'
+      - 'src/amby_api/plugins/**'
+      - 'src/amby_api/api/deps.py'
+      - 'src/amby_api/services/auth.py'
+      - 'src/amby_api/services/library/access.py'
+      - 'src/amby_api/services/playback_activity.py'
+      - 'src/amby_db/**'
+      - 'src/amby_kernel/**'
+      - 'src/amby_playback/activity.py'
+      - 'src/amby_playback/events.py'
       - 'pyproject.toml'
       - 'tests/conftest.py'
   pull_request:
     paths:
       - 'plugins/watch-presence/**'
       - '.github/workflows/watch-presence.yml'
-      - 'src/movieclaw_api/plugins/**'
-      - 'src/movieclaw_api/api/deps.py'
-      - 'src/movieclaw_api/services/auth.py'
-      - 'src/movieclaw_api/services/library/access.py'
-      - 'src/movieclaw_api/services/playback_activity.py'
-      - 'src/movieclaw_db/**'
-      - 'src/movieclaw_kernel/**'
-      - 'src/movieclaw_playback/activity.py'
-      - 'src/movieclaw_playback/events.py'
+      - 'src/amby_api/plugins/**'
+      - 'src/amby_api/api/deps.py'
+      - 'src/amby_api/services/auth.py'
+      - 'src/amby_api/services/library/access.py'
+      - 'src/amby_api/services/playback_activity.py'
+      - 'src/amby_db/**'
+      - 'src/amby_kernel/**'
+      - 'src/amby_playback/activity.py'
+      - 'src/amby_playback/events.py'
       - 'pyproject.toml'
       - 'tests/conftest.py'
 
@@ -54,10 +54,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: movieclaw/MovieClaw
+          repository: amby/Amby
           # Upstream PRs test their exact merge candidate; the Windows release
           # repository tests the current upstream host rather than its older copy.
-          ref: ${{ matrix.host == 'current' && github.repository == 'movieclaw/MovieClaw' && github.sha || matrix.ref }}
+          ref: ${{ matrix.host == 'current' && github.repository == 'amby/Amby' && github.sha || matrix.ref }}
           path: server-baseline
       - uses: actions/setup-python@v5
         with:
@@ -74,7 +74,7 @@ jobs:
       - name: Install the distributable in a real authenticated host
         env:
           WATCH_PRESENCE_SOURCE: ${{ github.workspace }}/plugins/watch-presence
-          WATCH_PRESENCE_PACKAGE: ${{ github.workspace }}/plugin-dist/MovieClaw-Watch-Presence-1.0.0.mcplugin
+          WATCH_PRESENCE_PACKAGE: ${{ github.workspace }}/plugin-dist/Amby-Watch-Presence-1.0.0.mcplugin
         run: |
           python plugins/watch-presence/package.py --output "$WATCH_PRESENCE_PACKAGE"
           cp plugins/watch-presence/tests/test_presence.py server-baseline/tests/api/test_watch_presence_plugin.py

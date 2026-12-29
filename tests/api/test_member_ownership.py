@@ -14,18 +14,18 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import ForbiddenException
-from movieclaw_api.services.library.access import member_visible_ids
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.repositories.member_repo import MemberRepository
-from movieclaw_db.repositories.subscription_repo import SubscriptionRepository
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
-from movieclaw_playback import state as playback_state
+from amby_api.core.config import get_settings
+from amby_api.exceptions import ForbiddenException
+from amby_api.services.library.access import member_visible_ids
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.repositories.member_repo import MemberRepository
+from amby_db.repositories.subscription_repo import SubscriptionRepository
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
+from amby_playback import state as playback_state
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -79,7 +79,7 @@ async def _create_member(session, username: str) -> int:
 
 async def _create_media_item(session) -> int:
     """播放状态表外键要求条目真实存在；建一条最小的电影条目。"""
-    from movieclaw_db.models import MediaItem
+    from amby_db.models import MediaItem
 
     item = MediaItem(kind="movie", tmdb_id=100, title="测试电影", original_title="Test Movie")
     session.add(item)
@@ -185,8 +185,8 @@ async def test_duplicate_subscribe_becomes_follow_and_cancel_semantics(db) -> No
 @pytest.mark.asyncio
 async def test_member_deletion_transfers_subscription_to_admin(db) -> None:
     """删除成员：其发起的订阅经外键 SET NULL 转为超管发起，绝不连带删。"""
-    from movieclaw_api.services import members as members_service
-    from movieclaw_db.repositories.search_history_repo import SearchHistoryRepository
+    from amby_api.services import members as members_service
+    from amby_db.repositories.search_history_repo import SearchHistoryRepository
 
     async with db.session() as session:
         a = await _create_member(session, "alice")
@@ -216,7 +216,7 @@ async def test_member_deletion_transfers_subscription_to_admin(db) -> None:
 @pytest.mark.asyncio
 async def test_search_history_isolated_per_member(db) -> None:
     """搜索历史（P2）：各人只看/只删自己的；越权删除按不存在处理。"""
-    from movieclaw_db.repositories.search_history_repo import SearchHistoryRepository
+    from amby_db.repositories.search_history_repo import SearchHistoryRepository
 
     async with db.session() as session:
         repo = SearchHistoryRepository(session)
@@ -239,7 +239,7 @@ async def test_search_history_isolated_per_member(db) -> None:
 @pytest.mark.parametrize("vertical", ["media", "torrent"])
 async def test_search_history_vertical_filter_preserves_member_scope(db, vertical) -> None:
     """按分类查询与清空仍限定本人，不能混入或删除其他成员的同词记录。"""
-    from movieclaw_db.repositories.search_history_repo import SearchHistoryRepository
+    from amby_db.repositories.search_history_repo import SearchHistoryRepository
 
     async with db.session() as session:
         repo = SearchHistoryRepository(session)
@@ -258,8 +258,8 @@ async def test_search_history_vertical_filter_preserves_member_scope(db, vertica
 @pytest.mark.asyncio
 async def test_usable_site_ids_semantics(db) -> None:
     """站点白名单判定（P2）：None=不受限；白名单成员返回集合。"""
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_api.services.site_visibility import usable_site_ids
+    from amby_api.services.auth import Principal
+    from amby_api.services.site_visibility import usable_site_ids
 
     async with db.session() as session:
         repo = MemberRepository(session)
@@ -285,7 +285,7 @@ async def test_member_visible_ids_semantics(db) -> None:
     """总是返回具体集合（docs/design/library-access.md）：超管 = admin_visible
     的库；all_libraries 成员 = everyone 库 ∪ 白名单；白名单成员只有白名单；
     成员行不存在（凭据竞态）按空集合处理。"""
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.repositories.library_repo import LibraryRepository
 
     async with db.session() as session:
         repo = MemberRepository(session)

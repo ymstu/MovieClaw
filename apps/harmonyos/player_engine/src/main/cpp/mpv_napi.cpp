@@ -269,7 +269,7 @@ void Complete(napi_env env, napi_status status, void *data) {
 napi_value Queue(napi_env env, Work *work) {
   napi_value promise, name;
   napi_create_promise(env, &work->deferred, &promise);
-  napi_create_string_utf8(env, "movieclawPlayer", NAPI_AUTO_LENGTH, &name);
+  napi_create_string_utf8(env, "ambyPlayer", NAPI_AUTO_LENGTH, &name);
   napi_status status = napi_create_async_work(env, nullptr, name, Execute, Complete, work, &work->work);
   if (status == napi_ok) status = napi_queue_async_work(env, work->work);
   if (status != napi_ok) Complete(env, status, work);
@@ -304,7 +304,7 @@ napi_value Operation(napi_env env, napi_callback_info info) {
       napi_value key, value; napi_get_element(env, keys, i, &key); napi_get_property(env, args[1], key, &value);
       work->options.emplace_back(String(env, key), String(env, value));
     }
-    napi_value name; napi_create_string_utf8(env, "movieclawEvents", NAPI_AUTO_LENGTH, &name);
+    napi_value name; napi_create_string_utf8(env, "ambyEvents", NAPI_AUTO_LENGTH, &name);
     napi_threadsafe_function callback = nullptr;
     if (napi_create_threadsafe_function(env, args[2], nullptr, name, 256, 1,
         nullptr, nullptr, nullptr, Dispatch, &callback) != napi_ok) {
@@ -354,6 +354,6 @@ napi_value Init(napi_env env, napi_value exports) {
   napi_define_properties(env, exports, sizeof(properties) / sizeof(properties[0]), properties);
   return exports;
 }
-napi_module module = {1, 0, nullptr, Init, "movieclaw_mpv", nullptr, {0}};
+napi_module module = {1, 0, nullptr, Init, "amby_mpv", nullptr, {0}};
 }
-extern "C" __attribute__((constructor)) void RegisterMovieClawMpvModule() { napi_module_register(&module); }
+extern "C" __attribute__((constructor)) void RegisterAmbyMpvModule() { napi_module_register(&module); }

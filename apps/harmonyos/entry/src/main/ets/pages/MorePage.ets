@@ -16,7 +16,7 @@ import { Formatters } from '../common/Formatters';
 import { noticeVisible } from '../notices/NoticeCenterPage';
 import { NoticeView, PendingUpdateView } from '../api/Models';
 import { SectionParams } from '../settings/SettingsIndexPage';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { SessionSummary, SessionTranscriptView } from '../api/Models';
 import { ChatParams } from '../agent/ChatParams';
 import { AgentSessionsSignal } from '../agent/AgentSessionsSignal';
@@ -130,7 +130,7 @@ export struct MorePage {
   }
 
   private async loadNotices(): Promise<void> {
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     if (api === null || !this.isAdmin()) {
       return;
     }
@@ -148,7 +148,7 @@ export struct MorePage {
    * 读的是最近一次检查的结论（不触网检查），失败保留上次结果、下一轮自愈。
    */
   private async loadPendingUpdate(): Promise<void> {
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     if (api === null || !this.isAdmin()) {
       return;
     }
@@ -197,7 +197,7 @@ export struct MorePage {
 
   /** 取第一页（进页时）；失败保留上次结果 */
   private async loadSessions(): Promise<void> {
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     if (api === null || !this.isAdmin()) {
       return;
     }
@@ -212,7 +212,7 @@ export struct MorePage {
 
   /** 接着取下一页；按 id 去重（翻页期间有新会话插到最前，偏移会错开一条） */
   private async loadMoreSessions(): Promise<void> {
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     if (api === null || !this.hasMoreSessions || this.loadingMoreSessions) {
       return;
     }
@@ -262,7 +262,7 @@ export struct MorePage {
   }
 
   private async performFork(item: SessionSummary): Promise<void> {
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     if (api === null) {
       return;
     }
@@ -282,7 +282,7 @@ export struct MorePage {
 
   /** 重命名：去空白、截 80 字，没变化就不发请求（同 Web / iOS） */
   private async saveRename(): Promise<void> {
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     const target: string = this.renameTargetId;
     const name: string = this.renameDraft.trim().substring(0, 80);
     this.showRename = false;
@@ -321,7 +321,7 @@ export struct MorePage {
   }
 
   private async performDeleteSession(item: SessionSummary): Promise<void> {
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     if (api === null) {
       return;
     }
@@ -555,7 +555,7 @@ export struct MorePage {
       this.approvalInitialHint = '';
     } else if (outcome.kind === ScanOutcomeKind.unrecognized) {
       this.approvalInitialCode = '';
-      this.approvalInitialHint = '这不是 MovieClaw 的登录二维码，换一张试试';
+      this.approvalInitialHint = '这不是 Amby 的登录二维码，换一张试试';
     } else {
       this.approvalInitialCode = '';
       this.approvalInitialHint = '这台设备上用不了相机扫码，请改为手动输入配对码';

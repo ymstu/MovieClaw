@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const jfTicksPerSecond = 10000000

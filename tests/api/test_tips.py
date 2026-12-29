@@ -11,9 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 
 @pytest.fixture
@@ -25,9 +25,9 @@ def client(tmp_path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 当前请求的身份：测试里改 who["principal"] 就能切换成员
@@ -43,7 +43,7 @@ def client(tmp_path, monkeypatch):
 
 
 def _as_member(client: TestClient, member_id: int) -> None:
-    from movieclaw_api.services.auth import Principal
+    from amby_api.services.auth import Principal
 
     client.who["principal"] = Principal(  # type: ignore[attr-defined]
         kind="member", name=f"m{member_id}", member_id=member_id, is_admin=False
@@ -150,7 +150,7 @@ def test_reset_only_clears_own_state(client: TestClient) -> None:
     assert client.delete("/api/v1/tips/state").status_code == 200
     assert _state(client) == {"events": [], "tips": []}
 
-    from movieclaw_api.services.auth import Principal
+    from amby_api.services.auth import Principal
 
     client.who["principal"] = Principal(kind="admin", name="tester")  # type: ignore[attr-defined]
     assert _state(client)["events"][0]["count"] == 1

@@ -26,14 +26,14 @@ from PIL import Image
 from sqlalchemy.exc import OperationalError
 from sqlmodel import SQLModel, select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal, reset_auth_state
-from movieclaw_api.services.library.access import visible_library_ids
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import LibraryFile, MediaItem, MediaItemPerson, Person, PlaybackState
-from movieclaw_db.models.base import utcnow
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal, reset_auth_state
+from amby_api.services.library.access import visible_library_ids
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import LibraryFile, MediaItem, MediaItemPerson, Person, PlaybackState
+from amby_db.models.base import utcnow
 
 _AUTH = "/api/v1/auth"
 _MEMBERS = "/api/v1/members"
@@ -55,7 +55,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as c:
@@ -72,17 +72,17 @@ def _login(client: TestClient, username: str, password: str) -> str:
     client.cookies.clear()
     resp = client.post(f"{_AUTH}/login", json={"username": username, "password": password})
     assert resp.status_code == 200, resp.text
-    return client.cookies.get("movieclaw_session")
+    return client.cookies.get("amby_session")
 
 
 def _use(client: TestClient, cookie: str) -> None:
     client.cookies.clear()
-    client.cookies.set("movieclaw_session", cookie)
+    client.cookies.set("amby_session", cookie)
 
 
 def _admin_cookie(client: TestClient) -> str:
     """超管 Cookie：建成员前从 jar 里取，建成员后从记录里取（jar 已被切走）。"""
-    return _ADMIN_COOKIE.get(id(client)) or client.cookies.get("movieclaw_session")
+    return _ADMIN_COOKIE.get(id(client)) or client.cookies.get("amby_session")
 
 
 _ADMIN_COOKIE: dict[int, str] = {}

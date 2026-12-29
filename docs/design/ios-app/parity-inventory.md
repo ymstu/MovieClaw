@@ -1,6 +1,6 @@
-# MovieClaw web to iOS parity inventory (phone, viewport under 768px)
+# Amby web to iOS parity inventory (phone, viewport under 768px)
 
-This inventory covers `/Users/yee/workspace/movieclaw-ios/apps/web`, a Next.js 15 App Router app with 34 `page.tsx` files. I built it from the page files, the shell and theme code, every `lib/api/*.ts` module and the main view components. Nothing was modified.
+This inventory covers `/Users/yee/workspace/amby-ios/apps/web`, a Next.js 15 App Router app with 34 `page.tsx` files. I built it from the page files, the shell and theme code, every `lib/api/*.ts` module and the main view components. Nothing was modified.
 
 **How API calls work**
 - Every path below is relative to `NEXT_PUBLIC_API_BASE_URL` (default `/api/v1`), defined in `lib/env.ts`.
@@ -114,7 +114,7 @@ The shell is built in `app/(app)/layout.tsx` → `components/app-shell.tsx`. The
 - If already initialized on mount, it redirects to `/login`.
 
 **AccountSwitcherDialog** (`components/account-switcher-dialog.tsx`)
-- Cookie-based multi-account: the backend keeps saved accounts in `movieclaw_accounts` (`src/movieclaw_api/services/auth.py`). At most 5 accounts; the add row is hidden when full.
+- Cookie-based multi-account: the backend keeps saved accounts in `amby_accounts` (`src/amby_api/services/auth.py`). At most 5 accounts; the add row is hidden when full.
 - `GET /auth/accounts` returns avatar, nickname, role and `active` for each account.
 - Switch: `POST /auth/accounts/switch {username}`, then reload. A 404 means that account's session expired and it must sign in again.
 - Remove from this browser: confirm, then `DELETE /auth/accounts/{username}`. The response is the next active account, or null (go to `/login`).
@@ -636,7 +636,7 @@ Components: `components/player/*`, `lib/player/*`. Shares use the same player wi
   - **下载器 (downloaders):** qBittorrent or Transmission.
     - `GET /downloaders` (polled every 2s while testing). Create: `POST /downloaders`. Update: `PUT /downloaders/{id}`.
     - Enable: `PATCH /downloaders/{id}/status`. Set default: `POST /downloaders/{id}/default`. Test connection: `POST /downloaders/{id}/verify`. Delete: `DELETE /downloaders/{id}`.
-    - Fields: 名称 (name), 地址 (URL), 用户名/密码 (credentials), 默认保存目录 (default save folder), path mappings between MovieClaw and the downloader (with the directory picker).
+    - Fields: 名称 (name), 地址 (URL), 用户名/密码 (credentials), 默认保存目录 (default save folder), path mappings between Amby and the downloader (with the directory picker).
     - 限速与队列 (limits and queue): `GET/PUT /downloaders/{id}/limits`. Global upload/download limits, alternate speed profile, max active, max downloading, max seeding.
   - **自动入库 (auto-import):**
     - Rules: `GET/POST /import-watch`, `PUT/DELETE /import-watch/{id}`.
@@ -834,6 +834,6 @@ Components: `components/player/*`, `lib/player/*`. Shares use the same player wi
 - **webhook:** `GET/PUT /webhook`, `POST /webhook/endpoints/{id}/rotate-secret`, `POST …/test`, `GET …/deliveries`
 
 **Key source files**
-- Shell and navigation: `/Users/yee/workspace/movieclaw-ios/apps/web/components/app-shell.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/glass-tab-bar.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/more-page.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/themes/netflix/chrome/tab-bar.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/lib/permissions.ts`, `/Users/yee/workspace/movieclaw-ios/apps/web/lib/mock-data.ts` (settings sections)
-- Main views: `/Users/yee/workspace/movieclaw-ios/apps/web/components/player/video-player.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/player/player-controls.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/search-results.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/library-detail-view.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/library-item-detail-view.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/subscription-inspector-view.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/components/settings-view.tsx`, `/Users/yee/workspace/movieclaw-ios/apps/web/lib/jobs.tsx`
-- API layer: `/Users/yee/workspace/movieclaw-ios/apps/web/lib/api/*.ts`
+- Shell and navigation: `/Users/yee/workspace/amby-ios/apps/web/components/app-shell.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/glass-tab-bar.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/more-page.tsx`, `/Users/yee/workspace/amby-ios/apps/web/themes/netflix/chrome/tab-bar.tsx`, `/Users/yee/workspace/amby-ios/apps/web/lib/permissions.ts`, `/Users/yee/workspace/amby-ios/apps/web/lib/mock-data.ts` (settings sections)
+- Main views: `/Users/yee/workspace/amby-ios/apps/web/components/player/video-player.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/player/player-controls.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/search-results.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/library-detail-view.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/library-item-detail-view.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/subscription-inspector-view.tsx`, `/Users/yee/workspace/amby-ios/apps/web/components/settings-view.tsx`, `/Users/yee/workspace/amby-ios/apps/web/lib/jobs.tsx`
+- API layer: `/Users/yee/workspace/amby-ios/apps/web/lib/api/*.ts`

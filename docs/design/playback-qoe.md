@@ -186,7 +186,7 @@
 | 网络环境 | 浏览器拿不到网卡与网段，一律 `unknown`（画质按片记，不分环境） |
 | 资源（发热、电量、CPU） | 不报 |
 | 本地队列与异常退出 | localStorage：发不出去的记录排队、下次打开播放器补发；「正在播放」标记每 10 秒刷新，30 秒没刷新（多开标签页时别的页还在刷）才按异常退出补报 |
-| 实验室标签 | localStorage 的 `movieclaw.player.lab`（实验台在页面加载前写入） |
+| 实验室标签 | localStorage 的 `amby.player.lab`（实验台在页面加载前写入） |
 
 ### 3.8 Android TV（2026-10-08 接入）
 
@@ -315,7 +315,7 @@ Android TV（`apps/android-tv`，Media3 ExoPlayer）报同一份记录，`client
 1. **单元测试**（已完成）：
    - 服务端 `tests/api/test_playback_qoe.py` 与 `test_playback_stream.py`：记录的开始与收尾、合并、未收尾标记、判定规则、统计口径与分组、
      令牌带编号、取流计时、`Server-Timing`、旧上报兼容；
-   - App `MovieClawTests/PlaybackRecordTests.swift`：起播 / 跳转 / 卡顿 / 冻帧的计时（假时钟）、猜错判定、结局、明细的键名与服务端一致、
+   - App `AmbyTests/PlaybackRecordTests.swift`：起播 / 跳转 / 卡顿 / 冻帧的计时（假时钟）、猜错判定、结局、明细的键名与服务端一致、
      `Server-Timing` 解析。上报队列与异常退出标记是文件读写，留给下面的端到端验证。
 
 以下 2 ～ 5 是测试验收，方式另行讨论：
@@ -781,16 +781,16 @@ MKV，而且一个文件第一次播放时还没有记录，从续播、重看�
 ### 10.2 换机器后继续真机迭代
 
 - 调试版装手机：`xcodebuild … -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath build-device -allowProvisioningUpdates build`
-  → `xcrun devicectl device install app --device <UDID> build-device/Build/Products/Debug-iphoneos/MovieClaw.app`
+  → `xcrun devicectl device install app --device <UDID> build-device/Build/Products/Debug-iphoneos/Amby.app`
   （新工作区先建 `apps/apple/XcodeConfig/Signing.local.xcconfig`；会替换 TestFlight 版，反之亦然）。装包前先
   `devicectl device info processes` 看 App 在不在跑，别打断正在看片的人。
 - 实验台 `apps/apple/scripts/devlab.py`（`MC_DEVICE=<UDID>`）：`run` 逐部起播按脚本跳转、`ab` 交替对照、`report` 从 NAS 只读汇总；
   第七轮加了只量起播的 `start` / `startab`（18 秒一部、不跳转，起播秒可覆盖）、同进程重开 `reopen`、每组先热身再冷启动量的 `relaunchab`
   （测片源缓存跨启动）；`timeline <日志…>` 按「距装载」拆引擎各段，`compare <目录>` 出两组中位 / p90 与按片配对差值（不连 NAS）。
   Debug 包里 `[StartupDiag]` 打主线程关键步骤距点击的毫秒，`-mcMainProbe YES` 列出打开播放器后主线程的忙碌段。
-  语料是个人片库条目，不入库，放 `~/.config/movieclaw/devlab-corpus.json`（旧 Mac 上有一份 53 部的，换机时拷过去）。
+  语料是个人片库条目，不入库，放 `~/.config/amby/devlab-corpus.json`（旧 Mac 上有一份 53 部的，换机时拷过去）。
   日志在 `~/workspace/.mc-lab/dl-<批次>/`。
-- 排障手法：真机分片可 `devicectl device copy from --domain-type appDataContainer --domain-identifier io.movieclaw.app
+- 排障手法：真机分片可 `devicectl device copy from --domain-type appDataContainer --domain-identifier io.amby.app
   --source tmp/aether-segments/<会话>/seg-N.m4s` 拷出；init 只在内存（要看就临时加日志打 base64）；Mac 上用
   AVAssetReader 走系统硬解能复现真机的「Cannot Decode」（§9.7）。
 - 测试会在 NAS 留下带 `lab_scenario` 标签的播放记录，北极星统计按标签排除即可，不要删库。

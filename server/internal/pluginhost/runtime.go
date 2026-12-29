@@ -15,7 +15,7 @@ import (
 	"github.com/tetratelabs/wazero/experimental"
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/amby/amby/server/internal/apperr"
 )
 
 // RuntimeOptions controls sandbox resource limits.

@@ -5,7 +5,7 @@ import { TorrentParams } from './TorrentResultsPage';
 import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { Formatters } from '../common/Formatters';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { SearchHistoryItem } from '../api/Models';
 import { SearchMode, SearchParams } from './SearchResultsPage';
 import { SearchAccess } from './SearchAccess';
@@ -146,7 +146,7 @@ export struct SearchPage {
     this.restoreMode();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -208,7 +208,7 @@ export struct SearchPage {
       this.history = [];
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       this.history = [];
       return;
@@ -300,7 +300,7 @@ export struct SearchPage {
   }
 
   private removeOne(id: number): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -337,7 +337,7 @@ export struct SearchPage {
   }
 
   private deleteGroup(group: HistoryGroup): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -360,7 +360,7 @@ export struct SearchPage {
     if (vertical.length === 0) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

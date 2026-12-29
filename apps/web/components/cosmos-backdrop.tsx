@@ -7,7 +7,7 @@ import { renderStarfield } from "@/lib/welcome-starfield";
 /**
  * 欢迎页（登录 / 初始化）的整屏背景：写实、克制的深空——一片真实感的星空与银河，
  * 画面下方一道行星的地平线，偶尔划过一颗流星。移植自原生 App 的 CosmosBackdrop
- * （apps/apple/MovieClaw/Features/Onboarding/CosmosBackdrop.swift），口径一致：
+ * （apps/apple/Amby/Features/Onboarding/CosmosBackdrop.swift），口径一致：
  *   - 星空位图只画一次（lib/welcome-starfield.ts），整张图绕屏幕中心约 40 分钟转一圈，
  *     旋转是 CSS 动画、由合成线程推进，页面主线程零开销；
  *   - 地平线的大气辉光片头时像轨道日出一样慢慢亮起（lit 之后 1.2 秒起、4.5 秒亮满）；

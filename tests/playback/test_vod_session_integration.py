@@ -20,13 +20,13 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.playback import ffmpeg_args
-from movieclaw_api.services.playback import session as session_mod
-from movieclaw_api.services.playback.ffmpeg_args import SEGMENT_PATTERN
-from movieclaw_api.services.playback.session import TranscodeSessionManager
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
-from movieclaw_playback.hls_vod import compute_keyframe_plan
-from movieclaw_playback.keyframes import read_keyframe_index
+from amby_api.services.playback import ffmpeg_args
+from amby_api.services.playback import session as session_mod
+from amby_api.services.playback.ffmpeg_args import SEGMENT_PATTERN
+from amby_api.services.playback.session import TranscodeSessionManager
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.hls_vod import compute_keyframe_plan
+from amby_playback.keyframes import read_keyframe_index
 
 pytestmark = [
     pytest.mark.integration,

@@ -15,13 +15,13 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, Library, LibraryFile, MediaItem
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, Library, LibraryFile, MediaItem
 
 CHROME_UA = "Mozilla/5.0 (Macintosh) Chrome/140.0"
-IOS_UA = "MovieClaw/1 CFNetwork/3860 Darwin/25.0"
+IOS_UA = "Amby/1 CFNetwork/3860 Darwin/25.0"
 #: Chrome 的真实能力快照：不认 mkv，mkv/H.264/AAC 在它上面走直通（档 1）。
 CHROME_CAPABILITY = {
     "video": [{"codec": "h264"}, {"codec": "vp9"}, {"codec": "av1"}],
@@ -73,10 +73,10 @@ def stack(tmp_path: Path, monkeypatch):
 
     asyncio.run(_seed())
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_api.services.playback import warmup
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
+    from amby_api.services.playback import warmup
 
     probed: list[str] = []
 

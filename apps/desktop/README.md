@@ -1,6 +1,6 @@
-# MovieClaw for Windows
+# Amby for Windows
 
-A Windows x64 client built with Tauri, Rust and WebView2, with bundled mpv playback. It connects to a separately deployed MovieClaw server. The interface is embedded in the executable; the Windows client has an independent version (currently 0.1.0), released as `windows-vX.Y.Z` GitHub releases titled "MovieClaw for Windows X.Y.Z". Numbering restarted at 0.1.0 with that tag family; earlier 1.0.x community builds do not update to it automatically, so reinstall from the release page.
+A Windows x64 client built with Tauri, Rust and WebView2, with bundled mpv playback. It connects to a separately deployed Amby server. The interface is embedded in the executable; the Windows client has an independent version (currently 0.1.0), released as `windows-vX.Y.Z` GitHub releases titled "Amby for Windows X.Y.Z". Numbering restarted at 0.1.0 with that tag family; earlier 1.0.x community builds do not update to it automatically, so reinstall from the release page.
 
 ## Features
 
@@ -28,7 +28,7 @@ npm run test:e2e
 ./scripts/dev.ps1
 ```
 
-Tests use isolated fixtures. `MOVIECLAW_DATA_DIR` selects a separate data directory for native smoke tests. `MOVIECLAW_MPV` can select a development player; packaged builds use the verified bundled runtime.
+Tests use isolated fixtures. `AMBY_DATA_DIR` selects a separate data directory for native smoke tests. `AMBY_MPV` can select a development player; packaged builds use the verified bundled runtime.
 
 ## Packaging and requirements
 
@@ -42,11 +42,11 @@ Packaging verifies pinned archive/binary hashes, DLL imports, runtime startup an
 
 ## Update channel
 
-Official builds default to `movieclaw/MovieClaw`. A community distributor can set `MOVIECLAW_RELEASE_REPOSITORY=owner/repository` before building. The channel is fixed at build time; API responses cannot redirect it to a different repository.
+Official builds default to `amby/Amby`. A community distributor can set `AMBY_RELEASE_REPOSITORY=owner/repository` before building. The channel is fixed at build time; API responses cannot redirect it to a different repository.
 
-Build numbers use the Desktop CI run number and attempt (`run_number.run_attempt`); CI supplies this automatically. GitHub sanitizes parentheses in resource filenames. The build-labeled installer ZIP preserves a filename such as `MovieClaw-Windows-0.1.0(61.1)-Setup-x64.exe` inside, while GitHub resource labels show the same build number. Legacy installer/portable filenames and checksum entries remain available for installed clients' verified updates. `release-manifest.json` records `buildNumber` and the exact derived artifacts; their installer bytes must match the tested original. Use `label-packages.py --directory dist --build-number 61.1` to label an existing verified build without recompiling it.
+Build numbers use the Desktop CI run number and attempt (`run_number.run_attempt`); CI supplies this automatically. GitHub sanitizes parentheses in resource filenames. The build-labeled installer ZIP preserves a filename such as `Amby-Windows-0.1.0(61.1)-Setup-x64.exe` inside, while GitHub resource labels show the same build number. Legacy installer/portable filenames and checksum entries remain available for installed clients' verified updates. `release-manifest.json` records `buildNumber` and the exact derived artifacts; their installer bytes must match the tested original. Use `label-packages.py --directory dist --build-number 61.1` to label an existing verified build without recompiling it.
 
-The updater only considers `windows-vX.Y.Z` tags in that channel: it lists them through the Git matching-refs API (server and other client releases share the repository), then reads the highest release at or above the running version, skipping drafts, prereleases and releases without the exact Windows x64 asset (`MovieClaw-Windows-<version>-Setup-x64.exe` or `-portable-x64.zip`). Downloads validate HTTPS hosts, size and published SHA-256 hashes; installation rechecks the cached package and Authenticode. Invalid signatures are rejected, and unsigned installers require explicit confirmation. Releases without verifiable hashes offer a manual release-page path. That page is the Windows release found by the last check (otherwise a search for Windows releases), never the repository's latest release, which belongs to the server. Portable updates use manual replacement. Same-version rebuilds are distinguished using the manifest source revision and timestamp.
+The updater only considers `windows-vX.Y.Z` tags in that channel: it lists them through the Git matching-refs API (server and other client releases share the repository), then reads the highest release at or above the running version, skipping drafts, prereleases and releases without the exact Windows x64 asset (`Amby-Windows-<version>-Setup-x64.exe` or `-portable-x64.zip`). Downloads validate HTTPS hosts, size and published SHA-256 hashes; installation rechecks the cached package and Authenticode. Invalid signatures are rejected, and unsigned installers require explicit confirmation. Releases without verifiable hashes offer a manual release-page path. That page is the Windows release found by the last check (otherwise a search for Windows releases), never the repository's latest release, which belongs to the server. Portable updates use manual replacement. Same-version rebuilds are distinguished using the manifest source revision and timestamp.
 
 Releases are published by `.github/workflows/windows-release.yml` when a `windows-vX.Y.Z` tag is pushed: it runs this Desktop CI, checks the packages with `scripts/check-release-evidence.py --policy ci-verified`, and appends `release/ci-verified-scope.md` to the notes. Packages are unsigned until a code-signing certificate is configured.
 

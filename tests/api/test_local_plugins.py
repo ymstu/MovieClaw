@@ -13,14 +13,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.keys import HOST_OPS
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.keys import HOST_OPS
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 HELLO = """
-from movieclaw_api.plugins.keys import HOST_OPS
-from movieclaw_kernel import plugin
+from amby_api.plugins.keys import HOST_OPS
+from amby_kernel import plugin
 
 calls = []
 
@@ -43,7 +43,7 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'local.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -62,9 +62,9 @@ def write(data_dir: Path, relative: str, text: str) -> None:
 
 
 def start_app():
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -111,8 +111,8 @@ def test_broken_local_plugins_fail_alone(data_dir) -> None:
         data_dir,
         "plugins/greedy.py",
         """
-        from movieclaw_api.plugins.keys import DB
-        from movieclaw_kernel import plugin
+        from amby_api.plugins.keys import DB
+        from amby_kernel import plugin
 
         @plugin("acme.greedy", title="想要数据库", inject=(DB,))
         async def greedy(ctx):
@@ -170,7 +170,7 @@ def test_package_plugins_and_relative_imports(data_dir) -> None:
         data_dir,
         "plugins/watch_list/__init__.py",
         """
-        from movieclaw_kernel import plugin
+        from amby_kernel import plugin
 
         from .helpers import greeting
 

@@ -32,9 +32,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 TOKEN = "server-token-abc123"
@@ -46,13 +46,13 @@ import httpx
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, SecretStr
 
-from movieclaw_api.plugins.keys import PLUGIN_ROUTES
-from movieclaw_sdk import net, plugin
-from movieclaw_sdk.drives import (
+from amby_api.plugins.keys import PLUGIN_ROUTES
+from amby_sdk import net, plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS, AccountInfo, AuthExpired, Capabilities, DirectLink, DriveBackend, Login,
     LoginResult, RemoteDir, RemoteFile, RemoteTree, Transient,
 )
-from movieclaw_sdk.ops import HOST_OPS, OpsError
+from amby_sdk.ops import HOST_OPS, OpsError
 
 
 class Config(BaseModel):
@@ -342,7 +342,7 @@ SEARCHES: list[str] = []
 
 
 def _fake_tmdb():
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -383,17 +383,17 @@ def server(video):
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch, server):
-    import movieclaw_api.services.library.scan as scan_mod
-    import movieclaw_api.services.media_discover as discover_mod
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.services.drives import gateway, sources
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    import amby_api.services.library.scan as scan_mod
+    import amby_api.services.media_discover as discover_mod
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.services.drives import gateway, sources
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'media-server.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     tmdb = _fake_tmdb()
@@ -422,7 +422,7 @@ def client(request, tmp_path, monkeypatch, server):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -498,8 +498,8 @@ def _mount(
 async def _rows(library_id: int) -> dict[str, dict]:
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile, LibraryFileReplica, MediaItem
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile, LibraryFileReplica, MediaItem
 
     async with get_database().session() as session:
         rows = (
@@ -534,13 +534,13 @@ def rows_of(client: TestClient, library_id: int) -> dict[str, dict]:
 
 
 def _scan(client: TestClient, library_id: int, **kwargs):
-    from movieclaw_api.services.library.scan import scan_library
+    from amby_api.services.library.scan import scan_library
 
     return call(client, scan_library, library_id, **kwargs)
 
 
 def _stream(client: TestClient, file_id: int, **kwargs):
-    from movieclaw_api.services.playback.signing import issue_stream_token
+    from amby_api.services.playback.signing import issue_stream_token
 
     token = call(client, issue_stream_token, member_id=0, file_id=file_id, device_id="dev-a")
     return client.get(
@@ -565,8 +565,8 @@ def test_connect_browse_mount_identify_and_play(client, tmp_path, server, video)
     assert TOKEN not in client.get("/api/v1/drives/accounts").text
 
     async def stored_credentials() -> str:
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models.drive_account import DriveAccount
+        from amby_db.engine import get_database
+        from amby_db.models.drive_account import DriveAccount
 
         async with get_database().session() as session:
             return (await session.get(DriveAccount, account_id)).credentials
@@ -603,7 +603,7 @@ def test_connect_browse_mount_identify_and_play(client, tmp_path, server, video)
     # 同一部剧合成一个条目
     assert len({v["media_item_id"] for v in rows.values()}) == 1
 
-    # 家里的设备：字节由 MovieClaw 转发，Range 照常；令牌只在服务器到对方这一段
+    # 家里的设备：字节由 Amby 转发，Range 照常；令牌只在服务器到对方这一段
     file_id = rows["e2"]["id"]
     full = _stream(client, file_id)
     assert full.status_code == 200, full.text
@@ -626,10 +626,10 @@ def test_connect_browse_mount_identify_and_play(client, tmp_path, server, video)
 
 @pytest.mark.skipif(shutil.which("ffprobe") is None, reason="没有 ffprobe")
 def test_probing_specs_reaches_the_server_with_the_token(client, tmp_path, server, monkeypatch):
-    from movieclaw_api.services.media_probe import probe_media
-    from movieclaw_api.services.playback import strm_probe
-    from movieclaw_api.services.playback.strm_probe import probe_file
-    from movieclaw_playback.streaming import media_input
+    from amby_api.services.media_probe import probe_media
+    from amby_api.services.playback import strm_probe
+    from amby_api.services.playback.strm_probe import probe_file
+    from amby_playback.streaming import media_input
 
     monkeypatch.setattr(strm_probe, "probe_media", probe_media)  # 单测默认打桩，这里要真探
     account_id = _connect(client, server)
@@ -644,7 +644,7 @@ def test_probing_specs_reaches_the_server_with_the_token(client, tmp_path, serve
     assert probed and all(r["token"] == TOKEN for r in probed)
 
     # 转码读同一个入口：ffmpeg 的输入带上令牌
-    from movieclaw_api.services.drives import sources
+    from amby_api.services.drives import sources
 
     async def transcode_input():
         await sources.prefetch(row["path"])
@@ -685,9 +685,9 @@ def test_partial_listing_never_marks_missing_but_a_complete_one_reconciles(
 
 
 def test_read_only_backend_is_never_written_to(client, tmp_path, server):
-    from movieclaw_api.services.library.recycle import recycle_file
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile
+    from amby_api.services.library.recycle import recycle_file
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile
 
     account_id = _connect(client, server)
     # 不能当主根：主根是新片上传的去处
@@ -733,8 +733,8 @@ def test_read_only_backend_is_never_written_to(client, tmp_path, server):
     assert state.endswith("in_place") and purge_after is None
 
     # 写方法入口再挡一次：不把 delete 交到插件（插件会用 BUG 把痕迹带出来）
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_sdk.drives import DriveError
+    from amby_api.services.drives import gateway
+    from amby_sdk.drives import DriveError
 
     async def call_delete() -> None:
         await gateway.call(account_id, "delete", remote_ids=["e1"])
@@ -744,7 +744,7 @@ def test_read_only_backend_is_never_written_to(client, tmp_path, server):
     assert "只读" in str(exc.value) and "BUG" not in str(exc.value)
 
     # 取消订阅清理：没回收的只读文件不算成功
-    from movieclaw_api.services.subscription.cleanup import _run_subscription_cleanup_job
+    from amby_api.services.subscription.cleanup import _run_subscription_cleanup_job
 
     class _Ctx:
         async def raise_if_cancelled(self) -> None:
@@ -785,9 +785,9 @@ def test_read_only_backend_is_never_written_to(client, tmp_path, server):
 def test_duplicate_cleanup_reports_read_only_files_instead_of_touching_them(
     client, tmp_path, server
 ):
-    from movieclaw_api.services.library.duplicates import resolve_unit
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, FileState, LibraryFile
+    from amby_api.services.library.duplicates import resolve_unit
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, FileState, LibraryFile
 
     account_id = _connect(client, server)
     library_id = _mount(client, tmp_path, account_id, "v-movies", "movie")["id"]
@@ -876,9 +876,9 @@ def test_recheck_follows_what_the_backend_declares(client, tmp_path, server):
     library_id, folder_id = view["id"], view["cloud_folders"][0]["id"]
 
     async def listed_hours_ago(hours: float) -> None:
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import LibraryCloudFolder
-        from movieclaw_db.models.base import utcnow
+        from amby_db.engine import get_database
+        from amby_db.models import LibraryCloudFolder
+        from amby_db.models.base import utcnow
 
         async with get_database().session() as session:
             folder = await session.get(LibraryCloudFolder, folder_id)
@@ -913,11 +913,11 @@ def test_unplayable_when_the_plugin_is_gone_but_the_library_stays(client, tmp_pa
 
 def test_mixed_account_delete_stops_before_any_writable_delete(client, tmp_path, server):
     """只读和可写混在同一次删除里：两种处理顺序都整批拒绝，远端和台账行都不动。"""
-    from movieclaw_api.services.drives import deletes, gateway
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, FileState, LibraryFile, LibraryFileReplica
-    from movieclaw_db.repositories.drive_account_repo import DriveAccountRepository
-    from movieclaw_sdk.drives import Capabilities
+    from amby_api.services.drives import deletes, gateway
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, FileState, LibraryFile, LibraryFileReplica
+    from amby_db.repositories.drive_account_repo import DriveAccountRepository
+    from amby_sdk.drives import Capabilities
 
     account_id = _connect(client, server)
     library_id = _mount(client, tmp_path, account_id, "v-tv", "tv")["id"]
@@ -1031,9 +1031,9 @@ def test_mixed_account_delete_stops_before_any_writable_delete(client, tmp_path,
 
 def test_disabled_plugin_stays_unwritable(client, tmp_path, server):
     """插件停用后只读库不能被当成可写：不进回收站、不删、不能新设主根。"""
-    from movieclaw_api.services.library.recycle import recycle_file
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryCloudFolder, LibraryFile
+    from amby_api.services.library.recycle import recycle_file
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryCloudFolder, LibraryFile
 
     account_id = _connect(client, server)
     mounted = _mount(client, tmp_path, account_id, "v-tv", "tv")

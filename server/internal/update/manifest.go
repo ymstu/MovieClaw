@@ -18,9 +18,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/updatesign"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/updatesign"
 )
 
 func newUpdateError(key string, params map[string]any) *apperr.Error {
@@ -28,7 +28,7 @@ func newUpdateError(key string, params map[string]any) *apperr.Error {
 }
 
 // Manifest is the parsed release manifest. The Go overlay layout supports a
-// single artifact (movieclaw.tar.gz or movieclaw-<os>-<arch>.tar.gz) or an
+// single artifact (amby.tar.gz or amby-<os>-<arch>.tar.gz) or an
 // explicit platforms map selecting the artifact for the running platform.
 type Manifest struct {
 	Version         string
@@ -152,7 +152,7 @@ func (s *Service) githubGetBytes(ctx context.Context, path string, missingOK boo
 			return nil, err
 		}
 		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "movieclaw-updater")
+		req.Header.Set("User-Agent", "amby-updater")
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
@@ -301,7 +301,7 @@ func (s *Service) fetchBytes(ctx context.Context, rawURL string) ([]byte, error)
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "movieclaw-updater")
+	req.Header.Set("User-Agent", "amby-updater")
 	resp, err := s.Client.Do(req)
 	if err != nil {
 		return nil, err
@@ -417,7 +417,7 @@ func parseManifest(raw []byte) (*Manifest, error) {
 		}
 		required = append(required, artifact)
 	} else {
-		platformName := "movieclaw-" + runtime.GOOS + "-" + runtime.GOARCH + ".tar.gz"
+		platformName := "amby-" + runtime.GOOS + "-" + runtime.GOARCH + ".tar.gz"
 		if _, ok := wire.Files[platformName]; ok {
 			artifact = platformName
 		} else if _, ok := wire.Files[artifactName]; ok {

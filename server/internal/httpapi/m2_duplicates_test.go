@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/library"
 )
 
 // dupFileSpec describes one library_file row the duplicate tests insert.

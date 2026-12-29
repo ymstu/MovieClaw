@@ -13,17 +13,17 @@ import json
 import httpx
 import pytest
 
-from movieclaw_api.services.webhook import deliveries, delivery
-from movieclaw_api.settings.webhook import WebhookEndpoint
-from movieclaw_kernel import DeliveryInfo, Origin
-from movieclaw_sdk.events import (
+from amby_api.services.webhook import deliveries, delivery
+from amby_api.settings.webhook import WebhookEndpoint
+from amby_kernel import DeliveryInfo, Origin
+from amby_sdk.events import (
     MediaRef,
     PlaybackMarked,
     SubscriptionFulfilled,
     UnitRef,
 )
 
-SERVER = {"id": "srv01", "name": "MovieClaw", "version": "0.0.0-test", "username": "admin"}
+SERVER = {"id": "srv01", "name": "Amby", "version": "0.0.0-test", "username": "admin"}
 
 
 def _endpoint(**overrides) -> WebhookEndpoint:  # type: ignore[no-untyped-def]
@@ -31,7 +31,7 @@ def _endpoint(**overrides) -> WebhookEndpoint:  # type: ignore[no-untyped-def]
         "id": "ep01",
         "name": "测试端点",
         "url": "http://receiver.lan/hook",
-        "format": "movieclaw",
+        "format": "amby",
         "enabled": True,
         "events": ["subscription.fulfilled"],
         "secret": "mcwh_testsecret",
@@ -93,13 +93,13 @@ async def test_message_is_the_event_envelope_and_signed(monkeypatch) -> None:
     assert body["id"] == "01EVT" and body["type"] == "subscription.fulfilled"
     assert body["occurred_at"] == "2026-10-12T08:00:00+00:00"
     assert body["origin"] == {"kind": "member", "id": "3"}
-    assert body["server"] == {"id": "srv01", "name": "MovieClaw", "version": "0.0.0-test"}
+    assert body["server"] == {"id": "srv01", "name": "Amby", "version": "0.0.0-test"}
     assert body["data"] == FULFILLED.model_dump(mode="json")
     assert body["data"]["requested_units"] == [{"season": 1, "episode": 1}]
-    assert request.headers["X-MovieClaw-Event"] == "subscription.fulfilled"
-    assert request.headers["X-MovieClaw-Event-Id"] == "01EVT"
+    assert request.headers["X-Amby-Event"] == "subscription.fulfilled"
+    assert request.headers["X-Amby-Event-Id"] == "01EVT"
     expected = hmac.new(b"mcwh_testsecret", request.content, hashlib.sha256).hexdigest()
-    assert request.headers["X-MovieClaw-Signature"] == f"sha256={expected}"
+    assert request.headers["X-Amby-Signature"] == f"sha256={expected}"
 
 
 async def test_failures_are_marked_for_retry(monkeypatch) -> None:
@@ -116,7 +116,7 @@ async def test_failures_are_marked_for_retry(monkeypatch) -> None:
 
 
 async def test_durable_handler_raises_so_the_store_retries(monkeypatch) -> None:
-    from movieclaw_kernel import current_delivery
+    from amby_kernel import current_delivery
 
     _mock(monkeypatch, lambda request: httpx.Response(500))
 
@@ -169,7 +169,7 @@ async def test_jellyfin_cascade_sends_one_request_per_episode(monkeypatch) -> No
     async def lookups(data, wanted, server):  # type: ignore[no-untyped-def]
         return "admin", {(1, 1): "Pilot"}
 
-    from movieclaw_api.services.webhook import jellyfin_formatter
+    from amby_api.services.webhook import jellyfin_formatter
 
     monkeypatch.setattr(jellyfin_formatter, "_lookups", lookups)
     _mock(monkeypatch, handler)
@@ -191,7 +191,7 @@ async def test_jellyfin_cascade_sends_one_request_per_episode(monkeypatch) -> No
         {"type": "UserDataSaved", "name": "绝命毒师", "ep": 2},
     ]
     assert captured[0].headers["Authorization"] == "Bearer xyz"
-    assert "X-MovieClaw-Signature" not in captured[0].headers  # Jellyfin 格式不签名
+    assert "X-Amby-Signature" not in captured[0].headers  # Jellyfin 格式不签名
 
 
 async def test_jellyfin_skips_events_without_counterpart(monkeypatch) -> None:
@@ -208,7 +208,7 @@ async def test_template_error_is_recorded_not_retried(monkeypatch) -> None:
     async def lookups(data, wanted, server):  # type: ignore[no-untyped-def]
         return "admin", {}
 
-    from movieclaw_api.services.webhook import jellyfin_formatter
+    from amby_api.services.webhook import jellyfin_formatter
 
     monkeypatch.setattr(jellyfin_formatter, "_lookups", lookups)
     endpoint = _endpoint(format="jellyfin", template="{{#if_equals}}")
@@ -260,7 +260,7 @@ class FakeCtx:
 
 
 async def test_subscriptions_follow_the_config(monkeypatch) -> None:
-    from movieclaw_api.settings.webhook import WebhookSetting
+    from amby_api.settings.webhook import WebhookSetting
 
     setting = WebhookSetting(
         enabled=True,

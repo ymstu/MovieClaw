@@ -1,7 +1,7 @@
 # changelog 写作指南
 
 `docs/changelog/vX.Y.Z.md` 会原文成为 GitHub Release body，并在应用内「设置 →
-更新与维护」一个约 256px 高的滚动框里展示。读者是自己部署 movieclaw 的普通用户，
+更新与维护」一个约 256px 高的滚动框里展示。读者是自己部署 amby 的普通用户，
 他们读它来决定「要不要点更新、更新后去试什么」。它是**产品更新说明**，不是变更清单。
 
 下面的规则来自 2026-09 对一批顶级产品真实发布说明的调研（Home Assistant、Jellyfin、
@@ -60,7 +60,7 @@ Obsidian、Vercel、Telegram、flomo、滴答清单、Bear），括号里是出�
   Windows 以 `apps/desktop/ui` 的 HTML / JS 文案为准。
 - **设备叫法**：按界面上的叫法写。iPhone App 在 iPad 上以兼容模式运行，正文写「iPhone」，标题按发版命名。
 - **致谢**：看这个产品目录下区间内合入的 PR 作者，以及提交作者与 PR 作者不同的提交作者；仓库所有者
-  （movieclaw、yipengfei329）与机器人账号（Cursor Agent、github-actions 等）不在致谢之列。渠道首发可以
+  （amby、yipengfei329）与机器人账号（Cursor Agent、github-actions 等）不在致谢之列。渠道首发可以
   感谢这个客户端一路以来的主要贡献者。
 - **应用内展示**：App 在更新提示里展示说明时，应只取「## 简体中文」之后、到下一个单独一行的 `---`
   为止（流水线可能在后面追加验证范围等段落）。发现某个 App 截取有误，**在本版修掉**：显示下一版说明的
@@ -75,7 +75,7 @@ Obsidian、Vercel、Telegram、flomo、滴答清单、Bear），括号里是出�
 - v0.38.0 之前各客户端随服务器一起发布，那时客户端的变化写在服务器说明里，和服务器功能一样按本指南盘点；
   需要的客户端版本照当时的写法写在功能段落里。这些版本的正文末尾不会自动生成「客户端」一节
   （`build-release-body.py` 只对 v0.38.0 起生效），App 的安装包附在那个服务器 Release 上：下载方式
-  写附件的完整直链（`https://github.com/movieclaw/MovieClaw/releases/download/vX.Y.Z/<文件名>`），
+  写附件的完整直链（`https://github.com/amby/Amby/releases/download/vX.Y.Z/<文件名>`），
   「需要 App X.Y.Z」在升级须知里统一写一句，强依赖的条目再单独标。
 - 核对时会查出当时就存在、后来才修好的缺陷：只回填**由本版改动引入或首次暴露**、并且会丢数据或卡死的
   （服务起不来、升级失败、数据被删或被改错，如被误标已看；安全漏洞也算；播放转圈、订阅停住不算），写成「已知问题：……
@@ -243,7 +243,7 @@ The situation → what is possible now → where to start, or that it applies au
 
 - Database migration and rollback (only when applicable), limitations and replacement entry points.
 
-Thanks to @someone. Full changes: [vA.B.C → vX.Y.Z](https://github.com/movieclaw/MovieClaw/compare/vA.B.C...vX.Y.Z).
+Thanks to @someone. Full changes: [vA.B.C → vX.Y.Z](https://github.com/amby/Amby/compare/vA.B.C...vX.Y.Z).
 
 ---
 
@@ -255,8 +255,8 @@ Thanks to @someone. Full changes: [vA.B.C → vX.Y.Z](https://github.com/moviecl
 ```
 
 **客户端的提示框**：写这个 App 对服务器的要求，以及怎么拿到新版。
-不需要动服务器时写 ✅：`> ✅ Works with MovieClaw Server 0.33.0 or later. Install from …`（中文
-「✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用。从 … 安装」）；需要新服务器时写 ⚠️，并说清
+不需要动服务器时写 ✅：`> ✅ Works with Amby Server 0.33.0 or later. Install from …`（中文
+「✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用。从 … 安装」）；需要新服务器时写 ⚠️，并说清
 旧服务器上会怎样（功能隐藏还是登录被拒）。需要的服务器版本本身要求换镜像的，顺带一句「（这个服务器版本需要更新 Docker 镜像）」。
 
 **渠道首发 / 全新首发**（见「客户端」的发版类型表）：主题段说清它是什么、给谁用、需要什么；亮点写它

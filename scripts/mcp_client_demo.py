@@ -82,7 +82,7 @@ async def main(url: str, token: str, call: str | None, arguments: dict) -> int:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="连一个 movieclaw MCP 端点做连通性自检")
+    parser = argparse.ArgumentParser(description="连一个 amby MCP 端点做连通性自检")
     parser.add_argument("url", help="端点地址，如 http://127.0.0.1:8099/mcp/home")
     parser.add_argument("token", help="端点令牌（mcp_ 开头）")
     parser.add_argument("--call", help="要调用的工具名；缺省调列表里的第一个")

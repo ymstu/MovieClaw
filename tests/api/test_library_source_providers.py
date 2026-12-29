@@ -10,18 +10,18 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library import source_providers as sp
-from movieclaw_api.services.library.profile import (
+from amby_api.core.config import get_settings
+from amby_api.services.library import source_providers as sp
+from amby_api.services.library.profile import (
     IgnoreProfile,
     LibraryProfile,
     MediaKind,
 )
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, Library, LibraryFile, MediaItem, MediaMetadata
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, Library, LibraryFile, MediaItem, MediaMetadata
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest.fixture
@@ -31,9 +31,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -344,9 +344,9 @@ def reels_client(tmp_path, monkeypatch):
     get_settings.cache_clear()
     _seed_reels_libraries(tmp_path)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")

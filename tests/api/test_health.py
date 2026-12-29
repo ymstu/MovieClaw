@@ -1,7 +1,7 @@
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api import __version__
-from movieclaw_api.app import create_app
+from amby_api import __version__
+from amby_api.app import create_app
 
 
 async def test_healthcheck() -> None:

@@ -51,7 +51,7 @@ def smart_stack(tmp_path_factory):
         cwd=WEB,
         env={
             **os.environ,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-smart-e2e",
         },
         stdout=web_log,
@@ -309,7 +309,7 @@ def test_setup_reuse_wait_actions_and_mobile(smart_stack):
         settled_screenshot(page, root / "unified-episodes-mobile.png", full_page=True)
         assert not errors, errors
         browser.close()
-    if output := os.environ.get("MOVIECLAW_SMART_EVIDENCE"):
+    if output := os.environ.get("AMBY_SMART_EVIDENCE"):
         import shutil
 
         target = Path(output)
@@ -325,7 +325,7 @@ def test_compact_subscription_options_and_saved_profile(smart_stack):
     from playwright.sync_api import expect
 
     base, api, root = smart_stack
-    shots = Path(os.environ.get("MOVIECLAW_SMART_EVIDENCE", root))
+    shots = Path(os.environ.get("AMBY_SMART_EVIDENCE", root))
     shots.mkdir(parents=True, exist_ok=True)
     with pw.sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -649,7 +649,7 @@ def test_custom_day_input_persists_into_subscription(
         select = card.get_by_label(label, exact=True)
         number = card.get_by_role("spinbutton", name=f"{label}天数", exact=True)
         assert select.input_value() == "custom" and number.input_value() == str(days)
-        evidence = Path(os.environ.get("MOVIECLAW_SMART_EVIDENCE", str(root)))
+        evidence = Path(os.environ.get("AMBY_SMART_EVIDENCE", str(root)))
         evidence.mkdir(parents=True, exist_ok=True)
         settled_screenshot(page, evidence / f"custom-days-{kind}-{width}.png")
         card.get_by_role("button", name="取消修改", exact=True).click()
@@ -672,7 +672,7 @@ def test_settings_tabs_rule_editor_and_real_preview(smart_stack, width, height):
     from playwright.sync_api import expect
 
     base, api, root = smart_stack
-    evidence = Path(os.environ.get("MOVIECLAW_SMART_EVIDENCE", str(root)))
+    evidence = Path(os.environ.get("AMBY_SMART_EVIDENCE", str(root)))
     evidence.mkdir(parents=True, exist_ok=True)
     with pw.sync_playwright() as playwright:
         browser = playwright.chromium.launch(

@@ -1,9 +1,9 @@
 from datetime import datetime, timedelta
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import QualitySnapshot, TorrentCandidate
-from movieclaw_matcher.smart import SmartPolicy, SmartPreferences, decide, watchable
-from movieclaw_matcher.smart_memory import (
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import QualitySnapshot, TorrentCandidate
+from amby_matcher.smart import SmartPolicy, SmartPreferences, decide, watchable
+from amby_matcher.smart_memory import (
     QualityHabit,
     QualityOverride,
     SmartFacts,

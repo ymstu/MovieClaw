@@ -7,11 +7,11 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/flagx"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/flagx"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
 	"github.com/spf13/cobra"
 )
 

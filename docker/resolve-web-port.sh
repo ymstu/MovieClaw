@@ -6,9 +6,9 @@
 # 各自的话，用户一改端口容器就会被判成 unhealthy 并被反复重启。
 #
 # 优先级（高 → 低）：
-#   1. 端口文件（$MOVIECLAW_WEB_PORT_FILE，默认 /app/data/config/web-port）
+#   1. 端口文件（$AMBY_WEB_PORT_FILE，默认 /app/data/config/web-port）
 #      —— 「设置 → 应用设置」写入，落在 data 卷上，容器重建不丢
-#   2. 环境变量 $MOVIECLAW_WEB_PORT —— compose/run 里配，适合部署时一次定死
+#   2. 环境变量 $AMBY_WEB_PORT —— compose/run 里配，适合部署时一次定死
 #   3. 默认 3000
 #
 # 为什么端口文件是事实源、而不是像其它设置那样落数据库：这个值的消费者是本
@@ -23,7 +23,7 @@
 # =============================================================================
 set -eu
 
-WEB_PORT_FILE="${MOVIECLAW_WEB_PORT_FILE:-/app/data/config/web-port}"
+WEB_PORT_FILE="${AMBY_WEB_PORT_FILE:-/app/data/config/web-port}"
 DEFAULT_WEB_PORT=3000
 
 # 纯 sh 的端口校验：先卡长度再比大小，避免超长数字串在 [ -ge ] 里溢出
@@ -45,12 +45,12 @@ if [ -f "$WEB_PORT_FILE" ]; then
     fi
 fi
 
-if [ -n "${MOVIECLAW_WEB_PORT:-}" ]; then
-    if is_valid_port "$MOVIECLAW_WEB_PORT"; then
-        echo "$MOVIECLAW_WEB_PORT env"
+if [ -n "${AMBY_WEB_PORT:-}" ]; then
+    if is_valid_port "$AMBY_WEB_PORT"; then
+        echo "$AMBY_WEB_PORT env"
         exit 0
     fi
-    echo "[resolve-web-port] 环境变量 MOVIECLAW_WEB_PORT 非法（${MOVIECLAW_WEB_PORT}），已忽略" >&2
+    echo "[resolve-web-port] 环境变量 AMBY_WEB_PORT 非法（${AMBY_WEB_PORT}），已忽略" >&2
 fi
 
 echo "$DEFAULT_WEB_PORT default"

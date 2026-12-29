@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/pluginhost"
 )
 
 func m5WaitFor(t *testing.T, timeout time.Duration, what string, cond func() bool) {

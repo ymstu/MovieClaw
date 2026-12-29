@@ -22,8 +22,8 @@ http://127.0.0.1:8766/docs/design/mockups/genre-directions/
 - `apps/web/components/library-view.tsx`：Web 200 pt / 窄屏 150 pt；跳往类型海报墙。
 - `apps/web/app/globals.css`：纯黑底、冷银强调色。
 - `apps/apple/Shared/DesignSystem/GenrePalette.swift`：iOS/tvOS 共用 `GenreCardFace`。
-- `apps/apple/MovieClaw/Features/Library/LibraryHomeView.swift`：iPhone 分类行及外部说明。
-- `apps/apple/MovieClawTV/DesignSystem/TVCards.swift`：326 pt 方卡、32 pt 间距、20 pt 常规圆角、`#16171c` 页面。
+- `apps/apple/Amby/Features/Library/LibraryHomeView.swift`：iPhone 分类行及外部说明。
+- `apps/apple/AmbyTV/DesignSystem/TVCards.swift`：326 pt 方卡、32 pt 间距、20 pt 常规圆角、`#16171c` 页面。
 - [Apple Focus and selection](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection/)：焦点系统与焦点态的空间需求。预览中的 1.07× 放大是本次提案参数，不是系统保证值。
 
 ## 验证
@@ -34,7 +34,7 @@ http://127.0.0.1:8766/docs/design/mockups/genre-directions/
 PLAYWRIGHT_MODULE=/absolute/path/to/playwright-core/index.mjs node docs/design/mockups/genre-directions/verify.mjs
 ```
 
-覆盖 12 组样式/设备组合：所有图片加载、分类打开/关闭、电视焦点方向键/首尾/Enter、缺图与长名称；另检查 390 px 真实浏览器宽度下无整页溢出、横滑和方案切换。默认截图与报告在 `/tmp/movieclaw-genre-directions`；可用 `DEMO_SHOTS` 指定输出目录。
+覆盖 12 组样式/设备组合：所有图片加载、分类打开/关闭、电视焦点方向键/首尾/Enter、缺图与长名称；另检查 390 px 真实浏览器宽度下无整页溢出、横滑和方案切换。默认截图与报告在 `/tmp/amby-genre-directions`；可用 `DEMO_SHOTS` 指定输出目录。
 
 ## 演示素材
 

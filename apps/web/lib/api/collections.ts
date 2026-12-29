@@ -9,7 +9,7 @@ import type {
 } from "@/lib/api/libraries";
 import type { FilterRule } from "@/lib/library-filter";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;

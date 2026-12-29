@@ -18,10 +18,10 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.api.test_agent import _StreamProtocol, configure_provider
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events, plugin_runtime
-from movieclaw_llm import ChatResponse, ChatStreamEvent
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events, plugin_runtime
+from amby_llm import ChatResponse, ChatStreamEvent
+from amby_llm.protocols import PROTOCOLS
 
 BRIDGE = """
 import asyncio
@@ -30,9 +30,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from movieclaw_api.plugins.keys import AGENT, PLUGIN_ROUTES
-from movieclaw_sdk import plugin
-from movieclaw_sdk.agent import AgentBusy, AgentNotGranted, AgentSessionNotFound
+from amby_api.plugins.keys import AGENT, PLUGIN_ROUTES
+from amby_sdk import plugin
+from amby_sdk.agent import AgentBusy, AgentNotGranted, AgentSessionNotFound
 
 ERRORS = {AgentNotGranted: 403, AgentBusy: 409, AgentSessionNotFound: 404}
 
@@ -147,21 +147,21 @@ def bridge(request, tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'agent.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("AGENT_SESSIONS_DIR", str(tmp_path / "agent-sessions"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
-    from movieclaw_api.services.agent_attachments import reset_agent_attachment_store
-    from movieclaw_api.services.agent_sessions import reset_agent_session_store
+    from amby_api.services.agent_attachments import reset_agent_attachment_store
+    from amby_api.services.agent_sessions import reset_agent_session_store
 
     reset_agent_session_store()
     reset_agent_attachment_store()
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _EchoProtocol)
     # 大模型路由是进程级单例，配置指纹不变就复用已建好的客户端：换一个新的，
     # 免得沿用同一进程里前面测试建的（另一个假协议）
-    from movieclaw_api.services import llm_config
-    from movieclaw_llm import LlmRouter
+    from amby_api.services import llm_config
+    from amby_llm import LlmRouter
 
     monkeypatch.setattr(llm_config, "_runtime_router", LlmRouter())
     gate.set()
@@ -176,9 +176,9 @@ def bridge(request, tmp_path, monkeypatch):
         f"- id: acme-nogrant\n  local: true\n  module: acme_nogrant\n  runtime: {request.param}\n",
         encoding="utf-8",
     )
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -199,7 +199,7 @@ def bridge(request, tmp_path, monkeypatch):
         reset_agent_attachment_store()
         # 进程内运行的那组参数把本地插件模块导进了主进程：清掉，免得同一进程里后面的用例
         # （如「插件代码只在子进程里导入」）看见它们
-        from movieclaw_api.plugins.local import PACKAGE
+        from amby_api.plugins.local import PACKAGE
 
         for name in [m for m in sys.modules if m == PACKAGE or m.startswith(PACKAGE + ".")]:
             del sys.modules[name]
@@ -229,7 +229,7 @@ def sse(text: str) -> list[tuple[str, dict]]:
 
 def test_ask_streams_and_continues_a_session(bridge, caplog) -> None:
     app, client = bridge
-    caplog.set_level(logging.INFO, logger="movieclaw_api.plugin_agent")
+    caplog.set_level(logging.INFO, logger="amby_api.plugin_agent")
     # 同步：等这一轮跑完
     reply = client.post(url("/ask"), json={"text": "沙丘 2 订阅到哪了"})
     assert reply.status_code == 200, reply.text
@@ -264,7 +264,7 @@ def test_ask_streams_and_continues_a_session(bridge, caplog) -> None:
 
 def test_grants_tiers_and_entry_zones(bridge, caplog) -> None:
     app, client = bridge
-    caplog.set_level(logging.INFO, logger="movieclaw_api.plugin_agent")
+    caplog.set_level(logging.INFO, logger="amby_api.plugin_agent")
     # 声明了但用户没批准
     denied = client.post(url("/ask", "acme-nogrant"), json={"text": "你好"})
     assert denied.status_code == 403
@@ -295,7 +295,7 @@ def test_plugins_only_see_their_own_sessions(bridge) -> None:
 
 def test_agent_cannot_reach_itself_through_a_plugin(bridge) -> None:
     """Agent 的工具调用经插件路由再调 Agent：因果链带着 Agent 标记，被拒（防递归）。"""
-    from movieclaw_api.services import auth as auth_service
+    from amby_api.services import auth as auth_service
 
     app, client = bridge
     app.dependency_overrides.clear()

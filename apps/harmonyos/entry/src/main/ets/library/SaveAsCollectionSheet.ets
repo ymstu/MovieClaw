@@ -2,7 +2,7 @@ import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { CollectionPayload, CollectionView } from '../api/Models';
 import { JsonValue } from '../api/JsonValue';
 import { LibraryFilter } from './LibraryWall';
@@ -39,7 +39,7 @@ export struct SaveAsCollectionSheet {
     this.name = this.suggestedName();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -75,7 +75,7 @@ export struct SaveAsCollectionSheet {
   }
 
   private async save(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }

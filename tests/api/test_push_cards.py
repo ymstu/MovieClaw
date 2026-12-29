@@ -65,7 +65,7 @@ class FakeClock:
         return handle
 
     async def advance(self, seconds: float) -> None:
-        from movieclaw_api.services.push import cards, hub
+        from amby_api.services.push import cards, hub
 
         target = self.t + seconds
         while True:
@@ -86,7 +86,7 @@ class FakeClock:
 
 @pytest.fixture
 def clock(world, monkeypatch):  # type: ignore[no-untyped-def]
-    from movieclaw_api.services.push import cards, hub
+    from amby_api.services.push import cards, hub
 
     fake = FakeClock()
     monkeypatch.setattr(hub, "now", fake.now)
@@ -99,8 +99,8 @@ def clock(world, monkeypatch):  # type: ignore[no-untyped-def]
 
 def test_first_pushes_share_collapse_key(client, monkeypatch):  # type: ignore[no-untyped-def]
     """首次并发推送只创建一把密钥，之后同一张卡的 ID 才能保持不变。"""
-    from movieclaw_api.services.push.images import collapse_key
-    from movieclaw_api.settings import get_setting_store
+    from amby_api.services.push.images import collapse_key
+    from amby_api.settings import get_setting_store
 
     async def go() -> None:
         store = get_setting_store()
@@ -144,8 +144,8 @@ class Show:
         status: str = "Returning Series",
     ) -> None:
         """``aired``：前几集已播（默认全部）；``next_air``：第 aired+1 集的播出日期。"""
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import (
+        from amby_db.engine import get_database
+        from amby_db.models import (
             MediaEpisode,
             MediaItem,
             MediaSeason,
@@ -155,7 +155,7 @@ class Show:
             WantedItem,
             utcnow,
         )
-        from movieclaw_db.repositories.library_repo import LibraryRepository
+        from amby_db.repositories.library_repo import LibraryRepository
 
         aired = episodes if aired is None else aired
         today = utcnow().date()
@@ -229,11 +229,11 @@ class Show:
         """订阅投递了一个种子（和 dispatch 一样：工单标已投递，再投「开始下载」事件）。"""
         from sqlmodel import select
 
-        from movieclaw_api import event_refs, events
-        from movieclaw_api.services.push import hub
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import MediaItem, WantedItem, WantedStatus, utcnow
-        from movieclaw_sdk.events import (
+        from amby_api import event_refs, events
+        from amby_api.services.push import hub
+        from amby_db.engine import get_database
+        from amby_db.models import MediaItem, WantedItem, WantedStatus, utcnow
+        from amby_sdk.events import (
             SUBSCRIPTION_DOWNLOAD_STARTED,
             SubscriptionDownloadStarted,
             TorrentRef,
@@ -272,10 +272,10 @@ class Show:
 
     def land(self, episodes: range | list[int]) -> None:
         """这几集的文件入库，库存对账（真实的 close_fulfilled_wanted）关掉工单、投「入库」事件。"""
-        from movieclaw_api.services.push import hub
-        from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import FileSource, LibraryFile
+        from amby_api.services.push import hub
+        from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+        from amby_db.engine import get_database
+        from amby_db.models import FileSource, LibraryFile
 
         landing = list(episodes)
 
@@ -304,8 +304,8 @@ class Show:
         """这个人看完了这几集，最后一集是 ``days_ago`` 天前看的。"""
         from sqlmodel import delete
 
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import PlaybackState, utcnow
+        from amby_db.engine import get_database
+        from amby_db.models import PlaybackState, utcnow
 
         async def go() -> None:
             async with get_database().session() as session:
@@ -479,8 +479,8 @@ class FakeImHub:
         self.owners = owners
         self.sent: list[tuple[int | None, str]] = []
         self.photos: list[bytes | None] = []
-        monkeypatch.setattr("movieclaw_api.services.channel_hub.get_hub", lambda: self)
-        monkeypatch.setattr("movieclaw_api.services.channel_push.fetch_image", _no_image)
+        monkeypatch.setattr("amby_api.services.channel_hub.get_hub", lambda: self)
+        monkeypatch.setattr("amby_api.services.channel_push.fetch_image", _no_image)
 
     def account_owners(self) -> set[int]:
         return set(self.owners)
@@ -530,8 +530,8 @@ def test_quick_batch_rings_once_and_close_rings_merge(
     show2.files = 100
 
     async def add_season_two() -> None:
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import MediaEpisode, MediaSeason, WantedItem, utcnow
+        from amby_db.engine import get_database
+        from amby_db.models import MediaEpisode, MediaSeason, WantedItem, utcnow
 
         async with get_database().session() as session:
             session.add(MediaSeason(media_item_id=show.item_id, season_number=2, episode_count=4))
@@ -576,10 +576,10 @@ def test_quick_batch_rings_once_and_close_rings_merge(
 
 
 def _land_season_two(show: Show, episodes: list[int]) -> None:
-    from movieclaw_api.services.push import hub
-    from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile
+    from amby_api.services.push import hub
+    from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile
 
     async def go() -> None:
         async with get_database().session() as session:
@@ -677,8 +677,8 @@ def test_im_follows_owner_preferences(
 
     # 洗版完成默认关：谁的 IM 都不发；家人打开后只发给家人
     async def upgrade(episode: int) -> None:
-        from movieclaw_api import events
-        from movieclaw_sdk.events import (
+        from amby_api import events
+        from amby_sdk.events import (
             SUBSCRIPTION_UPGRADED,
             MediaRef,
             SubscriptionUpgraded,
@@ -726,7 +726,7 @@ def test_im_follows_owner_preferences(
 def test_weekly_episode_speaks_to_each_viewer(
     client: TestClient, world: World, clock: FakeClock, phones
 ) -> None:  # type: ignore[no-untyped-def]
-    from movieclaw_db.models import utcnow
+    from amby_db.models import utcnow
 
     admin_key, member_key, _, _ = phones
     show = Show(client, clock)
@@ -777,8 +777,8 @@ def test_weekly_episode_speaks_to_each_viewer(
     async def air_nine() -> None:
         from sqlmodel import select
 
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import WantedItem
+        from amby_db.engine import get_database
+        from amby_db.models import WantedItem
 
         async with get_database().session() as session:
             row = (
@@ -851,7 +851,7 @@ def test_mute_one_show(client: TestClient, world: World, clock: FakeClock, phone
 
 def test_emit_never_blocks_business(client: TestClient, world: World, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """业务侧只入队：消费者卡死时业务照常、几千个事件也只是几毫秒；积压到上限丢弃不报错。"""
-    from movieclaw_api.services.push import cards, hub
+    from amby_api.services.push import cards, hub
 
     hub.emit(hub.Tick(key=(None, 1)))  # 没有事件循环（命令行工具）：直接丢，不报错
 

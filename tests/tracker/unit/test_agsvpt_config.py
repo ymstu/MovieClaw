@@ -6,15 +6,15 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from parsel import Selector
 
-from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
-from movieclaw_tracker.models import TorrentCategory
-from movieclaw_tracker.registry import get_site_config
+from amby_tracker.frameworks.nexusphp import NexusPHPSite
+from amby_tracker.models import TorrentCategory
+from amby_tracker.registry import get_site_config
 
 
 @pytest.fixture(scope="module", autouse=True)
 def _load_configs() -> None:
     """加载内置 YAML 配置，验证 AGSVPT 会被注册。"""
-    from movieclaw_tracker import load_all_sites
+    from amby_tracker import load_all_sites
 
     load_all_sites()
 

@@ -24,14 +24,14 @@ def package(version=1, *, inline=False):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as archive:
         archive.writestr(
-            "movieclaw-plugin.toml",
+            "amby-plugin.toml",
             f'[plugin]\nid="{identifier}"\ntitle="{name}"\nversion="{version}.0.0"\n'
             + ('entry="inline_fixture"\nruntime="inline"\nsdk="^1.0"\n' if inline else ""),
         )
         if inline:
             archive.writestr(
                 "inline_fixture/__init__.py",
-                "from movieclaw_sdk import plugin\n"
+                "from amby_sdk import plugin\n"
                 '@plugin("i18n-inline", title="Fixture inline")\n'
                 "async def apply(ctx):\n    pass\n",
             )

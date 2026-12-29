@@ -1,7 +1,7 @@
 """A user editing a busy library receives a translated error with stable references."""
 
-from movieclaw_api.api.routes import libraries
-from movieclaw_api.services.library.scan import ScanPhase
+from amby_api.api.routes import libraries
+from amby_api.services.library.scan import ScanPhase
 
 from . import test_libraries as original
 

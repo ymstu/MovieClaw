@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "Package.resolved"
 PROJECT_LOCK = (
-    ROOT / "MovieClaw.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+    ROOT / "Amby.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 )
 METADATA = ROOT / "Shared/About/AetherEngineDependency.generated.swift"
 
@@ -80,7 +80,7 @@ def add_catalog_regions(root: Path) -> None:
         regions.add(data["sourceLanguage"])
         for entry in data["strings"].values():
             regions.update(entry.get("localizations", {}))
-    project = root / "MovieClaw.xcodeproj/project.pbxproj"
+    project = root / "Amby.xcodeproj/project.pbxproj"
     text = project.read_text()
     value = (
         "knownRegions = (\n"
@@ -123,9 +123,9 @@ def main():
                 "xcodebuild",
                 "-resolvePackageDependencies",
                 "-project",
-                "MovieClaw.xcodeproj",
+                "Amby.xcodeproj",
                 "-scheme",
-                "MovieClaw",
+                "Amby",
                 "-clonedSourcePackagesDirPath",
                 cache,
                 "-packageAuthorizationProvider",

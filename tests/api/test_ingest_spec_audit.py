@@ -10,13 +10,13 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import stored_message
-from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import stored_message
+from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     FileSource,
     LibraryFile,
@@ -30,7 +30,7 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 # 种子名解析出来的声称规格（issue #242 实例：CMCTV 那个"1080p"发布）
 _CLAIMED_1080P = {

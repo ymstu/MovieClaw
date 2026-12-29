@@ -10,15 +10,15 @@ from datetime import timedelta
 
 import pytest
 
-from movieclaw_api.services.playback.session import (
+from amby_api.services.playback.session import (
     PLAYBACK_EXTRAPOLATE_MAX_S,
     TranscodeSession,
     TranscodeSessionManager,
 )
-from movieclaw_playback import activity
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
-from movieclaw_playback.events import ClientInfo
-from movieclaw_playback.hls_vod import SegmentPlan
+from amby_playback import activity
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.events import ClientInfo
+from amby_playback.hls_vod import SegmentPlan
 
 
 @pytest.fixture(autouse=True)

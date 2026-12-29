@@ -24,12 +24,12 @@ from tests.api.test_library_ingest import (
 )
 from tests.api.test_library_ingest import db as db
 
-from movieclaw_api.api.routes.import_watch import router
-from movieclaw_api.i18n.middleware import LocaleMiddleware
-from movieclaw_api.services import acquisition_ingest, jobs
-from movieclaw_api.services.library import ingest
-from movieclaw_db.engine import get_session
-from movieclaw_db.models import (
+from amby_api.api.routes.import_watch import router
+from amby_api.i18n.middleware import LocaleMiddleware
+from amby_api.services import acquisition_ingest, jobs
+from amby_api.services.library import ingest
+from amby_db.engine import get_session
+from amby_db.models import (
     DownloadAttemptStatus,
     ImportWatch,
     IngestEntry,
@@ -46,8 +46,8 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_downloader import TorrentBrief, TorrentFile, TorrentStatus
-from movieclaw_media.models import MediaKind
+from amby_downloader import TorrentBrief, TorrentFile, TorrentStatus
+from amby_media.models import MediaKind
 
 pytestmark = [
     pytest.mark.integration,
@@ -229,7 +229,7 @@ async def test_subscription_bare_episode_and_conflict_end_to_end(db, tmp_path, m
     monkeypatch.setattr(acquisition_ingest, "downloader_briefs", briefs)
     monkeypatch.setattr(acquisition_ingest, "_matched_torrent_statuses", statuses)
     monkeypatch.setattr(ingest, "_identify", unexpected_identify)
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
 
     library = await _get_library(db, library_id)
 

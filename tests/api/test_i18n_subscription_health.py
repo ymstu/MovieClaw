@@ -5,9 +5,9 @@ import re
 
 import pytest
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.services.subscription.health import pipeline_health
-from movieclaw_db.models import ImportWatch
+from amby_api.i18n import use_locale
+from amby_api.services.subscription.health import pipeline_health
+from amby_db.models import ImportWatch
 
 from . import test_subscription_health as health
 from . import test_subscription_routing as routing
@@ -59,7 +59,7 @@ async def test_mapping_and_watch_repairs_keep_the_same_facts(db, tmp_path, monke
     staging = tmp_path / "staging"
     staging.mkdir()
     monkeypatch.setattr(
-        "movieclaw_api.services.subscription.health._watched_dirs", lambda: frozenset({str(watch)})
+        "amby_api.services.subscription.health._watched_dirs", lambda: frozenset({str(watch)})
     )
     for with_watch in (False, True):
         async with db.session() as session:
@@ -101,8 +101,8 @@ async def test_mapping_and_watch_repairs_keep_the_same_facts(db, tmp_path, monke
 def test_hardlink_checks_translate_each_outcome_without_changing_status(monkeypatch):
     from types import SimpleNamespace
 
-    from movieclaw_api.services.subscription.health import _check_transfer
-    from movieclaw_db.models import Library
+    from amby_api.services.subscription.health import _check_transfer
+    from amby_db.models import Library
 
     library = Library(name="原始库名", kind="movie", root_paths=["/library"])
     rule = ImportWatch(source_path="/source", library_id=1, strategy="hardlink")
@@ -114,7 +114,7 @@ def test_hardlink_checks_translate_each_outcome_without_changing_status(monkeypa
             return SimpleNamespace(st_dev=1 if path == "/source" or outcome == "same" else 2)
 
         with monkeypatch.context() as patch:
-            patch.setattr("movieclaw_api.services.subscription.health.os.stat", stat)
+            patch.setattr("amby_api.services.subscription.health.os.stat", stat)
             for locale in ("en", "zh-Hans", "en"):
                 with use_locale(locale):
                     checks = _check_transfer(rule, library, frozenset({"/source"}))

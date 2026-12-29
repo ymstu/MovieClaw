@@ -492,7 +492,7 @@ struct OfflinePackager {
 /// 通知：本机副本的外挂字幕补齐已完成落盘（#1358）。
 /// `userInfo` 含 `ownerKey`（String）、`mediaItemId`（Int）、`fileId`（Int）、`outcome`（String）。
 nonisolated extension Notification.Name {
-    static let offlineSubtitlesDidSync = Notification.Name("MovieClaw.offlineSubtitlesDidSync")
+    static let offlineSubtitlesDidSync = Notification.Name("Amby.offlineSubtitlesDidSync")
 }
 
 /// 已下载本机副本的在线字幕补齐调度（按账号+文件实例去重，同一时刻只跑一次）。
@@ -583,7 +583,7 @@ final class OfflineSubtitleSync {
 
     nonisolated static let supportedExternalFormats: Set<String> = ["srt", "subrip", "vtt", "webvtt", "ass", "ssa"]
 
-    private static let logger = Logger(subsystem: "io.movieclaw.app", category: "offline.subtitles")
+    private static let logger = Logger(subsystem: "io.amby.app", category: "offline.subtitles")
 
     @ObservationIgnored private var inFlight: [String: Task<Outcome, Never>] = [:]
     /// 每个 `(ownerKey|fileId)` 的落盘序号：供 `PlaybackController.startLocal` 消除读盘与发通知之间的极窄竞态窗口。

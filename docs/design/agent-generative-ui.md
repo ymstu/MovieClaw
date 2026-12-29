@@ -22,8 +22,8 @@ AG-UI（Agent-User Interaction Protocol，CopilotKit 主导）把「生成式 UI
 4. 历史消息重放走同一条路：`assistant.toolCalls` 里的调用与实时事件用同一个
    渲染器绘制，所以旧会话打开时卡片仍在。
 
-movieclaw 已有的事件协议（`tool_call_start / tool_call_delta / tool_call /
-tool_result`，见 `movieclaw_agent/events.py`）与 AG-UI 的三段式一一对应，
+amby 已有的事件协议（`tool_call_start / tool_call_delta / tool_call /
+tool_result`，见 `amby_agent/events.py`）与 AG-UI 的三段式一一对应，
 转录也完整保存 `tool_calls`，因此**不需要引入 AG-UI 的 SDK 或改协议**，
 只需：后端加一个工具，前端加一个按名字匹配的渲染器。
 
@@ -34,7 +34,7 @@ tool_result`，见 `movieclaw_agent/events.py`）与 AG-UI 的三段式一一对
 - **工具在服务端注册，不由前端随请求上送**：工具集属于服务端编排职责
   （runner 设计既定），且 IM 通道不该拿到这个工具。
 
-## 1. 工具定义（`movieclaw_agent/tools/media_ui.py`）
+## 1. 工具定义（`amby_agent/tools/media_ui.py`）
 
 ```
 name: show_media_cards_v1

@@ -9,18 +9,18 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.download_progress as progress_mod
-import movieclaw_api.services.subscription.replacement as replacement_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.subscription import (
+import amby_api.services.download_progress as progress_mod
+import amby_api.services.subscription.replacement as replacement_mod
+from amby_api.core.config import get_settings
+from amby_api.services.subscription import (
     promote_trial,
     quality_not_lower,
     replacement_backoff,
     run_replacement_search,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     DownloaderClient,
     MediaItem,
@@ -31,9 +31,9 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_downloader import TorrentStatus
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import TorrentCandidate
+from amby_downloader import TorrentStatus
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import TorrentCandidate
 
 
 @pytest_asyncio.fixture
@@ -140,7 +140,7 @@ async def test_real_search_distinguishes_no_candidate_from_site_failure(db, monk
             torrent_title="Old.1080p.WEB-DL",
             units=[[0, 0]],
             quality={"resolution": "1080p", "media_source": "WEB-DL"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.REPLACEMENT_PENDING,
             last_progress_at=utcnow() - timedelta(minutes=31),
@@ -159,7 +159,7 @@ async def test_real_search_distinguishes_no_candidate_from_site_failure(db, monk
             items=[],
         )
 
-    import movieclaw_api.services.site_search as site_search
+    import amby_api.services.site_search as site_search
 
     stuck: list = []
 
@@ -167,7 +167,7 @@ async def test_real_search_distinguishes_no_candidate_from_site_failure(db, monk
         if event.name == "subscription.download_stuck":
             stuck.append(await build())
 
-    monkeypatch.setattr("movieclaw_api.events.publish", published)
+    monkeypatch.setattr("amby_api.events.publish", published)
     monkeypatch.setattr(site_search, "search_all_sites", empty_search)
     assert await run_replacement_search(attempt_id) is False
     # 第一次换源落空：告诉订阅的人卡住了
@@ -238,7 +238,7 @@ async def test_trial_progress_switches_wanted_but_retains_unowned_old_task(db) -
             torrent_title="Old.2160p.WEB-DL",
             units=[[0, 0]],
             quality={"resolution": "2160p", "media_source": "WEB-DL"},
-            owned_by_movieclaw=False,
+            owned_by_amby=False,
             hit_and_run=None,
             status=DownloadAttemptStatus.REPLACEMENT_PENDING,
             last_progress_at=utcnow() - timedelta(minutes=31),
@@ -252,7 +252,7 @@ async def test_trial_progress_switches_wanted_but_retains_unowned_old_task(db) -
             torrent_title="New.2160p.BluRay",
             units=[[0, 0]],
             quality={"resolution": "2160p", "media_source": "Blu-ray"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.TRIAL,
             baseline_completed_bytes=0,
@@ -376,7 +376,7 @@ async def test_pending_cleanup_never_deletes_after_scope_cancel(db, monkeypatch)
             subscription_id=subscription.id,
             info_hash="3" * 40,
             units=[[0, 0]],
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.CLEANUP_PENDING,
             last_progress_at=utcnow(),
@@ -454,7 +454,7 @@ async def test_failed_trial_does_not_restore_backoff_after_scope_cancel(db, monk
             replaces_attempt_id=old.id,
             info_hash="6" * 40,
             units=[[0, 0]],
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.TRIAL,
             last_progress_at=utcnow(),
@@ -536,7 +536,7 @@ async def test_trial_requires_network_bytes_not_rechecked_existing_blocks(db, mo
             info_hash="c" * 40,
             units=[[0, 0]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=False,
+            owned_by_amby=False,
             status=DownloadAttemptStatus.REPLACEMENT_PENDING,
             last_progress_at=utcnow(),
         )
@@ -556,7 +556,7 @@ async def test_trial_requires_network_bytes_not_rechecked_existing_blocks(db, mo
             info_hash="d" * 40,
             units=[[0, 0]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.TRIAL,
             baseline_completed_bytes=0,
@@ -623,7 +623,7 @@ async def test_trial_persists_cleanup_pending_before_touching_downloader(db, mon
             info_hash="e" * 40,
             units=[[0, 0]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.REPLACEMENT_PENDING,
             last_progress_at=utcnow(),
@@ -644,7 +644,7 @@ async def test_trial_persists_cleanup_pending_before_touching_downloader(db, mon
             info_hash="f" * 40,
             units=[[0, 0]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.TRIAL,
             last_progress_at=utcnow(),
@@ -694,7 +694,7 @@ async def test_pending_cleanup_is_idempotently_reconciled_after_restart(db, monk
             info_hash="1" * 40,
             units=[[0, 0]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status="cleanup_pending",
             last_progress_at=utcnow(),
@@ -708,7 +708,7 @@ async def test_pending_cleanup_is_idempotently_reconciled_after_restart(db, monk
             info_hash="2" * 40,
             units=[[0, 0]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.ACTIVE,
             last_progress_at=utcnow(),
@@ -782,7 +782,7 @@ async def test_upgraded_old_attempt_converges_when_torrent_gone(db, monkeypatch)
             info_hash="3" * 40,
             units=[[1, 19]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             # 生产现场就是"考核状态未知"，不能靠 hit_and_run=False 才走通
             hit_and_run=None,
             status="cleanup_pending",
@@ -797,7 +797,7 @@ async def test_upgraded_old_attempt_converges_when_torrent_gone(db, monkeypatch)
             info_hash="4" * 40,
             units=[[1, 19]],
             quality={"resolution": "2160p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.IMPORTED,
             last_progress_at=utcnow(),
@@ -847,7 +847,7 @@ async def test_upgraded_old_attempt_kept_seeding_when_still_present(db, monkeypa
             info_hash="5" * 40,
             units=[[1, 20]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status="cleanup_pending",
             last_progress_at=utcnow(),
@@ -861,7 +861,7 @@ async def test_upgraded_old_attempt_kept_seeding_when_still_present(db, monkeypa
             info_hash="6" * 40,
             units=[[1, 20]],
             quality={"resolution": "2160p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             hit_and_run=False,
             status=DownloadAttemptStatus.IMPORTED,
             last_progress_at=utcnow(),
@@ -900,7 +900,7 @@ async def test_upgraded_old_attempt_kept_seeding_when_still_present(db, monkeypa
 
 async def test_replacement_follows_rule_set_sites(db, monkeypatch) -> None:
     """死种换源遵守规则组的站点名单（#806）：黑名单/白名单外不换，白名单按顺序优先。"""
-    from movieclaw_db.models import SiteTorrent, TorrentSource
+    from amby_db.models import SiteTorrent, TorrentSource
 
     async with db.session() as session:
         media = MediaItem(
@@ -934,7 +934,7 @@ async def test_replacement_follows_rule_set_sites(db, monkeypatch) -> None:
                 torrent_title="Site.Swap.2026.1080p.WEB-DL",
                 units=[[0, 0]],
                 quality={"resolution": "1080p", "media_source": "WEB-DL"},
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 hit_and_run=False,
                 status=DownloadAttemptStatus.REPLACEMENT_PENDING,
                 last_progress_at=utcnow() - timedelta(minutes=31),

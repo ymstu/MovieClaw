@@ -52,7 +52,7 @@ def test_generated_symbols_and_bundle_language(tmp_path, traditional_alias):
     binary = tmp_path / "Probe.app/Contents/MacOS/probe"
     binary.parent.mkdir()
     info = {
-        "CFBundleIdentifier": "io.movieclaw.i18n-probe",
+        "CFBundleIdentifier": "io.amby.i18n-probe",
         "CFBundleExecutable": "probe",
         "CFBundleDevelopmentRegion": "en",
         "CFBundleLocalizations": ["zh-Hans", "en", "de", "es"]

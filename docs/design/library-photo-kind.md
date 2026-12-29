@@ -327,7 +327,7 @@ Infuse 不支持照片库，Jellyfin 官方客户端的 `photos` 视图留二期
 
 | # | 事项 | 落点 |
 |---|---|---|
-| 1 | `MediaKind.PHOTO`；`IMAGE_EXTS`；档案加 `media_exts` / `playable` / `jellyfin_exposed`；`capabilities_of` 导出 `playable`；`KIND_LABELS` | `movieclaw_media/models.py`、`layout.py`、`profile.py`、`schemas/library.py` |
+| 1 | `MediaKind.PHOTO`；`IMAGE_EXTS`；档案加 `media_exts` / `playable` / `jellyfin_exposed`；`capabilities_of` 导出 `playable`；`KIND_LABELS` | `amby_media/models.py`、`layout.py`、`profile.py`、`schemas/library.py` |
 | 2 | `probe_image` + `probe_media` 分派；炸弹防护；`resolution` 口径 | `media_probe.py` |
 | 3 | `local_identity.py` 三处改 `scraped`；调用点传档案 | `local_identity.py`、`scan.py:3069-3110` |
 | 4 | `_walk_videos(exts=…)`；`_SYSTEM_DIRS` 补两项 | `scan.py` |
@@ -335,7 +335,7 @@ Infuse 不支持照片库，Jellyfin 官方客户端的 `photos` 视图留二期
 | 6 | `LibraryItemView.release_date`；同日次序按 `title`；`build_library_index(sort)` 与路由透传 | `items.py`、`schemas/library.py`、`api/routes/libraries.py` |
 | 7 | 原图路由 | `api/routes/libraries.py` |
 | 8 | 监听 handler 按库档案判定 | `watch.py` |
-| 9 | Jellyfin 排除与映射 | `movieclaw_jellyfin/catalog.py`、`routes/library.py` |
+| 9 | Jellyfin 排除与映射 | `amby_jellyfin/catalog.py`、`routes/library.py` |
 | 10 | 前端：类型与文案、`photo-wall.tsx`、月份轨道、灯箱扩展、`playable` 守卫、建库默认值 | `lib/media-types.ts`、`library-kind-meta.ts`、`library-form-dialog.tsx`、`library-detail-view.tsx`、新 `photo-wall.tsx`、`image-lightbox.tsx` |
 | 11 | OpenAPI 基线与 CLI spec 用仓库脚本重生成；README 补「图片库」一节 | `export_openapi.py`、`cli/internal/spec/data/spec.json`、`docs/` |
 

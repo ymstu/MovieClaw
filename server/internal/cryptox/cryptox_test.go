@@ -145,7 +145,7 @@ func TestOpenSecretBoxCreates0600AndNeverOverwrites(t *testing.T) {
 
 func TestArgon2VerifiesPythonHash(t *testing.T) {
 	hash := "$argon2id$v=19$m=65536,t=3,p=4$OkRSoAExUWg6fYIqZ9Ax7g$G+lLfr2um3ETFW5AYIBu3qdoCJQh7XoNpUF/SH+Q2Hk"
-	if !VerifyPassword("movieclaw-m0-pass", hash) {
+	if !VerifyPassword("amby-m0-pass", hash) {
 		t.Fatal("valid password rejected")
 	}
 	if VerifyPassword("wrong-password", hash) {
@@ -171,7 +171,7 @@ func TestArgon2ConcurrentVerify(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if !VerifyPassword("movieclaw-m0-pass", hash) {
+			if !VerifyPassword("amby-m0-pass", hash) {
 				errs <- "valid password rejected"
 			}
 		}()
@@ -199,25 +199,25 @@ func TestItsDangerousVectors(t *testing.T) {
 	}{
 		{
 			name:   "admin",
-			salt:   "movieclaw.session.v1",
+			salt:   "amby.session.v1",
 			obj:    adminPayload{U: "admin", Exp: 123},
 			expect: "eyJ1IjoiYWRtaW4iLCJleHAiOjEyM30.Rb6ASn9tRwripJ5VVxYniGDWpPw",
 		},
 		{
 			name:   "accounts",
-			salt:   "movieclaw.accounts.v1",
+			salt:   "amby.accounts.v1",
 			obj:    accountsPayload{T: []string{"abc"}},
 			expect: "eyJ0IjpbImFiYyJdfQ.QZAYV_b2PLpYyBs8eLsgQ6tGGFM",
 		},
 		{
 			name:   "compressed-accounts",
-			salt:   "movieclaw.accounts.v1",
+			salt:   "amby.accounts.v1",
 			obj:    accountsPayload{T: []string{"mclaw_" + strings.Repeat("x", 43), "mclaw_" + strings.Repeat("y", 43), "mclaw_" + strings.Repeat("z", 43)}},
 			expect: "",
 		},
 		{
 			name:   "compressed-session",
-			salt:   "movieclaw.session.v1",
+			salt:   "amby.session.v1",
 			obj:    adminPayload{U: "admin", Exp: 123},
 			expect: "eyJ1IjoiYWRtaW4iLCJleHAiOjEyM30.Rb6ASn9tRwripJ5VVxYniGDWpPw",
 		},
@@ -263,7 +263,7 @@ func TestItsDangerousVectors(t *testing.T) {
 		})
 	}
 	// Python's itsdangerous compressed payload (CPython zlib bytes).
-	pySer := NewURLSafeSerializer("secret", "movieclaw.accounts.v1")
+	pySer := NewURLSafeSerializer("secret", "amby.accounts.v1")
 	var pyOut map[string]any
 	pyToken := ".eJyrVipRsopWyk3OSSyPryAeKOlA9VQSD-B6qogHSrG1AKvzSBk.5M83zlX6x3QS8Us80XxWyU0M-6Y"
 	if err := pySer.Loads(pyToken, &pyOut); err != nil {

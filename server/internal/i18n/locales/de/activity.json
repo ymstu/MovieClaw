@@ -16,7 +16,7 @@
     "cancelledSaved": "Aufgabe abgebrochen; wiederverwendbarer Zwischenstand wurde gespeichert",
     "restarting": "Dienst wird neu gestartet; die Aufgabe wird danach automatisch fortgesetzt",
     "completed": "Aufgabe abgeschlossen",
-    "handlerUnavailable": "Diese Version kann diesen Aufgabentyp nicht ausführen. Aktualisiere MovieClaw und versuche es erneut.",
+    "handlerUnavailable": "Diese Version kann diesen Aufgabentyp nicht ausführen. Aktualisiere Amby und versuche es erneut.",
     "definitionUnsupported": "Die Aufgabendefinition ist nicht mit dieser Version kompatibel. Starte die Aufgabe erneut über die ursprüngliche Funktion.",
     "update": "Nach Updates suchen",
     "retryAfterUpdate": "Nach dem Update erneut versuchen",

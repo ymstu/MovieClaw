@@ -9,7 +9,7 @@ import { AppFooter } from '../common/AppFooter';
 import { RemoteImage } from '../common/RemoteImage';
 import { ExternalMediaLink } from '../common/ExternalMediaLink';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { EventStream, ServerEvent, StreamHandle, StreamOptions } from '../common/EventStream';
 import { JsonMap, jsonArrayValue, jsonAt, jsonBoolValue, jsonGet, jsonIntValue, jsonObjectValue, jsonStringValue } from '../api/JsonValue';
 import {
@@ -385,7 +385,7 @@ export struct TorrentResultsPage {
   /** 无痕搜索：本次搜索不写入历史（自定义预设可设定） */
   @Local private skipHistory: boolean = false;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -1295,7 +1295,7 @@ export struct TorrentResultsPage {
 
   /** 下载：先问「存哪」（后端解析目标），用户确认后再提交 */
   private async download(hit: TorrentHit): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -1336,7 +1336,7 @@ export struct TorrentResultsPage {
   }
 
   private async submit(hit: TorrentHit, target: ManualDownloadTargetView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1365,7 +1365,7 @@ export struct TorrentResultsPage {
 
   /** 投给订阅：把选中的种子交给指定订阅（订阅详情页的「手动选种」走这条） */
   private async grabToSubscription(hit: TorrentHit): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.grabSubscriptionId <= 0) {
       return;
     }

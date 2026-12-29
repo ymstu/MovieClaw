@@ -4,7 +4,7 @@ import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { AppFooter } from '../common/AppFooter';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { LibraryView, RecentArrivalView, RuleSetView, SubscriptionView, TodayArrivalView } from '../api/Models';
 import { SubscriptionParams } from './SubscriptionDetailPage';
 import { DiscoverDetailParams } from '../discover/DiscoverDetailPage';
@@ -74,7 +74,7 @@ export struct SubscriptionWallPage {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -83,7 +83,7 @@ export struct SubscriptionWallPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -107,7 +107,7 @@ export struct SubscriptionWallPage {
   }
 
   private async loadNames(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

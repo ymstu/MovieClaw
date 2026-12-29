@@ -223,7 +223,7 @@ export interface SubtitleStyle {
   background: boolean;
 }
 
-const STYLE_STORAGE_KEY = "movieclaw.player.subtitle-style";
+const STYLE_STORAGE_KEY = "amby.player.subtitle-style";
 
 /** 读持久化的字幕样式；没存过/损坏/无 localStorage 都回默认值。
     offsetSeconds 刻意不持久化——时间轴偏移是逐文件的修正，跨片带着只会错。 */

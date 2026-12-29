@@ -15,11 +15,11 @@ import pytest
 import pytest_asyncio
 from sqlmodel import SQLModel, select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.members import delete_member
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.members import delete_member
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadTargetPref,
     MediaItem,
     MemberScopedMixin,
@@ -28,8 +28,8 @@ from movieclaw_db.models import (
     SearchHistory,
     member_scoped_models,
 )
-from movieclaw_db.repositories.download_target_pref_repo import DownloadTargetPrefRepository
-from movieclaw_db.repositories.member_repo import MemberRepository
+from amby_db.repositories.download_target_pref_repo import DownloadTargetPrefRepository
+from amby_db.repositories.member_repo import MemberRepository
 
 ADMIN = 0  # 超管哨兵
 
@@ -206,7 +206,7 @@ def test_every_member_scoped_table_is_registered():
     按 ``SQLModel.metadata`` 里的**表**比对而不是模型类：模型类的
     ``__subclasses__()`` 只看得到一层，够不着全部表定义。
     """
-    import movieclaw_db.models  # noqa: F401  # 触发全部表注册进 metadata
+    import amby_db.models  # noqa: F401  # 触发全部表注册进 metadata
 
     registered = {m.__tablename__ for m in member_scoped_models()}
     missing = sorted(_MEMBER_ID_TABLES() - registered - set(_CLEANED_ELSEWHERE))
@@ -219,7 +219,7 @@ def test_every_member_scoped_table_is_registered():
 
 def test_exemptions_still_exist():
     """豁免名单不能腐烂：表改名或删掉后，名单里的死条目要被发现。"""
-    import movieclaw_db.models  # noqa: F401
+    import amby_db.models  # noqa: F401
 
     stale = sorted(set(_CLEANED_ELSEWHERE) - _MEMBER_ID_TABLES())
     assert stale == [], f"豁免名单里这些表已不存在，请删掉对应条目：{stale}"
@@ -227,7 +227,7 @@ def test_exemptions_still_exist():
 
 def test_registry_rejects_unmixed_model():
     """没混入 mixin 就登记会被当场拒绝，避免注册表里出现清理不了的表。"""
-    from movieclaw_db.models.member_scoped import register_member_scoped
+    from amby_db.models.member_scoped import register_member_scoped
 
     class NotScoped(SQLModel):
         pass

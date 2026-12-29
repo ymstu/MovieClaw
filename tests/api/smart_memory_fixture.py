@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from movieclaw_db.models.base import utcnow
+from amby_db.models.base import utcnow
 
 _AIRED = (utcnow().date() - timedelta(days=20)).isoformat()
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_agent.tools import builtin_tools
+from amby_agent.tools import builtin_tools
 
 
 def toolmap(workdir):
@@ -148,7 +148,7 @@ async def test_bash_timeout_kills_descendants(tmp_path):
     import subprocess
 
     tools = toolmap(tmp_path)
-    marker = "movieclaw-test-reap-timeout"
+    marker = "amby-test-reap-timeout"
     with pytest.raises(ValueError, match="超时"):
         await tools["bash"].handler(
             {"command": f"sleep 987654 # {marker}", "timeout": 0.3}
@@ -167,7 +167,7 @@ async def test_bash_cancel_kills_process_group(tmp_path):
     import time
 
     tools = toolmap(tmp_path)
-    marker = "movieclaw-test-reap-cancel"
+    marker = "amby-test-reap-cancel"
     task = asyncio.create_task(
         tools["bash"].handler({"command": f"sleep 987654 & : {marker}; wait"})
     )

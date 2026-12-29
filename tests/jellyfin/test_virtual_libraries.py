@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.jellyfin.helpers import AUTH_HEADER, jf_login
 
-from movieclaw_jellyfin.ids import (
+from amby_jellyfin.ids import (
     collection_guid,
     collection_view_guid,
     collections_view_guid,

@@ -22,7 +22,7 @@
     "unknownFiles": "{count, plural, one {# nicht identifizierte Datei} other {# nicht identifizierte Dateien}}",
     "otherLibraryFiles": "andere Dateien in der Mediathek",
     "skipNoDownloader": "Der Downloader wurde entfernt, daher ist diese Aufgabe nicht auffindbar",
-    "skipNotOwned": "Dieser Torrent wurde nicht von MovieClaw hinzugefügt",
+    "skipNotOwned": "Dieser Torrent wurde nicht von Amby hinzugefügt",
     "skipHitAndRun": "Für diesen Torrent gilt eine Hit-and-Run-Pflicht; das Löschen könnte gegen Tracker-Regeln verstoßen",
     "skipSharedFiles": "Dieser Torrent stellt auch {others} bereit; beim Löschen würden sie ebenfalls entfernt",
     "taskCount": "{text} ({count} Aufgaben)",

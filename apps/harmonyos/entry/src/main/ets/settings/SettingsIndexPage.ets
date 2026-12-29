@@ -75,7 +75,7 @@ export class SettingsCatalog {
         new SettingsSection('llm', '模型接入',
           '接入 OpenAI、百炼等模型供应商，可同时接入多家', 'sys.symbol.star_fill'),
         new SettingsSection('mcp', 'MCP 服务',
-          '把 MovieClaw 的能力开放给 Claude Code、Cursor 等 AI 客户端', 'sys.symbol.externaldrive'),
+          '把 Amby 的能力开放给 Claude Code、Cursor 等 AI 客户端', 'sys.symbol.externaldrive'),
         new SettingsSection('ai', 'AI 设定',
           '智能体与字幕处理使用的默认模型', 'sys.symbol.wand_and_stars'),
         new SettingsSection('plugins', '插件与市场',
@@ -202,7 +202,7 @@ export struct SettingsIndexPage {
           .borderRadius(Theme.cardRadius)
           .backgroundColor(Theme.surface)
           .border({ width: 1, color: Theme.line })
-          // 「关于 MovieClaw」：从「我的」页整体挪到本页最底部（用户要求），仍是设置里的一项
+          // 「关于 Amby」：从「我的」页整体挪到本页最底部（用户要求），仍是设置里的一项
           ListItemGroup({ style: ListItemGroupStyle.NONE }) {
             ListItem() {
               this.AboutRow()
@@ -383,7 +383,7 @@ export struct SettingsIndexPage {
     })
   }
 
-  /** 「关于 MovieClaw」行：与上面各分区同一套排布（图标列 + 标题 + 副标题 + 箭头） */
+  /** 「关于 Amby」行：与上面各分区同一套排布（图标列 + 标题 + 副标题 + 箭头） */
   @Builder
   AboutRow() {
     Row({ space: 12 }) {

@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/amby/amby/server/internal/apperr"
 )
 
 // localArtworkNames mirrors Emby's LocalImageProvider naming rules. poster uses

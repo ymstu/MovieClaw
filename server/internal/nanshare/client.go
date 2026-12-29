@@ -43,7 +43,7 @@ type SearchResult struct {
 	Resources   []Re0Resource `json:"resources"`
 }
 
-// Re0Resource keeps the fields MovieClaw displays. Flexible fields stay as
+// Re0Resource keeps the fields Amby displays. Flexible fields stay as
 // generic JSON values because NanShare may return a string or an array.
 type Re0Resource struct {
 	Key                string     `json:"key"`
@@ -124,7 +124,7 @@ type ShareFilesResult struct {
 }
 
 // ResolveShareLink asks NanShare to resolve a Re0 resource into its real
-// cloud-drive share URL. It is read-only for MovieClaw's own storage.
+// cloud-drive share URL. It is read-only for Amby's own storage.
 func (c *Client) ResolveShareLink(ctx context.Context, source, panType string, links []string, slug string) (string, error) {
 	source = strings.TrimSpace(source)
 	if source == "" {

@@ -20,7 +20,7 @@ import { EventStream, ServerEvent, StreamHandle } from '../common/EventStream';
 import { ApiError } from '../api/ApiClient';
 import { ChatParams } from '../agent/ChatParams';
 import { SectionParams } from '../settings/SettingsIndexPage';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   GenPreviewPendingView,
   GenPreviewView,
@@ -490,7 +490,7 @@ export struct TrackSubtitleGenButton {
     this.refreshJob();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -548,7 +548,7 @@ export struct TrackSubtitleGenButton {
 
   /** 拉这个文件的最新未忽略字幕生成任务（同 Web latestFor） */
   private refreshJob(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.fileId < 0) {
       return;
     }
@@ -573,7 +573,7 @@ export struct TrackSubtitleGenButton {
 
   /** 模型是否已接入：供应商列表空 = 没接入；接口异常按已接入处理（fail-open，后端仍是安全边界） */
   private checkLlm(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       this.llm = 'unavailable';
       return;
@@ -731,7 +731,7 @@ export struct TrackSubtitleGenButton {
 
   /** 预检循环：新版服务端当场给结论；旧版服务端返回 pending 就按 retry_after_ms 等待重试 */
   private async previewLoop(seq: number, sourceKey: string | null): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       if (seq === this.previewSeq) {
         this.requestError = '请求失败，请稍后再试';
@@ -833,7 +833,7 @@ export struct TrackSubtitleGenButton {
     if (this.starting) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.fileId < 0) {
       return;
     }
@@ -866,7 +866,7 @@ export struct TrackSubtitleGenButton {
     if (job === null || this.stopping) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -909,13 +909,13 @@ export struct TrackSubtitleGenButton {
     if (this.agentStarting) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
     this.agentStarting = true;
     const lines: string[] = [];
-    lines.push('请帮我处理 MovieClaw 的 AI 字幕生成问题。');
+    lines.push('请帮我处理 Amby 的 AI 字幕生成问题。');
     lines.push(`文件：${this.fileName}`);
     lines.push(`文件台账 ID：${this.fileId}`);
     lines.push(`文件路径：${this.filePath}`);
@@ -943,7 +943,7 @@ export struct TrackSubtitleGenButton {
     if (blocker !== null && blocker.suggestions.length > 0) {
       lines.push(`已有建议：${blocker.suggestions.length} 条`);
     }
-    lines.push('请先判断原因；如果能通过 MovieClaw 的工具安全解决，请按上面的「对应参数」直接执行（不要换回默认参数），否则给出明确的操作步骤。不要修改影片原文件。');
+    lines.push('请先判断原因；如果能通过 Amby 的工具安全解决，请按上面的「对应参数」直接执行（不要换回默认参数），否则给出明确的操作步骤。不要修改影片原文件。');
     const payload: SessionStartPayload = { content: lines.join('\n') };
     api.sessionStart(payload)
       .then((accepted: SessionMessageAcceptedView): void => {
@@ -1750,7 +1750,7 @@ export struct TrackSubtitleGenButton {
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
           .fontColor(Theme.warn)
-        Text(`这份字幕是图片。MovieClaw 会先识别其中的文字，确认内容完整后再生成${this.currentOutputLabel()}字幕。`)
+        Text(`这份字幕是图片。Amby 会先识别其中的文字，确认内容完整后再生成${this.currentOutputLabel()}字幕。`)
           .fontSize(13)
           .fontColor(Theme.warn)
           .lineHeight(20)

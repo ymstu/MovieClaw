@@ -13,17 +13,17 @@ import textwrap
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 PLUGIN = """
 import asyncio
 
 from fastapi import APIRouter
 
-from movieclaw_api.plugins.keys import PLUGIN_FILES, PLUGIN_ROUTES
-from movieclaw_sdk import plugin
+from amby_api.plugins.keys import PLUGIN_FILES, PLUGIN_ROUTES
+from amby_sdk import plugin
 
 
 @plugin("acme.files", title="文件插件", inject=(PLUGIN_FILES, PLUGIN_ROUTES))
@@ -79,13 +79,13 @@ async def apply(ctx) -> None:
 
 @pytest.fixture(params=["inline", "process"])
 def world(request, tmp_path, monkeypatch):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.services.auth import Principal
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'files.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -111,7 +111,7 @@ def world(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -153,8 +153,8 @@ def test_grants_are_enforced(world) -> None:
 
 
 def test_library_alias_follows_the_libraries(world) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.library_repo import LibraryRepository
 
     root, client = world
     (root / "lib" / "a.nfo").write_text("<movie/>", encoding="utf-8")

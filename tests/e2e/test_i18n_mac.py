@@ -1,7 +1,7 @@
 """Mac account isolation through a QA app, real API, SQLite and XCTest UI automation.
 
-Build MovieClawMacEnglish for testing, then set APPLE_I18N_MAC_XCTESTRUN and
-APPLE_I18N_MAC_APP to a QA bundle built with MC_BUNDLE_ID_PREFIX=io.movieclaw.i18nqa.
+Build AmbyMacEnglish for testing, then set APPLE_I18N_MAC_XCTESTRUN and
+APPLE_I18N_MAC_APP to a QA bundle built with MC_BUNDLE_ID_PREFIX=io.amby.i18nqa.
 The app bundle must have keychain access and the Mac must be unlocked.
 """
 
@@ -32,9 +32,9 @@ def test_mac_account_language_and_isolation(tmp_path):
     source, bundle = Path(original).resolve(), Path(app_path).resolve()
     info = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
     app_id = info["CFBundleIdentifier"]
-    assert app_id.startswith("io.movieclaw.i18nqa"), "Never run against the user's app profile"
+    assert app_id.startswith("io.amby.i18nqa"), "Never run against the user's app profile"
     config = plistlib.loads(source.read_bytes())
-    config["MovieClawMacUITests"]["UITargetAppPath"] = str(bundle)
+    config["AmbyMacUITests"]["UITargetAppPath"] = str(bundle)
     data, media = tmp_path / "data", tmp_path / "media"
     data.mkdir()
     media.mkdir()
@@ -47,13 +47,13 @@ def test_mac_account_language_and_isolation(tmp_path):
         "APP_RELOAD": "false",
         "SCHEDULER_ENABLED": "false",
         "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'app.db'}",
-        "MOVIECLAW_DATA_DIR": str(data),
+        "AMBY_DATA_DIR": str(data),
         "METADATA_DIR": str(data / "metadata"),
         "IMAGE_CACHE_DIR": str(data / "cache/images"),
         "PEOPLE_IMAGES_DIR": str(data / "metadata/people"),
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
-        "MOVIECLAW_TRANSCODE_DIR": str(data / "transcodes"),
-        "MOVIECLAW_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
+        "AMBY_TRANSCODE_DIR": str(data / "transcodes"),
+        "AMBY_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
         "AGENT_SESSIONS_DIR": str(data / "agent-sessions"),
         "AGENT_WORKSPACE_DIR": str(data / "agent-workspace"),
         "AGENT_SKILLS_DIR": str(data / "agent-skills"),
@@ -132,7 +132,7 @@ def test_mac_account_language_and_isolation(tmp_path):
                         "password": theme.ADMIN["password"],
                     },
                 ).is_success
-            config["MovieClawMacUITests"]["EnvironmentVariables"].update(
+            config["AmbyMacUITests"]["EnvironmentVariables"].update(
                 {
                     "MC_TEST_I18N": "1",
                     "MC_TEST_SERVER": base,
@@ -156,7 +156,7 @@ def test_mac_account_language_and_isolation(tmp_path):
                         "platform=macOS,arch=arm64",
                         "-parallel-testing-enabled",
                         "NO",
-                        "-only-testing:MovieClawMacUITests/MacLocalizationUITests",
+                        "-only-testing:AmbyMacUITests/MacLocalizationUITests",
                     ],
                     cwd=theme.REPO,
                     stdout=log,
@@ -183,7 +183,7 @@ def test_mac_account_language_and_isolation(tmp_path):
                         "security",
                         "delete-generic-password",
                         "-s",
-                        "io.movieclaw.app.tokens",
+                        "io.amby.app.tokens",
                         "-a",
                         base + "#" + username,
                     ],

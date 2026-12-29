@@ -7,15 +7,15 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.subscription.matching import (
+from amby_api.core.config import get_settings
+from amby_api.services.subscription.matching import (
     UPGRADE_PRIORITY,
     evaluate_and_dispatch,
     load_match_context,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     MediaItem,
     RuleSet,
@@ -470,7 +470,7 @@ async def test_fused_unit_rests_until_cooldown(db):
 async def test_arming_and_search_now(db):
     """排期：arm 后 priority=-10、next_search_at 在 24h 错峰窗内；
     立即搜索把可洗单元重置到现在。"""
-    from movieclaw_api.services.subscription.upgrade import (
+    from amby_api.services.subscription.upgrade import (
         arm_upgrade_candidates,
         reset_upgrade_search_now,
     )
@@ -496,7 +496,7 @@ async def test_postpone_resets_expired_fuse_counter(db):
     误判成仍在冷却，把被动匹配无限期关掉。"""
     from datetime import timedelta
 
-    from movieclaw_api.services.subscription.upgrade import postpone_upgrade_wanted
+    from amby_api.services.subscription.upgrade import postpone_upgrade_wanted
 
     item_id, _sub, (wanted_id,) = await _seed(db, quality=_WEBDL)
     async with db.session() as session:
@@ -516,11 +516,11 @@ async def test_import_clears_stale_gap_schedule(db):
     旧排期进入洗版搜索队列，触发无谓的站点搜索。"""
     from datetime import timedelta
 
-    from movieclaw_api.services.subscription.wanted_fulfillment import (
+    from amby_api.services.subscription.wanted_fulfillment import (
         close_fulfilled_wanted,
     )
-    from movieclaw_db.models import FileSource, LibraryFile
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.models import FileSource, LibraryFile
+    from amby_db.repositories.library_repo import LibraryRepository
 
     item_id, sub_id, (wanted_id,) = await _seed(
         db, quality=None, wanted_status=WantedStatus.GRABBED
@@ -558,7 +558,7 @@ async def test_import_clears_stale_gap_schedule(db):
 async def test_completed_subscription_still_upgrades(db):
     """洗版的主场景是"已收齐"（completed）订阅：上下文加载与搜索队列都
     不得把它排除（paused 才停，quality-upgrade.md §6.3）。"""
-    from movieclaw_api.services.subscription.wanted_search import _due_media_groups
+    from amby_api.services.subscription.wanted_search import _due_media_groups
 
     item_id, sub_id, (wanted_id,) = await _seed(db, quality=_WEBDL)
     async with db.session() as session:
@@ -582,7 +582,7 @@ async def test_completed_subscription_still_upgrades(db):
 @pytest.mark.asyncio
 async def test_search_now_defuses_fused_unit(db):
     """「立即搜索」是熔断提示要求的人工介入：解除熔断、清零计数、立即排期。"""
-    from movieclaw_api.services.subscription.upgrade import reset_upgrade_search_now
+    from amby_api.services.subscription.upgrade import reset_upgrade_search_now
 
     _item, sub_id, (wanted_id,) = await _seed(db, quality=_WEBDL)
     async with db.session() as session:

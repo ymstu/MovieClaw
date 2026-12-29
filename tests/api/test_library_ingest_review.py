@@ -13,13 +13,13 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.ingest as ingest_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services import acquisition_ingest
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.library.ingest as ingest_mod
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services import acquisition_ingest
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ImportWatch,
     IngestEntry,
     IngestStatus,
@@ -29,8 +29,8 @@ from movieclaw_db.models import (
     NoticeStatus,
     SystemNotice,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.models import MediaKind
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.models import MediaKind
 
 _FAKE_SPEC = SimpleNamespace(
     resolution="1080p",

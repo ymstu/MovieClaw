@@ -18,10 +18,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (
@@ -30,7 +30,7 @@ const (
 	pushOutboxMaxPending  = 200
 	pushOutboxRetention   = 7 * 24 * time.Hour
 	pushStaleRegistration = 7 * 24 * time.Hour
-	pushImageSalt         = "movieclaw.push.image.v1"
+	pushImageSalt         = "amby.push.image.v1"
 	pushImageTTLSec       = 7 * 24 * 3600
 )
 

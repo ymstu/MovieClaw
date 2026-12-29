@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "io.movieclaw.core.ffmpeg"
+    namespace = "io.amby.core.ffmpeg"
     compileSdk = 37
     ndkVersion = "27.3.13750724"
     defaultConfig {

@@ -148,18 +148,18 @@ test('WebExtension _locales 清单文件齐全、键名合法、zh_TW 与 zh_CN 
       assert.equal(typeof entry?.message, 'string');
       assert.ok(entry.message.length > 0, `${dir}.${key} must be non-empty`);
     }
-    assert.equal(parsed.extName?.message, 'MovieClaw');
+    assert.equal(parsed.extName?.message, 'Amby');
     assert.ok(
       parsed.extDescription.message.length <= 132,
       `${dir}.extDescription exceeds 132 chars (${parsed.extDescription.message.length})`,
     );
   }
 
-  // MovieClaw D5 规则：繁体中文浏览器解析到简体中文，避免回退英文
+  // Amby D5 规则：繁体中文浏览器解析到简体中文，避免回退英文
   assert.deepEqual(loaded.zh_TW, loaded.zh_CN);
   assert.equal(
     loaded.zh_CN.extDescription.message,
-    '读取当前站点的 Cookie 并同步到 MovieClaw 主程序，用于站点模拟访问。',
+    '读取当前站点的 Cookie 并同步到 Amby 主程序，用于站点模拟访问。',
   );
 
   for (const nonZh of ['en', 'de', 'es'] as const) {
@@ -414,7 +414,7 @@ test('端到端场景：本地 HTTP 服务验证 Accept-Language 请求头注入
       }
       if (req.url === '/api/v1/extension/ping') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, data: { ok: true, app_name: 'MovieClaw' } }));
+        res.end(JSON.stringify({ success: true, data: { ok: true, app_name: 'Amby' } }));
         return;
       }
       if (req.url === '/api/v1/extension/cookies') {

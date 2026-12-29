@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/config"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/amby/amby/server/internal/config"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/jobs"
 )
 
 func writeStorageFile(t *testing.T, path string, size int) {
@@ -304,15 +304,15 @@ func TestM4StorageSizeAndSidecarSemantics(t *testing.T) {
 	for _, key := range []string{
 		"APP_NAME", "APP_ENV", "DATABASE_URL", "MASTER_KEY", "SECRET_KEY_FILE",
 		"MEDIA_DIR", "METADATA_DIR", "LOG_DIR", "SESSION_COOKIE_SECURE",
-		"PEOPLE_IMAGES_DIR", "MOVIECLAW_TRANSCODE_DIR", "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR",
-		"MOVIECLAW_TRICKPLAY_CACHE_DIR", "MOVIECLAW_REELS_CACHE_DIR", "MOVIECLAW_REELS_CLIPS_DIR",
-		"IMAGE_CACHE_DIR", "MOVIECLAW_OFFLINE_EXPORTS_DIR", "MOVIECLAW_PLAYBACK_CUES_CACHE_DIR",
-		"MOVIECLAW_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "MOVIECLAW_UPDATES_DIR", "MOVIECLAW_WEB_PORT_FILE",
-		"MOVIECLAW_WEB_DIR",
+		"PEOPLE_IMAGES_DIR", "AMBY_TRANSCODE_DIR", "AMBY_PLAYBACK_SUBS_CACHE_DIR",
+		"AMBY_TRICKPLAY_CACHE_DIR", "AMBY_REELS_CACHE_DIR", "AMBY_REELS_CLIPS_DIR",
+		"IMAGE_CACHE_DIR", "AMBY_OFFLINE_EXPORTS_DIR", "AMBY_PLAYBACK_CUES_CACHE_DIR",
+		"AMBY_AUDIO_FINGERPRINT_DIR", "SITE_CONFIGS_DIR", "AMBY_UPDATES_DIR", "AMBY_WEB_PORT_FILE",
+		"AMBY_WEB_DIR",
 	} {
 		t.Setenv(key, "")
 	}
-	t.Setenv("MOVIECLAW_DATA_DIR", root)
+	t.Setenv("AMBY_DATA_DIR", root)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatal(err)

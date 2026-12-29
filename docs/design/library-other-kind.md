@@ -41,7 +41,7 @@ Other Videos 都是同一心智。
 三条探查（类型枚举 / 扫描识别展示链 / 播放与 Jellyfin）得出的核心事实：
 
 1. **`MediaKind` 只有 movie/tv，且取值就是 TMDB 路径段**
-   （`movieclaw_media/models.py`）。`Library.kind` 是裸字符串列，但扫描、
+   （`amby_media/models.py`）。`Library.kind` 是裸字符串列，但扫描、
    整理、认领、条目列表、入库等约十处入口第一行就是 `MediaKind(library.kind)`，
    第三个值会直接抛 `ValueError`；`nfo.py` / `organize.py` / Jellyfin
    `CollectionType` 等十余处是「非 movie 即 tv」的隐式二分，第三个值会**静默
@@ -254,7 +254,7 @@ v1.x 把 `media_item` 当成不可触碰的 TMDB 专属内核，理由是 subscr
 |---|---|---|
 | `tmdb_id NOT NULL`、`UNIQUE(kind, tmdb_id)` | `models/media_item.py:36, 45` | 能。`media_item` 已有 batch 重建先例（迁移 `d9f4b1c73e85` 加 `scrape_library_id` 外键就是整表重建），入向外键 9 处按表名引用不受影响 |
 | `ensure_media_item(kind, tmdb_id)` | 11 个调用点 | 全部在 TMDB 路径上（订阅、发现页、扫描识别、认领、入库）。本地条目走另一个构造函数，不碰它们 |
-| `item.tmdb_id` 引用 258 处 / 38 个文件 | 集中在 `scan.py`(31)、`resolve.py`(29)、`movieclaw_media/library.py`(26)、`media_library.py`(17)、`nfo.py`(16)、`downloaders.py`(13)… | 这些模块本身就是 TMDB 识别/刮削/订阅链，本地条目**不会进入**。真正会"全表扫到"本地条目的只有 5 处：定时刷新 `media_refresh.py:46`、`scrape_media_item`/`ensure_assets`、NFO 写出、Jellyfin `ProviderIds`、前端 TMDB 链接与 `LibraryItemView.tmdb_id: int` |
+| `item.tmdb_id` 引用 258 处 / 38 个文件 | 集中在 `scan.py`(31)、`resolve.py`(29)、`amby_media/library.py`(26)、`media_library.py`(17)、`nfo.py`(16)、`downloaders.py`(13)… | 这些模块本身就是 TMDB 识别/刮削/订阅链，本地条目**不会进入**。真正会"全表扫到"本地条目的只有 5 处：定时刷新 `media_refresh.py:46`、`scrape_media_item`/`ensure_assets`、NFO 写出、Jellyfin `ProviderIds`、前端 TMDB 链接与 `LibraryItemView.tmdb_id: int` |
 | 「无锚条目」禁令的本意 | subscription.md 1.1/1.3：匹配内核依赖 TMDB 的别名/季集/播出日期 | 禁的是**订阅与匹配**拿到没有 TMDB 数据的条目。本地条目永不参与订阅与匹配（能力档案 `subscribable=False`、`source` 守卫），禁令的目的完好 |
 | 类型门禁 | CI 只跑 ruff + pytest + 前端 typecheck，后端无 mypy | 后端把 `tmdb_id` 改可空不会掀起类型雪崩；前端 `tmdb_id: number \| null` 会被 typecheck 逼着在 22 个文件里判空——这是好事 |
 
@@ -427,7 +427,7 @@ AND ignored_at IS NULL`，不再依赖 `media_item_id IS NULL`——因为认不
   - **全字段吸收第三方 NFO**（复用 `nfo.read_entry_metadata`）：plot /
     premiered\|aired\|releasedate / year / runtime / genre\|tag / studio /
     director / actor（含头像地址）/ rating 落 `media_metadata`；根元素不校验、
-    `tmdbid` 忽略（1.5.2）。大量"不想让 movieclaw 刮削"的内容早被 TMM、番号
+    `tmdbid` 忽略（1.5.2）。大量"不想让 amby 刮削"的内容早被 TMM、番号
     整理器刮过一遍，原样吸收即零成本完整展示，且一个外部请求都不发；
   - 内容日期：NFO → 容器标签 `date` → `creation_time` → mtime（`MediaSpec`
     加可选 `creation_time` / `tag_date`；`dateadded` 是入库时间语义，不用）；

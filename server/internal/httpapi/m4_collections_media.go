@@ -26,10 +26,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/settings"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
 func (a *App) registerCollectionMediaRoutes(r chi.Router) {

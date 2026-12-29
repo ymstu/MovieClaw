@@ -25,7 +25,7 @@ market_http = market.market_http
 @pytest.fixture(scope="module")
 def cloud_http():
     cloud = FakeCloud()
-    relay = FakeRelay(topics=["io.movieclaw.app"], mode="issuer")
+    relay = FakeRelay(topics=["io.amby.app"], mode="issuer")
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self):
@@ -58,7 +58,7 @@ def cloud_http():
                 text = (
                     json.dumps(data)
                     .replace("https://cloud.test", base)
-                    .replace("https://movieclaw.test", base)
+                    .replace("https://amby.test", base)
                 )
                 raw = text.encode()
                 self.send_response(response.status_code)
@@ -89,7 +89,7 @@ def cloud_http():
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory, search_provider, market_http, cloud_http):  # noqa: F811
     with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("MOVIECLAW_CLOUD_URL", cloud_http[0])
+        patch.setenv("AMBY_CLOUD_URL", cloud_http[0])
         patch.setenv("E2E_MARKET_UPSTREAM", market_http[0])
         patch.setenv("E2E_MARKET_KEYS", json.dumps(market_http[1]))
         yield from ai.stack.__wrapped__(tmp_path_factory, search_provider)
@@ -146,13 +146,13 @@ def test_cloud_pairing_reporting_and_disconnect(stack, browser, cloud_http, them
         _snapshot(page, shots / f"{theme_id}-{width}-{name}.png")
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+        with sqlite3.connect(stack["data"] / "amby.db") as database:
             return database.execute(
                 "SELECT value_json FROM app_setting WHERE namespace='cloud'"
             ).fetchone()[0]
 
     def open_code():
-        page.get_by_role("button", name="Connect to a MovieClaw account", exact=True).click()
+        page.get_by_role("button", name="Connect to a Amby account", exact=True).click()
         dialog = page.get_by_role("dialog")
         dialog.get_by_label("Server name", exact=True).fill("Fixture NAS")
         dialog.get_by_role("button", name="Get pairing code", exact=True).click()
@@ -161,7 +161,7 @@ def test_cloud_pairing_reporting_and_disconnect(stack, browser, cloud_http, them
 
     expect(page.get_by_text("Not connected yet", exact=True)).to_be_visible()
     assert (
-        page.get_by_role("link", name="What information is sent to MovieClaw Cloud?")
+        page.get_by_role("link", name="What information is sent to Amby Cloud?")
         .get_attribute("href")
         .endswith("/en/privacy#server-reports")
     )
@@ -178,7 +178,7 @@ def test_cloud_pairing_reporting_and_disconnect(stack, browser, cloud_http, them
     dialog = open_code()
     cloud.approval = "denied"
     expect(
-        dialog.get_by_text("This connection was denied on movieclaw.io", exact=True)
+        dialog.get_by_text("This connection was denied on amby.io", exact=True)
     ).to_be_visible()
     shot("denied")
     cloud.approval = "pending"
@@ -221,7 +221,7 @@ def test_cloud_pairing_reporting_and_disconnect(stack, browser, cloud_http, them
     expect(page.get_by_role("button", name="Sync now", exact=True)).to_be_visible()
     expect(
         page.get_by_text(
-            re.compile("The last sync failed: MovieClaw Cloud is temporarily unavailable")
+            re.compile("The last sync failed: Amby Cloud is temporarily unavailable")
         )
     ).to_be_visible()
     shot("health")
@@ -244,7 +244,7 @@ def test_cloud_pairing_reporting_and_disconnect(stack, browser, cloud_http, them
             control.locator(f'input[value="{language}"]').check()
             expect(page.locator("html")).to_have_attribute("lang", language)
             expect(control).to_be_enabled()
-            page.get_by_role("button", name="MovieClaw Cloud", exact=True).click()
+            page.get_by_role("button", name="Amby Cloud", exact=True).click()
             expect(
                 page.get_by_role(
                     "heading",
@@ -301,7 +301,7 @@ def test_normal_cloud_disconnect_reaches_upstream(stack, browser, cloud_http):  
     page = context.new_page()
     page.set_default_timeout(25000)
     page.goto(base + "/settings/cloud")
-    page.get_by_role("button", name="Connect to a MovieClaw account", exact=True).click()
+    page.get_by_role("button", name="Connect to a Amby account", exact=True).click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Server name", exact=True).fill("Normal disconnect fixture")
     dialog.get_by_role("button", name="Get pairing code", exact=True).click()
@@ -323,7 +323,7 @@ def test_normal_cloud_disconnect_reaches_upstream(stack, browser, cloud_http):  
     assert disconnected.value.ok
     assert cloud.revoked
     expect(page.get_by_text("Not connected yet", exact=True)).to_be_visible()
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+    with sqlite3.connect(stack["data"] / "amby.db") as database:
         stored = json.loads(
             database.execute(
                 "SELECT value_json FROM app_setting WHERE namespace='cloud'"

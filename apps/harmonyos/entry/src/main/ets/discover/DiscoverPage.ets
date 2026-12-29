@@ -7,7 +7,7 @@ import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   DiscoveredTitleView,
   DiscoveryPageView,
@@ -242,7 +242,7 @@ export struct DiscoverPage {
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -334,7 +334,7 @@ export struct DiscoverPage {
    * （对应 iOS 订阅判定靠会话预热的订阅清单）。失败静默——按钮回落到「订阅影片」。
    */
   private async loadSubscribed(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -367,7 +367,7 @@ export struct DiscoverPage {
   }
 
   /** 取一行（Hero 单独处理：失败只收起自己，且刷新失败保留旧轮播） */
-  private async fetchSection(api: MovieClawApi, feed: DiscoverFeed, ref: string, limit: number,
+  private async fetchSection(api: AmbyApi, feed: DiscoverFeed, ref: string, limit: number,
     isHero: boolean, token: number): Promise<void> {
     try {
       const view = await api.discoverBrowseCollection(ref, limit > 0 ? limit : undefined);
@@ -407,7 +407,7 @@ export struct DiscoverPage {
 
   /** 院线地区脚注（对应 iOS DiscoverRegionFooter） */
   private async loadRegion(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.mediaType !== 'movie' || this.source !== 'tmdb') {
       return;
     }
@@ -883,7 +883,7 @@ export struct DiscoverPage {
     if (code === this.region) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

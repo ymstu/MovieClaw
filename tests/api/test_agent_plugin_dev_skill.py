@@ -1,4 +1,4 @@
-"""内置技能 movieclaw-plugin-dev（Agent 开发插件）的守护测试。
+"""内置技能 amby-plugin-dev（Agent 开发插件）的守护测试。
 
 技能是给 Agent 读的文档 + 脚本，最容易悄悄过期：
 - 文档里引用的源码路径、技能内文件都必须存在；
@@ -20,11 +20,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_agent.skills import BUILTIN_SKILLS_DIR, scan_skills
+from amby_agent.skills import BUILTIN_SKILLS_DIR, scan_skills
 
 _REPO = Path(__file__).resolve().parents[2]
 _SRC = _REPO / "src"
-_SKILL = BUILTIN_SKILLS_DIR / "movieclaw-plugin-dev"
+_SKILL = BUILTIN_SKILLS_DIR / "amby-plugin-dev"
 _SCRIPTS = _SKILL / "scripts"
 _ENV = {**os.environ, "PYTHONPATH": str(_SRC)}
 
@@ -46,7 +46,7 @@ def _docs() -> list[Path]:
 
 def test_skill_is_discovered_with_description() -> None:
     skills = {s.name: s for s in scan_skills(BUILTIN_SKILLS_DIR, "builtin")}
-    skill = skills["movieclaw-plugin-dev"]
+    skill = skills["amby-plugin-dev"]
     assert "插件" in skill.description and len(skill.description) <= 1024
 
 
@@ -87,7 +87,7 @@ def test_extension_point_catalog_covers_the_whole_surface() -> None:
     """扩展点目录逐个列出全部开放契约：契约有增删时文档必须同步（Agent 靠它判断能不能做）。"""
     import json
 
-    surface = json.loads((_SRC / "movieclaw_sdk" / "surface.json").read_text("utf-8"))
+    surface = json.loads((_SRC / "amby_sdk" / "surface.json").read_text("utf-8"))
     catalog = (_SKILL / "references" / "extension-points.md").read_text("utf-8")
     missing = [
         name
@@ -100,13 +100,13 @@ def test_extension_point_catalog_covers_the_whole_surface() -> None:
 def test_contracts_script_lists_the_whole_surface(tmp_path) -> None:
     import json
 
-    surface = json.loads((_SRC / "movieclaw_sdk" / "surface.json").read_text("utf-8"))
+    surface = json.loads((_SRC / "amby_sdk" / "surface.json").read_text("utf-8"))
     listing = _run("contracts.py", cwd=tmp_path)
     assert listing.returncode == 0, listing.stderr
     for name in surface:
         assert f"{name}  [" in listing.stdout, name
     detail = _run("contracts.py", "library.ingest.completed", cwd=tmp_path)
-    assert "from movieclaw_sdk.events import LIBRARY_INGEST_COMPLETED" in detail.stdout
+    assert "from amby_sdk.events import LIBRARY_INGEST_COMPLETED" in detail.stdout
     assert "class IngestCompleted" in detail.stdout
 
 
@@ -125,7 +125,7 @@ def test_check_script_accepts_declared_contracts(tmp_path) -> None:
         "new_plugin.py", "plugins/ok-plugin", "--id", "ok-plugin", "--title", "好插件", cwd=tmp_path
     )
     assert made.returncode == 0, made.stdout + made.stderr
-    manifest = tmp_path / "plugins" / "ok-plugin" / "movieclaw-plugin.toml"
+    manifest = tmp_path / "plugins" / "ok-plugin" / "amby-plugin.toml"
     manifest.write_text(
         manifest.read_text("utf-8").replace(
             '# "library.ingest.completed" = "^1.0"',
@@ -146,7 +146,7 @@ def test_check_script_catches_typical_mistakes(tmp_path) -> None:
     entry.write_text(
         entry.read_text("utf-8").replace('PLUGIN_ID = "bad"', 'PLUGIN_ID = "other"'), "utf-8"
     )
-    manifest = plugin_dir / "movieclaw-plugin.toml"
+    manifest = plugin_dir / "amby-plugin.toml"
     manifest.write_text(
         manifest.read_text("utf-8").replace("operations = []", 'operations = ["no.such-op"]'),
         "utf-8",
@@ -165,7 +165,7 @@ def test_check_script_reports_dependencies_and_missing_platforms(tmp_path) -> No
     )
     assert made.returncode == 0, made.stdout + made.stderr
     plugin_dir = tmp_path / "plugins" / "deps"
-    manifest = plugin_dir / "movieclaw-plugin.toml"
+    manifest = plugin_dir / "amby-plugin.toml"
     manifest.write_text(
         manifest.read_text("utf-8") + '\n[dependencies]\nlock = "requirements.lock"\n', "utf-8"
     )
@@ -187,8 +187,8 @@ def test_check_script_rejects_a_registry_in_inject(tmp_path) -> None:
     entry = tmp_path / "plugins" / "chan" / "chan.py"
     source = entry.read_text("utf-8")
     source = source.replace(
-        "from movieclaw_sdk import Context, plugin",
-        "from movieclaw_sdk import Context, plugin\nfrom movieclaw_sdk.channels import IM_CHANNELS",
+        "from amby_sdk import Context, plugin",
+        "from amby_sdk import Context, plugin\nfrom amby_sdk.channels import IM_CHANNELS",
     )
     source = source.replace(
         "inject=(PLUGIN_DATA, PLUGIN_ROUTES)", "inject=(PLUGIN_DATA, PLUGIN_ROUTES, IM_CHANNELS)"
@@ -203,24 +203,24 @@ def test_check_script_rejects_a_registry_in_inject(tmp_path) -> None:
 # ---------------------------------------------------------------------- 骨架端到端
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch):
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.services import durable_events, plugin_packages, plugin_runtime
+    from amby_api.core.config import get_settings
+    from amby_api.services import durable_events, plugin_packages, plugin_runtime
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'skill.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(plugin_runtime, "BACKOFF_MAX", 0.05)
     monkeypatch.setattr(plugin_packages, "GRACE_POLL", 0.1)
-    from movieclaw_api import spec_state
+    from amby_api import spec_state
 
     # 路由挂载会在后台重算整份 spec（好几秒），与本用例无关
     monkeypatch.setattr(spec_state, "routes_changed", lambda app: None)
     get_settings.cache_clear()
     durable_events.reset_state()
     yield tmp_path
-    for name in [m for m in sys.modules if m.startswith("movieclaw_packages")]:
+    for name in [m for m in sys.modules if m.startswith("amby_packages")]:
         del sys.modules[name]
     durable_events.reset_state()
     get_settings.cache_clear()
@@ -254,10 +254,10 @@ def test_scaffolded_plugin_installs_serves_and_uninstalls(data_dir) -> None:
     assert checked.returncode == 0, checked.stdout + checked.stderr
     assert "✗" not in checked.stdout
 
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services import plugin_runtime
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services import plugin_runtime
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester", is_admin=True)
@@ -315,9 +315,9 @@ def test_scaffolded_web_page_checks_installs_and_is_served(data_dir) -> None:
     index.write_text(index.read_text("utf-8") + '<a href="/library">媒体库</a>', "utf-8")
     assert 'target="_top"' in _run("check_plugin.py", "plugins/weekly-board", cwd=work).stdout
 
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester", is_admin=True)
@@ -373,9 +373,9 @@ def test_scaffolded_theme_checks_installs_and_is_served(data_dir) -> None:
     css.write_text(good + ".oc-wave { color: red }\n*, :before { --tw-x: 0 }\n", "utf-8")
     assert _run("check_plugin.py", "plugins/ocean", cwd=work).returncode == 0
 
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester", is_admin=True)
@@ -403,9 +403,9 @@ def test_scaffolded_theme_checks_installs_and_is_served(data_dir) -> None:
 
 
 def test_theme_doc_lists_the_whole_css_contract(tmp_path) -> None:
-    """references/themes.md 的变量表与部件表覆盖整张契约表（movieclaw_sdk/theme_css.json）；
+    """references/themes.md 的变量表与部件表覆盖整张契约表（amby_sdk/theme_css.json）；
     示例主题检查通过。"""
-    from movieclaw_sdk.theme import PUBLIC_PARTS, PUBLIC_VARIABLES, READONLY_VARIABLES
+    from amby_sdk.theme import PUBLIC_PARTS, PUBLIC_VARIABLES, READONLY_VARIABLES
 
     doc = (_SKILL / "references" / "themes.md").read_text("utf-8")
     listed = set(re.findall(r"`(--[\w-]+)`", doc))
@@ -427,7 +427,7 @@ def test_check_script_wants_callbacks_declared(tmp_path) -> None:
     checked = _run("check_plugin.py", "plugins/hooky", cwd=tmp_path)
     assert checked.returncode == 1
     assert "回调端点 push" in checked.stdout
-    manifest = tmp_path / "plugins" / "hooky" / "movieclaw-plugin.toml"
+    manifest = tmp_path / "plugins" / "hooky" / "amby-plugin.toml"
     manifest.write_text(
         manifest.read_text("utf-8").replace(
             "operations = []", 'operations = []\ncallbacks = ["push"]'

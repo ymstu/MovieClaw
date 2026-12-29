@@ -9,8 +9,8 @@ from __future__ import annotations
 import subprocess
 
 import pytest
-from movieclaw_transcoder import probe as probe_module
-from movieclaw_transcoder.probe import (
+from amby_transcoder import probe as probe_module
+from amby_transcoder.probe import (
     NVENC_TONEMAP,
     READ_OPTIONS,
     SCHEMA,

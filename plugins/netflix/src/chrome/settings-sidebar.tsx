@@ -9,7 +9,7 @@ import {
   useAppLocale,
   useAppTranslations,
   useActiveExtensionPoints,
-} from "@movieclaw/theme-sdk";
+} from "@amby/theme-sdk";
 
 
 /**

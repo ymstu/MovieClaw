@@ -17,15 +17,15 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.ingest as ingest_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import acquisition_ingest, jobs
-from movieclaw_api.services.library.organize import organize_library
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_api.settings import MetadataScrapeSetting
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.library.ingest as ingest_mod
+from amby_api.core.config import get_settings
+from amby_api.services import acquisition_ingest, jobs
+from amby_api.services.library.organize import organize_library
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_api.settings import MetadataScrapeSetting
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     ImportWatch,
@@ -35,8 +35,8 @@ from movieclaw_db.models import (
     MediaItem,
     MediaSeason,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_downloader import TorrentBrief
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_downloader import TorrentBrief
 
 _SPEC = SimpleNamespace(
     resolution="2160p",
@@ -88,7 +88,7 @@ async def db(tmp_path, monkeypatch):
 
 def _apply_setting(**fields) -> None:
     """全局刮削设置灌进运行时快照（等价于设置页保存后的状态）。"""
-    import movieclaw_api.services.scrape_config as cfg
+    import amby_api.services.scrape_config as cfg
 
     cfg._current_scrape = MetadataScrapeSetting(**fields)
 

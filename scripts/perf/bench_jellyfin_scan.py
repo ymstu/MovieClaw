@@ -477,9 +477,9 @@ def main() -> int:
     os.environ["APP_LOG_LEVEL"] = "WARNING"
     os.environ.setdefault("TMDB_API_KEY", "bench")
 
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_db.engine import dispose_db, init_db
-    from movieclaw_db.migrations import run_migrations
+    from amby_api.core.config import get_settings
+    from amby_db.engine import dispose_db, init_db
+    from amby_db.migrations import run_migrations
     get_settings.cache_clear()
 
     async def _migrate() -> None:
@@ -527,8 +527,8 @@ def main() -> int:
 
     from fastapi.testclient import TestClient
 
-    from movieclaw_api.app import create_app
-    from movieclaw_jellyfin.ids import item_guid, library_guid, season_guid
+    from amby_api.app import create_app
+    from amby_jellyfin.ids import item_guid, library_guid, season_guid
 
     def guid_of(kind: str, entity_id: int, season: int = 0) -> str:
         if kind == "library":
@@ -577,7 +577,7 @@ def main() -> int:
             buf = _io.StringIO()
             st = pstats.Stats(pr, stream=buf).sort_stats("tottime")
             st.print_stats(18)
-            st.sort_stats("cumulative").print_stats("movieclaw", 22)
+            st.sort_stats("cumulative").print_stats("amby", 22)
             print(buf.getvalue())
             return 0
 

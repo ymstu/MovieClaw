@@ -9,16 +9,16 @@ from __future__ import annotations
 
 import httpx
 
-from movieclaw_media.fanart import FanartClient
-from movieclaw_media.library import (
+from amby_media.fanart import FanartClient
+from amby_media.library import (
     ImagePrefs,
     fetch_media_profile,
     list_image_candidates,
     list_logo_candidates,
     pick_logo,
 )
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _FA = "https://assets.fanart.tv/fanart"
 
@@ -249,7 +249,7 @@ async def test_season_requests_unchanged_without_fanart() -> None:
 
 def test_candidates_mix_sources_and_lead_with_auto_pick() -> None:
     """换图弹层：Fanart 候选混入同一列表，首张就是自动规则会选的那张。"""
-    from movieclaw_media.fanart import parse_movie_images
+    from amby_media.fanart import parse_movie_images
 
     fanart = parse_movie_images(_MOVIE_FA)
     data = {"images": _movie()["images"]}

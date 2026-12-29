@@ -1,5 +1,5 @@
 /**
- * 推送一个站点的 Cookie 到 MovieClaw：读取 → POST /extension/cookies → 纳入管理 → 记录结果。
+ * 推送一个站点的 Cookie 到 Amby：读取 → POST /extension/cookies → 纳入管理 → 记录结果。
  * popup（立即同步 / 自动补同步）与 background（授权后接手、自动同步）共用同一条路径。
  */
 

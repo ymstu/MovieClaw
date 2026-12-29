@@ -9,18 +9,18 @@ from __future__ import annotations
 
 import pytest_asyncio
 
-import movieclaw_api.services.torrent_submit as torrent_submit_service
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.site_access import SiteUnavailableError
-from movieclaw_api.services.subscription.file_selection import (
+import amby_api.services.torrent_submit as torrent_submit_service
+from amby_api.core.config import get_settings
+from amby_api.services.site_access import SiteUnavailableError
+from amby_api.services.subscription.file_selection import (
     plan_file_selection,
     selective_units_for,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.models import DownloaderClient
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_downloader.models import SubmitResult, TorrentFile, TorrentStatus
-from movieclaw_matcher import IdentityMatch
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.models import DownloaderClient
+from amby_db.models.site_credential import ConfigStatus
+from amby_downloader.models import SubmitResult, TorrentFile, TorrentStatus
+from amby_matcher import IdentityMatch
 
 # -- 判定门：selective_units_for ---------------------------------------------
 
@@ -117,7 +117,7 @@ class TestPlanFileSelection:
         assert plan.keep_indices == [7]
 
     def test_first_season_absolute_episode_selects_tmdb_target(self):
-        from movieclaw_matcher.seasons import EpisodeRange, SeasonMapping
+        from amby_matcher.seasons import EpisodeRange, SeasonMapping
 
         mapping = SeasonMapping(
             episode_ranges=(
@@ -213,7 +213,7 @@ async def db(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'selection.db'}")
     get_settings.cache_clear()
     init_db(get_settings().database_url, echo=False)
-    from movieclaw_db.migrations import run_migrations
+    from amby_db.migrations import run_migrations
 
     await run_migrations()
     yield get_database()
@@ -246,7 +246,7 @@ def _install(monkeypatch, downloader: _FakeDownloader) -> None:
 _SUBMIT = dict(
     site_id="mteam",
     download_url="https://example.org/download.php?id=1",
-    tags=["movieclaw-sub"],
+    tags=["amby-sub"],
 )
 
 

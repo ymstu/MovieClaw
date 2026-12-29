@@ -218,7 +218,7 @@ do not call the Skill tool again for these skills.
 - **锁文件**：安装时记 `contentSha256`，之后 `validateSkillLock` 对比扫描
   哈希得 `ok / missing_lock / modified / metadata_error`——被篡改的托管技能
   在 UI 有明确状态；`.maka/baseline/SKILL.md` 存基线副本供 diff 与更新判定；
-- 这层完全在 runtime 之外，movieclaw 初期可忽略。
+- 这层完全在 runtime 之外，amby 初期可忽略。
 
 ## 8. 与 pi 的对照表
 
@@ -243,9 +243,9 @@ do not call the Skill tool again for these skills.
 不小的子系统。两者的共同点是最重要的：**技能正文永不常驻，system prompt
 里只有元数据**，以及「技能内容不是权限」的信任模型。
 
-## 9. 对 movieclaw 的启示（简记）
+## 9. 对 amby 的启示（简记）
 
-- movieclaw Agent 的工具面是受控白名单、无通用文件 read 工具，**maka 的
+- amby Agent 的工具面是受控白名单、无通用文件 read 工具，**maka 的
   专用 Skill 工具路线更贴合**：一个只读技能目录的工具，权限面天然收窄；
 - 值得直接抄的三件套：目录按上下文窗口比例做预算（我们已有 max_tokens 元
   数据）、`required-tools` 按会话实际工具面硬门控、加载结果带类型化失败 +
@@ -253,5 +253,5 @@ do not call the Skill tool again for these skills.
 - 显式调用可映射成我们的消息信封（与 thinking_level 同一套 user-entry
   信封思路）：前端 chip 选技能 → API 传 skill refs → 服务端组装
   `<invoked-skill>` 消息并落转录；
-- 治理/托管/锁文件初期不需要；movieclaw 是服务端部署、技能由管理员放入
+- 治理/托管/锁文件初期不需要；amby 是服务端部署、技能由管理员放入
   `data/` 下的目录即可，路径遏制（realpath 含入校验）建议保留。

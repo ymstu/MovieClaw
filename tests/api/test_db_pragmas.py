@@ -1,4 +1,4 @@
-"""连接级 PRAGMA 的守护（movieclaw_db.engine._configure_sqlite_pragmas）。
+"""连接级 PRAGMA 的守护（amby_db.engine._configure_sqlite_pragmas）。
 
 这几项每条都在为一个具体问题服务，改动前先看清代价：
 
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from movieclaw_db.engine import DEFAULT_CACHE_MB, Database
+from amby_db.engine import DEFAULT_CACHE_MB, Database
 
 
 async def _pragmas(db: Database) -> dict[str, int]:

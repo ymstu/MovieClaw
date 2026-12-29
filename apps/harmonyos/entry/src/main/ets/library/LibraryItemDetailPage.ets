@@ -25,7 +25,7 @@ import { ImmersiveHeroBackdrop } from '../common/ImmersiveHero';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { AppFooter } from '../common/AppFooter';
 import { ApiClient, ApiError, ApiQuery, QueryPair } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   ChapterView,
   CollectionSeriesView,
@@ -606,7 +606,7 @@ export struct LibraryItemDetailPage {
    * 404 → 兜底态（条目已不存在）；其它错误：已有内容就保留，首次加载才落兜底态。
    */
   private async reload(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -663,7 +663,7 @@ export struct LibraryItemDetailPage {
 
   /** 收藏态（单独一路，同 iOS 的 `.task { favorite = ... }`） */
   private async loadFavorite(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -694,10 +694,10 @@ export struct LibraryItemDetailPage {
       const shareObj: ShareView | null = this.share;
       const url: string = shareObj !== null && shareObj.url.length > 0
         ? shareAbsoluteUrl(shareObj.url, AppModel.origin())
-        : `movieclaw://item/${this.libraryId}/${this.mediaItemId}?origin=${encodeURIComponent(AppModel.origin())}`;
+        : `amby://item/${this.libraryId}/${this.mediaItemId}?origin=${encodeURIComponent(AppModel.origin())}`;
       return new KnockSharePayload(
         `《${currentDetail.title}》`,
-        '来自 MovieClaw 鸿蒙碰一碰分享',
+        '来自 Amby 鸿蒙碰一碰分享',
         url
       );
     });
@@ -711,7 +711,7 @@ export struct LibraryItemDetailPage {
    * 拉得到上游档案（available）且不止一部时才出（本地 NFO 定的系列没有上游档案）。
    */
   private async loadRelated(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null || this.localOnly) {
       return;
@@ -843,7 +843,7 @@ export struct LibraryItemDetailPage {
 
   /** 把待回收的文件恢复为在位版本 */
   private async restoreFile(file: LibraryFileView): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.actionBusy) {
       return;
     }
@@ -861,7 +861,7 @@ export struct LibraryItemDetailPage {
 
   /** 立即清理一个待回收的文件（真删磁盘，同 iOS onPurge 直接执行） */
   private async purgeFile(file: LibraryFileView): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.actionBusy) {
       return;
     }
@@ -973,7 +973,7 @@ export struct LibraryItemDetailPage {
 
   /** 拉当前季的集列表 */
   private async loadEpisodes(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.isMovie()) {
       return;
     }
@@ -1278,7 +1278,7 @@ export struct LibraryItemDetailPage {
       this.watched = this.localWatched(season, episode);
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1300,7 +1300,7 @@ export struct LibraryItemDetailPage {
 
   /** 标记已看 / 未看（POST /playback/marks，同 iOS toggleWatched） */
   private async toggleWatched(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.marking) {
       return;
     }
@@ -1329,7 +1329,7 @@ export struct LibraryItemDetailPage {
 
   /** 收藏 / 取消收藏 */
   private async toggleFavorite(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.marking) {
       return;
     }
@@ -1605,7 +1605,7 @@ export struct LibraryItemDetailPage {
    * 只拉当前选中的季，收本季在库的集；`local` 标记交给范围算法排除本机已有的。
    */
   private async buildSeriesChoices(): Promise<OfflineDownloadChoices> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null) {
       return new OfflineDownloadChoices([], null);
@@ -1646,7 +1646,7 @@ export struct LibraryItemDetailPage {
     }
     const tmdb: number = detail.tmdb_id ?? 0;
     const kind: string = detail.kind === 'tv' ? 'tv' : 'movie';
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api !== null && tmdb > 0) {
       try {
         const subs: SubscriptionView[] = await api.subscriptionsList(kind);
@@ -1710,7 +1710,7 @@ export struct LibraryItemDetailPage {
    * 混在一起会让人用错工具然后以为功能坏了。
    */
   private async refreshMetadata(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.actionBusy) {
       return;
     }
@@ -1792,7 +1792,7 @@ export struct LibraryItemDetailPage {
   }
 
   private async openShare(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1809,7 +1809,7 @@ export struct LibraryItemDetailPage {
   }
 
   private async createShare(days: number, password: string): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1829,7 +1829,7 @@ export struct LibraryItemDetailPage {
   }
 
   private async revokeShare(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1872,7 +1872,7 @@ export struct LibraryItemDetailPage {
               HarmonyShareBridge.shareLink(
                 host,
                 `《${d.title}》`,
-                '点击在浏览器或 MovieClaw 中直接观看',
+                '点击在浏览器或 Amby 中直接观看',
                 shareAbsoluteUrl(s.url, AppModel.origin())
               );
             }

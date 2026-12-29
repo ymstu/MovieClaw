@@ -401,7 +401,7 @@ def run_differential(
     admin_password: str = "s3cret-pass",
     member_user: str = "family",
     member_password: str = "family-pass-1",
-    cookie_name: str = "movieclaw_session",
+    cookie_name: str = "amby_session",
     timeout: float = 30.0,
     include_bodies: bool = False,
 ) -> dict:
@@ -490,7 +490,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--admin-password", default="s3cret-pass")
     parser.add_argument("--member-user", default="family")
     parser.add_argument("--member-password", default="family-pass-1")
-    parser.add_argument("--cookie-name", default="movieclaw_session")
+    parser.add_argument("--cookie-name", default="amby_session")
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--include-bodies", action="store_true")
     parser.add_argument("--json", action="store_true")

@@ -4,7 +4,7 @@ import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { ImageUrls } from '../common/ImageUrls';
 import { RemoteImage } from '../common/RemoteImage';
 import { JsonList, JsonValue, jsonArrayValue, jsonStringValue } from '../api/JsonValue';
@@ -810,7 +810,7 @@ struct LibraryManagePage {
 
   /** 重操作先确认；停止不确认——停止本身就是在纠正。开始给一句回执：扫描毫秒级就结束时行内只有时间在变 */
   private toggleScan(library: LibraryView): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -840,7 +840,7 @@ struct LibraryManagePage {
   }
 
   private toggleRefresh(library: LibraryView): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -874,7 +874,7 @@ struct LibraryManagePage {
   }
 
   private setDefault(library: LibraryView): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -885,7 +885,7 @@ struct LibraryManagePage {
 
   /** 首页显示开关：只改这一个字段——payload 里没传的字段后端按「不改动」处理（同 Web） */
   private toggleHome(library: LibraryView): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -902,7 +902,7 @@ struct LibraryManagePage {
   }
 
   private deleteLibrary(library: LibraryView): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -929,7 +929,7 @@ struct LibraryManagePage {
   private startChapters(force: boolean): void {
     const id: number = this.sheetTargetId;
     const name: string = this.sheetTargetName;
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     this.showSheet = false;
     this.sheetKind = '';
     if (api === null) {
@@ -983,7 +983,7 @@ struct LibraryManagePage {
   private commitOrder(): void {
     const next: LibraryView[] = this.reorderDraft.slice();
     const previous: LibraryView[] = this.libraries ?? [];
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1015,7 +1015,7 @@ struct LibraryManagePage {
   }
 
   private async reload(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1049,7 +1049,7 @@ struct LibraryManagePage {
 
   /** 回收站计数：一次 limit=1 的列表请求只为拿 total_files */
   private async reloadRecycleCount(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1063,7 +1063,7 @@ struct LibraryManagePage {
 
   /** 重复文件计数：读上一轮扫描落库的结论（limit=0 只要摘要） */
   private async reloadDuplicateCount(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1077,7 +1077,7 @@ struct LibraryManagePage {
   }
 
   private async reloadShareCount(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

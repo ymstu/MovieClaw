@@ -1,6 +1,6 @@
 import { request } from "@/lib/http";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -12,7 +12,7 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
   return (await promise).data;
 }
 
-/** MovieClaw 后端进程自身的 CPU / 内存占用（GET /system/resources）。 */
+/** Amby 后端进程自身的 CPU / 内存占用（GET /system/resources）。 */
 export interface ProcessResourcesView {
   /** 占全部 CPU 核心的比例，0-100 */
   cpu_percent: number;

@@ -2,10 +2,10 @@
 
 import pytest
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.services.library.routing import RoutingFacts, route
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value
+from amby_api.services.library.routing import RoutingFacts, route
+from amby_db.repositories.library_repo import LibraryRepository
 
 from . import test_library_routing as routing
 from . import test_subscription_routing as subscriptions
@@ -20,7 +20,7 @@ def test_preview_labels_warnings_and_selected_ids_are_reader_specific(client, mo
         client, name="动漫库", root="/media/anime", rules=subscriptions._ANIME_RULES
     )
     monkeypatch.setattr(
-        "movieclaw_api.services.media_discover.get_tmdb_client", subscriptions._fake_tmdb
+        "amby_api.services.media_discover.get_tmdb_client", subscriptions._fake_tmdb
     )
     rule = client.post(
         "/api/v1/rule-sets",

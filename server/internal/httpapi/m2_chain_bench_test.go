@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/library"
+	"github.com/amby/amby/server/internal/library"
 )
 
 // benchLibrary builds a library with n already-identified files backed by the

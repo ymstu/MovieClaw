@@ -246,7 +246,7 @@ export function TaskAttentionCards({ actions }: { actions: TaskCenterActions }) 
 
 /**
  * 任务视角：统一“观察入口”，不制造统一状态表。
- * Job 状态来自 MovieClaw 数据库，下载状态来自下载器实时快照，订阅关系仅按
+ * Job 状态来自 Amby 数据库，下载状态来自下载器实时快照，订阅关系仅按
  * infohash 投影视图；各自的取消、重试和入库生命周期仍由原领域负责。
  *
  * 页头与一级视角切换由 ActivityView 承担，本组件只渲染状态 tab 与任务内容。
@@ -1464,9 +1464,9 @@ function DownloadTaskCard({
       )}
       <DownloadLifecycle task={task} ingestJob={ingestJob} />
       {/* 出错的是下载器里的**这条任务**，不是下载器本身：以前这里只给"检查下载器"
-          入口，用户点过去看到连接正常、更不知道该做什么。能在 MovieClaw 里完成的
+          入口，用户点过去看到连接正常、更不知道该做什么。能在 Amby 里完成的
           动作只有删掉它——订阅任务删掉后巡检会把工单退回重新寻找资源；错误原因和
-          去下载器重新校验的提示由上方备注说明。下载完成但 movieclaw 看不到文件
+          去下载器重新校验的提示由上方备注说明。下载完成但 amby 看不到文件
           （landing_error）时同理：修路径映射是首选，实在找不回文件就删掉重下。
           任务缺失（missing）时下载器里已经没有它，巡检会自动退回工单，不需要
           用户动手，因此不再给任何按钮 */}

@@ -9,10 +9,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from movieclaw_transcoder.config import Config, config_path
-from movieclaw_transcoder.probe import Capabilities, FfmpegProblem
-from movieclaw_transcoder_app import ffmpeg_install
-from movieclaw_transcoder_app.model import AppModel
+from amby_transcoder.config import Config, config_path
+from amby_transcoder.probe import Capabilities, FfmpegProblem
+from amby_transcoder_app import ffmpeg_install
+from amby_transcoder_app.model import AppModel
 
 CAPS_STUB = Capabilities(
     ffmpeg_version="8.1.3-Jellyfin",
@@ -75,7 +75,7 @@ class FakeNasAuth:
 
             def do_GET(self) -> None:  # noqa: N802 - http.server 的约定名
                 if self.path == "/api/v1/health":
-                    self._json(200, {"service": "movieclaw"})
+                    self._json(200, {"service": "amby"})
                 else:
                     self._json(404, {})
 
@@ -150,7 +150,7 @@ def nas():
 
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("MOVIECLAW_TRANSCODER_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("AMBY_TRANSCODER_HOME", str(tmp_path / "home"))
     return tmp_path / "home"
 
 
@@ -158,7 +158,7 @@ def home(tmp_path, monkeypatch):
 def fake_kernel(monkeypatch):
     """替身转码内核：AppModel 的 client_factory 没开缝，这里替换类本身。"""
     FakeClient.instances = []
-    import movieclaw_transcoder_app.model as model_module
+    import amby_transcoder_app.model as model_module
 
     monkeypatch.setattr(model_module, "TranscoderClient", FakeClient)
 

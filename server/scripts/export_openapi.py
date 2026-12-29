@@ -2,7 +2,7 @@
 """Deterministic OpenAPI contract exporter for the v0.54.0 Python baseline.
 
 Read-only tool: imports the existing Python application (from ``src/``), builds the
-same OpenAPI document as ``python -m movieclaw_api.export_openapi`` and writes it
+same OpenAPI document as ``python -m amby_api.export_openapi`` and writes it
 with sorted keys and compact separators. The trailing newline is for POSIX files;
 the spec hash is always computed on the canonical bytes *without* the newline.
 
@@ -24,7 +24,7 @@ CONTRACT_PATH = REPO_ROOT / "server" / "contracts" / "openapi.json"
 
 def _load_reference_module():
     sys.path.insert(0, str(REPO_ROOT / "src"))
-    from movieclaw_api import export_openapi  # type: ignore[import-not-found]
+    from amby_api import export_openapi  # type: ignore[import-not-found]
 
     return export_openapi
 

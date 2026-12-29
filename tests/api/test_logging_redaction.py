@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from movieclaw_api.core.logging import RedactingFormatter
+from amby_api.core.logging import RedactingFormatter
 
 
 def _format(record: logging.LogRecord) -> str:

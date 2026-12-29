@@ -4,7 +4,7 @@
 
 ## Summary
 
-为现有 MovieClaw HarmonyOS 应用新增车机端：`module.json5` 新增 `car` 设备类型，`EntryAbility` 按设备类型分流到新增的车机根页面；车机 UI 全部放在新目录 `entry/src/main/ets/car/`（产品定制层，与 TV 端 `tv/` 平行），按业界车机媒体软件惯例（鸿蒙座舱/Tesla/Android Automotive/CarPlay 媒体类）裁剪改造：扫码配对登录、大卡首页、触屏海报墙、简化详情、**行车锁视频（手动驾驶模式开关兜底）**的播放器、全局常驻 mini 播控条、语音优先搜索、轻量账号。全部官方 ArkUI 组件渲染、固定深色、大触控目标（≥48vp）、层级 ≤3 级。复用现有 V2 状态管理与 API 层（`common/AppModel`、`api/*`、`common/*`），架构沿用 TV 端已验证模式（设备分流 + 特性目录 + 自管路由 + 播放器覆盖层），交互为纯触屏模型（无 TV 焦点体系）。目标画布 Huawei_Car 模拟器（3402×1620 px @432dpi ≈ 1260×600 vp 超宽横屏）。手机端与 TV 端零回归（改动仅 EntryAbility 一处接线 + 两个清单文件）。
+为现有 Amby HarmonyOS 应用新增车机端：`module.json5` 新增 `car` 设备类型，`EntryAbility` 按设备类型分流到新增的车机根页面；车机 UI 全部放在新目录 `entry/src/main/ets/car/`（产品定制层，与 TV 端 `tv/` 平行），按业界车机媒体软件惯例（鸿蒙座舱/Tesla/Android Automotive/CarPlay 媒体类）裁剪改造：扫码配对登录、大卡首页、触屏海报墙、简化详情、**行车锁视频（手动驾驶模式开关兜底）**的播放器、全局常驻 mini 播控条、语音优先搜索、轻量账号。全部官方 ArkUI 组件渲染、固定深色、大触控目标（≥48vp）、层级 ≤3 级。复用现有 V2 状态管理与 API 层（`common/AppModel`、`api/*`、`common/*`），架构沿用 TV 端已验证模式（设备分流 + 特性目录 + 自管路由 + 播放器覆盖层），交互为纯触屏模型（无 TV 焦点体系）。目标画布 Huawei_Car 模拟器（3402×1620 px @432dpi ≈ 1260×600 vp 超宽横屏）。手机端与 TV 端零回归（改动仅 EntryAbility 一处接线 + 两个清单文件）。
 
 ## Technical Context
 

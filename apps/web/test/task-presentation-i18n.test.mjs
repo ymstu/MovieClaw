@@ -79,7 +79,7 @@ test("missing units translate their count but attention and unmarked external re
   assert.equal(downloadTaskNeedsAttention(row, null), true);
   assert.match(downloadTaskNote(row, null, "en"), /2 episodes including S01E01/);
   const external = task({ state: "error", source: "external", error_message: "原始第三方错误" });
-  assert.equal(downloadTaskNote(external, null, "en"), "原始第三方错误 (not dispatched by MovieClaw; observation only)");
+  assert.equal(downloadTaskNote(external, null, "en"), "原始第三方错误 (not dispatched by Amby; observation only)");
   assert.equal(downloadTaskNeedsAttention(external, null), false);
 });
 

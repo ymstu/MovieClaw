@@ -1,5 +1,5 @@
 // Package panquark implements the small subset of the Quark web/drive protocol
-// MovieClaw needs: cookie validation, QR code login and cookie exchange. It is
+// Amby needs: cookie validation, QR code login and cookie exchange. It is
 // self-contained and does not depend on any external Quark SDK.
 package panquark
 

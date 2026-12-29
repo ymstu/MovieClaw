@@ -2,7 +2,7 @@
 
 /**
  * 表单弹层骨架（银玻璃手机端）——对齐原生 App 的 iOS 26 表单弹层
- * （apps/apple/MovieClaw/DesignSystem/SubscriptionKit.swift 的 SubsSheetScaffold）。
+ * （apps/apple/Amby/DesignSystem/SubscriptionKit.swift 的 SubsSheetScaffold）。
  *
  * 形态约定（与原生 App 逐条对应）：
  * - 头部三段：左 ✕ 关闭、中间标题、右 ✓ 确认（可禁用；忙碌时换成转圈；没有确认

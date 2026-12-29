@@ -16,7 +16,7 @@
     "cancelledSaved": "任务已取消，已保存可复用的中间进度",
     "restarting": "服务正在重启，启动后会自动继续",
     "completed": "任务已完成",
-    "handlerUnavailable": "当前版本无法执行这类任务，请更新 MovieClaw 后重试",
+    "handlerUnavailable": "当前版本无法执行这类任务，请更新 Amby 后重试",
     "definitionUnsupported": "任务定义与当前版本不兼容，请从原功能入口重新发起",
     "update": "检查更新",
     "retryAfterUpdate": "更新后重试",

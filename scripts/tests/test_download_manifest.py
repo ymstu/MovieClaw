@@ -28,25 +28,25 @@ class DownloadManifestTest(unittest.TestCase):
         archive = directory / name
         with zipfile.ZipFile(archive, "w") as z:
             z.writestr(
-                "MovieClaw.app/Contents/Info.plist",
+                "Amby.app/Contents/Info.plist",
                 plistlib.dumps(
                     {
-                        "CFBundleIdentifier": "io.movieclaw.app",
-                        "CFBundleExecutable": "MovieClaw",
+                        "CFBundleIdentifier": "io.amby.app",
+                        "CFBundleExecutable": "Amby",
                         "CFBundleShortVersionString": "0.5.0",
                         "CFBundleVersion": "202610051230",
                         "LSMinimumSystemVersion": "26.0",
                     }
                 ),
             )
-            z.writestr("MovieClaw.app/Contents/MacOS/MovieClaw", binary(cpu))
+            z.writestr("Amby.app/Contents/MacOS/Amby", binary(cpu))
         return archive
 
     @patch.object(module, "verification", return_value=(True, True))
     def test_real_version_and_chip_ignore_filename_and_server_tag(self, _verify):
         with tempfile.TemporaryDirectory() as tmp:
             # 文件名故意写 arm64，实际是 Intel；不能根据名称猜测。
-            archive = self.archive(Path(tmp), "MovieClaw-macos-arm64.zip", 0x01000007)
+            archive = self.archive(Path(tmp), "Amby-macos-arm64.zip", 0x01000007)
             entry = module.describe(archive)
             self.assertEqual((entry["version"], entry["arch"]), ("0.5.0", "x86_64"))
             self.assertEqual(entry["minimumSystemVersion"], "26.0")
@@ -69,7 +69,7 @@ class DownloadManifestTest(unittest.TestCase):
             command = [sys.executable, str(SCRIPT), "--directory", tmp, "--tag"]
             subprocess.run([*command, "v1.0.0"], check=True, capture_output=True)
             self.assertEqual(json.loads((directory / "downloads.json").read_text())["packages"], [])
-            self.archive(directory, "MovieClaw-macos-arm64.zip")
+            self.archive(directory, "Amby-macos-arm64.zip")
             subprocess.run([*command, "v1.1.0"], check=True, capture_output=True)
             manifest = json.loads((directory / "downloads.json").read_text())
             self.assertEqual(manifest["release"], "v1.1.0")
@@ -77,10 +77,10 @@ class DownloadManifestTest(unittest.TestCase):
 
     def test_android_carry_preserves_version_and_rejects_changed_apk(self):
         with tempfile.TemporaryDirectory() as tmp:
-            apk = Path(tmp) / "MovieClaw-Android-arm64.apk"
+            apk = Path(tmp) / "Amby-Android-arm64.apk"
             apk.write_bytes(b"previously verified signed APK")
             entry = {
-                "product": "android", "applicationId": "io.movieclaw.android",
+                "product": "android", "applicationId": "io.amby.android",
                 "version": "0.1.0", "build": "30000001", "minimumSdk": 26,
                 "arch": "arm64", "asset": apk.name, "signed": True,
                 "certificateSha256": "a" * 64,
@@ -104,8 +104,8 @@ class DownloadManifestTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             entries = []
             for name, product, application_id, arch in (
-                ("MovieClaw-Android-arm64.apk", "android", "io.movieclaw.android", "arm64"),
-                ("MovieClaw-AndroidTV.apk", "androidtv", "io.movieclaw.androidtv", "arm"),
+                ("Amby-Android-arm64.apk", "android", "io.amby.android", "arm64"),
+                ("Amby-AndroidTV.apk", "androidtv", "io.amby.androidtv", "arm"),
             ):
                 apk = Path(tmp) / name
                 apk.write_bytes(name.encode())
@@ -125,20 +125,20 @@ class DownloadManifestTest(unittest.TestCase):
             manifest = json.loads((Path(tmp) / "downloads.json").read_text())
             self.assertEqual(manifest["packages"], entries)
             # TV 的元数据换成手机版的 App 身份：拒绝
-            tv = Path(tmp) / "MovieClaw-AndroidTV.json"
-            tv.write_text(json.dumps({**entries[1], "applicationId": "io.movieclaw.android"}))
+            tv = Path(tmp) / "Amby-AndroidTV.json"
+            tv.write_text(json.dumps({**entries[1], "applicationId": "io.amby.android"}))
             with self.assertRaises(ValueError):
                 module.describe_android(
-                    Path(tmp) / "MovieClaw-AndroidTV.apk",
-                    "androidtv", "io.movieclaw.androidtv", "arm",
+                    Path(tmp) / "Amby-AndroidTV.apk",
+                    "androidtv", "io.amby.androidtv", "arm",
                 )
 
     def test_android_release_holds_only_its_own_tagged_package(self):
         with tempfile.TemporaryDirectory() as tmp:
-            apk = Path(tmp) / "MovieClaw-Android-arm64.apk"
+            apk = Path(tmp) / "Amby-Android-arm64.apk"
             apk.write_bytes(b"APK")
             entry = {
-                "product": "android", "applicationId": "io.movieclaw.android",
+                "product": "android", "applicationId": "io.amby.android",
                 "version": "0.3.2", "build": "30000006", "minimumSdk": 26, "arch": "arm64",
                 "asset": apk.name, "signed": True, "certificateSha256": "a" * 64,
                 "size": apk.stat().st_size, "sha256": hashlib.sha256(b"APK").hexdigest(),
@@ -161,7 +161,7 @@ class DownloadManifestTest(unittest.TestCase):
     def test_mac_release_holds_only_the_tagged_mac_app(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            self.archive(directory, "MovieClaw-macos-arm64.zip")
+            self.archive(directory, "Amby-macos-arm64.zip")
 
             def run(tag):
                 return subprocess.run(
@@ -180,8 +180,8 @@ class DownloadManifestTest(unittest.TestCase):
     def test_mac_dmg_pairs_with_its_update_zip(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            update = module.describe(self.archive(directory, "MovieClaw-macos-arm64.zip"))
-            dmg = directory / "MovieClaw-macos-arm64.dmg"
+            update = module.describe(self.archive(directory, "Amby-macos-arm64.zip"))
+            dmg = directory / "Amby-macos-arm64.dmg"
             dmg.write_bytes(b"dmg")
 
             def contents(build):
@@ -206,8 +206,8 @@ class DownloadManifestTest(unittest.TestCase):
     def test_mac_release_with_dmg_lists_installer_and_update(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            self.archive(directory, "MovieClaw-macos-arm64.zip")
-            (directory / "MovieClaw-macos-arm64.dmg").write_bytes(b"dmg")
+            self.archive(directory, "Amby-macos-arm64.zip")
+            (directory / "Amby-macos-arm64.dmg").write_bytes(b"dmg")
             argv = ["x", "--directory", tmp, "--tag", "macos-v0.5.0"]
             with patch.object(module, "dmg_contents", return_value=None), \
                     patch.object(module, "verification", return_value=(None, None)), \
@@ -215,37 +215,37 @@ class DownloadManifestTest(unittest.TestCase):
                 module.main()
             packages = json.loads((directory / "downloads.json").read_text())["packages"]
             self.assertEqual([(p["asset"], p["variant"]) for p in packages],
-                             [("MovieClaw-macos-arm64.zip", "update"),
-                              ("MovieClaw-macos-arm64.dmg", "installer")])
+                             [("Amby-macos-arm64.zip", "update"),
+                              ("Amby-macos-arm64.dmg", "installer")])
             # 没有签名附件：不带 edSignature
             self.assertNotIn("edSignature", packages[0])
             # 有签名附件：只写进更新包
             signature = "A" * 86 + "=="
-            (directory / "MovieClaw-macos-arm64.zip.edsig").write_text(signature + "\n")
+            (directory / "Amby-macos-arm64.zip.edsig").write_text(signature + "\n")
             with patch.object(module, "dmg_contents", return_value=None), \
                     patch.object(module, "verification", return_value=(None, None)), \
                     patch.object(sys, "argv", argv):
                 module.main()
             packages = json.loads((directory / "downloads.json").read_text())["packages"]
             self.assertEqual([p.get("edSignature") for p in packages], [signature, None])
-            (directory / "MovieClaw-macos-arm64.zip.edsig").write_text("not a signature")
+            (directory / "Amby-macos-arm64.zip.edsig").write_text("not a signature")
             with patch.object(module, "dmg_contents", return_value=None), \
                     patch.object(module, "verification", return_value=(None, None)), \
                     patch.object(sys, "argv", argv), self.assertRaises(SystemExit):
                 module.main()
-            (directory / "MovieClaw-macos-arm64.zip.edsig").unlink()
+            (directory / "Amby-macos-arm64.zip.edsig").unlink()
             # 安装盘必须有同名的更新包
-            (directory / "MovieClaw-macos-arm64.zip").unlink()
+            (directory / "Amby-macos-arm64.zip").unlink()
             with patch.object(module, "dmg_contents", return_value=None), \
                     patch.object(sys, "argv", argv), self.assertRaises(SystemExit):
                 module.main()
 
     def test_iphone_ipa_reads_version_and_minimum_ios(self):
         with tempfile.TemporaryDirectory() as tmp:
-            ipa = Path(tmp) / "MovieClaw-iOS-unsigned.ipa"
+            ipa = Path(tmp) / "Amby-iOS-unsigned.ipa"
             with zipfile.ZipFile(ipa, "w") as z:
-                z.writestr("Payload/MovieClaw.app/Info.plist", plistlib.dumps({
-                    "CFBundleIdentifier": "io.movieclaw.app",
+                z.writestr("Payload/Amby.app/Info.plist", plistlib.dumps({
+                    "CFBundleIdentifier": "io.amby.app",
                     "CFBundleShortVersionString": "0.8.0",
                     "CFBundleVersion": "202610140322",
                     "MinimumOSVersion": "26.0",
@@ -267,12 +267,12 @@ class DownloadManifestTest(unittest.TestCase):
             directory = Path(tmp)
             files = []
             for suffix in ("Setup-x64.exe", "portable-x64.zip"):
-                path = directory / f"MovieClaw-Windows-0.1.0-{suffix}"
+                path = directory / f"Amby-Windows-0.1.0-{suffix}"
                 path.write_bytes(suffix.encode())
                 files.append({"name": path.name, "size": path.stat().st_size,
                               "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
             # 带构建号的 ZIP 不进清单
-            (directory / "MovieClaw-Windows-0.1.0-build1.1-Setup-x64.zip").write_bytes(b"zip")
+            (directory / "Amby-Windows-0.1.0-build1.1-Setup-x64.zip").write_bytes(b"zip")
             (directory / "release-manifest.json").write_text(json.dumps({
                 "version": "0.1.0", "buildNumber": "1.1", "files": files,
                 "signatures": {"installer": {"status": "NotSigned"}},
@@ -288,16 +288,16 @@ class DownloadManifestTest(unittest.TestCase):
             packages = json.loads((directory / "downloads.json").read_text())["packages"]
             self.assertEqual(
                 [(p["variant"], p["asset"], p["build"], p["signed"]) for p in packages],
-                [("installer", "MovieClaw-Windows-0.1.0-Setup-x64.exe", "1.1", False),
-                 ("portable", "MovieClaw-Windows-0.1.0-portable-x64.zip", "1.1", False)],
+                [("installer", "Amby-Windows-0.1.0-Setup-x64.exe", "1.1", False),
+                 ("portable", "Amby-Windows-0.1.0-portable-x64.zip", "1.1", False)],
             )
             self.assertNotEqual(run("windows-v0.1.1").returncode, 0)
-            (directory / "MovieClaw-Windows-0.1.0-portable-x64.zip").write_bytes(b"changed")
+            (directory / "Amby-Windows-0.1.0-portable-x64.zip").write_bytes(b"changed")
             self.assertNotEqual(run("windows-v0.1.0").returncode, 0)
 
     def test_android_requires_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
-            apk = Path(tmp) / "MovieClaw-Android-arm64.apk"
+            apk = Path(tmp) / "Amby-Android-arm64.apk"
             apk.write_bytes(b"APK")
             with self.assertRaises(FileNotFoundError):
                 module.describe_android(apk)

@@ -10,15 +10,15 @@ import asyncio
 
 import pytest
 
-from movieclaw_api.services.playback import warmup
-from movieclaw_db.models import FileSource, FileState, LibraryFile
-from movieclaw_playback.capability import (
+from amby_api.services.playback import warmup
+from amby_db.models import FileSource, FileState, LibraryFile
+from amby_playback.capability import (
     AudioSupport,
     ClientCapability,
     VideoSupport,
     universal_capability,
 )
-from movieclaw_playback.decide import PlaybackPolicy
+from amby_playback.decide import PlaybackPolicy
 
 
 def make_file(tmp_path, streams, *, file_id=1, container="mkv", codec="h264") -> LibraryFile:
@@ -49,7 +49,7 @@ CHROME = ClientCapability(
     containers=frozenset({"mp4", "hls-fmp4"}),
 )
 CHROME_UA = "Mozilla/5.0 (Macintosh) Chrome/140.0"
-IOS_UA = "MovieClaw/1 CFNetwork/3860 Darwin/25.0"
+IOS_UA = "Amby/1 CFNetwork/3860 Darwin/25.0"
 ME = "admin:yee"
 
 
@@ -64,7 +64,7 @@ def test_warmup_never_extracts_embedded_subtitles(tmp_path, monkeypatch):
     预热里若抽字幕，每部都是一次整文件通读——2026-09 NAS 一天因此白读几百 GB。
     字幕改为播放器请求时按需抽取，预热里不能再起 ffmpeg。
     """
-    import movieclaw_api.services.media_extract as media_extract
+    import amby_api.services.media_extract as media_extract
 
     probed = []
 
@@ -97,7 +97,7 @@ def _reset_state(monkeypatch):
         return PlaybackPolicy(hardware_available=False)
 
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.plan.load_policy", nas_policy
+        "amby_api.services.playback.plan.load_policy", nas_policy
     )
     yield
     warmup._in_flight.clear()
@@ -221,8 +221,8 @@ def test_remembered_clients_are_bounded(tmp_path):
 def test_session_start_remembers_browser_capability_but_not_the_app(monkeypatch):
     from types import SimpleNamespace
 
-    from movieclaw_api.api.routes import playback as routes
-    from movieclaw_api.schemas.playback import PlaybackSessionRequest
+    from amby_api.api.routes import playback as routes
+    from amby_api.schemas.playback import PlaybackSessionRequest
 
     warmup._capabilities.clear()
     principal = SimpleNamespace(kind="admin", name="yee")
@@ -238,12 +238,12 @@ def test_session_start_remembers_browser_capability_but_not_the_app(monkeypatch)
     routes._remember_session_capability(app, principal, IOS_UA)
     assert warmup._known_capability("admin:yee", IOS_UA) is None
     # Apple TV 版是同一个自研引擎，同样不记
-    tv_ua = "MovieClaw-tvOS/0.3.0 (AppleTV14,1; tvOS 26.0; build 1)"
+    tv_ua = "Amby-tvOS/0.3.0 (AppleTV14,1; tvOS 26.0; build 1)"
     tv = PlaybackSessionRequest(media_item_id=1, capability=capability, client="tvos")
     routes._remember_session_capability(tv, principal, tv_ua)
     assert warmup._known_capability("admin:yee", tv_ua) is None
     # Mac 版也是同一个自研引擎，同样不记
-    mac_ua = "MovieClaw-macOS/0.3.0 (arm64; macOS 26.0; build 1)"
+    mac_ua = "Amby-macOS/0.3.0 (arm64; macOS 26.0; build 1)"
     mac = PlaybackSessionRequest(media_item_id=1, capability=capability, client="macos")
     routes._remember_session_capability(mac, principal, mac_ua)
     assert warmup._known_capability("admin:yee", mac_ua) is None

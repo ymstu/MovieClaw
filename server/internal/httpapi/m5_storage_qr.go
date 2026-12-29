@@ -11,9 +11,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/storageprov"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/settings"
+	"github.com/amby/amby/server/internal/storageprov"
 )
 
 type storageQRState struct {

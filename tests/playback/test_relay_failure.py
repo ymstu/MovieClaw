@@ -26,8 +26,8 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 
-from movieclaw_playback import streaming
-from movieclaw_playback.streaming import RemoteRelayResponse
+from amby_playback import streaming
+from amby_playback.streaming import RemoteRelayResponse
 
 
 def _free_port() -> int:
@@ -217,7 +217,7 @@ async def test_relay_client_is_shared_per_loop_and_closed_on_shutdown():
 
 
 def test_relay_timeout_is_split_into_segments():
-    from movieclaw_playback import credential_redirects
+    from amby_playback import credential_redirects
 
     timeout = credential_redirects.redirect_timeout()
     assert timeout.connect == 10.0
@@ -347,7 +347,7 @@ async def test_redirect_probe_retries_on_new_pool_without_negative_cache(monkeyp
 
 
 def test_body_can_arrive_after_opening_read_timeout(server, monkeypatch):
-    from movieclaw_playback import credential_redirects
+    from amby_playback import credential_redirects
 
     monkeypatch.setattr(credential_redirects, "REDIRECT_READ_TIMEOUT", 0.2)
     # 没有 Content-Range 的 206 无法续传，直接走 watch=False 的正文读取。

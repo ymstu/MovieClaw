@@ -25,7 +25,7 @@ import AppKit
 /// - 带令牌之前三关：响应带服务器标记头、实例号对得上、签名能用登录后拿到的主机公钥验过——酒店 Wi-Fi 里
 ///   恰好也有一台 `192.168.1.10` 时，令牌不会发过去。
 ///
-/// 路线（`X-MovieClaw-Route`）：用内网地址为 `lan`，经 VPN 连上内网地址为 `vpn`，其余 `wan`。服务端据此判断
+/// 路线（`X-Amby-Route`）：用内网地址为 `lan`，经 VPN 连上内网地址为 `vpn`，其余 `wan`。服务端据此判断
 /// 在家还是在外面（上传让路、网盘直连），见设计文档 §5。
 nonisolated final class ServerRoutes: @unchecked Sendable {
     static let shared = ServerRoutes()
@@ -62,9 +62,9 @@ nonisolated final class ServerRoutes: @unchecked Sendable {
         let route: Route?
     }
 
-    static let didChange = Notification.Name("movieclaw.serverRouteChanged")
+    static let didChange = Notification.Name("amby.serverRouteChanged")
 
-    private static let storageKey = "movieclaw.serverRoutes"
+    private static let storageKey = "amby.serverRoutes"
     private static let lanTimeout: TimeInterval = 1.5
     private static let wanTimeout: TimeInterval = 5
     private static let wanDelay: Duration = .milliseconds(250)
@@ -344,7 +344,7 @@ nonisolated final class ServerRoutes: @unchecked Sendable {
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: timeout)
         guard let (data, response) = try? await probeSession.data(for: request),
               let http = response as? HTTPURLResponse, http.statusCode == 200,
-              http.value(forHTTPHeaderField: "x-movieclaw-spec-hash") != nil,
+              http.value(forHTTPHeaderField: "x-amby-spec-hash") != nil,
               let health = try? APIClient.decoder.decode(API.HealthResponse.self, from: data)
         else { return false }
         return Self.verify(health: health, nonce: nonce, book: book)
@@ -355,7 +355,7 @@ nonisolated final class ServerRoutes: @unchecked Sendable {
               let signature = Data(base64URL: proof), let keyData = Data(base64URL: book.hostKey),
               let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData)
         else { return false }
-        let message = Data("movieclaw-health\n\(book.instanceId)\n\(nonce)".utf8)
+        let message = Data("amby-health\n\(book.instanceId)\n\(nonce)".utf8)
         return key.isValidSignature(signature, for: message)
     }
 

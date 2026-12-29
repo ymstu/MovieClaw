@@ -5,8 +5,8 @@ import sqlite3
 import pytest
 from alembic import command
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 _BEFORE = "b8f21c4a90d3"
 _REVISION = "e2a7c4d91f63"
@@ -135,10 +135,10 @@ async def test_lowercase_migration_then_purge_keeps_live_cloud_file(tmp_path, mo
     from sqlalchemy import create_engine
     from sqlmodel import Session, select
 
-    from movieclaw_api.services.drives import deletes, gateway
-    from movieclaw_api.services.library.recycle import purge_due_files
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.models import (
+    from amby_api.services.drives import deletes, gateway
+    from amby_api.services.library.recycle import purge_due_files
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.models import (
         DriveAccount,
         FileSource,
         FileState,
@@ -146,8 +146,8 @@ async def test_lowercase_migration_then_purge_keeps_live_cloud_file(tmp_path, mo
         LibraryFile,
         LibraryFileReplica,
     )
-    from movieclaw_db.models.base import utcnow
-    from movieclaw_sdk.drives import Capabilities
+    from amby_db.models.base import utcnow
+    from amby_sdk.drives import Capabilities
 
     class WritableCloud:
         title = "测试网盘"
@@ -157,7 +157,7 @@ async def test_lowercase_migration_then_purge_keeps_live_cloud_file(tmp_path, mo
 
     database = tmp_path / "purge.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{database}")
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     get_settings.cache_clear()
     config = _build_config()
     command.upgrade(config, _BEFORE)

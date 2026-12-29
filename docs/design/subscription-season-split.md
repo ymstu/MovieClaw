@@ -35,7 +35,7 @@ Solo Leveling 2024 S01 S01E13-S01E25 1080p …           同上
 
 - `matching.py:830` 跑身份匹配 —— 通过（片名、年份都对得上）；
 - `matching.py:834` 跑覆盖计算 —— 空。站点的 `S02` 被 enrich 解析成
-  `seasons=[2]`，`_derive_units`（`movieclaw_matcher/identity.py:721`）把它写成
+  `seasons=[2]`，`_derive_units`（`amby_matcher/identity.py:721`）把它写成
   `pack_seasons={2}`；而订阅在等的是 `(1, 1..25)`，两边集合没有交集；
 - `matching.py:836` 跑洗版判定 —— 也空；
 - **`matching.py:839-840` 直接 `continue`**。这一行没有 logger、没有活动记录，
@@ -144,7 +144,7 @@ TMDB S01
 
 ### 3. 归一化的落点只有一处
 
-在 `_derive_units`（`movieclaw_matcher/identity.py:721`）里，把
+在 `_derive_units`（`amby_matcher/identity.py:721`）里，把
 
 ```python
 IdentityMatch(pack_seasons={2}, is_pack=True, declared_total=13)
@@ -417,18 +417,18 @@ TMDB 补登记后，`media_season` 出现第 2 季 → 映射重算 → 站点 S
 
 | 改动点 | 位置 |
 |---|---|
-| 推导 block / 站点季号（纯函数） | 新模块，建议 `movieclaw_matcher/seasons.py` |
-| 归一化落点 | `movieclaw_matcher/identity.py:721` `_derive_units` |
-| 反证跳过校验 | `movieclaw_matcher/identity.py:667` `_episode_count_conflict` |
-| 映射结果落库 | `movieclaw_db/models/media_item.py` 新增列 + alembic 迁移（`down_revision = "e2a7c4d91f63"`） |
-| 无记录分支拆分 | `movieclaw_api/services/subscription/matching.py:839-840` |
-| 新活动类型 | `movieclaw_db/models/subscription_activity.py:60` 附近 |
-| 下载核验归一 | `movieclaw_api/services/download_progress.py:1163` / `:1198` / `:1216` |
-| 入库季号翻译 | `movieclaw_api/services/library/units.py:148` `resolve_units` |
-| 唯一换算口（E00 不平移） | `movieclaw_matcher/seasons.py` `translate_unit` |
+| 推导 block / 站点季号（纯函数） | 新模块，建议 `amby_matcher/seasons.py` |
+| 归一化落点 | `amby_matcher/identity.py:721` `_derive_units` |
+| 反证跳过校验 | `amby_matcher/identity.py:667` `_episode_count_conflict` |
+| 映射结果落库 | `amby_db/models/media_item.py` 新增列 + alembic 迁移（`down_revision = "e2a7c4d91f63"`） |
+| 无记录分支拆分 | `amby_api/services/subscription/matching.py:839-840` |
+| 新活动类型 | `amby_db/models/subscription_activity.py:60` 附近 |
+| 下载核验归一 | `amby_api/services/download_progress.py:1163` / `:1198` / `:1216` |
+| 入库季号翻译 | `amby_api/services/library/units.py:148` `resolve_units` |
+| 唯一换算口（E00 不平移） | `amby_matcher/seasons.py` `translate_unit` |
 | 在途任务映射快照 | `seasons.mapping_for_task`；`dispatch.py` / `replacement.py` 写入，`download_progress.py` / `smart_submission.py` / `pack_extension.py` 读取 |
-| 分集区字段 | `movieclaw_api/services/library/items.py:2720` + `schemas/library.py:1303` |
-| i18n | `src/movieclaw_api/locales/{zh-Hans,en}/activity.json` + `_meta` 哈希，跑 `scripts/i18n/check.py` |
+| 分集区字段 | `amby_api/services/library/items.py:2720` + `schemas/library.py:1303` |
+| i18n | `src/amby_api/locales/{zh-Hans,en}/activity.json` + `_meta` 哈希，跑 `scripts/i18n/check.py` |
 
 ### 测试清单
 

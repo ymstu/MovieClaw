@@ -47,7 +47,7 @@ class HttpSession:
         req_headers = {
             "Accept": "application/json",
             "Accept-Language": self.accept_language,
-            "User-Agent": "movieclaw-m4-e2e-probe/1",
+            "User-Agent": "amby-m4-e2e-probe/1",
         }
         if body is not None:
             req_headers["Content-Type"] = "application/json"
@@ -79,7 +79,7 @@ class HttpSession:
             parsed = {"_raw": raw.decode("utf-8", errors="replace")[:500]}
         return status, parsed, headers
 
-    def login(self, username: str, password: str, cookie_name: str = "movieclaw_session") -> None:
+    def login(self, username: str, password: str, cookie_name: str = "amby_session") -> None:
         self.jar.clear()
         status, parsed, headers = self.json_request(
             "POST", "/api/v1/auth/login", {"username": username, "password": password}
@@ -123,7 +123,7 @@ def run_probe(base_url: str, *, admin_user: str, admin_password: str,
     status, raw, headers = anon.request("GET", "/api/v1/health")
     health = json.loads(raw.decode("utf-8")) if raw else {}
     c.check("health", status == 200 and health.get("status") == "ok", f"HTTP {status} body={health}")
-    spec_hash = headers.get("X-Movieclaw-Spec-Hash") or headers.get("x-movieclaw-spec-hash")
+    spec_hash = headers.get("X-Amby-Spec-Hash") or headers.get("x-amby-spec-hash")
     c.check("health.spec_hash", bool(spec_hash), f"headers={headers}")
 
     admin.login(admin_user, admin_password)

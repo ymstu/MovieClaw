@@ -1,4 +1,4 @@
-"""Trusted inline plugin for MovieClaw 0.36. No separate process or dependency.
+"""Trusted inline plugin for Amby 0.36. No separate process or dependency.
 
 Other accounts require opt-in and explicitly allowed libraries. A member can
 privately view their own devices without publishing their activity. Host
@@ -21,21 +21,21 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlmodel import select
 
-from movieclaw_api.api.deps import require_interactive
-from movieclaw_api.exceptions import BadRequestException, NotFoundException
-from movieclaw_api.plugins.keys import PLUGIN_DATA, PLUGIN_ROUTES
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.access import (
+from amby_api.api.deps import require_interactive
+from amby_api.exceptions import BadRequestException, NotFoundException
+from amby_api.plugins.keys import PLUGIN_DATA, PLUGIN_ROUTES
+from amby_api.services.auth import Principal
+from amby_api.services.library.access import (
     assert_item_visible,
     member_content_limit,
     member_visible_ids,
     visible_library_ids,
 )
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import Library, LibraryFile, MediaMetadata, Member, PlaybackLog
-from movieclaw_db.models.base import utcnow
-from movieclaw_kernel import plugin
-from movieclaw_playback import activity
+from amby_db.engine import get_database
+from amby_db.models import Library, LibraryFile, MediaMetadata, Member, PlaybackLog
+from amby_db.models.base import utcnow
+from amby_kernel import plugin
+from amby_playback import activity
 
 PLUGIN_ID = "watch-presence"
 HISTORY_DAYS = 7
@@ -86,7 +86,7 @@ def hidden_ids(prefs) -> set[int]:
 
 async def owner_hidden(db, owner) -> set[int]:
     if owner == 0:
-        from movieclaw_api.settings.schemas import get_ui_preferences
+        from amby_api.settings.schemas import get_ui_preferences
 
         return hidden_ids((await get_ui_preferences()).model_dump())
     member = await db.get(Member, owner)
@@ -199,7 +199,7 @@ class Presence:
 
     async def project(self, db, viewer, owner, units, preferred=()):
         # Bind to the host's media model but never expose its admin activity response.
-        from movieclaw_api.services.playback_activity import _load_unit_contexts, _target
+        from amby_api.services.playback_activity import _load_unit_contexts, _target
 
         contexts = await _load_unit_contexts(db, set(units), set(preferred))
         if not contexts:

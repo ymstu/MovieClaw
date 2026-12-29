@@ -4,7 +4,7 @@ A small update adds one more way to filter releases your devices cannot play wel
 
 - Rule groups add **DV P5** exclusion, so incompatible releases can be filtered out. Requires Server 0.43.0.
 
-Full changes: [windows-v0.1.1 → windows-v0.1.2](https://github.com/movieclaw/MovieClaw/compare/windows-v0.1.1...windows-v0.1.2).
+Full changes: [windows-v0.1.1 → windows-v0.1.2](https://github.com/amby/Amby/compare/windows-v0.1.1...windows-v0.1.2).
 
 ---
 
@@ -16,4 +16,4 @@ Full changes: [windows-v0.1.1 → windows-v0.1.2](https://github.com/movieclaw/M
 
 - 规则组新增「DV P5」排除选项，可过滤不适合设备的杜比视界 Profile 5 资源，需配合服务器 0.43.0。
 
-完整改动：[windows-v0.1.1 → windows-v0.1.2](https://github.com/movieclaw/MovieClaw/compare/windows-v0.1.1...windows-v0.1.2)。
+完整改动：[windows-v0.1.1 → windows-v0.1.2](https://github.com/amby/Amby/compare/windows-v0.1.1...windows-v0.1.2)。

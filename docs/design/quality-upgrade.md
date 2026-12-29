@@ -152,7 +152,7 @@ ffprobe 读不了镜像、分辨率位未知而"侥幸"停在不可比。
 
 **被否备选：连续打分 + 分数 cutoff（arr 式）。** 打分的表达力上限更高，但调研
 显示它是复杂度和不可解释性的主要来源（用户看不懂 1001 分为什么洗 1000 分），
-还需要 Increment 字段打补丁。movieclaw 的评分公式（free/做种/分辨率）继续只做
+还需要 Increment 字段打补丁。amby 的评分公式（free/做种/分辨率）继续只做
 **候选间选优**，不参与"是否构成升级"的判定——促销和做种数是"现在下谁划算"，
 不是"这个版本更好"，两件事分开。
 
@@ -211,7 +211,7 @@ arr 的 "+1 分洗整部" 问题根源是连续分数上任何正差值都算升
 规则组，用户要在两处拼出完整心智。且 MoviePilot 的教训恰恰是逐订阅开关带来
 批量操作冗余。订阅详情页只做**展示与解释**，不做配置（§8.3）。
 
-### 3.2 `RuleSetSpec` 字段（`src/movieclaw_matcher/models.py`）
+### 3.2 `RuleSetSpec` 字段（`src/amby_matcher/models.py`）
 
 ```python
 # 洗版（P6 启用；两个字段都缺省 = 不洗版）
@@ -350,7 +350,7 @@ quality: dict | None    # 满足该单元的当前版本质量快照（QualitySn
 新增纯函数（延续 matcher 无 IO、表驱动单测的约定）：
 
 ```python
-# movieclaw_matcher/decision.py
+# amby_matcher/decision.py
 
 def upgrade_rank(snapshot_or_attrs, spec) -> tuple[int, int] | None:
     """算档位 rank=(分辨率位次, 片源档)；关键维度未知返回 None（不可比）。"""
@@ -364,7 +364,7 @@ def compare_upgrade(candidate, snapshot, spec) -> UpgradeVerdict:
     """
 ```
 
-片源档映射表放在 matcher 内（值域对齐 `movieclaw_enrich/vocab.py` 的
+片源档映射表放在 matcher 内（值域对齐 `amby_enrich/vocab.py` 的
 `MEDIA_SOURCE`），**补全换源 `_SOURCE_RANK` 缺失的 BDRip/HDRip/DVD 档**；换源的
 `quality_not_lower` 后续可迁移到这张表上（见 §10 Phase 5），消除两套片源序。
 
@@ -492,7 +492,7 @@ in_scope/调度字段，纯增熵。
 洗版成功后，被替换的旧 attempt 进入换源既有的清理通道
 （`cleanup_pending → superseded / retained`）：
 
-- `owned_by_movieclaw ∧ 无 H&R 风险 ∧ 做种达标` → 删除下载任务；
+- `owned_by_amby ∧ 无 H&R 风险 ∧ 做种达标` → 删除下载任务；
 - 否则 `retained` 保留做种（**洗版绝不制造 H&R**——这是对 PT 场景最重要的
   承诺，也是 arr 至今没有原生方案的缺口）；
 - ~~下载目录与库文件是同一物理文件的部署（inplace 模式）：旧库文件不进
@@ -643,7 +643,7 @@ in_scope/调度字段，纯增熵。
    验证证伪后**移入回收站并删除台账行**。可观测结果与设计一致（旧版本不动、
    证伪文件不留在库、候选进排除清单），且入库引擎保持零改动。
 2. **回收站位置**（§7.1）：从 `data/trash/` 改为**各媒体库根目录内的
-   `.movieclaw-trash/`**——与媒体文件同一文件系统，重命名瞬时完成，避免把
+   `.amby-trash/`**——与媒体文件同一文件系统，重命名瞬时完成，避免把
    40GB 旧版本跨盘搬进 `data/`；保留期仍为 7 天，由洗版基线回填 tick 顺带
    清理。
 3. **attempt→工单的关联对洗版是另一套语义**（状态机审查的最大教训）：缺口
@@ -862,7 +862,7 @@ POST /subscriptions/{id}/upgrade-runs        body: { rule_set_id?: number }
 ### 14.3 字段定义
 
 ```python
-# RuleSetSpec（movieclaw_matcher/models.py）
+# RuleSetSpec（amby_matcher/models.py）
 
 upgrade_ladder: list[str] = ["resolution", "source"]
     # 参与洗版比较的维度及其优先级——列表顺序即位次，字典序逐位比较。
@@ -1089,10 +1089,10 @@ probe 都无法区分 profile——按"能播 HDR10"这一侧保守建模，错�
 
 | 落点 | 动作 |
 |---|---|
-| `movieclaw_matcher/models.py` | 加 `hdr_levels`，旧两键标注 deprecated；归一 validator；删互斥校验器 |
-| `movieclaw_matcher/rules.py` | HDR 硬过滤改读归一后的列表（`[]` = 不限） |
+| `amby_matcher/models.py` | 加 `hdr_levels`，旧两键标注 deprecated；归一 validator；删互斥校验器 |
+| `amby_matcher/rules.py` | HDR 硬过滤改读归一后的列表（`[]` = 不限） |
 | `apps/web/components/rule-sets-panel.tsx` | chips 文案与编辑器从三态按钮改为可拖拽有序列表（14.9） |
-| `src/movieclaw_api/data/spec.json` | 契约基线重生成（`tests/api/test_spec_baseline.py` 守护） |
+| `src/amby_api/data/spec.json` | 契约基线重生成（`tests/api/test_spec_baseline.py` 守护） |
 | OpenAPI / `schemas` | 规则组读写契约加字段，旧字段保留 |
 | alembic | **不需要数据迁移**——双写让新旧形态在同一行共存，读取端归一 |
 
@@ -1291,7 +1291,7 @@ season_lock: bool = False   # 锁定季内版本：同季后续单元必须匹�
 
 ## 16. §14/§15 与既有实现的冲突与缺陷清单
 
-设计定稿前对现有实现（`movieclaw_matcher/` + `services/subscription/`）做的一次
+设计定稿前对现有实现（`amby_matcher/` + `services/subscription/`）做的一次
 对照审查。分三类：**A 类**是与新设计无关、今天就存在、可独立修的缺陷；
 **B 类**是新设计引入后才致命、必须随之处理的冲突；**C 类**是已在前两节给出
 解法、此处只做索引的实现约束。
@@ -1341,7 +1341,7 @@ season_lock: bool = False   # 锁定季内版本：同季后续单元必须匹�
 **处置**：族下沉到后端，前端一行不动。
 
 ```python
-# movieclaw_enrich/vocab.py
+# amby_enrich/vocab.py
 VIDEO_CODEC_FAMILY = {"x265": "h265", "h.265": "h265", "hevc": "h265", ...}
 def codec_family(value: str | None) -> str | None: ...   # 表外编码各自成族
 ```

@@ -33,9 +33,9 @@ from pathlib import Path
 import httpx
 
 REPO = Path(__file__).resolve().parents[2]
-RUN = Path(tempfile.mkdtemp(prefix="movieclaw-subgen-e2e-"))
+RUN = Path(tempfile.mkdtemp(prefix="amby-subgen-e2e-"))
 # 素材编码要一分多钟：生成一次缓存在系统临时目录，反复演练时直接复用
-MEDIA_CACHE = Path(tempfile.gettempdir()) / "movieclaw-subgen-e2e-media-v1"
+MEDIA_CACHE = Path(tempfile.gettempdir()) / "amby-subgen-e2e-media-v1"
 PY = sys.executable
 API_PORT, GATEWAY_PORT = 18811, 18812
 API = f"http://127.0.0.1:{API_PORT}/api/v1"
@@ -227,7 +227,7 @@ def start_api(env: dict[str, str], log_name: str) -> subprocess.Popen:
             PY,
             "-m",
             "uvicorn",
-            "movieclaw_api.main:app",
+            "amby_api.main:app",
             "--factory",
             "--host",
             "127.0.0.1",

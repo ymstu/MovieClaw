@@ -10,8 +10,8 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_jellyfin.ids import item_guid, library_guid
+from amby_api.core.config import get_settings
+from amby_jellyfin.ids import item_guid, library_guid
 
 from .helpers import jf_login
 

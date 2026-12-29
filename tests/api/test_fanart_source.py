@@ -19,32 +19,32 @@ from PIL import Image
 from pydantic import ValidationError
 from sqlmodel import select
 
-import movieclaw_api.services.fanart as fanart_mod
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-import movieclaw_api.services.scrape_config as cfg
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.library import ArtworkSelectPayload
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.media_scrape import (
+import amby_api.services.fanart as fanart_mod
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+import amby_api.services.scrape_config as cfg
+from amby_api.core.config import get_settings
+from amby_api.schemas.library import ArtworkSelectPayload
+from amby_api.services.library.scan import scan_library
+from amby_api.services.media_scrape import (
     assets_root,
     list_artwork_candidates,
     scrape_media_item,
     select_artwork,
 )
-from movieclaw_api.services.scrape_config import (
+from amby_api.services.scrape_config import (
     merge_for_library,
     profile_fetch_kwargs,
     reset_scrape_config,
 )
-from movieclaw_api.settings import FanartSetting, MetadataScrapeSetting
-from movieclaw_api.settings.store import get_setting_store, init_setting_store, reset_setting_store
-from movieclaw_db.crypto import init_secret_box, reset_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import MediaItem
-from movieclaw_db.repositories import MediaItemRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.settings import FanartSetting, MetadataScrapeSetting
+from amby_api.settings.store import get_setting_store, init_setting_store, reset_setting_store
+from amby_db.crypto import init_secret_box, reset_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import MediaItem
+from amby_db.repositories import MediaItemRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _TMDB_KEY = "0123456789abcdef0123456789abcdef"
 _FANART_KEY = "fanartkey0123456789abcd"
@@ -98,7 +98,7 @@ class _Upstreams:
         self.fanart_calls: list[str] = []
 
     def tmdb(self):
-        from movieclaw_media.tmdb import TmdbClient
+        from amby_media.tmdb import TmdbClient
 
         def handler(request: httpx.Request) -> httpx.Response:
             path = request.url.path
@@ -169,7 +169,7 @@ async def env(tmp_path, monkeypatch):
     monkeypatch.setattr(scan_mod, "NEW_FILE_QUIET_SECONDS", 0)
     monkeypatch.setattr(fanart_mod, "egress_transport", upstreams.fanart_transport)
     proxy = _Proxy()
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: proxy)
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: proxy)
     yield upstreams, proxy
     await dispose_db()
     reset_scrape_config()
@@ -300,7 +300,7 @@ async def test_revoked_key_is_marked_invalid_and_scrape_falls_back(env, tmp_path
 
 
 async def test_key_is_encrypted_at_rest(env, tmp_path) -> None:
-    from movieclaw_db.repositories.setting_repo import SettingRepository
+    from amby_db.repositories.setting_repo import SettingRepository
 
     await fanart_mod.verify_and_save_key(_FANART_KEY)
     async with get_database().session() as session:
@@ -309,7 +309,7 @@ async def test_key_is_encrypted_at_rest(env, tmp_path) -> None:
 
 
 async def test_invalid_key_is_not_saved(env, tmp_path) -> None:
-    from movieclaw_media.fanart import FanartAuthError
+    from amby_media.fanart import FanartAuthError
 
     await fanart_mod.verify_and_save_key(_FANART_KEY)
     with pytest.raises(FanartAuthError):
@@ -397,8 +397,8 @@ def test_setting_validation() -> None:
 
 @pytest.fixture
 def api(tmp_path, monkeypatch):
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.services.media_discover import reset_media_service
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.services.media_discover import reset_media_service
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'api.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
@@ -412,7 +412,7 @@ def api(tmp_path, monkeypatch):
     upstreams = _Upstreams()
     monkeypatch.setattr(fanart_mod, "egress_transport", upstreams.fanart_transport)
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as client:
         client.post("/api/v1/auth/bootstrap", json={"username": "admin", "password": "s3cret-pass"})

@@ -1,12 +1,12 @@
 import Darwin
 import Foundation
 
-/// 局域网自动发现 MovieClaw 服务器，给欢迎页的「服务器地址」自动填值。
+/// 局域网自动发现 Amby 服务器，给欢迎页的「服务器地址」自动填值。
 ///
-/// 协议（docs/design/lan-discovery.md）：后端监听 UDP 7359，收到「who is MovieClawServer?」就向发送方单播回
-/// `{"type": "movieclaw.discovery", "name": …, "addresses": [按可信度排好的候选地址]}`。
+/// 协议（docs/design/lan-discovery.md）：后端监听 UDP 7359，收到「who is AmbyServer?」就向发送方单播回
+/// `{"type": "amby.discovery", "name": …, "addresses": [按可信度排好的候选地址]}`。
 /// 每个地址同时再问一句 Jellyfin 的「who is JellyfinServer?」：v0.40.0 及更早的服务器只认这一句，
-/// 回的是 `{"Address": "http://192.168.1.10:3000", "Name": "MovieClaw", …}`。同一台服务器的两条应答合并成一份候选。
+/// 回的是 `{"Address": "http://192.168.1.10:3000", "Name": "Amby", …}`。同一台服务器的两条应答合并成一份候选。
 /// 服务器自己不主动广播，要客户端先问。
 ///
 /// 为什么逐个单播、不发广播：
@@ -18,12 +18,12 @@ import Foundation
 /// 应答里的地址不一定能直接用：桥接部署时容器里探测不到宿主的局域网 IP，后端只能报浏览器访问时记下的地址、
 /// 「设置 → 网络」的外部访问地址（可能是公网域名，家里的网络未必能回环访问），老版本甚至报容器内网 IP（如 172.17.0.2）。
 /// 这些情况下应答报文的来源 IP 才是宿主的真实地址。于是按「应答地址 → 来源 IP + 应答里出现过的端口 → 来源 IP + 默认 3000」
-/// 依次试 `/api/v1/health`，第一个确认是 MovieClaw 的才算数——这一步也顺带排除了局域网里真正的 Jellyfin。
+/// 依次试 `/api/v1/health`，第一个确认是 Amby 的才算数——这一步也顺带排除了局域网里真正的 Jellyfin。
 nonisolated enum ServerDiscovery {
     /// 发现结果
     struct Found: Equatable, Sendable {
         let address: ServerAddress
-        /// 服务器名（默认 MovieClaw）
+        /// 服务器名（默认 Amby）
         let name: String
     }
 
@@ -40,11 +40,11 @@ nonisolated enum ServerDiscovery {
 
     static let port: UInt16 = 7359
     /// 自家询问在前；Jellyfin 的询问与 Jellyfin 客户端发的一字不差（后端按大小写不敏感的包含关系匹配）
-    static let queries = ["who is MovieClawServer?", "who is JellyfinServer?"]
+    static let queries = ["who is AmbyServer?", "who is JellyfinServer?"]
     /// 后端对外端口的默认值（docker-compose 的 3000:3000）
     static let defaultPort = 3000
 
-    /// 找第一台可用的 MovieClaw：每轮对整个网段问一遍、等 1.2 秒收应答，最多 `rounds` 轮，找到即返回。
+    /// 找第一台可用的 Amby：每轮对整个网段问一遍、等 1.2 秒收应答，最多 `rounds` 轮，找到即返回。
     ///
     /// 要扫多轮，是因为第一次发包会弹出系统的「本地网络」授权框，用户点「允许」之前发的包都会被系统丢掉；
     /// 授权之后的下一轮才真正发得出去。手机没连 Wi-Fi（找不到私有网段）时直接返回空。
@@ -57,7 +57,7 @@ nonisolated enum ServerDiscovery {
                 sweep(hosts: hosts, listen: 1.2)
             }.value
             for reply in merged(replies) {
-                if let address = await firstMovieClaw(in: candidates(for: reply)) {
+                if let address = await firstAmby(in: candidates(for: reply)) {
                     return Found(address: address, name: reply.name)
                 }
             }
@@ -90,9 +90,9 @@ nonisolated enum ServerDiscovery {
     static func parse(_ data: Data, source: String) -> Reply? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         func name(_ key: String) -> String {
-            (object[key] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "MovieClaw"
+            (object[key] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Amby"
         }
-        if object["type"] as? String == "movieclaw.discovery" {
+        if object["type"] as? String == "amby.discovery" {
             let addresses = (object["addresses"] as? [Any] ?? []).compactMap { $0 as? String }.filter { !$0.isEmpty }
             return Reply(addresses: addresses, name: name("name"), source: source, native: true)
         }
@@ -119,11 +119,11 @@ nonisolated enum ServerDiscovery {
     }
 
     /// 手动输入的地址只写了主机（没写协议也没写端口，如 `192.168.1.10`）时，依次试 `http://主机:3000`、`http://主机`、
-    /// `https://主机` 的健康检查，用第一个确认是 MovieClaw 的；都不是就原样返回，让后面的登录步骤报出连不上的原因
+    /// `https://主机` 的健康检查，用第一个确认是 Amby 的；都不是就原样返回，让后面的登录步骤报出连不上的原因
     static func settle(_ address: ServerAddress, typed raw: String) async -> ServerAddress {
         let alternatives = manualAlternatives(address, typed: raw)
         guard alternatives.count > 1 else { return address }
-        return await firstMovieClaw(in: alternatives) ?? address
+        return await firstAmby(in: alternatives) ?? address
     }
 
     /// `settle` 要试的地址；输入里写了协议或端口时只有它自己
@@ -227,11 +227,11 @@ nonisolated enum ServerDiscovery {
         return replies
     }
 
-    /// 在候选地址里找第一个确认是 MovieClaw 的：并发探测，按候选顺序取第一个通过的
-    private static func firstMovieClaw(in candidates: [ServerAddress]) async -> ServerAddress? {
+    /// 在候选地址里找第一个确认是 Amby 的：并发探测，按候选顺序取第一个通过的
+    private static func firstAmby(in candidates: [ServerAddress]) async -> ServerAddress? {
         let passed = await withTaskGroup(of: Int?.self) { group in
             for (index, candidate) in candidates.enumerated() {
-                group.addTask { await isMovieClaw(candidate) ? index : nil }
+                group.addTask { await isAmby(candidate) ? index : nil }
             }
             var indexes: [Int] = []
             for await index in group {
@@ -245,9 +245,9 @@ nonisolated enum ServerDiscovery {
     /// 探测会话：不带 Cookie、不落缓存，免得污染登录用的共享会话
     private static let probeSession = URLSession(configuration: .ephemeral)
 
-    /// `GET /api/v1/health` 返回 `status: ok` 才算 MovieClaw。超时压到 2.5 秒：
+    /// `GET /api/v1/health` 返回 `status: ok` 才算 Amby。超时压到 2.5 秒：
     /// 容器内网 IP 这类候选从手机上根本路由不到，不能让它拖住整个发现过程
-    private static func isMovieClaw(_ server: ServerAddress) async -> Bool {
+    private static func isAmby(_ server: ServerAddress) async -> Bool {
         var request = URLRequest(url: server.apiBase.appending(path: "health"), timeoutInterval: 2.5)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         guard

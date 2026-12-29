@@ -16,13 +16,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from movieclaw_transcoder import client as client_module
-from movieclaw_transcoder.config import Config, config_path, load_config
-from movieclaw_transcoder.i18n import SUPPORTED_LOCALES, set_language, t
-from movieclaw_transcoder.probe import Capabilities
-from movieclaw_transcoder_app import __main__ as app_main
-from movieclaw_transcoder_app import ffmpeg_install
-from movieclaw_transcoder_app.model import AppModel
+from amby_transcoder import client as client_module
+from amby_transcoder.config import Config, config_path, load_config
+from amby_transcoder.i18n import SUPPORTED_LOCALES, set_language, t
+from amby_transcoder.probe import Capabilities
+from amby_transcoder_app import __main__ as app_main
+from amby_transcoder_app import ffmpeg_install
+from amby_transcoder_app.model import AppModel
 
 CORE_TESTS = str(Path(__file__).resolve().parents[1] / "windows_transcoder")
 if CORE_TESTS not in sys.path:
@@ -69,7 +69,7 @@ class _PairingNasServer:
             def do_GET(self) -> None:  # noqa: N802
                 self._record()
                 if self.path == "/api/v1/health":
-                    self._json(200, {"service": "MovieClaw API"})
+                    self._json(200, {"service": "Amby API"})
                 else:
                     self._json(404, {})
 
@@ -118,7 +118,7 @@ def _wait_snapshot(model: AppModel, predicate, *, timeout: float = 10.0):
 
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("MOVIECLAW_TRANSCODER_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("AMBY_TRANSCODER_HOME", str(tmp_path / "home"))
     return tmp_path / "home"
 
 

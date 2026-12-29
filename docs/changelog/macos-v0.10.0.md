@@ -1,8 +1,8 @@
 ## Mac 0.10.0: Your home address at home, your outside address away
 
-The app now picks your server's home or outside address on its own, so a laptop that leaves the house keeps working without signing in again. It needs MovieClaw Server 0.42.0, released shortly after this app.
+The app now picks your server's home or outside address on its own, so a laptop that leaves the house keeps working without signing in again. It needs Amby Server 0.42.0, released shortly after this app.
 
-> ✅ Works with MovieClaw Server 0.31.0 or later, the same as 0.9.2. Switching addresses needs Server 0.42.0; on older servers the app keeps using the address you signed in with. Download from https://movieclaw.io/en/download and replace the old app.
+> ✅ Works with Amby Server 0.31.0 or later, the same as 0.9.2. Switching addresses needs Server 0.42.0; on older servers the app keeps using the address you signed in with. Download from https://amby.io/en/download and replace the old app.
 
 ### Highlights
 
@@ -15,7 +15,7 @@ The app used only the address you signed in with: sign in with your domain and e
 - Your sign-in is sent only to an address that proves it's your server.
 - If the network changes during a film, the player may reconnect on the other address and carry on.
 
-Full changes: [macos-v0.9.2 → macos-v0.10.0](https://github.com/movieclaw/MovieClaw/compare/macos-v0.9.2...macos-v0.10.0).
+Full changes: [macos-v0.9.2 → macos-v0.10.0](https://github.com/amby/Amby/compare/macos-v0.9.2...macos-v0.10.0).
 
 ---
 
@@ -23,9 +23,9 @@ Full changes: [macos-v0.9.2 → macos-v0.10.0](https://github.com/movieclaw/Movi
 
 ## Mac 0.10.0：在家走家里地址，出门走外网地址
 
-App 现在会自己在服务器的家里地址和外网地址之间挑，笔记本带出门也照常能用，不用重新登录。需要 MovieClaw 服务器 0.42.0，它会在这个 App 之后不久发布。
+App 现在会自己在服务器的家里地址和外网地址之间挑，笔记本带出门也照常能用，不用重新登录。需要 Amby 服务器 0.42.0，它会在这个 App 之后不久发布。
 
-> ✅ 搭配 MovieClaw 服务器 0.31.0 或更新版本即可使用，与 0.9.2 相同。自动换地址需要服务器 0.42.0；服务器较旧时，App 照旧只用登录时的地址。从 https://movieclaw.io/zh/download 下载，替换旧版 App。
+> ✅ 搭配 Amby 服务器 0.31.0 或更新版本即可使用，与 0.9.2 相同。自动换地址需要服务器 0.42.0；服务器较旧时，App 照旧只用登录时的地址。从 https://amby.io/zh/download 下载，替换旧版 App。
 
 ### 本版亮点
 
@@ -38,4 +38,4 @@ App 现在会自己在服务器的家里地址和外网地址之间挑，笔记�
 - 登录凭据只发给证明了自己是你那台服务器的地址。
 - 看片途中换了网络，播放器可能会改走另一个地址重连、接着播。
 
-完整改动：[macos-v0.9.2 → macos-v0.10.0](https://github.com/movieclaw/MovieClaw/compare/macos-v0.9.2...macos-v0.10.0)。
+完整改动：[macos-v0.9.2 → macos-v0.10.0](https://github.com/amby/Amby/compare/macos-v0.9.2...macos-v0.10.0)。

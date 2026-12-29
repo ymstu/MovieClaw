@@ -34,7 +34,7 @@
 
 ## 1. 现状对照
 
-| 能力 | 别人怎么做 | movieclaw 现状 | 差距 |
+| 能力 | 别人怎么做 | amby 现状 | 差距 |
 |------|-----------|---------------|------|
 | 进度条刷新 | ArtPlayer `USE_RAF` 每帧写 DOM；Jellyfin 事件驱动但用 rAF 合帧 | 只有 `timeupdate` → `setPositionMs`，width/left 无过渡 | **大**，A1 |
 | 连按快进 | Jellyfin emby-slider：键盘只改本地值，1s 静默后才真 seek | 每按一次立刻 seek，转码会话下每次可能杀 ffmpeg 重启 | **大**，B4 |

@@ -8,7 +8,7 @@ import { SettingsSegmentChip, SettingsSwitchRow, SettingsTwoStateSegment } from 
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls } from '../common/ImageUrls';
@@ -120,7 +120,7 @@ export struct MembersSection {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -131,7 +131,7 @@ export struct MembersSection {
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -251,7 +251,7 @@ export struct MembersSection {
   }
 
   private async saveForm(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.formSaving) {
       return;
     }
@@ -364,7 +364,7 @@ export struct MembersSection {
   }
 
   private async resetPassword(member: MemberView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -404,7 +404,7 @@ export struct MembersSection {
   }
 
   private async setStatus(member: MemberView, enabled: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -441,7 +441,7 @@ export struct MembersSection {
   }
 
   private async signOut(member: MemberView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -479,7 +479,7 @@ export struct MembersSection {
   }
 
   private async remove(member: MemberView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

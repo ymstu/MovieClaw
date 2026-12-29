@@ -18,17 +18,17 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/pyjson"
 )
 
 const (
 	remoteTranscodeNamespace      = "playback.remote_transcode"
 	workerLimitsNamespace         = "playback.worker_limits"
 	defaultRemoteArtifactMaxBytes = 512 * 1024 * 1024
-	remoteGrantSalt               = "movieclaw.playback.remote-worker.v1"
+	remoteGrantSalt               = "amby.playback.remote-worker.v1"
 	remoteGrantTTLSeconds         = 12 * 3600
 	workerWarnInterval            = 600 * time.Second
 )

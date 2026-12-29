@@ -13,11 +13,11 @@ from tests.api.test_subscription_pipeline import (
     db,  # noqa: F401
 )
 
-from movieclaw_api.exceptions import AppException
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.subscription.smart_selection import change_wait
-from movieclaw_db.models import SubscriptionStatus, SystemNotice, utcnow
-from movieclaw_matcher.smart import SmartPolicy
+from amby_api.exceptions import AppException
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.subscription.smart_selection import change_wait
+from amby_db.models import SubscriptionStatus, SystemNotice, utcnow
+from amby_matcher.smart import SmartPolicy
 
 
 async def movie(session):
@@ -50,7 +50,7 @@ async def test_ambiguous_candidate_has_no_actions_and_recovers_with_id(db, monke
         if event.name == "subscription.identity_skipped":
             pushes.append((event.name, build()))
 
-    monkeypatch.setattr("movieclaw_api.events.publish", published)
+    monkeypatch.setattr("amby_api.events.publish", published)
     async with db.session() as session:
         sub = await movie(session)
         row = await resource(session, "uncertain", publish_time=utcnow() - timedelta(days=80))

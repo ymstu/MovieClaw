@@ -1,7 +1,7 @@
 import { request } from "@/lib/http";
 import type { ConfigSchema } from "@/lib/api/plugins";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -216,7 +216,7 @@ export const listDriveDirs = (accountId: number, parentId = "", path = "") =>
 
 /** 网盘的全局选项 */
 export interface DriveSettings {
-  /** 本地腾空后删除对应的下载任务（H&R、非 MovieClaw 投递的种子保留） */
+  /** 本地腾空后删除对应的下载任务（H&R、非 Amby 投递的种子保留） */
   remove_download_tasks: boolean;
 }
 

@@ -15,11 +15,11 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
-import movieclaw_api.services.auth as auth_service
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+import amby_api.services.auth as auth_service
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
@@ -45,7 +45,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -117,7 +117,7 @@ def test_bootstrap_auto_login(client: TestClient) -> None:
     """建号成功即自动登录（返回体带会话 Cookie，随后可直接访问受保护接口）。"""
     resp = _bootstrap(client)
     assert resp.status_code == 200
-    assert "movieclaw_session" in resp.cookies
+    assert "amby_session" in resp.cookies
 
     me = client.get(f"{_AUTH}/me")
     assert me.status_code == 200
@@ -231,14 +231,14 @@ def test_nickname_defaults_to_username_and_editable(client: TestClient) -> None:
 def test_change_password_kicks_other_sessions(client: TestClient) -> None:
     """改密码：其他登录全部失效，操作者当前这台设备保留，新密码可登录。"""
     _bootstrap(client)
-    this_session = client.cookies.get("movieclaw_session")
+    this_session = client.cookies.get("amby_session")
     # 模拟另一台设备：再登录一次，拿到第二枚会话
     client.cookies.clear()
     client.post(f"{_AUTH}/login", json=_ADMIN)
-    other_session = client.cookies.get("movieclaw_session")
+    other_session = client.cookies.get("amby_session")
     assert other_session and other_session != this_session
     client.cookies.clear()
-    client.cookies.set("movieclaw_session", this_session)
+    client.cookies.set("amby_session", this_session)
 
     resp = client.put(
         f"{_AUTH}/password",
@@ -250,7 +250,7 @@ def test_change_password_kicks_other_sessions(client: TestClient) -> None:
     assert client.get(f"{_AUTH}/me").status_code == 200
 
     # 另一台设备的会话已失效
-    client.cookies.set("movieclaw_session", other_session)
+    client.cookies.set("amby_session", other_session)
     assert client.get(f"{_AUTH}/me").status_code == 401
 
     # 旧密码不可登录，新密码可以
@@ -265,8 +265,8 @@ def test_change_password_kicks_other_sessions(client: TestClient) -> None:
 def test_throttle_lock_survives_bucket_flood() -> None:
     """限速桶淘汰不能变成解锁通道：海量随机用户名注水后，
     被锁定账号的桶必须原地存活（无差别 LRU 会被 128 个新桶挤掉）。"""
-    from movieclaw_api.exceptions import AppException
-    from movieclaw_api.services import auth as auth_service
+    from amby_api.exceptions import AppException
+    from amby_api.services import auth as auth_service
 
     auth_service.reset_auth_state()
     try:

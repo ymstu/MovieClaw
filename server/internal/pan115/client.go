@@ -1,5 +1,5 @@
 // Package pan115 implements the small subset of the 115 web/share protocol
-// MovieClaw needs: cookie validation, share directory snapshots and direct
+// Amby needs: cookie validation, share directory snapshots and direct
 // share download links. It is self-contained and does not depend on any
 // external 115 SDK.
 package pan115

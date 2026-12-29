@@ -11,7 +11,7 @@ import httpx
 import pytest
 from tests.api.test_cloud_push import FakeRelay
 
-from movieclaw_api.services.push import crypto
+from amby_api.services.push import crypto
 
 from . import test_i18n_ai_settings_browser as ai
 from . import test_i18n_plugin_market_browser as market
@@ -169,7 +169,7 @@ def test_relay_probe_install_edit_and_delete(stack, browser, relay_http, theme_i
         _snapshot(page, shots / f"{theme_id}-{width}-{name}.png")
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+        with sqlite3.connect(stack["data"] / "amby.db") as database:
             return database.execute(
                 "SELECT value_json FROM app_setting WHERE namespace='push.channels'"
             ).fetchone()[0]
@@ -193,7 +193,7 @@ def test_relay_probe_install_edit_and_delete(stack, browser, relay_http, theme_i
     shot("uncovered")
     dialog = add_dialog()
     for mode, reason in [
-        ("bad", "This is not a MovieClaw push relay"),
+        ("bad", "This is not a Amby push relay"),
         ("v2", "Relay protocol is version 9"),
         ("issuer", "This relay requires an issuer token"),
     ]:

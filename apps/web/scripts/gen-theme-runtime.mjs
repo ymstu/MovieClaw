@@ -19,7 +19,7 @@ const EXPLICIT = { "next/link": ["useLinkStatus"] };
 
 function namedExports(spec) {
   if (EXPLICIT[spec]) return EXPLICIT[spec];
-  if (spec === "@movieclaw/theme-sdk") return sdkValueExports();
+  if (spec === "@amby/theme-sdk") return sdkValueExports();
   const mod = require(spec);
   return Object.keys(mod).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k) && k !== "default" && !k.startsWith("__"));
 }

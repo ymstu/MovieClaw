@@ -10,13 +10,13 @@ from __future__ import annotations
 import subprocess
 import sys
 
-HEAVY = ("sqlalchemy", "sqlmodel", "movieclaw_db", "numpy", "cryptography")
+HEAVY = ("sqlalchemy", "sqlmodel", "amby_db", "numpy", "cryptography")
 
 
 def test_open_contracts_import_without_the_database_layer() -> None:
     probe = (
         "import sys\n"
-        "from movieclaw_sdk.protocol import known_events\n"
+        "from amby_sdk.protocol import known_events\n"
         "assert known_events()\n"
         f"print(','.join(m for m in {HEAVY!r} if m in sys.modules))\n"
     )

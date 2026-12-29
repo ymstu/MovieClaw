@@ -556,7 +556,7 @@ export struct AccountSwitcherSheet {
         this.confirmLogoutEverywhere();
       })
 
-      Text('添加账号时改一下服务器地址，就能登录到另一台 MovieClaw。')
+      Text('添加账号时改一下服务器地址，就能登录到另一台 Amby。')
         .fontSize(12)
         .fontColor(Theme.textFaint)
         .width('100%')

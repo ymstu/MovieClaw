@@ -84,7 +84,7 @@ ffmpeg 交来的产物）、`up`（传到 NAS）。要认出这几个节点，Wo
 
 - **语料**：`corpus` 子命令从 NAS 片库（只读、只取电影 / 剧集库）按格式挑：4K HDR10 / 杜比视界 MKV 与 MP4、4K SDR MP4、
   4K H.264 长 GOP 高码率、1080p H.264 MKV / MP4、1080p HEVC 10-bit、UHD 原盘、HLG TS，每类两部（`quick` 每类一部）。
-  语料写在 `~/.config/movieclaw/transcode-lab-corpus.json`，不入库。
+  语料写在 `~/.config/amby/transcode-lab-corpus.json`，不入库。
 - **客户端**：探针以 iOS App 系统播放器的能力申报 + 限画质（4K → 1080p、1080p → 720p）开会话，AVPlayer 直接放；
   所有取流经本机的记录代理，逐请求记发出、首字节、收完（含客户端中途掐掉的请求）。慢线路档经 `netem_proxy.py`。
 - **服务端 / Worker 视角**：每次播放结束前取诊断接口的时间线（§2），之后取 NAS 日志。
@@ -277,7 +277,7 @@ ffmpeg 没有「先小后大」的自适应取法，也不缓存读过的块。
 
 ### 6.3 Worker 侧取源代理
 
-`SourceReadProxy`（`macos/MovieClawTranscoder/.../SourceReadProxy.swift`）：Worker 在回环口起一个 HTTP 服务，把 ffmpeg 的
+`SourceReadProxy`（`macos/AmbyTranscoder/.../SourceReadProxy.swift`）：Worker 在回环口起一个 HTTP 服务，把 ffmpeg 的
 `-i`（单文件 `.../source`、原盘 `.../source.ffconcat`，清单里的剪辑是相对地址，跟着一起走代理）换成本机地址，替它向 NAS 取：
 
 - **连接复用**：所有任务共用一条 URLSession，到 NAS 的连接 keep-alive；跳读不再握手。

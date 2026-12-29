@@ -49,7 +49,7 @@
 **Independent Test**: 清数据首次启动走完发现→登录→进入主界面；再次启动直达；断网/未初始化出对应状态页
 
 - [x] T008 [US1] 创建 TV 根页面 TvIndex（@Entry @ComponentV2，复用 common/AppModel：aboutToAppear 调 restore()，按 phase 切 TV 根视图——本任务先实现 launching 加载态与 unreachable 重试卡），文件 `entry/src/main/ets/tv/TvIndex.ets`
-- [x] T009 [US1] 创建 TV 欢迎流程 TvWelcome（局域网 UDP 7359 单播扫描 `who is MovieClawServer?`+健康检查列候选、手动地址自动补全协议/端口、账号密码登录、设备配对登录——屏幕展示配对码与 ScanKit 生成二维码、needsSetup 引导态），文件 `entry/src/main/ets/tv/welcome/TvWelcome.ets`
+- [x] T009 [US1] 创建 TV 欢迎流程 TvWelcome（局域网 UDP 7359 单播扫描 `who is AmbyServer?`+健康检查列候选、手动地址自动补全协议/端口、账号密码登录、设备配对登录——屏幕展示配对码与 ScanKit 生成二维码、needsSetup 引导态），文件 `entry/src/main/ets/tv/welcome/TvWelcome.ets`
 - [x] T010 [US1] 接线 TvIndex：needsServer/needsSetup/needsLogin → TvWelcome；chooseAccount → TV 账号选择列表（复用 AppModel 账号快照）；ready → 临时占位（US8 接 TvShell），文件 `entry/src/main/ets/tv/TvIndex.ets`
 
 **Checkpoint**: TV 端可独立完成「启动→登录→进入占位主界面」

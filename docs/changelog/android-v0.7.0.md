@@ -2,7 +2,7 @@
 
 Subscribing from the phone now uses smart selection, as on the web and iPhone: it picks the quality and asks once whether you need subtitles for a language. With Server 0.42.0, long MP4 films with TrueHD sound, which could close the app, are now repackaged.
 
-> ✅ Works with MovieClaw Server 0.33.0 or later, the same as 0.6.0. Smart selection and the MP4 fix need Server 0.42.0, released right after this app (no Docker image update needed). The app offers this update itself, or download it from https://movieclaw.io/download/android.apk.
+> ✅ Works with Amby Server 0.33.0 or later, the same as 0.6.0. Smart selection and the MP4 fix need Server 0.42.0, released right after this app (no Docker image update needed). The app offers this update itself, or download it from https://amby.io/download/android.apk.
 
 ### Highlights
 
@@ -22,7 +22,7 @@ Smart selection was only on the web and iPhone, so the phone always subscribed w
 - The page of a smart subscription made on the web or iPhone showed Rule set #0 (规则组 #0) instead of its smart target.
 - With Server 0.42.0: a long MP4 with TrueHD sound, such as some 4K Dolby Vision MP4s, could close the whole app shortly after playback started. The server now repackages these files for the app instead of sending the original; the picture isn't re-encoded. MKV files were never affected.
 
-Full changes: [android-v0.6.0 → android-v0.7.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.6.0...android-v0.7.0).
+Full changes: [android-v0.6.0 → android-v0.7.0](https://github.com/amby/Amby/compare/android-v0.6.0...android-v0.7.0).
 
 ---
 
@@ -32,7 +32,7 @@ Full changes: [android-v0.6.0 → android-v0.7.0](https://github.com/movieclaw/M
 
 在手机上订阅现在和网页、iPhone 一样用智能选择：它替你挑画质，碰到一种语言只问一次要不要字幕。搭配服务器 0.42.0，可能让 App 闪退的带 TrueHD 音轨长 MP4 会改为换封装播放。
 
-> ✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用，与 0.6.0 相同。智能选择和 MP4 的修复需要服务器 0.42.0，它紧随这个 App 发布（不用更新 Docker 镜像）。App 会自己提示这次更新，也可以从 https://movieclaw.io/download/android.apk 下载。
+> ✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用，与 0.6.0 相同。智能选择和 MP4 的修复需要服务器 0.42.0，它紧随这个 App 发布（不用更新 Docker 镜像）。App 会自己提示这次更新，也可以从 https://amby.io/download/android.apk 下载。
 
 ### 本版亮点
 
@@ -52,4 +52,4 @@ Full changes: [android-v0.6.0 → android-v0.7.0](https://github.com/movieclaw/M
 - 在网页或 iPhone 上建的智能订阅，手机详情页显示「规则组 #0」而不是智能目标的问题已修复。
 - 搭配服务器 0.42.0：带 TrueHD 音轨的长 MP4（如部分 4K 杜比视界 MP4）开始播放后不久可能让整个 App 闪退。现在服务器会给 App 换封装播放，不再直接给原文件，画面不转码。MKV 一直不受影响。
 
-完整改动：[android-v0.6.0 → android-v0.7.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.6.0...android-v0.7.0)。
+完整改动：[android-v0.6.0 → android-v0.7.0](https://github.com/amby/Amby/compare/android-v0.6.0...android-v0.7.0)。

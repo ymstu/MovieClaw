@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/config"
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/config"
+	"github.com/amby/amby/server/internal/db"
 )
 
 // m6ResolveEntrypoint runs docker/entrypoint.sh resolve against a disposable
@@ -37,11 +37,11 @@ func m6ResolveEntrypoint(t *testing.T, appRoot, dataDir, runtime string) map[str
 	}
 	cmd := exec.Command("bash", filepath.Join(repoRoot, "docker", "entrypoint.sh"), "resolve")
 	cmd.Env = append(os.Environ(),
-		"MOVIECLAW_APP_ROOT="+appRoot,
-		"MOVIECLAW_DATA_DIR="+dataDir,
-		"MOVIECLAW_UPDATES_DIR="+filepath.Join(dataDir, "updates"),
-		"MOVIECLAW_RUNTIME_FILE="+runtimeFile,
-		"MOVIECLAW_WEB_PORT_FILE="+filepath.Join(dataDir, "config", "web-port"),
+		"AMBY_APP_ROOT="+appRoot,
+		"AMBY_DATA_DIR="+dataDir,
+		"AMBY_UPDATES_DIR="+filepath.Join(dataDir, "updates"),
+		"AMBY_RUNTIME_FILE="+runtimeFile,
+		"AMBY_WEB_PORT_FILE="+filepath.Join(dataDir, "config", "web-port"),
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -61,7 +61,7 @@ func m6TarGzWithSymlink(t *testing.T) []byte {
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	if err := tw.WriteHeader(&tar.Header{Name: "movieclaw", Mode: 0o755, Size: 4, Typeflag: tar.TypeReg}); err != nil {
+	if err := tw.WriteHeader(&tar.Header{Name: "amby", Mode: 0o755, Size: 4, Typeflag: tar.TypeReg}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := tw.Write([]byte("#!/\n")); err != nil {
@@ -95,10 +95,10 @@ func TestM6AcceptanceUpdateApplyAndEntrypointOverlayResolution(t *testing.T) {
 	})
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.54.0\n"), 0o644)
-	m6WriteFile(t, filepath.Join(imageRoot, "bin", "movieclaw"), []byte("#!/bin/sh\n"), 0o755)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "baseline")
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	m6WriteFile(t, filepath.Join(imageRoot, "bin", "amby"), []byte("#!/bin/sh\n"), 0o755)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "baseline")
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	t.Setenv("UPDATE_API_BASE_URL", upstream.apiBase())
 	t.Setenv("UPDATE_DOWNLOAD_MIRROR", upstream.mirror())
 	t.Setenv("UPDATE_MANIFEST_PUBKEY", base64.StdEncoding.EncodeToString(pub))
@@ -148,7 +148,7 @@ func TestM6AcceptanceUpdateApplyAndEntrypointOverlayResolution(t *testing.T) {
 	if info, err := os.Stat(filepath.Join(finalDir, "release-info.json")); err != nil || info.Mode().Perm() != 0o644 {
 		t.Fatalf("release-info mode=%v err=%v, want 0644", info, err)
 	}
-	if info, err := os.Stat(filepath.Join(finalDir, "movieclaw")); err != nil || info.Mode().Perm() != 0o755 {
+	if info, err := os.Stat(filepath.Join(finalDir, "amby")); err != nil || info.Mode().Perm() != 0o755 {
 		t.Fatalf("binary mode=%v err=%v, want 0755", info, err)
 	}
 	if _, err := os.Stat(filepath.Join(updatesDir, "versions", "v0.55.0.partial")); !os.IsNotExist(err) {
@@ -163,7 +163,7 @@ func TestM6AcceptanceUpdateApplyAndEntrypointOverlayResolution(t *testing.T) {
 
 	// Entrypoint resolution: valid current overlay, runtime mismatch, bad
 	// marker fallback to previous overlay, and baseline fallback.
-	wantBinary, err := filepath.EvalSymlinks(filepath.Join(finalDir, "movieclaw"))
+	wantBinary, err := filepath.EvalSymlinks(filepath.Join(finalDir, "amby"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestM6AcceptanceUpdateApplyAndEntrypointOverlayResolution(t *testing.T) {
 	previousDir := m6WriteOverlay(t, updatesDir, "0.54.9", 1, nil, nil)
 	m6Symlink(t, previousDir, filepath.Join(updatesDir, "previous"))
 	m6WriteFile(t, filepath.Join(updatesDir, "state", "bad-0.55.0"), []byte("bad"), 0o644)
-	wantPreviousBinary, err := filepath.EvalSymlinks(filepath.Join(previousDir, "movieclaw"))
+	wantPreviousBinary, err := filepath.EvalSymlinks(filepath.Join(previousDir, "amby"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,10 +197,10 @@ func TestM6AcceptanceUpdateApplyAndEntrypointOverlayResolution(t *testing.T) {
 func TestM6AcceptanceRollbackSwitchRestoreAndTraversalRejection(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.54.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", "0.55.0")
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", "0.55.0")
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	restarts := m6CaptureRestart(app)
@@ -271,10 +271,10 @@ func TestM6AcceptanceRollbackSwitchRestoreAndTraversalRejection(t *testing.T) {
 func TestM6AcceptanceRollbackRestorePendingAndExecution(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.54.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", "0.55.0")
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", "0.55.0")
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	restarts := m6CaptureRestart(app)
@@ -368,12 +368,12 @@ func TestM6AcceptanceSecuritySecretKeyAndUpdateNegatives(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, key := range []string{
-		"MASTER_KEY", "SECRET_KEY_FILE", "DATABASE_URL", "MOVIECLAW_UPDATES_DIR",
-		"MOVIECLAW_WEB_PORT_FILE", "MOVIECLAW_WEB_DIR", "APP_NAME", "APP_ENV",
+		"MASTER_KEY", "SECRET_KEY_FILE", "DATABASE_URL", "AMBY_UPDATES_DIR",
+		"AMBY_WEB_PORT_FILE", "AMBY_WEB_DIR", "APP_NAME", "APP_ENV",
 	} {
 		t.Setenv(key, "")
 	}
-	t.Setenv("MOVIECLAW_DATA_DIR", dir)
+	t.Setenv("AMBY_DATA_DIR", dir)
 	t.Setenv("SECRET_KEY_FILE", badKey)
 	cfg, err := config.Load()
 	if err != nil {
@@ -400,8 +400,8 @@ func TestM6AcceptanceSecuritySecretKeyAndUpdateNegatives(t *testing.T) {
 		sig:      m6Sign(priv, badVersion),
 		artifact: artifact,
 	})
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "baseline")
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "baseline")
 	t.Setenv("UPDATE_API_BASE_URL", upstream.apiBase())
 	t.Setenv("UPDATE_DOWNLOAD_MIRROR", upstream.mirror())
 	t.Setenv("UPDATE_MANIFEST_PUBKEY", base64.StdEncoding.EncodeToString(pub))
@@ -474,12 +474,12 @@ func TestM6AcceptanceSecuritySecretKeyAndUpdateNegatives(t *testing.T) {
 func TestM6AcceptanceSecretKeyFreshCreate0600(t *testing.T) {
 	dir := t.TempDir()
 	for _, key := range []string{
-		"MASTER_KEY", "SECRET_KEY_FILE", "DATABASE_URL", "MOVIECLAW_UPDATES_DIR",
-		"MOVIECLAW_WEB_PORT_FILE", "MOVIECLAW_WEB_DIR", "APP_NAME", "APP_ENV",
+		"MASTER_KEY", "SECRET_KEY_FILE", "DATABASE_URL", "AMBY_UPDATES_DIR",
+		"AMBY_WEB_PORT_FILE", "AMBY_WEB_DIR", "APP_NAME", "APP_ENV",
 	} {
 		t.Setenv(key, "")
 	}
-	t.Setenv("MOVIECLAW_DATA_DIR", dir)
+	t.Setenv("AMBY_DATA_DIR", dir)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("config.Load: %v", err)

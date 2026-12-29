@@ -3,7 +3,7 @@
  *
  * 模型：用户在弹窗里对某站点点「立即同步」后，该站点即被【纳入管理】（记入 managedSites）。
  * 只要设置里的【全局自动同步开关】开着，被管理的站点一旦 Cookie 变化，后台就把最新
- * Cookie 推送到 MovieClaw，做到"已同步的站点始终保持最新"。
+ * Cookie 推送到 Amby，做到"已同步的站点始终保持最新"。
  *
  * MV3 生命周期与设计取舍：
  * - service worker 短命（空闲约 30 秒回收），但监听的事件会自动唤醒它，故监听器必须
@@ -37,7 +37,7 @@ import { syncSiteCookies } from '../lib/sync';
 const DEBOUNCE_MS = 2000;
 /** 定时兜底的周期（分钟） */
 const PERIODIC_MINUTES = 30;
-const ALARM_NAME = 'movieclaw-periodic-sync';
+const ALARM_NAME = 'amby-periodic-sync';
 /** 授权后等弹窗先接手的时间；弹窗已关闭时由后台完成同步 */
 const GRANT_HANDOFF_MS = 1500;
 
@@ -100,7 +100,7 @@ export default defineBackground(() => {
       });
       setBadge('none');
     } catch (err) {
-      console.error('[MovieClaw] 自动同步失败：', domain, err);
+      console.error('[Amby] 自动同步失败：', domain, err);
       setBadge('error');
     }
   }
@@ -134,7 +134,7 @@ export default defineBackground(() => {
       await syncSiteCookies(config, pending);
       setBadge('ok');
     } catch (err) {
-      console.error('[MovieClaw] 授权后同步失败：', domain, err);
+      console.error('[Amby] 授权后同步失败：', domain, err);
       setBadge('error');
     }
   }
@@ -178,7 +178,7 @@ export default defineBackground(() => {
   // 1c) 弹窗申请授权前发来的唤醒消息：只为让后台（Firefox 事件页 / Chrome SW）提前醒着，
   //     意图本身已写入 storage，这里无需处理
   chrome.runtime.onMessage.addListener((message) => {
-    if ((message as { type?: string } | undefined)?.type === 'movieclaw:grant-pending') return false;
+    if ((message as { type?: string } | undefined)?.type === 'amby:grant-pending') return false;
     return undefined;
   });
 

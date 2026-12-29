@@ -92,8 +92,8 @@ http.createServer(async (req, res) => {
         if (state.updateDownloadFailure) return json(res, { code: 'HASH_MISMATCH', message: 'SHA-256 不匹配，安装包已删除' }, 422);
         entry.completed = true;
         return json(res, { downloadId: fixtureDownloadId, version: entry.version, size: 10240, sha256: 'a'.repeat(64),
-          signature: state.updateSignature || 'valid', signer: state.updateSignature === 'unsigned' ? null : 'CN=MovieClaw Fixture',
-          format: state.updateFormat || 'nsis', filename: state.updateFormat === 'portable' ? 'MovieClaw-portable-x64.zip' : 'MovieClaw-Setup-x64.exe' });
+          signature: state.updateSignature || 'valid', signer: state.updateSignature === 'unsigned' ? null : 'CN=Amby Fixture',
+          format: state.updateFormat || 'nsis', filename: state.updateFormat === 'portable' ? 'Amby-portable-x64.zip' : 'Amby-Setup-x64.exe' });
       }
       if (command === 'cancel_update_download') {
         const entry = state.updateDownloads?.[args.downloadId]; if (entry) entry.cancelled = true;
@@ -117,7 +117,7 @@ http.createServer(async (req, res) => {
         username: args.username,
         pairingId: args.pairingId,
         acceptLanguage: req.headers['accept-language'] || '',
-        timezone: req.headers['x-movieclaw-timezone'] || '',
+        timezone: req.headers['x-amby-timezone'] || '',
       });
       const status = () => ({ mode: state.nativeAuth === 'cookie' ? 'cookie' : 'device', initialized: state.initialized,
         session: state.authenticated ? { username: state.username || 'fixture', role: state.role || 'admin', capabilities: state.capabilities || {} } : null,
@@ -177,12 +177,12 @@ http.createServer(async (req, res) => {
       method: req.method,
       path: route,
       acceptLanguage: req.headers['accept-language'] || '',
-      timezone: req.headers['x-movieclaw-timezone'] || '',
+      timezone: req.headers['x-amby-timezone'] || '',
       query: Object.fromEntries(url.searchParams),
       libraryIds: url.searchParams.getAll('library_ids').map(Number),
       body: body && route === '/auth/login' ? { username: body.username } : body,
     });
-    if (route === '/health') return json(res, { status: 'ok', service: 'movieclaw', version: '0.34.0' });
+    if (route === '/health') return json(res, { status: 'ok', service: 'amby', version: '0.34.0' });
     if (route === '/auth/bootstrap') return json(res, ok({ initialized: state.initialized }));
     if (route === '/auth/login') {
       if (state.loginDelay) await new Promise(resolve => setTimeout(resolve, state.loginDelay));

@@ -12,7 +12,7 @@ $environment = Get-Content $environmentPath -Raw | ConvertFrom-Json -AsHashtable
 $environment.nativeSmoke = @{}
 $null = $environment.Remove('nativeSmokeError')
 $runtime = Join-Path $package 'mpv'
-foreach ($file in @('movieclaw-desktop.exe', 'LICENSE', 'mpv\runtime-checksums.json', 'mpv\mpv-manifest.json', 'mpv\licenses\VulkanRT-License.txt') + @($manifest.requiredFiles | ForEach-Object { "mpv\$_" }) + @($manifest.licenses | ForEach-Object { "mpv\licenses\$($_.file)" })) {
+foreach ($file in @('amby-desktop.exe', 'LICENSE', 'mpv\runtime-checksums.json', 'mpv\mpv-manifest.json', 'mpv\licenses\VulkanRT-License.txt') + @($manifest.requiredFiles | ForEach-Object { "mpv\$_" }) + @($manifest.licenses | ForEach-Object { "mpv\licenses\$($_.file)" })) {
     if (-not (Test-Path (Join-Path $package $file))) { throw "Package missing: $file" }
 }
 $inventory = Get-Content (Join-Path $runtime 'runtime-checksums.json') -Raw | ConvertFrom-Json
@@ -20,15 +20,15 @@ foreach ($entry in $inventory.PSObject.Properties) {
     $actual = (Get-FileHash (Join-Path $runtime $entry.Name) -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actual -ne $entry.Value) { throw "Runtime checksum mismatch: $($entry.Name)" }
 }
-$temp = Join-Path ([System.IO.Path]::GetTempPath()) "movieclaw-smoke-$([guid]::NewGuid().ToString('N'))"
+$temp = Join-Path ([System.IO.Path]::GetTempPath()) "amby-smoke-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force $temp | Out-Null
 $player = $null
 $app = $null
 $pipe = $null
-$oldDataDir = $env:MOVIECLAW_DATA_DIR
+$oldDataDir = $env:AMBY_DATA_DIR
 $oldWebviewDir = $env:WEBVIEW2_USER_DATA_FOLDER
-$oldDiagnostics = $env:MOVIECLAW_DIAGNOSTICS
-$oldPlatformSmoke = $env:MOVIECLAW_PLATFORM_SMOKE
+$oldDiagnostics = $env:AMBY_DIAGNOSTICS
+$oldPlatformSmoke = $env:AMBY_PLATFORM_SMOKE
 . (Join-Path $PSScriptRoot 'native-process.ps1')
 try {
     & (Join-Path $PSScriptRoot 'mpv-preflight.ps1') -RuntimeDirectory $runtime
@@ -48,7 +48,7 @@ try {
         $writer.Write([System.Text.Encoding]::ASCII.GetBytes('data')); $writer.Write([int]$dataBytes)
         $writer.Write([byte[]]::new($dataBytes))
     } finally { $writer.Dispose() }
-    $pipeName = "movieclaw-smoke-$([guid]::NewGuid().ToString('N'))"
+    $pipeName = "amby-smoke-$([guid]::NewGuid().ToString('N'))"
     $player = Start-NativeProcess (Join-Path $runtime 'mpv.exe') @('--no-config', '--vo=null', '--ao=null', '--pause=yes', '--idle=yes', '--keep-open=yes', "--input-ipc-server=\\.\pipe\$pipeName", $wav)
     $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', $pipeName, [System.IO.Pipes.PipeDirection]::InOut)
     $pipe.Connect(5000)
@@ -105,17 +105,17 @@ try {
     Add-Type @'
 using System;
 using System.Runtime.InteropServices;
-public static class MovieClawSmokeWindow {
+public static class AmbySmokeWindow {
     [DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder name, int length);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 }
 '@
     function Test-NativeApp([string]$Executable, [string]$Label) {
-        $env:MOVIECLAW_DATA_DIR = Join-Path $temp "data-$Label"
+        $env:AMBY_DATA_DIR = Join-Path $temp "data-$Label"
         $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $temp "webview2-$Label"
-        $env:MOVIECLAW_DIAGNOSTICS = '1'
-        $env:MOVIECLAW_PLATFORM_SMOKE = '1'
+        $env:AMBY_DIAGNOSTICS = '1'
+        $env:AMBY_PLATFORM_SMOKE = '1'
         $measurement = @{ status = 'starting' }
         $environment.nativeSmoke[$Label] = $measurement
         $startupTimer = [System.Diagnostics.Stopwatch]::StartNew()
@@ -126,15 +126,15 @@ public static class MovieClawSmokeWindow {
             if ($script:app.HasExited) { throw "Tauri app exited during startup: $($script:app.ExitCode)" }
             $window = $script:app.MainWindowHandle
             # The single-instance plugin creates an auxiliary window before the real UI.
-            if ($window -ne [IntPtr]::Zero -and $script:app.MainWindowTitle -eq 'MovieClaw') { break }
+            if ($window -ne [IntPtr]::Zero -and $script:app.MainWindowTitle -eq 'Amby') { break }
             $window = [IntPtr]::Zero
             Start-Sleep -Milliseconds 100
         }
         if ($window -eq [IntPtr]::Zero) { throw 'Tauri main window was not created' }
         $windowClass = [System.Text.StringBuilder]::new(256)
-        $null = [MovieClawSmokeWindow]::GetClassName($window, $windowClass, 256)
+        $null = [AmbySmokeWindow]::GetClassName($window, $windowClass, 256)
         [uint32]$windowProcess = 0
-        $null = [MovieClawSmokeWindow]::GetWindowThreadProcessId($window, [ref]$windowProcess)
+        $null = [AmbySmokeWindow]::GetWindowThreadProcessId($window, [ref]$windowProcess)
         $measurement.window = @{ handle = $window.ToInt64(); class = $windowClass.ToString(); title = $script:app.MainWindowTitle; processId = $windowProcess }
         Write-Host "Native window: $($script:app.MainWindowTitle), class=$windowClass, hwnd=$window, owner=$windowProcess"
         if ($windowProcess -ne $script:app.Id) { throw 'Native smoke selected a window from another process' }
@@ -150,7 +150,7 @@ public static class MovieClawSmokeWindow {
         if ($webviewExecutable -and (Test-Path $webviewExecutable)) {
             $environment.webview2.runningVersion = (Get-Item $webviewExecutable).VersionInfo.ProductVersion
         }
-        $readyPath = Join-Path $env:MOVIECLAW_DATA_DIR 'native-ready.json'
+        $readyPath = Join-Path $env:AMBY_DATA_DIR 'native-ready.json'
         $readyDeadline = [DateTime]::UtcNow.AddSeconds(15)
         while (-not (Test-Path $readyPath)) {
             if ($script:app.HasExited) { throw 'Native app exited before the UI bridge became ready' }
@@ -161,7 +161,7 @@ public static class MovieClawSmokeWindow {
         $startupTimer.Stop()
         $measurement.startupSeconds = [Math]::Round($startupTimer.Elapsed.TotalSeconds, 3)
         $measurement.readySeconds = $measurement.startupSeconds
-        $platformPath = Join-Path $env:MOVIECLAW_DATA_DIR 'platform-smoke.json'
+        $platformPath = Join-Path $env:AMBY_DATA_DIR 'platform-smoke.json'
         $platformDeadline = [DateTime]::UtcNow.AddSeconds(15)
         while (-not (Test-Path $platformPath)) {
             if ($script:app.HasExited -or [DateTime]::UtcNow -gt $platformDeadline) { throw 'Native platform probe did not finish within 15 seconds' }
@@ -171,7 +171,7 @@ public static class MovieClawSmokeWindow {
         if ($measurement.platform.passed -ne $true) { throw 'Native platform lifecycle probe failed' }
         $measurement.status = 'closing'
         $shutdownTimer = [System.Diagnostics.Stopwatch]::StartNew()
-        $posted = [MovieClawSmokeWindow]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        $posted = [AmbySmokeWindow]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         $measurement.closeMessagePosted = $posted
         if (-not $posted) { throw "WM_CLOSE PostMessage failed: $([System.Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
         if (-not $script:app.WaitForExit(5000)) { throw 'Tauri shutdown exceeded its bounded cleanup window' }
@@ -181,17 +181,17 @@ public static class MovieClawSmokeWindow {
         $measurement.status = 'passed'
         $script:app = $null
     }
-    Test-NativeApp (Join-Path $package 'movieclaw-desktop.exe') 'portable'
+    Test-NativeApp (Join-Path $package 'amby-desktop.exe') 'portable'
     if ($InstallSmoke) {
         if (-not $InstallerPath -or -not (Test-Path $InstallerPath)) { throw 'Install smoke requires the built NSIS installer' }
         $installed = Join-Path $temp 'installed'
         $setup = Start-Process $InstallerPath -ArgumentList @('/S', "/D=$installed") -PassThru
         if (-not $setup.WaitForExit(120000)) { $setup.Kill(); throw 'NSIS installation timed out' }
         if ($setup.ExitCode -ne 0) { throw 'NSIS installation failed' }
-        foreach ($file in @('movieclaw-desktop.exe', 'mpv\mpv.exe', 'mpv\d3dcompiler_43.dll', 'mpv\vulkan-1.dll', 'mpv\licenses\MPV-GPL.txt', 'mpv\licenses\VulkanRT-License.txt', 'mpv\licenses\Vulkan-Apache-2.0.txt')) {
+        foreach ($file in @('amby-desktop.exe', 'mpv\mpv.exe', 'mpv\d3dcompiler_43.dll', 'mpv\vulkan-1.dll', 'mpv\licenses\MPV-GPL.txt', 'mpv\licenses\VulkanRT-License.txt', 'mpv\licenses\Vulkan-Apache-2.0.txt')) {
             if (-not (Test-Path (Join-Path $installed $file))) { throw "Installer missing runtime resource: $file" }
         }
-        Test-NativeApp (Join-Path $installed 'movieclaw-desktop.exe') 'installed'
+        Test-NativeApp (Join-Path $installed 'amby-desktop.exe') 'installed'
         $uninstaller = Join-Path $installed 'uninstall.exe'
         if (Test-Path $uninstaller) {
             $remove = Start-Process $uninstaller -ArgumentList '/S' -PassThru
@@ -217,9 +217,9 @@ public static class MovieClawSmokeWindow {
     if ($pipe) { $pipe.Dispose() }
     if ($player -and -not $player.HasExited) { $player.Kill() }
     if ($script:app -and -not $script:app.HasExited) { $script:app.Kill() }
-    $env:MOVIECLAW_DATA_DIR = $oldDataDir
+    $env:AMBY_DATA_DIR = $oldDataDir
     $env:WEBVIEW2_USER_DATA_FOLDER = $oldWebviewDir
-    $env:MOVIECLAW_DIAGNOSTICS = $oldDiagnostics
-    $env:MOVIECLAW_PLATFORM_SMOKE = $oldPlatformSmoke
+    $env:AMBY_DIAGNOSTICS = $oldDiagnostics
+    $env:AMBY_PLATFORM_SMOKE = $oldPlatformSmoke
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

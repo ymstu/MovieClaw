@@ -16,7 +16,7 @@
 |---|---|---|---|
 | iPhone / iPad | `ios-v0.12.4` | 0.12.4 | 自上次 tag 0 个文件。 |
 | Mac | `macos-v0.12.3` | 0.12.4（随上一轮 iPhone 共用版本号，但不打 tag） | 自 `macos-v0.12.3` 只有 `project.yml` 的版本号，以及 `apps/apple/scripts/agent-companion-lab.py` 的换行。Mac 界面没有改。 |
-| Apple TV | `tvos-v0.12.3` | 同上 | `MovieClawTV` 没有新界面。同一份脚本。 |
+| Apple TV | `tvos-v0.12.3` | 同上 | `AmbyTV` 没有新界面。同一份脚本。 |
 | Windows | `windows-v0.1.2` | 仍是 0.1.2 | 只有 `Cargo.lock`：rustls 间接依赖。没有界面变化。 |
 | Android | `android-v0.9.3` | 0.9.3 | 0 个文件。 |
 | Android TV | `androidtv-v0.7.2` | 0.7.2 | 0 个文件。 |

@@ -10,14 +10,14 @@ from types import SimpleNamespace
 import pytest
 from transmission_rpc.error import TransmissionAuthError, TransmissionConnectError
 
-from movieclaw_downloader.exceptions import (
+from amby_downloader.exceptions import (
     DownloaderAuthError,
     DownloaderConnectError,
     DownloaderDeleteError,
 )
-from movieclaw_downloader.models import DownloaderConfig, DownloaderType, DownloadRequest
-from movieclaw_downloader.torrent import compute_info_hash
-from movieclaw_plugins.transmission.transmission_downloader.client import TransmissionDownloader
+from amby_downloader.models import DownloaderConfig, DownloaderType, DownloadRequest
+from amby_downloader.torrent import compute_info_hash
+from amby_plugins.transmission.transmission_downloader.client import TransmissionDownloader
 
 TORRENT_BYTES = (
     b"d4:infod6:lengthi1024e4:name8:test.mkv12:piece lengthi16384e6:pieces20:"
@@ -219,7 +219,7 @@ class TestLimits:
     async def test_set_limits_writes_flags_and_kbps(self):
         """写入：None=关开关；有值=开开关并换算 kB/s；队列总开关同时作用于
         下载与做种队列；max_active_torrents 被静默忽略。"""
-        from movieclaw_downloader.models import DownloaderLimits
+        from amby_downloader.models import DownloaderLimits
 
         fake = FakeTrClient()
 

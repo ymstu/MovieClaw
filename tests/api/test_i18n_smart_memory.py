@@ -1,10 +1,10 @@
 """Smart presentation follows the reader; quality and understood languages do not."""
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.services.subscription.smart_presentation import smart_presentation
-from movieclaw_matcher.smart import SmartPreferences
-from movieclaw_matcher.smart_memory import (
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value
+from amby_api.services.subscription.smart_presentation import smart_presentation
+from amby_matcher.smart import SmartPreferences
+from amby_matcher.smart_memory import (
     LANGUAGE_LABELS,
     SmartFacts,
     SmartMemory,

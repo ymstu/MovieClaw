@@ -16,15 +16,15 @@ from sqlmodel import select
 from tests.api.test_smart_subscription import smart_sub
 from tests.api.test_subscription_pipeline import _insert_torrent, _wanted_map, db  # noqa: F401
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.subscription.smart_scheduler import recover_submissions
-from movieclaw_db.crypto import init_secret_box, reset_secret_box
-from movieclaw_db.models import ClientType, SubscriptionDownloadAttempt, utcnow
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_db.repositories.downloader_repo import DownloaderRepository
-from movieclaw_downloader.models import SubmitResult, TorrentFile, TorrentStatus
-from movieclaw_downloader.torrent import compute_info_hash
+from amby_api.core.config import get_settings
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.subscription.smart_scheduler import recover_submissions
+from amby_db.crypto import init_secret_box, reset_secret_box
+from amby_db.models import ClientType, SubscriptionDownloadAttempt, utcnow
+from amby_db.models.site_credential import ConfigStatus
+from amby_db.repositories.downloader_repo import DownloaderRepository
+from amby_downloader.models import SubmitResult, TorrentFile, TorrentStatus
+from amby_downloader.torrent import compute_info_hash
 
 
 def _bencode(value):
@@ -113,16 +113,16 @@ async def real_path(db, monkeypatch, tmp_path):
         return SimpleNamespace(download_torrent=download_torrent)
 
     monkeypatch.setattr(
-        "movieclaw_api.services.torrent_submit.get_site_access",
+        "amby_api.services.torrent_submit.get_site_access",
         lambda: SimpleNamespace(get=get_site),
     )
-    monkeypatch.setattr("movieclaw_api.services.torrent_submit.create_downloader", FakeQbit)
+    monkeypatch.setattr("amby_api.services.torrent_submit.create_downloader", FakeQbit)
     monkeypatch.setattr(
-        "movieclaw_api.services.subscription.smart_submission.create_downloader",
+        "amby_api.services.subscription.smart_submission.create_downloader",
         FakeQbit,
         raising=False,
     )
-    monkeypatch.setattr("movieclaw_downloader.factory.create_downloader", FakeQbit)
+    monkeypatch.setattr("amby_downloader.factory.create_downloader", FakeQbit)
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
     reset_secret_box()
@@ -253,7 +253,7 @@ async def test_unsatisfiable_keeps_task_without_our_owner_tag(real_path):
         intent = (await session.execute(select(SubscriptionDownloadAttempt))).scalar_one()
         assert intent.status == "failed"
         # 直接调用清理，模拟任务已被用户接手（标签被摘掉 / 已开始下载）
-        from movieclaw_api.services.subscription.smart_submission import remove_own_paused_task
+        from amby_api.services.subscription.smart_submission import remove_own_paused_task
 
         FakeQbit.tasks[info_hash] = TorrentStatus(
             info_hash=info_hash,

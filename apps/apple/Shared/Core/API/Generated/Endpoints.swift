@@ -548,19 +548,19 @@ nonisolated extension APIClient {
         return try await send("DELETE", "/channels/\(channelId)/accounts/\(accountId)")
     }
 
-    /// MovieClaw Cloud 的连接状态
+    /// Amby Cloud 的连接状态
     /// `GET /cloud`
     func cloudStatus() async throws -> API.CloudStatusView {
         return try await send("GET", "/cloud")
     }
 
-    /// 断开 MovieClaw Cloud（云端连不上时可强制只删本地凭证）
+    /// 断开 Amby Cloud（云端连不上时可强制只删本地凭证）
     /// `POST /cloud/disconnect`
     func cloudDisconnect(body: API.CloudDisconnectRequest) async throws -> API.CloudStatusView {
         return try await send("POST", "/cloud/disconnect", body: body)
     }
 
-    /// 关掉一条 MovieClaw Cloud 的服务通知
+    /// 关掉一条 Amby Cloud 的服务通知
     /// `POST /cloud/notices/{notice_id}/dismiss`
     func cloudNoticesDismiss(noticeId: String) async throws -> API.CloudStatusView {
         return try await send("POST", "/cloud/notices/\(noticeId)/dismiss")
@@ -572,13 +572,13 @@ nonisolated extension APIClient {
         return try await send("DELETE", "/cloud/pairing")
     }
 
-    /// 开始连接：申请配对码，到 movieclaw.io 批准
+    /// 开始连接：申请配对码，到 amby.io 批准
     /// `POST /cloud/pairing`
     func cloudPairingStart(body: API.CloudPairingRequest) async throws -> API.CloudStatusView {
         return try await send("POST", "/cloud/pairing", body: body)
     }
 
-    /// 立即和 MovieClaw Cloud 同步一次
+    /// 立即和 Amby Cloud 同步一次
     /// `POST /cloud/renew`
     func cloudRenew() async throws -> API.CloudStatusView {
         return try await send("POST", "/cloud/renew")
@@ -890,7 +890,7 @@ nonisolated extension APIClient {
         return try await send("POST", "/drives/accounts/form", body: body)
     }
 
-    /// 移除网盘账号（只删 MovieClaw 里的记录，不动网盘上的文件）
+    /// 移除网盘账号（只删 Amby 里的记录，不动网盘上的文件）
     /// `DELETE /drives/accounts/{account_id}`
     func drivesAccountsDelete(accountId: Int) async throws -> [String: API.JSONValue] {
         return try await send("DELETE", "/drives/accounts/\(accountId)")
@@ -1025,7 +1025,7 @@ nonisolated extension APIClient {
 
     /// 认领条目：钉到指定 TMDB 身份并恢复后台入库作业
     /// `POST /import-watch/entries/{entry_id}/claim`
-    func watchEntriesClaim(entryId: Int, body: API.MovieclawApiApiRoutesImportWatchClaimPayload) async throws -> API.IngestEntryView {
+    func watchEntriesClaim(entryId: Int, body: API.AmbyApiApiRoutesImportWatchClaimPayload) async throws -> API.IngestEntryView {
         return try await send("POST", "/import-watch/entries/\(entryId)/claim", body: body)
     }
 
@@ -1245,7 +1245,7 @@ nonisolated extension APIClient {
 
     /// 把一个文件明确关联到 Discover 影视条目
     /// `POST /libraries/identification/files/{file_id}/title-assignment`
-    func libraryIdentificationAssignFileToTitle(fileId: Int, body: API.MovieclawApiSchemasLibraryClaimPayload) async throws -> [String: API.JSONValue] {
+    func libraryIdentificationAssignFileToTitle(fileId: Int, body: API.AmbyApiSchemasLibraryClaimPayload) async throws -> [String: API.JSONValue] {
         return try await send("POST", "/libraries/identification/files/\(fileId)/title-assignment", body: body)
     }
 

@@ -19,7 +19,7 @@
 | 空闲前台 CPU | 稳态平均 <1%（一个逻辑核心满载为 100%） | 校准后 60 秒均值 0.173%；最终构建 10 分钟播放关闭后 60 秒均值 0.161%，最后 30 秒为 0.034% | 此采样符合目标 |
 | 空闲后台 CPU | 无任务时接近 0 | 校准后锁屏 30 秒均值 0.040%，footprint 365.47→365.56 MB | 此采样符合目标 |
 | 内存 | 缓存预热后多轮浏览/播放进入平台期 | 已完成 20 轮浏览，峰值 286.69 MB、末值 269.11 MB；3 次 4K 播放关闭后最后空闲 60 秒为 534.20→534.24 MB。最终构建连续 4K 播放 10 分钟峰值 739.17 MB，第 4/7/10 分钟均值为 636/699/577 MB，后半段有回落 | 已测浏览、重复播放和 10 分钟播放样本符合平台期目标 |
-| 播放资源 | 同画质/编码下接近高效参考播放器，无异常持续 CPU/能耗 | 相同 4K HEVC Dolby Vision 文件、中文音轨、PGS 字幕和全屏输出，相近片段的 60 秒 CPU：MovieClaw 29.34%，IINA 29.21%。另有客户端 120 秒连续播放 CPU 24.28% | 本片段 CPU 符合目标；能耗待验证 |
+| 播放资源 | 同画质/编码下接近高效参考播放器，无异常持续 CPU/能耗 | 相同 4K HEVC Dolby Vision 文件、中文音轨、PGS 字幕和全屏输出，相近片段的 60 秒 CPU：Amby 29.34%，IINA 29.21%。另有客户端 120 秒连续播放 CPU 24.28% | 本片段 CPU 符合目标；能耗待验证 |
 
 后台接口等待可单独解释并排除；事件排队、布局、图片解码、播放器客户端工作不能因此豁免。NAS 健康接口多次返回 200（一次约 9.8 ms），这只能证明连接可用，不能代替媒体接口性能证据。当前输入和卡顿问题没有证据证明来自后端。
 
@@ -42,7 +42,7 @@
 ```sh
 cd apps/apple
 xcodegen generate
-xcodebuild -project MovieClaw.xcodeproj -scheme MovieClawMac \
+xcodebuild -project Amby.xcodeproj -scheme AmbyMac \
   -configuration Release -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath build-macrel ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
   ENABLE_TESTABILITY=YES test
@@ -93,9 +93,9 @@ CPU 校准：早期脚本错误地把 `proc_pid_rusage` 的 CPU 时间当作纳�
 
 真实触控板基线 6118 的 60 秒 CPU 均值 40.94%，其中连续操作区间的 40 个一秒样本均值 57.57%、峰值 69.62%。暂停悬停后的 19479 采样连续操作区间 40 个样本均值 47.36%、峰值 68.65%。两次手势节奏与行位置没有严格统一，不能把约 18% 的下降解释为已证明的因果收益，更不能换算为帧率。优化构建在采样窗口捕获 37 次横向 interacting、36 次 decelerating，以及 18 次纵向 interacting；完整事件中没有在首页纵向或接下来继续横向活跃阶段触发 `home.stage.hover`。用户评价“有改善，仍有卡顿”。
 
-切换相同《我不是大师》大图后停止操作的单项对照更明确：开启慢推近的 19479 前 16 个资源样本平均 CPU 26.44%，随后动画结束回到接近零；关闭慢推近的 27848 前 16 个样本平均 0.244%。两个采样窗口均晚于换图过渡完成，未使用这些样本推断淡入淡出的耗时。关闭版本后段出现真实纵向操作，因此不能把整个 25 秒样本当作空闲测试。原始数据分别为 `/tmp/movieclaw-hero-zoom-idle-aligned-19479.jsonl` 和 `/tmp/movieclaw-hero-nozoom-idle-27848.jsonl`。
+切换相同《我不是大师》大图后停止操作的单项对照更明确：开启慢推近的 19479 前 16 个资源样本平均 CPU 26.44%，随后动画结束回到接近零；关闭慢推近的 27848 前 16 个样本平均 0.244%。两个采样窗口均晚于换图过渡完成，未使用这些样本推断淡入淡出的耗时。关闭版本后段出现真实纵向操作，因此不能把整个 25 秒样本当作空闲测试。原始数据分别为 `/tmp/amby-hero-zoom-idle-aligned-19479.jsonl` 和 `/tmp/amby-hero-nozoom-idle-27848.jsonl`。
 
-第二轮真实纵向采样 `/tmp/movieclaw-real-vertical-nozoom-27848.jsonl` 覆盖 90 个一秒样本，捕获 45 次纵向 interacting 和 44 次 decelerating；按原生阶段挑选的 31 个活跃秒样本 CPU 均值 55.13%，全部样本峰值 71.08%。这组与此前混合横纵手势不构成同条件 CPU 对照。配套 45 秒 sample 在用户开始持续操作前已结束，主线程几乎空闲，不能用于判断本次卡顿热点。
+第二轮真实纵向采样 `/tmp/amby-real-vertical-nozoom-27848.jsonl` 覆盖 90 个一秒样本，捕获 45 次纵向 interacting 和 44 次 decelerating；按原生阶段挑选的 31 个活跃秒样本 CPU 均值 55.13%，全部样本峰值 71.08%。这组与此前混合横纵手势不构成同条件 CPU 对照。配套 45 秒 sample 在用户开始持续操作前已结束，主线程几乎空闲，不能用于判断本次卡顿热点。
 
 第一轮优化的 30 秒 SwiftUI 诊断录制还记录了 409 次 hitch、累计 3958.05 ms、最大 30.20 ms。包含自动化定位、静置及装饰动画，未得到可靠的活跃滚动分母，不作为滚动验收值。317552 次 SwiftUI 更新累计约 1412.67 ms，Action Callback、PropertiesTransform、MacCardLabel 与布局均有开销，不能仅凭计数认定唯一原因。Animation Hitches 模板曾产生约 26 GB 输出并明显干扰进程，已停止该无效录制；其数据不计入性能结论。
 

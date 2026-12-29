@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from movieclaw_jellyfin.router import NAMESPACE_PREFIXES
+from amby_jellyfin.router import NAMESPACE_PREFIXES
 
 _TEMPLATE = Path(__file__).resolve().parents[2] / "docker" / "nginx.conf.template"
 
@@ -42,7 +42,7 @@ def test_nginx_template_forwards_transcode_worker_websocket_upgrade() -> None:
     """外置 Worker 的 WebSocket 握手不能被通用 API 反代降级成普通 GET。"""
     text = _TEMPLATE.read_text(encoding="utf-8")
     assert re.search(
-        r"map\s+\$http_upgrade\s+\$movieclaw_connection_upgrade\s*\{"
+        r"map\s+\$http_upgrade\s+\$amby_connection_upgrade\s*\{"
         r".*?default\s+upgrade;.*?\"\"\s+close;.*?\}",
         text,
         flags=re.DOTALL,
@@ -58,7 +58,7 @@ def test_nginx_template_forwards_transcode_worker_websocket_upgrade() -> None:
     for directive in (
         "proxy_http_version 1.1;",
         "proxy_set_header Upgrade $http_upgrade;",
-        "proxy_set_header Connection $movieclaw_connection_upgrade;",
+        "proxy_set_header Connection $amby_connection_upgrade;",
     ):
         assert directive in body, f"WebSocket location 缺少 {directive}"
 
@@ -69,7 +69,7 @@ def test_nginx_template_keeps_forwarding_headers_on_websocket_location() -> None
     这次的教训（2026-08-30）：nginx 的 proxy_set_header 是整组覆盖而非逐条
     合并。WS location 为了转发 Upgrade 写了两条，http 段的 ``Host $http_host``
     连同 X-Forwarded-* 全部失效，Host 退回默认的 $proxy_host（上游名
-    ``movieclaw_api``）。服务端握手时正是从 Host 推断下发给 Worker 的取源与
+    ``amby_api``）。服务端握手时正是从 Host 推断下发给 Worker 的取源与
     回传地址，于是 Worker 上的 ffmpeg 拿到一个只在容器内有意义的主机名，
     直接 Error opening input（退出码 187）——远程转码全盘不可用。
     """
@@ -85,8 +85,8 @@ def test_nginx_template_keeps_forwarding_headers_on_websocket_location() -> None
         "proxy_set_header Host $http_host;",
         "proxy_set_header X-Real-IP $remote_addr;",
         "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;",
-        "proxy_set_header X-Forwarded-Proto $movieclaw_forwarded_proto;",
-        "proxy_set_header X-Forwarded-Host $movieclaw_forwarded_host;",
+        "proxy_set_header X-Forwarded-Proto $amby_forwarded_proto;",
+        "proxy_set_header X-Forwarded-Host $amby_forwarded_host;",
     ):
         assert directive in body, (
             f"WebSocket location 缺少 {directive}——远程转码下发的地址会退化成"

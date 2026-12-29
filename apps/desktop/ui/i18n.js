@@ -1,4 +1,4 @@
-// MovieClaw Desktop — Zero-bundler, CSP-safe i18n runtime
+// Amby Desktop — Zero-bundler, CSP-safe i18n runtime
 (() => {
   const rootScope = typeof globalThis !== 'undefined' ? globalThis : window;
   const win = typeof window === 'object' && window ? window : rootScope;
@@ -13,7 +13,7 @@
   };
 
   function getCatalogs() {
-    return win.MOVIECLAW_LOCALES || rootScope.MOVIECLAW_LOCALES || {};
+    return win.AMBY_LOCALES || rootScope.AMBY_LOCALES || {};
   }
 
   function matchDirectLocale(rawTag) {
@@ -391,9 +391,9 @@
     resolvedTimezone,
   };
 
-  rootScope.MovieClawI18n = api;
+  rootScope.AmbyI18n = api;
   rootScope.t = t;
-  win.MovieClawI18n = api;
+  win.AmbyI18n = api;
   win.t = t;
 
   const doc = typeof document === 'object' && document ? document : win.document;

@@ -62,7 +62,7 @@ func mergeStrings(existing, extra []string) []string {
 	return out
 }
 
-// seriesKey mirrors movieclaw_api.services.library.series.build_series_key: a
+// seriesKey mirrors amby_api.services.library.series.build_series_key: a
 // TMDB collection id always wins, otherwise the normalized name, otherwise "".
 func seriesKey(tmdbID *int64, name *string) string {
 	if tmdbID != nil && *tmdbID > 0 {

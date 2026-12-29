@@ -24,8 +24,8 @@ window.DesktopCatalog = (() => {
   const checked = value => value ? 'checked' : '';
   const bytes = value => { let n = Number(value || 0), unit = 0; while (n >= 1024 && unit < 3) { n /= 1024; unit++; } return `${n.toFixed(unit ? 1 : 0)} ${['B','KB','MB','GB'][unit]}`; };
   const percent = value => value == null ? '—' : Math.round(Math.max(0,Math.min(1,Number(value))) * 100) + '%';
-  const eta = value => MovieClawI18n.formatEta(value);
-  const time = value => MovieClawI18n.formatDateTime(value);
+  const eta = value => AmbyI18n.formatEta(value);
+  const time = value => AmbyI18n.formatDateTime(value);
   const picture = (source, className = '') => `<div class="catalog-picture ${className}">${source ? `<img loading="lazy" decoding="async" data-fade style="opacity:0;transition:opacity .2s" src="${html(resolveUrl(source))}" alt="" data-raw="${html(source)}">` : ''}<span aria-hidden="true">${uiIcon('play')}</span></div>`;
   const progress = sub => {
     const p = sub.progress || {};
@@ -253,7 +253,7 @@ window.DesktopCatalog = (() => {
           const fresh = await this.subscriptions(); this.rows=fresh; this.renderSubscriptionRows();
           this.week=await this.optional('/subscriptions/today-arrivals?window=week') || [];
           if (++ticks % 2 === 0) this.recent=await this.optional('/subscriptions/recent-arrivals') || [];
-          this.renderSchedule(); this.host.querySelector('#catalogRefreshState').textContent=t('catalog.refreshedAt', { time: MovieClawI18n.formatTimeOfDay() });
+          this.renderSchedule(); this.host.querySelector('#catalogRefreshState').textContent=t('catalog.refreshedAt', { time: AmbyI18n.formatTimeOfDay() });
         },10000);
       } catch(error) { this.fail(error); }
     }
@@ -315,7 +315,7 @@ window.DesktopCatalog = (() => {
           // Update live data without replacing focused controls or expanded history.
           this.renderUnits(this.host.querySelector('#subscriptionUnits'));
           this.host.querySelector('#subscriptionProgress').textContent=progress(this.detail);
-          this.host.querySelector('#catalogRefreshState').textContent=t('catalog.refreshedAt', { time: MovieClawI18n.formatTimeOfDay() });
+          this.host.querySelector('#catalogRefreshState').textContent=t('catalog.refreshedAt', { time: AmbyI18n.formatTimeOfDay() });
         },5000);
       } catch(error){this.fail(error);}
     }
@@ -466,9 +466,9 @@ window.DesktopCatalog = (() => {
       try {
         const preview=permanent?await this.request(`/subscriptions/${d.id}/removal-preview`+(seasons?'?'+new URLSearchParams(seasons.map(n=>['seasons',n])):''),{signal:c.signal}):null;
         if(!c.current())return;
-        const seasonList = seasons ? MovieClawI18n.formatList(seasons, { style: 'short', type: 'unit' }) : '';
+        const seasonList = seasons ? AmbyI18n.formatList(seasons, { style: 'short', type: 'unit' }) : '';
         const promptText = seasons ? t('catalog.cleanupSeasonsPrompt', { seasons: seasonList }) : permanent ? t('catalog.removeSubPrompt') : t('catalog.unfollowPrompt');
-        c.body.innerHTML=`<form><p>${html(promptText)}</p>${preview?`<p>${html(t('catalog.cleanupPreviewStats', { torrents: preview.torrent_count, files: preview.library_file_count, size: bytes(preview.library_bytes) }))}</p>${preview.hit_and_run_count?`<p class="catalog-notice">${html(t('catalog.hrWarningCount', { count: preview.hit_and_run_count }))}</p>`:''}<label class="catalog-check"><input id="removeTorrents" type="checkbox">${html(t('catalog.alsoDeleteTorrents'))}</label><label class="catalog-check"><input id="removeFiles" type="checkbox">${html(t('catalog.alsoRecycleFiles'))}</label>${preview.retained_cross_season?.length?`<p class="catalog-muted">${html(t('catalog.retainedCrossSeason', { titles: MovieClawI18n.formatList(preview.retained_cross_season.map(item=>item.title), { style: 'short', type: 'unit' }) }))}</p>`:''}`:''}<button type="submit" class="btn-secondary ${permanent?'btn-danger':''}">${html(seasons?t('catalog.confirmCleanupBtn'):t('common.confirm'))}</button>${seasons?`<button type="button" class="btn-secondary" id="skipCleanup">${html(t('catalog.keepResourcesBtn'))}</button>`:''}</form>`;
+        c.body.innerHTML=`<form><p>${html(promptText)}</p>${preview?`<p>${html(t('catalog.cleanupPreviewStats', { torrents: preview.torrent_count, files: preview.library_file_count, size: bytes(preview.library_bytes) }))}</p>${preview.hit_and_run_count?`<p class="catalog-notice">${html(t('catalog.hrWarningCount', { count: preview.hit_and_run_count }))}</p>`:''}<label class="catalog-check"><input id="removeTorrents" type="checkbox">${html(t('catalog.alsoDeleteTorrents'))}</label><label class="catalog-check"><input id="removeFiles" type="checkbox">${html(t('catalog.alsoRecycleFiles'))}</label>${preview.retained_cross_season?.length?`<p class="catalog-muted">${html(t('catalog.retainedCrossSeason', { titles: AmbyI18n.formatList(preview.retained_cross_season.map(item=>item.title), { style: 'short', type: 'unit' }) }))}</p>`:''}`:''}<button type="submit" class="btn-secondary ${permanent?'btn-danger':''}">${html(seasons?t('catalog.confirmCleanupBtn'):t('common.confirm'))}</button>${seasons?`<button type="button" class="btn-secondary" id="skipCleanup">${html(t('catalog.keepResourcesBtn'))}</button>`:''}</form>`;
         c.body.querySelector('#skipCleanup')?.addEventListener('click',()=>this.changed(d.id));
         c.body.querySelector('form').onsubmit=event=>{event.preventDefault();this.submit(c,event.target,async()=>{
           const options={delete_torrents:!!c.body.querySelector('#removeTorrents')?.checked,delete_library_files:!!c.body.querySelector('#removeFiles')?.checked};
@@ -557,7 +557,7 @@ window.DesktopCatalog = (() => {
       });};
     }
   }
-  window.MovieClawI18n?.onChange(() => nav());
+  window.AmbyI18n?.onChange(() => nav());
   const routes={discover:'discover',discoverCollection:'collection',discoverDetail:'titleDetail',discoverPerson:'person',subscriptions:'subscriptionList',subscriptionDetail:'subscriptionDetail'};
   return {
     pages, statusName, preferences, permissions, enabled, nav, settings,

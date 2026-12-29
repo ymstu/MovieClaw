@@ -2,7 +2,7 @@ import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   CollectionView,
   HomeRowPref,
@@ -111,7 +111,7 @@ export struct LibraryCustomizeSheet {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -122,7 +122,7 @@ export struct LibraryCustomizeSheet {
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -206,7 +206,7 @@ export struct LibraryCustomizeSheet {
   }
 
   private async save(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const prefs: UiPreferencesSetting | null = this.fullPrefs;
     if (api === null || prefs === null || this.saving) {
       return;

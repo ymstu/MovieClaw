@@ -284,7 +284,7 @@ func TestAppearanceLegacyMigrationAndMemberScopes(t *testing.T) {
 	}
 
 	// Invalid credentials on public appearance endpoints still 401.
-	bad := &http.Cookie{Name: "movieclaw_session", Value: "stale-token"}
+	bad := &http.Cookie{Name: "amby_session", Value: "stale-token"}
 	if rec := doRequest(t, app, http.MethodGet, "/api/v1/appearance", "", nil, bad); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("stale cookie appearance status=%d body=%s", rec.Code, rec.Body.String())
 	}

@@ -18,11 +18,11 @@ from pathlib import Path
 from alembic import command
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.migrations import _build_config
 
 _ADMIN = {"username": "admin", "password": "Sup3rSecret!"}
 
@@ -37,7 +37,7 @@ def _configure_env(tmp_path: Path, monkeypatch, db_path: Path) -> None:
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    monkeypatch.setattr("movieclaw_api.api.routes.playback.available_backends", lambda: ())
+    monkeypatch.setattr("amby_api.api.routes.playback.available_backends", lambda: ())
 
 
 def _reset_singletons() -> None:
@@ -99,7 +99,7 @@ def test_fresh_install_boots_without_rating_feature(tmp_path: Path, monkeypatch)
     db_path = tmp_path / "fresh.db"
     _configure_env(tmp_path, monkeypatch, db_path)
     try:
-        from movieclaw_api.app import create_app
+        from amby_api.app import create_app
 
         with TestClient(create_app()) as client:
             assert client.post("/api/v1/auth/bootstrap", json=_ADMIN).status_code == 200
@@ -144,7 +144,7 @@ def test_upgrade_from_v0521_preserves_watch_and_favorite_data(
             )
             conn.commit()
 
-        from movieclaw_api.app import create_app
+        from amby_api.app import create_app
 
         with TestClient(create_app()) as client:
             assert client.post("/api/v1/auth/bootstrap", json=_ADMIN).status_code == 200
@@ -222,7 +222,7 @@ def test_existing_c4e8a1d7f293_db_boots_and_preserves_dormant_rating_data(
             )
             conn.commit()
 
-        from movieclaw_api.app import create_app
+        from amby_api.app import create_app
 
         with TestClient(create_app()) as client:
             assert client.post("/api/v1/auth/bootstrap", json=_ADMIN).status_code == 200

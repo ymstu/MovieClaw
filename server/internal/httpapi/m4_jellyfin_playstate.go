@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amby/amby/server/internal/settings"
 	"github.com/go-chi/chi/v5"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
 )
 
 // --- Jellyfin structured refs ---

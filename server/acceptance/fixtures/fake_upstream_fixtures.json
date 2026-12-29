@@ -221,13 +221,13 @@
     {
       "service": "github",
       "method": "GET",
-      "path": "/repos/ymstu/MovieClaw/releases",
+      "path": "/repos/ymstu/Amby/releases",
       "json": []
     },
     {
       "service": "github",
       "method": "GET",
-      "path": "/repos/ymstu/MovieClaw/releases/latest",
+      "path": "/repos/ymstu/Amby/releases/latest",
       "status": 404,
       "json": {
         "message": "Not Found"

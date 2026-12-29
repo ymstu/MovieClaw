@@ -86,7 +86,7 @@ const GAP = 12;
 const MIN_ASPECT = 0.5;
 const MAX_ASPECT = 2;
 
-const DENSITY_STORAGE_KEY = "movieclaw.photo-wall.density";
+const DENSITY_STORAGE_KEY = "amby.photo-wall.density";
 
 function readPhotoWallDensity(): PhotoWallDensity {
   try {

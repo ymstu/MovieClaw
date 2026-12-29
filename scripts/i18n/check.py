@@ -124,7 +124,7 @@ def check_catalogs(warnings: list[str] | None = None) -> list[str]:
     web_parameters = {}
     terms_path = ROOT / "scripts/i18n/terms.json"
     terms = json.loads(terms_path.read_text()) if terms_path.exists() else {}
-    for directory in (ROOT / "apps/web/locales", ROOT / "src/movieclaw_api/locales"):
+    for directory in (ROOT / "apps/web/locales", ROOT / "src/amby_api/locales"):
         paths = list((directory / "zh-Hans").glob("*.json"))
         is_web = directory.parts[-2] == "web"
         for lang, _ in TARGET_LOCALES:
@@ -199,15 +199,15 @@ def check_catalogs(warnings: list[str] | None = None) -> list[str]:
     server_paths = [
         path
         for package in (
-            "movieclaw_api",
-            "movieclaw_playback",
-            "movieclaw_jellyfin",
-            "movieclaw_media",
-            "movieclaw_matcher",
-            "movieclaw_scheduler",
-            "movieclaw_downloader",
-            "movieclaw_tracker",
-            "movieclaw_mcp",
+            "amby_api",
+            "amby_playback",
+            "amby_jellyfin",
+            "amby_media",
+            "amby_matcher",
+            "amby_scheduler",
+            "amby_downloader",
+            "amby_tracker",
+            "amby_mcp",
         )
         for path in (ROOT / "src" / package).rglob("*.py")
     ]
@@ -310,12 +310,12 @@ def check_catalogs(warnings: list[str] | None = None) -> list[str]:
 
 def _parse_desktop_locale_js(path: Path) -> dict[str, str]:
     match = re.search(
-        r"root\.MOVIECLAW_LOCALES\[['\"][^'\"]+['\"]\]\s*=\s*(\{.*\})\s*;",
+        r"root\.AMBY_LOCALES\[['\"][^'\"]+['\"]\]\s*=\s*(\{.*\})\s*;",
         path.read_text(encoding="utf-8"),
         re.S,
     )
     if not match:
-        raise ValueError(f"{path}: missing MOVIECLAW_LOCALES assignment")
+        raise ValueError(f"{path}: missing AMBY_LOCALES assignment")
     data = json.loads(match.group(1))
     if not isinstance(data, dict) or not all(
         isinstance(k, str) and isinstance(v, str) for k, v in data.items()
@@ -334,35 +334,35 @@ def check_client_catalogs() -> list[str]:
             spec.loader.exec_module(gen_mod)
             core_kt = (
                 "apps/android-core/i18n/src/main/kotlin/"
-                "io/movieclaw/core/i18n/generated/CoreStrings.kt"
+                "io/amby/core/i18n/generated/CoreStrings.kt"
             )
             tv_kt = (
                 "apps/android-tv/core/session/src/main/kotlin/"
-                "io/movieclaw/androidtv/i18n/generated/TvStrings.kt"
+                "io/amby/androidtv/i18n/generated/TvStrings.kt"
             )
             mob_kt = (
                 "apps/android/app/src/main/java/"
-                "io/movieclaw/android/i18n/generated/MobileStrings.kt"
+                "io/amby/android/i18n/generated/MobileStrings.kt"
             )
             android_targets = (
                 (
                     ROOT / "apps/android-core/i18n/locales",
                     ROOT / core_kt,
-                    "io.movieclaw.core.i18n",
+                    "io.amby.core.i18n",
                     "CoreStrings",
                     None,
                 ),
                 (
                     ROOT / "apps/android-tv/locales",
                     ROOT / tv_kt,
-                    "io.movieclaw.androidtv.i18n",
+                    "io.amby.androidtv.i18n",
                     "TvStrings",
                     ROOT / "apps/android-tv/app/src/main/res",
                 ),
                 (
                     ROOT / "apps/android/locales",
                     ROOT / mob_kt,
-                    "io.movieclaw.android.i18n",
+                    "io.amby.android.i18n",
                     "MobileStrings",
                     ROOT / "apps/android/app/src/main/res",
                 ),
@@ -445,7 +445,7 @@ def unused_keys() -> list[str]:
     warnings = []
     for base, resources, extension in (
         (ROOT / "apps/web", "locales/zh-Hans", ".tsx"),
-        (ROOT / "src/movieclaw_api", "locales/zh-Hans", ".py"),
+        (ROOT / "src/amby_api", "locales/zh-Hans", ".py"),
     ):
         directories = [base / part for part in ("app", "components", "lib", "themes", "theme-sdk")]
         if extension == ".tsx":
@@ -460,18 +460,18 @@ def unused_keys() -> list[str]:
             if extension == ".tsx"
             else list(base.rglob("*.py"))
         )
-        if base.name == "movieclaw_api":
+        if base.name == "amby_api":
             paths += [
                 path
                 for package in (
-                    "movieclaw_playback",
-                    "movieclaw_jellyfin",
-                    "movieclaw_media",
-                    "movieclaw_matcher",
-                    "movieclaw_scheduler",
-                    "movieclaw_downloader",
-                    "movieclaw_tracker",
-                    "movieclaw_mcp",
+                    "amby_playback",
+                    "amby_jellyfin",
+                    "amby_media",
+                    "amby_matcher",
+                    "amby_scheduler",
+                    "amby_downloader",
+                    "amby_tracker",
+                    "amby_mcp",
                 )
                 for path in (ROOT / "src" / package).rglob("*.py")
             ]
@@ -743,7 +743,7 @@ def baseline() -> dict[str, int]:
     counts = json.loads(
         subprocess.check_output(["node", str(ROOT / "scripts/i18n/web-baseline.mjs")])
     )
-    for path in (ROOT / "src/movieclaw_api").rglob("*.py"):
+    for path in (ROOT / "src/amby_api").rglob("*.py"):
         count = _python_cjk_count(path)
         if count:
             counts[str(path.relative_to(ROOT))] = count
@@ -778,7 +778,7 @@ def baseline() -> dict[str, int]:
             )
             if count:
                 counts[str(path.relative_to(ROOT))] = count
-    mac_transcoder_dir = ROOT / "macos/MovieClawTranscoder/Sources"
+    mac_transcoder_dir = ROOT / "macos/AmbyTranscoder/Sources"
     if mac_transcoder_dir.is_dir():
         for path in mac_transcoder_dir.rglob("*.swift"):
             if path.name.startswith("I18nCatalog"):
@@ -787,8 +787,8 @@ def baseline() -> dict[str, int]:
             if count:
                 counts[str(path.relative_to(ROOT))] = count
     for win_sub in (
-        "windows/MovieClawTranscoder/movieclaw_transcoder",
-        "windows/MovieClawTranscoder/app",
+        "windows/AmbyTranscoder/amby_transcoder",
+        "windows/AmbyTranscoder/app",
     ):
         win_dir = ROOT / win_sub
         if not win_dir.is_dir():

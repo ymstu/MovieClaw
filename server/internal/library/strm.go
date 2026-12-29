@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/procgroup"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/procgroup"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 var strmVideoExts = map[string]bool{
@@ -91,7 +91,7 @@ func strmIsVideoTarget(path string) bool {
 }
 
 // strmParseSource reads a .strm file and returns either a remote URL or a
-// resolved local video path. Mirrors movieclaw_playback.streaming.parse_strm
+// resolved local video path. Mirrors amby_playback.streaming.parse_strm
 // for the location-relevant behavior.
 func strmParseSource(filePath string) (string, bool, string) {
 	f, err := os.Open(filePath)

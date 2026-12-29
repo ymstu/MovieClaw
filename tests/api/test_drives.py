@@ -24,9 +24,9 @@ from functools import partial
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 
@@ -36,8 +36,8 @@ import itertools
 
 import httpx
 
-from movieclaw_sdk import net, plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import net, plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS,
     AccountInfo,
     AuthExpired,
@@ -149,15 +149,15 @@ async def apply(ctx) -> None:
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch):
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.services.drives import accounts, gateway
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.services.drives import accounts, gateway
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'drives.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(accounts, "LOGIN_POLL_S", 0.05)
     monkeypatch.setattr(accounts, "LOGIN_LINGER_S", 60.0)
@@ -180,7 +180,7 @@ def client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -214,8 +214,8 @@ def _scan_login(client: TestClient, device: str = "mini") -> dict:
 
 
 def _raw_row(client: TestClient, account_id: int):
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.drive_account_repo import DriveAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.drive_account_repo import DriveAccountRepository
 
     async def load():
         async with get_database().session() as session:
@@ -226,8 +226,8 @@ def _raw_row(client: TestClient, account_id: int):
 
 
 def _set_token(client: TestClient, account_id: int, token: str) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.drive_account_repo import DriveAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.drive_account_repo import DriveAccountRepository
 
     async def save():
         async with get_database().session() as session:
@@ -241,8 +241,8 @@ def _set_token(client: TestClient, account_id: int, token: str) -> None:
 def _notices(client: TestClient) -> list[str]:
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import SystemNotice
+    from amby_db.engine import get_database
+    from amby_db.models import SystemNotice
 
     async def load():
         async with get_database().session() as session:
@@ -397,8 +397,8 @@ def _set_qps(client: TestClient, account_id: int, qps: float) -> None:
 
 
 def test_rate_limit_pauses_background_and_user_calls_but_not_playback(client) -> None:
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_sdk import drives as dv
+    from amby_api.services.drives import gateway
+    from amby_sdk import drives as dv
 
     account_id = _scan_login(client)["account"]["id"]
     _set_token(client, account_id, "limited")
@@ -429,7 +429,7 @@ def test_rate_limit_pauses_background_and_user_calls_but_not_playback(client) ->
 
 
 def test_every_request_of_a_call_takes_its_own_slot(client) -> None:
-    from movieclaw_api.services.drives import gateway
+    from amby_api.services.drives import gateway
 
     account_id = _scan_login(client)["account"]["id"]
     _set_qps(client, account_id, 20)
@@ -452,12 +452,12 @@ def test_every_request_of_a_call_takes_its_own_slot(client) -> None:
 def test_paging_stops_as_soon_as_the_account_is_rate_limited(client) -> None:
     from datetime import timedelta
 
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import utcnow
-    from movieclaw_db.models.drive_account import DRIVE_STATUS_RATE_LIMITED
-    from movieclaw_db.repositories.drive_account_repo import DriveAccountRepository
-    from movieclaw_sdk import drives as dv
+    from amby_api.services.drives import gateway
+    from amby_db.engine import get_database
+    from amby_db.models import utcnow
+    from amby_db.models.drive_account import DRIVE_STATUS_RATE_LIMITED
+    from amby_db.repositories.drive_account_repo import DriveAccountRepository
+    from amby_sdk import drives as dv
 
     account_id = _scan_login(client)["account"]["id"]
     _set_qps(client, account_id, 10)
@@ -487,8 +487,8 @@ def test_paging_stops_as_soon_as_the_account_is_rate_limited(client) -> None:
 
 
 def test_timeout_counts_time_without_progress(client, monkeypatch) -> None:
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_sdk import drives as dv
+    from amby_api.services.drives import gateway
+    from amby_sdk import drives as dv
 
     account_id = _scan_login(client)["account"]["id"]
     _set_qps(client, account_id, 4)
@@ -517,8 +517,8 @@ def test_timeout_counts_time_without_progress(client, monkeypatch) -> None:
 
 
 def test_background_stops_at_its_share_of_the_daily_budget(client) -> None:
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_sdk import drives as dv
+    from amby_api.services.drives import gateway
+    from amby_sdk import drives as dv
 
     account_id = _scan_login(client)["account"]["id"]
     assert (
@@ -565,7 +565,7 @@ def test_settings_ranges_reset_and_delete(client) -> None:
 
 def test_limiter_lets_playback_jump_the_queue() -> None:
     """限速排队：等待中的调用按优先级放行，播放后到也排在后台前面。"""
-    from movieclaw_api.services.drives.gateway import Priority, _Limiter
+    from amby_api.services.drives.gateway import Priority, _Limiter
 
     async def scenario() -> list[str]:
         limiter = _Limiter()
@@ -587,7 +587,7 @@ def test_limiter_lets_playback_jump_the_queue() -> None:
 
 
 def test_limiter_cancelled_waiter_leaves_the_queue() -> None:
-    from movieclaw_api.services.drives.gateway import Priority, _Limiter
+    from amby_api.services.drives.gateway import Priority, _Limiter
 
     async def scenario() -> bool:
         limiter = _Limiter()

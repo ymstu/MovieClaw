@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-import movieclaw_api.services.media_extract as media_extract
-from movieclaw_db.models import FileSource, FileState, LibraryFile
+import amby_api.services.media_extract as media_extract
+from amby_db.models import FileSource, FileState, LibraryFile
 
 
 def make_file(video: Path, codecs: list[str]) -> LibraryFile:

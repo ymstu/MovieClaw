@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-from movieclaw_api.services.library import skip_segments as service
+from amby_api.services.library import skip_segments as service
 
 
 async def evaluate(args):

@@ -4,7 +4,7 @@ import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { ImageLruPolicy } from '../common/ImageLruPolicy';
 
 /**
- * MovieClaw 业务接口统一错误（对应 iOS 端 Core/Networking/APIClient.swift 的 APIError）。
+ * Amby 业务接口统一错误（对应 iOS 端 Core/Networking/APIClient.swift 的 APIError）。
  *
  * 后端的业务错误已经是可读中文（`message` 字段），原样透出给用户；
  * 网络层失败（断网、超时、证书）在这里换成能行动的中文。
@@ -139,7 +139,7 @@ interface ApiErrorBody {
 export type UnauthorizedHandler = (origin: string, token: string) => void;
 
 /**
- * 分享访客 cookie（`movieclaw_share`）：后端在 `POST /share/{slug}/unlock` 成功后下发，
+ * 分享访客 cookie（`amby_share`）：后端在 `POST /share/{slug}/unlock` 成功后下发，
  * `Path` 限定在 `/api/v1/share/{slug}` 下，后续访客请求（含图片下载）都要原样带回。
  * 鸿蒙 http 模块不管理 cookie，这里放一个静态小罐子，按 origin+Path 前缀匹配。
  */
@@ -179,7 +179,7 @@ interface InflightGet {
 }
 
 /**
- * MovieClaw 业务接口客户端（对应 iOS 端 APIClient）。
+ * Amby 业务接口客户端（对应 iOS 端 APIClient）。
  *
  * 认证用设备令牌（docs/design/login-devices.md）：`POST /auth/device/login` 换一枚长期
  * 令牌，每个请求带 `Authorization: Bearer`。App 是服务端「我的设备」里的一台。
@@ -188,9 +188,9 @@ interface InflightGet {
  * 与 Web 端 `lib/api/*.ts`、iOS 端生成方法逐字一致。
  */
 export class ApiClient {
-  /** 服务器 origin，如 `https://demo.movieclaw.io`（不带末尾斜杠） */
+  /** 服务器 origin，如 `https://demo.amby.io`（不带末尾斜杠） */
   readonly origin: string;
-  /** 当前路由类别（lan/wan/login，双地址选连）：请求带上 X-MovieClaw-Route；login 不带 */
+  /** 当前路由类别（lan/wan/login，双地址选连）：请求带上 X-Amby-Route；login 不带 */
   routeKind: string = 'login';
   private token: string | null;
   private connectTimeoutMs: number;
@@ -223,7 +223,7 @@ export class ApiClient {
 
   /** 所有请求带的 User-Agent，服务端靠它认出「这是原生鸿蒙 App」 */
   private static readonly userAgent: string =
-    `MovieClaw-HarmonyOS/0.1.0 (${deviceInfo.productModel}; ${deviceInfo.osFullName}; build 1)`;
+    `Amby-HarmonyOS/0.1.0 (${deviceInfo.productModel}; ${deviceInfo.osFullName}; build 1)`;
 
   /** 探测类请求（健康检查、启动鉴权）只收紧连接超时，读超时保持默认，慢网下大响应不受影响 */
   constructor(origin: string, token: string | null, connectTimeoutMs?: number, readTimeoutMs?: number) {
@@ -263,7 +263,7 @@ export class ApiClient {
 
   /**
    * 任意 URL 命中的 cookie 串（`name=value; ...`；没有命中返回空）。
-   * RemoteImage 下载 `/share/` 图片时用它带上 `movieclaw_share`（密码解锁后的图片也要鉴权）。
+   * RemoteImage 下载 `/share/` 图片时用它带上 `amby_share`（密码解锁后的图片也要鉴权）。
    */
   static cookieHeaderFor(url: string): string {
     const parts: string[] = [];
@@ -518,9 +518,9 @@ export class ApiClient {
       if (this.token !== null && this.token.length > 0) {
         header['Authorization'] = `Bearer ${this.token}`;
       }
-      // 内外双地址选连（同 iOS X-MovieClaw-Route）：服务端按它区分本次请求走的哪条路
+      // 内外双地址选连（同 iOS X-Amby-Route）：服务端按它区分本次请求走的哪条路
       if (this.routeKind.length > 0 && this.routeKind !== 'login') {
-        header['X-MovieClaw-Route'] = this.routeKind;
+        header['X-Amby-Route'] = this.routeKind;
       }
       const cookie: string = ApiClient.cookieHeaderFor(fullUrl);
       if (cookie.length > 0) {

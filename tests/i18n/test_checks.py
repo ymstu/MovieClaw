@@ -19,7 +19,7 @@ def catalog(tmp_path, monkeypatch):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(value, ensure_ascii=False))
 
-    for directory in ("apps/web/locales", "src/movieclaw_api/locales"):
+    for directory in ("apps/web/locales", "src/amby_api/locales"):
         base = tmp_path / directory
         write(base / "zh-Hans/common.json", {"greeting": "你好 {count}"})
         write(base / "en/common.json", {"greeting": "Hello {count}"})
@@ -83,7 +83,7 @@ def test_rejects_invalid_german_web_translations(catalog, german, expected):
 
 def test_rejects_unknown_server_key(catalog):
     root, _ = catalog
-    (root / "src/movieclaw_api/example.py").write_text('t("common.missing")')
+    (root / "src/amby_api/example.py").write_text('t("common.missing")')
     assert any("unknown key common.missing" in error for error in check.check_catalogs())
 
 
@@ -101,7 +101,7 @@ def test_rejects_unknown_server_key(catalog):
 )
 def test_stored_and_notification_references_are_checked(catalog, source):
     root, _ = catalog
-    (root / "src/movieclaw_api/example.py").write_text(source)
+    (root / "src/amby_api/example.py").write_text(source)
     assert any("unknown key" in error for error in check.check_catalogs())
 
 
@@ -114,8 +114,8 @@ def test_server_chinese_migration_is_locked(catalog):
 def test_unused_keys_are_review_hints_and_glossary_is_enforced(catalog):
     root, write = catalog
     assert any("common.greeting" in warning for warning in check.unused_keys())
-    (root / "src/movieclaw_api/example.py").write_text('t("common.greeting", count=1)')
-    assert not any("src/movieclaw_api" in warning for warning in check.unused_keys())
+    (root / "src/amby_api/example.py").write_text('t("common.greeting", count=1)')
+    assert not any("src/amby_api" in warning for warning in check.unused_keys())
     write(root / "scripts/i18n/terms.json", {"你好 {count}": ["greetings {count}"]})
     assert "Glossary mismatch: common.greeting" in check.check_catalogs()
 
@@ -123,16 +123,16 @@ def test_unused_keys_are_review_hints_and_glossary_is_enforced(catalog):
 def test_ratchet_excludes_logs_and_honors_swift_data_exemptions(catalog, monkeypatch):
     root, _ = catalog
     monkeypatch.setattr(check.subprocess, "check_output", lambda *args, **kwargs: b"{}")
-    (root / "src/movieclaw_api/example.py").write_text(
+    (root / "src/amby_api/example.py").write_text(
         'logger.info("中文日志")\nraise BadRequestException("需要登录")\n'
     )
     swift = root / "apps/apple/Shared/UI.swift"
     swift.parent.mkdir(parents=True)
     swift.write_text('Text("展示")\n// i18n-ignore: protocol data\nlet data = "中文数据"\n')
-    tests = root / "apps/apple/MovieClawTests/Example.swift"
+    tests = root / "apps/apple/AmbyTests/Example.swift"
     tests.parent.mkdir(parents=True)
     tests.write_text('let expected = "中文断言"')
-    assert check.baseline() == {"apps/apple/Shared/UI.swift": 1, "src/movieclaw_api/example.py": 1}
+    assert check.baseline() == {"apps/apple/Shared/UI.swift": 1, "src/amby_api/example.py": 1}
 
 
 @pytest.mark.parametrize(
@@ -170,7 +170,7 @@ def test_apple_chinese_migration_is_locked(catalog, path, prefix):
 )
 def test_literal_call_parameters_are_checked(catalog, source):
     root, _ = catalog
-    (root / "src/movieclaw_api/example.py").write_text(source)
+    (root / "src/amby_api/example.py").write_text(source)
     assert any(
         "call parameters differ: common.greeting" in error for error in check.check_catalogs()
     )
@@ -178,7 +178,7 @@ def test_literal_call_parameters_are_checked(catalog, source):
 
 def test_provider_extent_references_are_checked(catalog):
     root, _ = catalog
-    provider = root / "src/movieclaw_media/example.py"
+    provider = root / "src/amby_media/example.py"
     provider.parent.mkdir(parents=True)
     provider.write_text('card.extent_key = "common.missing"')
     assert any("unknown key common.missing" in error for error in check.check_catalogs())
@@ -189,7 +189,7 @@ def test_provider_extent_references_are_checked(catalog):
 )
 def test_matcher_presentation_references_are_checked(catalog, source):
     root, _ = catalog
-    path = root / "src/movieclaw_matcher/example.py"
+    path = root / "src/amby_matcher/example.py"
     path.parent.mkdir(parents=True)
     path.write_text(source)
     assert any(
@@ -200,13 +200,13 @@ def test_matcher_presentation_references_are_checked(catalog, source):
 
 def test_scheduler_description_references_are_checked(catalog):
     root, _ = catalog
-    folder = root / "src/movieclaw_scheduler"
+    folder = root / "src/amby_scheduler"
     folder.mkdir(parents=True)
     (folder / "tasks.py").write_text('register_task("task", description_key="common.missing")')
     assert any("unknown key common.missing" in error for error in check.check_catalogs())
 
 
-@pytest.mark.parametrize("package", ["movieclaw_downloader", "movieclaw_tracker"])
+@pytest.mark.parametrize("package", ["amby_downloader", "amby_tracker"])
 @pytest.mark.parametrize("source", [
     'DomainError("raw", message_key="common.missing")',
     'DomainError("raw", message_key="common.greeting", params={"wrong": 1})',
@@ -225,22 +225,22 @@ def test_domain_error_provenance_keys_and_parameters_are_checked(catalog, packag
 @pytest.mark.parametrize("reference", ["common.greeting", "greeting"])
 def test_unused_hints_recognize_scoped_references(catalog, reference):
     root, _ = catalog
-    (root / "src/movieclaw_api/example.py").write_text(f't("{reference}", count=1)')
-    assert not any("src/movieclaw_api" in warning for warning in check.unused_keys())
+    (root / "src/amby_api/example.py").write_text(f't("{reference}", count=1)')
+    assert not any("src/amby_api" in warning for warning in check.unused_keys())
 
 
 def test_unused_hints_require_a_whole_quoted_reference(catalog):
     root, _ = catalog
-    (root / "src/movieclaw_api/example.py").write_text(
+    (root / "src/amby_api/example.py").write_text(
         't("common.greetingExtra")\nt("notcommon.greeting")'
     )
-    assert any("src/movieclaw_api:common.greeting" in warning for warning in check.unused_keys())
+    assert any("src/amby_api:common.greeting" in warning for warning in check.unused_keys())
 
 
 def test_unused_hints_recognize_references_inside_another_quoted_string(catalog):
     root, _ = catalog
-    (root / "src/movieclaw_api/example.py").write_text('source = "t(\'greeting\')"')
-    assert not any("src/movieclaw_api" in warning for warning in check.unused_keys())
+    (root / "src/amby_api/example.py").write_text('source = "t(\'greeting\')"')
+    assert not any("src/amby_api" in warning for warning in check.unused_keys())
 
 
 def test_desktop_and_extension_client_catalogs_are_validated(catalog):
@@ -254,7 +254,7 @@ def test_desktop_and_extension_client_catalogs_are_validated(catalog):
         ("es", "Página {page}"),
     ):
         (desktop_dir / f"{loc}.js").write_text(
-            f'(() => {{ root.MOVIECLAW_LOCALES["{loc}"] = {{"common.page": "{msg}"}}; }})();',
+            f'(() => {{ root.AMBY_LOCALES["{loc}"] = {{"common.page": "{msg}"}}; }})();',
             encoding="utf-8",
         )
     for folder, msg in (
@@ -273,7 +273,7 @@ def test_desktop_and_extension_client_catalogs_are_validated(catalog):
 
     # Introduce CJK leak & parameter mismatch in Desktop es.js and zh_TW divergence in Extension
     (desktop_dir / "es.js").write_text(
-        '(() => { root.MOVIECLAW_LOCALES["es"] = {"common.page": "页 {wrong}"}; })();',
+        '(() => { root.AMBY_LOCALES["es"] = {"common.page": "页 {wrong}"}; })();',
         encoding="utf-8",
     )
     write(
@@ -306,21 +306,21 @@ def test_ratchet_covers_android_desktop_and_transcoder_clients(catalog, monkeypa
     js.parent.mkdir(parents=True)
     js.write_text('console.error("中文控制台");\nconst title = "未迁移标题";\n', encoding="utf-8")
 
-    mac_catalog = root / "macos/MovieClawTranscoder/Sources/I18nCatalogUI.swift"
+    mac_catalog = root / "macos/AmbyTranscoder/Sources/I18nCatalogUI.swift"
     mac_catalog.parent.mkdir(parents=True)
     mac_catalog.write_text('let zh = "简体中文目录"', encoding="utf-8")
-    mac_ui = root / "macos/MovieClawTranscoder/Sources/MenuBar.swift"
+    mac_ui = root / "macos/AmbyTranscoder/Sources/MenuBar.swift"
     mac_ui.write_text('let label = "未迁移菜单"', encoding="utf-8")
 
-    win_catalog = root / "windows/MovieClawTranscoder/app/i18n.py"
+    win_catalog = root / "windows/AmbyTranscoder/app/i18n.py"
     win_catalog.parent.mkdir(parents=True)
     win_catalog.write_text('ZH = {"k": "简体中文"}', encoding="utf-8")
-    win_ui = root / "windows/MovieClawTranscoder/app/tray.py"
+    win_ui = root / "windows/AmbyTranscoder/app/tray.py"
     win_ui.write_text('"""中文模块说明"""\nlabel = "未迁移托盘"\n', encoding="utf-8")
 
     assert check.baseline() == {
         "apps/android/app/src/main/java/Example.kt": 1,
         "apps/desktop/ui/app.js": 1,
-        "macos/MovieClawTranscoder/Sources/MenuBar.swift": 1,
-        "windows/MovieClawTranscoder/app/tray.py": 1,
+        "macos/AmbyTranscoder/Sources/MenuBar.swift": 1,
+        "windows/AmbyTranscoder/app/tray.py": 1,
     }

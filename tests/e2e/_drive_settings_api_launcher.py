@@ -2,8 +2,8 @@
 
 from tests.e2e._ai_settings_api_launcher import app  # noqa: F401
 
-from movieclaw_api.services import media_discover
-from movieclaw_api.services.library import scan
+from amby_api.services import media_discover
+from amby_api.services.library import scan
 
 scan.get_tmdb_client = media_discover.get_tmdb_client
 
@@ -14,12 +14,12 @@ async def install_prepared_clip(payload: dict):
     import shutil
     from pathlib import Path
 
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.services.reels import clips
-    from movieclaw_api.services.reels.segments import ReelSegment
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_api.core.config import get_settings
+    from amby_api.services.reels import clips
+    from amby_api.services.reels.segments import ReelSegment
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile, MediaItem
+    from amby_db.repositories.library_repo import LibraryRepository
 
     source = Path(payload["path"]).resolve()
     assert source.is_relative_to(Path(get_settings().data_dir).resolve())

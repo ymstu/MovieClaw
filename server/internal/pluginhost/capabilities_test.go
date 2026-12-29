@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/events"
+	"github.com/amby/amby/server/internal/events"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -155,7 +155,7 @@ func TestHostCapabilitiesAndPermissionGating(t *testing.T) {
 	if err != nil || string(asset.Data) != "<h1>Hello</h1>" || asset.ContentType == "" || asset.ETag == "" {
 		t.Fatalf("web file = %+v err=%v", asset, err)
 	}
-	if _, err := h.svc.WebFile(ctx, "com.example.host", "../movieclaw.db"); err == nil {
+	if _, err := h.svc.WebFile(ctx, "com.example.host", "../amby.db"); err == nil {
 		t.Fatal("expected web traversal rejection")
 	}
 	rendered, err := h.svc.RenderPage(ctx, "com.example.host", "settings")

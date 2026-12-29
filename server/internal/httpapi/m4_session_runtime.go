@@ -19,9 +19,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/procgroup"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/procgroup"
 )
 
 const (

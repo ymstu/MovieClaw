@@ -1,7 +1,7 @@
 package httpapi
 
 import (
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/cryptox"
 )
 
 func signPushImageToken(secret, rawURL string, exp int64) (string, error) {

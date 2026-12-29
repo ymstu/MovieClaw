@@ -1,7 +1,7 @@
 import SwiftUI
 
 // iPhone、Apple TV 与 Mac 的播放器共用的两块：引擎画面的宿主、进度条缩略图。
-// 其余与系统打交道的桥（隔空播放、系统音量、方向锁、屏幕亮度）只有 iPhone 有，留在 MovieClaw/Features/Player。
+// 其余与系统打交道的桥（隔空播放、系统音量、方向锁、屏幕亮度）只有 iPhone 有，留在 Amby/Features/Player。
 
 /// 引擎渲染表面的宿主：把引擎的 UIView 原样塞进 SwiftUI（按引擎实例区分，换引擎即换视图）。
 #if canImport(UIKit)

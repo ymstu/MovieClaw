@@ -1,7 +1,7 @@
-// Package discover 是局域网里找 movieclaw 的最后一招。
+// Package discover 是局域网里找 amby 的最后一招。
 //
 // 协议见 docs/design/lan-discovery.md：往 UDP 7359 广播两句询问——自家的
-// `who is MovieClawServer?`（应答一组按可信度排好的地址）与 Jellyfin 的
+// `who is AmbyServer?`（应答一组按可信度排好的地址）与 Jellyfin 的
 // `who is JellyfinServer?`（v0.40.0 及更早的服务器只认这一句，应答一个 Address）。
 // 按实例 ID 合并多网卡应答；旧应答没有 ID 时按来源 IP 合并。
 //
@@ -22,7 +22,7 @@ import (
 )
 
 // probes 是服务端认的两句暗号（大小写不敏感），自家的在前。
-var probes = []string{"who is MovieClawServer?", "who is JellyfinServer?"}
+var probes = []string{"who is AmbyServer?", "who is JellyfinServer?"}
 
 // defaultPort 是 docker-compose 默认映射的对外端口。
 const defaultPort = 3000
@@ -63,7 +63,7 @@ func parseReply(data []byte) (reply, bool) {
 		value, _ := raw[key].(string)
 		return value
 	}
-	if text("type") == "movieclaw.discovery" {
+	if text("type") == "amby.discovery" {
 		list, _ := raw["addresses"].([]any)
 		var addresses []string
 		for _, item := range list {

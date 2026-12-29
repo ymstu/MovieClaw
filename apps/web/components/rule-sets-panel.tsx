@@ -376,7 +376,7 @@ function scopeSummary(rules: ScopeRule[], options: RoutingOptions | null, locale
 /** 分辨率可选项（词表归一值里的常用档；其余档位罕见，需要时再扩）。 */
 const RESOLUTION_OPTIONS = ["2160p", "1080p", "720p"];
 
-// 语言值与 movieclaw_enrich.lang_decl 的 BCP 47 输出对齐；任一命中即过。
+// 语言值与 amby_enrich.lang_decl 的 BCP 47 输出对齐；任一命中即过。
 // "zh" 前缀匹配简/繁/未标简繁的一切中文声明——日常"要中文字幕"选它就够
 function subLangOptions(locale: AppLocale) {
   const t = appTranslator(locale);
@@ -424,7 +424,7 @@ const HDR_OPTIONS = ["DV", "HDR10+", "HDR10", "HLG", "SDR"];
 
 /**
  * 只能「排除」的 HDR 项：它不是标题里的记号，而是后端按命名约定与站点标记得出的判定
- * （movieclaw_matcher.formats）。「DV P5」= 只标了 DV、没有 HDR10 兼容层的杜比视界
+ * （amby_matcher.formats）。「DV P5」= 只标了 DV、没有 HDR10 兼容层的杜比视界
  * （Profile 5），服务器转码会偏绿偏紫；与「DV」（整类）不同，带 HDR10 兼容层的 P8/P7 不受影响。
  * 「只要 P5」没有意义，所以它不进三态循环，只在「不限 ↔ 排除」之间切。
  */

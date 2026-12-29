@@ -16,9 +16,9 @@
 
 | 职责 | 实现 |
 |---|---|
-| 纯决策、品质比较、预测窗口 | `src/movieclaw_matcher/smart.py` |
-| 冻结输入的精确回放与同候选比较 | `src/movieclaw_matcher/smart_replay.py` |
-| 按观测时间推进三套独立策略 | `src/movieclaw_matcher/smart_replay_events.py` |
+| 纯决策、品质比较、预测窗口 | `src/amby_matcher/smart.py` |
+| 冻结输入的精确回放与同候选比较 | `src/amby_matcher/smart_replay.py` |
+| 按观测时间推进三套独立策略 | `src/amby_matcher/smart_replay_events.py` |
 | 类型设置、订阅快照 | `services/subscription/smart_profiles.py`、`core.py` |
 | 候选缓存、版本跟随、等待状态、人工操作 | `services/subscription/smart_selection.py` |
 | 原子认领、提交指纹、恢复对账 | `services/subscription/smart_submission.py`、`dispatch.py` |
@@ -27,7 +27,7 @@
 | 设置与状态页面 | `apps/web/components/smart-subscription-settings.tsx`、`smart-subscription-status.tsx` |
 | 数据迁移 | `alembic/versions/20261007_1200_e7f4a1c9b203_smart_subscription.py` |
 
-服务文件路径均位于 `src/movieclaw_api/` 下。智能模式不创建隐藏规则组，不调用模型决定下载、替换或删除。
+服务文件路径均位于 `src/amby_api/` 下。智能模式不创建隐藏规则组，不调用模型决定下载、替换或删除。
 
 ## 3 需求追踪
 
@@ -103,7 +103,7 @@
 命令行入口：
 
 ```sh
-python -m movieclaw_matcher.smart_replay_events events.json --output report.json
+python -m amby_matcher.smart_replay_events events.json --output report.json
 ```
 
 输入包含 `policy`、`rules`、`events`、`end_at`，可选 `episode`、`following`。事件结构和可复现样例见模块说明及 `tests/matcher/test_smart.py` 中的序列回放测试。
@@ -124,7 +124,7 @@ python -m movieclaw_matcher.smart_replay_events events.json --output report.json
 
 后端回归有 6 条 aiosqlite 测试线程在事件循环结束后返回的警告。测试断言没有失败，但不能把本轮称为零警告。真实下载器和浏览器专项分别通过。生产构建仍提示现有非本次改动组件的 lint 警告。
 
-本机证据保存在 `/tmp/movieclaw-smart-final-regression.log`、`/tmp/movieclaw-smart-real-final.log`、`/tmp/movieclaw-smart-browser-final.log`、`/tmp/movieclaw-smart-build-final.log`、`/tmp/movieclaw-smart-web-tests-final.log`。四张稳定页面截图位于 `/tmp/movieclaw-smart-evidence/`。这些是本地运行证据，长期复现以仓库中的测试为准。
+本机证据保存在 `/tmp/amby-smart-final-regression.log`、`/tmp/amby-smart-real-final.log`、`/tmp/amby-smart-browser-final.log`、`/tmp/amby-smart-build-final.log`、`/tmp/amby-smart-web-tests-final.log`。四张稳定页面截图位于 `/tmp/amby-smart-evidence/`。这些是本地运行证据，长期复现以仓库中的测试为准。
 
 ```sh
 python -m pytest tests/matcher tests/api/test_smart*.py \
@@ -134,7 +134,7 @@ python -m pytest tests/matcher tests/api/test_smart*.py \
   tests/api/test_rule_set_scope.py tests/api/test_subscription_release_forecast.py \
   tests/api/test_release_forecast_prefilter.py tests/api/test_library_duplicates_e2e.py \
   tests/api/test_subscription_scope_migration.py -m 'not integration' -o addopts='' -q
-MOVIECLAW_SMART_LAB=1 python -m pytest tests/api/test_smart_downloader_lab.py -m integration
+AMBY_SMART_LAB=1 python -m pytest tests/api/test_smart_downloader_lab.py -m integration
 python -m pytest tests/e2e/test_smart_subscription_browser.py -m integration
 pnpm --filter web test
 pnpm --filter web exec tsc --noEmit

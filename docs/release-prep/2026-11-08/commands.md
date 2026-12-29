@@ -15,7 +15,7 @@ for tag in \
   androidtv-v0.7.4 \
   windows-v0.1.3
 do
-  gh api repos/movieclaw/MovieClaw/git/refs \
+  gh api repos/amby/Amby/git/refs \
     -f ref="refs/tags/$tag" \
     -f sha="$SHA"
 done
@@ -32,17 +32,17 @@ for tag in \
   androidtv-v0.7.4 \
   windows-v0.1.3
 do
-  gh release view "$tag" --repo movieclaw/MovieClaw \
+  gh release view "$tag" --repo amby/Amby \
     --json tagName,isDraft,isPrerelease,name,url
 done
 
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 `releases/latest` 此时仍应是 `v0.49.0`。然后创建服务器 tag：
 
 ```bash
-gh api repos/movieclaw/MovieClaw/git/refs \
+gh api repos/amby/Amby/git/refs \
   -f ref="refs/tags/v0.49.1" \
   -f sha="$SHA"
 ```
@@ -50,9 +50,9 @@ gh api repos/movieclaw/MovieClaw/git/refs \
 核对服务器 Release 与 latest：
 
 ```bash
-gh release view v0.49.1 --repo movieclaw/MovieClaw \
+gh release view v0.49.1 --repo amby/Amby \
   --json tagName,isDraft,isPrerelease,name,url
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 预期：`v0.49.1` 公开、不是 prerelease，并且是 latest。Docker 镜像应有 `v0.49.1`、`runtime-25`、`latest`。

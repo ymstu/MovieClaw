@@ -58,11 +58,11 @@ async def _run(db: Path, endpoints: list[str], rounds: int, trace: bool) -> None
     import httpx
     from sqlalchemy import event
 
-    from movieclaw_api.app import create_app
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.settings import init_setting_store
-    from movieclaw_db.crypto import init_secret_box
-    from movieclaw_db.engine import init_db
+    from amby_api.app import create_app
+    from amby_api.core.config import get_settings
+    from amby_api.settings import init_setting_store
+    from amby_db.crypto import init_secret_box
+    from amby_db.engine import init_db
 
     database = init_db(get_settings().database_url)
     init_secret_box(None, db.parent / "bench.key")

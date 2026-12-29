@@ -6,7 +6,7 @@ function trimTrailingSlash(value: string): string {
 }
 
 const apiBaseUrl = trimTrailingSlash(process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || "/api/v1");
-const proxyTarget = trimTrailingSlash(process.env.MOVIECLAW_API_PROXY_TARGET?.trim() || "http://127.0.0.1:8000");
+const proxyTarget = trimTrailingSlash(process.env.AMBY_API_PROXY_TARGET?.trim() || "http://127.0.0.1:8000");
 
 const nextConfig: NextConfig = {
   // 构建目录可用环境变量覆盖：并行的第二个 dev server（如会话内浏览器预览）
@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   // 关闭左下角 Next.js 开发指示器（dev tools 浮动按钮）
   devIndicators: false,
   async headers() {
-    // 页面侧安全头。后端另有一份（src/movieclaw_api/middleware.py）：容器内
+    // 页面侧安全头。后端另有一份（src/amby_api/middleware.py）：容器内
     // nginx 把 /api/v1 与 Jellyfin 命名空间直接转给后端，不经过 Next，
     // 两边都设才没有缺口。
     //
@@ -67,7 +67,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     // API 走同源路径时，由 Next 服务器反代到后端。开发和生产（单容器部署，
     // 前端进程反代到同容器内 127.0.0.1:8000 的后端）都依赖这条规则，
-    // 因此不再按 NODE_ENV 区分。反代目标在构建时通过 MOVIECLAW_API_PROXY_TARGET 固化。
+    // 因此不再按 NODE_ENV 区分。反代目标在构建时通过 AMBY_API_PROXY_TARGET 固化。
     if (!apiBaseUrl.startsWith("/")) {
       return [];
     }

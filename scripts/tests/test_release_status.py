@@ -17,7 +17,7 @@ class ReleaseStatusTest(unittest.TestCase):
             "apps/apple/project.yml": 'settings:\n  base:\n    MARKETING_VERSION: "0.7.1"\n',
             "apps/android/version.properties": "# 注释\nversionName=0.3.2\nversionCode=30000006\n",
             "apps/desktop/src-tauri/Cargo.toml": '[package]\nname = "d"\nversion = "0.1.0"\n',
-            "macos/MovieClawTranscoder/Resources/Info.plist": (
+            "macos/AmbyTranscoder/Resources/Info.plist": (
                 '<?xml version="1.0"?><plist version="1.0"><dict>'
                 "<key>CFBundleShortVersionString</key><string>0.34.0</string></dict></plist>"
             ),

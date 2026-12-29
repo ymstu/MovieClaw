@@ -8,10 +8,10 @@ import asyncio
 import json
 import sys
 
-from movieclaw_api.schemas.search import TorrentHit
-from movieclaw_db.engine import Database
-from movieclaw_db.repositories.search_history_repo import SearchHistoryRepository
-from movieclaw_enrich import TorrentAttrs
+from amby_api.schemas.search import TorrentHit
+from amby_db.engine import Database
+from amby_db.repositories.search_history_repo import SearchHistoryRepository
+from amby_enrich import TorrentAttrs
 
 
 async def seed(database_url: str) -> None:

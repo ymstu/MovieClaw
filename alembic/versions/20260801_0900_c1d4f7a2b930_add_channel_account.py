@@ -2,7 +2,7 @@
 
 IM 通道账号表(微信为首个通道):扫码绑定后的凭据(SecretBox 密文)、
 就近接入地址、收消息增量游标与白名单用户。设计背景见
-movieclaw_db.models.channel_account 模块头。
+amby_db.models.channel_account 模块头。
 
 Revision ID: c1d4f7a2b930
 Revises: b9c2e5a0f718

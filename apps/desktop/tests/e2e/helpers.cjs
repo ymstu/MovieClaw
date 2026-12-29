@@ -49,25 +49,25 @@ async function openDesktop(page, request, options = {}) {
           if (command === 'download_update') {
             const start = await fetch('/__test/update/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
             const initial = await start.json(); fixtureDownloadId = initial.downloadId;
-            f.emit('movieclaw:update-progress', { ...initial, version: args.version, state: 'downloading', received: 0, total: 0 });
+            f.emit('amby:update-progress', { ...initial, version: args.version, state: 'downloading', received: 0, total: 0 });
           }
           const response = await fetch('/__test/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command, args, fixtureDownloadId }) });
           const result = await response.json();
           if (!response.ok) {
-            if (command === 'download_update') f.emit('movieclaw:update-progress', { downloadId: fixtureDownloadId, version: args.version, state: result.code === 'DOWNLOAD_CANCELLED' ? 'cancelled' : 'error', received: 0, total: 0 });
+            if (command === 'download_update') f.emit('amby:update-progress', { downloadId: fixtureDownloadId, version: args.version, state: result.code === 'DOWNLOAD_CANCELLED' ? 'cancelled' : 'error', received: 0, total: 0 });
             throw JSON.stringify(result);
           }
-          if (command === 'download_update') f.emit('movieclaw:update-progress', { downloadId: result.downloadId, version: args.version, state: 'ready', received: result.size, total: result.size });
+          if (command === 'download_update') f.emit('amby:update-progress', { downloadId: result.downloadId, version: args.version, state: 'ready', received: result.size, total: result.size });
           return result;
         }
         if (command.startsWith('native_') && nativeAuth) {
-          const activeLang = f.locale || window.MovieClawI18n?.getLocale?.() || 'zh-Hans';
+          const activeLang = f.locale || window.AmbyI18n?.getLocale?.() || 'zh-Hans';
           const response = await fetch('/__test/native', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Accept-Language': activeLang,
-              'X-MovieClaw-Timezone': f.timezone || 'UTC',
+              'X-Amby-Timezone': f.timezone || 'UTC',
             },
             body: JSON.stringify({ command, args }),
           });
@@ -86,11 +86,11 @@ async function openDesktop(page, request, options = {}) {
             }
             if (target.startsWith('/__stream__')) target = new URLSearchParams(target.split('?')[1]).get('url');
             const url = target.startsWith('http') ? target : location.origin + (target.startsWith('/api/') ? target : '/api/v1' + target);
-            const activeLang = f.locale || window.MovieClawI18n?.getLocale?.() || 'zh-Hans';
+            const activeLang = f.locale || window.AmbyI18n?.getLocale?.() || 'zh-Hans';
             const mergedHeaders = {
               'Content-Type': 'application/json',
               'Accept-Language': activeLang,
-              'X-MovieClaw-Timezone': f.timezone || 'UTC',
+              'X-Amby-Timezone': f.timezone || 'UTC',
               ...args.headers,
             };
             const response = await fetch(url, { method: args.method, body: args.body,

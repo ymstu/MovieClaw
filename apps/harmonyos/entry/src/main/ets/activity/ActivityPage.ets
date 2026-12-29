@@ -8,7 +8,7 @@ import { AppFooter } from '../common/AppFooter';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { EventStream, ServerEvent, StreamHandle } from '../common/EventStream';
 import { JobProgressView, JobView, JobWorkerHealthView, JobDismissAllView, PlaybackHistoryView, PlaybackLogEntryView, MediaActivityView, ActivePlaybackSessionView, ActiveFileDownloadView, PlaybackWatchStatsView, PlaybackStatsTotals, PlaybackStatsDayRow, MediaActivityTarget, DownloadTaskView, DownloadTaskSourceView } from '../api/Models';
 import { ActivityTasksParams } from './ActivityTasksPage';
@@ -108,7 +108,7 @@ export struct ActivityPage {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -188,7 +188,7 @@ export struct ActivityPage {
 
   /** 最近播放：只露最近几条，和 iOS 一样「历史与统计只露一小段」 */
   private async loadPlays(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -203,7 +203,7 @@ export struct ActivityPage {
 
   /** 正在播放 / 正在下载的快照 */
   private async loadLive(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -216,7 +216,7 @@ export struct ActivityPage {
 
   /** 下载器任务（与 jobs 一起撑起「需要处理 / 进行中」两段） */
   private async loadDownloads(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -232,7 +232,7 @@ export struct ActivityPage {
 
   /** 观看统计：活动页只露一张 7 天摘要卡，完整统计在二级页（还没做） */
   private async loadStats(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -245,7 +245,7 @@ export struct ActivityPage {
 
   /** jobs + worker 健康（事件流与兜底轮询都只刷这一段，不打扰其余段）。 */
   private async loadJobs(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -269,7 +269,7 @@ export struct ActivityPage {
 
   /** 首次进入 / 下拉刷新：jobs + 其余段（最近播放 / 正在播放与下载 / 观看统计）。 */
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api !== null) {
       HandoffCenter.ensureChecked(api).then((ok: boolean): void => {
         this.aiAvailable = ok;
@@ -284,7 +284,7 @@ export struct ActivityPage {
   }
 
   private async handoffJobToAi(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }
@@ -454,7 +454,7 @@ export struct ActivityPage {
   }
 
   private async endPlayback(deviceId: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busyDevice.length > 0) {
       return;
     }
@@ -495,7 +495,7 @@ export struct ActivityPage {
   }
 
   private async revokeDevice(deviceId: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busyDevice.length > 0) {
       return;
     }
@@ -694,7 +694,7 @@ export struct ActivityPage {
   }
 
   private async dismissAllFailed(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.dismissingAll) {
       return;
     }
@@ -711,7 +711,7 @@ export struct ActivityPage {
   }
 
   private async retry(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }
@@ -728,7 +728,7 @@ export struct ActivityPage {
   }
 
   private async dismiss(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }
@@ -763,7 +763,7 @@ export struct ActivityPage {
   }
 
   private async cancel(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }
@@ -1910,7 +1910,7 @@ export struct ActivityPage {
 
   /** 换种：给卡住/出错的下载换一个同品质的种子源（对应 iOS `replace`） */
   private async replaceTask(task: DownloadTaskView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const downloaderId: number | null = task.downloader_id ?? null;
     if (api === null || downloaderId === null || this.acting.length > 0) {
       return;
@@ -1959,7 +1959,7 @@ export struct ActivityPage {
   }
 
   private async deleteTask(downloaderId: number, infoHash: string, deleteFiles: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }
@@ -2287,7 +2287,7 @@ export struct ActivityPage {
 
   /** 撤销忽略：被忽略的失败任务回到「需要处理」（对应 iOS undismiss） */
   private async undismiss(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }

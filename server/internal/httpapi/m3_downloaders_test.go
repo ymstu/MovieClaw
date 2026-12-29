@@ -302,7 +302,7 @@ func TestDownloaderConflictsAndStaleRecovery(t *testing.T) {
 func TestDownloaderLimitsAndTasks(t *testing.T) {
 	f, srv := newFakeQB(t)
 	f.torrents = []map[string]any{
-		{"hash": "ABCDEF0123456789ABCDEF0123456789ABCDEF01", "name": "Movie.2024.1080p", "progress": 0.5, "size": 1000, "dlspeed": 10, "upspeed": 2, "uploaded": 5, "completed": 500, "eta": 100, "state": "downloading", "save_path": "/downloads", "category": "movieclaw", "amount_left": 500, "content_path": "/downloads/Movie"},
+		{"hash": "ABCDEF0123456789ABCDEF0123456789ABCDEF01", "name": "Movie.2024.1080p", "progress": 0.5, "size": 1000, "dlspeed": 10, "upspeed": 2, "uploaded": 5, "completed": 500, "eta": 100, "state": "downloading", "save_path": "/downloads", "category": "amby", "amount_left": 500, "content_path": "/downloads/Movie"},
 	}
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/amby/amby/server/internal/apperr"
 )
 
 const (

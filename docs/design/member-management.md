@@ -11,7 +11,7 @@
 
 ## 0. 定位与第一性
 
-**问题**：movieclaw 当前是严格的单管理员系统——登录即全权限。但媒体库产品的
+**问题**：amby 当前是严格的单管理员系统——登录即全权限。但媒体库产品的
 真实使用形态是家庭共享：部署者（管理员）把系统分给家人朋友用，这些人需要
 浏览、播放、点播（订阅），却绝不应该碰到站点凭据、下载器、AI 助手（内含
 bash）、文件系统浏览这些等价于服务器控制权的功能。
@@ -45,10 +45,10 @@ bash）、文件系统浏览这些等价于服务器控制权的功能。
 |---|---|---|
 | 路由三区挂载（公开/插件/受保护） | `api/router.py:48-84` | 加权限层只需把受保护区再分两组，改动集中在一个文件 |
 | "匿名必 401"守护测试（真发请求遍历 OpenAPI） | `tests/api/test_auth.py:231` | 模式可原样复制为 403 守护测试 |
-| 启动自动迁移 | `movieclaw_db/migrations.py:34` | 用户升级镜像即得新表，无手工步骤 |
-| Jellyfin 协议天生多用户（UserDto/Policy/EnabledFolders） | `movieclaw_jellyfin/identity.py:53` | 播放侧多用户几乎是"把硬编码换成真数据" |
+| 启动自动迁移 | `amby_db/migrations.py:34` | 用户升级镜像即得新表，无手工步骤 |
+| Jellyfin 协议天生多用户（UserDto/Policy/EnabledFolders） | `amby_jellyfin/identity.py:53` | 播放侧多用户几乎是"把硬编码换成真数据" |
 | `playback_state` 预留注释"将来加列即可" | `models/playback_state.py:21` | 作者已为 per-user 化留了口子 |
-| 领域层解耦（media_item 全局锚、playback 协议无关） | `movieclaw_playback/` | 加 member 维度不会外溢到元数据层 |
+| 领域层解耦（media_item 全局锚、playback 协议无关） | `amby_playback/` | 加 member 维度不会外溢到元数据层 |
 
 **必须正面处理的约束**：
 
@@ -60,7 +60,7 @@ bash）、文件系统浏览这些等价于服务器控制权的功能。
 | 登录限速是全局单个计数器 | `services/auth.py:107` | 按用户名分桶，否则一个成员输错密码锁住全家（§3.3） |
 | PAT / Agent 令牌与管理员完全同权 | `services/auth.py:278-337` | PAT 创建收为管理员专属，cli.md 开放问题①一并收口（§3.8） |
 | IM 通道白名单绑定的是"平台用户 id"非成员 | `models/channel_account.py:33` | P2 再接成员体系，P1 维持管理员专属（§3.8） |
-| Jellyfin 登录失败会累加 Web 端全局限速 | `movieclaw_jellyfin/routes/users.py:49` | 分桶后自然解耦（同一用户名同一桶，语义反而更对） |
+| Jellyfin 登录失败会累加 Web 端全局限速 | `amby_jellyfin/routes/users.py:49` | 分桶后自然解耦（同一用户名同一桶，语义反而更对） |
 | 改密码轮换全局签名密钥、全端下线 | `services/auth.py:200-211` | 成员会话改用 token_version 校验，改密只踢自己（§3.3） |
 
 **高危面清单**（成员在任何阶段都绝不可及）：
@@ -221,7 +221,7 @@ class MemberLibraryAccess(TimestampMixin, table=True):
   最硬的安全约束；
 - **用户名互斥**：建成员时校验与超管用户名不同（大小写不敏感），登录时先查
   超管再查 `member` 表，语义无歧义；
-- 新模型必须在 `movieclaw_db/models/__init__.py` 注册，否则 Alembic
+- 新模型必须在 `amby_db/models/__init__.py` 注册，否则 Alembic
   autogenerate 看不到（该文件 docstring 的硬规则）。
 
 ### 3.2 鉴权层：Principal 对象 + 双依赖 + 双守护测试
@@ -314,7 +314,7 @@ Web 控制台。
 
 **身份证明换成一件更硬的事**：能直接访问 `data/` 目录，就是这台机器的主人。
 
-    docker exec -it movieclaw python -m movieclaw_api.reset_password
+    docker exec -it amby python -m amby_api.reset_password
 
 这与主密钥文件（`data/.secret_key`）是同一条信任边界：能碰数据目录的人本来
 就能解密全部配置、直接改数据库，多一个改密入口不降低任何安全性；碰不到数据
@@ -355,7 +355,7 @@ UNIQUE(member_id, media_item_id, season_number, episode_number)
 （`alembic/env.py:53`）。这是单向前进迁移，回退跨版本靠更新前自动备份
 （发布规范第 3 条），无兼容问题。
 
-`movieclaw_playback` 领域层（`state.py / progress.py`）的读写入口统一加
+`amby_playback` 领域层（`state.py / progress.py`）的读写入口统一加
 `member_id` 参数，Web 播放器与 Jellyfin 共用一套，改一处两侧同时生效。
 
 搜索历史（`search_history`）、搜索偏好、UI 偏好当前是全局单例，P2 再

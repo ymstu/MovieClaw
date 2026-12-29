@@ -50,7 +50,7 @@ Netflix 主题的手机 / PWA 上，从状态栏、顶栏、内容到底栏一�
 | ⚑5 | 搜索浮层皮：`html[data-theme="netflix"] .search-palette-panel` 无层 CSS 覆盖背景 `#181818`、实线边框、方角、Netflix 阴影 | 无层样式胜过 Tailwind `@layer utilities`，项目已有 40 处同型先例（如 btn-accent / menu-surface），不必改组件 |
 | ⚑6 | 详情 hero 提档用 CSS 变量：netflix 作用域 + 移动断点覆盖 `--detail-hero-h/--detail-hero-min-h`，不动 JSX 结构 | spacer（`media-detail-view.tsx:339`）与渐变起点同源取变量，改一处全链路跟随；按钮已吃 token 自动换肤 |
 | ⚑7 | 范围含**双端共用件**（搜索浮层、theme-color），纯桌面遗留不碰 | 搜索浮层与 theme-color 都是移动端链路的一环；桌面侧此前已单独验收过 |
-| ⚑8 | MySheet 头部品牌保持 `MovieclawMark`（已是红色 SVG，`components/netflix/brand.tsx`） | 无需改动，仅核对 |
+| ⚑8 | MySheet 头部品牌保持 `AmbyMark`（已是红色 SVG，`components/netflix/brand.tsx`） | 无需改动，仅核对 |
 
 ## 5. 文档导航
 

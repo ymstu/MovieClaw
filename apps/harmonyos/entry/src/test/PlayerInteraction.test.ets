@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { display } from '@kit.ArkUI';
-import { PlaybackController } from '@movieclaw/playback';
+import { PlaybackController } from '@amby/playback';
 import { PhonePlaybackHost, PlayerPhase } from '../main/ets/playback/PhonePlaybackHost';
 import { FoldState } from '../main/ets/common/FoldState';
 

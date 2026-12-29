@@ -18,12 +18,12 @@ import os
 
 import pytest
 
-import movieclaw_api.services.library.fsops as fsops
-import movieclaw_api.services.library.ingest as ingest_mod
-import movieclaw_api.services.library.organize as organize_mod
-from movieclaw_api.services.library.fsops import rename_no_replace
-from movieclaw_api.services.library.ingest import IngestError, _transfer
-from movieclaw_api.services.library.organize import _move_no_clobber, _MoveError
+import amby_api.services.library.fsops as fsops
+import amby_api.services.library.ingest as ingest_mod
+import amby_api.services.library.organize as organize_mod
+from amby_api.services.library.fsops import rename_no_replace
+from amby_api.services.library.ingest import IngestError, _transfer
+from amby_api.services.library.organize import _move_no_clobber, _MoveError
 
 # ---------------------------------------------------------------------------
 # rename_no_replace 原语

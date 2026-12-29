@@ -22,15 +22,15 @@ from tests.api.test_plugin_packages import (  # noqa: F401 -- data_dir 是夹具
     wait_for,
 )
 
-from movieclaw_api.services import plugin_events
+from amby_api.services import plugin_events
 
 PLUGIN = """
 from pydantic import BaseModel, ConfigDict
 from fastapi import APIRouter
 
-from movieclaw_api.plugins.keys import PLUGIN_ROUTES
-from movieclaw_sdk import plugin
-from movieclaw_sdk.events import PLUGIN_EVENTS, plugin_event
+from amby_api.plugins.keys import PLUGIN_ROUTES
+from amby_sdk import plugin
+from amby_sdk.events import PLUGIN_EVENTS, plugin_event
 
 
 class QuotaExceeded(BaseModel):
@@ -124,7 +124,7 @@ def test_sensitive_permissions_must_name_sensitive_events() -> None:
 
 
 def test_templates_only_fill_fields() -> None:
-    from movieclaw_sdk.events import MediaRef, SubscriptionIdentitySkipped
+    from amby_sdk.events import MediaRef, SubscriptionIdentitySkipped
 
     payload = SubscriptionIdentitySkipped(
         subscription_id=3, media=MediaRef(id=1, kind="movie", title="奥德赛")
@@ -198,7 +198,7 @@ def test_package_events_and_notifications_from_install_to_uninstall(data_dir) ->
 
         # 插件发出：宿主订阅方收到同一份载荷（按声明的 Schema 校验过）
         heard: list = []
-        from movieclaw_kernel import Entry, plugin
+        from amby_kernel import Entry, plugin
 
         @plugin("test.listener", title="听插件事件")
         async def listener(ctx) -> None:
@@ -234,8 +234,8 @@ def test_process_plugin_subscribes_to_another_running_plugin(
     provider_first,
 ) -> None:
     """双插件进程：已确认的不重投；未确认的重挂后以同一事件 id 续投。"""
-    from movieclaw_api.services.durable_events import DurableEvents
-    from movieclaw_kernel import DURABLE_EVENTS
+    from amby_api.services.durable_events import DurableEvents
+    from amby_kernel import DURABLE_EVENTS
 
     before_ack = asyncio.Event()
     cancelled_before_ack = False
@@ -259,10 +259,10 @@ def test_process_plugin_subscribes_to_another_running_plugin(
     source = """
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
-from movieclaw_api.plugins.keys import PLUGIN_DATA, PLUGIN_ROUTES
-from movieclaw_kernel import DURABLE_EVENTS
-from movieclaw_sdk import plugin
-from movieclaw_sdk.events import plugin_event
+from amby_api.plugins.keys import PLUGIN_DATA, PLUGIN_ROUTES
+from amby_kernel import DURABLE_EVENTS
+from amby_sdk import plugin
+from amby_sdk.events import plugin_event
 
 class QuotaExceeded(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -380,15 +380,15 @@ operations = []
 
 
 def test_host_still_rejects_a_plugin_event_without_a_running_provider() -> None:
-    from movieclaw_api.services.plugin_runtime import _proxy
+    from amby_api.services.plugin_runtime import _proxy
 
     with pytest.raises(ValueError, match="不存在或没有开放给第三方插件"):
         _proxy(None, {"event": "missing-producer.result", "id": "result"})
 
 
 SENSITIVE = """
-from movieclaw_sdk import plugin
-from movieclaw_sdk.events import PLAYBACK_STARTED
+from amby_sdk import plugin
+from amby_sdk.events import PLAYBACK_STARTED
 
 
 @plugin("acme-pkg", title="观看记录")

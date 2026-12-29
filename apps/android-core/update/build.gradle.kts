@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "io.movieclaw.core.update"
+    namespace = "io.amby.core.update"
     compileSdk = 37
     defaultConfig { minSdk = 23 }
     testOptions.unitTests.isIncludeAndroidResources = true

@@ -16,9 +16,9 @@ import (
 	"github.com/robfig/cron/v3"
 	"github.com/tetratelabs/wazero/api"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (

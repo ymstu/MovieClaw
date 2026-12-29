@@ -1,8 +1,8 @@
-// Package api 是面向单个 movieclaw 服务器的 HTTP 客户端（docs/design/cli.md §8.3）。
+// Package api 是面向单个 amby 服务器的 HTTP 客户端（docs/design/cli.md §8.3）。
 //
 // 职责：认证注入（Bearer 设备令牌）、统一超时、ApiResponse{success,code,message,
 // data} 信封拆解、错误 → 中文 clierr.Error（带退出码与 hint）映射、文件上传/下载、
-// spec 版本偏斜检测（读响应头 X-Movieclaw-Spec-Hash）。业务命令层只拿到拆好信封
+// spec 版本偏斜检测（读响应头 X-Amby-Spec-Hash）。业务命令层只拿到拆好信封
 // 的 data。
 package api
 
@@ -23,17 +23,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/config"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/config"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
 )
 
 const (
 	// APIPrefix 是所有业务端点的公共前缀；调用方传相对路径。
 	APIPrefix = "/api/v1"
 	// SpecHashHeader 携带服务端 spec 指纹，用于版本偏斜检测。
-	SpecHashHeader = "X-Movieclaw-Spec-Hash"
+	SpecHashHeader = "X-Amby-Spec-Hash"
 )
 
 // Version 是 mclaw 自身的版本号。main 启动时把构建注入的 main.version 传进来
@@ -272,7 +272,7 @@ func (c *Client) newRequest(
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", UserAgent())
-	req.Header.Set("X-MovieClaw-Client", "cli")
+	req.Header.Set("X-Amby-Client", "cli")
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -321,9 +321,9 @@ func (c *Client) transportError(err error, target string) error {
 	if errors.As(err, &urlErr) {
 		var opErr *net.OpError
 		if errors.As(urlErr.Err, &opErr) {
-			return clierr.Networkf("无法连接 movieclaw 服务器：%s", c.Server).
+			return clierr.Networkf("无法连接 amby 服务器：%s", c.Server).
 				WithHint("确认服务已启动、地址正确（含端口）；" +
-					"地址来源优先级：--server > MOVIECLAW_SERVER > 当前上下文")
+					"地址来源优先级：--server > AMBY_SERVER > 当前上下文")
 		}
 	}
 	return clierr.Networkf("与服务器通信失败：%v", err).
@@ -354,7 +354,7 @@ func (c *Client) parse(resp *http.Response) (any, error) {
 	payload, err := jsonval.Decode(raw)
 	if err != nil {
 		return nil, clierr.New("服务器返回了无法解析的响应（HTTP %d）", resp.StatusCode).
-			WithHint("确认 --server 指向的是 movieclaw 服务而非其他程序")
+			WithHint("确认 --server 指向的是 amby 服务而非其他程序")
 	}
 
 	// 统一信封：success 字段存在即为 ApiResponse / ErrorResponse

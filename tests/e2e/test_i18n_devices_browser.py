@@ -18,8 +18,8 @@ FAMILY = {"username": "family", "password": "family-pass-1"}
 
 
 async def _seed(database_url):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import LoginDevice, utcnow
+    from amby_db.engine import Database
+    from amby_db.models import LoginDevice, utcnow
 
     database = Database(database_url)
     try:
@@ -240,7 +240,7 @@ def test_device_list_cleanup_tokens_and_pairing(stack, browser):
         snippet = page.locator("pre").filter(has_text=data["token"])
         expect(snippet).to_be_visible()
         assert (
-            "--nas-url" if scope == "transcode" else "MOVIECLAW_SERVER="
+            "--nas-url" if scope == "transcode" else "AMBY_SERVER="
         ) in snippet.inner_text()
         page.get_by_role(
             "button", name="Copy line" if scope == "transcode" else "Copy both lines", exact=True

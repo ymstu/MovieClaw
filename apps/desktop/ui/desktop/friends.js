@@ -35,7 +35,7 @@ window.DesktopFriends = (() => {
     const duration = Number(row.duration_ms), position = Number(row.position_ms);
     const percent = duration > 0 && Number.isFinite(position) ? Math.min(100, Math.max(0, position / duration * 100)) : 0;
     const watchedTime = row.kind === 'history'
-      ? MovieClawI18n.formatDateTime(row.watched_at)
+      ? AmbyI18n.formatDateTime(row.watched_at)
       : row.paused ? t('friends.paused') : t('friends.playingNow');
     return `<article class="friends-watch"><strong>${html(label(row))}</strong><small>${html([row.device || row.client || t('friends.unknownDevice'), watchedTime].join(' · '))}</small><progress max="100" value="${percent}" aria-label="${html(t('friends.progressAria'))}"></progress><small>${row.position_ms == null ? html(t('friends.progressUnknown')) : time(row.position_ms)} / ${duration > 0 ? time(duration) : html(t('friends.durationUnknown'))}</small><div class="friends-watch-actions"><button class="btn-secondary" data-friend-play="start">${html(t('friends.watchFromStart'))}</button><button class="btn-primary" data-friend-play="follow" ${row.position_ms == null ? 'disabled' : ''}>${html(row.kind === 'live' ? t('friends.followLive') : t('friends.resumeAtPosition'))}</button></div></article>`;
   }
@@ -201,7 +201,7 @@ window.DesktopFriends = (() => {
       status.textContent = prefs.share_enabled ? t('friends.settings.currentlyEnabled') : t('friends.settings.currentlyDisabled');
     }).catch(error => {if (valid() && error.name !== 'AbortError') status.textContent = message(error);});
   }
-  window.MovieClawI18n?.onChange(() => {
+  window.AmbyI18n?.onChange(() => {
     if (drawer && !drawer.hidden) {
       const titleEl = drawer.querySelector('#homeFriendsTitle');
       if (titleEl) titleEl.textContent = t('nav.watchingNow');

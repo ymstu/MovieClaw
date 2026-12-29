@@ -226,7 +226,7 @@ ffmpeg 同时写同一组 HLS 文件；没有可用远程 Worker 时，播放决
 开会话响应的 `progressive_segments` 为真时，网页启用 hls.js 的流式 Fetch，
 仅 FetchLoader 通过 `partial=1` 请求半成品。旧服务端、整段输出和缓存复播继续
 XHR；避免对单个大 moof 反复拼接缓冲，能力声明随现有响应返回，不增加请求。
-响应标记 `X-MovieClaw-Partial-Segment: 1`，这些样本不进入线路带宽估算；完整分片
+响应标记 `X-Amby-Partial-Segment: 1`，这些样本不进入线路带宽估算；完整分片
 仍用实际请求 URL 的 Resource Timing。分块响应无 Content-Length，以 `stats.loaded`
 计真实码率。旧浏览器继续 XHR、整段请求。
 
@@ -261,7 +261,7 @@ XHR；避免对单个大 moof 反复拼接缓冲，能力声明随现有响应�
 
 ```sh
 pnpm install --frozen-lockfile
-swift test --package-path macos/MovieClawTranscoder
+swift test --package-path macos/AmbyTranscoder
 python -m pytest -s tests/playback/test_worker_scheduling.py
 python -m pytest -s tests/playback/test_remote_transcode_e2e.py
 ```
@@ -308,21 +308,21 @@ Worker 不自行决定转码质量参数，`ffmpeg_args` 由 NAS 的统一命令
 
 ## 5. 当前 macOS Worker
 
-项目提供的实现位于 `macos/MovieClawTranscoder`，是 macOS Apple Silicon 菜单栏 App。
+项目提供的实现位于 `macos/AmbyTranscoder`，是 macOS Apple Silicon 菜单栏 App。
 它会在启动时检查 Jellyfin-ffmpeg；缺少可用的 `h264_videotoolbox` 时不会登记为可
 用硬件 Worker。首次没有可用版本时，用户确认后可以从 Jellyfin 官方 Release 下载
 经过 digest 校验的 macOS arm64 portable 资产；菜单栏也提供后续更新入口。
 
 ```bash
-cd macos/MovieClawTranscoder
+cd macos/AmbyTranscoder
 scripts/package-app.sh
-open "dist/MovieClaw 转码器.app"
+open "dist/Amby 转码器.app"
 ```
 
 打开 App 后在「设置」中填写与服务端匹配的地址和 Token、Worker ID、最大并发数及
 ffmpeg 路径。Token 保存在 macOS Keychain，其他非敏感配置保存在 UserDefaults。完整
 安装、开机自启动、HTTP 内网和 Headless 流程见
-[`macos/MovieClawTranscoder/README.md`](../../macos/MovieClawTranscoder/README.md)。
+[`macos/AmbyTranscoder/README.md`](../../macos/AmbyTranscoder/README.md)。
 
 ### 5.1 Worker 容错
 
@@ -471,8 +471,8 @@ CPU 版色调映射（tonemapx）在同一台 Mac 上是 2.6× 且占满 4 个�
 
 ## 7. Windows Worker（NVIDIA NVENC）
 
-实现在 `windows/MovieClawTranscoder`：纯标准库的 Python 包，命令行常驻，用法见它的
-[README](../../windows/MovieClawTranscoder/README.md)。控制协议、配对、调度和失败语义与 §3、§5 的 macOS
+实现在 `windows/AmbyTranscoder`：纯标准库的 Python 包，命令行常驻，用法见它的
+[README](../../windows/AmbyTranscoder/README.md)。控制协议、配对、调度和失败语义与 §3、§5 的 macOS
 Worker 完全相同；NAS 一侧只多了一个后端名 `nvenc`（`remote_worker.REMOTE_BACKENDS`）和一条按
 Worker 申报分流的命令装配。下面只写 Windows 这一侧不同的地方。
 
@@ -486,7 +486,7 @@ Worker 申报分流的命令装配。下面只写 Windows 这一侧不同的地�
 | 暂停 / 停止 | SIGSTOP / SIGCONT、杀进程 | `NtSuspendProcess` / `NtResumeProcess`、杀进程；转码器退出时作业对象一并带走 ffmpeg |
 | 分片类型 | fMP4 与 MPEG-TS | 仅 fMP4 |
 | 原盘 | 支持（`disc_sources`） | 不支持 |
-| 凭证 | Keychain | `%APPDATA%\MovieClawTranscoder\config.json`（当前用户私有） |
+| 凭证 | Keychain | `%APPDATA%\AmbyTranscoder\config.json`（当前用户私有） |
 
 **回传。** 切段规则与 macOS 的 `ProgressiveSegments.swift` 是同一条：第一段编号是 NAS 给的起转分片号；
 之后从这一轮第一帧起算，满一格后的第一个同步帧开新的一段——所以关键帧必须真的落在 4 秒栅格上
@@ -601,17 +601,17 @@ NAS 按这些申报装命令（`ffmpeg_args.build_hls_command`），三种形态
 ### 7.6 应用形态：托盘 + 窗口
 
 命令行版给服务器和排障用，普通用户装的是应用版：安装包 → 托盘常驻 → 双击就能配对。与 macOS 转码器
-同一套用户路径，但界面不再是 AppKit——`windows/MovieClawTranscoder/app/` 里纯标准库实现
+同一套用户路径，但界面不再是 AppKit——`windows/AmbyTranscoder/app/` 里纯标准库实现
 （tkinter + ctypes），`scripts/build-app.ps1` 打成 per-user 的 NSIS 安装包。
 
 **为什么不是 PyInstaller。** 打单一 exe 容易被杀软误报，出问题时用户手里只剩一个黑盒。改用
 [python-build-standalone](https://github.com/astral-sh/python-build-standalone) 的 Windows x64
 `install_only` 整包（版本钉死，约 46 MB 压缩），源码放在 `app/`，由 `pythonw.exe` 跑
-`MovieClawTranscoder.pyw`。装好的目录里 `runtime\python\python.exe` 可以直接复跑排查。
+`AmbyTranscoder.pyw`。装好的目录里 `runtime\python\python.exe` 可以直接复跑排查。
 
 **为什么 ffmpeg 不进包。** 与 macOS 转码器同一决定：首次运行查 Jellyfin 官方最新 Release，取
 `portable_win64` 资产，按 GitHub API 给的 `digest`（SHA256）校验，解压进
-`%APPDATA%\MovieClawTranscoder\ffmpeg\versions\<版本>\`，装新的清旧的。好处是拿到最新版本、
+`%APPDATA%\AmbyTranscoder\ffmpeg\versions\<版本>\`，装新的清旧的。好处是拿到最新版本、
 安装包小一半；代价是首次运行要联网（连不上可以「手动选择 ffmpeg…」）。
 
 **进程与线程。** 一个进程：主线程跑 tkinter 主循环，托盘消息循环与转码内核各一条 daemon 线程。
@@ -619,15 +619,15 @@ NAS 按这些申报装命令（`ffmpeg_args.build_hls_command`），三种形态
 重试、自启）都是方法调用——逻辑层由 `tests/windows_transcoder_app` 覆盖，真机由
 `test_windows_transcoder_app_e2e.py` 走完整路径。
 
-**与命令行共用。** 同一份 `config.json`、`transcoder.log` 和命名互斥体（`Global\MovieClawTranscoder`）：
+**与命令行共用。** 同一份 `config.json`、`transcoder.log` 和命名互斥体（`Global\AmbyTranscoder`）：
 装成应用后仍可以命令行跑 `--check` 排障，但两者不能同时运行。
 
 **配对入口不用手敲。** 窗口打开时自动做一次局域网发现（UDP 7359 两句暗号，与 Go CLI、macOS 版同协议），
 只找到一台就替用户填好地址；点「连接并配对」即走设备授权，配对码用大号字显示在窗口里、批准页自动打开。
 地址已知却没有令牌时（上次配到一半、或命令行给了 `--server`）启动即自动发起配对。
 
-**安装包（NSIS，per-user）。** 装到 `%LOCALAPPDATA%\Programs\MovieClawTranscoder`，不弹 UAC；开始菜单
-快捷方式指向 `pythonw.exe + MovieClawTranscoder.pyw`；卸载项写进 `HKCU\…\Uninstall\MovieClawTranscoder`。
+**安装包（NSIS，per-user）。** 装到 `%LOCALAPPDATA%\Programs\AmbyTranscoder`，不弹 UAC；开始菜单
+快捷方式指向 `pythonw.exe + AmbyTranscoder.pyw`；卸载项写进 `HKCU\…\Uninstall\AmbyTranscoder`。
 向导最后一页把**开机自启**勾上（写 `HKCU\…\Run`），静默安装（`/S`）不写自启也不自动启动。卸载先给
 托盘窗口发 `WM_CLOSE` 让实例走完关停，再删目录；配置与令牌留在 `%APPDATA%`，重装不用重新配对。
 

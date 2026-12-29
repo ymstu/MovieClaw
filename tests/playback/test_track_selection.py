@@ -1,4 +1,4 @@
-"""轨记忆只记用户的选择（``movieclaw_playback.state.apply_track_selection``）。
+"""轨记忆只记用户的选择（``amby_playback.state.apply_track_selection``）。
 
 播放器上报的是「正在放的轨」，多数只是默认挑选的结果。照单全收会把默认挑选冻成
 「用户选的」：默认策略以后改了这些条目跟不上，自动落成的「关闭」还会连带整部剧不开
@@ -8,8 +8,8 @@
 
 from __future__ import annotations
 
-from movieclaw_db.models import FileSource, LibraryFile, PlaybackState
-from movieclaw_playback.state import apply_track_selection, track_report_changes
+from amby_db.models import FileSource, LibraryFile, PlaybackState
+from amby_playback.state import apply_track_selection, track_report_changes
 
 
 def _file(**fields) -> LibraryFile:

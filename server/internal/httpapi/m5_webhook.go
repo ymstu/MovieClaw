@@ -10,13 +10,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const webhookNamespace = "webhook"
@@ -99,7 +99,7 @@ func (a *App) loadWebhookSetting(ctx context.Context) (webhookSetting, error) {
 	for i := range setting.Endpoints {
 		ep := &setting.Endpoints[i]
 		if ep.Format == "" {
-			ep.Format = "movieclaw"
+			ep.Format = "amby"
 		}
 		if ep.EgressScope == "" {
 			ep.EgressScope = "lan"
@@ -492,7 +492,7 @@ func webhookParseConfigPayload(obj map[string]any) (webhookConfigPayload, []map[
 			ID:          webhookParseStringField(item, "id", "", loc, &details),
 			Name:        webhookParseStringField(item, "name", "", loc, &details),
 			URL:         webhookParseStringField(item, "url", "", loc, &details),
-			Format:      webhookParseEnumField(item, "format", "movieclaw", []string{"movieclaw", "jellyfin"}, loc, &details),
+			Format:      webhookParseEnumField(item, "format", "amby", []string{"amby", "jellyfin"}, loc, &details),
 			Enabled:     webhookParseBoolField(item, "enabled", true, loc, &details),
 			Events:      webhookParseStringList(item, "events", loc, &details),
 			Template:    webhookParseStringField(item, "template", "", loc, &details),
@@ -598,7 +598,7 @@ func (a *App) saveWebhookConfig(ctx context.Context, payload webhookConfigPayloa
 		if endpointID == "" {
 			endpointID = events.NewID()
 		}
-		if item.Format == "movieclaw" && secret == "" {
+		if item.Format == "amby" && secret == "" {
 			generated, err := webhookGenerateSecret()
 			if err != nil {
 				return webhookConfigView{}, err
@@ -654,7 +654,7 @@ func (a *App) handleWebhookRotateSecret(w http.ResponseWriter, r *http.Request) 
 		writeAppError(w, r, locale, err)
 		return
 	}
-	if endpoint.Format != "movieclaw" {
+	if endpoint.Format != "amby" {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.webhook.signatureUnavailable", nil))
 		return
 	}

@@ -52,7 +52,7 @@ def load_external_pool(path: str) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="合并数据源并分层抽样")
-    parser.add_argument("--db", default="data/movieclaw.db", help="主项目 SQLite 路径")
+    parser.add_argument("--db", default="data/amby.db", help="主项目 SQLite 路径")
     parser.add_argument(
         "--extra", default="ml/data/sources/external_pool.jsonl.gz", help="外部精简池路径"
     )

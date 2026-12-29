@@ -88,7 +88,7 @@ function NoticeCenterInner({
 
   // 目录级根因告警（payload.group_key）存在时，被它收编的单种子告警
   // （payload.grouped_under 指向那个 key）折叠不显示：用户看到的是一条
-  // "这个目录 movieclaw 看不到"，而不是 16 条"《某剧》无法入库"。
+  // "这个目录 amby 看不到"，而不是 16 条"《某剧》无法入库"。
   // 子告警在服务端仍活跃——任务卡片靠它们挂"无法入库"红标，两边不冲突
   const groupKeys = new Set(notices.map((n) => n.payload.group_key).filter(Boolean));
   const visible = notices.filter(

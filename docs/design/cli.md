@@ -1,4 +1,4 @@
-# movieclaw CLI 化架构设计（Agent-first · OpenAPI 驱动）
+# amby CLI 化架构设计（Agent-first · OpenAPI 驱动）
 
 > 目标与三条硬要求（来自产品）：
 >
@@ -19,15 +19,15 @@
 ## 0. 前提假设
 
 1. **CLI 是远程薄客户端**：只调 `/api/v1`，业务逻辑全在服务端。
-2. **首要运行形态**：movieclaw 自带 AI 助手（movieclaw_agent）在隔离工作区执行
+2. **首要运行形态**：amby 自带 AI 助手（amby_agent）在隔离工作区执行
    bash——CLI 会被放进这个工作区，成为 Agent 操作产品本身的工具集；其次才是
    用户在自己终端远程使用。因此**非交互（non-TTY）是主形态，不是降级形态**。
 3. 命令名唯一且只有一个：**`mclaw`**，不注册别名。否决 `mc`——与
    Midnight Commander、MinIO Client 撞名，目标用户（NAS 自部署人群）恰是
    这两个工具的高密度人群，PATH 撞名是事故；`mclaw` 无任何已知撞名，对模型
    是独特 token，不会与已有工具的用法产生世界知识混淆。help/示例/
-   x-cli-examples 统一用 `mclaw`；包名、环境变量前缀（`MOVIECLAW_*`）、
-   配置目录（`~/.config/movieclaw/`）保留产品全名（命令短、产品标识全，
+   x-cli-examples 统一用 `mclaw`；包名、环境变量前缀（`AMBY_*`）、
+   配置目录（`~/.config/amby/`）保留产品全名（命令短、产品标识全，
    同 gcloud 之于 Google Cloud）。Python 实现（同栈同仓，见 §9）。
 4. 现状硬约束（盘点结论）：认证只有 Cookie 会话（无通用 API Token）；
    2 个 SSE 端点（搜索流、AI 会话流）；长任务全部「POST 启动 + 轮询」；
@@ -80,7 +80,7 @@ help、参数、校验、示例全部从 spec 来，等价于「API 文档写好
 
 **主通道（构建期导出，不需要起服务器）**：FastAPI 的 spec 可以离线导出——
 `create_app().openapi()` 就是全量 openapi.json。新增一个导出脚本
-（`python -m movieclaw_api.export_openapi`），CI 里执行并把产物作为**包数据
+（`python -m amby_api.export_openapi`），CI 里执行并把产物作为**包数据
 随 CLI 分发**（对标 AWS CLI/botocore 分发服务模型 JSON 的做法）。由于 CLI
 与服务端同仓同镜像构建，**镜像内的 CLI 与服务器永远严格同版**——「新 API
 自动支持」由同仓构建直接保证，不依赖任何网络拉取。
@@ -102,7 +102,7 @@ GET  /health            # 响应中附 spec_hash，探活时顺带完成偏斜�
 
 CLI 每次调用时比对内置基线 hash 与 `/health` 返回的 `spec_hash`：一致（绝大
 多数情况）→ 直接用内置基线，零拉取；不一致 → 拉取 `/spec` 缓存到
-`~/.cache/movieclaw/spec-<server>.json` 并优先使用，同时提示版本偏斜。
+`~/.cache/amby/spec-<server>.json` 并优先使用，同时提示版本偏斜。
 刷新失败或新 spec 含生成器不认识的形态 → **回退内置基线 + 明确警告
 「服务器较新，建议升级 CLI」**，绝不半瘫。
 
@@ -273,7 +273,7 @@ Agent 最常见的「学习方式」是试错。因此错误输出必须携带�
 
 ## 6. 内置到产品 Agent：两种集成形态与自动授权
 
-CLI 的第一消费者是产品自带的 AI 助手（movieclaw_agent，隔离工作区跑 bash）。
+CLI 的第一消费者是产品自带的 AI 助手（amby_agent，隔离工作区跑 bash）。
 「CLI 进入 Agent 的 tool 列表」有两种形态，授权机制两者共用：
 
 ### 6.1 集成形态
@@ -295,11 +295,11 @@ CLI 的第一消费者是产品自带的 AI 助手（movieclaw_agent，隔离工
 用户发起 Agent 任务
   → agent 模块创建 run，向认证服务申请内部令牌
       令牌 = itsdangerous 签名（复用现有会话签名密钥，新 salt
-             "movieclaw.agent-token.v1"），负载 {aud:"agent", run_id, exp}
+             "amby.agent-token.v1"），负载 {aud:"agent", run_id, exp}
       —— 无状态、不落库、无需新增存储
   → 拉起隔离工作区时注入环境变量：
-      MOVIECLAW_SERVER=http://127.0.0.1:8000   （同容器回环直连）
-      MOVIECLAW_TOKEN=<内部令牌>
+      AMBY_SERVER=http://127.0.0.1:8000   （同容器回环直连）
+      AMBY_TOKEN=<内部令牌>
   → CLI 环境变量优先级最高 → 每个请求自动带 Bearer → 零配置、零交互
   → 服务端 require_login 扩展：Cookie 或 Bearer（PAT / agent 令牌同一入口验签）
 ```
@@ -374,7 +374,7 @@ message 到下一个 user message 之前的输出”组合展示时的派生概�
 
 
 - **P0**：`mclaw login` 走 Cookie 会话（后端零改动），凭证落
-  `~/.config/movieclaw/credentials`（0600）。
+  `~/.config/amby/credentials`（0600）。
 - **P1**：后端新增 PAT——`POST/GET/DELETE /auth/tokens`，`require_login` 扩展为
   「Cookie 或 `Authorization: Bearer <token>`」，实现直接复用插件同步令牌的
   加密落库（SecretBox）与 `hmac.compare_digest` 校验模式。
@@ -385,8 +385,8 @@ message 到下一个 user message 之前的输出”组合展示时的派生概�
 
 ### 8.2 配置与多上下文
 
-`~/.config/movieclaw/config.toml`，`[contexts.*]` 多服务器；优先级
-**标志 > 环境变量（MOVIECLAW_SERVER/TOKEN/CONTEXT）> 配置文件 > 默认**。
+`~/.config/amby/config.toml`，`[contexts.*]` 多服务器；优先级
+**标志 > 环境变量（AMBY_SERVER/TOKEN/CONTEXT）> 配置文件 > 默认**。
 环境变量形态是 Agent/CI 的主通道，可完全不落盘。
 
 ### 8.3 http / sse / task / output / errors

@@ -11,17 +11,17 @@ import json
 import httpx
 import pytest
 
-from movieclaw_agent.web_search import WebSearchError
-from movieclaw_agent.web_search.brave import BraveProvider
-from movieclaw_agent.web_search.exa import ExaProvider
-from movieclaw_agent.web_search.tavily import TavilyProvider
+from amby_agent.web_search import WebSearchError
+from amby_agent.web_search.brave import BraveProvider
+from amby_agent.web_search.exa import ExaProvider
+from amby_agent.web_search.tavily import TavilyProvider
 
 _KEY = "super-secret-token-9876"
 
 
 @pytest.fixture(autouse=True)
 def _no_retry_wait(monkeypatch):
-    monkeypatch.setattr("movieclaw_agent.web_search.http.RETRY_DELAY_SECONDS", 0)
+    monkeypatch.setattr("amby_agent.web_search.http.RETRY_DELAY_SECONDS", 0)
 
 
 def _provider(cls, handler):
@@ -240,7 +240,7 @@ async def test_empty_results_are_not_an_error():
 
 
 async def test_open_breaker_fails_fast_without_a_retry():
-    from movieclaw_net.breaker import CircuitOpenError
+    from amby_net.breaker import CircuitOpenError
 
     calls = {"n": 0}
 

@@ -46,22 +46,22 @@ _ACCESS = re.compile(r"method=GET path=(\S+) status_code=(2\d\d)")
 _ID = re.compile(r"/(?:[0-9a-f]{8,}(?:-[0-9a-f]{4,})*|\d+)(?=/|$)")
 _IN_LIST = re.compile(r"\((?:\s*\?\s*,)+\s*\?\s*\)")
 _JOB_MODULES = [
-    "movieclaw_api.services.app_update",
-    "movieclaw_api.services.download_progress",
-    "movieclaw_api.services.download_sources",
-    "movieclaw_api.services.library.ingest",
-    "movieclaw_api.services.library.nfo_backfill",
-    "movieclaw_api.services.library.recycle",
-    "movieclaw_api.services.library.scan",
-    "movieclaw_api.services.library.series_backfill",
-    "movieclaw_api.services.media_refresh",
-    "movieclaw_api.services.ratio_boost",
-    "movieclaw_api.services.subscription.smart_scheduler",
-    "movieclaw_api.services.subscription.upgrade",
-    "movieclaw_api.services.subscription.wanted_search",
-    "movieclaw_api.services.torrent_matcher",
-    "movieclaw_api.services.torrent_sync",
-    "movieclaw_scheduler.tasks",
+    "amby_api.services.app_update",
+    "amby_api.services.download_progress",
+    "amby_api.services.download_sources",
+    "amby_api.services.library.ingest",
+    "amby_api.services.library.nfo_backfill",
+    "amby_api.services.library.recycle",
+    "amby_api.services.library.scan",
+    "amby_api.services.library.series_backfill",
+    "amby_api.services.media_refresh",
+    "amby_api.services.ratio_boost",
+    "amby_api.services.subscription.smart_scheduler",
+    "amby_api.services.subscription.upgrade",
+    "amby_api.services.subscription.wanted_search",
+    "amby_api.services.torrent_matcher",
+    "amby_api.services.torrent_sync",
+    "amby_scheduler.tasks",
 ]
 _JOB_SKIP = {"check_app_update", "library_reconcile"}
 
@@ -132,10 +132,10 @@ def _plain(value: object) -> object:
 async def _replay(args: argparse.Namespace, db: Path) -> dict:
     from sqlalchemy import event
 
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.settings import init_setting_store
-    from movieclaw_db.crypto import init_secret_box
-    from movieclaw_db.engine import init_db
+    from amby_api.core.config import get_settings
+    from amby_api.settings import init_setting_store
+    from amby_db.crypto import init_secret_box
+    from amby_db.engine import init_db
 
     database = init_db(get_settings().database_url)
     init_secret_box(None, db.parent / "bench.key")
@@ -164,7 +164,7 @@ async def _replay(args: argparse.Namespace, db: Path) -> dict:
     if args.mode == "endpoints":
         import httpx
 
-        from movieclaw_api.app import create_app
+        from amby_api.app import create_app
 
         app = create_app()
         headers = {"Authorization": f"Bearer {_TOKEN}", "User-Agent": "hunt"}
@@ -186,7 +186,7 @@ async def _replay(args: argparse.Namespace, db: Path) -> dict:
                 current["label"] = None
                 results.append({"path": path, "status": status, "ms": min(took)})
     else:
-        from movieclaw_scheduler.registry import _REGISTRY
+        from amby_scheduler.registry import _REGISTRY
 
         for module in _JOB_MODULES:
             importlib.import_module(module)

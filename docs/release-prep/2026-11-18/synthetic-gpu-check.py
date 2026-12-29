@@ -250,13 +250,13 @@ def main() -> None:
         args.output.mkdir(parents=True, exist_ok=False)
         root = args.output.resolve()
     else:
-        root = Path(tempfile.mkdtemp(prefix="movieclaw-synthetic-gpu-"))
+        root = Path(tempfile.mkdtemp(prefix="amby-synthetic-gpu-"))
 
     # Import the fixed candidate's source, not an arbitrary running app installation.
-    from movieclaw_api import __version__
-    from movieclaw_api.services.playback import ffmpeg_args
-    from movieclaw_api.services.playback.hwprobe import probe_backends
-    from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+    from amby_api import __version__
+    from amby_api.services.playback import ffmpeg_args
+    from amby_api.services.playback.hwprobe import probe_backends
+    from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
 
     source = Path(ffmpeg_args.__file__)
     report = {

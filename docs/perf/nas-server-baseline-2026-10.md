@@ -1,6 +1,6 @@
 # NAS 服务端性能基线（2026-10）
 
-被测：用户 NAS（群晖，AMD Ryzen Embedded V1500B 4C8T，32 GB，内核 4.4），容器 `movieclaw`
+被测：用户 NAS（群晖，AMD Ryzen Embedded V1500B 4C8T，32 GB，内核 4.4），容器 `amby`
 跑 v0.43.0（镜像 runtime 24），库：6.2k 条目 / 1.66 万文件 / 4 个库。全程对线上只读；
 压测用库副本在容器 `/tmp` 里跑，不碰正在服务的进程。
 
@@ -31,17 +31,17 @@ p50 主要是「四个请求同时到、排队算完」的完成时间，不是�
 
 ```bash
 # 资源快照（只读 /proc，不写盘）
-ssh nas '/usr/local/bin/docker exec -i movieclaw python3 - 60' < scripts/perf/nas_server_sample.py
+ssh nas '/usr/local/bin/docker exec -i amby python3 - 60' < scripts/perf/nas_server_sample.py
 
 # 按天的接口延迟
-ssh nas 'cat /volume1/docker_stable/movieclaw/logs/movieclaw-2026-10-26.log' \
+ssh nas 'cat /volume1/docker_stable/amby/logs/amby-2026-10-26.log' \
   | python3 scripts/perf/access_log_stats.py --top 30
 
 # A/B 压测：库副本 + 两份源码，同机交替跑
 #   副本：容器里 sqlite3 backup（源库 ?mode=ro）到 /tmp/mc-bench/bench.db
 #   源码：git archive <基线提交> src、以及改动后的 src，分别解到 /tmp/mc-bench/{base,new}
 docker exec -w /tmp/mc-bench -e METADATA_DIR=/app/data/metadata -e PYTHONPATH=/tmp/mc-bench/new/src \
-  movieclaw /venv/bin/python bench_home_api.py /tmp/mc-bench/bench.db --rounds 30 [--trace]
+  amby /venv/bin/python bench_home_api.py /tmp/mc-bench/bench.db --rounds 30 [--trace]
 ```
 
 注意事项（都踩过）：
@@ -69,7 +69,7 @@ NAS 压测，库副本、真实令牌鉴权，30 轮串行 p50（ms）：
 1. **行值 IN 在镜像 SQLite 上整表扫描**（PR：`perf(db): 行值 IN 补首列条件走索引`）。镜像是 Debian
    bookworm 的 SQLite 3.40.1，`(a,b,c) IN ((…),(…))` 不用复合索引：7 个三元组查 media_episode
    10 ms、library_file 16 ms。本机 3.54 走索引只要 0.06 ms，所以开发时看不出来。
-   `movieclaw_db.rowvalues.tuple_in` 补一条首列 `IN`，老版本按首列索引查找（0.2 ms）。
+   `amby_db.rowvalues.tuple_in` 补一条首列 `IN`，老版本按首列索引查找（0.2 ms）。
    up-next、活动页、同步目录、海报墙落点、Jellyfin 叶子单元全部换掉。
 2. **`asset_version` 的 pathlib 开销**（同一 PR）：每张卡片调好几次，合集列表一次约 170 次；
    NAS 上单次 35 µs → 8 µs。

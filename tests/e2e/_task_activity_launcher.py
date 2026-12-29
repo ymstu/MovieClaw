@@ -6,8 +6,8 @@ from pathlib import Path
 from tests.api import test_downloaders as fake
 from tests.e2e._smart_api_launcher import app
 
-from movieclaw_api.services import download_tasks, downloader_config
-from movieclaw_downloader import TorrentBrief
+from amby_api.services import download_tasks, downloader_config
+from amby_downloader import TorrentBrief
 
 ROOT = Path(os.environ["E2E_TASK_FILES"])
 

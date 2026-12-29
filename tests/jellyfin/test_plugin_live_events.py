@@ -9,9 +9,9 @@ from __future__ import annotations
 import time
 
 from jellyfin.helpers import jf_login
-from movieclaw_jellyfin.ids import episode_guid, item_guid
-from movieclaw_kernel import Entry, plugin
-from movieclaw_sdk.events import LIBRARY_ITEM_FAVORITED, LIBRARY_ITEM_VIEWED, PLAYBACK_STARTED
+from amby_jellyfin.ids import episode_guid, item_guid
+from amby_kernel import Entry, plugin
+from amby_sdk.events import LIBRARY_ITEM_FAVORITED, LIBRARY_ITEM_VIEWED, PLAYBACK_STARTED
 
 
 def wait_for(predicate, timeout: float = 10.0) -> None:

@@ -382,15 +382,15 @@ export function resolveServerAddress(externalUrl: string, origin: string): Serve
  * 顺序也不是随意的——地址在前、令牌在后，与 CLI 报错里的排查顺序一致。
  */
 export function envSnippet(server: string, token: string): string {
-  return `MOVIECLAW_SERVER=${server}\nMOVIECLAW_TOKEN=${token}`;
+  return `AMBY_SERVER=${server}\nAMBY_TOKEN=${token}`;
 }
 
 /**
  * 「仅限转码」手工令牌给命令行模式（Headless）转码器的一行启动参数。
  *
  * 不给环境变量：Headless 只认显式命令行参数、不读环境变量
- * （macos/MovieClawTranscoder 的 README「Headless 排障模式」与 Models.swift 的
- * `WorkerConfiguration.load`），照抄两行 MOVIECLAW_* 它根本连不上。参数名以那边
+ * （macos/AmbyTranscoder 的 README「Headless 排障模式」与 Models.swift 的
+ * `WorkerConfiguration.load`），照抄两行 AMBY_* 它根本连不上。参数名以那边
  * 为准；--worker-id、--ffmpeg 等可选参数不在这里替人决定。令牌是 URL 安全字符
  * （`mclaw_` + base64url），地址是裸 URL，都不含需要 shell 转义的字符，不加引号。
  */

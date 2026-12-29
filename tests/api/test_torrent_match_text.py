@@ -16,13 +16,13 @@ import pytest_asyncio
 from sqlalchemy import text
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import enrich_backfill
-from movieclaw_api.services.torrent_match_text import torrent_match_text
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import SiteTorrent, TorrentSource
-from movieclaw_db.repositories.torrent_repo import TorrentObservation, TorrentRepository
+from amby_api.core.config import get_settings
+from amby_api.services import enrich_backfill
+from amby_api.services.torrent_match_text import torrent_match_text
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import SiteTorrent, TorrentSource
+from amby_db.repositories.torrent_repo import TorrentObservation, TorrentRepository
 
 _MIGRATION = next(
     (Path(__file__).resolve().parents[2] / "alembic" / "versions").glob(

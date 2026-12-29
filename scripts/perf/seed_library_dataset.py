@@ -20,9 +20,9 @@ audio_streams 三态/added_batch_id …），读路径的成本就与真实部�
 
 用法::
 
-    python scripts/perf/seed_library_dataset.py --db data/movieclaw.db
+    python scripts/perf/seed_library_dataset.py --db data/amby.db
     # 「重度但真实的家庭用户」档：12 个库、约 1.8 万个媒体资源（iOS 性能实验室用）
-    python scripts/perf/seed_library_dataset.py --db data/movieclaw.db --profile home
+    python scripts/perf/seed_library_dataset.py --db data/amby.db --profile home
 """
 
 from __future__ import annotations
@@ -430,7 +430,7 @@ def _unidentified_row(rng, file_id, lib_id, path, size, *,
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", default="data/movieclaw.db")
+    parser.add_argument("--db", default="data/amby.db")
     parser.add_argument("--profile", choices=sorted(LIBRARY_PLANS), default="default",
                         help="库规模档位：default=极限体量（默认），home=重度家庭用户")
     args = parser.parse_args()

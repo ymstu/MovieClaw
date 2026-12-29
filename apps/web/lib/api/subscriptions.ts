@@ -1,7 +1,7 @@
 import { HttpError, request } from "@/lib/http";
 import type { MediaType } from "@/lib/media-types";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -13,10 +13,10 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
   return (await promise).data;
 }
 
-/** 订阅状态（见 movieclaw_db SubscriptionStatus）：completed 是派生值 */
+/** 订阅状态（见 amby_db SubscriptionStatus）：completed 是派生值 */
 export type SubscriptionStatus = "active" | "paused" | "completed";
 
-/** 工单状态机（见 movieclaw_db WantedStatus） */
+/** 工单状态机（见 amby_db WantedStatus） */
 export type WantedStatus = "wanted" | "grabbed" | "downloaded" | "imported";
 
 /** 条目摘要（见 schemas.subscription.MediaBrief） */
@@ -142,7 +142,7 @@ export interface SubscriptionProgress {
   upgrading: number;
 }
 
-/** 单元的洗版派生状态（见 movieclaw_api WantedUpgradeView）；标签由后端生成。 */
+/** 单元的洗版派生状态（见 amby_api WantedUpgradeView）；标签由后端生成。 */
 export interface WantedUpgrade {
   /** 是否洗版中（可证明低于目标且未熔断） */
   active: boolean;
@@ -343,7 +343,7 @@ export interface SmartSubtitle {
   understood: boolean;
 }
 
-/** 规则组过滤条件（见 movieclaw_matcher.RuleSetSpec）：全部键可缺省=不限。 */
+/** 规则组过滤条件（见 amby_matcher.RuleSetSpec）：全部键可缺省=不限。 */
 export interface RuleSetSpec {
   /** 允许的分辨率；列表顺序即偏好顺序（排前面的评分更高） */
   resolutions?: string[];
@@ -452,7 +452,7 @@ export interface CreateSubscriptionResult {
 export interface DispatchPreview {
   /** watch=投监听导入目录 / inplace=直接下载进库 / downloader_default=下载器默认目录 */
   mode: "watch" | "inplace" | "downloader_default";
-  /** movieclaw 视角的投递基底目录 */
+  /** amby 视角的投递基底目录 */
   path: string | null;
   /**
    * 条目目录的完整路径预览（后端按生效的命名模板渲染）。

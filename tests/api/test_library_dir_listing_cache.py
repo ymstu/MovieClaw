@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.library.artwork import (
+from amby_api.services.library.artwork import (
     _DIR_QUIET_SECONDS,
     dir_listing,
     find_artwork,

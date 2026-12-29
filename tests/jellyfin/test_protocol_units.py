@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from movieclaw_jellyfin.authhdr import parse_authorization_header
-from movieclaw_jellyfin.ids import (
+from amby_jellyfin.authhdr import parse_authorization_header
+from amby_jellyfin.ids import (
     EntityKind,
     decode_guid,
     episode_guid,
@@ -14,7 +14,7 @@ from movieclaw_jellyfin.ids import (
     season_guid,
     studio_guid,
 )
-from movieclaw_playback.progress import resolve_progress
+from amby_playback.progress import resolve_progress
 
 
 class TestGuidCodec:

@@ -15,7 +15,7 @@ import {
 } from "../lib/subscriptions-home.ts";
 
 // 订阅首页（流媒体式版式）的纯逻辑：Hero 选哪几张、日程怎么分天、海报行怎么排与计数。
-// 用例逐条对照 iOS 的 MovieClawTests/SubscriptionsHomeModelTests.swift，两端口径一致。
+// 用例逐条对照 iOS 的 AmbyTests/SubscriptionsHomeModelTests.swift，两端口径一致。
 // 时间全部相对固定的 now 生成，不依赖运行时区。
 
 const now = new Date(1_790_000_000 * 1000);

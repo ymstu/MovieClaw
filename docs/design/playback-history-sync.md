@@ -2,7 +2,7 @@
 
 An administrator-authorized plugin needs to export local watched movies/episodes, and import dated watches for a selected member. Existing playback marks target the caller and do not accept historical dates; offline playback ingestion also creates playback sessions/events. These two operations provide a bounded catalog and an idempotent history import without pretending imported facts were played on this server.
 
-No Trakt code, new port, daemon or automatic synchronization is added to MovieClaw. The caller owns scans, previews, user confirmation, pagination, checkpoints and retry pacing. A companion example is [movieclaw-trakt](https://github.com/o1xhack/movieclaw-trakt).
+No Trakt code, new port, daemon or automatic synchronization is added to Amby. The caller owns scans, previews, user confirmation, pagination, checkpoints and retry pacing. A companion example is [amby-trakt](https://github.com/o1xhack/amby-trakt).
 
 ## Authorization
 
@@ -68,4 +68,4 @@ When a file is reassigned to another media item or another episode number, `migr
 
 ## Verification
 
-`tests/api/test_playback_sync.py` exercises state write-back (resume/unwatch/favorite, unchanged without version bump, stale versions, shape and identity rejection, series/season favorites read back through the marks service, no events, grant separation and `check_compat` acceptance of a package declaring it), and real HTTP + SQLite migrations, permission separation through actual HostOps, member and library isolation, episode keyset paging, dated rewatches, exact replay receipts, stale previews, conditional resume clearing, real re-identification/episode reassignment and orphan cleanup. The batch-transfer tests also import rewatches before executing the real file-move job and replay the original source keys afterward. `movieclaw-trakt/tests/test_history_integration.py` mounts the real plugin with the host gateway and real administrator cookie; only Trakt HTTP is mocked.
+`tests/api/test_playback_sync.py` exercises state write-back (resume/unwatch/favorite, unchanged without version bump, stale versions, shape and identity rejection, series/season favorites read back through the marks service, no events, grant separation and `check_compat` acceptance of a package declaring it), and real HTTP + SQLite migrations, permission separation through actual HostOps, member and library isolation, episode keyset paging, dated rewatches, exact replay receipts, stale previews, conditional resume clearing, real re-identification/episode reassignment and orphan cleanup. The batch-transfer tests also import rewatches before executing the real file-move job and replay the original source keys afterward. `amby-trakt/tests/test_history_integration.py` mounts the real plugin with the host gateway and real administrator cookie; only Trakt HTTP is mocked.

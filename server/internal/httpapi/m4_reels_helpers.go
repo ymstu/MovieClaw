@@ -17,12 +17,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/scrapeconf"
 )
 
-// Reels feed / facets helpers mirror movieclaw_api.services.reels.{feed,facets}.
+// Reels feed / facets helpers mirror amby_api.services.reels.{feed,facets}.
 
 const (
 	reelPageBudgetS       = 3.0

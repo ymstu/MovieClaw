@@ -1,4 +1,4 @@
-"""管理员密码离线重置入口（`python -m movieclaw_api.reset_password`）的测试。
+"""管理员密码离线重置入口（`python -m amby_api.reset_password`）的测试。
 
 主用例刻意用**真子进程**跑重置命令，而不是在进程内直接调服务函数：这条路径
 的价值恰恰在于"服务没跑、独立进程、只有 data 目录"也能把密码改掉，只有真的
@@ -18,16 +18,16 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.reset_password import (
+from amby_api.core.config import get_settings
+from amby_api.reset_password import (
     _check_data_dir,
     _database_file,
     _read_new_password,
     _validate,
 )
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "old-pass-1234"}
@@ -47,7 +47,7 @@ def _reset_globals() -> None:
 def _app() -> Iterator[TestClient]:
     """起一次完整生命周期的应用（模拟"重启服务"）。"""
     _reset_globals()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as client:
         yield client
@@ -57,7 +57,7 @@ def _app() -> Iterator[TestClient]:
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch) -> Path:
     """一份已建号的独立数据目录，作为"用户忘记密码"的现场。"""
-    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'movieclaw.db'}")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'amby.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     _reset_globals()
@@ -71,7 +71,7 @@ def _run_tool(*args: str, lang: str = "zh_CN.UTF-8") -> subprocess.CompletedProc
     env.pop("LC_ALL", None)
     env.pop("LC_MESSAGES", None)
     return subprocess.run(
-        [sys.executable, "-m", "movieclaw_api.reset_password", *args],
+        [sys.executable, "-m", "amby_api.reset_password", *args],
         capture_output=True,
         text=True,
         env=env,
@@ -135,13 +135,13 @@ def test_reset_invalidates_existing_sessions_after_restart(data_dir: Path) -> No
     """重置会轮换会话签名密钥：别处已登录的会话在服务重启后失效。"""
     with _app() as client:
         assert client.post(f"{_AUTH}/bootstrap", json=_ADMIN).status_code == 200
-        stolen_cookie = client.cookies["movieclaw_session"]
+        stolen_cookie = client.cookies["amby_session"]
         assert client.get(f"{_AUTH}/me").status_code == 200
 
     assert _run_tool("--password", _NEW_PASSWORD).returncode == 0
 
     with _app() as client:
-        client.cookies.set("movieclaw_session", stolen_cookie)
+        client.cookies.set("amby_session", stolen_cookie)
         assert client.get(f"{_AUTH}/me").status_code == 401
 
 
@@ -224,7 +224,7 @@ def test_refuses_when_data_dir_missing(tmp_path, monkeypatch) -> None:
 
 
 def test_database_file_only_parses_sqlite() -> None:
-    assert _database_file("sqlite+aiosqlite:///./data/movieclaw.db") == Path("./data/movieclaw.db")
+    assert _database_file("sqlite+aiosqlite:///./data/amby.db") == Path("./data/amby.db")
     assert _database_file("postgresql+asyncpg://u:p@host/db") is None
 
 

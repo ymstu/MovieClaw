@@ -2,7 +2,7 @@
 
 ## 背景与动机
 
-种子标题/副标题里的字幕信息目前由 `src/movieclaw_enrich/extractors.py` 的
+种子标题/副标题里的字幕信息目前由 `src/amby_enrich/extractors.py` 的
 6 条正则识别（1 条全局否定 + 1 条破坏性语境守卫 + 4 条正向模式），只输出
 `zh-Hans` 单一值。这套正则已经历三轮修补（v12 首版 → `36a23f8` 修 6 类误报 →
 `b81e20f` 补真实变体 → v13 修 3 类误报 + 4 类漏报），呈典型的打地鼠曲线：
@@ -45,7 +45,7 @@
 
 ## 总体设计：span 圈定（模型）+ 微解析（代码）两层
 
-延续 `movieclaw_enrich` 的分工铁律——**模型只圈 span，语义解析由确定性代码做**：
+延续 `amby_enrich` 的分工铁律——**模型只圈 span，语义解析由确定性代码做**：
 
 ```
 title/subtitle ──► NER 模型（span_head 13→17 类）
@@ -241,7 +241,7 @@ NAS 5167 条的诊断揭示了两个决定混合策略的事实：
 
 - `inference.py`：BIO 解码/置信度门槛复用现有逻辑；SUBTITLE/AUDIO 不参与
   `_normalize_spans` 的号码类吸附。
-- 新增 `src/movieclaw_enrich/lang_decl.py`（微解析器，纯函数）：
+- 新增 `src/amby_enrich/lang_decl.py`（微解析器，纯函数）：
   - 输入 SUBTITLE/AUDIO span 列表，输出
     `(subtitle_languages, subtitle_carriers, audio_languages)`；
   - 语言/载体/否定词表 + 裁决规则（显式否定 > 声明，跨段生效）；

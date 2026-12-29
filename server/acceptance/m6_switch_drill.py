@@ -16,7 +16,7 @@ health/proof, switches the same volume to the Go image, and checks:
    the pre-switch backup lets Python start again.
 
 Run ONLY with disposable directories and container names. Never point this at
-production data or the production movieclaw-go container.
+production data or the production amby-go container.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ EXPECTED_HEAD = "c4e8a1d7f293"
 ADMIN_HASH = "$argon2id$v=19$m=65536,t=3,p=4$YWNjZXB0YW5jZS1zYWx0MQ$+Vo/PmQmETy130Gus3H/WCYd9N7VuwBR0exDTIpnGF0"
 LEGACY_PLUGIN_ID = "legacy.demo"
 LEGACY_GITHUB_TOKEN = "m6drill_github_token_1234"
-COOKIE_NAME = "movieclaw_session"
+COOKIE_NAME = "amby_session"
 
 
 class Checker:
@@ -79,7 +79,7 @@ class HttpSession:
         req_headers = {
             "Accept": "application/json",
             "Accept-Language": "zh-Hans",
-            "User-Agent": "movieclaw-m6-switch-drill/1",
+            "User-Agent": "amby-m6-switch-drill/1",
         }
         if body is not None:
             req_headers["Content-Type"] = "application/json"
@@ -197,7 +197,7 @@ def prepare_data(data_dir: Path, seed_db: Path, secret_key: Path, reset: bool) -
     if reset and data_dir.exists():
         shutil.rmtree(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
-    db_path = data_dir / "movieclaw.db"
+    db_path = data_dir / "amby.db"
     sqlite_backup(seed_db, db_path)
     secret_dst = data_dir / ".secret_key"
     shutil.copy2(secret_key, secret_dst)
@@ -224,7 +224,7 @@ def prepare_data(data_dir: Path, seed_db: Path, secret_key: Path, reset: bool) -
         if row is None:
             value = json.dumps({
                 "enabled": True, "server_id": secrets.token_hex(16),
-                "published_server_url": "", "server_name": "MovieClaw",
+                "published_server_url": "", "server_name": "Amby",
             }, separators=(",", ":"))
             conn.execute(
                 """INSERT INTO app_setting (created_at, updated_at, namespace, value_json)
@@ -249,7 +249,7 @@ def prepare_data(data_dir: Path, seed_db: Path, secret_key: Path, reset: bool) -
     # Legacy files/dirs that Go must leave untouched.
     legacy_files = {
         data_dir / "plugins" / "legacy_demo" / "__init__.py": "# legacy Python plugin remnant\n",
-        data_dir / "plugins" / "legacy_demo" / "movieclaw-plugin.toml": 'id = "legacy.demo"\nversion = "0.1.0"\n',
+        data_dir / "plugins" / "legacy_demo" / "amby-plugin.toml": 'id = "legacy.demo"\nversion = "0.1.0"\n',
         data_dir / "plugins" / "legacy_demo" / "config.json": '{"enabled": true, "token": "legacy-token"}\n',
         data_dir / "plugins.yaml": "patches: {}\n",
         data_dir / "plugins-boot.json": '{"started_at": 1700000000, "plugins": ["legacy.demo"]}\n',
@@ -273,7 +273,7 @@ def prepare_data(data_dir: Path, seed_db: Path, secret_key: Path, reset: bool) -
 
 def write_wal_state(data_dir: Path) -> dict:
     """Create a real uncheckpointed WAL frame on the disposable DB."""
-    db_path = data_dir / "movieclaw.db"
+    db_path = data_dir / "amby.db"
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
     tmp_dir = data_dir / ".wal-snapshot"
     if tmp_dir.exists():
@@ -304,7 +304,7 @@ def write_wal_state(data_dir: Path) -> dict:
         }
     finally:
         conn.close()
-    for name in ("movieclaw.db", "movieclaw.db-wal", "movieclaw.db-shm"):
+    for name in ("amby.db", "amby.db-wal", "amby.db-shm"):
         src = tmp_dir / name
         dst = data_dir / name
         if src.exists():
@@ -341,13 +341,13 @@ def start_go(name: str, image: str, port: int, data_dir: Path, empty_dir: Path,
         "-v", f"{empty_dir}:/media",
     ]
     if go_binary is not None:
-        args += ["-v", f"{go_binary}:/app/bin/movieclaw:ro"]
+        args += ["-v", f"{go_binary}:/app/bin/amby:ro"]
     args += [
         "-e", "TZ=Asia/Shanghai",
         "-e", "SCHEDULER_ENABLED=false",
         "-e", "TMDB_API_KEY=drill-key",
-        "-e", "MOVIECLAW_STARTUP_GRACE_SECONDS=5",
-        "-e", "MOVIECLAW_API_STARTUP_TIMEOUT_SECONDS=60",
+        "-e", "AMBY_STARTUP_GRACE_SECONDS=5",
+        "-e", "AMBY_API_STARTUP_TIMEOUT_SECONDS=60",
         image,
     ]
     docker(*args)
@@ -357,7 +357,7 @@ def data_checks(c: Checker, data_dir: Path, legacy_files: list[str], expect_plug
     missing = [rel for rel in legacy_files if not (data_dir / rel).is_file()]
     c.check("legacy_files_preserved", not missing, f"missing={missing}")
     if expect_plugin_row:
-        conn = sqlite3.connect(f"file:{data_dir / 'movieclaw.db'}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"file:{data_dir / 'amby.db'}?mode=ro", uri=True)
         try:
             row = conn.execute(
                 "SELECT value FROM plugin_data WHERE entry_id=? AND scope='global' AND key='config'",
@@ -371,7 +371,7 @@ def data_checks(c: Checker, data_dir: Path, legacy_files: list[str], expect_plug
 
 
 def github_token_state(data_dir: Path) -> tuple[bool, bool]:
-    conn = sqlite3.connect(f"file:{data_dir / 'movieclaw.db'}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{data_dir / 'amby.db'}?mode=ro", uri=True)
     try:
         row = conn.execute(
             "SELECT value_json FROM app_setting WHERE namespace='app.update_prefs'"
@@ -403,8 +403,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--seed-db", type=Path, required=True)
     parser.add_argument("--secret-key", type=Path, required=True)
-    parser.add_argument("--go-image", default="ymstu/movieclaw:v1.0.0")
-    parser.add_argument("--python-image", default="movieclaw/movieclaw:latest")
+    parser.add_argument("--go-image", default="ymstu/amby:v1.0.0")
+    parser.add_argument("--python-image", default="amby/amby:latest")
     parser.add_argument("--go-binary", type=Path, default=None)
     parser.add_argument("--port", type=int, default=7310)
     parser.add_argument("--timeout", type=float, default=180.0)
@@ -430,9 +430,9 @@ def main(argv: list[str] | None = None) -> int:
         p.mkdir(parents=True, exist_ok=True)
     empty_dir.mkdir(parents=True, exist_ok=True)
 
-    py_name = "movieclaw-m66-python"
-    go_name = "movieclaw-m66-go"
-    bad_name = "movieclaw-m66-go-migrated"
+    py_name = "amby-m66-python"
+    go_name = "amby-m66-go"
+    bad_name = "amby-m66-go-migrated"
     base_url = f"http://127.0.0.1:{args.port}"
     c = Checker()
     report: dict = {
@@ -482,7 +482,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         py_proof = str(proof_health.get("proof") or "")
         py_proof_ok = bool(py_proof) and m6_ed25519.verify(
-            pub, f"movieclaw-health\n{instance_id}\n{nonce}".encode(), _b64url_decode(py_proof)
+            pub, f"amby-health\n{instance_id}\n{nonce}".encode(), _b64url_decode(py_proof)
         )
         c.check("python_nonce_proof", py_proof_ok, f"nonce={nonce}")
 
@@ -524,7 +524,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         go_proof = str(go_proof_health.get("proof") or "")
         go_proof_ok = bool(go_proof) and m6_ed25519.verify(
-            pub, f"movieclaw-health\n{instance_id}\n{nonce_go}".encode(), _b64url_decode(go_proof)
+            pub, f"amby-health\n{instance_id}\n{nonce_go}".encode(), _b64url_decode(go_proof)
         )
         c.check("go_nonce_proof_verified_with_python_host_key", go_proof_ok, f"nonce={nonce_go}")
 
@@ -559,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
         status, removed, _ = go_session.json_request("GET", "/api/v1/app/plugins")
         c.check("legacy_plugin_route_404_on_go", status == 404, f"HTTP {status}")
         data_checks(c, data_dir, prep["legacy_files"])
-        conn = sqlite3.connect(f"file:{data_dir / 'movieclaw.db'}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"file:{data_dir / 'amby.db'}?mode=ro", uri=True)
         try:
             wal_row = conn.execute(
                 "SELECT value_json FROM app_setting WHERE namespace='m6.drill.wal'"
@@ -603,12 +603,12 @@ def main(argv: list[str] | None = None) -> int:
         # --- Simulated migrated schema -> Go refuses -> restore backup ------
         remove_container(py_name)
         for suffix in ("-wal", "-shm"):
-            p = Path(str(data_dir / "movieclaw.db") + suffix)
+            p = Path(str(data_dir / "amby.db") + suffix)
             if p.exists():
                 p.unlink()
         backup_path = backup_dir / "pre-switch.db"
-        sqlite_backup(data_dir / "movieclaw.db", backup_path)
-        conn = sqlite3.connect(str(data_dir / "movieclaw.db"))
+        sqlite_backup(data_dir / "amby.db", backup_path)
+        conn = sqlite3.connect(str(data_dir / "amby.db"))
         try:
             conn.execute("UPDATE alembic_version SET version_num = 'm6future0001'")
             conn.commit()
@@ -616,7 +616,7 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             conn.close()
         for suffix in ("-wal", "-shm"):
-            p = Path(str(data_dir / "movieclaw.db") + suffix)
+            p = Path(str(data_dir / "amby.db") + suffix)
             if p.exists():
                 p.unlink()
 
@@ -634,9 +634,9 @@ def main(argv: list[str] | None = None) -> int:
         remove_container(bad_name)
 
         # Restore pre-switch backup and confirm Python starts again.
-        shutil.copy2(backup_path, data_dir / "movieclaw.db")
+        shutil.copy2(backup_path, data_dir / "amby.db")
         for suffix in ("-wal", "-shm"):
-            p = Path(str(data_dir / "movieclaw.db") + suffix)
+            p = Path(str(data_dir / "amby.db") + suffix)
             if p.exists():
                 p.unlink()
         start_python(py_name, args.python_image, args.port, data_dir, empty_dir)

@@ -5,8 +5,8 @@ from functools import partial
 import pytest
 from tests.api.test_playback_e2e import CHROME, _seed, make_media
 
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import LibraryFile
+from amby_db.engine import get_database
+from amby_db.models import LibraryFile
 
 pytestmark = pytest.mark.integration
 pytest_plugins = ("tests.api.test_playback_e2e",)

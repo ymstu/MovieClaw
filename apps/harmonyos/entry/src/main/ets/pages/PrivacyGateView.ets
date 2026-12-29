@@ -55,7 +55,7 @@ export struct PrivacyGateView {
         .alignItems(HorizontalAlign.Center)
 
         Column({ space: 12 }) {
-          Text('MovieClaw 是自托管影音服务器的客户端。'
+          Text('Amby 是自托管影音服务器的客户端。'
             + '使用本应用前，请阅读并同意《隐私政策》：')
             .fontSize(14)
             .fontColor(Theme.text)
@@ -115,7 +115,7 @@ export struct PrivacyGateView {
   private confirmDisagree(): void {
     this.getUIContext().showAlertDialog({
       title: '提示',
-      message: '不同意《隐私政策》将无法使用 MovieClaw。',
+      message: '不同意《隐私政策》将无法使用 Amby。',
       primaryButton: {
         value: '仍不同意',
         action: (): void => {

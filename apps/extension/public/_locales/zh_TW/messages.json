@@ -1,8 +1,8 @@
 {
   "extName": {
-    "message": "MovieClaw"
+    "message": "Amby"
   },
   "extDescription": {
-    "message": "读取当前站点的 Cookie 并同步到 MovieClaw 主程序，用于站点模拟访问。"
+    "message": "读取当前站点的 Cookie 并同步到 Amby 主程序，用于站点模拟访问。"
   }
 }

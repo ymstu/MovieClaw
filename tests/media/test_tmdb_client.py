@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from movieclaw_media.tmdb import TmdbAuthError, TmdbClient, TmdbError, TmdbNotFoundError
+from amby_media.tmdb import TmdbAuthError, TmdbClient, TmdbError, TmdbNotFoundError
 
 # 形态与真实密钥一致的假密钥
 _V3_KEY = "0123456789abcdef0123456789abcdef"

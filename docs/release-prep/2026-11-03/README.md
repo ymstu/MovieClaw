@@ -18,7 +18,7 @@ iPhone 不依赖新服务器接口，所以 **先打 App 的 tag，等 Release �
 | 产品 | 上次 tag | 代码里现在的版本 | 原因 |
 |---|---|---|---|
 | Mac | `macos-v0.12.3` | 随工程变为 0.12.4，但不打 tag | 自上次 Mac tag 只有 `apps/apple/scripts/agent-companion-lab.py` 的换行，为了过 ruff。Mac 界面没有改。 |
-| Apple TV | `tvos-v0.12.3` | 同上 | 同上。`MovieClawTV` 没有新界面。 |
+| Apple TV | `tvos-v0.12.3` | 同上 | 同上。`AmbyTV` 没有新界面。 |
 | Windows | `windows-v0.1.2` | 仍是 0.1.2 | 只有 `Cargo.lock`：rustls 0.23.45 → 0.23.46，以及一处 syn 锁从 3.0.6 改到 2.0.119。没有界面变化。 |
 | Android | `android-v0.9.3` | 0.9.3 (30000015) | 0 个文件。 |
 | Android TV | `androidtv-v0.7.2` | 0.7.2 (11) | 0 个文件。 |

@@ -10,7 +10,7 @@
  * - 进详情/影人墙再返回不重复重搜（页签常驻，结果与输入都留在原地）。
  */
 import { BusinessError } from '@kit.BasicServicesKit';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   LibrarySearchHit,
   LibrarySearchPerson,
@@ -233,7 +233,7 @@ export struct CarSearchPage {
       clearTimeout(this.debounceId);
       this.debounceId = -1;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const q: string = this.trimmed();
     this.generation += 1;
     const gen: number = this.generation;
@@ -277,7 +277,7 @@ export struct CarSearchPage {
     if (this.moreLoading || this.searching || this.nextCursor === null || this.lastQuery.length === 0) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

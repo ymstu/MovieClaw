@@ -37,7 +37,7 @@ import pytest
 from tests.api.test_playback_stream import client, seed, start_session  # noqa: F401
 from tests.playback.test_strm_playback import needs_ffmpeg, sample_mkv  # noqa: F401
 
-from movieclaw_playback.streaming import StrmError, StrmLink, parse_strm
+from amby_playback.streaming import StrmError, StrmLink, parse_strm
 
 PLAYER_UA = "Infuse-Direct/8.1"
 PUBLIC_CDN = "https://cdn.cloud-mock.com"
@@ -469,9 +469,9 @@ def test_local_path_strm_remux_reads_the_mount_file_directly(client, tmp_path, m
     """服务端换封装时 ffmpeg 直接读挂载文件：不加只放行网络协议的白名单。"""
     from tests.api.test_playback_stream import FAKE_FFMPEG
 
-    from movieclaw_api.api.routes import playback as routes_playback
-    from movieclaw_api.services.playback import session as session_mod
-    from movieclaw_api.services.playback.ffmpeg_args import TranscodeCommand
+    from amby_api.api.routes import playback as routes_playback
+    from amby_api.services.playback import session as session_mod
+    from amby_api.services.playback.ffmpeg_args import TranscodeCommand
 
     builds = []
 
@@ -601,8 +601,8 @@ def test_server_side_probe_reads_every_form(client, tmp_path, eco, sample_mkv, m
 @pytest.mark.integration
 @needs_ffmpeg
 def test_local_path_strm_index_reads_match_the_local_file(tmp_path, sample_mkv, mount):
-    from movieclaw_api.services import media_extract
-    from movieclaw_playback.keyframes import read_keyframe_index
+    from amby_api.services import media_extract
+    from amby_playback.keyframes import read_keyframe_index
 
     shutil.copy(sample_mkv, mount)
     strm = tmp_path / "local.strm"

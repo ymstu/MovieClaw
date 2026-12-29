@@ -29,7 +29,7 @@ from tests.api import test_plugin_packages as base
 from tests.api.test_plugin_packages import MANIFEST, package, start, stored, upload
 from tests.unit.test_plugin_deps_lock import ECDSA, LZ4, block, lock
 
-from movieclaw_api.core.config import get_settings
+from amby_api.core.config import get_settings
 
 data_dir = base.data_dir
 
@@ -182,8 +182,8 @@ def index(tmp_path):
 PLUGIN = """
 import sys
 
-from movieclaw_api.plugins.keys import HOST_OPS, PLUGIN_DATA
-from movieclaw_sdk import plugin
+from amby_api.plugins.keys import HOST_OPS, PLUGIN_DATA
+from amby_sdk import plugin
 
 import mcdemo  # 批准安装的第三方依赖
 
@@ -248,7 +248,7 @@ def row(client) -> dict:
 
 # ---------------------------------------------------------------------- 授权
 def test_consent_is_given_per_lock_and_asked_again_only_when_it_changes(data_dir, index) -> None:
-    from movieclaw_api.plugins import packages as pkg
+    from amby_api.plugins import packages as pkg
 
     v100 = make_wheel("mcdemo", "1.0.0")
     v110 = make_wheel("mcdemo", "1.1.0")
@@ -302,7 +302,7 @@ def test_consent_is_given_per_lock_and_asked_again_only_when_it_changes(data_dir
 
 # ---------------------------------------------------------------------- 安装与加载
 def test_install_load_failures_offline_wheels_and_reinstall(data_dir, index, monkeypatch) -> None:
-    from movieclaw_api.services import plugin_deps
+    from amby_api.services import plugin_deps
 
     marker = data_dir / "pth-ran"
     v100 = make_wheel("mcdemo", "1.0.0", pth=f"import os; open({str(marker)!r}, 'w').close()\n")

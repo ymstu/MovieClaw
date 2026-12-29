@@ -11,7 +11,7 @@ import struct
 
 import pytest
 from fmp4 import fragment, init_segment, video_stream
-from movieclaw_transcoder.segmenter import FragmentOutput, FragmentSegmenter
+from amby_transcoder.segmenter import FragmentOutput, FragmentSegmenter
 
 SEGMENT_SECONDS = 4.0
 

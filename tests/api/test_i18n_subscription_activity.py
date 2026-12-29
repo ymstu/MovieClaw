@@ -8,8 +8,8 @@ client = subscriptions.client
 
 
 def test_tracking_activity_is_written_once_and_rendered_for_each_reader(client):
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import SubscriptionActivity
+    from amby_db.engine import get_database
+    from amby_db.models import SubscriptionActivity
 
     created = client.post("/api/v1/subscriptions", json={"title_ref": "tmdb:movie:100"})
     assert created.status_code == 200, created.text

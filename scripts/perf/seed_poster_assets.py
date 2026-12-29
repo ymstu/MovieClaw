@@ -12,7 +12,7 @@
 
 用法::
 
-    python scripts/perf/seed_poster_assets.py --db data/movieclaw.db
+    python scripts/perf/seed_poster_assets.py --db data/amby.db
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def _make_sources(pool_dir: Path) -> list[Path]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", default="data/movieclaw.db")
+    parser.add_argument("--db", default="data/amby.db")
     parser.add_argument("--assets", default="data/metadata/images")
     args = parser.parse_args()
 

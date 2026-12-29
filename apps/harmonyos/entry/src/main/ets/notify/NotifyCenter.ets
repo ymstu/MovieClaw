@@ -6,7 +6,7 @@ import { AppModel } from '../common/AppModel';
 import { TokenVault } from '../common/TokenVault';
 import { SavedServers } from '../common/SavedServers';
 import { ServerRoutes } from '../common/ServerRoutes';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   DownloadTaskListView,
   DownloadTaskView,
@@ -69,7 +69,7 @@ export class NotifyCenter {
 
   private inFlight: boolean = false;
   private timerId: number = -1;
-  private bundleName: string = 'io.movieclaw.HUAWEI';
+  private bundleName: string = 'io.amby.HUAWEI';
 
   /** EntryAbility.onCreate / WorkExtension onWorkStart 里尽早调（wantAgent 要包名） */
   init(): void {
@@ -130,7 +130,7 @@ export class NotifyCenter {
   startForegroundTimer(): void {
     this.stopForegroundTimer();
     this.timerId = setInterval((): void => {
-      const api: MovieClawApi | null = AppModel.shared.api;
+      const api: AmbyApi | null = AppModel.shared.api;
       if (api === null) {
         return;
       }
@@ -150,7 +150,7 @@ export class NotifyCenter {
    * 一轮差分检查：拉接口 → 与基线差分 → 弹翻转的通知 → 落新基线。
    * 首轮（基线为空）只落基线不弹；单个接口失败按空处理，不影响其余类别（同 Android runCatching）。
    */
-  async pollOnce(api: MovieClawApi): Promise<NotifyPollResult> {
+  async pollOnce(api: AmbyApi): Promise<NotifyPollResult> {
     const result: NotifyPollResult = new NotifyPollResult();
     if (this.inFlight) {
       result.skipped = true;
@@ -245,7 +245,7 @@ export class NotifyCenter {
     if (AppModel.shared.api === null) {
       await AppModel.shared.restore();
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -457,7 +457,7 @@ export class NotifyCenter {
       };
       await notificationManager.publish(request);
     } catch (error) {
-      hilog.warn(NOTIFY_DOMAIN, 'MovieClaw', '系统通知发布失败：%{public}s', `${error}`);
+      hilog.warn(NOTIFY_DOMAIN, 'Amby', '系统通知发布失败：%{public}s', `${error}`);
     }
   }
 
@@ -486,7 +486,7 @@ export class NotifyCenter {
       };
       workScheduler.startWork(work);
     } catch (error) {
-      hilog.warn(NOTIFY_DOMAIN, 'MovieClaw', '注册延迟任务失败：%{public}s', `${error}`);
+      hilog.warn(NOTIFY_DOMAIN, 'Amby', '注册延迟任务失败：%{public}s', `${error}`);
     }
   }
 

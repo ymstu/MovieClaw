@@ -12,11 +12,11 @@ from datetime import timedelta
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import Job, JobResource, utcnow
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import Job, JobResource, utcnow
 
 _LIBRARIES = [1, 2, 3]
 # 刻意大于 limit_per_resource，才能验证"每库取前 N"而不是"总共取 N"

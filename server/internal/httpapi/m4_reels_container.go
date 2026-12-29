@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Reels container index: mirrors movieclaw_playback.container_index for the
+// Reels container index: mirrors amby_playback.container_index for the
 // metadata reels needs (keyframes, chapters, subtitle event times, byte
 // ranges). It only reads headers and index tables, never media payload.
 

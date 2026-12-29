@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/jsonval"
 )
 
 // decode 把测试里手写的 JSON 变成命令真正拿到的形态（保序对象 + json.Number）。

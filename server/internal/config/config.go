@@ -72,10 +72,10 @@ type Config struct {
 // Load reads configuration from environment variables.
 func Load() (Config, error) {
 	cfg := Config{
-		AppName:              envOr("APP_NAME", "movieclaw"),
+		AppName:              envOr("APP_NAME", "amby"),
 		AppEnv:               envOr("APP_ENV", "production"),
 		Host:                 envOr("APP_HOST", "0.0.0.0"),
-		DataDir:              envOr("MOVIECLAW_DATA_DIR", "./data"),
+		DataDir:              envOr("AMBY_DATA_DIR", "./data"),
 		APIV1Prefix:          "/api/v1",
 		MasterKey:            os.Getenv("MASTER_KEY"),
 		SessionCookieSecure:  parseBool(os.Getenv("SESSION_COOKIE_SECURE")),
@@ -86,14 +86,14 @@ func Load() (Config, error) {
 		UpdateAPIBaseURL:     envOr("UPDATE_API_BASE_URL", "https://api.github.com"),
 		UpdateDownloadMirror: envOr("UPDATE_DOWNLOAD_MIRROR", ""),
 		UpdateManifestPubKey: envOr("UPDATE_MANIFEST_PUBKEY", ""),
-		UpdateRepo:           envOr("UPDATE_REPO", "movieclaw/movieclaw"),
+		UpdateRepo:           envOr("UPDATE_REPO", "amby/amby"),
 		Pan115WebAPIBase:     os.Getenv("PAN115_WEBAPI_BASE"),
 		Pan115ProAPIBase:     os.Getenv("PAN115_PROAPI_BASE"),
 		Pan115MyAPIBase:      os.Getenv("PAN115_MY_API_BASE"),
 		PanQuarkPanBase:      os.Getenv("PANQUARK_PAN_BASE"),
 		PanQuarkDriveBase:    os.Getenv("PANQUARK_DRIVE_BASE"),
 		PanQuarkUOPBase:      os.Getenv("PANQUARK_UOP_BASE"),
-		PprofAddr:            envOr("MOVIECLAW_PPROF_ADDR", ""),
+		PprofAddr:            envOr("AMBY_PPROF_ADDR", ""),
 	}
 	cfg.HasMasterKey = cfg.MasterKey != ""
 
@@ -103,12 +103,12 @@ func Load() (Config, error) {
 	}
 	cfg.Port = port
 
-	cacheMB, err := parseIntDefault("MOVIECLAW_DB_CACHE_MB", 32)
+	cacheMB, err := parseIntDefault("AMBY_DB_CACHE_MB", 32)
 	if err != nil {
 		return Config{}, err
 	}
 	if cacheMB < 0 {
-		return Config{}, fmt.Errorf("MOVIECLAW_DB_CACHE_MB must be >= 0")
+		return Config{}, fmt.Errorf("AMBY_DB_CACHE_MB must be >= 0")
 	}
 	cfg.DBCacheMB = cacheMB
 
@@ -117,11 +117,11 @@ func Load() (Config, error) {
 	cfg.MetadataDir = envOr("METADATA_DIR", filepath.Join(cfg.DataDir, "metadata"))
 	cfg.PeopleImagesDir = envOr("PEOPLE_IMAGES_DIR", filepath.Join(cfg.MetadataDir, "people"))
 	cfg.SecretKeyFile = envOr("SECRET_KEY_FILE", filepath.Join(cfg.DataDir, ".secret_key"))
-	cfg.TranscodeDir = envOr("MOVIECLAW_TRANSCODE_DIR", filepath.Join(cfg.DataDir, "transcodes"))
-	cfg.PlaybackSubsCacheDir = envOr("MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-subs"))
-	cfg.TrickplayCacheDir = envOr("MOVIECLAW_TRICKPLAY_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-trickplay"))
-	cfg.ReelsCacheDir = envOr("MOVIECLAW_REELS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "reels"))
-	cfg.ReelsClipsDir = envOr("MOVIECLAW_REELS_CLIPS_DIR", filepath.Join(cfg.DataDir, "cache", "reels-clips"))
+	cfg.TranscodeDir = envOr("AMBY_TRANSCODE_DIR", filepath.Join(cfg.DataDir, "transcodes"))
+	cfg.PlaybackSubsCacheDir = envOr("AMBY_PLAYBACK_SUBS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-subs"))
+	cfg.TrickplayCacheDir = envOr("AMBY_TRICKPLAY_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback-trickplay"))
+	cfg.ReelsCacheDir = envOr("AMBY_REELS_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "reels"))
+	cfg.ReelsClipsDir = envOr("AMBY_REELS_CLIPS_DIR", filepath.Join(cfg.DataDir, "cache", "reels-clips"))
 	cfg.ImageCacheDir = envOr("IMAGE_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "images"))
 	imageCacheMaxMB, err := parseIntDefault("IMAGE_CACHE_MAX_MB", 2048)
 	if err != nil {
@@ -131,18 +131,18 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("IMAGE_CACHE_MAX_MB must be >= 1")
 	}
 	cfg.ImageCacheMaxMB = imageCacheMaxMB
-	cfg.OfflineExportsDir = envOr("MOVIECLAW_OFFLINE_EXPORTS_DIR", filepath.Join(cfg.DataDir, "cache", "offline-exports"))
-	cfg.PlaybackCuesCacheDir = envOr("MOVIECLAW_PLAYBACK_CUES_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback_cues"))
-	cfg.AudioFingerprintDir = envOr("MOVIECLAW_AUDIO_FINGERPRINT_DIR", filepath.Join(cfg.DataDir, "cache", "audio-fingerprints"))
+	cfg.OfflineExportsDir = envOr("AMBY_OFFLINE_EXPORTS_DIR", filepath.Join(cfg.DataDir, "cache", "offline-exports"))
+	cfg.PlaybackCuesCacheDir = envOr("AMBY_PLAYBACK_CUES_CACHE_DIR", filepath.Join(cfg.DataDir, "cache", "playback_cues"))
+	cfg.AudioFingerprintDir = envOr("AMBY_AUDIO_FINGERPRINT_DIR", filepath.Join(cfg.DataDir, "cache", "audio-fingerprints"))
 	cfg.SiteConfigsDir = envOr("SITE_CONFIGS_DIR", filepath.Join(cfg.DataDir, "site-configs"))
-	cfg.UpdatesDir = envOr("MOVIECLAW_UPDATES_DIR", filepath.Join(cfg.DataDir, "updates"))
-	cfg.WebPortFile = envOr("MOVIECLAW_WEB_PORT_FILE", filepath.Join(cfg.DataDir, "config", "web-port"))
-	cfg.WasmDir = envOr("MOVIECLAW_WASM_PLUGINS_DIR", filepath.Join(cfg.DataDir, "wasm-plugins"))
+	cfg.UpdatesDir = envOr("AMBY_UPDATES_DIR", filepath.Join(cfg.DataDir, "updates"))
+	cfg.WebPortFile = envOr("AMBY_WEB_PORT_FILE", filepath.Join(cfg.DataDir, "config", "web-port"))
+	cfg.WasmDir = envOr("AMBY_WASM_PLUGINS_DIR", filepath.Join(cfg.DataDir, "wasm-plugins"))
 
 	if raw := os.Getenv("DATABASE_URL"); raw != "" {
 		cfg.DatabaseURL = raw
 	} else {
-		cfg.DatabaseURL = "sqlite+aiosqlite:///" + filepath.Join(cfg.DataDir, "movieclaw.db")
+		cfg.DatabaseURL = "sqlite+aiosqlite:///" + filepath.Join(cfg.DataDir, "amby.db")
 	}
 	path, err := SQLitePath(cfg.DatabaseURL, cfg.DataDir)
 	if err != nil {
@@ -173,7 +173,7 @@ func SQLitePath(raw, dataDir string) (string, error) {
 	if raw != "" {
 		return raw, nil
 	}
-	return filepath.Join(dataDir, "movieclaw.db"), nil
+	return filepath.Join(dataDir, "amby.db"), nil
 }
 
 // EnsureDataLayout creates the data/ directories used by M0.

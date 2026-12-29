@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, timedelta
 
-from movieclaw_db.models import (
+from amby_db.models import (
     Library,
     LibraryFile,
     MediaEpisode,
@@ -11,8 +11,8 @@ from movieclaw_db.models import (
     Subscription,
     WantedItem,
 )
-from movieclaw_matcher import QualitySnapshot
-from movieclaw_matcher.smart import SmartPolicy
+from amby_matcher import QualitySnapshot
+from amby_matcher.smart import SmartPolicy
 
 
 async def seed_subscription_ordering(session):

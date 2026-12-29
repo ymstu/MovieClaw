@@ -18,16 +18,16 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n.stored import source_render
-from movieclaw_api.services.library.organize import organize_library
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_api.settings import MetadataScrapeSetting
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.models import MediaKind
+from amby_api.core.config import get_settings
+from amby_api.i18n.stored import source_render
+from amby_api.services.library.organize import organize_library
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_api.settings import MetadataScrapeSetting
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.models import MediaKind
 
 
 @pytest_asyncio.fixture
@@ -47,7 +47,7 @@ async def db(tmp_path, monkeypatch):
 
 def _apply_setting(**fields) -> MetadataScrapeSetting:
     """把一份全局刮削设置灌进运行时快照（等价于设置页保存后的状态）。"""
-    import movieclaw_api.services.scrape_config as cfg
+    import amby_api.services.scrape_config as cfg
 
     setting = MetadataScrapeSetting(**fields)
     cfg._current_scrape = setting
@@ -107,7 +107,7 @@ def _add_file(session, library, item, path: Path, *, season=0, episode=0, **kw):
 
 async def _make_subscription(session, item, *, library_id: int | None):
     """建一条最小可用的订阅（rule_set 非空，随手建一个默认规则组）。"""
-    from movieclaw_db.models import RuleSet, Subscription
+    from amby_db.models import RuleSet, Subscription
 
     rule_set = (await session.execute(select(RuleSet).limit(1))).scalars().first()
     if rule_set is None:
@@ -417,7 +417,7 @@ async def test_entry_assets_stay_put_when_renames_fail(db, tmp_path, monkeypatch
     计划阶段的守门看的是"计划里会不会搬空"，管不了执行时改名真的失败
     （权限不足、并发占用）；执行前必须按源目录再复核一次。
     """
-    import movieclaw_api.services.library.organize as org
+    import amby_api.services.library.organize as org
 
     root = tmp_path / "movies"
     async with db.session() as session:
@@ -451,7 +451,7 @@ def test_stale_asset_plan_is_silent_on_rerun(tmp_path):
     不能因为"目录不在了"就报「仍有视频文件」——那会让一次成功的整理带着
     一串假问题收尾，用户以为出了错。
     """
-    from movieclaw_api.services.library.organize import EntryAssetMove, _move_entry_assets
+    from amby_api.services.library.organize import EntryAssetMove, _move_entry_assets
 
     gone = tmp_path / "已清掉的旧目录"
     moved, errors = _move_entry_assets(
@@ -507,7 +507,7 @@ async def test_sidecars_follow_template_rename(db, tmp_path):
 @pytest.mark.asyncio
 async def test_save_path_follows_template(db, tmp_path):
     """投递给下载器的 save_path 与整理目标同源：模板改了，投递目录也改。"""
-    from movieclaw_api.services.library.config import derive_save_path
+    from amby_api.services.library.config import derive_save_path
 
     _apply_setting(naming_entry_dir="{title} ({year}) [tmdbid-{tmdb_id}]")
     root = tmp_path / "tv"
@@ -518,7 +518,7 @@ async def test_save_path_follows_template(db, tmp_path):
     path = derive_save_path(library, title=item.title, year=item.year, item=item)
     assert path == f"{root}/风筝 (2017) [tmdbid-68035]"
     # 与整理侧算出的目录名逐字相同（命名同源）
-    from movieclaw_api.services.library.naming import entry_dir_name_of
+    from amby_api.services.library.naming import entry_dir_name_of
 
     assert Path(path).name == entry_dir_name_of(item, library=library)
 
@@ -534,9 +534,9 @@ async def _prepare_mirror_case(db, tmp_path, *, library_kw=None, entry="风筝 (
     资产目录（data/metadata/images/{id}/）里放真图，镜像才有东西可拷。
     identity_source=MANUAL 让 NFO 通过"高置信身份"的门槛。
     """
-    from movieclaw_api.services.media_scrape import assets_root
-    from movieclaw_db.models import MediaEpisode, MediaMetadata, MediaSeason
-    from movieclaw_db.models.library_file import IdentitySource
+    from amby_api.services.media_scrape import assets_root
+    from amby_db.models import MediaEpisode, MediaMetadata, MediaSeason
+    from amby_db.models.library_file import IdentitySource
 
     root = tmp_path / "tv"
     async with db.session() as session:
@@ -575,7 +575,7 @@ async def _prepare_mirror_case(db, tmp_path, *, library_kw=None, entry="风筝 (
 @pytest.mark.asyncio
 async def test_mirror_all_on_writes_everything(db, tmp_path):
     """三项细项默认全开（= 拆分之前的行为）：图片、NFO、分集剧照都落地。"""
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets
+    from amby_api.services.media_scrape import mirror_media_dir_assets
 
     item_id, entry, season_dir = await _prepare_mirror_case(db, tmp_path)
     await mirror_media_dir_assets(item_id)
@@ -592,7 +592,7 @@ async def test_mirror_all_on_writes_everything(db, tmp_path):
 @pytest.mark.asyncio
 async def test_mirror_images_off_keeps_nfo(db, tmp_path):
     """关掉「条目图片」：图片一张不写，NFO 照写（有人只要我们的 NFO）。"""
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets
+    from amby_api.services.media_scrape import mirror_media_dir_assets
 
     _apply_setting(mirror_images=False)
     item_id, entry, season_dir = await _prepare_mirror_case(db, tmp_path)
@@ -610,7 +610,7 @@ async def test_mirror_images_off_keeps_nfo(db, tmp_path):
 @pytest.mark.asyncio
 async def test_mirror_nfo_off_keeps_images(db, tmp_path):
     """关掉「NFO」：图片照写，一个 nfo 都不写（用 Emby 自己刮元数据的玩法）。"""
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets
+    from amby_api.services.media_scrape import mirror_media_dir_assets
 
     _apply_setting(mirror_nfo=False)
     item_id, entry, season_dir = await _prepare_mirror_case(db, tmp_path)
@@ -626,7 +626,7 @@ async def test_mirror_nfo_off_keeps_images(db, tmp_path):
 async def test_mirror_episode_thumbs_off_only(db, tmp_path):
     """只关「分集剧照」：条目图片与两级 NFO 都在，唯独 thumb 不写
     （长剧集这是最大的写入量）。"""
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets
+    from amby_api.services.media_scrape import mirror_media_dir_assets
 
     _apply_setting(mirror_episode_thumbs=False)
     item_id, entry, season_dir = await _prepare_mirror_case(db, tmp_path)
@@ -642,7 +642,7 @@ async def test_mirror_episode_thumbs_off_only(db, tmp_path):
 @pytest.mark.asyncio
 async def test_library_master_switch_blocks_everything(db, tmp_path):
     """库上的 write_media_assets 是总闸：关掉则三项全不写（细项开着也没用）。"""
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets
+    from amby_api.services.media_scrape import mirror_media_dir_assets
 
     _apply_setting(mirror_images=True, mirror_nfo=True, mirror_episode_thumbs=True)
     item_id, entry, season_dir = await _prepare_mirror_case(
@@ -659,7 +659,7 @@ async def test_library_master_switch_blocks_everything(db, tmp_path):
 @pytest.mark.asyncio
 async def test_library_override_mirror_flags(db, tmp_path):
     """库级覆盖镜像细项：全局开着，这个库单独关掉 NFO。"""
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets
+    from amby_api.services.media_scrape import mirror_media_dir_assets
 
     _apply_setting(mirror_nfo=True)
     item_id, entry, season_dir = await _prepare_mirror_case(
@@ -724,7 +724,7 @@ def _mock_client(payload: dict, captured: list | None = None, extra_routes: dict
     """按 path 返回固定 JSON 的假 TMDB（不出网）。"""
     import httpx
 
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     routes = {f"/3/movie/{_MOVIE_ID}": payload, **(extra_routes or {})}
 
@@ -739,8 +739,8 @@ def _mock_client(payload: dict, captured: list | None = None, extra_routes: dict
 
 async def _fetch(payload, **setting_fields):
     """按给定配置跑一次真实的档案解析，返回 MediaProfile。"""
-    from movieclaw_api.services.scrape_config import profile_fetch_kwargs
-    from movieclaw_media.library import fetch_media_profile
+    from amby_api.services.scrape_config import profile_fetch_kwargs
+    from amby_media.library import fetch_media_profile
 
     _apply_setting(**setting_fields)
     client = _mock_client(payload)
@@ -876,8 +876,8 @@ async def test_language_priority_changes_request_and_fallback(db):
             ]
         },
     )
-    from movieclaw_api.services.scrape_config import profile_fetch_kwargs
-    from movieclaw_media.library import fetch_media_profile
+    from amby_api.services.scrape_config import profile_fetch_kwargs
+    from amby_media.library import fetch_media_profile
 
     _apply_setting(language_priority=["zh-CN", "en-US"])
     captured: list = []
@@ -918,8 +918,8 @@ async def test_cert_country_priority_changes_rating(db):
 @pytest.mark.asyncio
 async def test_include_image_language_derived_from_prefs(db):
     """候选图请求的 include_image_language 由选图偏好推导，而非写死。"""
-    from movieclaw_api.services.scrape_config import profile_fetch_kwargs
-    from movieclaw_media.library import fetch_media_profile
+    from amby_api.services.scrape_config import profile_fetch_kwargs
+    from amby_media.library import fetch_media_profile
 
     _apply_setting(
         language_priority=["zh-CN"],
@@ -942,8 +942,8 @@ async def test_include_image_language_derived_from_prefs(db):
 @pytest.mark.asyncio
 async def test_asset_size_config_changes_download_url(db, tmp_path, monkeypatch):
     """图片档位改了 → 真实下载走的 URL 用新档位（不是只改了显示）。"""
-    from movieclaw_api.services.media_scrape import assets_root, download_item_assets
-    from movieclaw_db.models import MediaMetadata
+    from amby_api.services.media_scrape import assets_root, download_item_assets
+    from amby_db.models import MediaMetadata
 
     _apply_setting(poster_size="w342", backdrop_size="w780", still_size="w185")
     async with db.session() as session:
@@ -971,7 +971,7 @@ async def test_asset_size_config_changes_download_url(db, tmp_path, monkeypatch)
             urls.append(url)
             return b"img", "image/jpeg"
 
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
     await download_item_assets(item_id)
 
     assert any(u.endswith("/w342/p.jpg") for u in urls), urls
@@ -990,7 +990,7 @@ async def test_asset_size_config_changes_download_url(db, tmp_path, monkeypatch)
 @pytest.mark.asyncio
 async def test_asset_sizes_follow_env_when_unset(db, tmp_path, monkeypatch):
     """档位留空 = 跟随环境变量（老部署只配 env 的行为完全不变）。"""
-    from movieclaw_api.services.scrape_config import effective_asset_sizes
+    from amby_api.services.scrape_config import effective_asset_sizes
 
     _apply_setting()  # 全默认（三个档位都是空串）
     assert effective_asset_sizes() == ("original", "original", "original")
@@ -1007,8 +1007,8 @@ async def test_asset_sizes_follow_env_when_unset(db, tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_locked_asset_follows_size_change(db, tmp_path, monkeypatch):
     """手动选定（加锁）的海报：锁住的是「哪一张」，档位调了照样按选定的那张重下。"""
-    from movieclaw_api.services.media_scrape import download_item_assets
-    from movieclaw_db.models import MediaMetadata
+    from amby_api.services.media_scrape import download_item_assets
+    from amby_db.models import MediaMetadata
 
     _apply_setting(poster_size="w500")
     async with db.session() as session:
@@ -1026,7 +1026,7 @@ async def test_locked_asset_follows_size_change(db, tmp_path, monkeypatch):
             urls.append(url)
             return b"img", "image/jpeg"
 
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
     # force=True 即媒体库「刷新元数据」的口径
     await download_item_assets(item_id, force=True)
     assert urls == [f"{get_settings().tmdb_image_base_url}/w500/chosen.jpg"]
@@ -1059,8 +1059,8 @@ async def test_assets_request_original_jpeg_and_replace_webp(db, tmp_path, monke
     镜像站不认 Accept、硬回 WebP 时就地转成 JPEG；早先按旧口径落下的
     WebP-in-.jpg 文件，普通刷新就会认出来重下，格式没问题的不碰。
     """
-    from movieclaw_api.services.media_scrape import assets_root, download_item_assets
-    from movieclaw_db.models import MediaMetadata
+    from amby_api.services.media_scrape import assets_root, download_item_assets
+    from amby_db.models import MediaMetadata
 
     _apply_setting()
     async with db.session() as session:
@@ -1080,7 +1080,7 @@ async def test_assets_request_original_jpeg_and_replace_webp(db, tmp_path, monke
             calls.append((url, accept))
             return reply["bytes"], "image/webp"
 
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
     await download_item_assets(item_id)
     item_dir = assets_root() / str(item_id)
     assert {accept for _url, accept in calls} == {"image/jpeg"}
@@ -1100,8 +1100,8 @@ async def test_assets_request_original_jpeg_and_replace_webp(db, tmp_path, monke
 @pytest.mark.asyncio
 async def test_asset_tally_counts_each_image_outcome(db, tmp_path, monkeypatch):
     """逐张记账：要过的张数先数清，每张结算成新下载 / 沿用 / 失败之一（任务进度据此显示）。"""
-    from movieclaw_api.services.media_scrape import AssetTally, download_item_assets
-    from movieclaw_db.models import MediaMetadata
+    from amby_api.services.media_scrape import AssetTally, download_item_assets
+    from amby_db.models import MediaMetadata
 
     _apply_setting()
     async with db.session() as session:
@@ -1121,7 +1121,7 @@ async def test_asset_tally_counts_each_image_outcome(db, tmp_path, monkeypatch):
                 raise RuntimeError("图床超时")
             return _image_bytes("JPEG"), "image/jpeg"
 
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
     first = AssetTally()
     await download_item_assets(item_id, tally=first)
     assert (first.planned, first.downloaded, first.failed, first.reused) == (2, 1, 1, 0)
@@ -1138,10 +1138,10 @@ async def test_asset_tally_counts_each_image_outcome(db, tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_asset_download_uses_mirror_base(db, tmp_path, monkeypatch):
     """设置页配了图床镜像：刮削下载走镜像（与发现页同一口径），不再硬走环境变量。"""
-    import movieclaw_api.services.network_egress as egress
-    from movieclaw_api.services.media_scrape import download_item_assets
-    from movieclaw_api.settings import NetworkEgressSetting
-    from movieclaw_db.models import MediaMetadata
+    import amby_api.services.network_egress as egress
+    from amby_api.services.media_scrape import download_item_assets
+    from amby_api.settings import NetworkEgressSetting
+    from amby_db.models import MediaMetadata
 
     _apply_setting()
     monkeypatch.setattr(
@@ -1162,7 +1162,7 @@ async def test_asset_download_uses_mirror_base(db, tmp_path, monkeypatch):
             urls.append(url)
             return b"img", "image/jpeg"
 
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: _FakeProxy())
     await download_item_assets(item_id)
     assert urls == ["https://mirror.example/t/p/original/p.jpg"]
 
@@ -1170,7 +1170,7 @@ async def test_asset_download_uses_mirror_base(db, tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_library_empty_override_follows_global(db, tmp_path):
     """库级覆盖里的空值 = 跟随全局，而不是穿透到环境变量 / 内置默认。"""
-    from movieclaw_api.services.scrape_config import (
+    from amby_api.services.scrape_config import (
         effective_asset_sizes,
         effective_naming_templates,
         merge_for_library,
@@ -1208,7 +1208,7 @@ async def test_library_empty_override_follows_global(db, tmp_path):
 @pytest.mark.asyncio
 async def test_unset_overrides_do_not_leak_between_libraries(db, tmp_path):
     """一个库配了覆盖，不能影响另一个库——库级覆盖必须真的按库隔离。"""
-    from movieclaw_api.services.scrape_config import effective_naming_templates
+    from amby_api.services.scrape_config import effective_naming_templates
 
     _apply_setting(naming_entry_dir="{title} 全局")
     async with db.session() as session:
@@ -1229,7 +1229,7 @@ async def test_unset_overrides_do_not_leak_between_libraries(db, tmp_path):
 @pytest.mark.asyncio
 async def test_dirty_override_falls_back_to_global_without_crashing(db, tmp_path):
     """库行里的脏覆盖（手改数据库/旧版本残留）不能拖垮整理：退回全局。"""
-    from movieclaw_api.services.scrape_config import effective_naming_templates
+    from amby_api.services.scrape_config import effective_naming_templates
 
     _apply_setting(naming_entry_dir="{title} ({year})")
     async with db.session() as session:
@@ -1269,7 +1269,7 @@ async def test_item_scoped_and_dir_scoped_overrides_do_not_leak(db, tmp_path):
     **文件所在库**生效——两个集合走同一份 ``scrape_overrides``，但读取端各自
     过滤，免得命名链路拿到选图口味、或反过来。
     """
-    from movieclaw_api.services.scrape_config import (
+    from amby_api.services.scrape_config import (
         DIR_SCOPED_OVERRIDABLE,
         ITEM_SCOPED_OVERRIDABLE,
         effective_image_prefs,
@@ -1298,7 +1298,7 @@ async def test_item_scoped_and_dir_scoped_overrides_do_not_leak(db, tmp_path):
 @pytest.mark.asyncio
 async def test_scrape_library_decides_item_scoped_settings(db, tmp_path):
     """条目的语言/选图按**归属库**解析——这是 P4 的核心承诺。"""
-    from movieclaw_api.services.scrape_config import (
+    from amby_api.services.scrape_config import (
         effective_image_prefs,
         effective_language,
         scrape_setting_for_item,
@@ -1329,7 +1329,7 @@ async def test_scrape_library_decides_item_scoped_settings(db, tmp_path):
 @pytest.mark.asyncio
 async def test_scrape_library_inferred_from_files_and_pinned(db, tmp_path):
     """归属为空时按在位文件推断（文件多的库胜出），并**回填固化**。"""
-    from movieclaw_api.services.scrape_config import resolve_scrape_library
+    from amby_api.services.scrape_config import resolve_scrape_library
 
     _apply_setting()
     async with db.session() as session:
@@ -1357,7 +1357,7 @@ async def test_scrape_library_inferred_from_files_and_pinned(db, tmp_path):
 @pytest.mark.asyncio
 async def test_pinned_scrape_library_is_never_overwritten_by_inference(db, tmp_path):
     """用户指定过的归属库不会被推断推翻——哪怕文件全在另一个库。"""
-    from movieclaw_api.services.scrape_config import resolve_scrape_library
+    from amby_api.services.scrape_config import resolve_scrape_library
 
     _apply_setting()
     async with db.session() as session:
@@ -1381,7 +1381,7 @@ async def test_scrape_library_inferred_from_subscription_before_any_file(db, tmp
     这是"刮削发生在有文件之前"的主场景：订阅弹层打开时用户还没选库，条目
     先建了档；等订阅创建定下入库目标，归属才有答案。
     """
-    from movieclaw_api.services.scrape_config import resolve_scrape_library
+    from amby_api.services.scrape_config import resolve_scrape_library
 
     _apply_setting()
     async with db.session() as session:
@@ -1400,7 +1400,7 @@ async def test_scrape_library_inferred_from_subscription_before_any_file(db, tmp
 @pytest.mark.asyncio
 async def test_scrape_library_uses_default_library_for_subscription_without_target(db, tmp_path):
     """订阅没指定库时取该类型的默认库——与订阅的落盘目标口径一致。"""
-    from movieclaw_api.services.scrape_config import resolve_scrape_library
+    from amby_api.services.scrape_config import resolve_scrape_library
 
     _apply_setting()
     async with db.session() as session:
@@ -1421,7 +1421,7 @@ async def test_scrape_library_falls_back_to_global_without_files_or_subscription
 
     否则默认库的口味会悄悄套到所有发现页浏览过的条目上。
     """
-    from movieclaw_api.services.scrape_config import resolve_scrape_library
+    from amby_api.services.scrape_config import resolve_scrape_library
 
     _apply_setting()
     async with db.session() as session:

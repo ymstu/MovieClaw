@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-import movieclaw_api.services.library.units as units_mod
-from movieclaw_api.i18n.stored import source_render
-from movieclaw_api.services.library.layout import anime_episode, explicit_episode
-from movieclaw_api.services.library.units import DeliveryUnitHint, resolve_units
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher.seasons import EpisodeRange, SeasonMapping
+import amby_api.services.library.units as units_mod
+from amby_api.i18n.stored import source_render
+from amby_api.services.library.layout import anime_episode, explicit_episode
+from amby_api.services.library.units import DeliveryUnitHint, resolve_units
+from amby_enrich.models import TorrentAttrs
+from amby_matcher.seasons import EpisodeRange, SeasonMapping
 
 
 def _fake_enrich(monkeypatch, mapping: dict[str, TorrentAttrs]):
@@ -366,7 +366,7 @@ def test_explicit_site_season_is_translated_by_mapping(tmp_path) -> None:
     不改原意地翻译，不是否决：翻译后它仍落在真实存在的季里，文件落
     Season 01/ 而不是凭空建出 Season 02/。
     """
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     mapping = SeasonMapping(
         blocks=(
@@ -387,7 +387,7 @@ def test_explicit_site_season_is_translated_by_mapping(tmp_path) -> None:
 
 def test_season_block_absolute_file_and_out_of_range_file(tmp_path) -> None:
     """issue #1394：站点 S03 目录下的绝对集号文件不二次平移；越界块则安全挂起。"""
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     valid = SeasonMapping(blocks=(SeasonBlock(site_season=3, season=1, start=41, end=46),))
     _, files = _pack(
@@ -427,7 +427,7 @@ def test_real_season_two_is_not_rewritten_on_ingest(tmp_path) -> None:
     """
     from datetime import date, timedelta
 
-    from movieclaw_matcher.seasons import derive_season_mapping, mapping_from_json, mapping_to_json
+    from amby_matcher.seasons import derive_season_mapping, mapping_from_json, mapping_to_json
 
     def weekly(season: int, first: int, count: int, start: date) -> list:
         return [(season, first + i, start + timedelta(days=7 * i)) for i in range(count)]
@@ -450,7 +450,7 @@ def test_site_season_pilot_is_not_shifted_into_a_regular_episode(tmp_path) -> No
 
     原样保留 (2, 0) + explicit_pilot，入库层按 E00 的既有规则处理（不自动入库）。
     """
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     mapping = SeasonMapping(blocks=(SeasonBlock(site_season=2, season=1, start=13, end=25),))
     _, files = _pack(
@@ -815,7 +815,7 @@ def test_mapped_site_season_from_filename_not_clobbered_by_single_season_ledger(
 ) -> None:
     """issue #1327：合季条目（TMDB 只有 S1）的文件名写「第三季 - 02」且无 Season 03 目录时，
     推断出的 site_season=3 命中 season_mapping，不得被单季台账守卫提前改成 1。"""
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     rezero_mapping = SeasonMapping(
         blocks=(

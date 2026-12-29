@@ -25,7 +25,7 @@
   地址会留在剪贴板、播放器的历史记录、甚至被同步到云端——泄漏一次就是整个库对外敞开。
   本文改用**短期、单文件**的签名 token（§3）。
 - 已经有一条「外部播放器」的正路：Jellyfin 兼容层（jellyfin-compat.md）。Infuse、VidHub、
-  SenPlayer、Fileball 这类播放器把 movieclaw 当 Jellyfin 服务器添加，浏览、播放、进度
+  SenPlayer、Fileball 这类播放器把 amby 当 Jellyfin 服务器添加，浏览、播放、进度
   同步都由播放器自己做。本文**不取代**它，补的是另一类场景：PotPlayer / IINA / MPV / VLC
   这些不认 Jellyfin 协议的「纯播放器」，以及「临时在别的机器上看一集」不想添加服务器的人。
 

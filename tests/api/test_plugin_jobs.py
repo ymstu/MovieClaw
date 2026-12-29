@@ -17,14 +17,14 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events
 
 PLUGIN = """
 import os
 
-from movieclaw_sdk import plugin
-from movieclaw_sdk.jobs import JOB_HANDLERS, PLUGIN_JOBS, RegisteredJobHandler, ResourceRef
+from amby_sdk import plugin
+from amby_sdk.jobs import JOB_HANDLERS, PLUGIN_JOBS, RegisteredJobHandler, ResourceRef
 
 
 @plugin("acme.queue", title="队列插件", inject=(PLUGIN_JOBS,))
@@ -55,7 +55,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'jobs.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -65,9 +65,9 @@ def env(tmp_path, monkeypatch):
 
 
 def make_client():
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     who = Principal(kind="admin", name="tester", is_admin=True)
@@ -91,7 +91,7 @@ def plugin_jobs(client) -> list[dict]:
 
 
 def test_process_plugin_creates_and_runs_its_own_jobs(env) -> None:
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     (env / "plugins").mkdir()
     (env / "plugins" / "acme_queue.py").write_text(PLUGIN, encoding="utf-8")
@@ -134,10 +134,10 @@ def test_process_plugin_creates_and_runs_its_own_jobs(env) -> None:
 
 def test_restart_waits_for_process_plugin_handlers_before_claiming_jobs(env, monkeypatch):
     """冷启动：存量任务在进程插件注册前保持排队，就绪后自动执行，未知类型仍阻塞。"""
-    from movieclaw_api.services import jobs, plugin_runtime
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.migrations import run_migrations
-    from movieclaw_db.models import Job, JobStatus, utcnow
+    from amby_api.services import jobs, plugin_runtime
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.migrations import run_migrations
+    from amby_db.models import Job, JobStatus, utcnow
 
     job_type = "acme.startup:work"
     monkeypatch.setattr(jobs, "_known_types", set())
@@ -169,8 +169,8 @@ def test_restart_waits_for_process_plugin_handlers_before_claiming_jobs(env, mon
     (env / "plugins" / "startup_queue.py").write_text(
         textwrap.dedent("""
         import os
-        from movieclaw_sdk import plugin
-        from movieclaw_sdk.jobs import JOB_HANDLERS, RegisteredJobHandler
+        from amby_sdk import plugin
+        from amby_sdk.jobs import JOB_HANDLERS, RegisteredJobHandler
 
         @plugin("acme.startup", title="启动队列")
         async def apply(ctx):
@@ -234,7 +234,7 @@ def test_restart_waits_for_process_plugin_handlers_before_claiming_jobs(env, mon
 
 
 def test_plugins_only_create_their_own_job_types_and_dedupe_per_plugin(env) -> None:
-    from movieclaw_sdk.jobs import PLUGIN_JOBS
+    from amby_sdk.jobs import PLUGIN_JOBS
 
     app, client = make_client()
     with client:
@@ -268,9 +268,9 @@ def test_in_flight_process_jobs_recover_without_restarting_dispatcher(
     """真实子进程 + SQLite + HTTP：四槽均等待时，回收租约或保存设置后队列继续走。"""
     from sqlalchemy import update
 
-    from movieclaw_api.services import jobs, plugin_runtime
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Job, JobLock, JobStatus, utcnow
+    from amby_api.services import jobs, plugin_runtime
+    from amby_db.engine import get_database
+    from amby_db.models import Job, JobLock, JobStatus, utcnow
 
     recovered = asyncio.Event()
     real_heartbeat = jobs.JobDispatcher._heartbeat
@@ -288,8 +288,8 @@ def test_in_flight_process_jobs_recover_without_restarting_dispatcher(
         import asyncio
         import os
         from pydantic import BaseModel
-        from movieclaw_sdk import plugin
-        from movieclaw_sdk.jobs import JOB_HANDLERS, PLUGIN_JOBS, RegisteredJobHandler
+        from amby_sdk import plugin
+        from amby_sdk.jobs import JOB_HANDLERS, PLUGIN_JOBS, RegisteredJobHandler
 
         class Config(BaseModel):
             release: bool = False
@@ -388,9 +388,9 @@ def test_in_flight_process_jobs_recover_without_restarting_dispatcher(
 @pytest.mark.parametrize("refresh_times_out", [False, True])
 def test_four_process_jobs_wait_for_metadata_refresh(env, monkeypatch, refresh_times_out):
     """process 插件 → 刷新 API → SQLite 执行器 → jobs.wait；四父任务加两条排队任务。"""
-    from movieclaw_api.services import jobs, media_scrape, plugin_runtime
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Job, Library, MediaItem
+    from amby_api.services import jobs, media_scrape, plugin_runtime
+    from amby_db.engine import get_database
+    from amby_db.models import Job, Library, MediaItem
 
     release_refresh = asyncio.Event()
     monkeypatch.setattr(jobs, "JOB_HEARTBEAT_SECONDS", 0.2)
@@ -406,9 +406,9 @@ def test_four_process_jobs_wait_for_metadata_refresh(env, monkeypatch, refresh_t
         textwrap.dedent("""
         import asyncio
         import os
-        from movieclaw_sdk import plugin
-        from movieclaw_sdk.jobs import JOB_HANDLERS, RegisteredJobHandler, JobFailed
-        from movieclaw_sdk.ops import HOST_OPS
+        from amby_sdk import plugin
+        from amby_sdk.jobs import JOB_HANDLERS, RegisteredJobHandler, JobFailed
+        from amby_sdk.ops import HOST_OPS
 
         @plugin("cast-cn", title="演职员测试插件", inject=(HOST_OPS,),
                 permissions=("library.items.refresh-metadata", "jobs.wait"))

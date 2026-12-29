@@ -11,13 +11,13 @@ import asyncio
 
 import pytest
 
-from movieclaw_agent.tools.media_ui import (
+from amby_agent.tools.media_ui import (
     COMPONENTS,
     TOOL_NAME,
     make_media_ui_tool,
     validate_items,
 )
-from movieclaw_llm import ToolCall, validate_tool_call
+from amby_llm import ToolCall, validate_tool_call
 
 
 def _run(args: dict) -> str:

@@ -2,7 +2,7 @@
 
 Library home rows and poster walls can now distinguish titles you have not started from titles you started but have not finished. Opening **View All** keeps the row's watch condition and sorting instead of showing a different list.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.12.6. The new **Unfinished** condition requires Server 0.47.0 or later. This build is the unsigned IPA at https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.12.7. It is not on TestFlight.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.12.6. The new **Unfinished** condition requires Server 0.47.0 or later. This build is the unsigned IPA at https://github.com/amby/Amby/releases/tag/ios-v0.12.7. It is not on TestFlight.
 
 ### Highlights
 
@@ -14,7 +14,7 @@ Choose **Unfinished** while customizing a library home row to include movies you
 
 - Switching the watch condition or sorting quickly no longer lets a slower response for the previous choice replace the current poster wall.
 
-Thanks to @o1xhack. Full changes: [ios-v0.12.6 → ios-v0.12.7](https://github.com/movieclaw/MovieClaw/compare/ios-v0.12.6...ios-v0.12.7).
+Thanks to @o1xhack. Full changes: [ios-v0.12.6 → ios-v0.12.7](https://github.com/amby/Amby/compare/ios-v0.12.6...ios-v0.12.7).
 
 ---
 
@@ -24,7 +24,7 @@ Thanks to @o1xhack. Full changes: [ios-v0.12.6 → ios-v0.12.7](https://github.c
 
 资料库首页行和海报墙现在能区分「从没开始看」与「已经开始、但还没看完」。从首页点「查看全部」时，也会保留这一行的观看条件和排序，不会打开另一份列表。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.12.6 相同。新的「未看完」条件需要服务器 0.47.0 或更新版本。这一版是未签名 IPA：https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.12.7。没有上传到 TestFlight。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.12.6 相同。新的「未看完」条件需要服务器 0.47.0 或更新版本。这一版是未签名 IPA：https://github.com/amby/Amby/releases/tag/ios-v0.12.7。没有上传到 TestFlight。
 
 ### 本版亮点
 
@@ -36,4 +36,4 @@ Thanks to @o1xhack. Full changes: [ios-v0.12.6 → ios-v0.12.7](https://github.c
 
 - 快速切换观看条件或排序时，较慢返回的旧请求不会再把海报墙换回上一个条件。
 
-感谢 @o1xhack。完整改动：[ios-v0.12.6 → ios-v0.12.7](https://github.com/movieclaw/MovieClaw/compare/ios-v0.12.6...ios-v0.12.7)。
+感谢 @o1xhack。完整改动：[ios-v0.12.6 → ios-v0.12.7](https://github.com/amby/Amby/compare/ios-v0.12.6...ios-v0.12.7)。

@@ -40,8 +40,8 @@ def test_default_track_explanations_follow_each_reader(client, tmp_path):
 
 
 def test_all_track_default_reason_keys_exist_in_both_languages():
-    from movieclaw_api.i18n import messages
-    from movieclaw_api.services.playback.track_defaults import (
+    from amby_api.i18n import messages
+    from amby_api.services.playback.track_defaults import (
         _AUDIO_NOTES,
         _SUBTITLE_NOTES,
         _SUBTITLE_OFF_NOTES,

@@ -4,7 +4,7 @@ import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { MediaSourceAnnotationCandidateView, MediaSourceAnnotationPayload } from '../api/Models';
 import { JsonValue, jsonGet, jsonIntValue } from '../api/JsonValue';
 
@@ -76,7 +76,7 @@ export struct MediaSourceAnnotationPage {
   @Local private errorMessage: string = '';
   @Local private failed: boolean = false;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -122,7 +122,7 @@ export struct MediaSourceAnnotationPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -138,7 +138,7 @@ export struct MediaSourceAnnotationPage {
   }
 
   private async apply(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy || this.picked.length === 0) {
       return;
     }

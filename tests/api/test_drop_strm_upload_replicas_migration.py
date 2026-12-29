@@ -6,8 +6,8 @@ import sqlite3
 
 from alembic import command
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 _BEFORE = "a3e9c5d2b814"  # 本迁移的前一版
 _REVISION = "b8d4f1a6c372"

@@ -100,7 +100,7 @@ v2 把语义从"我看了什么"改成"我接着看什么"，整套规则收敛�
 本就按它排）。只在 `is_favorite` 由非真变真时刷新：重复点心是幂等的不该改写，
 取消收藏则留着旧时间不动（它已经不会被读到，下次真的再收藏自然刷新）。
 
-写入点唯一：`movieclaw_playback.state.set_favorite`，网页详情页的心与 Jellyfin
+写入点唯一：`amby_playback.state.set_favorite`，网页详情页的心与 Jellyfin
 客户端的心都走它。重新识别（reanchor）合并两行时取**较早**的那个——换身份锚点
 不该让收藏看起来像刚发生。
 

@@ -116,7 +116,7 @@
 | 登记 | 表 `plugin_callback`：插件 id、端点名、密钥（存哈希与末四位）、归属（`scope`：`plugin` / `account:<channel_id>:<account_id>` / `entity:<kind>:<id>`）、创建时间、作废时间。调用次数、失败次数、最近调用时间与状态码只在内存里记（不落盘，重启归零） |
 | 路由 | 按（插件 id，端点名，密钥）查登记，查不到或已作废一律 404；插件未运行时 503 |
 | 限制 | 请求体上限（默认 1 MB，插件可在登记时调小）、每把密钥每分钟请求数上限、只放行登记时声明的方法 |
-| 凭据隔离 | 转发前剥掉 MovieClaw 自己的登录 Cookie 和令牌（管理员用浏览器打开这个地址时，浏览器会自动带上登录 Cookie，插件不该拿到）；外部平台自己的请求头（含它们放在 `Authorization` 里的）原样转发 |
+| 凭据隔离 | 转发前剥掉 Amby 自己的登录 Cookie 和令牌（管理员用浏览器打开这个地址时，浏览器会自动带上登录 Cookie，插件不该拿到）；外部平台自己的请求头（含它们放在 `Authorization` 里的）原样转发 |
 | 日志 | 访问日志只给密钥打码，插件 id 与端点名照常记录 |
 | 统计 | 插件回 401 / 403 记为一次验证失败；短时间内连续失败发待处理事项（可能配置错了，也可能有人在试探） |
 | 生命周期 | 插件卸载时作废它的全部密钥；通道账号解绑、实体删除时作废对应密钥；可单独换密钥（旧地址立即失效） |
@@ -128,7 +128,7 @@
 新契约 `plugin-callbacks`（服务，实验级 1.0）：
 
 ```python
-from movieclaw_sdk.callbacks import PLUGIN_CALLBACKS, CallbackRequest, CallbackResponse
+from amby_sdk.callbacks import PLUGIN_CALLBACKS, CallbackRequest, CallbackResponse
 
 callbacks = ctx.use(PLUGIN_CALLBACKS)
 
@@ -178,7 +178,7 @@ async def webhook(self, account: Account, req: CallbackRequest) -> CallbackRespo
 外部请求要过两道关：先是不可猜的地址（宿主），再是平台自己的签名（插件）。宿主保证三件事：
 
 - 没签发过的地址打不进来；
-- 插件拿不到 MovieClaw 的凭据；
+- 插件拿不到 Amby 的凭据；
 - 请求体和频率有上限。
 
 插件写错验签只影响它自己的端点，批准安装时用户已被告知它会开放外部地址。

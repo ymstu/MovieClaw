@@ -14,7 +14,7 @@ nonisolated enum PendingRevocations {
         var token: String
     }
 
-    private static let service = "io.movieclaw.app.pending-revocations"
+    private static let service = "io.amby.app.pending-revocations"
     /// 最多记这么多条（只会在一直连不上的服务器上越积越多）
     private static let limit = 50
 

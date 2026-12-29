@@ -5,7 +5,7 @@
   "decision": {
     "discImage": "Die Bytes des Disc-Abbilds werden direkt übertragen; der Player liest die Disc-Struktur lokal",
     "discImageUnreadable": "Der Server kann die Struktur dieses Disc-Abbilds (ISO) nicht lesen und es für diesen Player weder remuxen noch transkodieren",
-    "discImageHint": "Verwende einen Player mit direkter ISO-Unterstützung (MovieClaw für iOS / Apple TV, Infuse usw.) oder extrahiere den Hauptfilm und füge ihn erneut zur Mediathek hinzu",
+    "discImageHint": "Verwende einen Player mit direkter ISO-Unterstützung (Amby für iOS / Apple TV, Infuse usw.) oder extrahiere den Hauptfilm und füge ihn erneut zur Mediathek hinzu",
     "discClips": "Der Hauptfilm der Disc besteht aus {count, plural, one {# Clip} other {# Clips}}. Der Player setzt sie lokal anhand der Wiedergabeliste zusammen; der Server liefert nur die Dateibytes.",
     "discFolder": "Direktwiedergabe des Disc-Ordners: Der Player liest Wiedergabelisten und Clip-Informationen zur lokalen Positionierung; der Server liefert nur die Dateibytes",
     "dvdFolder": "Direktwiedergabe des DVD-Ordners: Der Player liest die IFO-Daten zur Auswahl des Hauptfilms und setzt VOB-Dateien lokal zusammen; der Server liefert nur die Dateibytes",

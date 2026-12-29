@@ -23,17 +23,17 @@ from tests.api.test_subscription_pipeline import (
     _service,
 )
 
-from movieclaw_api import events, hooks
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import ConflictException
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import ConfigStatus, DownloaderClient
-from movieclaw_kernel import plugin
-from movieclaw_kernel.testing import KernelHarness
-from movieclaw_media.models import MediaKind
+from amby_api import events, hooks
+from amby_api.core.config import get_settings
+from amby_api.exceptions import ConflictException
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import ConfigStatus, DownloaderClient
+from amby_kernel import plugin
+from amby_kernel.testing import KernelHarness
+from amby_media.models import MediaKind
 
 
 @pytest_asyncio.fixture
@@ -94,7 +94,7 @@ async def _grabbed(session, sub_id) -> list[str]:
 
 # ---------------------------------------------------------------------- 零开销
 async def test_without_listeners_no_batch_is_built(db, monkeypatch) -> None:
-    from movieclaw_api.services.subscription import matching
+    from amby_api.services.subscription import matching
 
     def boom(*args, **kwargs):
         raise AssertionError("没有插件在听时不该构造候选批次")
@@ -162,7 +162,7 @@ async def test_rank_that_is_not_a_permutation_is_ignored(db) -> None:
 
 # ---------------------------------------------------------------------- 关键词
 async def test_plugin_keywords_are_searched_and_capped(db, monkeypatch) -> None:
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     calls: list = []
     _fake_search_by_keyword(
@@ -217,7 +217,7 @@ async def _two_downloaders(session) -> tuple[int, int, int]:
 
 
 async def test_plugin_routes_big_downloads_to_another_downloader(db) -> None:
-    from movieclaw_api.services.torrent_submit import pick_downloader
+    from amby_api.services.torrent_submit import pick_downloader
 
     async with db.session() as session:
         default_id, big_id, disabled_id = await _two_downloaders(session)
@@ -243,7 +243,7 @@ async def test_plugin_routes_big_downloads_to_another_downloader(db) -> None:
 
 # ---------------------------------------------------------------------- 删种否决
 async def test_plugin_can_veto_a_torrent_deletion(db, monkeypatch) -> None:
-    from movieclaw_api.services import download_tasks
+    from amby_api.services import download_tasks
 
     async with db.session() as session:
         default_id, _, _ = await _two_downloaders(session)
@@ -284,7 +284,7 @@ async def test_downloaders_selected_explicitly_are_never_overridden(db) -> None:
     # 这里锁住契约：显式指定的下载器（智能订阅冻结的意图、手动选择）不经过钩子
     import inspect
 
-    from movieclaw_api.services import torrent_submit
+    from amby_api.services import torrent_submit
 
     source = inspect.getsource(torrent_submit.submit_torrent)
     explicit = source.index("if downloader_id is not None:")

@@ -13,11 +13,11 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import Job, JobStatus
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import Job, JobStatus
 
 JOB_TYPE = "test.cancel.priority"
 
@@ -110,12 +110,12 @@ async def test_unexpected_error_keeps_the_cancellation(job_db):
 @pytest.mark.asyncio
 async def test_the_cancel_also_frees_the_locks(job_db):
     """取消收尾要释放资源锁——否则任务没了、锁还在，同名任务再也建不出来。"""
-    from movieclaw_db.models import JobLock
+    from amby_db.models import JobLock
 
     job_id, lease = await _claimed_cancelling(job_db)
     from datetime import timedelta
 
-    from movieclaw_api.services.jobs import utcnow
+    from amby_api.services.jobs import utcnow
 
     async with job_db.session() as session:
         session.add(

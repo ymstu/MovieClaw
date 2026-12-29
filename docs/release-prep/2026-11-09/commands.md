@@ -15,7 +15,7 @@ for tag in \
   androidtv-v0.7.5 \
   windows-v0.1.4
 do
-  gh api repos/movieclaw/MovieClaw/git/refs \
+  gh api repos/amby/Amby/git/refs \
     -f ref="refs/tags/$tag" \
     -f sha="$SHA"
 done
@@ -32,11 +32,11 @@ for tag in \
   androidtv-v0.7.5 \
   windows-v0.1.4
 do
-  gh release view "$tag" --repo movieclaw/MovieClaw \
+  gh release view "$tag" --repo amby/Amby \
     --json tagName,isDraft,isPrerelease,name,url
 done
 
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 预期 `releases/latest` 仍是 `v0.49.1`。本轮没有服务器 tag，也不发布新 Docker 镜像；现有

@@ -2,7 +2,7 @@
 
 import pytest
 
-from movieclaw_llm import (
+from amby_llm import (
     ChatRequest,
     ChatResponse,
     LlmProviderConfig,
@@ -10,8 +10,8 @@ from movieclaw_llm import (
     LlmRoutingError,
     ModelInfo,
 )
-from movieclaw_llm.base import BaseLlmProtocol
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_llm.base import BaseLlmProtocol
+from amby_llm.protocols import PROTOCOLS
 
 
 def make_router() -> LlmRouter:

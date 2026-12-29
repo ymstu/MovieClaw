@@ -10,14 +10,14 @@ import json
 import pytest
 from cryptography.exceptions import InvalidTag
 
-from movieclaw_api.services.push import crypto
+from amby_api.services.push import crypto
 
 _KEY = bytes.fromhex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
 _KEY_ID = "k7Qm2xP9Hn4"
 _NONCE = bytes.fromhex("000102030405060708090a0b")
 _PLAINTEXT = (
     '{"v":1,"type":"alert","title":"流浪地球 2 已入库","body":"4K · HDR · 已添加到「电影」",'
-    '"image":"/api/push/images/abc123","open":"movieclaw://library/items/123",'
+    '"image":"/api/push/images/abc123","open":"amby://library/items/123",'
     '"thread":"library","category":"library.added","sound":"default",'
     '"server":{"id":"s1","name":"客厅 NAS"},"account":{"id":"u7","name":"爸爸"},'
     '"sent_at":1767225600}'

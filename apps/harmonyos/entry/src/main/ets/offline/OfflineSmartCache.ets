@@ -1,7 +1,7 @@
 import { preferences } from '@kit.ArkData';
 import { Context } from '@kit.AbilityKit';
 import { connection } from '@kit.NetworkKit';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { OfflineManifestView, OfflineProfileView } from '../api/Models';
 import { OfflineDownloader } from './OfflineDownloader';
 import { OfflineStore } from './OfflineStore';
@@ -14,7 +14,7 @@ import {
   shouldTriggerSmartPrefetch
 } from './OfflineSmartCacheModel';
 
-const SMART_STORE_NAME: string = 'movieclaw_ui';
+const SMART_STORE_NAME: string = 'amby_ui';
 const KEY_PREFETCH: string = 'offline_smart_prefetch_wifi';
 const KEY_EVICT: string = 'offline_smart_auto_evict';
 const KEY_KEEP: string = 'offline_smart_keep_count';
@@ -97,7 +97,7 @@ export class OfflineSmartCache {
   }
 
   /** 播放途中触发：Wi-Fi 且播过 40% 时自动静默预缓本季下一集 */
-  maybePrefetchNext(api: MovieClawApi | null, nextFileId: number, positionMs: number, durationMs: number): void {
+  maybePrefetchNext(api: AmbyApi | null, nextFileId: number, positionMs: number, durationMs: number): void {
     // 500ms 播放热路径：默认关闭或未达阈值时零 IPC 立即短路，避免主线程同步网络 Binder 调用
     if (!this.wifiPrefetchNext || api === null || nextFileId <= 0
       || durationMs < 60000 || positionMs <= 0 || positionMs / durationMs < 0.4) {

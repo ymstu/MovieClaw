@@ -26,14 +26,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.offline import exports
-from movieclaw_api.services.playback.session import reset_session_manager
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.offline import exports
+from amby_api.services.playback.session import reset_session_manager
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -41,7 +41,7 @@ from movieclaw_db.models import (
     PlaybackLog,
     PlaybackState,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _API = "/api/v1"
 _ADMIN = {"username": "admin", "password": "Sup3rSecret!"}
@@ -56,10 +56,10 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'offline.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_TRANSCODE_DIR", str(tmp_path / "transcodes"))
-    monkeypatch.setenv("MOVIECLAW_OFFLINE_EXPORTS_DIR", str(tmp_path / "exports"))
+    monkeypatch.setenv("AMBY_TRANSCODE_DIR", str(tmp_path / "transcodes"))
+    monkeypatch.setenv("AMBY_OFFLINE_EXPORTS_DIR", str(tmp_path / "exports"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     get_settings.cache_clear()
@@ -68,13 +68,13 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
     # 测试机没有显卡：硬件探测一律为空，转码档走软件（用例里按需打开软件转码）
-    monkeypatch.setattr("movieclaw_api.services.playback.plan.hardware_available", lambda: False)
+    monkeypatch.setattr("amby_api.services.playback.plan.hardware_available", lambda: False)
     monkeypatch.setattr(
-        "movieclaw_api.services.offline.exports.available_local_backends", lambda: ()
+        "amby_api.services.offline.exports.available_local_backends", lambda: ()
     )
     exports.reset_export_manager(tmp_path / "exports")
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post(f"{_API}/auth/bootstrap", json=_ADMIN)
@@ -262,10 +262,10 @@ def test_jellyfin_policy_follows_video_download_switch(client: TestClient) -> No
     assert created["allow_video_download"] is True
     client.put(f"{_API}/members/{created['id']}", json={"allow_video_download": False})
 
-    from movieclaw_jellyfin.identity import user_policy
+    from amby_jellyfin.identity import user_policy
 
     async def member_policy(session):
-        from movieclaw_db.models import Member
+        from amby_db.models import Member
 
         return user_policy(member=await session.get(Member, created["id"]))
 
@@ -403,8 +403,8 @@ def test_original_content_supports_range_resume(client: TestClient, tmp_path: Pa
 def test_original_relay_failure_uses_502(client, tmp_path, monkeypatch, cloud, upstream_status):
     import httpx
 
-    from movieclaw_api.services.drives import sources
-    from movieclaw_playback import streaming
+    from amby_api.services.drives import sources
+    from amby_playback import streaming
 
     _lib, _item, file_id = seed(client, tmp_path, real=False)
     path = tmp_path / "offline.strm"
@@ -841,7 +841,7 @@ def _fake_state(client, file_id, export_id, *, status, generation=1):
 
 def test_head_and_missing_export_do_not_leak_activity_meters(client, tmp_path) -> None:
     """转码中的 HEAD、转完但文件已不在：活动页不能挂着幽灵下载。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     _lib, _item, file_id = seed(client, tmp_path, real=False)
     manager, running = _fake_state(client, file_id, "headtest", status=exports.STATUS_RUNNING)
@@ -968,7 +968,7 @@ def test_remote_transcoder_alone_offers_export_profiles(client, tmp_path, monkey
     """NAS 没有显卡、软件转码没开，但 Mac 转码器在线：转码档照样提供（导出交给转码器做）。"""
     _lib, _item, file_id = seed(client, tmp_path, real=False)
     _set_size(client, file_id, 4_000_000_000)
-    monkeypatch.setattr("movieclaw_api.services.playback.plan.hardware_available", lambda: True)
+    monkeypatch.setattr("amby_api.services.playback.plan.hardware_available", lambda: True)
     resp = client.get(f"{_API}/offline/manifest", params={"file_id": file_id}).json()["data"]
     assert [p["profile"] for p in resp["profiles"]] == ["original", "720p", "480p"]
 
@@ -979,7 +979,7 @@ def test_export_waits_when_the_transcoder_drops_before_it_starts(client, tmp_pat
     _set_size(client, file_id, 4_000_000_000)
     online = {"value": True}
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.plan.hardware_available", lambda: online["value"]
+        "amby_api.services.playback.plan.hardware_available", lambda: online["value"]
     )
     monkeypatch.setattr(exports, "_CAPACITY_POLL_S", 0.05)
     online["value"] = True
@@ -995,8 +995,8 @@ def test_export_runs_on_a_windows_nvenc_transcoder(client, tmp_path, monkeypatch
     """NAS 没有显卡、软件转码没开，只连着一台 Windows（NVENC）转码器：导出交给它转，
     不去等一台根本不存在的 Mac 转码器（以前远程只认 VideoToolbox，这里会一直排队）。
     它申报了 hevc_nvenc，按 #1008 的规则出 HEVC（码率约为 H.264 的三分之二）。"""
-    from movieclaw_api.services.playback import hwprobe
-    from movieclaw_api.services.playback import remote_worker as remote_worker_module
+    from amby_api.services.playback import hwprobe
+    from amby_api.services.playback import remote_worker as remote_worker_module
 
     class _Socket:
         async def send_json(self, _message: dict) -> None:
@@ -1042,8 +1042,8 @@ def test_export_on_a_windows_nvenc_transcoder_without_hevc_stays_h264(
     client, tmp_path, monkeypatch
 ) -> None:
     """同一个后端只申报 h264_nvenc 时照旧出 H.264：能不能出 HEVC 只看接单 Worker 自己的申报。"""
-    from movieclaw_api.services.playback import hwprobe
-    from movieclaw_api.services.playback import remote_worker as remote_worker_module
+    from amby_api.services.playback import hwprobe
+    from amby_api.services.playback import remote_worker as remote_worker_module
 
     class _Socket:
         async def send_json(self, _message: dict) -> None:
@@ -1084,7 +1084,7 @@ def test_export_on_a_windows_nvenc_transcoder_without_hevc_stays_h264(
 def test_activity_shows_transcode_info_instead_of_export_hash(client, tmp_path) -> None:
     """活动页「正在下载」：转码导出那一行不显示导出号哈希，换成转码信息；边转边下时进度按
     已转比例推算的最终大小算（按码率上限估的大小会让进度条停在一半）。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     _lib, item_id, file_id = seed(client, tmp_path, real=False)
     manager, state = _fake_state(client, file_id, "acttest", status=exports.STATUS_RUNNING)
@@ -1102,7 +1102,7 @@ def test_activity_shows_transcode_info_instead_of_export_hash(client, tmp_path) 
         file_id=file_id,
         file_name="movie.mp4",
         size_bytes=state.expected_bytes,
-        client=activity.ClientInfo(name="MovieClaw", device_name="iPhone", version="1"),
+        client=activity.ClientInfo(name="Amby", device_name="iPhone", version="1"),
         export_id="acttest",
     )
     try:
@@ -1201,7 +1201,7 @@ os.execv({real!r}, [{real!r}, *out])
 
 @pytest.fixture
 def fake_vaapi(client, tmp_path, monkeypatch):
-    from movieclaw_api.services.playback.ffmpeg_args import register_hevc_encoder
+    from amby_api.services.playback.ffmpeg_args import register_hevc_encoder
 
     real = shutil.which("ffmpeg")
     assert real
@@ -1214,7 +1214,7 @@ def fake_vaapi(client, tmp_path, monkeypatch):
     log.touch()
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("FAKE_FFMPEG_LOG", str(log))
-    monkeypatch.setattr("movieclaw_api.services.playback.plan.hardware_available", lambda: True)
+    monkeypatch.setattr("amby_api.services.playback.plan.hardware_available", lambda: True)
     monkeypatch.setattr(exports, "available_local_backends", lambda: ("vaapi",))
     monkeypatch.setattr(exports, "available_backends", lambda: ("vaapi",))
     register_hevc_encoder("vaapi", ())  # 自检：HEVC 真编通过

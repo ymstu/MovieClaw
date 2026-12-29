@@ -5,15 +5,15 @@ from dataclasses import asdict
 
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.api.deps import require_admin, require_login
-from movieclaw_api.api.routes.subtitle_gen import _preview_view
-from movieclaw_api.app import create_app
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import localize_fields, stored_fields
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.subtitle_gen import pgs, source, tasks, translate
-from movieclaw_db.models import FileSource, LibraryFile
-from movieclaw_media.models import MediaKind
+from amby_api.api.deps import require_admin, require_login
+from amby_api.api.routes.subtitle_gen import _preview_view
+from amby_api.app import create_app
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import localize_fields, stored_fields
+from amby_api.services.auth import Principal
+from amby_api.services.subtitle_gen import pgs, source, tasks, translate
+from amby_db.models import FileSource, LibraryFile
+from amby_media.models import MediaKind
 
 from . import test_library_organize as organize
 
@@ -114,9 +114,9 @@ def test_cached_ocr_preflight_is_rendered_at_the_boundary():
             else "根据轨道语言标记自动识别为 英语"
         )
         assert view.blocker.suggestions[-1] == (
-            "Restart MovieClaw after installing or changing components to run detection again"
+            "Restart Amby after installing or changing components to run detection again"
             if locale == "en"
-            else "安装或修改后请重启 MovieClaw，才会重新检测"
+            else "安装或修改后请重启 Amby，才会重新检测"
         )
         assert view.candidates[0].excluded.startswith(
             "PGS image subtitles" if locale == "en" else "PGS 图形字幕"

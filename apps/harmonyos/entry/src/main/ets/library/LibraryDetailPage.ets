@@ -7,7 +7,7 @@ import { RecycleParams } from './RecycleBinPage';
 import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   CollectionView,
   JobView,
@@ -187,7 +187,7 @@ struct LibraryDetailPage {
   /** 生成章节的确认面板 */
   @State private askingChapters: boolean = false;
 
-  private static readonly sortStorageKey: string = 'movieclaw.library.wall-sort';
+  private static readonly sortStorageKey: string = 'amby.library.wall-sort';
   private static readonly allSorts: string[] =
     ['default', 'title', 'added_at', 'release_date', 'rating', 'runtime', 'size', 'last_played'];
 
@@ -334,7 +334,7 @@ struct LibraryDetailPage {
 
   /** 图床浏览取数：与海报墙同一套排序 + 筛选口径（同 iOS libraryGalleryFiltered） */
   private fetchGallery(offset: number, limit: number): Promise<LibraryGalleryGroupView[]> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return Promise.resolve<LibraryGalleryGroupView[]>([]);
     }
@@ -483,7 +483,7 @@ struct LibraryDetailPage {
   }
 
   private async reload(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -538,7 +538,7 @@ struct LibraryDetailPage {
 
   /** 未识别条目（按文件名展示的那一区）；拉不到就当没有，不影响正式墙 */
   private async loadProvisional(id: number): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -551,7 +551,7 @@ struct LibraryDetailPage {
 
   /** 待处理计数：缺失文件 */
   private async loadMissing(id: number): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -564,7 +564,7 @@ struct LibraryDetailPage {
 
   /** 待处理计数：未识别文件（按组汇总文件数） */
   private async loadUnidentified(id: number): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -583,7 +583,7 @@ struct LibraryDetailPage {
 
   /** 待处理计数：身份复核 */
   private async loadReview(id: number): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -596,7 +596,7 @@ struct LibraryDetailPage {
 
   /** 进行中的后台任务（墙上「正在读取规格」等文案要用） */
   private async loadJobs(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -609,7 +609,7 @@ struct LibraryDetailPage {
 
 
   private async reloadCollections(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -629,7 +629,7 @@ struct LibraryDetailPage {
     // 它拿的仍是旧身份，索引请求不会发出，也不会盖掉新索引（换到不带索引的排序同理）
     const query: number = this.indexGate.begin();
     this.index = [];
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -677,7 +677,7 @@ struct LibraryDetailPage {
   }
 
   private async probeMetaRefresh(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || !this.canManage()) {
       return;
     }
@@ -816,7 +816,7 @@ struct LibraryDetailPage {
 
   private toggleScan(library: LibraryView): void {
     this.notice = null;
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -858,7 +858,7 @@ struct LibraryDetailPage {
 
   private toggleMetaRefresh(library: LibraryView): void {
     this.notice = null;
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -915,7 +915,7 @@ struct LibraryDetailPage {
   private startChapters(force: boolean): void {
     this.askingChapters = false;
     this.notice = null;
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

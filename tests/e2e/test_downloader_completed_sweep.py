@@ -23,11 +23,11 @@ from tests.api.test_library_ingest import (
 )
 from tests.api.test_library_ingest import db as db
 
-from movieclaw_api.services import acquisition_ingest, download_progress, jobs
-from movieclaw_api.services.library import ingest as ingest_mod
-from movieclaw_api.services.library import mounts
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.services import acquisition_ingest, download_progress, jobs
+from amby_api.services.library import ingest as ingest_mod
+from amby_api.services.library import mounts
+from amby_db.engine import get_database
+from amby_db.models import (
     DownloaderClient,
     ImportWatch,
     Job,
@@ -40,10 +40,10 @@ from movieclaw_db.models import (
     SubscriptionDownloadAttempt,
     utcnow,
 )
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_downloader import TorrentBrief, TorrentStatus
-from movieclaw_downloader.models import TorrentFile
-from movieclaw_media.models import MediaKind
+from amby_db.models.site_credential import ConfigStatus
+from amby_downloader import TorrentBrief, TorrentStatus
+from amby_downloader.models import TorrentFile
+from amby_media.models import MediaKind
 
 _REMOTE_SAVE = "/downloads"
 
@@ -128,7 +128,7 @@ def _no_assets(monkeypatch):
     async def no_assets(*args, **kwargs):
         return None
 
-    monkeypatch.setattr("movieclaw_api.services.media_scrape.ensure_assets", no_assets)
+    monkeypatch.setattr("amby_api.services.media_scrape.ensure_assets", no_assets)
     monkeypatch.setattr(ingest_mod, "probe_media", lambda _path: _FAKE_SPEC)
 
 

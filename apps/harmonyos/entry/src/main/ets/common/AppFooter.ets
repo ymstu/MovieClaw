@@ -1,7 +1,7 @@
 import { Theme } from '../theme/AppTheme';
 
 /**
- * 全局页脚：品牌联合声明「MovieClaw × AI × HarmonyOS」（携手一起干）。
+ * 全局页脚：品牌联合声明「Amby × AI × HarmonyOS」（携手一起干）。
  *
  * 复用到各页面底部，作为滚动内容末尾的收尾小字：英文、冷银灰、居中。
  * 它只负责文字本身；上下的留距由所在容器控制——
@@ -14,7 +14,7 @@ export struct AppFooter {
   @Prop topSpace: number = 24;
 
   build() {
-    Text('MovieClaw · AI · HarmonyOS')
+    Text('Amby · AI · HarmonyOS')
       .fontSize(12)
       .fontColor(Theme.textFaint)
       .width('100%')

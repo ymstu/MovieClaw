@@ -1,4 +1,4 @@
-"""MovieClaw Cloud 与 App 推送的端到端测试（docs/design/cloud-push.md）。
+"""Amby Cloud 与 App 推送的端到端测试（docs/design/cloud-push.md）。
 
 用进程内的假云端和假中继（httpx.MockTransport）按协议应答，从管理员点「连接」开始，
 走完：配对 → 续签上报 → App 登记 → 事件推送 → 中继收到密文 → 用 App 的密钥解开。
@@ -18,18 +18,18 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.push import crypto
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.push import crypto
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
 _MEMBER = {"username": "family", "password": "family-pass-1"}
 _CLOUD = "https://cloud.test"
 _PUSH = "https://push.test"
-_OFFICIAL_TOPIC = "io.movieclaw.app"
+_OFFICIAL_TOPIC = "io.amby.app"
 
 
 # ----------------------------------------------------------------------
@@ -69,7 +69,7 @@ class FakeCloud:
     def handle(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         self.requests.append(f"{request.method} {path}")
-        if path == "/.well-known/movieclaw-cloud":
+        if path == "/.well-known/amby-cloud":
             return httpx.Response(
                 200,
                 json={
@@ -89,8 +89,8 @@ class FakeCloud:
                 json={
                     "device_code": "dc-" + secrets.token_hex(8),
                     "user_code": "WDJB-MJHT",
-                    "verification_uri": "https://movieclaw.test/activate",
-                    "verification_uri_complete": "https://movieclaw.test/activate?code=WDJB-MJHT",
+                    "verification_uri": "https://amby.test/activate",
+                    "verification_uri_complete": "https://amby.test/activate?code=WDJB-MJHT",
                     "expires_in": 600,
                     "interval": 0.05,
                 },
@@ -168,7 +168,7 @@ class FakeRelay:
                 json={
                     **({"quota": quota} if quota else {}),
                     "protocol": 1,
-                    "software": "movieclaw-push/test",
+                    "software": "amby-push/test",
                     "aud": "https://push.test",
                     "platforms": ["apns"],
                     "environments": ["production", "development"],
@@ -235,7 +235,7 @@ class World:
             "push.test": FakeRelay(topics=[_OFFICIAL_TOPIC], mode="issuer"),
             "push2.test": FakeRelay(topics=[_OFFICIAL_TOPIC], mode="issuer"),
             "relay.lan": FakeRelay(
-                topics=["com.yi.movieclaw"], mode="static", token="mcpush_ab12_secret"
+                topics=["com.yi.amby"], mode="static", token="mcpush_ab12_secret"
             ),
         }
         self.hosts: list[str] = []
@@ -258,33 +258,33 @@ def world(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     w = World()
     transport = w.transport()
     monkeypatch.setattr(
-        "movieclaw_api.services.cloud.client.egress_transport", lambda *a, **k: transport
+        "amby_api.services.cloud.client.egress_transport", lambda *a, **k: transport
     )
     monkeypatch.setattr(
-        "movieclaw_api.services.push.relay.egress_transport", lambda *a, **k: transport
+        "amby_api.services.push.relay.egress_transport", lambda *a, **k: transport
     )
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'push.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
-    monkeypatch.setenv("MOVIECLAW_CLOUD_URL", _CLOUD)
+    monkeypatch.setenv("AMBY_CLOUD_URL", _CLOUD)
     get_settings.cache_clear()
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    from movieclaw_api.services.push import alerts, channels, engine, me
+    from amby_api.services.push import alerts, channels, engine, me
 
     channels.reset_runtime()
     me.reset_state()
     engine.reset_state()
     # 推送的几个等待（攒一攒再发）在测试里缩到零点几秒
     monkeypatch.setattr(alerts, "_ALERT_DELAY_S", 0.2)
-    from movieclaw_api.services.push import cards
+    from amby_api.services.push import cards
 
     monkeypatch.setattr(cards, "STARTED_QUIET_S", 0.2)
     monkeypatch.setattr(cards, "QUIET_S", 0.2)
     monkeypatch.setattr(cards, "UPGRADE_QUIET_S", 0.2)
     # 配对轮询与配对后首次续签同理：生产下限是 1 秒，每个用例连接云端要白等两秒
-    from movieclaw_api.services.cloud import service as cloud_service
+    from amby_api.services.cloud import service as cloud_service
 
     monkeypatch.setattr(cloud_service, "_PAIRING_MIN_INTERVAL_S", 0.05)
     monkeypatch.setattr(cloud_service, "_FIRST_RENEW_DELAY_S", 0.05)
@@ -298,7 +298,7 @@ def world(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
 
 @pytest.fixture
 def client(world):  # type: ignore[no-untyped-def]
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post(f"{_AUTH}/bootstrap", json=_ADMIN)
@@ -323,7 +323,7 @@ def _in_app(client: TestClient, trigger: Callable[[], None]) -> None:
 
 def _publish(client: TestClient, event: object, payload: object) -> None:
     """在应用里发一个系统事件（和业务产生点一样走 events.publish_now）。"""
-    from movieclaw_api import events
+    from amby_api import events
 
     async def run() -> None:
         await events.publish_now(event, lambda: payload)  # type: ignore[arg-type]
@@ -418,9 +418,9 @@ def _raise_notice(
     severity: str = "error",
 ) -> None:
     """在应用里点亮一条待处理事项（和业务代码一样走 upsert_notice）。"""
-    from movieclaw_api.services.system_notice import upsert_notice
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import NoticeSeverity
+    from amby_api.services.system_notice import upsert_notice
+    from amby_db.engine import get_database
+    from amby_db.models import NoticeSeverity
 
     async def go() -> None:
         async with get_database().session() as session:
@@ -456,7 +456,7 @@ def test_not_connected_sends_nothing(client: TestClient, world: World) -> None:
     channels = _data(client.get("/api/v1/push/channels"))
     official = channels["channels"][0]
     assert official["id"] == "official" and official["state"] == "inactive"
-    assert official["status_text"] == "未连接 MovieClaw Cloud"
+    assert official["status_text"] == "未连接 Amby Cloud"
     assert world.hosts == []  # 未连接时对云端、官方中继不发任何请求
 
 
@@ -536,7 +536,7 @@ def test_relay_check_reports_unreachable_and_survives_restart(
 ) -> None:
     """例行检查连不上官方中继：上报原因和开始时间，开始时间跨续签保持；恢复后清掉。
     结果存库，进程重启（运行期状态清零）后最近一次成功推送的时间还在。"""
-    from movieclaw_api.services.push import channels
+    from amby_api.services.push import channels
 
     _connect(client, world)
     bearer = _app_login(client, _ADMIN, installation="inst-iphone-1", name="iPhone")
@@ -812,8 +812,8 @@ def test_test_push_count_excludes_undeliverable_registrations(
     async def change_registration() -> None:
         from sqlmodel import select
 
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import LoginDevice
+        from amby_db.engine import get_database
+        from amby_db.models import LoginDevice
 
         async with get_database().session() as session:
             device = (
@@ -853,8 +853,8 @@ def test_test_push_count_excludes_stale_account_registration(
     async def age_registration() -> None:
         from sqlmodel import select
 
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import LoginDevice, utcnow
+        from amby_db.engine import get_database
+        from amby_db.models import LoginDevice, utcnow
 
         async with get_database().session() as session:
             device = (
@@ -884,7 +884,7 @@ def test_same_phone_two_accounts_gets_one_push(client: TestClient, world: World)
     _register(client, admin_bearer, token=token)
     _, member_key = _register(client, member_bearer, token=token)
 
-    from movieclaw_api.services.push import notify
+    from amby_api.services.push import notify
 
     async def build(_session, member_id):  # type: ignore[no-untyped-def]
         return notify.AlertContent(title=f"给 {member_id}")
@@ -919,7 +919,7 @@ def test_preferences_and_member_view(client: TestClient, world: World) -> None:
     fulfilled = next(e for e in view["events"] if e["key"] == "subscription.fulfilled")
     assert fulfilled["enabled"] is False
 
-    from movieclaw_api.services.push import notify
+    from amby_api.services.push import notify
 
     async def build(_session, _member_id):  # type: ignore[no-untyped-def]
         return notify.AlertContent(title="入库")
@@ -999,7 +999,7 @@ def test_new_device_login_notifies_other_devices(client: TestClient, world: Worl
 def test_custom_relay_lifecycle(client: TestClient, world: World) -> None:
     probe = _data(client.post("/api/v1/push/relays/probe", json={"url": "http://relay.lan/"}))
     assert probe["reachable"] and probe["auth_mode"] == "static" and probe["error"] is None
-    assert probe["url"] == "http://relay.lan" and probe["topics"] == ["com.yi.movieclaw"]
+    assert probe["url"] == "http://relay.lan" and probe["topics"] == ["com.yi.amby"]
     assert any("没有设备" in w for w in probe["warnings"])
 
     # 令牌不对、缺令牌都加不进去
@@ -1020,7 +1020,7 @@ def test_custom_relay_lifecycle(client: TestClient, world: World) -> None:
 
     # 自己打包的 App 走自建中继（没连云也能用）
     bearer = _app_login(client, _ADMIN, installation="inst-self-1", name="自签 iPhone")
-    _, key = _register(client, bearer, token="dd" * 32, topic="com.yi.movieclaw")
+    _, key = _register(client, bearer, token="dd" * 32, topic="com.yi.amby")
     result = _data(client.post("/api/v1/push/me/test"))
     assert result["results"][0]["result"] == "ok"
     relay = world.relays["relay.lan"]
@@ -1034,7 +1034,7 @@ def test_custom_relay_lifecycle(client: TestClient, world: World) -> None:
     relay_id = custom["id"]
     view = _data(client.patch(f"/api/v1/push/relays/{relay_id}", json={"enabled": False}))
     assert view["channels"][1]["state"] == "inactive"
-    assert view["uncovered"] == [{"topic": "com.yi.movieclaw", "device_count": 1}]
+    assert view["uncovered"] == [{"topic": "com.yi.amby", "device_count": 1}]
     attention = _data(client.get("/api/v1/push/me"))["attention"]
     assert [a["status"] for a in attention] == ["no_channel"]
     _data(client.delete(f"/api/v1/push/relays/{relay_id}"))
@@ -1063,7 +1063,7 @@ def test_official_channel_switch(client: TestClient, world: World) -> None:
 def test_push_image_signature(client: TestClient, world: World) -> None:
     import asyncio
 
-    from movieclaw_api.services.push import images
+    from amby_api.services.push import images
 
     tmdb = get_settings().tmdb_image_base_url.rstrip("/") + "/w780/abc.jpg"
     path = asyncio.run(images.image_path(tmdb))
@@ -1079,9 +1079,9 @@ def test_push_image_signature(client: TestClient, world: World) -> None:
 
 
 def test_imported_goes_to_subscribers_who_can_see_it(client: TestClient, world: World) -> None:
-    from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+    from amby_db.engine import get_database
+    from amby_db.models import (
         FileSource,
         LibraryFile,
         MediaItem,
@@ -1092,7 +1092,7 @@ def test_imported_goes_to_subscribers_who_can_see_it(client: TestClient, world: 
         WantedStatus,
         utcnow,
     )
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.repositories.library_repo import LibraryRepository
 
     _connect(client, world)
     _create_member(client)
@@ -1180,7 +1180,7 @@ def test_imported_goes_to_subscribers_who_can_see_it(client: TestClient, world: 
 
 def test_units_text() -> None:
     """多集一律写区间：「第 1 季 8 集」是 8 集，读起来却像第 8 集。"""
-    from movieclaw_api.services.push.labels import units_text
+    from amby_api.services.push.labels import units_text
 
     assert units_text([(0, 0)]) == ""
     assert units_text([(2, 7)]) == "第 2 季第 7 集"
@@ -1207,11 +1207,11 @@ def test_units_text() -> None:
 def test_library_new_arrivals(client: TestClient, world: World) -> None:
     from datetime import timedelta
 
-    from movieclaw_api.services.push import arrivals
-    from movieclaw_api.settings import get_setting_store
-    from movieclaw_api.settings.cloud import ArrivalsProgress
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.push import arrivals
+    from amby_api.settings import get_setting_store
+    from amby_api.settings.cloud import ArrivalsProgress
+    from amby_db.engine import get_database
+    from amby_db.models import (
         FileSource,
         LibraryFile,
         MediaItem,
@@ -1219,7 +1219,7 @@ def test_library_new_arrivals(client: TestClient, world: World) -> None:
         Subscription,
         utcnow,
     )
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.repositories.library_repo import LibraryRepository
 
     _connect(client, world)
     _create_member(client)
@@ -1369,7 +1369,7 @@ def test_library_new_arrivals(client: TestClient, world: World) -> None:
 
     subscription_id, item_id = client.portal.call(subscribe_as_member, "我订阅的片")
     client.portal.call(add_files, [(movies_id, "movie", "我订阅的片", (0, 0), FileSource.IMPORTED)])
-    from movieclaw_sdk.events import SUBSCRIPTION_FULFILLED, MediaRef, SubscriptionFulfilled
+    from amby_sdk.events import SUBSCRIPTION_FULFILLED, MediaRef, SubscriptionFulfilled
 
     _publish(
         client,
@@ -1410,8 +1410,8 @@ def test_library_new_arrivals(client: TestClient, world: World) -> None:
 
 
 def test_new_version_pushed_once(client: TestClient, world: World) -> None:
-    from movieclaw_api.schemas.app_update import UpdateCheckView
-    from movieclaw_api.services import app_update
+    from amby_api.schemas.app_update import UpdateCheckView
+    from amby_api.services import app_update
 
     _connect(client, world)
     _create_member(client)
@@ -1445,7 +1445,7 @@ def test_new_version_pushed_once(client: TestClient, world: World) -> None:
     time.sleep(0.3)
     assert [m["token"] for m in relay.messages] == ["e1" * 32]  # 只推管理员
     plain = _open(relay.messages[-1], admin_key)
-    assert plain["title"] == "MovieClaw 0.31.0 可以更新了" and plain["open"] == "/settings/app"
+    assert plain["title"] == "Amby 0.31.0 可以更新了" and plain["open"] == "/settings/app"
 
     check("0.31.0")  # 每小时的检查不会反复推同一个版本
     time.sleep(0.5)
@@ -1467,7 +1467,7 @@ def test_new_version_pushed_once(client: TestClient, world: World) -> None:
 
 
 def test_reel_clips_suggestion_pushed_to_admin(client: TestClient, world: World) -> None:
-    from movieclaw_sdk.events import SYSTEM_TIP_SUGGESTED, TipSuggested
+    from amby_sdk.events import SYSTEM_TIP_SUGGESTED, TipSuggested
 
     tip = TipSuggested(tip="reel-clips")
 
@@ -1503,7 +1503,7 @@ def test_reel_clips_suggestion_pushed_to_admin(client: TestClient, world: World)
 def test_agent_reply_pushed_to_admin_and_opens_the_session(
     client: TestClient, world: World
 ) -> None:
-    from movieclaw_sdk.events import AGENT_RUN_FINISHED, RunFinished
+    from amby_sdk.events import AGENT_RUN_FINISHED, RunFinished
 
     def finished(source: str) -> RunFinished:
         return RunFinished(
@@ -1555,7 +1555,7 @@ def test_agent_reply_pushed_to_admin_and_opens_the_session(
 
 def _notify(client: TestClient, members: set[int], title: str) -> None:
     """在应用的事件循环里推一条简单的「入库完成」（只看收件人、偏好和设备）。"""
-    from movieclaw_api.services.push.notify import AlertContent, notify
+    from amby_api.services.push.notify import AlertContent, notify
 
     async def build(_session, _member_id: int) -> AlertContent:  # type: ignore[no-untyped-def]
         return AlertContent(title=title)
@@ -1567,8 +1567,8 @@ def _seed_subscription(
     client: TestClient, *, kind: str, title: str, creator: int | None, followers: list[int]
 ) -> tuple[int, int]:
     """建一个订阅（发起人 + 关注者），返回 (订阅 id, 条目 id)。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import MediaItem, RuleSet, Subscription, SubscriptionFollower
+    from amby_db.engine import get_database
+    from amby_db.models import MediaItem, RuleSet, Subscription, SubscriptionFollower
 
     async def go() -> tuple[int, int]:
         async with get_database().session() as session:
@@ -1611,13 +1611,13 @@ def test_manual_download_landing_in_library_folder(client: TestClient, world: Wo
 
     from sqlmodel import select
 
-    from movieclaw_api.services.push import arrivals
-    from movieclaw_api.services.push import downloads as push_downloads
-    from movieclaw_api.settings import get_setting_store
-    from movieclaw_api.settings.cloud import ArrivalsProgress
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem, PushDownloadWatch, utcnow
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_api.services.push import arrivals
+    from amby_api.services.push import downloads as push_downloads
+    from amby_api.settings import get_setting_store
+    from amby_api.settings.cloud import ArrivalsProgress
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile, MediaItem, PushDownloadWatch, utcnow
+    from amby_db.repositories.library_repo import LibraryRepository
 
     _connect(client, world)
     _create_member(client)
@@ -1760,7 +1760,7 @@ def test_official_relay_rejection_renews_early(
     """官方中继拒绝令牌（在官网解绑了）：马上续签一次，很快显示「已断开」，不等一小时。"""
     import types
 
-    from movieclaw_api.services.cloud import service as cloud_service
+    from amby_api.services.cloud import service as cloud_service
 
     monkeypatch.setattr(cloud_service, "random", types.SimpleNamespace(uniform=lambda a, b: a))
     _connect(client, world)
@@ -1782,8 +1782,8 @@ def test_official_relay_without_auth_keeps_working(client: TestClient, world: Wo
     """运营方把官方中继切到不要凭证（停运时的退路）：令牌过期了也照样推。"""
     from datetime import timedelta
 
-    from movieclaw_api.settings import CloudSetting, get_setting_store
-    from movieclaw_db.models import utcnow
+    from amby_api.settings import CloudSetting, get_setting_store
+    from amby_db.models import utcnow
 
     _connect(client, world)
     bearer = _app_login(client, _ADMIN, installation="open-1-install", name="iPhone")
@@ -1812,9 +1812,9 @@ def test_registration_survives_cold_start_and_token_races(
     """冷启动先只报了权限：已有的令牌留着；关了通知才清。旧令牌的失效结果不动新登记。"""
     from sqlmodel import select
 
-    from movieclaw_api.services.push import registration
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LoginDevice
+    from amby_api.services.push import registration
+    from amby_db.engine import get_database
+    from amby_db.models import LoginDevice
 
     _connect(client, world)
     bearer = _app_login(client, _ADMIN, installation="cold-1-install", name="iPhone")
@@ -1862,8 +1862,8 @@ def test_shared_phone_uses_the_account_still_on_it(client: TestClient, world: Wo
 
     from sqlalchemy import update
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LoginDevice, utcnow
+    from amby_db.engine import get_database
+    from amby_db.models import LoginDevice, utcnow
 
     _connect(client, world)
     _create_member(client)
@@ -1900,8 +1900,8 @@ def test_shared_phone_uses_the_account_still_on_it(client: TestClient, world: Wo
 def test_system_alerts_fold_into_one(client: TestClient, world: World) -> None:
     """待处理事项：一次故障冒出来一串只推根因；同时冒出的合成一条；马上好了的不推；
     6 小时内复发不再推。"""
-    from movieclaw_api.services.system_notice import resolve_notices
-    from movieclaw_db.engine import get_database
+    from amby_api.services.system_notice import resolve_notices
+    from amby_db.engine import get_database
 
     _connect(client, world)
     bearer = _app_login(client, _ADMIN, installation="alert-1-install", name="iPhone")
@@ -1952,8 +1952,8 @@ def test_system_alerts_fold_into_one(client: TestClient, world: World) -> None:
 
 def test_pushed_alert_turns_into_resolved_in_place(client: TestClient, world: World) -> None:
     """单独推过的问题消退了：同一条通知（同一个 collapse_id）原地改成「已恢复」，安静送达。"""
-    from movieclaw_api.services.system_notice import resolve_notices
-    from movieclaw_db.engine import get_database
+    from amby_api.services.system_notice import resolve_notices
+    from amby_db.engine import get_database
 
     _connect(client, world)
     bearer = _app_login(client, _ADMIN, installation="resolved-install", name="iPhone")
@@ -1999,7 +1999,7 @@ def test_pushed_alert_turns_into_resolved_in_place(client: TestClient, world: Wo
 
 def test_subscription_lifecycle_pushes(client: TestClient, world: World) -> None:
     """订阅收齐了（剧才说、安静送达）、下载卡住了、可能还有更多集：都推给订阅的人。"""
-    from movieclaw_sdk.events import (
+    from amby_sdk.events import (
         SUBSCRIPTION_DOWNLOAD_STUCK,
         SUBSCRIPTION_MORE_EPISODES,
         SUBSCRIPTION_STATUS_CHANGED,
@@ -2088,7 +2088,7 @@ def test_subscription_lifecycle_pushes(client: TestClient, world: World) -> None
 
 def test_subscription_pushes_merge_and_skip_the_clicker(client: TestClient, world: World) -> None:
     """一集一集入账的季包、一集一集验证的洗版，各合成一条；手动选种的人自己不收「开始下载」。"""
-    from movieclaw_sdk.events import (
+    from amby_sdk.events import (
         SUBSCRIPTION_DOWNLOAD_STARTED,
         SUBSCRIPTION_FULFILLED,
         SUBSCRIPTION_UPGRADED,
@@ -2244,12 +2244,12 @@ def test_library_new_kinds_and_unrecognized_files(client: TestClient, world: Wor
     再按正确的片名推；扫进来的老文件（给库加了个目录）不算新片。"""
     from datetime import timedelta
 
-    from movieclaw_api.services.push import arrivals
-    from movieclaw_api.settings import get_setting_store
-    from movieclaw_api.settings.cloud import ArrivalsProgress
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem, utcnow
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_api.services.push import arrivals
+    from amby_api.settings import get_setting_store
+    from amby_api.settings.cloud import ArrivalsProgress
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile, MediaItem, utcnow
+    from amby_db.repositories.library_repo import LibraryRepository
 
     _connect(client, world)
     bearer = _app_login(client, _ADMIN, installation="kinds-1-install", name="iPhone")
@@ -2372,9 +2372,9 @@ def test_identity_skip_is_one_informational_push_without_actions(
     client: TestClient, world: World
 ) -> None:
     """同名资源知会经过真实登记、加密与中继；重复评估不再推、不产生待办。"""
-    from movieclaw_api.services.subscription.twins import _inform_user
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import MediaItem
+    from amby_api.services.subscription.twins import _inform_user
+    from amby_db.engine import get_database
+    from amby_db.models import MediaItem
 
     _connect(client, world)
     bearer = _app_login(client, _ADMIN, installation="identity-skip-install", name="iPhone")
@@ -2411,9 +2411,9 @@ def test_plugin_notifications_go_where_they_were_approved(
     标明来自哪个插件。"""
     from pydantic import BaseModel, ConfigDict
 
-    from movieclaw_api.services import plugin_events
-    from movieclaw_kernel import Entry, plugin
-    from movieclaw_sdk.events import PLUGIN_EVENTS, plugin_event
+    from amby_api.services import plugin_events
+    from amby_kernel import Entry, plugin
+    from amby_sdk.events import PLUGIN_EVENTS, plugin_event
 
     class Quota(BaseModel):
         model_config = ConfigDict(frozen=True)
@@ -2517,10 +2517,10 @@ def test_out_of_process_plugin_notifies_who_follows_the_media(
 ) -> None:
     """进程外插件（Go 等）的载荷到宿主是字典：``media:<字段>`` 照样认出是哪部片，
     推给订阅 / 关注了这部片的人。走网关 events 服务的宿主实现。"""
-    from movieclaw_api.services import plugin_events
-    from movieclaw_api.services.plugin_runtime import EXPORTS
-    from movieclaw_kernel import Entry, plugin
-    from movieclaw_sdk.events import PLUGIN_EVENTS
+    from amby_api.services import plugin_events
+    from amby_api.services.plugin_runtime import EXPORTS
+    from amby_kernel import Entry, plugin
+    from amby_sdk.events import PLUGIN_EVENTS
 
     events, notifications, _ = plugin_events.parse(
         "acme-hunt",

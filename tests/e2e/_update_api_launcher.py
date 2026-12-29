@@ -9,10 +9,10 @@ from pathlib import Path
 
 from tests.e2e._smart_api_launcher import app
 
-from movieclaw_api import __version__
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import app_update
-from movieclaw_api.settings.schemas import (
+from amby_api import __version__
+from amby_api.core.config import get_settings
+from amby_api.services import app_update
+from amby_api.settings.schemas import (
     AppUpdatePrefsSetting,
     AppUpdateStateSetting,
     save_app_update_prefs,
@@ -68,7 +68,7 @@ async def seed():
     with sqlite3.connect(database) as connection:
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()[0]
         for version, rev in (("0.4.0", revision), ("0.3.0", "fixture-old-revision")):
-            backup = backups / f"movieclaw-v{version}-20261001-100000.db"
+            backup = backups / f"amby-v{version}-20261001-100000.db"
             with sqlite3.connect(backup) as target:
                 connection.backup(target)
             backup.with_name(backup.name + ".json").write_text(

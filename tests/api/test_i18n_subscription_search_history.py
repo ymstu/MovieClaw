@@ -5,13 +5,13 @@ import re
 import pytest
 from sqlmodel import select
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.schemas.search import SearchResponse, SiteSearchStatus
-from movieclaw_api.schemas.subscription import ActivityView
-from movieclaw_api.services import site_search
-from movieclaw_api.services.subscription.wanted_search import search_wanted
-from movieclaw_db.models import SubscriptionActivity, WantedItem, utcnow
-from movieclaw_media.models import MediaKind
+from amby_api.i18n import use_locale
+from amby_api.schemas.search import SearchResponse, SiteSearchStatus
+from amby_api.schemas.subscription import ActivityView
+from amby_api.services import site_search
+from amby_api.services.subscription.wanted_search import search_wanted
+from amby_db.models import SubscriptionActivity, WantedItem, utcnow
+from amby_media.models import MediaKind
 
 from . import test_subscription_pipeline as pipeline
 

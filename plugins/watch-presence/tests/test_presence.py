@@ -1,4 +1,4 @@
-"""Run against MovieClaw v0.36.0: real package install, cookies, DB and routes."""
+"""Run against Amby v0.36.0: real package install, cookies, DB and routes."""
 
 import io
 import os
@@ -11,16 +11,16 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import Library, LibraryFile, MediaItem, MediaMetadata, Member, PlaybackLog
-from movieclaw_db.models.base import utcnow
-from movieclaw_playback import activity
-from movieclaw_playback.events import ClientInfo
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import Library, LibraryFile, MediaItem, MediaMetadata, Member, PlaybackLog
+from amby_db.models.base import utcnow
+from amby_playback import activity
+from amby_playback.events import ClientInfo
 
 BASE = "/api/v1/plugins/watch-presence"
 SOURCE = Path(os.environ.get("WATCH_PRESENCE_SOURCE", Path(__file__).parents[1]))
@@ -32,7 +32,7 @@ def package():
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as archive:
         for name in (
-            "movieclaw-plugin.toml",
+            "amby-plugin.toml",
             "watch_presence.py",
             "settings.html",
             "settings.js",
@@ -47,7 +47,7 @@ def server(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'presence.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     for reset in (
@@ -59,7 +59,7 @@ def server(tmp_path, monkeypatch):
         activity.reset,
     ):
         reset()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as client:
         assert (
@@ -69,7 +69,7 @@ def server(tmp_path, monkeypatch):
             ).status_code
             == 200
         )
-        admin = client.cookies.get("movieclaw_session")
+        admin = client.cookies.get("amby_session")
         credentials = {"admin": admin}
         ids = {}
         for name in ("alice", "bob", "child"):
@@ -156,12 +156,12 @@ def server(tmp_path, monkeypatch):
                 "/api/v1/auth/login", json={"username": name, "password": name + "-fixture-pass"}
             )
             assert login.status_code == 200, login.text
-            credentials[name] = client.cookies.get("movieclaw_session")
+            credentials[name] = client.cookies.get("amby_session")
 
         def use(name):
             client.cookies.clear()
             if name:
-                client.cookies.set("movieclaw_session", credentials[name])
+                client.cookies.set("amby_session", credentials[name])
 
         use("alice")
         yield client, ids, use
@@ -175,7 +175,7 @@ def server(tmp_path, monkeypatch):
     ):
         reset()
     for name in list(sys.modules):
-        if name.startswith("movieclaw_packages"):
+        if name.startswith("amby_packages"):
             del sys.modules[name]
 
 
@@ -192,13 +192,13 @@ def start(ids, media=11, device="fixture-device", age=0, paused=False):
     activity.report_start(
         device,
         member_id=ids["alice"],
-        client=ClientInfo(name="MovieClaw Windows", device_name="Windows"),
+        client=ClientInfo(name="Amby Windows", device_name="Windows"),
         unit=unit,
     )
     activity.report_progress(
         device,
         member_id=ids["alice"],
-        client=ClientInfo(name="MovieClaw Windows", device_name="Windows"),
+        client=ClientInfo(name="Amby Windows", device_name="Windows"),
         unit=unit,
         position_ms=120000,
         paused=paused,

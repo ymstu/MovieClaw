@@ -31,7 +31,7 @@ func responder(t *testing.T, native, jellyfin []string) {
 			// 暗号大小写不敏感，这里按服务端的口径只做包含判断
 			query := strings.ToLower(string(buf[:n]))
 			replies := jellyfin
-			if strings.Contains(query, "who is movieclawserver?") {
+			if strings.Contains(query, "who is ambyserver?") {
 				replies = native
 			}
 			for _, reply := range replies {
@@ -50,7 +50,7 @@ func jellyfinReply(address, name string) string {
 
 func nativeReply(name string, addresses ...string) string {
 	raw, _ := json.Marshal(map[string]any{
-		"type": "movieclaw.discovery", "version": 1, "instance_id": "x",
+		"type": "amby.discovery", "version": 1, "instance_id": "x",
 		"name": name, "server_version": "0.41.0", "addresses": addresses,
 	})
 	return string(raw)
@@ -135,11 +135,11 @@ func TestParseReplyIgnoresGarbage(t *testing.T) {
 			t.Errorf("垃圾应答没有被过滤：%s", raw)
 		}
 	}
-	got, ok := parseReply([]byte(`{"type":"movieclaw.discovery","addresses":["", 5, "http://a:1"]}`))
+	got, ok := parseReply([]byte(`{"type":"amby.discovery","addresses":["", 5, "http://a:1"]}`))
 	if !ok || !got.native || !reflect.DeepEqual(got.addresses, []string{"http://a:1"}) {
 		t.Errorf("自家应答解析不对：%+v", got)
 	}
-	got, ok = parseReply([]byte(`{"type":"movieclaw.discovery","addresses":[]}`))
+	got, ok = parseReply([]byte(`{"type":"amby.discovery","addresses":[]}`))
 	if !ok || len(got.addresses) != 0 {
 		t.Errorf("空地址列表也该算合法应答：%+v %v", got, ok)
 	}
@@ -177,8 +177,8 @@ func TestBroadcastTargetsAlwaysIncludeLimited(t *testing.T) {
 // 同一 IP 上可以有多个实例，不能按名字或来源 IP 把不同 ID 合并。
 func TestFindKeepsDistinctInstancesSeparate(t *testing.T) {
 	responder(t, []string{
-		`{"type":"movieclaw.discovery","instance_id":"a","name":"同名","addresses":[]}`,
-		`{"type":"movieclaw.discovery","instance_id":"b","name":"同名","addresses":[]}`,
+		`{"type":"amby.discovery","instance_id":"a","name":"同名","addresses":[]}`,
+		`{"type":"amby.discovery","instance_id":"b","name":"同名","addresses":[]}`,
 	}, nil)
 	found, err := Find(time.Second)
 	if err != nil || len(found) != 2 {
@@ -200,7 +200,7 @@ func TestMergeRetainsEveryInterfaceFallback(t *testing.T) {
 }
 
 func TestFindWithoutIDsStillWorks(t *testing.T) {
-	responder(t, []string{`{"type":"movieclaw.discovery","name":"无 ID","addresses":[]}`},
+	responder(t, []string{`{"type":"amby.discovery","name":"无 ID","addresses":[]}`},
 		[]string{`{"Address":"http://172.17.0.2:3000","Name":"无 ID"}`})
 	found, err := Find(time.Second)
 	if err != nil || len(found) == 0 {

@@ -111,8 +111,8 @@ type AuthLogoutJSONBody = LogoutRequest
 
 // AuthMeParams defines parameters for AuthMe.
 type AuthMeParams struct {
-	Authorization    *string `json:"authorization,omitempty"`
-	MovieclawSession *string `form:"movieclaw_session,omitempty" json:"movieclaw_session,omitempty"`
+	Authorization *string `json:"authorization,omitempty"`
+	AmbySession   *string `form:"amby_session,omitempty" json:"amby_session,omitempty"`
 }
 
 // HealthCheckParams defines parameters for HealthCheck.
@@ -126,9 +126,9 @@ type LibraryListParams struct {
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty"`
 
 	// Scope visible=只列当前身份可浏览的库，与网页首页看到的一致；all=超管与令牌主体连同不在自己浏览范围内、只有管理权的库一起列出（这些库 viewer_access=false）。成员两种口径结果相同
-	Scope            *LibraryListParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
-	Authorization    *string                 `json:"authorization,omitempty"`
-	MovieclawSession *string                 `form:"movieclaw_session,omitempty" json:"movieclaw_session,omitempty"`
+	Scope         *LibraryListParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+	Authorization *string                 `json:"authorization,omitempty"`
+	AmbySession   *string                 `form:"amby_session,omitempty" json:"amby_session,omitempty"`
 }
 
 // LibraryListParamsScope defines parameters for LibraryList.
@@ -325,14 +325,14 @@ func (siw *ServerInterfaceWrapper) AuthMe(w http.ResponseWriter, r *http.Request
 	{
 		var cookie *http.Cookie
 
-		if cookie, err = r.Cookie("movieclaw_session"); err == nil {
+		if cookie, err = r.Cookie("amby_session"); err == nil {
 			var value string
-			err = runtime.BindStyledParameterWithOptions("simple", "movieclaw_session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "", Format: ""})
+			err = runtime.BindStyledParameterWithOptions("simple", "amby_session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "", Format: ""})
 			if err != nil {
-				siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "movieclaw_session", Err: err})
+				siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "amby_session", Err: err})
 				return
 			}
-			params.MovieclawSession = &value
+			params.AmbySession = &value
 
 		}
 	}
@@ -440,14 +440,14 @@ func (siw *ServerInterfaceWrapper) LibraryList(w http.ResponseWriter, r *http.Re
 	{
 		var cookie *http.Cookie
 
-		if cookie, err = r.Cookie("movieclaw_session"); err == nil {
+		if cookie, err = r.Cookie("amby_session"); err == nil {
 			var value string
-			err = runtime.BindStyledParameterWithOptions("simple", "movieclaw_session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "", Format: ""})
+			err = runtime.BindStyledParameterWithOptions("simple", "amby_session", cookie.Value, &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationCookie, Explode: true, Required: false, Type: "", Format: ""})
 			if err != nil {
-				siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "movieclaw_session", Err: err})
+				siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "amby_session", Err: err})
 				return
 			}
-			params.MovieclawSession = &value
+			params.AmbySession = &value
 
 		}
 	}

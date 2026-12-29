@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-import movieclaw_api.spec_state as spec_state
-from movieclaw_api.app import create_app
+import amby_api.spec_state as spec_state
+from amby_api.app import create_app
 
 
 def test_equivalent_apps_share_spec_hash_generation(monkeypatch) -> None:
@@ -57,8 +57,8 @@ def test_product_app_takes_the_hash_from_the_build_baseline(monkeypatch, tmp_pat
     """产品应用有基线文件时直接取基线指纹，不在请求路径上现场生成整份 spec。"""
     import json
 
-    from movieclaw_api.export_openapi import build_spec, spec_hash
-    from movieclaw_api.services import spec_catalog
+    from amby_api.export_openapi import build_spec, spec_hash
+    from amby_api.services import spec_catalog
 
     baseline = tmp_path / "spec.json"
     baseline.write_text(json.dumps(build_spec()), encoding="utf-8")
@@ -74,8 +74,8 @@ def test_product_app_takes_the_hash_from_the_build_baseline(monkeypatch, tmp_pat
 
 
 def test_without_baseline_the_hash_is_computed_live(monkeypatch, tmp_path) -> None:
-    from movieclaw_api.export_openapi import spec_hash
-    from movieclaw_api.services import spec_catalog
+    from amby_api.export_openapi import spec_hash
+    from amby_api.services import spec_catalog
 
     monkeypatch.setattr(spec_catalog, "_SPEC_PATH", tmp_path / "missing.json")
     monkeypatch.setattr(spec_state, "_baseline_hash", None)
@@ -90,8 +90,8 @@ def test_spec_is_cached_as_bytes_not_as_dict(monkeypatch, tmp_path) -> None:
 
     from fastapi import APIRouter
 
-    from movieclaw_api.export_openapi import build_spec
-    from movieclaw_api.services import spec_catalog
+    from amby_api.export_openapi import build_spec
+    from amby_api.services import spec_catalog
 
     # 部署产物里一定有构建期基线（与生产同形态）
     baseline = tmp_path / "spec.json"

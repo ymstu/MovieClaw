@@ -12,10 +12,10 @@ import httpx
 import pytest
 from parsel import Selector
 
-from movieclaw_tracker.auth import CredentialAuthProvider
-from movieclaw_tracker.exceptions import TrackerAuthError
-from movieclaw_tracker.models import AuthState
-from movieclaw_tracker.selectors import LoginSelectors
+from amby_tracker.auth import CredentialAuthProvider
+from amby_tracker.exceptions import TrackerAuthError
+from amby_tracker.models import AuthState
+from amby_tracker.selectors import LoginSelectors
 
 # ---------------------------------------------------------------------------
 # 测试用 HTML 模板
@@ -238,7 +238,7 @@ async def test_login_submits_repeated_fields_with_real_http_client() -> None:
             return httpx.Response(200, text=LOGIN_PAGE_WITH_LEADING_SEARCH_FORM)
         return httpx.Response(200, text=SUCCESS_PAGE, headers={"set-cookie": "sid=ok"})
 
-    from movieclaw_tracker.http import HttpClient
+    from amby_tracker.http import HttpClient
 
     client = HttpClient(transport=httpx.MockTransport(handler))
     provider = CredentialAuthProvider(username="user+name", password="p&ss=word")

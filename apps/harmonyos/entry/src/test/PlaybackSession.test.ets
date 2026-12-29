@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@ohos/hypium';
-import { PlaybackSessionCoordinator, PlaybackSessionPort, SessionProgress } from '@movieclaw/playback';
+import { PlaybackSessionCoordinator, PlaybackSessionPort, SessionProgress } from '@amby/playback';
 
 class SessionPort implements PlaybackSessionPort {
   events: string[] = [];

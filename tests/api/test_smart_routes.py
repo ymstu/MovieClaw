@@ -5,7 +5,7 @@ import sqlite3
 import pytest
 from tests.api.test_subscription_routes import client  # noqa: F401
 
-from movieclaw_api.schemas.subscription import (
+from amby_api.schemas.subscription import (
     SubscriptionDetailView,
     SubscriptionView,
     UpgradeRunView,

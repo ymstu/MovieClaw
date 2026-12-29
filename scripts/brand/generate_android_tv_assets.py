@@ -1,7 +1,7 @@
 """从 A9 极光母版生成 Android TV 启动器资源（macOS / Pillow）。
 
 用法：.venv/bin/python scripts/brand/generate_android_tv_assets.py
-横幅：16:9、不透明黑底 + 标志与 MovieClaw 字标，xhdpi 为 320×180 px。
+横幅：16:9、不透明黑底 + 标志与 Amby 字标，xhdpi 为 320×180 px。
 方形图标：mdpi 为 80×80 px；API 26+ 使用 108dp 前景 + 纯黑背景。
 字标复用 tvOS 的 Quick Look 提取方法，取自已转路径的 SVG，不依赖字体。
 规范：https://developer.android.com/design/ui/tv/guides/system/tv-app-icon-guidelines

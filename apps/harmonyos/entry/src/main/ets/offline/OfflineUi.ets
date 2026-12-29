@@ -2,7 +2,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { ApiError } from '../api/ApiClient';
 import { OfflineStore } from './OfflineStore';
 import { OfflineDownloader, OfflineStartResult } from './OfflineDownloader';
@@ -936,7 +936,7 @@ export struct OfflineProfileSheet {
 
   /** 一次问完一批文件的档位（每次最多 500 个）。旧服务器（404/405）改走逐集清单 */
   private async loadProfiles(ids: number[]): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.loadError = '还没有连接到服务器';
       return;
@@ -966,7 +966,7 @@ export struct OfflineProfileSheet {
   }
 
   private async loadLegacyManifests(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const ids: number[] = this.currentFileIds();
     if (api === null || ids.length === 0) {
       return;
@@ -1022,7 +1022,7 @@ export struct OfflineProfileSheet {
     if (known !== undefined) {
       manifest = known;
     } else {
-      const api: MovieClawApi | null = AppModel.shared.api;
+      const api: AmbyApi | null = AppModel.shared.api;
       if (api === null) {
         this.startError = '还没有连接到服务器';
         this.starting = false;

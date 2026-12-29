@@ -2,20 +2,20 @@
 # 新站点接入请求表单
 #
 # 站点接入是本项目高频且高度模式化的请求（声明式 YAML，见
-# src/movieclaw_tracker/sites/configs/_template.yaml），单独建表单把字段
+# src/amby_tracker/sites/configs/_template.yaml），单独建表单把字段
 # 结构化：framework / auth 两个 dropdown 直接对应站点配置里的同名字段，
 # 后续自动化可以据此预生成配置草稿。
 # 「协助测试」确认项是关键：PT 站私有，没有账号根本无法开发调试——
 # 这一点必须在提交时讲清楚，避免请求挂着没人能推进。
 # =============================================================================
 name: "🌐 新站点接入请求"
-description: 希望 MovieClaw 支持一个新的资源站点
+description: 希望 Amby 支持一个新的资源站点
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        站点接入是声明式 YAML 配置（模板见 `src/movieclaw_tracker/sites/configs/_template.yaml`）。
+        站点接入是声明式 YAML 配置（模板见 `src/amby_tracker/sites/configs/_template.yaml`）。
         动手能力强的话，你也可以自行适配后放进 `data/site-configs/` 立即使用，
         并欢迎提交 PR 共享给大家。
   - type: checkboxes

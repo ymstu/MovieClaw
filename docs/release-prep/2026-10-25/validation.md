@@ -4,7 +4,7 @@
 
 本机：macOS arm64，Python 3.14.6、Node 26.10.0、pnpm 10.32.1、Go 1.27.1、Xcode 27.1、Java 25.0.1。CI 使用 Python 3.11/3.12、Node 22、Java 21，存在环境差异。安装依赖时使用 frozen pnpm 锁文件，没有执行 audit fix 或刷新锁文件依赖版本。
 
-完整命令输出保存在 `/tmp/movieclaw-release-prep/`；属于本机临时证据，不是正式构建附件。
+完整命令输出保存在 `/tmp/amby-release-prep/`；属于本机临时证据，不是正式构建附件。
 
 ## 本次本地检查
 
@@ -25,7 +25,7 @@
 | Netflix 主题构建 | 通过 | `web-build.log` 前段输出 `netflix v1.2.0` |
 | Chrome / Firefox 扩展 ZIP | 通过 | `extension-chrome.log`、`extension-firefox.log`；版本仍 0.1.0 |
 | Go vet | 通过 | `go-vet-final.log` |
-| CLI 六平台交叉编译 | 通过 | linux/darwin/windows × amd64/arm64，`/tmp/movieclaw-release-prep/mclaw-*`；静态 CGO_ENABLED=0，注入 0.43.0 |
+| CLI 六平台交叉编译 | 通过 | linux/darwin/windows × amd64/arm64，`/tmp/amby-release-prep/mclaw-*`；静态 CGO_ENABLED=0，注入 0.43.0 |
 | Go 全部单测 | 未通过 | `go-test-final.log`，仅 UDP discover 两项失败，见下 |
 | Windows 播放器 JS 单测 | 112 通过 | `desktop-test.log` |
 | Windows 播放器完整浏览器套件 | 未完整通过 | 初跑 32 通过、3 超时、1 中断、87 未运行；本轮约 11 分钟后停止 |
@@ -35,7 +35,7 @@
 | 全量 API/i18n/playback/scripts xdist | 未完成 | `pytest.log`：worker 启动/收集持续约 12 分钟，无用例完成，已中止；不能报告全量回归通过 |
 | i18n 全量静态门禁 | 未完成 | `i18n-check.log`：首次约 21 分钟未结束；释放并发资源后重跑约 6 分钟仍未结束（`i18n-final.log`），均已中止；不记为通过 |
 | Web 独立 typecheck | 未完成 | `web-types.log`：约 12 分钟仍未结束，已中止；后续生产构建内的类型检查已通过 |
-| iOS Release 无签名构建 | 未完成 | `apple-ios.log`、`apps/apple/build-ci/MovieClaw.log`；21 分钟仍在依赖/引擎编译，已中止 |
+| iOS Release 无签名构建 | 未完成 | `apple-ios.log`、`apps/apple/build-ci/Amby.log`；21 分钟仍在依赖/引擎编译，已中止 |
 | Android 手机单测/lint/debug APK | 未完成 | `android.log`；21 分钟后仍在 Gradle 任务，已中止，无 APK 放行结论 |
 | Android TV 单测/lint/debug/release | 未完成 | `android-tv.log`；15 分钟仍在 Gradle 任务图阶段，已中止 |
 | Mac / TV 本地候选版本 Release 构建 | 未执行 | 本次使用已有精确主线 CI 作为源代码基线证据，不等于候选版本已本地验证 |
@@ -57,7 +57,7 @@
 | [GHSA-fxqj-rqcc-2cmp](https://github.com/advisories/GHSA-fxqj-rqcc-2cmp) | moderate | >=8.5.23 |
 | [GHSA-r28c-9q8g-f849](https://github.com/advisories/GHSA-r28c-9q8g-f849) | high | >=8.5.18 |
 
-证据 `pnpm-audit.json`。需要修复或完成明确的可达性评估后决定放行；审计严重度不等于已证实 MovieClaw 存在可利用的远程攻击路径。此项也不等于本次版本 bump 引入了漏洞。没有擅自加入 pnpm override。
+证据 `pnpm-audit.json`。需要修复或完成明确的可达性评估后决定放行；审计严重度不等于已证实 Amby 存在可利用的远程攻击路径。此项也不等于本次版本 bump 引入了漏洞。没有擅自加入 pnpm override。
 
 ### 测试失败与未完成项
 
@@ -66,8 +66,8 @@
 - Windows 转码器组合测试 `test_progress_is_reported_as_soon_as_ffmpeg_prints_it` 首条进度 2.62 秒，断言 <2.5 秒；停止并发的重构建后，独立 242 项复测通过。保留首次时限失败记录，不声称完成真机 NVENC。
 - 组合 API 测试首次初始化在建立迁移模板数据库时超过 90 秒；独立迁移链已通过，不把这次 setup 超时直接判为迁移数据错误。标准 API 回归仍需在 CI 同款环境复跑。
 - Windows 浏览器初跑三项超时：关闭已提交弹窗、下载完成快照、超过 200 条的媒体分页。单独将单项 timeout 调到 120 秒，三项及新增订阅场景均通过；完整 123 项套件仍需补跑。
-- **HEVC E2E 的确定性阻塞**：独立重跑 `tests/api/test_playback_hevc_e2e.py`，第 66 行 monkeypatch `movieclaw_api.api.routes.playback.remote_worker_available` 抛 AttributeError，该符号已不存在。首个测试在 setup 就报错，尚未执行转码/分片断言。普通 CI 排除了 integration，绿色 CI 不覆盖此缺口。需修正夹具与当前路径、重新验证 HEVC/H.264 回退；本次只记录，没有掩盖错误或改生产代码。该测试即使通过也用软件编码替代 GPU，仍不能代替硬件矩阵。
-- i18n 浏览器首次独立测试在后端 90 秒就绪期限内失败；api.log 显示后端随后迁移完成、67 个插件启动、数据库就绪，未进入浏览器业务断言。复测通过 `/tmp/movieclaw-release-prep/readiness_plugin.py` 仅将 API/Web 就绪等待下限放宽到 300 秒，业务断言不变：`test_language_end_to_end` 通过；`test_development_pseudo_and_localized_manifest` 在 `/login?add=1&locale=pseudo` 的 Page.goto 30 秒超时，未算通过。源码测试文件没有修改。
+- **HEVC E2E 的确定性阻塞**：独立重跑 `tests/api/test_playback_hevc_e2e.py`，第 66 行 monkeypatch `amby_api.api.routes.playback.remote_worker_available` 抛 AttributeError，该符号已不存在。首个测试在 setup 就报错，尚未执行转码/分片断言。普通 CI 排除了 integration，绿色 CI 不覆盖此缺口。需修正夹具与当前路径、重新验证 HEVC/H.264 回退；本次只记录，没有掩盖错误或改生产代码。该测试即使通过也用软件编码替代 GPU，仍不能代替硬件矩阵。
+- i18n 浏览器首次独立测试在后端 90 秒就绪期限内失败；api.log 显示后端随后迁移完成、67 个插件启动、数据库就绪，未进入浏览器业务断言。复测通过 `/tmp/amby-release-prep/readiness_plugin.py` 仅将 API/Web 就绪等待下限放宽到 300 秒，业务断言不变：`test_language_end_to_end` 通过；`test_development_pseudo_and_localized_manifest` 在 `/login?add=1&locale=pseudo` 的 Page.goto 30 秒超时，未算通过。源码测试文件没有修改。
 
 ### 实机与渠道
 
@@ -79,7 +79,7 @@
 
 ## 数据库升级实测
 
-独立库 `/tmp/movieclaw-release-prep/upgrade.db`，未读取或迁移现有业务库。
+独立库 `/tmp/amby-release-prep/upgrade.db`，未读取或迁移现有业务库。
 
 1. 从空库升级到 v0.42.0 的头 `d7a2e4f9c615`。
 2. 写入 `release-prep-sentinel` 配置，含中文值与布尔值。
@@ -92,11 +92,11 @@
 
 以下 GitHub 检查在提交 `a4559c65d` 上成功；不是本地 release-prep 修改后的新 CI，也不是发布 workflow：
 
-- [CI：Python / CLI / Web / i18n / Mac Worker](https://github.com/movieclaw/MovieClaw/actions/runs/40206753712)
-- [Apple 三端](https://github.com/movieclaw/MovieClaw/actions/runs/40206753732)
-- [Android 手机](https://github.com/movieclaw/MovieClaw/actions/runs/40208515514)
-- [Android TV](https://github.com/movieclaw/MovieClaw/actions/runs/40208515519)
-- [Runtime guard](https://github.com/movieclaw/MovieClaw/actions/runs/40206753689)
-- [watch-presence 插件契约](https://github.com/movieclaw/MovieClaw/actions/runs/40208515520)
+- [CI：Python / CLI / Web / i18n / Mac Worker](https://github.com/amby/Amby/actions/runs/40206753712)
+- [Apple 三端](https://github.com/amby/Amby/actions/runs/40206753732)
+- [Android 手机](https://github.com/amby/Amby/actions/runs/40208515514)
+- [Android TV](https://github.com/amby/Amby/actions/runs/40208515519)
+- [Runtime guard](https://github.com/amby/Amby/actions/runs/40206753689)
+- [watch-presence 插件契约](https://github.com/amby/Amby/actions/runs/40208515520)
 
 另有 Dependabot 自动更新工作失败，不能把它与已成功的产品 CI 混为一谈。发布准备分支合入前仍需新 CI 全绿；本次遵守不 push，未触发远端检查。

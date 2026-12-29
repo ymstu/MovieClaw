@@ -94,7 +94,7 @@ def test_cloud_report_and_overlap_advice_preserve_source_facts(stack, browser, t
     assert actual["cloud_folders"][0]["report"]["videos"] == 0
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+        with sqlite3.connect(stack["data"] / "amby.db") as database:
             return (
                 database.execute(
                     "SELECT id,match_rules FROM library WHERE id IN (?,?,?) ORDER BY id",

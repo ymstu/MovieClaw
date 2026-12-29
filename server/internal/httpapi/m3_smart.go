@@ -19,12 +19,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/downloaders"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/downloaders"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/settings"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 // ---------------------------------------------------------------------------
@@ -2648,7 +2648,7 @@ func (a *App) handleSubscriptionGrabSelected(w http.ResponseWriter, r *http.Requ
 	infoHash := magnetInfoHash(magnet)
 	result, err := downloaders.Add(ctx, a.downloaderConfigFromRow(dl), downloaders.AddRequest{
 		URL: magnet, SavePath: translateSavePath(savePath, dl.PathMappings),
-		Category: "movieclaw", Tags: []string{"movieclaw-manual"},
+		Category: "amby", Tags: []string{"amby-manual"},
 	})
 	if err != nil {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.downloader.verifyUnexpected", map[string]any{"kind": "Error", "detail": err.Error()}))
@@ -2671,7 +2671,7 @@ func (a *App) handleSubscriptionGrabSelected(w http.ResponseWriter, r *http.Requ
 	}
 	_, _ = a.DB.SQL.ExecContext(ctx, `INSERT OR IGNORE INTO subscription_download_attempt
 		(created_at, updated_at, subscription_id, downloader_id, info_hash, site_id, torrent_id, torrent_title, units, quality,
-		 owned_by_movieclaw, status, last_progress_at, search_attempts, purpose, manual, content_missing, save_path)
+		 owned_by_amby, status, last_progress_at, search_attempts, purpose, manual, content_missing, save_path)
 		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		now, now, sub.ID, dl.ID, infoHash, siteID, torrentID, title, jsonTextOf(unitsJSON), "{}",
 		1, "active", now, 0, "download", 1, "{}", savePath)

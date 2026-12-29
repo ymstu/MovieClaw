@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/prepare-project.py
 SIM="${MC_SIM:-iPhone 17}"
-xcodebuild -project MovieClaw.xcodeproj -scheme MovieClaw \
+xcodebuild -project Amby.xcodeproj -scheme Amby \
   -destination "platform=iOS Simulator,name=$SIM" \
   -derivedDataPath "${MC_DERIVED:-build}" \
   -clonedSourcePackagesDirPath "${MC_SPM:-$HOME/workspace/.mc-ios-spm}" -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile \

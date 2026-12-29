@@ -13,20 +13,20 @@ from types import SimpleNamespace
 import pytest
 import pytest_asyncio
 
-import movieclaw_api.services.subscription.pack_extension as pack_extension
-import movieclaw_api.services.subscription.wanted_search as wanted_search
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import LoginThrottle
-from movieclaw_api.services.cloud.service import backoff_seconds
-from movieclaw_api.services.media_probe import _retry_due
-from movieclaw_api.services.subscription.dispatch import dispatch
-from movieclaw_api.services.subscription.pack_extension import extend_owned_pack
-from movieclaw_api.services.subscription.smart_submission import SMART_RECOVER_MAX_DELAY
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.crypto import init_secret_box, reset_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.subscription.pack_extension as pack_extension
+import amby_api.services.subscription.wanted_search as wanted_search
+from amby_api.core.config import get_settings
+from amby_api.services.auth import LoginThrottle
+from amby_api.services.cloud.service import backoff_seconds
+from amby_api.services.media_probe import _retry_due
+from amby_api.services.subscription.dispatch import dispatch
+from amby_api.services.subscription.pack_extension import extend_owned_pack
+from amby_api.services.subscription.smart_submission import SMART_RECOVER_MAX_DELAY
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.crypto import init_secret_box, reset_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     DownloaderClient,
     MediaItem,
@@ -35,13 +35,13 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_downloader.models import DownloaderConfig, DownloaderType
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_kernel.observe import Breaker
-from movieclaw_matcher import RuleVerdict, TorrentCandidate
-from movieclaw_media.models import MediaKind
-from movieclaw_plugins.qbittorrent.qbittorrent_downloader.client import QBittorrentDownloader
+from amby_db.models.base import utcnow
+from amby_downloader.models import DownloaderConfig, DownloaderType
+from amby_enrich.models import TorrentAttrs
+from amby_kernel.observe import Breaker
+from amby_matcher import RuleVerdict, TorrentCandidate
+from amby_media.models import MediaKind
+from amby_plugins.qbittorrent.qbittorrent_downloader.client import QBittorrentDownloader
 
 _REAL_KICK_SEARCH_SOON = wanted_search.kick_search_soon
 HASH = "f" * 40
@@ -180,7 +180,7 @@ async def test_e2e_extend_owned_pack_with_real_qbittorrent_adapter(db, monkeypat
             torrent_id="309564",
             torrent_title="Small Town Remedy 2026 S01 Complete 2160p",
             units=[[1, 1], [1, 2]],
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             status=DownloadAttemptStatus.IMPORTED,
             last_progress_at=utcnow(),
         )
@@ -277,7 +277,7 @@ async def test_e2e_dispatch_high_recover_failures_no_overflow(db, monkeypatch):
             torrent_id="309564",
             torrent_title=candidate.title,
             units=[[1, 1]],
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             status=DownloadAttemptStatus.IMPORTED,
             last_progress_at=utcnow(),
         )
@@ -288,7 +288,7 @@ async def test_e2e_dispatch_high_recover_failures_no_overflow(db, monkeypatch):
             torrent_id="309564",
             torrent_title=candidate.title,
             units=[[1, 27]],
-            owned_by_movieclaw=False,
+            owned_by_amby=False,
             status=DownloadAttemptStatus.SUBMITTING,
             last_progress_at=utcnow(),
             submission={

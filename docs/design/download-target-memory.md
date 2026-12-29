@@ -48,7 +48,7 @@
 ## 2. 总体结构
 
 ```
-movieclaw_db/models/base.py            MemberScopedMixin：member_id 哨兵列 + 索引
+amby_db/models/base.py            MemberScopedMixin：member_id 哨兵列 + 索引
         │
         ├── models/member_scoped.py    register_member_scoped()：成员级表注册表
         │        └── services/members.py  delete_member 改为遍历注册表清理
@@ -68,7 +68,7 @@ movieclaw_db/models/base.py            MemberScopedMixin：member_id 哨兵列 +
 bucket = hit.category ?? "other"
 ```
 
-八个桶，取值即 `movieclaw_tracker.TorrentCategory`：
+八个桶，取值即 `amby_tracker.TorrentCategory`：
 `movie / tv / documentary / anime / music / game / av / other`。
 
 ### 3.2 为什么不是 `media_type` 或 `content_type`

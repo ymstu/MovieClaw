@@ -8,8 +8,8 @@ from __future__ import annotations
 import runpy
 from pathlib import Path
 
-from movieclaw_api.services.playback import hwprobe
-from movieclaw_api.services.playback.ffmpeg_args import register_hevc_encoder
+from amby_api.services.playback import hwprobe
+from amby_api.services.playback.ffmpeg_args import register_hevc_encoder
 
 hwprobe._cache = [
     hwprobe.HwBackendStatus(

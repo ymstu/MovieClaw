@@ -11,12 +11,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/pyjson"
 )
 
 func (a *App) registerJobRoutes(r chi.Router) {
@@ -377,7 +377,7 @@ func (a *App) handleJobCancel(w http.ResponseWriter, r *http.Request) {
 }
 
 func clientOrigin(r *http.Request, p *auth.Principal) string {
-	name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-MovieClaw-Client")))
+	name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Amby-Client")))
 	switch name {
 	case "cli", "web", "scheduler":
 		return name

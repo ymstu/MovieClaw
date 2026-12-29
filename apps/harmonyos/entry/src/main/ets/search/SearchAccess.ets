@@ -1,5 +1,5 @@
 import { Permissions } from '../common/Permissions';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { SearchMode } from './SearchResultsPage';
 
 /**
@@ -79,7 +79,7 @@ export class SearchAccess {
    * 解析当前账号的搜索分区权限（同 iOS `SearchAccess.resolve`）。
    * 成员的媒体库分区要查一次可见库；库列表请求失败按「无库」处理，不阻塞其它分区。
    */
-  static async resolve(api: MovieClawApi | null, permissions: Permissions): Promise<SearchAccess> {
+  static async resolve(api: AmbyApi | null, permissions: Permissions): Promise<SearchAccess> {
     let canLibrary: boolean = permissions.isAdmin;
     if (!permissions.isAdmin && api !== null) {
       try {
@@ -99,7 +99,7 @@ export class SearchAccess {
    * 管理员/能订阅/能搜资源同步短路；只剩媒体库一种可能的账号由 resolve 查一次
    * 可见库再定（拉不到按无库）。
    */
-  static async openSearchGate(api: MovieClawApi | null, permissions: Permissions): Promise<boolean> {
+  static async openSearchGate(api: AmbyApi | null, permissions: Permissions): Promise<boolean> {
     if (permissions.isAdmin || permissions.canSubscribe || permissions.canSearch) {
       return true;
     }

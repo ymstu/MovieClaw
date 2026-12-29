@@ -124,7 +124,7 @@ def stack(tmp_path_factory):
         env={
             **os.environ,
             "NEXT_DIST_DIR": ".next-e2e",
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         },
         stdout=web_log,
         stderr=subprocess.STDOUT,

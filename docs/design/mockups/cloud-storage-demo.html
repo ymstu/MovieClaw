@@ -318,7 +318,7 @@
       <ul>
         <li>状态只有五种：<b>正常、要重新登录、限流中（显示恢复时间）、接口异常、已停用</b>。只有确认登录失效才显示「要重新登录」。</li>
         <li>「同时播放数」是唯一常用的数字，放在卡片上；速率、预算、上传上限收进「高级」，默认值够用。</li>
-        <li>移除账号只删 MovieClaw 里的记录；用了这个账号的库会提示「需要重新选择账号」。</li>
+        <li>移除账号只删 Amby 里的记录；用了这个账号的库会提示「需要重新选择账号」。</li>
         <li>插件被卸载时，这里仍列出账号，并提示「需要安装 115 存储插件」。</li>
       </ul>
     </div>
@@ -356,7 +356,7 @@
           <div id="t-ext" class="hide">
             <ol class="small muted" style="line-height:1.9;padding-left:18px;margin:6px 0">
               <li>在这台电脑的浏览器里打开 <code>115.com</code> 并登录；</li>
-              <li>点工具栏上的 MovieClaw 扩展图标 → 「同步当前站点」；</li>
+              <li>点工具栏上的 Amby 扩展图标 → 「同步当前站点」；</li>
               <li>回到这里，账号会自动出现。</li>
             </ol>
             <div class="info warn"><span>⚠️</span><span>这种方式用的是<b>网页端登录</b>，与浏览器共用：在别的电脑上登录 115 网页版会让它失效（开着扩展的自动同步时，回到这台浏览器会自动恢复）。想更稳定请用扫码。</span></div>
@@ -402,7 +402,7 @@
             115 文件夹里已有的片子创建后自动纳管，按文件名识别，不下载、不改动 115 上的文件。</span></div>
           <div class="row small" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:9px 12px">
             <span class="muted">本地暂存目录 <span class="faint">· 新片上传前放这里，硬链接入库不占额外空间；海报字幕也存这里</span></span>
-            <span class="row"><code>/volume1/downloads/.movieclaw/电影 · 115</code><a class="small" style="color:var(--accent)">修改</a></span>
+            <span class="row"><code>/volume1/downloads/.amby/电影 · 115</code><a class="small" style="color:var(--accent)">修改</a></span>
           </div>
           <div class="label">可见范围</div>
           <div class="seg"><button class="on">所有成员</button><button>指定成员</button></div>
@@ -442,7 +442,7 @@
             <div class="tn" style="padding-left:30px"><span class="cb"></span><span class="n">📁 原盘</span><span class="c">92 <span class="pill warn" style="margin-left:4px">原盘暂不支持</span></span></div>
             <div class="tn"><span class="faint">▸</span><span class="n">📁 转存</span><span class="c">1,880</span></div>
             <div class="tn"><span class="faint">▸</span><span class="n">📁 我的接收</span><span class="c">45</span></div>
-            <div class="tn"><span class="faint">▸</span><span class="n">📁 MovieClaw</span><span class="c">0</span></div>
+            <div class="tn"><span class="faint">▸</span><span class="n">📁 Amby</span><span class="c">0</span></div>
           </div>
           <div class="info"><span>ℹ️</span><span>已选 <b>影视/电影</b>（2,400 个视频文件）。剧集请单独建剧集库再选「剧集」。电影库里选到的剧集文件会进「待认领」，不会出错。</span></div>
           <div class="mfoot"><button class="btn">取消</button><button class="btn primary">添加</button></div>
@@ -473,7 +473,7 @@
             <dt>要上传</dt><dd>1,320 个文件 · 18.4 TB（从新到旧逐个上传）</dd>
             <dt>预计</dt><dd>多数能秒传；没秒传的按你的上行速度，大约需要数周，期间照常播放</dd>
             <dt>本地</dt><dd>每个文件上传核验后自动腾空；仍在做种的等做种结束后删除下载任务（H&amp;R 种子保留）</dd>
-            <dt>存到</dt><dd><span class="logo115 sm" style="display:inline-grid;vertical-align:middle">115</span> 影视仓库 › MovieClaw/电影</dd>
+            <dt>存到</dt><dd><span class="logo115 sm" style="display:inline-grid;vertical-align:middle">115</span> 影视仓库 › Amby/电影</dd>
           </dl>
           <label class="row small muted"><input type="checkbox"> 本地也保留一份（两边都留，当备份；不腾空间）</label>
           <div class="mfoot"><button class="btn">取消</button><button class="btn primary">开始迁移</button></div>
@@ -509,7 +509,7 @@
           </div>
           <div class="lrow">
             <div class="row" style="flex-wrap:nowrap;min-width:0"><div class="thumb"><span class="badge logo115 sm">115</span></div>
-              <div style="min-width:0"><div class="lname">电影 <span class="pill" style="font-size:10px">默认</span></div><div class="lmeta">电影 · <span class="loc cloud">115</span> <code>MovieClaw/电影</code> · <code>/volume1/media/movies</code></div></div></div>
+              <div style="min-width:0"><div class="lname">电影 <span class="pill" style="font-size:10px">默认</span></div><div class="lmeta">电影 · <span class="loc cloud">115</span> <code>Amby/电影</code> · <code>/volume1/media/movies</code></div></div></div>
             <div class="inv">1,320 部<small>本地 9.1 TB · 115 9.3 TB</small></div>
             <div class="stat"><div class="row" style="gap:8px"><span>迁移到 115</span><span class="faint small">604 / 1,320</span></div><div class="bar"><i style="width:46%"></i></div><div class="faint tiny" style="margin-top:3px">秒传 588 · 上传中 1（3.1 MB/s，有人在外面看片，已让路）</div></div>
             <div class="faint">···</div>
@@ -675,7 +675,7 @@
         <h1>播放</h1><p class="sub">远程转码与播放体验</p>
         <div class="sec-label">在外面播放网盘上的片子 <span class="new">新</span></div>
         <div id="modes">
-          <div class="radio on" data-m="auto"><span class="dot"></span><div><div class="t">自动（推荐）</div><div class="d">一般经家里转发；只有 MovieClaw 自家 App、且同一时间只有一处在外面时，才直连网盘（不占家里上行，码率不受限）。直连出错会自动改走转发。</div></div></div>
+          <div class="radio on" data-m="auto"><span class="dot"></span><div><div class="t">自动（推荐）</div><div class="d">一般经家里转发；只有 Amby 自家 App、且同一时间只有一处在外面时，才直连网盘（不占家里上行，码率不受限）。直连出错会自动改走转发。</div></div></div>
           <div class="radio" data-m="relay"><span class="dot"></span><div><div class="t">总是经家里转发</div><div class="d">网盘只看到家里一个地址，最稳妥；在外面看高码率时受家里上行限制，超过时自动降码率。</div></div></div>
           <div class="radio" data-m="direct"><span class="dot"></span><div><div class="t">总是直连网盘</div><div class="d">所有设备在外面都直接从网盘拉流。多处同时在外面看可能被网盘判为账号共享；部分第三方播放器可能播不了。</div></div></div>
         </div>
@@ -684,7 +684,7 @@
         <div style="height:1px;background:var(--line);margin:22px 0"></div>
         <h1 style="font-size:16px">下载器 <span class="faint small" style="font-weight:400">（设置 → 下载器 页底部）</span></h1>
         <div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-top:10px">
-          <div><div style="font-size:12.5px;font-weight:600">文件上传到网盘后自动删除下载任务 <span class="new">新</span></div><div class="faint small">做种完成后删除，腾出本地空间。H&amp;R 种子与不是 MovieClaw 投递的种子不会删。</div></div>
+          <div><div style="font-size:12.5px;font-weight:600">文件上传到网盘后自动删除下载任务 <span class="new">新</span></div><div class="faint small">做种完成后删除，腾出本地空间。H&amp;R 种子与不是 Amby 投递的种子不会删。</div></div>
           <button class="toggle on"></button>
         </div>
       </main>
@@ -713,7 +713,7 @@
   <div class="note"><b>浏览器扩展</b>：代码不改。在 115 网页上点「同步当前站点」，服务端认出这是网盘、返回结果文案，弹窗照常显示。</div>
   <div class="stage" style="gap:24px">
     <div class="popup">
-      <div class="row" style="justify-content:space-between"><b>MovieClaw</b><span class="faint tiny">已连接 · NAS</span></div>
+      <div class="row" style="justify-content:space-between"><b>Amby</b><span class="faint tiny">已连接 · NAS</span></div>
       <div style="margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:10px">
         <div class="faint tiny">当前站点</div><div style="font-weight:600">115.com</div>
       </div>
@@ -721,12 +721,12 @@
       <div class="info" style="margin-top:10px;border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.06)"><span>✓</span><span>已添加为网盘账号：<b>影视仓库</b><br><span class="faint">网页端登录，与浏览器共用。开着自动同步时，重新登录后会自动更新。</span></span></div>
     </div>
     <div class="popup">
-      <div class="row" style="justify-content:space-between"><b>MovieClaw</b><span class="faint tiny">已连接 · NAS</span></div>
+      <div class="row" style="justify-content:space-between"><b>Amby</b><span class="faint tiny">已连接 · NAS</span></div>
       <div style="margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:10px">
         <div class="faint tiny">当前站点</div><div style="font-weight:600">115.com</div>
       </div>
       <button class="btn primary" style="width:100%">同步当前站点</button>
-      <div class="info bad" style="margin-top:10px"><span>✕</span><span>没装 115 存储插件，无法添加网盘账号。<br><span class="faint">在 MovieClaw 设置 → 插件 里安装后再试。</span></span></div>
+      <div class="info bad" style="margin-top:10px"><span>✕</span><span>没装 115 存储插件，无法添加网盘账号。<br><span class="faint">在 Amby 设置 → 插件 里安装后再试。</span></span></div>
     </div>
   </div>
 </section>

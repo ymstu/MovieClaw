@@ -10,7 +10,7 @@ import (
 
 func TestM6StaticFrontendHostedByGo(t *testing.T) {
 	webDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(webDir, "index.html"), []byte("<html>movieclaw</html>"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(webDir, "index.html"), []byte("<html>amby</html>"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(webDir, "assets"), 0o755); err != nil {
@@ -19,20 +19,20 @@ func TestM6StaticFrontendHostedByGo(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(webDir, "assets", "app.js"), []byte("console.log('ok')"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MOVIECLAW_WEB_DIR", webDir)
+	t.Setenv("AMBY_WEB_DIR", webDir)
 	app := newTestApp(t)
-	t.Setenv("MOVIECLAW_WEB_DIR", webDir)
+	t.Setenv("AMBY_WEB_DIR", webDir)
 	app.WebDir = staticWebDir()
 
 	root := doRequest(t, app, http.MethodGet, "/", "", nil)
-	if root.Code != http.StatusOK || root.Body.String() != "<html>movieclaw</html>" {
+	if root.Code != http.StatusOK || root.Body.String() != "<html>amby</html>" {
 		t.Fatalf("root status=%d body=%q", root.Code, root.Body.String())
 	}
 	if cc := root.Header().Get("Cache-Control"); cc != "no-cache" {
 		t.Fatalf("root cache-control=%q", cc)
 	}
 	spa := doRequest(t, app, http.MethodGet, "/library/1", "", nil)
-	if spa.Code != http.StatusOK || spa.Body.String() != "<html>movieclaw</html>" {
+	if spa.Code != http.StatusOK || spa.Body.String() != "<html>amby</html>" {
 		t.Fatalf("spa fallback status=%d body=%q", spa.Code, spa.Body.String())
 	}
 	if cc := spa.Header().Get("Cache-Control"); cc != "no-cache" {
@@ -54,7 +54,7 @@ func TestM6StaticFrontendHostedByGo(t *testing.T) {
 		t.Fatalf("api missing status=%d body=%q", apiMissing.Code, apiMissing.Body.String())
 	}
 	jellyfinPage := doRequest(t, app, http.MethodGet, "/sessions/42", "", nil)
-	if jellyfinPage.Code != http.StatusOK || jellyfinPage.Body.String() != "<html>movieclaw</html>" {
+	if jellyfinPage.Code != http.StatusOK || jellyfinPage.Body.String() != "<html>amby</html>" {
 		t.Fatalf("sessions page status=%d body=%q", jellyfinPage.Code, jellyfinPage.Body.String())
 	}
 	jellyfinAPI := doRequest(t, app, http.MethodGet, "/library/virtualfolders", "", nil)

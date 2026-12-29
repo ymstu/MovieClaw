@@ -1,8 +1,8 @@
-# MovieClaw Go M5 开发任务清单
+# Amby Go M5 开发任务清单
 
 基线：M4.8 收尾后的 main（`ce08154d0`，M4.8 功能提交 `f608c3b3b`）。当前状态：M5 主线（M5.1–M5.5）已完成；原计划的 LLM / Agent / MCP 及依赖它们的通道/IM 操作已永久移除。
 
-**范围决定（2026-12）：彻底移除 LLM / Agent / MCP 相关功能。** 原 M5.1 LLM、M5.2 Agent 会话、M5.3 MCP 及依赖它们的通道/IM 与通道类内置插件（共 59 条冻结操作）全部移入 `contracts.RemovedRoutes` 永久返回 plain 404，不保留占位实现或恢复计划。MovieClaw Cloud 连接与官方推送通道（8 条冻结操作）同步移除，仅保留自建推送中继与 IM 推送。当前主线只包含 Webhook、推送收尾、WASM 插件宿主与独立内置插件。
+**范围决定（2026-12）：彻底移除 LLM / Agent / MCP 相关功能。** 原 M5.1 LLM、M5.2 Agent 会话、M5.3 MCP 及依赖它们的通道/IM 与通道类内置插件（共 59 条冻结操作）全部移入 `contracts.RemovedRoutes` 永久返回 plain 404，不保留占位实现或恢复计划。Amby Cloud 连接与官方推送通道（8 条冻结操作）同步移除，仅保留自建推送中继与 IM 推送。当前主线只包含 Webhook、推送收尾、WASM 插件宿主与独立内置插件。
 
 ## 约束
 
@@ -10,7 +10,7 @@
 - 旧插件路由（`/api/v1/app/plugins*`、`/api/v1/plugins/*`、`/api/v1/ui/apps*` 等）与 59 条 AI/通道移除路由保持永久 404，不恢复旧市场/回调/安全模式语义。
 - 第三方插件只走新 WASM 协议（`docs/rewrite-go/plugin-protocol.md`，`wazero`，`CGO_ENABLED=0`），内置 3 插件用 Go 编入主二进制。
 - 每条冻结 spec 路由先对照 `contracts/openapi.json` 与 Python 参考实现，再注册并补测试；新 `/api/v1/wasm-plugins` 命名空间先定契约再实现。
-- 新路由按域放在 `m5_*.go`，保持 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖；不修改冻结 `contracts/openapi.json` 与 schema 基线。
+- 新路由按域放在 `m5_*.go`，保持 `cmd/amby` 单入口与 `internal/` 无循环依赖；不修改冻结 `contracts/openapi.json` 与 schema 基线。
 - 小步闭环：每批完成路由挂载 + 真实 SQLite seed 单测/端到端验证 + 更新本清单备注，再进入下一批。
 - `m4_contract_test.go` allowlist 按批次收缩：当前主线每挂载一条就移除对应项；已永久移除的 59 条操作保留在 allowlist，并在 `contracts.RemovedRoutes` 中逐条登记，测试断言它们不在主线路由中。
 
@@ -37,14 +37,14 @@
 - [x] `webhook.rotate-secret`、`webhook.test` 同步发送并返回状态码/耗时/错误
 - [x] 出站请求 SSRF 防护与超时/响应体上限
 - [x] 真实 SQLite seed 单测 + fake webhook 上游端到端测试；从 `m4_contract_test.go` 移除 5 条 `webhook.*`
-- 现状：`server/internal/httpapi/m5_webhook*.go` 挂载 5 条冻结操作并移出 allowlist；`movieclaw`（事件信封 + HMAC-SHA256 签名）与 `jellyfin`（Handlebars 模板子集 + 变量字典）两种外发格式均已实现。secret 用 `App.Box` 加密落库为 `enc::`，仅新建/切换为 movieclaw/轮换响应返回一次明文；投递记录为每端点上限 50 条的内存环形缓冲（重启清空，错误按请求语言在读取时渲染）。出站固定 10s 超时、响应体最多读取 4KB、不跟随重定向；`lan` 允许内网/回环但拒绝链路本地/元数据/组播/未指定地址，`wan` 仅允许全局单播地址，DNS 与拨号阶段均校验。测试见 `m5_webhook_test.go`（真实 SQLite seed + fake HTTP 上游覆盖签名、自定义头、Jellyfin 模板/级联/错误、SSRF、WAN 范围、超时、响应体上限、环形缓冲、权限与校验）。已知差异：Go 侧尚无 domain_event 投递调度器，当前仅完成管理 API 与同步测试投递，真实事件订阅投递待事件调度能力接入。
+- 现状：`server/internal/httpapi/m5_webhook*.go` 挂载 5 条冻结操作并移出 allowlist；`amby`（事件信封 + HMAC-SHA256 签名）与 `jellyfin`（Handlebars 模板子集 + 变量字典）两种外发格式均已实现。secret 用 `App.Box` 加密落库为 `enc::`，仅新建/切换为 amby/轮换响应返回一次明文；投递记录为每端点上限 50 条的内存环形缓冲（重启清空，错误按请求语言在读取时渲染）。出站固定 10s 超时、响应体最多读取 4KB、不跟随重定向；`lan` 允许内网/回环但拒绝链路本地/元数据/组播/未指定地址，`wan` 仅允许全局单播地址，DNS 与拨号阶段均校验。测试见 `m5_webhook_test.go`（真实 SQLite seed + fake HTTP 上游覆盖签名、自定义头、Jellyfin 模板/级联/错误、SSRF、WAN 范围、超时、响应体上限、环形缓冲、权限与校验）。已知差异：Go 侧尚无 domain_event 投递调度器，当前仅完成管理 API 与同步测试投递，真实事件订阅投递待事件调度能力接入。
 
 ### M5.2 推送收尾
 - [x] 补齐 M3 遗留：APNs 中继常驻 dispatcher/重试调度，推送通道配置收尾
 - [x] 挂载 `channels.im.push.config.get|update`（复用 M3 推送偏好 `preferences.effective/update`，沿用管理员权限与旧事件映射 `push_dispatch`/`push_imported`）
 - [x] 真实 SQLite seed 单测 + 推送偏好往返测试；从 `m4_contract_test.go` 移除 2 条 `channels.im.push.config.*`（`channels.im.push.test` 已永久移除）
 - [x] 更新 `architecture.md` 中推送已知差异（APNs 常驻调度已补齐/剩余差异）
-- 现状：`server/internal/httpapi/m5_push_dispatcher.go` 新增随 `App` 生命周期启停的进程内推送 dispatcher（候选通道切换、`ok/unregistered/bad_token/rate_limited/apns_error/topic_not_allowed` 结果处理、`day` 通道封锁与 `device_day` 设备封锁、30s/120s 重试与 24h 过期、限额读数/封锁态进入通道视图），`m3_push_me.go` 的 `POST /api/v1/push/me/test` 改为复用该 dispatcher，`m3_push_types.go`/`m3_push.go` 补齐运行时 quota/blocked/device-block 状态与视图；`m5_channels_push.go` 挂载 `GET/PUT /api/v1/channels/im/push-config`，管理员权限、复用 `member_id=0` 推送偏好读写并映射旧事件，保存返回 `settings.appPush.saved`。测试见 `m5_push_test.go`（真实 SQLite seed + fake relay 覆盖旧开关往返、失败切换与重试成功、通道/设备限额封锁及视图、结果码与重试耗尽）。MovieClaw Cloud 连接、官方推送通道与云端续签/健康检查已移除（`GET /api/v1/push/channels` 保留恒为 `"disconnected"` 的 `cloud_state` 兼容字段），自建中继与 IM 推送保留。已知差异：无业务通知引擎/事件订阅调用 dispatcher（当前仅测试推送触发）；重试队列为进程内内存态（重启丢失，与 Python 内存任务一致）。
+- 现状：`server/internal/httpapi/m5_push_dispatcher.go` 新增随 `App` 生命周期启停的进程内推送 dispatcher（候选通道切换、`ok/unregistered/bad_token/rate_limited/apns_error/topic_not_allowed` 结果处理、`day` 通道封锁与 `device_day` 设备封锁、30s/120s 重试与 24h 过期、限额读数/封锁态进入通道视图），`m3_push_me.go` 的 `POST /api/v1/push/me/test` 改为复用该 dispatcher，`m3_push_types.go`/`m3_push.go` 补齐运行时 quota/blocked/device-block 状态与视图；`m5_channels_push.go` 挂载 `GET/PUT /api/v1/channels/im/push-config`，管理员权限、复用 `member_id=0` 推送偏好读写并映射旧事件，保存返回 `settings.appPush.saved`。测试见 `m5_push_test.go`（真实 SQLite seed + fake relay 覆盖旧开关往返、失败切换与重试成功、通道/设备限额封锁及视图、结果码与重试耗尽）。Amby Cloud 连接、官方推送通道与云端续签/健康检查已移除（`GET /api/v1/push/channels` 保留恒为 `"disconnected"` 的 `cloud_state` 兼容字段），自建中继与 IM 推送保留。已知差异：无业务通知引擎/事件订阅调用 dispatcher（当前仅测试推送触发）；重试队列为进程内内存态（重启丢失，与 Python 内存任务一致）。
 
 ### M5.3 WASM 插件宿主与 `pluginhost`
 - [x] 先定 `/api/v1/wasm-plugins` 新契约与错误码/权限模型文档，再实现路由

@@ -2,7 +2,7 @@ import Foundation
 import Network
 
 /// 播放失败之后下一步做什么（docs/design/player-engine.md §3「兜底阶梯」）。纯函数，每条规则一行表驱动单测
-/// （MovieClawTests/PlaybackRoutingTests）。
+/// （AmbyTests/PlaybackRoutingTests）。
 ///
 /// 四条铁律（2026-09-28 用户拍板：自研引擎要解决所有问题，力保不降级）：
 ///
@@ -397,7 +397,7 @@ nonisolated final class NetworkCost: @unchecked Sendable {
             // 每次系统报网络变化都发：换了 Wi-Fi、蜂窝 ↔ Wi-Fi、连上 VPN 时 ServerRoutes 据此看要不要换地址
             NotificationCenter.default.post(name: .networkPathUpdated, object: nil)
         }
-        monitor.start(queue: DispatchQueue(label: "movieclaw.network-cost", qos: .utility))
+        monitor.start(queue: DispatchQueue(label: "amby.network-cost", qos: .utility))
     }
 
     var isMetered: Bool {
@@ -423,11 +423,11 @@ nonisolated final class NetworkCost: @unchecked Sendable {
 
 extension Notification.Name {
     /// `NetworkCost` 的计费状态变了（Wi-Fi ↔ 蜂窝、开关低数据模式）
-    nonisolated static let networkCostChanged = Notification.Name("movieclaw.networkCostChanged")
+    nonisolated static let networkCostChanged = Notification.Name("amby.networkCostChanged")
     /// 网络通路有无变了（`userInfo["satisfied"]`：开关飞行模式、Wi-Fi 与蜂窝都断开 / 恢复）
-    nonisolated static let networkPathChanged = Notification.Name("movieclaw.networkPathChanged")
+    nonisolated static let networkPathChanged = Notification.Name("amby.networkPathChanged")
     /// 系统报了一次网络路径更新（任何变化，含换 Wi-Fi、连 VPN）
-    nonisolated static let networkPathUpdated = Notification.Name("movieclaw.networkPathUpdated")
+    nonisolated static let networkPathUpdated = Notification.Name("amby.networkPathUpdated")
 }
 
 /// 播放时的网络环境：画质按它分开记（`QualityMemory`）。

@@ -18,16 +18,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/flagx"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/flagx"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
 	"github.com/spf13/cobra"
 )
 
 // pluginManifestName 是插件包根目录的清单（docs/design/plugin-phase3.md §2）。
-const pluginManifestName = "movieclaw-plugin.toml"
+const pluginManifestName = "amby-plugin.toml"
 
 // NewPluginGroup 构造 `mclaw plugin`：插件开发者工具（打包、开发循环）。
 //

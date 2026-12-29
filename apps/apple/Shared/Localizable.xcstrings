@@ -413,31 +413,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在系统设置中为 MovieClaw 单独选择语言。若没有该选项，请先在「通用 → 语言与地区」添加语言。"
+            "value": "在系统设置中为 Amby 单独选择语言。若没有该选项，请先在「通用 → 语言与地区」添加语言。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在系统设置中为 MovieClaw 单独选择语言。若没有该选项，请先在「通用 → 语言与地区」添加语言。"
+            "value": "在系统设置中为 Amby 单独选择语言。若没有该选项，请先在「通用 → 语言与地区」添加语言。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a language for MovieClaw in Settings. If the option is missing, add a language under General > Language & Region first."
+            "value": "Choose a language for Amby in Settings. If the option is missing, add a language under General > Language & Region first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle eine Sprache für MovieClaw in den Einstellungen. Falls die Option fehlt, füge eine Sprache unter Allgemein > Sprache & Region zuerst hinzu."
+            "value": "Wähle eine Sprache für Amby in den Einstellungen. Falls die Option fehlt, füge eine Sprache unter Allgemein > Sprache & Region zuerst hinzu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un idioma para MovieClaw en Ajustes. Si no aparece la opción, añade primero un idioma en General > Idioma y región."
+            "value": "Elige un idioma para Amby en Ajustes. Si no aparece la opción, añade primero un idioma en General > Idioma y región."
           }
         }
       },
@@ -450,31 +450,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在系统设置的「通用 → 语言与地区 → 应用程序」中选择 MovieClaw 的语言，重新打开后生效。"
+            "value": "在系统设置的「通用 → 语言与地区 → 应用程序」中选择 Amby 的语言，重新打开后生效。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在系统设置的「通用 → 语言与地区 → 应用程序」中选择 MovieClaw 的语言，重新打开后生效。"
+            "value": "在系统设置的「通用 → 语言与地区 → 应用程序」中选择 Amby 的语言，重新打开后生效。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a language for MovieClaw under General > Language & Region > Applications in System Settings, then reopen MovieClaw."
+            "value": "Choose a language for Amby under General > Language & Region > Applications in System Settings, then reopen Amby."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle eine Sprache für Movie und MovieClaw unter Allgemein > Sprache & Region > Anwendungen in den Systemeinstellungen, dann öffne MovieClaw erneut."
+            "value": "Wähle eine Sprache für Movie und Amby unter Allgemein > Sprache & Region > Anwendungen in den Systemeinstellungen, dann öffne Amby erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un idioma para MovieClaw en Ajustes del Sistema > General > Idioma y región > Aplicaciones y vuelve a abrir MovieClaw."
+            "value": "Elige un idioma para Amby en Ajustes del Sistema > General > Idioma y región > Aplicaciones y vuelve a abrir Amby."
           }
         }
       },
@@ -1390,31 +1390,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "手机没有联网：请检查 Wi-Fi 或蜂窝网络；如果其他 App 能上网，请到「设置 → MovieClaw」允许它使用无线局域网与蜂窝数据"
+            "value": "手机没有联网：请检查 Wi-Fi 或蜂窝网络；如果其他 App 能上网，请到「设置 → Amby」允许它使用无线局域网与蜂窝数据"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "手机没有联网：请检查 Wi-Fi 或蜂窝网络；如果其他 App 能上网，请到「设置 → MovieClaw」允许它使用无线局域网与蜂窝数据"
+            "value": "手机没有联网：请检查 Wi-Fi 或蜂窝网络；如果其他 App 能上网，请到「设置 → Amby」允许它使用无线局域网与蜂窝数据"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your phone is offline. Check Wi-Fi or cellular data. If other apps can connect, allow MovieClaw to use Wi-Fi and cellular data in Settings > MovieClaw."
+            "value": "Your phone is offline. Check Wi-Fi or cellular data. If other apps can connect, allow Amby to use Wi-Fi and cellular data in Settings > Amby."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Smartphone ist offline. Prüfe WLAN und mobile Daten. Wenn andere Apps eine Verbindung haben, erlaube MovieClaw unter „Einstellungen → MovieClaw“ den Zugriff auf WLAN und mobile Daten."
+            "value": "Dein Smartphone ist offline. Prüfe WLAN und mobile Daten. Wenn andere Apps eine Verbindung haben, erlaube Amby unter „Einstellungen → Amby“ den Zugriff auf WLAN und mobile Daten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu teléfono no tiene conexión. Comprueba la red Wi-Fi o los datos móviles. Si otras apps pueden conectarse, permite que MovieClaw use Wi-Fi y datos móviles en Ajustes > MovieClaw."
+            "value": "Tu teléfono no tiene conexión. Comprueba la red Wi-Fi o los datos móviles. Si otras apps pueden conectarse, permite que Amby use Wi-Fi y datos móviles en Ajustes > Amby."
           }
         }
       }
@@ -1426,31 +1426,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@没有联网：请检查 Wi-Fi 或有线网络；连的是局域网地址时，还要在「系统设置 → 隐私与安全性 → 本地网络」里允许 MovieClaw"
+            "value": "%@没有联网：请检查 Wi-Fi 或有线网络；连的是局域网地址时，还要在「系统设置 → 隐私与安全性 → 本地网络」里允许 Amby"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@没有联网：请检查 Wi-Fi 或有线网络；连的是局域网地址时，还要在「系统设置 → 隐私与安全性 → 本地网络」里允许 MovieClaw"
+            "value": "%@没有联网：请检查 Wi-Fi 或有线网络；连的是局域网地址时，还要在「系统设置 → 隐私与安全性 → 本地网络」里允许 Amby"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %@ is offline. Check Wi-Fi or Ethernet. For local addresses, also allow MovieClaw under System Settings > Privacy & Security > Local Network."
+            "value": "Your %@ is offline. Check Wi-Fi or Ethernet. For local addresses, also allow Amby under System Settings > Privacy & Security > Local Network."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ist offline. Prüfe WLAN oder Ethernet. Erlaube MovieClaw für lokale Adressen außerdem den Zugriff unter „Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk“."
+            "value": "%@ ist offline. Prüfe WLAN oder Ethernet. Erlaube Amby für lokale Adressen außerdem den Zugriff unter „Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu %@ no tiene conexión. Comprueba la red Wi-Fi o Ethernet. Para direcciones locales, permite también el acceso a MovieClaw en Ajustes del Sistema > Privacidad y seguridad > Red local."
+            "value": "Tu %@ no tiene conexión. Comprueba la red Wi-Fi o Ethernet. Para direcciones locales, permite también el acceso a Amby en Ajustes del Sistema > Privacidad y seguridad > Red local."
           }
         }
       }
@@ -1462,31 +1462,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "蜂窝数据不可用：请连接 Wi-Fi，或到「设置 → 蜂窝网络」为 MovieClaw 打开蜂窝数据"
+            "value": "蜂窝数据不可用：请连接 Wi-Fi，或到「设置 → 蜂窝网络」为 Amby 打开蜂窝数据"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "蜂窝数据不可用：请连接 Wi-Fi，或到「设置 → 蜂窝网络」为 MovieClaw 打开蜂窝数据"
+            "value": "蜂窝数据不可用：请连接 Wi-Fi，或到「设置 → 蜂窝网络」为 Amby 打开蜂窝数据"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cellular data is unavailable. Connect to Wi-Fi or enable cellular data for MovieClaw in Settings > Cellular."
+            "value": "Cellular data is unavailable. Connect to Wi-Fi or enable cellular data for Amby in Settings > Cellular."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mobilfunkdaten sind nicht verfügbar. Verbinde dich mit einem WLAN oder erlaube MovieClaw unter „Einstellungen > Mobilfunk“ die Nutzung mobiler Daten."
+            "value": "Mobilfunkdaten sind nicht verfügbar. Verbinde dich mit einem WLAN oder erlaube Amby unter „Einstellungen > Mobilfunk“ die Nutzung mobiler Daten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los datos móviles no están disponibles. Conéctate a una red Wi-Fi o activa los datos móviles para MovieClaw en Ajustes > Datos móviles."
+            "value": "Los datos móviles no están disponibles. Conéctate a una red Wi-Fi o activa los datos móviles para Amby en Ajustes > Datos móviles."
           }
         }
       }
@@ -1534,13 +1534,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 MovieClaw 时的完全一致（包括端口）"
+            "value": "%@拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 Amby 时的完全一致（包括端口）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 MovieClaw 时的完全一致（包括端口）"
+            "value": "%@拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 Amby 时的完全一致（包括端口）"
           }
         },
         "en": {
@@ -2794,13 +2794,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用手机相机，或 iPhone 上 MovieClaw「我的」页右上角的扫码，扫右边的二维码后批准。不方便扫码的话，在任何已登录的电脑或手机浏览器里打开下面的地址，输入配对码。谁批准，这台 Apple TV 就登录成谁。"
+            "value": "用手机相机，或 iPhone 上 Amby「我的」页右上角的扫码，扫右边的二维码后批准。不方便扫码的话，在任何已登录的电脑或手机浏览器里打开下面的地址，输入配对码。谁批准，这台 Apple TV 就登录成谁。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用手机相机，或 iPhone 上 MovieClaw「我的」页右上角的扫码，扫右边的二维码后批准。不方便扫码的话，在任何已登录的电脑或手机浏览器里打开下面的地址，输入配对码。谁批准，这台 Apple TV 就登录成谁。"
+            "value": "用手机相机，或 iPhone 上 Amby「我的」页右上角的扫码，扫右边的二维码后批准。不方便扫码的话，在任何已登录的电脑或手机浏览器里打开下面的地址，输入配对码。谁批准，这台 Apple TV 就登录成谁。"
           }
         },
         "en": {
@@ -3298,31 +3298,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器地址就是在浏览器里打开 MovieClaw 时地址栏里的那一串。"
+            "value": "服务器地址就是在浏览器里打开 Amby 时地址栏里的那一串。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器地址就是在浏览器里打开 MovieClaw 时地址栏里的那一串。"
+            "value": "服务器地址就是在浏览器里打开 Amby 时地址栏里的那一串。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the address shown in your browser when you open MovieClaw."
+            "value": "Use the address shown in your browser when you open Amby."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwende die Adresse, die dein Browser beim Öffnen von MovieClaw anzeigt."
+            "value": "Verwende die Adresse, die dein Browser beim Öffnen von Amby anzeigt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa la dirección que muestra tu navegador al abrir MovieClaw."
+            "value": "Usa la dirección que muestra tu navegador al abrir Amby."
           }
         }
       }
@@ -3334,31 +3334,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在局域网里寻找 MovieClaw…"
+            "value": "正在局域网里寻找 Amby…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在局域网里寻找 MovieClaw…"
+            "value": "正在局域网里寻找 Amby…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Searching the local network for MovieClaw…"
+            "value": "Searching the local network for Amby…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suche nach MovieClaw im lokalen Netzwerk …"
+            "value": "Suche nach Amby im lokalen Netzwerk …"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscando MovieClaw en la red local…"
+            "value": "Buscando Amby en la red local…"
           }
         }
       }
@@ -3622,31 +3622,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录 MovieClaw"
+            "value": "登录 Amby"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录 MovieClaw"
+            "value": "登录 Amby"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to MovieClaw"
+            "value": "Sign in to Amby"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei MovieClaw anmelden"
+            "value": "Bei Amby anmelden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar sesión en MovieClaw"
+            "value": "Iniciar sesión en Amby"
           }
         }
       }
@@ -4414,13 +4414,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用手机相机或 iPhone 上 MovieClaw 的扫码扫一下，在手机上批准；也可以在 iPhone「设置 → 设备」或已登录的浏览器里输入配对码。谁批准，这台 Mac 就登录成谁。"
+            "value": "用手机相机或 iPhone 上 Amby 的扫码扫一下，在手机上批准；也可以在 iPhone「设置 → 设备」或已登录的浏览器里输入配对码。谁批准，这台 Mac 就登录成谁。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用手机相机或 iPhone 上 MovieClaw 的扫码扫一下，在手机上批准；也可以在 iPhone「设置 → 设备」或已登录的浏览器里输入配对码。谁批准，这台 Mac 就登录成谁。"
+            "value": "用手机相机或 iPhone 上 Amby 的扫码扫一下，在手机上批准；也可以在 iPhone「设置 → 设备」或已登录的浏览器里输入配对码。谁批准，这台 Mac 就登录成谁。"
           }
         },
         "en": {
@@ -4954,31 +4954,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器地址即在浏览器里打开 MovieClaw 时地址栏中的那一串。"
+            "value": "服务器地址即在浏览器里打开 Amby 时地址栏中的那一串。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器地址即在浏览器里打开 MovieClaw 时地址栏中的那一串。"
+            "value": "服务器地址即在浏览器里打开 Amby 时地址栏中的那一串。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the address shown in the address bar when you open MovieClaw in a browser."
+            "value": "Use the address shown in the address bar when you open Amby in a browser."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwende die Adresse, die in der Adressleiste steht, wenn du MovieClaw im Browser öffnest."
+            "value": "Verwende die Adresse, die in der Adressleiste steht, wenn du Amby im Browser öffnest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa la dirección que aparece en la barra de direcciones al abrir MovieClaw en un navegador."
+            "value": "Usa la dirección que aparece en la barra de direcciones al abrir Amby en un navegador."
           }
         }
       }
@@ -5386,31 +5386,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。"
+            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。"
+            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw is a client for a self-hosted service. Your media, accounts and watch history stay on your own server. The app does not upload data to the developer or any third party."
+            "value": "Amby is a client for a self-hosted service. Your media, accounts and watch history stay on your own server. The app does not upload data to the developer or any third party."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw verbindet sich mit deinem selbst gehosteten Dienst. Medien, Konten und Wiedergabeverlauf bleiben auf deinem eigenen Server. Die App überträgt keine Daten an den Entwickler oder an Dritte."
+            "value": "Amby verbindet sich mit deinem selbst gehosteten Dienst. Medien, Konten und Wiedergabeverlauf bleiben auf deinem eigenen Server. Die App überträgt keine Daten an den Entwickler oder an Dritte."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw es un cliente para un servicio autoalojado. Tus medios, cuentas e historial de visualización permanecen en tu propio servidor. La app no sube datos al desarrollador ni a terceros."
+            "value": "Amby es un cliente para un servicio autoalojado. Tus medios, cuentas e historial de visualización permanecen en tu propio servidor. La app no sube datos al desarrollador ni a terceros."
           }
         }
       }
@@ -8914,31 +8914,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud"
+            "value": "Amby Cloud"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud"
+            "value": "Amby Cloud"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud"
+            "value": "Amby Cloud"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud"
+            "value": "Amby Cloud"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud"
+            "value": "Amby Cloud"
           }
         }
       }
@@ -9562,31 +9562,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把 movieclaw 的能力开放给 Claude Code、Cursor 等 AI 客户端"
+            "value": "把 amby 的能力开放给 Claude Code、Cursor 等 AI 客户端"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "把 movieclaw 的能力开放给 Claude Code、Cursor 等 AI 客户端"
+            "value": "把 amby 的能力开放给 Claude Code、Cursor 等 AI 客户端"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Make MovieClaw tools available to AI clients such as Claude Code and Cursor"
+            "value": "Make Amby tools available to AI clients such as Claude Code and Cursor"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw-Tools für KI-Clients wie Claude Code und Cursor verfügbar machen"
+            "value": "Amby-Tools für KI-Clients wie Claude Code und Cursor verfügbar machen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pon MovieClaw a disposición de clientes de IA como Claude Code y Cursor"
+            "value": "Pon Amby a disposición de clientes de IA como Claude Code y Cursor"
           }
         }
       }
@@ -9634,31 +9634,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接到 MovieClaw 账号，家人的手机就能收到通知"
+            "value": "连接到 Amby 账号，家人的手机就能收到通知"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接到 MovieClaw 账号，家人的手机就能收到通知"
+            "value": "连接到 Amby 账号，家人的手机就能收到通知"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to a MovieClaw account so your family can receive notifications on their phones"
+            "value": "Connect to a Amby account so your family can receive notifications on their phones"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbinde dich mit einem MovieClaw-Konto, damit deine Familie auf ihren Geräten Benachrichtigungen erhält"
+            "value": "Verbinde dich mit einem Amby-Konto, damit deine Familie auf ihren Geräten Benachrichtigungen erhält"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta con una cuenta de MovieClaw para que tu familia reciba notificaciones en el móvil"
+            "value": "Conecta con una cuenta de Amby para que tu familia reciba notificaciones en el móvil"
           }
         }
       }
@@ -10498,31 +10498,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关于 MovieClaw"
+            "value": "关于 Amby"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "关于 MovieClaw"
+            "value": "关于 Amby"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About MovieClaw"
+            "value": "About Amby"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Über MovieClaw"
+            "value": "Über Amby"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acerca de MovieClaw"
+            "value": "Acerca de Amby"
           }
         }
       }
@@ -10570,31 +10570,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/movieclaw/movieclaw"
+            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/movieclaw/movieclaw"
+            "value": "Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，App 不向开发者或任何第三方上传数据。项目主页：github.com/amby/amby"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw is a client for your self-hosted server. Your media, accounts and watch history stay on the server you deploy. The app does not upload data to the developer or any third party. Project: github.com/movieclaw/movieclaw"
+            "value": "Amby is a client for your self-hosted server. Your media, accounts and watch history stay on the server you deploy. The app does not upload data to the developer or any third party. Project: github.com/amby/amby"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw ist ein Client für deinen selbst gehosteten Server. Medien, Konten und Wiedergabeverlauf bleiben auf deinem Server. Die App überträgt keine Daten an den Entwickler oder an Dritte. Projekt: github.com/movieclaw/movieclaw"
+            "value": "Amby ist ein Client für deinen selbst gehosteten Server. Medien, Konten und Wiedergabeverlauf bleiben auf deinem Server. Die App überträgt keine Daten an den Entwickler oder an Dritte. Projekt: github.com/amby/amby"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw es un cliente para tu servidor autoalojado. Tus medios, cuentas e historial de visualización permanecen en el servidor que tú despliegas. La aplicación no sube datos al desarrollador ni a terceros. Proyecto: github.com/movieclaw/movieclaw"
+            "value": "Amby es un cliente para tu servidor autoalojado. Tus medios, cuentas e historial de visualización permanecen en el servidor que tú despliegas. La aplicación no sube datos al desarrollador ni a terceros. Proyecto: github.com/amby/amby"
           }
         }
       }
@@ -11146,31 +11146,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AetherEngine（MovieClaw 修改版）"
+            "value": "AetherEngine（Amby 修改版）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "AetherEngine（MovieClaw 修改版）"
+            "value": "AetherEngine（Amby 修改版）"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AetherEngine (MovieClaw fork)"
+            "value": "AetherEngine (Amby fork)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "AetherEngine (MovieClaw-Fork)"
+            "value": "AetherEngine (Amby-Fork)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "AetherEngine (fork de MovieClaw)"
+            "value": "AetherEngine (fork de Amby)"
           }
         }
       }
@@ -30551,31 +30551,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "movieclaw 看不到已下载的文件"
+            "value": "amby 看不到已下载的文件"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "movieclaw 看不到已下载的文件"
+            "value": "amby 看不到已下载的文件"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw cannot see the downloaded files"
+            "value": "Amby cannot see the downloaded files"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw kann die heruntergeladenen Dateien nicht sehen"
+            "value": "Amby kann die heruntergeladenen Dateien nicht sehen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw no puede ver los archivos descargados"
+            "value": "Amby no puede ver los archivos descargados"
           }
         }
       }
@@ -31127,31 +31127,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@（非 MovieClaw 投递的任务，仅观察）"
+            "value": "%@（非 Amby 投递的任务，仅观察）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@（非 MovieClaw 投递的任务，仅观察）"
+            "value": "%@（非 Amby 投递的任务，仅观察）"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (not dispatched by MovieClaw; observation only)"
+            "value": "%@ (not dispatched by Amby; observation only)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (nicht von MovieClaw übergeben; nur beobachtet)"
+            "value": "%@ (nicht von Amby übergeben; nur beobachtet)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (tarea no enviada por MovieClaw; solo observación)"
+            "value": "%@ (tarea no enviada por Amby; solo observación)"
           }
         }
       }
@@ -41902,31 +41902,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅 MovieClaw 网页与 App 播放；Jellyfin 客户端恒为直连"
+            "value": "仅 Amby 网页与 App 播放；Jellyfin 客户端恒为直连"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅 MovieClaw 网页与 App 播放；Jellyfin 客户端恒为直连"
+            "value": "仅 Amby 网页与 App 播放；Jellyfin 客户端恒为直连"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw web and app playback only. Jellyfin clients always play directly."
+            "value": "Amby web and app playback only. Jellyfin clients always play directly."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Wiedergabe über MovieClaw-Web und -Apps. Jellyfin-Clients spielen immer direkt ab."
+            "value": "Nur Wiedergabe über Amby-Web und -Apps. Jellyfin-Clients spielen immer direkt ab."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo reproducción en la web y apps de MovieClaw. Los clientes de Jellyfin siempre reproducen directamente."
+            "value": "Solo reproducción en la web y apps de Amby. Los clientes de Jellyfin siempre reproducen directamente."
           }
         }
       }
@@ -41938,31 +41938,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本周期没有 MovieClaw 网页与 App 播放；Jellyfin 客户端不经过转码，不在这里分解"
+            "value": "本周期没有 Amby 网页与 App 播放；Jellyfin 客户端不经过转码，不在这里分解"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本周期没有 MovieClaw 网页与 App 播放；Jellyfin 客户端不经过转码，不在这里分解"
+            "value": "本周期没有 Amby 网页与 App 播放；Jellyfin 客户端不经过转码，不在这里分解"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No MovieClaw web or app playback this period. Jellyfin clients play directly and are excluded from this breakdown."
+            "value": "No Amby web or app playback this period. Jellyfin clients play directly and are excluded from this breakdown."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In diesem Zeitraum gab es keine Wiedergabe über MovieClaw-Web oder -Apps. Jellyfin-Clients spielen direkt ab und sind in dieser Aufschlüsselung nicht enthalten."
+            "value": "In diesem Zeitraum gab es keine Wiedergabe über Amby-Web oder -Apps. Jellyfin-Clients spielen direkt ab und sind in dieser Aufschlüsselung nicht enthalten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin reproducciones en la web o apps de MovieClaw en este período. Los clientes de Jellyfin reproducen directamente y no se incluyen en este desglose."
+            "value": "Sin reproducciones en la web o apps de Amby en este período. Los clientes de Jellyfin reproducen directamente y no se incluyen en este desglose."
           }
         }
       }
@@ -78772,31 +78772,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "洗版替换下来的旧版本会先停在这里 7 天再自动删除，期间可以恢复；文件本身放在各库根目录的 .movieclaw-trash 里。"
+            "value": "洗版替换下来的旧版本会先停在这里 7 天再自动删除，期间可以恢复；文件本身放在各库根目录的 .amby-trash 里。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "洗版替换下来的旧版本会先停在这里 7 天再自动删除，期间可以恢复；文件本身放在各库根目录的 .movieclaw-trash 里。"
+            "value": "洗版替换下来的旧版本会先停在这里 7 天再自动删除，期间可以恢复；文件本身放在各库根目录的 .amby-trash 里。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Old versions replaced by upgrades stay here for 7 days before automatic deletion. You can restore them during that time. Files are stored in .movieclaw-trash at each library root."
+            "value": "Old versions replaced by upgrades stay here for 7 days before automatic deletion. You can restore them during that time. Files are stored in .amby-trash at each library root."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alte Versionen, die durch Upgrades ersetzt wurden, bleiben 7 Tage hier, bevor sie automatisch gelöscht werden. In dieser Zeit kannst du sie wiederherstellen. Die Dateien liegen in .movieclaw-trash im Stammordner jeder Mediathek."
+            "value": "Alte Versionen, die durch Upgrades ersetzt wurden, bleiben 7 Tage hier, bevor sie automatisch gelöscht werden. In dieser Zeit kannst du sie wiederherstellen. Die Dateien liegen in .amby-trash im Stammordner jeder Mediathek."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las versiones antiguas sustituidas por mejoras de calidad permanecen aquí durante 7 días antes de eliminarse automáticamente. Puedes restaurarlas durante ese tiempo. Los archivos se guardan en .movieclaw-trash en la raíz de cada biblioteca."
+            "value": "Las versiones antiguas sustituidas por mejoras de calidad permanecen aquí durante 7 días antes de eliminarse automáticamente. Puedes restaurarlas durante ese tiempo. Los archivos se guardan en .amby-trash en la raíz de cada biblioteca."
           }
         }
       }
@@ -84820,31 +84820,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请帮我处理 MovieClaw 的 AI 字幕生成问题。"
+            "value": "请帮我处理 Amby 的 AI 字幕生成问题。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "请帮我处理 MovieClaw 的 AI 字幕生成问题。"
+            "value": "请帮我处理 Amby 的 AI 字幕生成问题。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Help me resolve this MovieClaw AI subtitle generation issue."
+            "value": "Help me resolve this Amby AI subtitle generation issue."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hilf mir, dieses Problem bei der KI-Untertitelerzeugung in MovieClaw zu lösen."
+            "value": "Hilf mir, dieses Problem bei der KI-Untertitelerzeugung in Amby zu lösen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ayúdame a resolver este problema de generación de subtítulos con IA en MovieClaw."
+            "value": "Ayúdame a resolver este problema de generación de subtítulos con IA en Amby."
           }
         }
       }
@@ -85144,31 +85144,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先判断原因；如果能通过 MovieClaw 的工具安全解决，请按上面的「对应参数」直接执行（不要换回默认参数），否则给出明确的操作步骤。不要修改影片原文件。"
+            "value": "请先判断原因；如果能通过 Amby 的工具安全解决，请按上面的「对应参数」直接执行（不要换回默认参数），否则给出明确的操作步骤。不要修改影片原文件。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先判断原因；如果能通过 MovieClaw 的工具安全解决，请按上面的「对应参数」直接执行（不要换回默认参数），否则给出明确的操作步骤。不要修改影片原文件。"
+            "value": "请先判断原因；如果能通过 Amby 的工具安全解决，请按上面的「对应参数」直接执行（不要换回默认参数），否则给出明确的操作步骤。不要修改影片原文件。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnose the cause first. If MovieClaw tools can resolve it safely, run them with the arguments above, preserving every selected parameter. Otherwise, give clear steps. Do not modify the original video file."
+            "value": "Diagnose the cause first. If Amby tools can resolve it safely, run them with the arguments above, preserving every selected parameter. Otherwise, give clear steps. Do not modify the original video file."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ermittle zuerst die Ursache. Lässt sie sich mit MovieClaw-Tools sicher beheben, führe sie mit den obigen Argumenten aus und behalte jeden gewählten Parameter bei. Andernfalls nenne klare Schritte. Verändere die ursprüngliche Videodatei nicht."
+            "value": "Ermittle zuerst die Ursache. Lässt sie sich mit Amby-Tools sicher beheben, führe sie mit den obigen Argumenten aus und behalte jeden gewählten Parameter bei. Andernfalls nenne klare Schritte. Verändere die ursprüngliche Videodatei nicht."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diagnostica primero la causa. Si se puede resolver de forma segura con las herramientas de MovieClaw, ejecútalas directamente con los argumentos anteriores conservando todos los parámetros seleccionados; de lo contrario, indica pasos claros a seguir. No modifiques el archivo de vídeo original."
+            "value": "Diagnostica primero la causa. Si se puede resolver de forma segura con las herramientas de Amby, ejecútalas directamente con los argumentos anteriores conservando todos los parámetros seleccionados; de lo contrario, indica pasos claros a seguir. No modifiques el archivo de vídeo original."
           }
         }
       }
@@ -87268,31 +87268,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这份字幕是图片。MovieClaw 会先识别其中的文字，确认内容完整后再生成%@字幕。"
+            "value": "这份字幕是图片。Amby 会先识别其中的文字，确认内容完整后再生成%@字幕。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "这份字幕是图片。MovieClaw 会先识别其中的文字，确认内容完整后再生成%@字幕。"
+            "value": "这份字幕是图片。Amby 会先识别其中的文字，确认内容完整后再生成%@字幕。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This subtitle contains images. MovieClaw recognizes the text and checks its completeness before generating %@ subtitles."
+            "value": "This subtitle contains images. Amby recognizes the text and checks its completeness before generating %@ subtitles."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Untertitel besteht aus Bildern. MovieClaw erkennt den Text und prüft ihn auf Vollständigkeit, bevor Untertitel in %@ erzeugt werden."
+            "value": "Dieser Untertitel besteht aus Bildern. Amby erkennt den Text und prüft ihn auf Vollständigkeit, bevor Untertitel in %@ erzeugt werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este subtítulo contiene imágenes. MovieClaw reconocerá primero el texto y comprobará que esté completo antes de generar los subtítulos (%@)."
+            "value": "Este subtítulo contiene imágenes. Amby reconocerá primero el texto y comprobará que esté completo antes de generar los subtítulos (%@)."
           }
         }
       }
@@ -101321,31 +101321,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "来自 MovieClaw 的通知"
+            "value": "来自 Amby 的通知"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "来自 MovieClaw 的通知"
+            "value": "来自 Amby 的通知"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notice from MovieClaw"
+            "value": "Notice from Amby"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hinweis von MovieClaw"
+            "value": "Hinweis von Amby"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aviso de MovieClaw"
+            "value": "Aviso de Amby"
           }
         }
       }
@@ -101465,31 +101465,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已和 MovieClaw Cloud 同步"
+            "value": "已和 Amby Cloud 同步"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已和 MovieClaw Cloud 同步"
+            "value": "已和 Amby Cloud 同步"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Synced with MovieClaw Cloud"
+            "value": "Synced with Amby Cloud"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit MovieClaw Cloud synchronisiert"
+            "value": "Mit Amby Cloud synchronisiert"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sincronizado con MovieClaw Cloud"
+            "value": "Sincronizado con Amby Cloud"
           }
         }
       }
@@ -121581,7 +121581,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.connectionDetails": {
       "extractionState": "manual",
@@ -121618,7 +121618,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.serverLabel": {
       "extractionState": "manual",
@@ -121655,7 +121655,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.connectedAt": {
       "extractionState": "manual",
@@ -121692,7 +121692,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.cloudUrl": {
       "extractionState": "manual",
@@ -121729,7 +121729,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.grantedPermissions": {
       "extractionState": "manual",
@@ -121766,7 +121766,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.connectedToast": {
       "extractionState": "manual",
@@ -121775,35 +121775,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已连接到 MovieClaw 账号"
+            "value": "已连接到 Amby 账号"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已连接到 MovieClaw 账号"
+            "value": "已连接到 Amby 账号"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected to your MovieClaw account"
+            "value": "Connected to your Amby account"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbunden mit deinem MovieClaw-Konto"
+            "value": "Verbunden mit deinem Amby-Konto"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectado a tu cuenta de MovieClaw"
+            "value": "Conectado a tu cuenta de Amby"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.connectAccount": {
       "extractionState": "manual",
@@ -121812,35 +121812,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接 MovieClaw 账号"
+            "value": "连接 Amby 账号"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接 MovieClaw 账号"
+            "value": "连接 Amby 账号"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect a MovieClaw account"
+            "value": "Connect a Amby account"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw-Konto verbinden"
+            "value": "Amby-Konto verbinden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectar una cuenta de MovieClaw"
+            "value": "Conectar una cuenta de Amby"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.connectPitch": {
       "extractionState": "manual",
@@ -121877,7 +121877,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.disconnectedNotice": {
       "extractionState": "manual",
@@ -121886,35 +121886,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台服务器已和 MovieClaw Cloud 断开"
+            "value": "这台服务器已和 Amby Cloud 断开"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台服务器已和 MovieClaw Cloud 断开"
+            "value": "这台服务器已和 Amby Cloud 断开"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This server is disconnected from MovieClaw Cloud"
+            "value": "This server is disconnected from Amby Cloud"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Server ist von der MovieClaw Cloud getrennt"
+            "value": "Dieser Server ist von der Amby Cloud getrennt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este servidor está desconectado de MovieClaw Cloud"
+            "value": "Este servidor está desconectado de Amby Cloud"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.awaitingWebsite": {
       "extractionState": "manual",
@@ -121951,7 +121951,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.pendingHint": {
       "extractionState": "manual",
@@ -121988,7 +121988,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.connectButton": {
       "extractionState": "manual",
@@ -122025,7 +122025,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.adminOnlyHint": {
       "extractionState": "manual",
@@ -122062,7 +122062,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.privacyLink": {
       "extractionState": "manual",
@@ -122099,7 +122099,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.manageAccount": {
       "extractionState": "manual",
@@ -122108,35 +122108,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "管理或删除 MovieClaw 账号"
+            "value": "管理或删除 Amby 账号"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "管理或删除 MovieClaw 账号"
+            "value": "管理或删除 Amby 账号"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage or delete your MovieClaw account"
+            "value": "Manage or delete your Amby account"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein MovieClaw-Konto verwalten oder löschen"
+            "value": "Dein Amby-Konto verwalten oder löschen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gestionar o eliminar tu cuenta de MovieClaw"
+            "value": "Gestionar o eliminar tu cuenta de Amby"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.imHint": {
       "extractionState": "manual",
@@ -122173,7 +122173,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.accountFallback": {
       "extractionState": "manual",
@@ -122182,35 +122182,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 账号"
+            "value": "Amby 账号"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 账号"
+            "value": "Amby 账号"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw account"
+            "value": "Amby account"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw-Konto"
+            "value": "Amby-Konto"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuenta de MovieClaw"
+            "value": "Cuenta de Amby"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.services": {
       "extractionState": "manual",
@@ -122247,7 +122247,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.privacy": {
       "extractionState": "manual",
@@ -122284,7 +122284,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.statsOffHint": {
       "extractionState": "manual",
@@ -122321,7 +122321,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.disconnectTitle": {
       "extractionState": "manual",
@@ -122330,35 +122330,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "断开 MovieClaw Cloud？"
+            "value": "断开 Amby Cloud？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "断开 MovieClaw Cloud？"
+            "value": "断开 Amby Cloud？"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disconnect MovieClaw Cloud?"
+            "value": "Disconnect Amby Cloud?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud trennen?"
+            "value": "Amby Cloud trennen?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Desconectar MovieClaw Cloud?"
+            "value": "¿Desconectar Amby Cloud?"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.disconnectHint": {
       "extractionState": "manual",
@@ -122395,7 +122395,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.disconnectedToast": {
       "extractionState": "manual",
@@ -122404,35 +122404,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已断开 MovieClaw Cloud"
+            "value": "已断开 Amby Cloud"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已断开 MovieClaw Cloud"
+            "value": "已断开 Amby Cloud"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disconnected from MovieClaw Cloud"
+            "value": "Disconnected from Amby Cloud"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Von MovieClaw Cloud getrennt"
+            "value": "Von Amby Cloud getrennt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desconectado de MovieClaw Cloud"
+            "value": "Desconectado de Amby Cloud"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.forceTitle": {
       "extractionState": "manual",
@@ -122441,35 +122441,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连不上 MovieClaw Cloud，仍要断开吗？"
+            "value": "连不上 Amby Cloud，仍要断开吗？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "连不上 MovieClaw Cloud，仍要断开吗？"
+            "value": "连不上 Amby Cloud，仍要断开吗？"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud is unreachable. Disconnect anyway?"
+            "value": "Amby Cloud is unreachable. Disconnect anyway?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Cloud ist nicht erreichbar. Dennoch trennen?"
+            "value": "Amby Cloud ist nicht erreichbar. Dennoch trennen?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede acceder a MovieClaw Cloud. ¿Desconectar de todos modos?"
+            "value": "No se puede acceder a Amby Cloud. ¿Desconectar de todos modos?"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.forceHint": {
       "extractionState": "manual",
@@ -122478,35 +122478,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只会删掉这台服务器上的连接凭证。断开后请到 movieclaw.io 把这台服务器也删掉。"
+            "value": "只会删掉这台服务器上的连接凭证。断开后请到 amby.io 把这台服务器也删掉。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "只会删掉这台服务器上的连接凭证。断开后请到 movieclaw.io 把这台服务器也删掉。"
+            "value": "只会删掉这台服务器上的连接凭证。断开后请到 amby.io 把这台服务器也删掉。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only this server’s connection credentials are removed. Afterward, also remove this server at movieclaw.io."
+            "value": "Only this server’s connection credentials are removed. Afterward, also remove this server at amby.io."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur die Verbindungskennwerte dieses Servers werden entfernt. Danach wird dieser Server auch auf movieclaw.io gelöscht."
+            "value": "Nur die Verbindungskennwerte dieses Servers werden entfernt. Danach wird dieser Server auch auf amby.io gelöscht."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo se eliminarán las credenciales de conexión de este servidor. Después, elimina también este servidor en movieclaw.io."
+            "value": "Solo se eliminarán las credenciales de conexión de este servidor. Después, elimina también este servidor en amby.io."
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.forceToast": {
       "extractionState": "manual",
@@ -122515,35 +122515,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已断开。记得到 movieclaw.io 把这台服务器也删掉"
+            "value": "已断开。记得到 amby.io 把这台服务器也删掉"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已断开。记得到 movieclaw.io 把这台服务器也删掉"
+            "value": "已断开。记得到 amby.io 把这台服务器也删掉"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disconnected. Remember to remove this server at movieclaw.io too"
+            "value": "Disconnected. Remember to remove this server at amby.io too"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Getrennt. Erinnere dich, diesen Server auch auf movieclaw.io zu entfernen"
+            "value": "Getrennt. Erinnere dich, diesen Server auch auf amby.io zu entfernen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desconectado. Recuerda eliminar también este servidor en movieclaw.io"
+            "value": "Desconectado. Recuerda eliminar también este servidor en amby.io"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.healthUnreachable": {
       "extractionState": "manual",
@@ -122580,7 +122580,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.healthExpired": {
       "extractionState": "manual",
@@ -122617,7 +122617,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.healthUnsupported": {
       "extractionState": "manual",
@@ -122654,7 +122654,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.healthError": {
       "extractionState": "manual",
@@ -122691,7 +122691,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.pushScope": {
       "extractionState": "manual",
@@ -122728,7 +122728,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.nameHint": {
       "extractionState": "manual",
@@ -122765,7 +122765,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.requestedPermissions": {
       "extractionState": "manual",
@@ -122802,7 +122802,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.continueHint": {
       "extractionState": "manual",
@@ -122839,7 +122839,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.discardTitle": {
       "extractionState": "manual",
@@ -122876,7 +122876,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.openWebsite": {
       "extractionState": "manual",
@@ -122885,35 +122885,35 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 movieclaw.io 批准"
+            "value": "打开 amby.io 批准"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 movieclaw.io 批准"
+            "value": "打开 amby.io 批准"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open movieclaw.io to approve"
+            "value": "Open amby.io to approve"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "movieclaw.io öffnen, um zu bestätigen"
+            "value": "amby.io öffnen, um zu bestätigen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir movieclaw.io para aprobar"
+            "value": "Abrir amby.io para aprobar"
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.waitingEllipsis": {
       "extractionState": "manual",
@@ -122950,7 +122950,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.cancelPairing": {
       "extractionState": "manual",
@@ -122987,7 +122987,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.endedDenied": {
       "extractionState": "manual",
@@ -123024,7 +123024,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.endedOther": {
       "extractionState": "manual",
@@ -123061,7 +123061,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.codeExpired": {
       "extractionState": "manual",
@@ -123098,7 +123098,7 @@
           }
         }
       },
-      "comment": "MovieClaw Cloud settings."
+      "comment": "Amby Cloud settings."
     },
     "settings.cloud.pushScopeDaily": {
       "extractionState": "manual",
@@ -123366,31 +123366,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Mac 上打开 MovieClaw Transcoder，查找局域网服务器或输入服务器地址。"
+            "value": "在 Mac 上打开 Amby Transcoder，查找局域网服务器或输入服务器地址。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Mac 上打开 MovieClaw Transcoder，查找局域网服务器或输入服务器地址。"
+            "value": "在 Mac 上打开 Amby Transcoder，查找局域网服务器或输入服务器地址。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open MovieClaw Transcoder on your Mac and find the server on your network or enter its address."
+            "value": "Open Amby Transcoder on your Mac and find the server on your network or enter its address."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw Transcoder auf deinem Mac öffnen und den Server auf deinem Netzwerk finden oder seine Adresse eingeben."
+            "value": "Amby Transcoder auf deinem Mac öffnen und den Server auf deinem Netzwerk finden oder seine Adresse eingeben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre MovieClaw Transcoder en tu Mac y busca el servidor en tu red local o introduce su dirección."
+            "value": "Abre Amby Transcoder en tu Mac y busca el servidor en tu red local o introduce su dirección."
           }
         }
       },
@@ -127028,31 +127028,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 服务器"
+            "value": "Amby 服务器"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 服务器"
+            "value": "Amby 服务器"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw server"
+            "value": "Amby server"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw-Server"
+            "value": "Amby-Server"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Servidor MovieClaw"
+            "value": "Servidor Amby"
           }
         }
       },
@@ -129507,31 +129507,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台手机在系统设置里关掉了 MovieClaw 的通知，哪台服务器的通知都收不到。"
+            "value": "这台手机在系统设置里关掉了 Amby 的通知，哪台服务器的通知都收不到。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台手机在系统设置里关掉了 MovieClaw 的通知，哪台服务器的通知都收不到。"
+            "value": "这台手机在系统设置里关掉了 Amby 的通知，哪台服务器的通知都收不到。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notifications for MovieClaw are off in this phone’s Settings, so no server can notify it."
+            "value": "Notifications for Amby are off in this phone’s Settings, so no server can notify it."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benachrichtigungen für MovieClaw sind in den Einstellungen dieses Telefons deaktiviert, daher kann kein Server es benachrichtigen."
+            "value": "Benachrichtigungen für Amby sind in den Einstellungen dieses Telefons deaktiviert, daher kann kein Server es benachrichtigen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las notificaciones de MovieClaw están desactivadas en los Ajustes de este teléfono, por lo que ningún servidor puede enviarle avisos."
+            "value": "Las notificaciones de Amby están desactivadas en los Ajustes de este teléfono, por lo que ningún servidor puede enviarle avisos."
           }
         }
       },
@@ -129581,31 +129581,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器已连接 MovieClaw Cloud，但现在没有可用的推送通道。"
+            "value": "服务器已连接 Amby Cloud，但现在没有可用的推送通道。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器已连接 MovieClaw Cloud，但现在没有可用的推送通道。"
+            "value": "服务器已连接 Amby Cloud，但现在没有可用的推送通道。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server is connected to MovieClaw Cloud, but no push channel is available right now."
+            "value": "The server is connected to Amby Cloud, but no push channel is available right now."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server ist mit MovieClaw Cloud verbunden, aber derzeit ist kein Push-Channel verfügbar."
+            "value": "Der Server ist mit Amby Cloud verbunden, aber derzeit ist kein Push-Channel verfügbar."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor está conectado a MovieClaw Cloud, pero no hay ningún canal de push disponible en este momento."
+            "value": "El servidor está conectado a Amby Cloud, pero no hay ningún canal de push disponible en este momento."
           }
         }
       },
@@ -129766,31 +129766,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要一个 MovieClaw 账号（只有你需要，家人不用）。通知内容在这台服务器上加密，云端和推送中继都解不开。"
+            "value": "需要一个 Amby 账号（只有你需要，家人不用）。通知内容在这台服务器上加密，云端和推送中继都解不开。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要一个 MovieClaw 账号（只有你需要，家人不用）。通知内容在这台服务器上加密，云端和推送中继都解不开。"
+            "value": "需要一个 Amby 账号（只有你需要，家人不用）。通知内容在这台服务器上加密，云端和推送中继都解不开。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requires a MovieClaw account (only for you, not your family). Notifications are encrypted on this server; neither the cloud nor relays can read them."
+            "value": "Requires a Amby account (only for you, not your family). Notifications are encrypted on this server; neither the cloud nor relays can read them."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfordert ein persönliches MovieClaw-Konto. Mitteilungen werden auf diesem Server verschlüsselt. Die Cloud und Weiterleitungsdienste können sie nicht lesen."
+            "value": "Erfordert ein persönliches Amby-Konto. Mitteilungen werden auf diesem Server verschlüsselt. Die Cloud und Weiterleitungsdienste können sie nicht lesen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requiere una cuenta de MovieClaw (solo para ti, tu familia no la necesita). Las notificaciones se cifran en este servidor; ni la nube ni los relays pueden leerlas."
+            "value": "Requiere una cuenta de Amby (solo para ti, tu familia no la necesita). Las notificaciones se cifran en este servidor; ni la nube ni los relays pueden leerlas."
           }
         }
       },
@@ -130802,31 +130802,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把「%@」连到你的 MovieClaw 账号，全家人的 MovieClaw App 都能收到通知。"
+            "value": "把「%@」连到你的 Amby 账号，全家人的 Amby App 都能收到通知。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "把「%@」连到你的 MovieClaw 账号，全家人的 MovieClaw App 都能收到通知。"
+            "value": "把「%@」连到你的 Amby 账号，全家人的 Amby App 都能收到通知。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect “%@” to your MovieClaw account so everyone’s MovieClaw app can receive notifications."
+            "value": "Connect “%@” to your Amby account so everyone’s Amby app can receive notifications."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbinde „%@“ mit deinem MovieClaw-Konto, damit alle MovieClaw-Apps Benachrichtigungen erhalten."
+            "value": "Verbinde „%@“ mit deinem Amby-Konto, damit alle Amby-Apps Benachrichtigungen erhalten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta «%@» a tu cuenta de MovieClaw para que la app de MovieClaw de toda la familia pueda recibir notificaciones."
+            "value": "Conecta «%@» a tu cuenta de Amby para que la app de Amby de toda la familia pueda recibir notificaciones."
           }
         }
       },
@@ -132762,31 +132762,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "同条目多版本会自动追加版本标签。站点与原始文件名仅对经 MovieClaw 入库的文件有效，缺失字段会自动收缩。"
+            "value": "同条目多版本会自动追加版本标签。站点与原始文件名仅对经 Amby 入库的文件有效，缺失字段会自动收缩。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "同条目多版本会自动追加版本标签。站点与原始文件名仅对经 MovieClaw 入库的文件有效，缺失字段会自动收缩。"
+            "value": "同条目多版本会自动追加版本标签。站点与原始文件名仅对经 Amby 入库的文件有效，缺失字段会自动收缩。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multiple versions of a title get version tags automatically. Site and original filename apply only to files imported by MovieClaw; missing fields collapse automatically."
+            "value": "Multiple versions of a title get version tags automatically. Site and original filename apply only to files imported by Amby; missing fields collapse automatically."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mehrere Versionen eines Titels erhalten automatisch Versionsbezeichner. Site und ursprünglicher Dateiname gelten nur für Dateien, die von MovieClaw importiert wurden; fehlende Felder werden automatisch zusammengefasst."
+            "value": "Mehrere Versionen eines Titels erhalten automatisch Versionsbezeichner. Site und ursprünglicher Dateiname gelten nur für Dateien, die von Amby importiert wurden; fehlende Felder werden automatisch zusammengefasst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varias versiones de un mismo título reciben etiquetas de versión automáticamente. El sitio y el nombre de archivo original solo se aplican a los archivos importados mediante MovieClaw; los campos faltantes se omiten automáticamente."
+            "value": "Varias versiones de un mismo título reciben etiquetas de versión automáticamente. El sitio y el nombre de archivo original solo se aplican a los archivos importados mediante Amby; los campos faltantes se omiten automáticamente."
           }
         }
       },
@@ -133317,31 +133317,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "接在 movieclaw-transcoder --headless 后使用。"
+            "value": "接在 amby-transcoder --headless 后使用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "接在 movieclaw-transcoder --headless 后使用。"
+            "value": "接在 amby-transcoder --headless 后使用。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Append to movieclaw-transcoder --headless."
+            "value": "Append to amby-transcoder --headless."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge hinzu: movieclaw-transcoder --headless."
+            "value": "Füge hinzu: amby-transcoder --headless."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añádelos después de movieclaw-transcoder --headless."
+            "value": "Añádelos después de amby-transcoder --headless."
           }
         }
       },
@@ -133798,31 +133798,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "播放、收藏等事件发生后，MovieClaw 会向下面配置的地址推送 JSON（自有协议带 HMAC-SHA256 签名，头 X-MovieClaw-Signature），供 Home Assistant、观影记录等外部服务实时订阅。"
+            "value": "播放、收藏等事件发生后，Amby 会向下面配置的地址推送 JSON（自有协议带 HMAC-SHA256 签名，头 X-Amby-Signature），供 Home Assistant、观影记录等外部服务实时订阅。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "播放、收藏等事件发生后，MovieClaw 会向下面配置的地址推送 JSON（自有协议带 HMAC-SHA256 签名，头 X-MovieClaw-Signature），供 Home Assistant、观影记录等外部服务实时订阅。"
+            "value": "播放、收藏等事件发生后，Amby 会向下面配置的地址推送 JSON（自有协议带 HMAC-SHA256 签名，头 X-Amby-Signature），供 Home Assistant、观影记录等外部服务实时订阅。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When events such as playback and favorites occur, MovieClaw sends JSON to the addresses below (the native protocol is signed with HMAC-SHA256 in the X-MovieClaw-Signature header) so services such as Home Assistant or watch trackers can subscribe in real time."
+            "value": "When events such as playback and favorites occur, Amby sends JSON to the addresses below (the native protocol is signed with HMAC-SHA256 in the X-Amby-Signature header) so services such as Home Assistant or watch trackers can subscribe in real time."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei Ereignissen wie Wiedergabe oder Favoriten sendet MovieClaw JSON an die Adressen unten. Das native Protokoll enthält im Header X-MovieClaw-Signature eine HMAC-SHA256-Signatur. Home Assistant und andere Dienste können so in Echtzeit auf die Ereignisse reagieren."
+            "value": "Bei Ereignissen wie Wiedergabe oder Favoriten sendet Amby JSON an die Adressen unten. Das native Protokoll enthält im Header X-Amby-Signature eine HMAC-SHA256-Signatur. Home Assistant und andere Dienste können so in Echtzeit auf die Ereignisse reagieren."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando se producen eventos como reproducción o favoritos, MovieClaw envía JSON a las direcciones configuradas abajo (el protocolo nativo se firma con HMAC-SHA256 en la cabecera X-MovieClaw-Signature) para que servicios externos como Home Assistant o registros de visualización puedan suscribirse en tiempo real."
+            "value": "Cuando se producen eventos como reproducción o favoritos, Amby envía JSON a las direcciones configuradas abajo (el protocolo nativo se firma con HMAC-SHA256 en la cabecera X-Amby-Signature) para que servicios externos como Home Assistant o registros de visualización puedan suscribirse en tiempo real."
           }
         }
       },
@@ -136843,7 +136843,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Endpunkte bieten KI-Clients Zugriff auf MovieClaw. Erstelle einen Endpunkt, wähle die verfügbaren Dienste und gib dann die Adresse und das Token in Claude Code oder Cursor ein. So kannst du die Mediathek prüfen, nach Releases suchen und Abos verwalten. Jeder Endpunkt hat seinen eigenen Tool-Katalog."
+            "value": "Endpunkte bieten KI-Clients Zugriff auf Amby. Erstelle einen Endpunkt, wähle die verfügbaren Dienste und gib dann die Adresse und das Token in Claude Code oder Cursor ein. So kannst du die Mediathek prüfen, nach Releases suchen und Abos verwalten. Jeder Endpunkt hat seinen eigenen Tool-Katalog."
           }
         },
         "es": {
@@ -139489,31 +139489,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器版本较旧，升级 MovieClaw 后即可在这里管理通道。"
+            "value": "服务器版本较旧，升级 Amby 后即可在这里管理通道。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器版本较旧，升级 MovieClaw 后即可在这里管理通道。"
+            "value": "服务器版本较旧，升级 Amby 后即可在这里管理通道。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server is too old. Update MovieClaw to manage channels here."
+            "value": "The server is too old. Update Amby to manage channels here."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server ist zu alt. Aktualisiere MovieClaw, um die Kanäle hier zu verwalten."
+            "value": "Der Server ist zu alt. Aktualisiere Amby, um die Kanäle hier zu verwalten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La versión del servidor es antigua. Actualiza MovieClaw para gestionar los canales aquí."
+            "value": "La versión del servidor es antigua. Actualiza Amby para gestionar los canales aquí."
           }
         }
       },
@@ -139711,31 +139711,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关于 MovieClaw"
+            "value": "关于 Amby"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "关于 MovieClaw"
+            "value": "关于 Amby"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About MovieClaw"
+            "value": "About Amby"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Über MovieClaw"
+            "value": "Über Amby"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acerca de MovieClaw"
+            "value": "Acerca de Amby"
           }
         }
       },
@@ -158716,31 +158716,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载完成了，但 movieclaw 无法把文件整理入库"
+            "value": "下载完成了，但 amby 无法把文件整理入库"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载完成了，但 movieclaw 无法把文件整理入库"
+            "value": "下载完成了，但 amby 无法把文件整理入库"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download complete, but movieclaw could not organize and import the files"
+            "value": "Download complete, but amby could not organize and import the files"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download abgeschlossen, aber MovieClaw konnte die Dateien nicht organisieren und importieren"
+            "value": "Download abgeschlossen, aber Amby konnte die Dateien nicht organisieren und importieren"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarga completada, pero MovieClaw no pudo organizar e importar los archivos"
+            "value": "Descarga completada, pero Amby no pudo organizar e importar los archivos"
           }
         }
       }
@@ -161956,31 +161956,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "该电影已在订阅中，movieclaw 正在持续追踪资源。"
+            "value": "该电影已在订阅中，amby 正在持续追踪资源。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "该电影已在订阅中，movieclaw 正在持续追踪资源。"
+            "value": "该电影已在订阅中，amby 正在持续追踪资源。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This movie is already subscribed to. movieclaw is continuing to track releases."
+            "value": "This movie is already subscribed to. amby is continuing to track releases."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Film ist bereits abonniert. movieclaw führt die Ausgabeverfolgung weiter."
+            "value": "Dieser Film ist bereits abonniert. amby führt die Ausgabeverfolgung weiter."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya tienes una suscripción a esta película. MovieClaw sigue haciendo seguimiento de las versiones."
+            "value": "Ya tienes una suscripción a esta película. Amby sigue haciendo seguimiento de las versiones."
           }
         }
       }
@@ -161992,31 +161992,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "该剧集已在订阅中，movieclaw 正在持续追踪资源。"
+            "value": "该剧集已在订阅中，amby 正在持续追踪资源。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "该剧集已在订阅中，movieclaw 正在持续追踪资源。"
+            "value": "该剧集已在订阅中，amby 正在持续追踪资源。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This series is already subscribed to. movieclaw is continuing to track releases."
+            "value": "This series is already subscribed to. amby is continuing to track releases."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Serie ist bereits abonniert. movieclaw führt die Ausgabeverfolgung weiter."
+            "value": "Diese Serie ist bereits abonniert. amby führt die Ausgabeverfolgung weiter."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya tienes una suscripción a esta serie. MovieClaw sigue haciendo seguimiento de las versiones."
+            "value": "Ya tienes una suscripción a esta serie. Amby sigue haciendo seguimiento de las versiones."
           }
         }
       }
@@ -165412,31 +165412,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不指定路径，由下载器按自身设置决定；movieclaw 不会自动整理入库"
+            "value": "不指定路径，由下载器按自身设置决定；amby 不会自动整理入库"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "不指定路径，由下载器按自身设置决定；movieclaw 不会自动整理入库"
+            "value": "不指定路径，由下载器按自身设置决定；amby 不会自动整理入库"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Let the downloader choose its destination. MovieClaw will not organize the download into your library."
+            "value": "Let the downloader choose its destination. Amby will not organize the download into your library."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Downloader wählt das Ziel selbst. MovieClaw sortiert den Download nicht in deine Mediathek ein."
+            "value": "Der Downloader wählt das Ziel selbst. Amby sortiert den Download nicht in deine Mediathek ein."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deja que el descargador elija el destino. MovieClaw no organizará ni importará la descarga en tu biblioteca."
+            "value": "Deja que el descargador elija el destino. Amby no organizará ni importará la descarga en tu biblioteca."
           }
         }
       }
@@ -176212,31 +176212,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机（%@ · MovieClaw 下载）"
+            "value": "本机（%@ · Amby 下载）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机（%@ · MovieClaw 下载）"
+            "value": "本机（%@ · Amby 下载）"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On this device (%@ · MovieClaw downloads)"
+            "value": "On this device (%@ · Amby downloads)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf diesem Gerät (%@ · MovieClaw-Downloads)"
+            "value": "Auf diesem Gerät (%@ · Amby-Downloads)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En este dispositivo (%@ · descargas de MovieClaw)"
+            "value": "En este dispositivo (%@ · descargas de Amby)"
           }
         }
       }
@@ -178293,38 +178293,38 @@
         }
       }
     },
-    "offline.movieclawDownloads": {
+    "offline.ambyDownloads": {
       "extractionState": "manual",
       "generatesSymbol": true,
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 下载 %@"
+            "value": "Amby 下载 %@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 下载 %@"
+            "value": "Amby 下载 %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw downloads %@"
+            "value": "Amby downloads %@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw-Downloads %@"
+            "value": "Amby-Downloads %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descargas de MovieClaw %@"
+            "value": "Descargas de Amby %@"
           }
         }
       }
@@ -180172,31 +180172,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "movieclaw 与下载器不在同一容器/主机、看到的路径不同？到「设置 → 下载器」配置路径映射，提交时会自动翻译成下载器视角。"
+            "value": "amby 与下载器不在同一容器/主机、看到的路径不同？到「设置 → 下载器」配置路径映射，提交时会自动翻译成下载器视角。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "movieclaw 与下载器不在同一容器/主机、看到的路径不同？到「设置 → 下载器」配置路径映射，提交时会自动翻译成下载器视角。"
+            "value": "amby 与下载器不在同一容器/主机、看到的路径不同？到「设置 → 下载器」配置路径映射，提交时会自动翻译成下载器视角。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Do MovieClaw and your downloader run in different containers or hosts and see different paths? Configure path mappings in Settings → Downloaders; paths are translated when submitting."
+            "value": "Do Amby and your downloader run in different containers or hosts and see different paths? Configure path mappings in Settings → Downloaders; paths are translated when submitting."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laufen MovieClaw und dein Downloader in verschiedenen Containern oder auf unterschiedlichen Geräten und sehen deshalb andere Pfade? Lege unter „Einstellungen → Downloader“ Pfadzuordnungen fest. Beim Übermitteln werden die Pfade entsprechend angepasst."
+            "value": "Laufen Amby und dein Downloader in verschiedenen Containern oder auf unterschiedlichen Geräten und sehen deshalb andere Pfade? Lege unter „Einstellungen → Downloader“ Pfadzuordnungen fest. Beim Übermitteln werden die Pfade entsprechend angepasst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿MovieClaw y tu descargador se ejecutan en contenedores o hosts distintos con rutas diferentes? Configura asignaciones de rutas en «Ajustes → Descargadores»; las rutas se traducirán automáticamente al enviarlas."
+            "value": "¿Amby y tu descargador se ejecutan en contenedores o hosts distintos con rutas diferentes? Configura asignaciones de rutas en «Ajustes → Descargadores»; las rutas se traducirán automáticamente al enviarlas."
           }
         }
       }
@@ -189460,31 +189460,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 MovieClaw 服务器发送给服务器管理员接入的 AI 模型服务商处理。"
+            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 Amby 服务器发送给服务器管理员接入的 AI 模型服务商处理。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 MovieClaw 服务器发送给服务器管理员接入的 AI 模型服务商处理。"
+            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 Amby 服务器发送给服务器管理员接入的 AI 模型服务商处理。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your messages and images, and the library information the assistant looks up to answer, are sent by your MovieClaw server to the AI model provider your administrator connected."
+            "value": "Your messages and images, and the library information the assistant looks up to answer, are sent by your Amby server to the AI model provider your administrator connected."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein MovieClaw-Server sendet deine Nachrichten und Bilder sowie die Infos, die der Assistent für seine Antwort in der Mediathek nachschlägt, an den von deinem Administrator verbundenen KI-Modellanbieter."
+            "value": "Dein Amby-Server sendet deine Nachrichten und Bilder sowie die Infos, die der Assistent für seine Antwort in der Mediathek nachschlägt, an den von deinem Administrator verbundenen KI-Modellanbieter."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus mensajes e imágenes, así como la información de la biblioteca que el asistente consulta para responder, los envía tu servidor de MovieClaw al proveedor de modelos de IA que haya conectado tu administrador."
+            "value": "Tus mensajes e imágenes, así como la información de la biblioteca que el asistente consulta para responder, los envía tu servidor de Amby al proveedor de modelos de IA que haya conectado tu administrador."
           }
         }
       }
@@ -189496,31 +189496,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 MovieClaw 服务器发送给服务器管理员接入的 AI 模型服务商处理（当前：%@）。"
+            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 Amby 服务器发送给服务器管理员接入的 AI 模型服务商处理（当前：%@）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 MovieClaw 服务器发送给服务器管理员接入的 AI 模型服务商处理（当前：%@）。"
+            "value": "你发出的消息和图片，以及助手为了回答而查询的媒体库信息，会由你的 Amby 服务器发送给服务器管理员接入的 AI 模型服务商处理（当前：%@）。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your messages and images, and the library information the assistant looks up to answer, are sent by your MovieClaw server to the AI model provider your administrator connected (currently: %@)."
+            "value": "Your messages and images, and the library information the assistant looks up to answer, are sent by your Amby server to the AI model provider your administrator connected (currently: %@)."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein MovieClaw-Server sendet deine Nachrichten und Bilder sowie die Infos, die der Assistent für seine Antwort in der Mediathek nachschlägt, an den von deinem Administrator verbundenen KI-Modellanbieter (aktuell: %@)."
+            "value": "Dein Amby-Server sendet deine Nachrichten und Bilder sowie die Infos, die der Assistent für seine Antwort in der Mediathek nachschlägt, an den von deinem Administrator verbundenen KI-Modellanbieter (aktuell: %@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus mensajes e imágenes, así como la información de la biblioteca que el asistente consulta para responder, los envía tu servidor de MovieClaw al proveedor de modelos de IA que haya conectado tu administrador (actualmente: %@)."
+            "value": "Tus mensajes e imágenes, así como la información de la biblioteca que el asistente consulta para responder, los envía tu servidor de Amby al proveedor de modelos de IA que haya conectado tu administrador (actualmente: %@)."
           }
         }
       }
@@ -192088,31 +192088,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 的开发者不会收到这些内容。服务商如何处理数据以其隐私政策为准；服务器管理员可以在「设置 → 模型接入」更换或移除服务商。"
+            "value": "Amby 的开发者不会收到这些内容。服务商如何处理数据以其隐私政策为准；服务器管理员可以在「设置 → 模型接入」更换或移除服务商。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw 的开发者不会收到这些内容。服务商如何处理数据以其隐私政策为准；服务器管理员可以在「设置 → 模型接入」更换或移除服务商。"
+            "value": "Amby 的开发者不会收到这些内容。服务商如何处理数据以其隐私政策为准；服务器管理员可以在「设置 → 模型接入」更换或移除服务商。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw’s developers never receive this content. The provider’s privacy policy governs how it handles data; your server administrator can change or remove providers in Settings → Models."
+            "value": "Amby’s developers never receive this content. The provider’s privacy policy governs how it handles data; your server administrator can change or remove providers in Settings → Models."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Entwickler von MovieClaw erhalten diese Inhalte nie. Für den Umgang mit den Daten gilt die Datenschutzerklärung des Anbieters. Dein Serveradministrator kann unter „Einstellungen → Modelle“ Anbieter wechseln oder entfernen."
+            "value": "Die Entwickler von Amby erhalten diese Inhalte nie. Für den Umgang mit den Daten gilt die Datenschutzerklärung des Anbieters. Dein Serveradministrator kann unter „Einstellungen → Modelle“ Anbieter wechseln oder entfernen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los desarrolladores de MovieClaw nunca reciben este contenido. El tratamiento de los datos se rige por la política de privacidad del proveedor; el administrador del servidor puede cambiar o quitar proveedores en «Ajustes → Proveedores de IA»."
+            "value": "Los desarrolladores de Amby nunca reciben este contenido. El tratamiento de los datos se rige por la política de privacidad del proveedor; el administrador del servidor puede cambiar o quitar proveedores en «Ajustes → Proveedores de IA»."
           }
         }
       }
@@ -199828,31 +199828,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "扫码登录要用相机读取电视或终端上的二维码。请在系统设置里允许 MovieClaw 使用相机，或者改为手动输入配对码。"
+            "value": "扫码登录要用相机读取电视或终端上的二维码。请在系统设置里允许 Amby 使用相机，或者改为手动输入配对码。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "扫码登录要用相机读取电视或终端上的二维码。请在系统设置里允许 MovieClaw 使用相机，或者改为手动输入配对码。"
+            "value": "扫码登录要用相机读取电视或终端上的二维码。请在系统设置里允许 Amby 使用相机，或者改为手动输入配对码。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scanning to sign in uses the camera to read the QR code on a TV or terminal. Allow MovieClaw to use the camera in Settings, or enter the pairing code manually."
+            "value": "Scanning to sign in uses the camera to read the QR code on a TV or terminal. Allow Amby to use the camera in Settings, or enter the pairing code manually."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Scannen zum Einloggen verwendet die Kamera, um den QR-Code auf einem TV oder Terminal zu lesen. Erlaube MovieClaw in den Einstellungen die Kamerazuwendung, oder gib den Paarungscode manuell ein."
+            "value": "Das Scannen zum Einloggen verwendet die Kamera, um den QR-Code auf einem TV oder Terminal zu lesen. Erlaube Amby in den Einstellungen die Kamerazuwendung, oder gib den Paarungscode manuell ein."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para iniciar sesión escaneando, se usa la cámara para leer el código QR en un televisor o terminal. Permite que MovieClaw use la cámara en Ajustes o introduce el código de vinculación manualmente."
+            "value": "Para iniciar sesión escaneando, se usa la cámara para leer el código QR en un televisor o terminal. Permite que Amby use la cámara en Ajustes o introduce el código de vinculación manualmente."
           }
         }
       }
@@ -200037,38 +200037,38 @@
         }
       }
     },
-    "auth.pairing.notMovieClawCode": {
+    "auth.pairing.notAmbyCode": {
       "extractionState": "manual",
       "generatesSymbol": true,
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这不是 MovieClaw 的登录二维码"
+            "value": "这不是 Amby 的登录二维码"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "这不是 MovieClaw 的登录二维码"
+            "value": "这不是 Amby 的登录二维码"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is not a MovieClaw sign-in QR code"
+            "value": "This is not a Amby sign-in QR code"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dies ist kein MovieClaw-Login-QR-Code"
+            "value": "Dies ist kein Amby-Login-QR-Code"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este no es un código QR de inicio de sesión de MovieClaw"
+            "value": "Este no es un código QR de inicio de sesión de Amby"
           }
         }
       }
@@ -200656,31 +200656,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加账号时改一下服务器地址，就能登录到另一台 MovieClaw。"
+            "value": "添加账号时改一下服务器地址，就能登录到另一台 Amby。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加账号时改一下服务器地址，就能登录到另一台 MovieClaw。"
+            "value": "添加账号时改一下服务器地址，就能登录到另一台 Amby。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change the server address when adding an account to sign in to another MovieClaw."
+            "value": "Change the server address when adding an account to sign in to another Amby."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ändere beim Hinzufügen des Kontos die Serveradresse, um dich bei einem anderen MovieClaw-Server anzumelden."
+            "value": "Ändere beim Hinzufügen des Kontos die Serveradresse, um dich bei einem anderen Amby-Server anzumelden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambia la dirección del servidor al añadir una cuenta para iniciar sesión en otro MovieClaw."
+            "value": "Cambia la dirección del servidor al añadir una cuenta para iniciar sesión en otro Amby."
           }
         }
       }
@@ -200818,7 +200818,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dies ist das aktuelle Konto. Durch die Abmeldung wird es von diesem Gerät entfernt und MovieClaw wechselt zu einem anderen Konto. Um dich wieder anzumelden, brauchst du das Passwort."
+            "value": "Dies ist das aktuelle Konto. Durch die Abmeldung wird es von diesem Gerät entfernt und Amby wechselt zu einem anderen Konto. Um dich wieder anzumelden, brauchst du das Passwort."
           }
         },
         "es": {
@@ -201945,38 +201945,38 @@
         }
       }
     },
-    "auth.server.notMovieClaw": {
+    "auth.server.notAmby": {
       "extractionState": "manual",
       "generatesSymbol": true,
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "该地址能访问，但不是 MovieClaw 服务器（请填写浏览器打开 MovieClaw 时地址栏里的地址）"
+            "value": "该地址能访问，但不是 Amby 服务器（请填写浏览器打开 Amby 时地址栏里的地址）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "该地址能访问，但不是 MovieClaw 服务器（请填写浏览器打开 MovieClaw 时地址栏里的地址）"
+            "value": "该地址能访问，但不是 Amby 服务器（请填写浏览器打开 Amby 时地址栏里的地址）"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This address responds, but it is not a MovieClaw server. Use the address shown in your browser’s address bar when MovieClaw is open."
+            "value": "This address responds, but it is not a Amby server. Use the address shown in your browser’s address bar when Amby is open."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Adresse antwortet, ist aber kein MovieClaw-Server. Nutze die Adresse, die in der Adressleiste deines Browsers angezeigt wird, wenn MovieClaw geöffnet ist."
+            "value": "Diese Adresse antwortet, ist aber kein Amby-Server. Nutze die Adresse, die in der Adressleiste deines Browsers angezeigt wird, wenn Amby geöffnet ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta dirección responde, pero no es un servidor MovieClaw. Usa la dirección que aparece en la barra de direcciones del navegador cuando MovieClaw está abierto."
+            "value": "Esta dirección responde, pero no es un servidor Amby. Usa la dirección que aparece en la barra de direcciones del navegador cuando Amby está abierto."
           }
         }
       }
@@ -202240,31 +202240,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把 MovieClaw 装到「应用程序」"
+            "value": "把 Amby 装到「应用程序」"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "把 MovieClaw 装到「应用程序」"
+            "value": "把 Amby 装到「应用程序」"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move MovieClaw to Applications"
+            "value": "Move Amby to Applications"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "MovieClaw in „Programme“ verschieben"
+            "value": "Amby in „Programme“ verschieben"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mover MovieClaw a Aplicaciones"
+            "value": "Mover Amby a Aplicaciones"
           }
         }
       }
@@ -202312,31 +202312,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你现在是直接在安装盘里打开的。请退出后回到安装盘窗口，把 MovieClaw 拖到右边的「应用程序」文件夹，再从「应用程序」或启动台打开。装进去之后才能正常使用，以后也能自动更新。"
+            "value": "你现在是直接在安装盘里打开的。请退出后回到安装盘窗口，把 Amby 拖到右边的「应用程序」文件夹，再从「应用程序」或启动台打开。装进去之后才能正常使用，以后也能自动更新。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你现在是直接在安装盘里打开的。请退出后回到安装盘窗口，把 MovieClaw 拖到右边的「应用程序」文件夹，再从「应用程序」或启动台打开。装进去之后才能正常使用，以后也能自动更新。"
+            "value": "你现在是直接在安装盘里打开的。请退出后回到安装盘窗口，把 Amby 拖到右边的「应用程序」文件夹，再从「应用程序」或启动台打开。装进去之后才能正常使用，以后也能自动更新。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You opened MovieClaw directly from the disk image. Quit, return to the disk image window, drag MovieClaw to the Applications folder on the right, then open it from Applications or Launchpad. MovieClaw works properly and updates automatically only after it’s installed."
+            "value": "You opened Amby directly from the disk image. Quit, return to the disk image window, drag Amby to the Applications folder on the right, then open it from Applications or Launchpad. Amby works properly and updates automatically only after it’s installed."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast MovieClaw direkt aus dem Disk-Image geöffnet. Beende MovieClaw und kehre zum Fenster des Disk-Images zurück. Ziehe MovieClaw rechts in den Ordner „Programme“ und öffne es dann aus „Programme“ oder Launchpad. Erst nach der Installation funktioniert MovieClaw richtig und aktualisiert sich automatisch."
+            "value": "Du hast Amby direkt aus dem Disk-Image geöffnet. Beende Amby und kehre zum Fenster des Disk-Images zurück. Ziehe Amby rechts in den Ordner „Programme“ und öffne es dann aus „Programme“ oder Launchpad. Erst nach der Installation funktioniert Amby richtig und aktualisiert sich automatisch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Has abierto MovieClaw directamente desde la imagen de disco. Sal de la app, vuelve a la ventana de la imagen de disco, arrastra MovieClaw a la carpeta Aplicaciones de la derecha y ábrela desde Aplicaciones o Launchpad. MovieClaw solo funciona correctamente y se actualiza automáticamente una vez instalada."
+            "value": "Has abierto Amby directamente desde la imagen de disco. Sal de la app, vuelve a la ventana de la imagen de disco, arrastra Amby a la carpeta Aplicaciones de la derecha y ábrela desde Aplicaciones o Launchpad. Amby solo funciona correctamente y se actualiza automáticamente una vez instalada."
           }
         }
       }
@@ -202360,19 +202360,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You opened MovieClaw from outside Applications (for example, Downloads). Quit, drag it into the Applications folder in Finder, then open it from there. MovieClaw works properly and updates automatically only after it’s installed. It’s currently in:"
+            "value": "You opened Amby from outside Applications (for example, Downloads). Quit, drag it into the Applications folder in Finder, then open it from there. Amby works properly and updates automatically only after it’s installed. It’s currently in:"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast MovieClaw außerhalb des Ordners „Programme“ geöffnet, etwa aus „Downloads“. Beende MovieClaw, ziehe es im Finder in den Ordner „Programme“ und öffne es von dort. Erst nach der Installation funktioniert MovieClaw richtig und aktualisiert sich automatisch. Der aktuelle Speicherort ist:"
+            "value": "Du hast Amby außerhalb des Ordners „Programme“ geöffnet, etwa aus „Downloads“. Beende Amby, ziehe es im Finder in den Ordner „Programme“ und öffne es von dort. Erst nach der Installation funktioniert Amby richtig und aktualisiert sich automatisch. Der aktuelle Speicherort ist:"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Has abierto MovieClaw desde fuera de Aplicaciones (por ejemplo, desde Descargas). Sal de la app, arrástrala a la carpeta Aplicaciones en el Finder y ábrela desde allí. MovieClaw solo funciona correctamente y se actualiza automáticamente una vez instalada. Actualmente está en:"
+            "value": "Has abierto Amby desde fuera de Aplicaciones (por ejemplo, desde Descargas). Sal de la app, arrástrala a la carpeta Aplicaciones en el Finder y ábrela desde allí. Amby solo funciona correctamente y se actualiza automáticamente una vez instalada. Actualmente está en:"
           }
         }
       }
@@ -202684,19 +202684,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatic updates require MovieClaw to be in the Applications folder."
+            "value": "Automatic updates require Amby to be in the Applications folder."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatische Updates erfordern, dass MovieClaw im Applications-Ordner liegt."
+            "value": "Automatische Updates erfordern, dass Amby im Applications-Ordner liegt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las actualizaciones automáticas requieren que MovieClaw esté en la carpeta Aplicaciones."
+            "value": "Las actualizaciones automáticas requieren que Amby esté en la carpeta Aplicaciones."
           }
         }
       }
@@ -203068,31 +203068,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已更新到 MovieClaw %@"
+            "value": "已更新到 Amby %@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已更新到 MovieClaw %@"
+            "value": "已更新到 Amby %@"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Updated to MovieClaw %@"
+            "value": "Updated to Amby %@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf MovieClaw %@ aktualisiert"
+            "value": "Auf Amby %@ aktualisiert"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualizado a MovieClaw %@"
+            "value": "Actualizado a Amby %@"
           }
         }
       }

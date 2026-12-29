@@ -6,7 +6,7 @@ import hashlib
 
 import pytest
 
-from movieclaw_sdk import deps
+from amby_sdk import deps
 
 LZ4 = (
     "lz4-4.4.4-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",

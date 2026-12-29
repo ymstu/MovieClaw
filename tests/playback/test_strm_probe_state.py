@@ -13,20 +13,20 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.i18n.stored import source_render
-from movieclaw_api.services.media_probe import MediaSpec
-from movieclaw_api.services.playback import strm_probe
-from movieclaw_api.services.playback.strm_probe import (
+from amby_api.i18n.stored import source_render
+from amby_api.services.media_probe import MediaSpec
+from amby_api.services.playback import strm_probe
+from amby_api.services.playback.strm_probe import (
     backoff_after,
     ensure_strm_spec,
     probe_file,
     refresh_rewritten_strm,
     strm_target,
 )
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, FileState, LibraryFile, StrmProbeState
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.engine import get_database
+from amby_db.models import FileSource, FileState, LibraryFile, StrmProbeState
+from amby_db.models.base import utcnow
+from amby_db.repositories.library_repo import LibraryRepository
 
 SPEC = MediaSpec(
     resolution="1080p",

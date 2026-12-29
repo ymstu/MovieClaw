@@ -348,7 +348,7 @@ def iter_routes(routes):
 
 def unwrap_envelope(model):
     """ApiResponse[T] → (T, True)；其余原样返回 (model, False)。"""
-    from movieclaw_api.schemas.response import ApiResponse
+    from amby_api.schemas.response import ApiResponse
 
     if isinstance(model, type) and issubclass(model, BaseModel):
         meta = getattr(model, "__pydantic_generic_metadata__", None) or {}
@@ -378,7 +378,7 @@ def is_none_type(tp) -> bool:
 
 
 def main() -> int:
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     routes = []
@@ -592,10 +592,10 @@ def main() -> int:
     # ---- LiveDecodeTests.swift：对真实服务器逐个调用无必填参数的 GET，验证模型能解码 ----
     tests = [
         "// 由 apps/apple/scripts/gen_api.py 生成，勿手改。",
-        "// 需要一台运行中的 MovieClaw；设置环境变量 MC_LIVE=1 才会执行",
+        "// 需要一台运行中的 Amby；设置环境变量 MC_LIVE=1 才会执行",
         "// （xcodebuild 传 TEST_RUNNER_MC_LIVE=1），地址/账号见 LiveServer。",
         "import Testing",
-        "@testable import MovieClaw",
+        "@testable import Amby",
         "",
         '@Suite("生成模型对真实服务器解码", .enabled(if: LiveServer.enabled), .serialized)',
         "struct LiveDecodeTests {",
@@ -616,7 +616,7 @@ def main() -> int:
         )
         tests.append("    }")
     tests.append("}")
-    test_dir = ROOT / "apps/apple/MovieClawTests/Generated"
+    test_dir = ROOT / "apps/apple/AmbyTests/Generated"
     test_dir.mkdir(parents=True, exist_ok=True)
     (test_dir / "LiveDecodeTests.swift").write_text("\n".join(tests) + "\n", encoding="utf-8")
 

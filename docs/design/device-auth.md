@@ -1,4 +1,4 @@
-# movieclaw 设备授权设计（Mac Worker · mclaw CLI · 第三方 Agent）
+# amby 设备授权设计（Mac Worker · mclaw CLI · 第三方 Agent）
 
 > **2026-09-27 更新**：凭证的存储与「谁能批准」已由
 > [login-devices.md](login-devices.md) 取代——令牌落 `login_device` 表、归属批准者
@@ -8,7 +8,7 @@
 > 以新文档为准，配对协议本身（§1、§2）不变。
 
 > 目标：让**任何本机程序**——Mac 转码 Worker、mclaw CLI、用户自己的 Claude Code
-> 或其他 Agent——用同一套流程接入一台用户自部署的 movieclaw，全程不需要抄写
+> 或其他 Agent——用同一套流程接入一台用户自部署的 amby，全程不需要抄写
 > 密钥、不需要把管理员密码交给任何程序。
 >
 > 三条硬要求：
@@ -63,7 +63,7 @@ Mac Worker 尚未正式发版，**不需要保留任何兼容分支**，共享�
 │  ⑤ POST /auth/device/token → 拿到令牌，存本地     │
 └───────────────┬──────────────────────────────────┘
                 │ 人拿着 user_code 走到浏览器
-┌ 浏览器（已登录 movieclaw 的那个人）──────────────┐
+┌ 浏览器（已登录 amby 的那个人）──────────────┐
 │  ④ /settings → 设备 → 看到待批准请求：            │
 │     谁、什么类型、来自哪个 IP、要什么权限、码是多少 │
 │     批准 → 服务端此刻才生成并落库令牌              │
@@ -110,9 +110,9 @@ Mac Worker 尚未正式发版，**不需要保留任何兼容分支**，共享�
 GET  /api/v1/health                                     匿名（已有）
      → {status, service, environment, spec_hash}
      用途：地址可达性验证。不新增接口，也**不给它加版本号**——它是匿名
-     端点，为一句「已连接 movieclaw x.y.z」的文案而向未登录者公开精确
+     端点，为一句「已连接 amby x.y.z」的文案而向未登录者公开精确
      版本，对自部署用户不是好交易；service 字段已经能回答「连上的是不是
-     movieclaw」。
+     amby」。
 
 POST /api/v1/auth/device/authorize                      匿名 + 限流（新增）
      ← {client_type: "worker"|"cli",
@@ -456,10 +456,10 @@ Agent 工作区令牌同样被挡住，这正是想要的：Agent 不该能给�
 
 ```
 未授权                          等待批准                        已授权（稳态）
-┌─── MovieClaw…设置 ───┐  ┌─── MovieClaw…设置 ───┐  ┌─── MovieClaw…设置 ───┐
+┌─── Amby…设置 ───┐  ┌─── Amby…设置 ───┐  ┌─── Amby…设置 ───┐
 │ 连接                  │  │ 授权                  │  │ 连接                  │
 │ ┌──────────────────┐ │  │ ┌──────────────────┐ │  │ ┌──────────────────┐ │
-│ │movieclaw 地址 […]│ │  │ │在浏览器中核对    │ │  │ │服务器  10.1.1.5:…│ │
+│ │amby 地址 […]│ │  │ │在浏览器中核对    │ │  │ │服务器  10.1.1.5:…│ │
 │ └──────────────────┘ │  │ │   A1B2-C3D4      │ │  │ ├──────────────────┤ │
 │ 请填局域网地址和端口。 │  │ │ 10.1.1.5:3000/…  │ │  │ │状态    ● 已连接  │ │
 │ 转码要来回传输大量视频 │  │ ├──────────────────┤ │  │ └──────────────────┘ │
@@ -553,14 +553,14 @@ worker_token 的三态语义**全部删除**。
 
 ```
 $ mclaw login --server http://10.1.1.5:3000
-✓ 已连接 movieclaw
+✓ 已连接 amby
 
 请在浏览器打开：http://10.1.1.5:3000/activate
 核对配对码：      MCLW-7F3K
 
 ⠋ 等待批准…（5 分钟内有效）
 ✓ 已授权：claude-code@Yi的Mac-mini（权限 operate）
-  凭证已写入 ~/.config/movieclaw/credentials（0600）
+  凭证已写入 ~/.config/amby/credentials（0600）
 ```
 
 - **`--password` 废弃**。密码只在浏览器里用。TTY 下也不再提供密码登录路径。
@@ -569,7 +569,7 @@ $ mclaw login --server http://10.1.1.5:3000
 - `client_name` 默认取 `<程序名>@<主机名>`，可用 `--name` 覆盖。
 - 非 TTY（脚本 / CI）执行 `login` 直接以用法错误退出并提示：
   设备流需要人在浏览器确认，无人值守场景请在网页手工创建令牌后用
-  `MOVIECLAW_TOKEN` 注入。
+  `AMBY_TOKEN` 注入。
 - `logout` 先用本地令牌在服务端注销自己（`DELETE /auth/devices/current`——所有凭证都能
   注销自己，见 login-devices.md §3），再删本地凭证；服务器连不上时只删本地，并提示去网页
   设备页注销。
@@ -583,19 +583,19 @@ $ mclaw login --server http://10.1.1.5:3000
 优先级：--flag  >  环境变量  >  用户级配置  >  机器级配置  >  报错
 
 用户级（凭证只在这里）
-  Linux/macOS  ~/.config/movieclaw/          目录 0700
-  Windows      %APPDATA%\movieclaw\
+  Linux/macOS  ~/.config/amby/          目录 0700
+  Windows      %APPDATA%\amby\
     config.toml        [contexts.*] 服务器地址、默认上下文      0600
     credentials        按 server 分键的令牌（JSON）              0600
 
 机器级（只放地址，绝不放凭证）
-  Linux/macOS  /etc/movieclaw/config.toml
-  Windows      %PROGRAMDATA%\movieclaw\config.toml
+  Linux/macOS  /etc/amby/config.toml
+  Windows      %PROGRAMDATA%\amby\config.toml
 ```
 
 `core/config.py` 的 `credentials` 从存会话 Cookie 改为按 server 分键存令牌
 （文件名不变——改名只会留下一个装着废弃 Cookie 的旧文件）；`core/http.py`
-的凭证通道收敛为一条：`MOVIECLAW_TOKEN` > credentials 里该 server 的令牌，
+的凭证通道收敛为一条：`AMBY_TOKEN` > credentials 里该 server 的令牌，
 Cookie 通道整个删除。
 
 ### 6.2.1 无人值守环境：环境变量授权
@@ -605,8 +605,8 @@ Cookie 通道整个删除。
 另一条路，两个环境变量：
 
 ```
-MOVIECLAW_SERVER=http://192.168.1.10:3000
-MOVIECLAW_TOKEN=mclaw_...
+AMBY_SERVER=http://192.168.1.10:3000
+AMBY_TOKEN=mclaw_...
 ```
 
 令牌在网页「设置 → 设备 → 手工创建令牌」里签发（`POST /auth/tokens`，
@@ -615,7 +615,7 @@ MOVIECLAW_TOKEN=mclaw_...
 
 这条通道的三个性质是刻意的：
 
-1. **完全不落盘**。`MOVIECLAW_TOKEN` 命中时 CLI 根本不去读凭证文件
+1. **完全不落盘**。`AMBY_TOKEN` 命中时 CLI 根本不去读凭证文件
    （`internal/api.TokenFor`），所以只读文件系统、没有 `$HOME`、`$HOME` 每次都变的
    容器里都能跑，也不会触发凭证文件的权限自检。产品内 Agent 的工作区走的正是
    这条路（`api/routes/agent.py`）。
@@ -629,12 +629,12 @@ MOVIECLAW_TOKEN=mclaw_...
 
 | 现象 | 根因 | 处理 |
 |---|---|---|
-| 配对成功了，身份却还是老的 | 环境变量优先级高于凭证文件，新令牌被完全遮蔽，且全程无报错 | `login` 在 `MOVIECLAW_TOKEN` 存在时直接以用法错误退出，让用户先 unset |
+| 配对成功了，身份却还是老的 | 环境变量优先级高于凭证文件，新令牌被完全遮蔽，且全程无报错 | `login` 在 `AMBY_TOKEN` 存在时直接以用法错误退出，让用户先 unset |
 | `logout` 之后命令照样能跑 | 删的是凭证文件，环境变量还在 | `logout` 额外提示该 unset 哪个变量 |
 | 401 之后照着提示去配对，白跑一趟 | 「请先执行 mclaw login」对环境变量凭证是错的下一步 | 401 的 hint 按凭证来源分流：环境变量在场时改为提示检查令牌本身或它是否已被吊销 |
 
 排查当前到底用的是哪套地址和凭证，一律看 `mclaw status` 的 `credential` 一行——
-它会如实回答是「环境变量 MOVIECLAW_TOKEN」还是某个凭证文件路径。
+它会如实回答是「环境变量 AMBY_TOKEN」还是某个凭证文件路径。
 
 ### 6.3 四个必须处理的工程陷阱
 
@@ -670,7 +670,7 @@ CI 里，每多一个运行时前置就多一批装不上的人。
 
 ### 6.5 第一次配对：地址从哪来
 
-装好之后用户面对的第一个问题是「我的 movieclaw 在哪」。三条路，优先级从高到低：
+装好之后用户面对的第一个问题是「我的 amby 在哪」。三条路，优先级从高到低：
 
 ```
 mclaw login --server http://192.168.1.10:3000   # 知道地址，一步到位
@@ -681,12 +681,12 @@ mclaw login                                      # 不知道，先在局域网�
 Jellyfin 发现应答），把回应的地址列出来让用户确认：
 
 ```
-未指定服务器地址，正在局域网内查找 movieclaw…
-✓ 找到 MovieClaw（http://192.168.1.10:3000）
+未指定服务器地址，正在局域网内查找 amby…
+✓ 找到 Amby（http://192.168.1.10:3000）
   使用这台吗？ [Y/n]
 ```
 
-找到多台就列序号让选。**找到之后必须先打一次 `/health` 确认 `service == "movieclaw"`**：
+找到多台就列序号让选。**找到之后必须先打一次 `/health` 确认 `service == "amby"`**：
 局域网里的真 Jellyfin 会应答同一句问询，不确认就会拿着它的地址去配对，得到一串
 看不懂的 404。
 
@@ -700,7 +700,7 @@ Jellyfin 发现应答），把回应的地址列出来让用户确认：
 4. UDP 7359 被别的程序占了。
 
 非 TTY 环境下完全不做发现：要选、要确认，零交互原则下没有意义
-（无人值守场景走 `MOVIECLAW_TOKEN` 注入）。
+（无人值守场景走 `AMBY_TOKEN` 注入）。
 
 明确指了一个不存在的上下文（`--context 打错的名字`）时**不退回发现**：
 用户说的是明确的东西，猜一台机器给他比报错更糟。
@@ -712,7 +712,7 @@ Jellyfin 发现应答），把回应的地址列出来让用户确认：
 | | mclaw CLI | Mac Worker |
 |---|---|---|
 | 触发 | 没有地址时自动 | 按钮 + 地址为空时自动 |
-| 拿到地址后 | 自己打 `/health` 确认是 movieclaw | **不确认**——紧接着的「验证连接」就是同一个检查，结论直接显示在窗口里 |
+| 拿到地址后 | 自己打 `/health` 确认是 amby | **不确认**——紧接着的「验证连接」就是同一个检查，结论直接显示在窗口里 |
 | 结果去向 | 确认后直接进入配对 | **只填进输入框**，由用户过目后自己点主按钮 |
 
 Worker 不直接采用发现结果，是因为服务端优先返回的是用户为播放器配的「对外
@@ -783,13 +783,13 @@ CLI 独立发版后「CLI 版本 ≠ 服务端版本」成为常态，`docs/desi
 创建成功后给的是**可直接粘贴的两行环境变量**，不是一个裸令牌：
 
 ```
-MOVIECLAW_SERVER=https://movieclaw.example.com
-MOVIECLAW_TOKEN=mclaw_...
+AMBY_SERVER=https://amby.example.com
+AMBY_TOKEN=mclaw_...
 ```
 
 三个细节都是有代价的选择：
 
-- **地址和令牌一起给**。用户接下来要做的事是「让那台机器连上这台 movieclaw」，
+- **地址和令牌一起给**。用户接下来要做的事是「让那台机器连上这台 amby」，
   两样缺一不可；只给令牌等于把找地址这一步留给用户，而地址恰恰是自部署里最容易
   填错的东西。
 - **`KEY=value` 而不是 `export KEY=...`**。同一份文本要能同时用在 `.env`、
@@ -830,7 +830,7 @@ CLI 全部报 401，而他不会把这两件事联系起来，只会认为改密
 把不认识的设备吊销掉。因此列表要能回答「这是什么、什么时候活跃过」，
 并把吊销做成一次点击（§7）。安全兜底靠**可见 + 可吊销**，不靠连坐。
 
-**明确不解决的**：本机上已经能读到 `~/.config/movieclaw/credentials` 的进程，
+**明确不解决的**：本机上已经能读到 `~/.config/amby/credentials` 的进程，
 就等于持有该令牌。这是所有 CLI 的共同边界（gh、gcloud、aws 皆然），对策是文件
 权限位、形态上限与可吊销，而不是加密——本机加密只能防到不会读文件的人。
 
@@ -922,7 +922,7 @@ Mac Worker 的改动（`DevicePairing.swift`、设置窗重写、握手改 Beare
   只需两处加法，不需要推翻。
 - **不为发现新开协议或新开端口**。`mclaw login` 的局域网自动发现改为复用服务端
   **已经在应答**的那条通道：UDP 7359 上的 Jellyfin 发现协议
-  （当时的 `src/movieclaw_jellyfin/udp.py`；2026-10 起改为自家协议，见 lan-discovery.md）。客户端广播一句 `who is JellyfinServer?`，
+  （当时的 `src/amby_jellyfin/udp.py`；2026-10 起改为自家协议，见 lan-discovery.md）。客户端广播一句 `who is JellyfinServer?`，
   服务端回的 `Address` 就是 web 端口的完整地址。代价是客户端约 130 行 Go，
   服务端零改动（详见 §6.5）——比另起 mDNS 或自定义应答器低一个数量级。
 

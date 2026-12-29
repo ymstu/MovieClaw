@@ -1,10 +1,10 @@
 #!/bin/zsh
 # 打 Mac 版 App 的发行包，单独发 macos-vX.Y.Z GitHub Release（apple-release.yml；本机手工发版同用）。
 #
-# 与转码器（macos/MovieClawTranscoder/scripts/package-app.sh）同一套签名与公证约定：
-#   - MOVIECLAW_SIGNING_IDENTITY：「Developer ID Application: …」；不给则 ad-hoc 签名（只能自己机器上用）
-#   - 公证凭证二选一，都不给就不公证：MOVIECLAW_NOTARY_PROFILE（本机 notarytool 存的凭证名），
-#     或 MOVIECLAW_NOTARY_KEY_PATH / _KEY_ID / _ISSUER（App Store Connect API 密钥，流水线用）
+# 与转码器（macos/AmbyTranscoder/scripts/package-app.sh）同一套签名与公证约定：
+#   - AMBY_SIGNING_IDENTITY：「Developer ID Application: …」；不给则 ad-hoc 签名（只能自己机器上用）
+#   - 公证凭证二选一，都不给就不公证：AMBY_NOTARY_PROFILE（本机 notarytool 存的凭证名），
+#     或 AMBY_NOTARY_KEY_PATH / _KEY_ID / _ISSUER（App Store Connect API 密钥，流水线用）
 #   - SIGNING_KEYCHAIN：签名证书所在的钥匙串（流水线的临时钥匙串；本机不用给）
 #
 # 版本号与 iPhone 版一样是 App 自己的（project.yml 的 MARKETING_VERSION），不跟服务端发版 tag 走；
@@ -17,15 +17,15 @@
 #
 # 可选环境变量：MC_BUILD_NUMBER（构建号）、MC_MAC_OUT（输出目录，默认 build-macapp，已被 git 忽略）、
 #   MC_SPM（共享的 Swift 包缓存目录，同 build-unsigned-ipa.sh）
-# 编的是 MovieClawMacDirect 目标（GitHub 直接分发版，带 Sparkle 自动更新）；商店版走 release.sh --mac。
+# 编的是 AmbyMacDirect 目标（GitHub 直接分发版，带 Sparkle 自动更新）；商店版走 release.sh --mac。
 # 更新包签名：SPARKLE_ED_PRIVATE_KEY（EdDSA 私钥，流水线的仓库密钥）；不给就不签（App 不会接受没签的更新包）。
-#   本机发版从钥匙串取（generate_keys --account movieclaw 生成时存的）：
-#   SPARKLE_ED_PRIVATE_KEY="$(security find-generic-password -s https://sparkle-project.org -a movieclaw -w)"
+#   本机发版从钥匙串取（generate_keys --account amby 生成时存的）：
+#   SPARKLE_ED_PRIVATE_KEY="$(security find-generic-password -s https://sparkle-project.org -a amby -w)"
 #   签完用 App 里的公钥（SUPublicEDKey）再验一遍，对不上就失败。
 # 产物（文件名固定，官网下载清单按它识别）：
-#   $MC_MAC_OUT/MovieClaw-macos-arm64.dmg        给人下载安装：打开是「拖到应用程序」的窗口（布局见 scripts/dmg/），DMG 本身也签名、公证
-#   $MC_MAC_OUT/MovieClaw-macos-arm64.zip        给 App 自动更新用的更新包（不用挂载，替换更快）
-#   $MC_MAC_OUT/MovieClaw-macos-arm64.zip.edsig  更新包的 EdDSA 签名，随 Release 上传，写进 downloads.json
+#   $MC_MAC_OUT/Amby-macos-arm64.dmg        给人下载安装：打开是「拖到应用程序」的窗口（布局见 scripts/dmg/），DMG 本身也签名、公证
+#   $MC_MAC_OUT/Amby-macos-arm64.zip        给 App 自动更新用的更新包（不用挂载，替换更快）
+#   $MC_MAC_OUT/Amby-macos-arm64.zip.edsig  更新包的 EdDSA 签名，随 Release 上传，写进 downloads.json
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,14 +35,14 @@ scripts/prepare-project.py
 
 out="${MC_MAC_OUT:-build-macapp}"
 build="${MC_BUILD_NUMBER:-$(date -u +%Y%m%d%H%M)}"
-identity="${MOVIECLAW_SIGNING_IDENTITY:--}"
-zip_name="MovieClaw-macos-arm64.zip"
-dmg_name="MovieClaw-macos-arm64.dmg"
+identity="${AMBY_SIGNING_IDENTITY:--}"
+zip_name="Amby-macos-arm64.zip"
+dmg_name="Amby-macos-arm64.dmg"
 mkdir -p "$out"
 echo "编译 Mac 版（构建号 $build，提交 $(git rev-parse --short HEAD)，完整日志：$out/build.log）…"
 
 # ad-hoc 签名编译：不要开发者团队，也不注入调试权限（理由见文件头）。arm64：嵌入的 FFmpeg 等动态库只有 Apple 芯片切片
-if ! xcodebuild -project MovieClaw.xcodeproj -scheme MovieClawMacDirect -configuration Release \
+if ! xcodebuild -project Amby.xcodeproj -scheme AmbyMacDirect -configuration Release \
   -destination "generic/platform=macOS" -derivedDataPath "$out/DerivedData" \
   -clonedSourcePackagesDirPath "${MC_SPM:-$HOME/workspace/.mc-ios-spm}" -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
@@ -54,16 +54,16 @@ if ! xcodebuild -project MovieClaw.xcodeproj -scheme MovieClawMacDirect -configu
   exit 1
 fi
 
-built="$out/DerivedData/Build/Products/Release/MovieClaw.app"
-app="$out/MovieClaw.app"
+built="$out/DerivedData/Build/Products/Release/Amby.app"
+app="$out/Amby.app"
 rm -rf "$app" "$out/$zip_name" "$out/$dmg_name"
 ditto "$built" "$app"
 
 # App 的权限声明：Mac 版的沙盒与网络进出写在构建设置里（project.yml 的 ENABLE_APP_SANDBOX 等），
 # 由 Xcode 在有开发者团队的签名时生成；这里没有团队，照同一份构建设置按 Xcode 的对应关系生成，
 # 不另维护一份权限文件。脚本还不认识的权限类设置一旦打开就报错，免得发出去的包悄悄少了权限
-entitlements="$out/MovieClaw.entitlements"
-settings="$(xcodebuild -project MovieClaw.xcodeproj -scheme MovieClawMacDirect -configuration Release -clonedSourcePackagesDirPath "${MC_SPM:-$HOME/workspace/.mc-ios-spm}" -onlyUsePackageVersionsFromResolvedFile -showBuildSettings 2>/dev/null)"
+entitlements="$out/Amby.entitlements"
+settings="$(xcodebuild -project Amby.xcodeproj -scheme AmbyMacDirect -configuration Release -clonedSourcePackagesDirPath "${MC_SPM:-$HOME/workspace/.mc-ios-spm}" -onlyUsePackageVersionsFromResolvedFile -showBuildSettings 2>/dev/null)"
 setting() { awk -F' = ' -v key="$1" '{ sub(/^ +/, "", $1) } $1 == key { print $2; exit }' <<<"$settings"; }
 unknown="$(awk -F' = ' '{ sub(/^ +/, "", $1) }
   $1 ~ /^(ENABLE_RESOURCE_ACCESS_|RUNTIME_EXCEPTION_|ENABLE_FILE_ACCESS_|ENABLE_USER_SELECTED_FILES|AUTOMATION_APPLE_EVENTS)/ &&
@@ -129,17 +129,17 @@ echo "已签名：$app（$( [ "$identity" = "-" ] && echo "ad-hoc" || echo "$ide
 # 公证（可选），做法与转码器一致：提交 → 等结果 → 票据钉进去 → 按 Gatekeeper 的口径复核。
 # App 和 DMG 各公证一次：App 钉了票据，从更新包（zip）里装出来的才能离线通过；DMG 钉了票据，断网打开安装盘也不会被拦
 notarize=0
-if [ -n "${MOVIECLAW_NOTARY_PROFILE:-}" ]; then
+if [ -n "${AMBY_NOTARY_PROFILE:-}" ]; then
   notarize=1
-  notary_auth=(--keychain-profile "$MOVIECLAW_NOTARY_PROFILE")
-elif [ -n "${MOVIECLAW_NOTARY_KEY_PATH:-}" ]; then
+  notary_auth=(--keychain-profile "$AMBY_NOTARY_PROFILE")
+elif [ -n "${AMBY_NOTARY_KEY_PATH:-}" ]; then
   notarize=1
-  notary_auth=(--key "$MOVIECLAW_NOTARY_KEY_PATH"
-    --key-id "${MOVIECLAW_NOTARY_KEY_ID:?配置了 MOVIECLAW_NOTARY_KEY_PATH 但缺少 MOVIECLAW_NOTARY_KEY_ID}"
-    --issuer "${MOVIECLAW_NOTARY_ISSUER:?配置了 MOVIECLAW_NOTARY_KEY_PATH 但缺少 MOVIECLAW_NOTARY_ISSUER}")
+  notary_auth=(--key "$AMBY_NOTARY_KEY_PATH"
+    --key-id "${AMBY_NOTARY_KEY_ID:?配置了 AMBY_NOTARY_KEY_PATH 但缺少 AMBY_NOTARY_KEY_ID}"
+    --issuer "${AMBY_NOTARY_ISSUER:?配置了 AMBY_NOTARY_KEY_PATH 但缺少 AMBY_NOTARY_ISSUER}")
 fi
 if [ "$notarize" = 1 ] && [ "$identity" = "-" ]; then
-  echo "错误：配置了公证凭证，但当前是 ad-hoc 签名。公证要求 Developer ID 签名（MOVIECLAW_SIGNING_IDENTITY）" >&2
+  echo "错误：配置了公证凭证，但当前是 ad-hoc 签名。公证要求 Developer ID 签名（AMBY_SIGNING_IDENTITY）" >&2
   exit 1
 fi
 notary_dir="$(mktemp -d)"
@@ -174,7 +174,7 @@ if [ "$notarize" = 1 ]; then
   spctl --assess --type execute --verbose=2 "$app"
   echo "App 已公证并钉入票据"
 elif [ "$identity" = "-" ]; then
-  echo "⚠️  ad-hoc 签名：只能在本机用，别人下载后会被系统拦下。发行请给 MOVIECLAW_SIGNING_IDENTITY 与公证凭证" >&2
+  echo "⚠️  ad-hoc 签名：只能在本机用，别人下载后会被系统拦下。发行请给 AMBY_SIGNING_IDENTITY 与公证凭证" >&2
 else
   echo "⚠️  已用 Developer ID 签名但没有公证：别人下载后首次打开仍会被系统拦下" >&2
 fi
@@ -207,7 +207,7 @@ fi
 tiffutil -cathidpicheck scripts/dmg/background.png scripts/dmg/background@2x.png -out "$notary_dir/background.tiff" >/dev/null
 dmgbuild -s scripts/dmg/settings.py \
   -D app="$app" -D background="$notary_dir/background.tiff" -D icon="$app/Contents/Resources/AppIcon.icns" \
-  "MovieClaw $version" "$out/$dmg_name" >"$out/dmg.log" 2>&1 || { cat "$out/dmg.log" >&2; echo "错误：生成 DMG 失败" >&2; exit 1; }
+  "Amby $version" "$out/$dmg_name" >"$out/dmg.log" 2>&1 || { cat "$out/dmg.log" >&2; echo "错误：生成 DMG 失败" >&2; exit 1; }
 if [ "$identity" != "-" ]; then
   # DMG 只签名不加 Hardened Runtime（那是给可执行文件的）
   dmg_sign=(--force --timestamp --sign "$identity")

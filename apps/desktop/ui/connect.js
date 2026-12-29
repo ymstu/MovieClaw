@@ -22,10 +22,10 @@ function setStatusKey(key, cls, params = {}) {
 
 function renderLangOptions() {
   const select = document.getElementById('connect-lang');
-  if (!select || typeof MovieClawI18n === 'undefined') return;
-  const current = MovieClawI18n.getPreference();
+  if (!select || typeof AmbyI18n === 'undefined') return;
+  const current = AmbyI18n.getPreference();
   select.replaceChildren();
-  for (const [value, label] of MovieClawI18n.getLanguageOptions()) {
+  for (const [value, label] of AmbyI18n.getLanguageOptions()) {
     const opt = document.createElement('option');
     opt.value = value;
     opt.textContent = label;
@@ -85,7 +85,7 @@ async function doDiscover() {
         const row = document.createElement('button');
         row.className = 'btn btn-secondary';
         row.style.textAlign = 'left';
-        row.textContent = `${server.name || 'MovieClaw'} · ${server.url} · ${server.version || '?'}`;
+        row.textContent = `${server.name || 'Amby'} · ${server.url} · ${server.version || '?'}`;
         row.addEventListener('click', () => selectServer(server.url));
         list.appendChild(row);
       });
@@ -104,9 +104,9 @@ function selectServer(url) {
 
 renderLangOptions();
 document.getElementById('connect-lang')?.addEventListener('change', e => {
-  MovieClawI18n.setPreference(e.target.value);
+  AmbyI18n.setPreference(e.target.value);
 });
-MovieClawI18n?.onChange(() => {
+AmbyI18n?.onChange(() => {
   renderLangOptions();
   if (lastStatus?.key) {
     setStatusKey(lastStatus.key, lastStatus.cls, lastStatus.params);
@@ -120,5 +120,5 @@ document.getElementById('server-url').addEventListener('keydown', e => {
 document.getElementById('btn-connect').addEventListener('click', doConnect);
 document.getElementById('btn-probe').addEventListener('click', doProbe);
 document.getElementById('btn-discover').addEventListener('click', doDiscover);
-MovieClawI18n?.syncToNative();
+AmbyI18n?.syncToNative();
 loadSaved().then(() => callTauri('native_ready')).catch(() => {});

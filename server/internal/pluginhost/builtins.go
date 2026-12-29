@@ -7,8 +7,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // Built-in plugin IDs. Built-in plugins are compiled into the binary, do not
@@ -36,7 +36,7 @@ func float64Ptr(v float64) *float64 { return &v }
 func builtinDefinitions() []builtinDefinition {
 	qbit := Manifest{
 		Schema: 1, ID: BuiltinQBittorrent, Name: "qBittorrent 下载器", Version: "1.0.0",
-		Publisher:   "MovieClaw",
+		Publisher:   "Amby",
 		Description: "接入 qBittorrent：提交、查询、删除下载任务，同步做种状态",
 		Permissions: Permissions{
 			HTTP:       &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "POST"}},
@@ -45,7 +45,7 @@ func builtinDefinitions() []builtinDefinition {
 	}
 	transmission := Manifest{
 		Schema: 1, ID: BuiltinTransmission, Name: "Transmission 下载器", Version: "1.0.0",
-		Publisher:   "MovieClaw",
+		Publisher:   "Amby",
 		Description: "接入 Transmission：提交、查询、删除下载任务，同步做种状态",
 		Permissions: Permissions{
 			HTTP:       &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "POST"}},
@@ -54,7 +54,7 @@ func builtinDefinitions() []builtinDefinition {
 	}
 	clouddrive2 := Manifest{
 		Schema: 1, ID: BuiltinCloudDrive2, Name: "CloudDrive2 离线下载", Version: "1.0.0",
-		Publisher:   "MovieClaw",
+		Publisher:   "Amby",
 		Description: "接入 CloudDrive2：提交磁力离线下载、查询进度、删除离线任务",
 		Permissions: Permissions{
 			HTTP:       &HTTPPermission{Domains: []string{"*"}, Methods: []string{"POST"}},
@@ -63,7 +63,7 @@ func builtinDefinitions() []builtinDefinition {
 	}
 	nanshareRe0 := Manifest{
 		Schema: 1, ID: BuiltinNanShareRe0, Name: "Re0 资源（NanShare）", Version: "1.0.0",
-		Publisher:   "MovieClaw",
+		Publisher:   "Amby",
 		Description: "通过 NanShare 后端查询 Re0 资源，复用已授权的 Re0 账号与网盘能力（只读搜索）",
 		Permissions: Permissions{
 			HTTP: &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "POST"}},
@@ -78,7 +78,7 @@ func builtinDefinitions() []builtinDefinition {
 	}
 	pansou := Manifest{
 		Schema: 1, ID: BuiltinPanSou, Name: "盘搜资源（PanSou）", Version: "1.0.0",
-		Publisher:   "MovieClaw",
+		Publisher:   "Amby",
 		Description: "通过 PanSou 聚合搜索网盘资源，可配置查询的网盘类型（只读搜索）",
 		Permissions: Permissions{
 			HTTP: &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET"}},
@@ -91,7 +91,7 @@ func builtinDefinitions() []builtinDefinition {
 	}
 	strm := Manifest{
 		Schema: 1, ID: BuiltinStrmPrefetch, Name: "网盘规格预探", Version: "1.2.1",
-		Publisher:   "MovieClaw",
+		Publisher:   "Amby",
 		Description: "提前在后台探好网盘（strm）条目的格式与音轨字幕：首播不用现等，详情页直接有规格；看到下一集、收藏、打开详情时优先探",
 		Permissions: Permissions{
 			HTTP: &HTTPPermission{Domains: []string{"*"}, Methods: []string{"GET", "HEAD"}},

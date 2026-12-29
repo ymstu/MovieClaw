@@ -2,7 +2,7 @@ import { Theme } from '../theme/AppTheme';
 import { AppModel } from '../common/AppModel';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { RemoteImage } from '../common/RemoteImage';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   FacetValueView,
   LibraryFacetsView,
@@ -513,7 +513,7 @@ export class LibraryFilter {
 // MARK: - 条件展开取数（墙 / 索引 / facet / 放宽建议共用同一份展开，保证口径一致）
 
 /** 海报墙条目（GET /libraries/{id}/items 带全部筛选参数） */
-export async function fetchWallItems(api: MovieClawApi, libraryId: number, filter: LibraryFilter,
+export async function fetchWallItems(api: AmbyApi, libraryId: number, filter: LibraryFilter,
   sort: string | null, order: string | null, limit: number, offset: number,
   identity?: string): Promise<LibraryItemView[]> {
   return api.libraryItemsList(libraryId, sort ?? undefined, order ?? undefined, limit, offset, identity ?? undefined,
@@ -523,7 +523,7 @@ export async function fetchWallItems(api: MovieClawApi, libraryId: number, filte
 }
 
 /** A–Z 跳转索引（order 必须与取墙时同一个值，offset 才对得上） */
-export async function fetchWallIndex(api: MovieClawApi, libraryId: number, filter: LibraryFilter,
+export async function fetchWallIndex(api: AmbyApi, libraryId: number, filter: LibraryFilter,
   sort: string | null, order: string | null): Promise<LibraryIndexEntryView[]> {
   return api.uiLibraryItemsIndex(libraryId, sort ?? undefined, order ?? undefined, filter.qG(), filter.qC(), filter.qD(),
     filter.watch ?? undefined, filter.ratingGte ?? undefined, filter.qRt(), filter.qLang(), filter.qRes(),
@@ -531,7 +531,7 @@ export async function fetchWallIndex(api: MovieClawApi, libraryId: number, filte
 }
 
 /** 筛选面板候选值与计数（allTiers=false 只算一级四维） */
-export async function fetchWallFacets(api: MovieClawApi, libraryId: number, filter: LibraryFilter,
+export async function fetchWallFacets(api: AmbyApi, libraryId: number, filter: LibraryFilter,
   allTiers: boolean): Promise<LibraryFacetsView> {
   return api.libraryItemsFacets(libraryId, allTiers ? 'all' : undefined, filter.qG(), filter.qC(),
     filter.qD(), filter.watch ?? undefined, filter.ratingGte ?? undefined, filter.qRt(), filter.qLang(), filter.qRes(),
@@ -539,7 +539,7 @@ export async function fetchWallFacets(api: MovieClawApi, libraryId: number, filt
 }
 
 /** 筛空时的放宽建议：服务端只返回救得回内容的条件 */
-export async function fetchWallRelax(api: MovieClawApi, libraryId: number,
+export async function fetchWallRelax(api: AmbyApi, libraryId: number,
   filter: LibraryFilter): Promise<LibraryRelaxView> {
   return api.libraryItemsRelax(libraryId, filter.qG(), filter.qC(), filter.qD(), filter.watch ?? undefined,
     filter.ratingGte ?? undefined, filter.qRt(), filter.qLang(), filter.qRes(), filter.hdr ?? undefined,

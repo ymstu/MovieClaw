@@ -9,7 +9,7 @@ import (
 
 func TestOpenAppliesBaselineAndVerifiesPragmas(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "movieclaw.db")
+	path := filepath.Join(t.TempDir(), "amby.db")
 	database, err := Open(ctx, path, 32)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -98,7 +98,7 @@ func TestOpenAppliesBaselineAndVerifiesPragmas(t *testing.T) {
 
 func TestUnknownAlembicRevisionRejected(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "movieclaw.db")
+	path := filepath.Join(t.TempDir(), "amby.db")
 	database, err := Open(ctx, path, 16)
 	if err != nil {
 		t.Fatal(err)

@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // ScanSummary mirrors the Python scan summary payload persisted on the job.
@@ -69,7 +69,7 @@ var (
 		".jpg": true, ".jpeg": true, ".png": true, ".webp": true, ".gif": true, ".bmp": true, ".avif": true,
 	}
 	scanSystemDirs = map[string]bool{
-		"@eadir": true, ".deletedbytmm": true, ".movieclaw-trash": true, ".thumbnails": true,
+		"@eadir": true, ".deletedbytmm": true, ".amby-trash": true, ".thumbnails": true,
 		".picasaoriginals": true, "metadata": true, ".actors": true, "lost+found": true,
 		"#recycle": true, "$recycle.bin": true, "system volume information": true,
 	}

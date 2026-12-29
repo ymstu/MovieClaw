@@ -2,7 +2,7 @@
 
 ## 失败是发布门禁，不是 annotation
 
-候选 `0e2e72ff2c999ae3b4973b429521e1a78e80cde7` 的 [CI run 44140348464](https://github.com/movieclaw/MovieClaw/actions/runs/44140348464) 中，Python 3/3 job `134241215696` 的 Test 步骤 exit 1：
+候选 `0e2e72ff2c999ae3b4973b429521e1a78e80cde7` 的 [CI run 44140348464](https://github.com/amby/Amby/actions/runs/44140348464) 中，Python 3/3 job `134241215696` 的 Test 步骤 exit 1：
 
 ```text
 FAILED tests/api/test_offline_download.py::test_export_tail_streams_while_transcoding
@@ -20,7 +20,7 @@ ExportStreamAborted: 离线导出 tailtest 产物不完整
 
 原用例的两次 0.5 秒 sleep 并不能禁止这个交错；增加 sleep 或把测试判为 flaky 都不修复真实行为。
 
-`src/movieclaw_api/services/offline/exports.py` 在 `v0.50.0..0e2e72f` 无差异，最后一次修改均为 `a2dca09d5f01d353783516c22b9129cf974e5303`。原 tailtest 在本轮未修改。此竞态在正式版也存在，与 P2 合成 GPU 校验脚本无调用关系。
+`src/amby_api/services/offline/exports.py` 在 `v0.50.0..0e2e72f` 无差异，最后一次修改均为 `a2dca09d5f01d353783516c22b9129cf974e5303`。原 tailtest 在本轮未修改。此竞态在正式版也存在，与 P2 合成 GPU 校验脚本无调用关系。
 
 新增 HTTP 回归 `test_export_tail_completion_between_eof_and_state_check` 使用真实临时文件、数据库、认证与下载路由。只在文件读取边界插入确定性交错：先从真实句柄读出空字节，再追加尾段并标 DONE，然后返回这次旧 EOF；不靠调度概率或 sleep。完整尾段预期返回精确 3000 字节与原 ETag；缺失 / 少一段的负例仍要求原 `ExportStreamAborted`，并限制读取次数，防止忙等。
 
@@ -35,4 +35,4 @@ ExportStreamAborted: 离线导出 tailtest 产物不完整
 
 本地 Ruff / diff-check 通过；这不替代最终提交的 Linux 全量与 Apple 必需检查。正式版基线能复现也不使本次红 CI 自动放行；最终 head 必须重新通过 CI 与独立复审。Linux GPU / 真机硬件 P1 仍未关闭，详见 `hardware-gate.md`。
 
-原始证据：`/private/tmp/movieclaw-release-20261118-a8LBTT/ci-0e-python3.log`、`tail-race-red.log`、`tail-race-v050-red.log`、`tail-green.log`、`tail-green.xml`、`tail-packaged.log`、`tail-packaged.xml`、`build-tail-fix.log`、`artifacts-tail-fix/`、`packaged-tail-fix-smoke.log`。临时基线只复制新测试，不改正式版生产模块。
+原始证据：`/private/tmp/amby-release-20261118-a8LBTT/ci-0e-python3.log`、`tail-race-red.log`、`tail-race-v050-red.log`、`tail-green.log`、`tail-green.xml`、`tail-packaged.log`、`tail-packaged.xml`、`build-tail-fix.log`、`artifacts-tail-fix/`、`packaged-tail-fix-smoke.log`。临时基线只复制新测试，不改正式版生产模块。

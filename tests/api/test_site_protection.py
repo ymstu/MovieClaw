@@ -13,14 +13,14 @@ from dataclasses import dataclass
 import pytest
 import pytest_asyncio
 
-import movieclaw_api.services.site_search as site_search
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.site_search import search_all_sites
-from movieclaw_api.services.subscription.matching import drop_protected_sites
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import AuthType, SiteCredential, SiteTorrent, TorrentSource
-from movieclaw_tracker.models import SearchQuery, SearchResult, TorrentListItem
+import amby_api.services.site_search as site_search
+from amby_api.core.config import get_settings
+from amby_api.services.site_search import search_all_sites
+from amby_api.services.subscription.matching import drop_protected_sites
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import AuthType, SiteCredential, SiteTorrent, TorrentSource
+from amby_tracker.models import SearchQuery, SearchResult, TorrentListItem
 
 
 @dataclass

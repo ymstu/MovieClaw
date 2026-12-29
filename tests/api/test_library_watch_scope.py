@@ -26,18 +26,18 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.ingest as ingest_mod
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.library.watch as watch_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import Library, LibraryFile
-from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.tmdb import TmdbClient
+import amby_api.services.library.ingest as ingest_mod
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.library.watch as watch_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.core.config import get_settings
+from amby_api.services.library.scan import scan_library
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import Library, LibraryFile
+from amby_db.repositories.library_file_repo import LibraryFileRepository
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 

@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"net/http"
 
-	"github.com/movieclaw/movieclaw/server/internal/downloaders"
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/downloaders"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/pluginhost"
 )
 
 func builtinDownloaderPluginID(clientType string) (string, bool) {

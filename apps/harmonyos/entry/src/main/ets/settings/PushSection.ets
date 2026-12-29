@@ -4,7 +4,7 @@ import { AppNavBar } from '../common/AppNavBar';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import { ImageUrls } from '../common/ImageUrls';
 import { SettingsSwitchRow } from '../common/SettingsControls';
@@ -193,7 +193,7 @@ export struct PushSection {
     this.stopBindPoll();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -218,7 +218,7 @@ export struct PushSection {
   }
 
   private async loadConfig(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -234,7 +234,7 @@ export struct PushSection {
 
   /** 各平台同源同后端：任一失败都视作整体失败（与其半张列表让用户以为某通道掉了，不如让他重试），同 iOS */
   private async loadAccounts(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -287,7 +287,7 @@ export struct PushSection {
     this.stopBindPoll();
     this.bindLoading = true;
     this.showBind = true;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       this.bindLoading = false;
       return;
@@ -328,7 +328,7 @@ export struct PushSection {
   }
 
   private async pollWeixin(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.weixinChallenge.length === 0) {
       return;
     }
@@ -351,7 +351,7 @@ export struct PushSection {
 
   /** 微信：扫码后微信要求输验证码（挑战转入 need_verify_code） */
   private async submitWeixinCode(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const code: string = this.weixinCode.trim();
     if (api === null || code.length === 0 || this.weixinChallenge.length === 0) {
       return;
@@ -367,7 +367,7 @@ export struct PushSection {
 
   /** 飞书：Webhook 即绑即用 */
   private async bindFeishu(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const url: string = this.feishuWebhook.trim();
     if (api === null || url.length === 0) {
       this.bindError = '请先粘贴群机器人 Webhook 地址';
@@ -393,7 +393,7 @@ export struct PushSection {
 
   /** 通用配对码：手动确认绑定结果 */
   private async refreshBind(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const value: ImBindingView | null = this.bindValue;
     if (api === null || value === null) {
       return;
@@ -419,7 +419,7 @@ export struct PushSection {
 
   /** Telegram / Discord：用用户粘贴的 bot token 发起配对（token 即 bot 凭据，不能合成） */
   private async startTokenBind(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const token: string = this.botToken.trim();
     if (api === null || this.bindLoading) {
       return;
@@ -463,7 +463,7 @@ export struct PushSection {
   }
 
   private async pollBind(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const value: ImBindingView | null = this.bindValue;
     if (api === null || value === null) {
       return;
@@ -537,7 +537,7 @@ export struct PushSection {
   }
 
   private async unbind(row: PushAccountRow): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -559,7 +559,7 @@ export struct PushSection {
 
   /** 事件开关：**逐项即时保存**（同 iOS） */
   private async toggleEvent(dispatch: boolean, on: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: ChannelPushConfigView | null = this.config;
     if (api === null || view === null) {
       return;
@@ -577,13 +577,13 @@ export struct PushSection {
   }
 
   private async sendTest(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.testing) {
       return;
     }
     this.testing = true;
     try {
-      const body: PushTestPayload = { text: '这是一条来自 MovieClaw 鸿蒙端的测试推送。' };
+      const body: PushTestPayload = { text: '这是一条来自 Amby 鸿蒙端的测试推送。' };
       await api.channelsImPushTest(body);
       this.toast('已发出测试推送');
     } catch (error) {

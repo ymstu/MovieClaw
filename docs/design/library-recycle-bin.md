@@ -222,13 +222,13 @@ POST /libraries/trashed-files/restore  body: {"ids": [..]}
 
 | 文件 | 改动 |
 |---|---|
-| `src/movieclaw_api/api/routes/library_recycle.py`（新） | 3.1 / 3.2 三个路由；前缀 `/libraries/trashed-files` 与 `/libraries/{library_id}` 有路径歧义，在 `api/router.py` 里排在 `libraries_router` 之前 |
-| `src/movieclaw_api/schemas/library.py` | `TrashedFilesData` / `TrashedItemView` / `TrashedFileView` / 批量请求与结果 schema |
+| `src/amby_api/api/routes/library_recycle.py`（新） | 3.1 / 3.2 三个路由；前缀 `/libraries/trashed-files` 与 `/libraries/{library_id}` 有路径歧义，在 `api/router.py` 里排在 `libraries_router` 之前 |
+| `src/amby_api/schemas/library.py` | `TrashedFilesData` / `TrashedItemView` / `TrashedFileView` / 批量请求与结果 schema |
 | `apps/web/components/library-manage-view.tsx` | 标题下插入标签栏；`tab === "recycle"` 时渲染 `LibraryRecycleBin` 代替库表格 |
 | `apps/web/components/library-recycle-bin.tsx`（新） | 摘要行、筛选、条目行 + 展开文件行 / 手机卡片、整组与半选、底部批量条、分页、确认弹窗 |
 | `apps/web/lib/api/libraries.ts` | `listTrashedFiles` / `purgeTrashedFiles` / `restoreTrashedFiles` |
 | `apps/web/lib/library-recycle.ts`（新）+ `test/library-recycle.test.mjs` | 纯函数：倒计时分档、摘要文案、字节格式化、组内原因合并、品质行文案（单文件 / 组汇总）、半选态计算；`node --test` |
-| `src/movieclaw_api/data/spec.json` 等 | `scripts/export-spec.sh` 重新导出 |
+| `src/amby_api/data/spec.json` 等 | `scripts/export-spec.sh` 重新导出 |
 
 无运行时依赖变化，无数据库迁移，不 bump `docker/runtime-version`。
 

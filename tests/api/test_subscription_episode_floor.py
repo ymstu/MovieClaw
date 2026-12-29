@@ -15,23 +15,23 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.core import ExpectedUnit, expected_units
-from movieclaw_api.services.subscription.episode_floor import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.core import ExpectedUnit, expected_units
+from amby_api.services.subscription.episode_floor import (
     pending_hints,
     record_episode_overflow,
     refresh_douban_evidence,
     season_episode_max,
     set_douban_ref,
 )
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     MediaEpisode,
     MediaItem,
     SiteTorrent,
@@ -42,9 +42,9 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _AIRED = (utcnow().date() - timedelta(days=30)).isoformat()
@@ -194,7 +194,7 @@ def test_follow_floor_skips_seasons_before_aired_episode() -> None:
 
 
 def test_placeholder_is_searched_immediately() -> None:
-    from movieclaw_api.services.subscription import schedule_for
+    from amby_api.services.subscription import schedule_for
 
     next_search, _ = schedule_for("tv", ExpectedUnit(1, 7, None, provisional=True))
     assert next_search is not None and next_search <= utcnow()
@@ -301,7 +301,7 @@ def _capture_more_episodes(monkeypatch) -> list:  # type: ignore[no-untyped-def]
         if event.name == "subscription.more_episodes":
             seen.append(build())
 
-    monkeypatch.setattr("movieclaw_api.events.publish", published)
+    monkeypatch.setattr("amby_api.events.publish", published)
     return seen
 
 
@@ -393,7 +393,7 @@ async def test_douban_evidence_announces_more_episodes_once(db, monkeypatch) -> 
             return 12
 
     monkeypatch.setattr(
-        "movieclaw_api.services.media_discover.get_douban_media_service", lambda: _Douban()
+        "amby_api.services.media_discover.get_douban_media_service", lambda: _Douban()
     )
     async with db.session() as session:
         sub = await _service(session).create(MediaKind.TV, 640, selected_seasons=[1])

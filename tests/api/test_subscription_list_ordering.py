@@ -2,8 +2,8 @@
 from tests.api.subscription_ordering_fixture import seed_subscription_ordering
 from tests.api.test_subscription_routes import client  # noqa: F401
 
-from movieclaw_api.schemas.subscription import SubscriptionView
-from movieclaw_db.engine import get_database
+from amby_api.schemas.subscription import SubscriptionView
+from amby_db.engine import get_database
 
 
 def test_api_orders_missing_content_before_pure_upgrades(client):

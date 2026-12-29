@@ -21,7 +21,7 @@
 
 ### 压测驱动（可复现）
 
-`-mcPerf YES -mcPerfBench "<脚本>"` 启动 Release 构建，App 在进程里按帧合成触控板手势（`MacScrollBench`，`apps/apple/MovieClawMac/App/MacScrollPerf.swift`）：
+`-mcPerf YES -mcPerfBench "<脚本>"` 启动 Release 构建，App 在进程里按帧合成触控板手势（`MacScrollBench`，`apps/apple/AmbyMac/App/MacScrollPerf.swift`）：
 
 - 带 began/changed/ended 阶段的精确滚动事件，SwiftUI 的滚动阶段（`onScrollPhaseChange`）与真人一样进入 interacting；
 - 手势按墙钟推进：主线程卡住时下一帧补发这段时间该走的位移（同真触控板合并积压事件），卡顿不会让脚本变慢而掩盖卡顿；
@@ -38,7 +38,7 @@
 
 ```sh
 python3 scripts/perf/mac_scroll_bench.py --scenario home --runs 3 \
-  --app base=/path/to/base/MovieClaw.app --app new=/path/to/new/MovieClaw.app --out /tmp/scroll
+  --app base=/path/to/base/Amby.app --app new=/path/to/new/Amby.app --out /tmp/scroll
 ```
 
 多个 `--app` 时**轮流交替**运行（ABAB），抵消机器负载漂移：同一构建在机器忙时（例如系统的 PerfPowerServices 占满一个核）数字会差一倍，只比较同一时段交替跑出的结果。每段同时记录系统负载 `load1` 与散热状态 `thermal`。
@@ -51,7 +51,7 @@ python3 scripts/perf/mac_scroll_bench.py --scenario home --runs 3 \
 
 ### 真人滑动
 
-同一套帧监视器也跟着真人滚动：看到滚轮事件自动开一个区间（`user.v` / `user.h`），最后一个事件 0.3 秒后收口。以 `-mcPerf YES` 启动后用触控板滑，`scripts/perf/mac_scroll_report.py <trace.jsonl>` 汇总。trace 在 `~/Library/Containers/io.movieclaw.app/Data/Library/Caches/perf/trace-<pid>.jsonl`。
+同一套帧监视器也跟着真人滚动：看到滚轮事件自动开一个区间（`user.v` / `user.h`），最后一个事件 0.3 秒后收口。以 `-mcPerf YES` 启动后用触控板滑，`scripts/perf/mac_scroll_report.py <trace.jsonl>` 汇总。trace 在 `~/Library/Containers/io.amby.app/Data/Library/Caches/perf/trace-<pid>.jsonl`。
 
 ### 定位热点
 

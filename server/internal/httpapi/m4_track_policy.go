@@ -8,10 +8,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/scrapeconf"
 )
 
-// Default audio / subtitle track policy ported from movieclaw_playback.track_policy.
+// Default audio / subtitle track policy ported from amby_playback.track_policy.
 
 var jfOriginalAudioMatches = map[string][]string{"chi": {"chi", "yue"}}
 

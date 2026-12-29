@@ -1,6 +1,6 @@
 """Reader-specific capability labels preserve kernel data, raw author labels and machine fields."""
 
-from movieclaw_kernel.contracts import CATALOG
+from amby_kernel.contracts import CATALOG
 
 from . import test_plugin_events as events
 from .test_plugin_detail import app_env, start  # noqa: F401
@@ -47,8 +47,8 @@ def test_capability_labels_follow_each_request_without_changing_registry_or_file
 def test_every_running_plugin_projects_capabilities_with_the_existing_response_shape(app_env):  # noqa: F811
     from functools import partial
 
-    from movieclaw_api.pipeline import INGEST_STEPS, IngestStep
-    from movieclaw_kernel import Entry, plugin
+    from amby_api.pipeline import INGEST_STEPS, IngestStep
+    from amby_kernel import Entry, plugin
 
     @plugin("i18n-ingest", title="Fixture ingest")
     async def ingest(ctx):

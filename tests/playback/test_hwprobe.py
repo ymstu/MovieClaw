@@ -18,10 +18,10 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value, source_render
-from movieclaw_api.services.playback import hwprobe
-from movieclaw_api.services.playback.ffmpeg_args import (
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value, source_render
+from amby_api.services.playback import hwprobe
+from amby_api.services.playback.ffmpeg_args import (
     HW_BACKENDS,
     VAAPI_TONEMAP,
     encoder_options,
@@ -376,7 +376,7 @@ def test_native_tonemap_is_enabled_only_after_a_real_run(monkeypatch, tmp_path):
     """``tonemap_cuda`` 是 jellyfin-ffmpeg 的补丁，上游没有——所以不能按构建
     假定它存在，跑通了才回写给命令装配层。而探测链必须与真实转码链同源，
     否则会出现「探得通、真用炸」。"""
-    from movieclaw_api.services.playback.ffmpeg_args import (
+    from amby_api.services.playback.ffmpeg_args import (
         HW_BACKENDS,
         NVENC_TONEMAP,
         native_tonemap_filter,
@@ -402,7 +402,7 @@ def test_native_tonemap_is_enabled_only_after_a_real_run(monkeypatch, tmp_path):
 def test_native_tonemap_failure_keeps_hardware_transcoding(monkeypatch, tmp_path):
     """探不到色调映射不是「硬件不可用」：HDR 片改用软件 tone-map 照样能放，
     其余的解码与编码仍在显卡上。"""
-    from movieclaw_api.services.playback.ffmpeg_args import (
+    from amby_api.services.playback.ffmpeg_args import (
         HW_BACKENDS,
         native_tonemap_filter,
     )
@@ -509,7 +509,7 @@ def test_remote_workers_go_offline_and_the_overlay_disappears(monkeypatch):
 
 def test_every_backend_has_a_human_label():
     """设置页里「vaapi」不如「Intel / AMD 显卡」好懂。"""
-    from movieclaw_api.services.playback.ffmpeg_args import HW_BACKENDS
+    from amby_api.services.playback.ffmpeg_args import HW_BACKENDS
 
     for name in HW_BACKENDS:
         assert hwprobe.BACKEND_LABELS.get(name), f"{name} 缺少中文名"

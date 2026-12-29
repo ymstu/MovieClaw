@@ -2,7 +2,7 @@
 
 The player now skips ads by itself and learns which shows you skip the intro on. The player panel is easier to find, and the app finds your server on the network more often. There was no Apple TV 0.9.1.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.9.0. Remembering intros needs Server 0.41.0. Install from TestFlight.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.9.0. Remembering intros needs Server 0.41.0. Install from TestFlight.
 
 ### Highlights
 
@@ -22,7 +22,7 @@ Every recognized ad or intro used to wait for you to press skip, episode after e
 - **Finding the server**: the server shows up on the welcome screen even when Jellyfin compatibility is off (Server 0.41.0), and the app keeps the port the server reports. Typing just an address like 192.168.1.10 tries port 3000, then 80, then https.
 - **Cloud-drive films away from home**: when a film that lives only on a cloud drive fails to stream straight from the drive, the app tries again through your home server. This needs Server 0.40.0 with a cloud drive plugin.
 
-Full changes: [tvos-v0.9.0 → tvos-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.9.0...tvos-v0.9.2).
+Full changes: [tvos-v0.9.0 → tvos-v0.9.2](https://github.com/amby/Amby/compare/tvos-v0.9.0...tvos-v0.9.2).
 
 ---
 
@@ -32,7 +32,7 @@ Full changes: [tvos-v0.9.0 → tvos-v0.9.2](https://github.com/movieclaw/MovieCl
 
 播放器现在会自动跳过广告，也会记住你在哪些剧里跳过片头。播放面板更好找，App 在局域网里也更容易找到服务器。Apple TV 没有 0.9.1 这一版。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.9.0 相同。记住片头需要服务器 0.41.0。从 TestFlight 安装。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.9.0 相同。记住片头需要服务器 0.41.0。从 TestFlight 安装。
 
 ### 本版亮点
 
@@ -52,4 +52,4 @@ Full changes: [tvos-v0.9.0 → tvos-v0.9.2](https://github.com/movieclaw/MovieCl
 - **找服务器**：服务器关掉 Jellyfin 兼容时，欢迎页也能找到它（需要服务器 0.41.0），并沿用服务器报来的端口。只填 192.168.1.10 这样的地址时，会依次试 3000 端口、80 端口和 https。
 - **在外面看网盘上的片子**：只存在网盘上的片子直连网盘失败时，App 会改走家里的服务器再试一次。需要服务器 0.40.0 和网盘插件。
 
-完整改动：[tvos-v0.9.0 → tvos-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.9.0...tvos-v0.9.2)。
+完整改动：[tvos-v0.9.0 → tvos-v0.9.2](https://github.com/amby/Amby/compare/tvos-v0.9.0...tvos-v0.9.2)。

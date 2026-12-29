@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/flagx"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
-	"github.com/movieclaw/movieclaw/cli/internal/wait"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/flagx"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
+	"github.com/amby/amby/cli/internal/wait"
 	"github.com/spf13/cobra"
 )
 

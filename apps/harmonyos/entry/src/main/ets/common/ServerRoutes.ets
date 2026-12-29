@@ -2,7 +2,7 @@ import { http, connection } from '@kit.NetworkKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { preferences } from '@kit.ArkData';
 import { Context } from '@kit.AbilityKit';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { ServerAddressesView } from '../api/Models';
 import { DevConfig } from './DevConfig';
 
@@ -23,7 +23,7 @@ import { DevConfig } from './DevConfig';
 @ObservedV2
 export class ServerRoutes {
   private static instance: ServerRoutes | null = null;
-  private static readonly storeName: string = 'movieclaw_routes';
+  private static readonly storeName: string = 'amby_routes';
   /** 探活超时：内网地址不可达时 2.5 秒足够判死（iOS 同量级） */
   private static readonly probeTimeoutMs: number = 2500;
   /** 外网候选比内网晚这么多毫秒才起跑（iOS 同款） */
@@ -40,7 +40,7 @@ export class ServerRoutes {
   @Trace loginOrigin: string = '';
   /** 当前路由（空 = 未配置/还在探，用登录地址） */
   @Trace current: string = '';
-  /** 当前路由类别：lan / wan / login（请求头 X-MovieClaw-Route 用，同 iOS） */
+  /** 当前路由类别：lan / wan / login（请求头 X-Amby-Route 用，同 iOS） */
   @Trace kind: string = 'login';
   /** 「我的」页展示用：内网 · 主机 / 外网 · 主机（空 = 未配置） */
   @Trace routeLabel: string = '';
@@ -55,7 +55,7 @@ export class ServerRoutes {
   private netConnection: connection.NetConnection | null = null;
   /** 当前 ApiClient 实际使用的 origin（configure 时=登录地址；选路后=胜者） */
   private clientOrigin: string = '';
-  /** 当前 ApiClient 实际使用的路由类别（请求头 X-MovieClaw-Route） */
+  /** 当前 ApiClient 实际使用的路由类别（请求头 X-Amby-Route） */
   private clientKind: string = 'login';
   /** configure 是否已跑过：init() 的异步回填不能覆盖它设好的状态 */
   private configured: boolean = false;
@@ -87,7 +87,7 @@ export class ServerRoutes {
    * 登录/恢复会话后配置并选路：拉地址簿 → 记身份锚 → 并发探活选一个。
    * 失败静默（选不出来就继续用登录地址，行为与旧版一致）。
    */
-  configure(loginOrigin: string, api: MovieClawApi | null): void {
+  configure(loginOrigin: string, api: AmbyApi | null): void {
     // 换了一台服务器：上一台的结论（current/kind）必须清掉，否则选路全失败时会继续用旧地址
     if (this.loginOrigin.length > 0 && this.loginOrigin !== loginOrigin) {
       this.current = '';

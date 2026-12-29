@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from movieclaw_media.douban import (
+from amby_media.douban import (
     _MOVIE_COLLECTIONS,
     _TV_COLLECTIONS,
     DoubanClient,
@@ -17,7 +17,7 @@ from movieclaw_media.douban import (
     DoubanNotFoundError,
     _people_members,
 )
-from movieclaw_media.models import MediaKind, MediaSource
+from amby_media.models import MediaKind, MediaSource
 
 
 def _item(idx: int, **overrides: Any) -> dict[str, Any]:
@@ -463,7 +463,7 @@ async def test_full_collection_truncated_result_cached_briefly(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """半截榜单只短缓存：几分钟后重试即可补全；补全后的完整结果回到 6 小时档。"""
-    from movieclaw_cache import memory as cache_memory
+    from amby_cache import memory as cache_memory
 
     now = 0.0
     monkeypatch.setattr(cache_memory, "time", SimpleNamespace(monotonic=lambda: now))

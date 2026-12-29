@@ -1,4 +1,4 @@
-// Package cryptox implements wire-compatible crypto primitives used by MovieClaw:
+// Package cryptox implements wire-compatible crypto primitives used by Amby:
 // Fernet ("enc::" prefix), Argon2id password hashes and itsdangerous URL-safe
 // signed cookies.
 package cryptox
@@ -157,7 +157,7 @@ func pkcs7Unpad(data []byte, blockSize int) ([]byte, error) {
 	return data[:len(data)-pad], nil
 }
 
-// SecretBox mirrors movieclaw_db.crypto.SecretBox: values stored in
+// SecretBox mirrors amby_db.crypto.SecretBox: values stored in
 // app_setting carry the "enc::" prefix and legacy plaintext passes through.
 type SecretBox struct {
 	fernet *Fernet

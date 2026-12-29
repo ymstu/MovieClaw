@@ -83,7 +83,7 @@ export class LocaleZhHant {
   "settings.classic_tabs_hint": "開 = 通用的全寬貼底欄；關 = 懸浮膠囊（預設）",
   "settings.icon": "圖示",
   "settings.icon_hint": "選擇應用內顯示的圖示（26 款設計）",
-  "settings.about": "關於 MovieClaw",
+  "settings.about": "關於 Amby",
   "settings.about_hint": "版本與開源授權",
   "offline.title": "下載",
   "offline.smart_title": "追劇智慧預載",

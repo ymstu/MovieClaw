@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.storage import registry, service
+from amby_api.core.config import get_settings
+from amby_api.services.storage import registry, service
 
 _SRC = Path(__file__).resolve().parents[2] / "src"
 
@@ -71,26 +71,26 @@ def test_data_literal_extraction_handles_prefixes():
 def data_root(tmp_path, monkeypatch):
     """把整个 data/ 根与各登记目录指到临时目录，统计/清理都在里面进行。"""
     root = tmp_path / "data"
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(root))
-    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{root / 'movieclaw.db'}")
+    monkeypatch.setenv("AMBY_DATA_DIR", str(root))
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{root / 'amby.db'}")
     for env, sub in {
         "LOG_DIR": "logs",
         "MEDIA_DIR": "uploads",
         "METADATA_DIR": "metadata",
         "IMAGE_CACHE_DIR": "cache/images",
-        "MOVIECLAW_TRICKPLAY_CACHE_DIR": "cache/playback-trickplay",
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": "cache/playback-subs",
-        "MOVIECLAW_REELS_CACHE_DIR": "cache/reels",
-        "MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": "cache/subtitle_gen",
+        "AMBY_TRICKPLAY_CACHE_DIR": "cache/playback-trickplay",
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": "cache/playback-subs",
+        "AMBY_REELS_CACHE_DIR": "cache/reels",
+        "AMBY_SUBTITLE_GEN_CACHE_DIR": "cache/subtitle_gen",
         "SECRET_KEY_FILE": ".secret_key",
         "SITE_CONFIGS_DIR": "site-configs",
         "AGENT_WORKSPACE_DIR": "agent-workspace",
         "AGENT_SESSIONS_DIR": "agent-sessions",
         "AGENT_SKILLS_DIR": "agent-skills",
-        "MOVIECLAW_UPDATES_DIR": "updates",
-        "MOVIECLAW_WEB_PORT_FILE": "config/web-port",
-        "MOVIECLAW_MODELS_DIR": "models/ner",
-        "MOVIECLAW_TRANSCODE_DIR": "transcodes",
+        "AMBY_UPDATES_DIR": "updates",
+        "AMBY_WEB_PORT_FILE": "config/web-port",
+        "AMBY_MODELS_DIR": "models/ner",
+        "AMBY_TRANSCODE_DIR": "transcodes",
     }.items():
         monkeypatch.setenv(env, str(root / sub))
     get_settings.cache_clear()
@@ -109,7 +109,7 @@ def _write(path: Path, size: int = 10) -> Path:
 
 def test_unregistered_entries_only_reports_strays(data_root):
     _write(data_root / "cache/images/ab/abc", 5)
-    _write(data_root / "movieclaw.db-wal", 5)
+    _write(data_root / "amby.db-wal", 5)
     _write(data_root / "mystery/junk.bin", 5)
     _write(data_root / "cache/unknown-cache/x", 5)
     strays = registry.unregistered_entries()
@@ -124,8 +124,8 @@ def test_unregistered_entries_only_reports_strays(data_root):
 def test_usage_snapshot_sums_registered_dirs(data_root):
     _write(data_root / "cache/images/ab/abc", 100)
     _write(data_root / "cache/images/ab/abc.json", 20)
-    _write(data_root / "movieclaw.db", 300)
-    _write(data_root / "movieclaw.db-wal", 50)
+    _write(data_root / "amby.db", 300)
+    _write(data_root / "amby.db-wal", 50)
     _write(data_root / "stray/file", 7)
     snapshot = asyncio.run(service.wait_for_usage())
     assert snapshot is not None
@@ -208,7 +208,7 @@ def test_clean_skips_busy_entries(data_root, monkeypatch):
         def active(self):
             return [_Session()]
 
-    from movieclaw_api.services.playback import session as playback_session
+    from amby_api.services.playback import session as playback_session
 
     monkeypatch.setattr(playback_session, "get_session_manager", lambda: _Manager())
     result = asyncio.run(service.clean("transcodes", "all"))
@@ -237,7 +237,7 @@ def test_clean_orphans_uses_probe_and_respects_busy(data_root, monkeypatch):
 
 
 def test_clean_rejects_forbidden_modes(data_root):
-    from movieclaw_api.exceptions import BadRequestException, NotFoundException
+    from amby_api.exceptions import BadRequestException, NotFoundException
 
     with pytest.raises(BadRequestException):
         asyncio.run(service.clean("uploads", "all"))
@@ -258,17 +258,17 @@ def test_clean_rejects_forbidden_modes(data_root):
 def client(data_root, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.settings.store import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.settings.store import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
-    monkeypatch.delenv("MOVIECLAW_WEB_PORT", raising=False)
+    monkeypatch.delenv("AMBY_WEB_PORT", raising=False)
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as c:
         c.post("/api/v1/auth/bootstrap", json={"username": "admin", "password": "s3cret-pass"})

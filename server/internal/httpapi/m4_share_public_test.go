@@ -170,7 +170,7 @@ func TestSharePublicProbeUnlockAndCookieScope(t *testing.T) {
 	}
 	rawCookie := rec.Header().Get("Set-Cookie")
 	for _, want := range []string{
-		"movieclaw_share=", "Path=/api/v1/share/" + slug, "HttpOnly", "SameSite=lax", "Max-Age=",
+		"amby_share=", "Path=/api/v1/share/" + slug, "HttpOnly", "SameSite=lax", "Max-Age=",
 	} {
 		if !strings.Contains(rawCookie, want) {
 			t.Fatalf("unlock Set-Cookie=%q missing %q", rawCookie, want)

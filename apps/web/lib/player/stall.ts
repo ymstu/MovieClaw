@@ -2,7 +2,7 @@ import { appTranslator } from "../i18n/translate.ts";
 
 /**
  * 停顿归因：分清「解码器卡住」「线路慢」与「连接断了」（与 iOS App 的 `StallWatch` 同一套规则，
- * apps/apple/MovieClaw/Features/Player/PlaybackWatchdogs.swift）。
+ * apps/apple/Amby/Features/Player/PlaybackWatchdogs.swift）。
  *
  * 只看「currentTime 不动」会把处置完全不同的三件事混为一谈：
  *

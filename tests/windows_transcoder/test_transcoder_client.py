@@ -12,15 +12,15 @@ import types
 
 import pytest
 from miniserver import FakeWebSocketServer, close_frame, wait_until
-from movieclaw_transcoder import PROTOCOL_VERSION, __version__
-from movieclaw_transcoder import client as client_module
-from movieclaw_transcoder.client import TranscoderClient, describe_rejection, ws_url
-from movieclaw_transcoder.probe import Capabilities
-from movieclaw_transcoder.telemetry import LoadSampler
-from movieclaw_transcoder.websocket import HandshakeRejected, ServerClosed
+from amby_transcoder import PROTOCOL_VERSION, __version__
+from amby_transcoder import client as client_module
+from amby_transcoder.client import TranscoderClient, describe_rejection, ws_url
+from amby_transcoder.probe import Capabilities
+from amby_transcoder.telemetry import LoadSampler
+from amby_transcoder.websocket import HandshakeRejected, ServerClosed
 
-from movieclaw_api.services.playback import remote_worker as remote_worker_module
-from movieclaw_api.services.playback.remote_worker import RemoteWorkerRegistry
+from amby_api.services.playback import remote_worker as remote_worker_module
+from amby_api.services.playback.remote_worker import RemoteWorkerRegistry
 
 CAPS = Capabilities(
     ffmpeg_version="7.1.1-Jellyfin",
@@ -112,8 +112,8 @@ def connected(tmp_path):
         ("http://nas:3000", "ws://nas:3000/api/v1/transcode-worker/ws"),
         ("https://nas.example", "wss://nas.example/api/v1/transcode-worker/ws"),
         (
-            "https://nas.example/movieclaw/",
-            "wss://nas.example/movieclaw/api/v1/transcode-worker/ws",
+            "https://nas.example/amby/",
+            "wss://nas.example/amby/api/v1/transcode-worker/ws",
         ),
     ],
 )

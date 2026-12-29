@@ -2,7 +2,7 @@
  * 主题外框组件的运行时加载（docs/design/theme-plugins.md §4.3、§5.4）。
  *
  * 主题包里的 `theme/index.js` 是标准 ES 模块（default export 主题定义），它 import 的
- * react / react-dom / react/jsx-runtime / next/link / next/navigation / @movieclaw/theme-sdk
+ * react / react-dom / react/jsx-runtime / next/link / next/navigation / @amby/theme-sdk
  * 经根布局的 import map 指到 public/_theme-runtime/ 下的垫片，垫片再从这里挂的
  * `globalThis.__mcThemeRuntime.modules` 取主程序的同一份模块实例——主题与主程序共用 React、
  * 路由与全部上下文。
@@ -65,7 +65,7 @@ function emit() {
  */
 let installing: Promise<void> | null = null;
 function installRuntime(): Promise<void> {
-  installing ??= import("@movieclaw/theme-sdk").then((Sdk) => {
+  installing ??= import("@amby/theme-sdk").then((Sdk) => {
     const scope = globalThis as { __mcThemeRuntime?: { modules: Record<string, unknown> } };
     scope.__mcThemeRuntime = {
       modules: {
@@ -74,7 +74,7 @@ function installRuntime(): Promise<void> {
         "react/jsx-runtime": JsxRuntime,
         "next/link": { default: Link, useLinkStatus },
         "next/navigation": Navigation,
-        "@movieclaw/theme-sdk": Sdk,
+        "@amby/theme-sdk": Sdk,
       },
     };
   });

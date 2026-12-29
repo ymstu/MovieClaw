@@ -120,10 +120,10 @@ nonisolated struct APIErrorBody: Decodable, Sendable {
 /// `userInfo["token"]` 是被拒的那枚令牌。由 AppModel 监听后回到登录页，对应 Web 端 `redirectToLoginOn401`；
 /// 只认当前令牌的 401。
 nonisolated extension Notification.Name {
-    static let apiUnauthorized = Notification.Name("MovieClaw.apiUnauthorized")
+    static let apiUnauthorized = Notification.Name("Amby.apiUnauthorized")
 }
 
-/// MovieClaw 业务接口客户端。
+/// Amby 业务接口客户端。
 ///
 /// 认证用**设备令牌**（docs/design/login-devices.md）：`POST /auth/device/login` 用账号密码换一枚
 /// 长期有效的令牌，存钥匙串（`TokenVault`），每个请求带 `Authorization: Bearer`。App 是服务端
@@ -182,10 +182,10 @@ nonisolated struct APIClient: Sendable {
         return session
     }
 
-    /// 所有请求带的 User-Agent：`MovieClaw-iOS/0.1.0 (iPhone18,4; iOS 26.0; build 1)`，
-    /// Apple TV 上是 `MovieClaw-tvOS/0.1.0 (AppleTV14,1; tvOS 26.0; build 1)`（见 `ClientPlatform`）。
+    /// 所有请求带的 User-Agent：`Amby-iOS/0.1.0 (iPhone18,4; iOS 26.0; build 1)`，
+    /// Apple TV 上是 `Amby-tvOS/0.1.0 (AppleTV14,1; tvOS 26.0; build 1)`（见 `ClientPlatform`）。
     /// App 与网页共用登录会话和播放上报接口，服务端只能靠它认出「这是原生 App」——
-    /// 活动页据此显示「MovieClaw iOS · iPhone」和 App 版本，而不是「MovieClaw Web · 浏览器」
+    /// 活动页据此显示「Amby iOS · iPhone」和 App 版本，而不是「Amby Web · 浏览器」
     static let userAgent: String = {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "0"
@@ -220,15 +220,15 @@ nonisolated struct APIClient: Sendable {
     }
 
     /// 给请求补上设备令牌（调用方已显式设了 Authorization 的不覆盖）与这次走的路线
-    /// （`X-MovieClaw-Route`，服务端据此判断在家还是在外面，docs/design/server-addresses.md §5.2）
+    /// （`X-Amby-Route`，服务端据此判断在家还是在外面，docs/design/server-addresses.md §5.2）
     func authorized(_ request: URLRequest) -> URLRequest {
         var request = request
         if request.value(forHTTPHeaderField: "Accept-Language") == nil {
             request.setValue(AppLanguage.identifier, forHTTPHeaderField: "Accept-Language")
         }
-        request.setValue(TimeZone.current.identifier, forHTTPHeaderField: "X-MovieClaw-Timezone")
+        request.setValue(TimeZone.current.identifier, forHTTPHeaderField: "X-Amby-Timezone")
         if let route = ServerRoutes.shared.route(for: server) {
-            request.setValue(route.rawValue, forHTTPHeaderField: "X-MovieClaw-Route")
+            request.setValue(route.rawValue, forHTTPHeaderField: "X-Amby-Route")
         }
         guard let token, request.value(forHTTPHeaderField: "Authorization") == nil else { return request }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -332,7 +332,7 @@ nonisolated struct APIClient: Sendable {
         file: (name: String, filename: String, mimeType: String, data: Data),
         as type: T.Type = T.self
     ) async throws -> T {
-        let boundary = "MovieClaw-\(UUID().uuidString)"
+        let boundary = "Amby-\(UUID().uuidString)"
         var body = Data()
         for (key, value) in fields {
             body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(key)\"\r\n\r\n\(value)\r\n")

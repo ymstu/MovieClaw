@@ -7,14 +7,14 @@
 ## 0. 结论先行
 
 **原则（用户定）：能用业界标准就用标准，不自己造轮子。** 标准意味着模型在预训练阶段见过，Agent 生成的质量更高；
-Agent 写网页已经很强，不该再让它学一套 MovieClaw 自创的规则。
+Agent 写网页已经很强，不该再让它学一套 Amby 自创的规则。
 
 1. **插件页面就是一个普通网页**：插件包里放一个 `web/` 目录，有这个目录就表示插件带网页。主程序在
    `/apps/<插件 id>/` 用**同源 iframe** 把它嵌进主程序外框，侧边栏照常显示。
 2. **授信模式**：页面与主程序同源，用 `fetch` 调现有接口，浏览器自动带登录 Cookie，以**当前查看者**的身份运行，
    成员权限照常由服务端拦截。开源、用户自托管，插件是用户自己选的，安装时用户同意即可（§5）。
 3. **侧边栏入口用 W3C Web App Manifest 描述**：`short_name` / `icons`（`purpose: "monochrome"`）/ `start_url` /
-   `shortcuts` 一一映射到侧边栏项。**没有一个 MovieClaw 自己的新字段。**
+   `shortcuts` 一一映射到侧边栏项。**没有一个 Amby 自己的新字段。**
 4. **插件作者（包括 Agent）需要知道的全部契约只有三句话**：
    - 网页放在 `web/`，入口是 `index.html`；
    - 想定制侧边栏的名字和图标，写一份标准的 `web/manifest.webmanifest`；
@@ -34,7 +34,7 @@ Agent 写网页已经很强，不该再让它学一套 MovieClaw 自创的规则
 
 ```
 my-plugin/
-  movieclaw-plugin.toml        # 原有清单，不新增任何字段
+  amby-plugin.toml        # 原有清单，不新增任何字段
   web/
     index.html                 # 任意写法：原生 JS、Vue、React 打包产物都行
     app.js
@@ -174,13 +174,13 @@ my-plugin/
 
 ## 7. Agent
 
-内置技能 `movieclaw-plugin-dev` 补一节「插件网页」，内容就是 §0 第 4 条的三句话，加上：
+内置技能 `amby-plugin-dev` 补一节「插件网页」，内容就是 §0 第 4 条的三句话，加上：
 
 1. 先用 `mclaw` 试调要用的接口，看真实返回的字段，再写进页面；
 2. 本地插件目录里写好 `web/`，让用户在网页上确认一次，之后改文件刷新即生效；
 3. 用户反馈页面报错时，到系统日志按插件 id 查错误，改完让用户刷新。
 
-不教任何 MovieClaw 专有的前端规则。调技能照惯例用 `/tmp/mc-skill-lab` 测试台，不用 NAS 上的 Agent。
+不教任何 Amby 专有的前端规则。调技能照惯例用 `/tmp/mc-skill-lab` 测试台，不用 NAS 上的 Agent。
 
 ## 8. 分步实施
 
@@ -223,7 +223,7 @@ my-plugin/
 | 插件进程间通信 | HTTP（`plugin-ipc-http.md`） | ✅ 标准 |
 | 插件调 Agent / Go 桥 | A2A | ✅ 标准 |
 | 插件第三方依赖 | wheel + pip 离线安装 | ✅ 标准 |
-| Webhook 签名 | 自定义 `X-MovieClaw-Signature: sha256=…`（GitHub 式，`webhook.md` §2.3） | 候选：Standard Webhooks（`webhook-id` / `webhook-timestamp` / `webhook-signature`），需兼顾已有订阅方 |
+| Webhook 签名 | 自定义 `X-Amby-Signature: sha256=…`（GitHub 式，`webhook.md` §2.3） | 候选：Standard Webhooks（`webhook-id` / `webhook-timestamp` / `webhook-signature`），需兼顾已有订阅方 |
 | 事件信封 | 自有格式 | 候选：CloudEvents |
 | 错误响应 | `{success, code, message, data}` 信封 | 候选：RFC 9457 Problem Details；全站接口与七端客户端都依赖，改动面极大，先只记下 |
-| 插件清单 | `movieclaw-plugin.toml` 自定义字段 | 候选：对齐 `pyproject.toml` 的 `[project]` 与入口点（entry points）；需评估对 `exec` / 纯网页插件的覆盖 |
+| 插件清单 | `amby-plugin.toml` 自定义字段 | 候选：对齐 `pyproject.toml` 的 `[project]` 与入口点（entry points）；需评估对 `exec` / 纯网页插件的覆盖 |

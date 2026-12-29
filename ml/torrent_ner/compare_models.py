@@ -14,7 +14,7 @@
      python ml/torrent_ner/compare_models.py diff \\
          --model-a ... --model-b ... --pool ml/data/raw/nas-bulk.codex.jsonl
 
-解码逻辑与 src/movieclaw_enrich/inference.py 保持一致（BIO 连续段解码、
+解码逻辑与 src/amby_enrich/inference.py 保持一致（BIO 连续段解码、
 非法 I- 当新实体、span 平均概率 ≥0.5、分类头 ≥0.5），需 ml/.venv
 （onnxruntime + tokenizers）。
 """

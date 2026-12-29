@@ -37,7 +37,7 @@
 ### 上传格式
 
 - `.mcwasm`：zip 包，包含 `manifest.json`、`manifest.json.sig`（标准 Base64 Ed25519 签名）、`plugin.wasm`、可选 `README.md`、设置 schema 文件与 `web/**`。拒绝绝对路径、`..`、符号链接、未知文件与超限文件。
-- `.wasm`：裸 WASM 必须同时提供 `manifest` 与 `signature` 字段（或 `X-MovieClaw-Manifest` / `X-MovieClaw-Signature` 头），不接受未签名上传。
+- `.wasm`：裸 WASM 必须同时提供 `manifest` 与 `signature` 字段（或 `X-Amby-Manifest` / `X-Amby-Signature` 头），不接受未签名上传。
 - 清单 `sha256` 必须等于 `plugin.wasm` 的 SHA-256；签名使用 `UPDATE_MANIFEST_PUBKEY`（标准 Base64 Ed25519 公钥）校验。
 - 目录索引 `plugins[].sha256` 使用同一 Ed25519 算法校验（`VerifyCatalogIndex`，复用 `updatesign` 语义）。
 
@@ -109,7 +109,7 @@
 - `settings.get`、`settings.set`、`secret.get`
 - `schedule.set`、`events.subscribe`、`downloader.register`、`log`
 
-资源限制：`MOVIECLAW_WASM_MEMORY_MB`（默认 64）、`MOVIECLAW_WASM_TIMEOUT_MS`（默认 5000）、`MOVIECLAW_WASM_EVENT_TIMEOUT_MS`（默认 30000）、`MOVIECLAW_WASM_FUEL`（默认 200000 次函数进入预算）、`MOVIECLAW_WASM_MAX_INSTANCES`（默认 4）。超时/超预算/trap 后实例被回收，后续调用重建实例。
+资源限制：`AMBY_WASM_MEMORY_MB`（默认 64）、`AMBY_WASM_TIMEOUT_MS`（默认 5000）、`AMBY_WASM_EVENT_TIMEOUT_MS`（默认 30000）、`AMBY_WASM_FUEL`（默认 200000 次函数进入预算）、`AMBY_WASM_MAX_INSTANCES`（默认 4）。超时/超预算/trap 后实例被回收，后续调用重建实例。
 
 ## 4. 生命周期
 

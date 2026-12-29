@@ -1,4 +1,4 @@
-// Command mclaw 是 movieclaw 的命令行客户端。
+// Command mclaw 是 amby 的命令行客户端。
 //
 // 命令面两层（docs/design/cli.md §1）：
 //   - 精选命令（overlay）：login / logout / status / search / download 等跨接口
@@ -14,30 +14,30 @@ import (
 	"os"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/flagx"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
-	"github.com/movieclaw/movieclaw/cli/internal/overlay"
-	"github.com/movieclaw/movieclaw/cli/internal/spec"
-	"github.com/movieclaw/movieclaw/cli/internal/tree"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/flagx"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
+	"github.com/amby/amby/cli/internal/overlay"
+	"github.com/amby/amby/cli/internal/spec"
+	"github.com/amby/amby/cli/internal/tree"
 	"github.com/spf13/cobra"
 )
 
-const rootLong = `movieclaw 命令行工具：发现电影/剧集、搜索和下载 PT 资源、订阅追更、管理本地媒体库；覆盖页面的主要业务流程和管理设置。
+const rootLong = `amby 命令行工具：发现电影/剧集、搜索和下载 PT 资源、订阅追更、管理本地媒体库；覆盖页面的主要业务流程和管理设置。
 
 探索方式：mclaw <域> --help 看该域全部命令，mclaw <域> <命令> --help 看参数与示例。
 机器输出：加 -o json（非终端环境默认即 JSON）。
 
 环境变量（无人值守环境的主通道，可完全不落盘）：
 
-  MOVIECLAW_SERVER      服务器地址，如 http://192.168.1.10:3000
-  MOVIECLAW_TOKEN       设备令牌；设了就完全不读本地凭证文件
-  MOVIECLAW_CONTEXT     选用 config.toml 里的哪个上下文
-  MOVIECLAW_CONFIG_DIR  配置目录；sudo / systemd / 容器下 $HOME 不同时用它兜底
+  AMBY_SERVER      服务器地址，如 http://192.168.1.10:3000
+  AMBY_TOKEN       设备令牌；设了就完全不读本地凭证文件
+  AMBY_CONTEXT     选用 config.toml 里的哪个上下文
+  AMBY_CONFIG_DIR  配置目录；sudo / systemd / 容器下 $HOME 不同时用它兜底
 
-地址优先级 --server > MOVIECLAW_SERVER > 上下文；凭证优先级 MOVIECLAW_TOKEN >
+地址优先级 --server > AMBY_SERVER > 上下文；凭证优先级 AMBY_TOKEN >
 本地凭证文件。没人能在浏览器里按批准的环境（定时任务、CI、无界面容器）跑不了
 mclaw login，请在网页「设置 → 设备 → 手工创建令牌」建一枚，用上面两个变量注入。
 不确定当前用的是哪套地址和凭证时，跑 mclaw status 看 credential 那一行。`
@@ -97,16 +97,16 @@ func run() int {
 func newRootCommand(settings *overlay.Settings) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "mclaw",
-		Short:         "movieclaw 命令行工具",
+		Short:         "amby 命令行工具",
 		Long:          rootLong,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	flags := root.PersistentFlags()
 	flags.StringVar(&settings.Server, "server", "",
-		"movieclaw 服务器地址（优先级最高，覆盖上下文与环境变量）")
+		"amby 服务器地址（优先级最高，覆盖上下文与环境变量）")
 	flags.StringVar(&settings.Context, "context", "",
-		"使用指定上下文（见 ~/.config/movieclaw/config.toml）")
+		"使用指定上下文（见 ~/.config/amby/config.toml）")
 	flags.StringVarP(&settings.Output, "output", "o", "",
 		"输出格式；缺省 TTY 为 table、管道/Agent 为 json")
 	flagx.Var(flags, &settings.Timeout, "timeout", 30*time.Second, "请求超时（秒；也接受 90s、5m 这种带单位的写法）")

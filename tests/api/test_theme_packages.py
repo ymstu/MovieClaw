@@ -15,11 +15,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.api.routes import themes as themes_routes
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins import bundled as bundled_mod
-from movieclaw_api.plugins import packages as pkg
-from movieclaw_api.services import durable_events, plugin_packages
+from amby_api.api.routes import themes as themes_routes
+from amby_api.core.config import get_settings
+from amby_api.plugins import bundled as bundled_mod
+from amby_api.plugins import packages as pkg
+from amby_api.services import durable_events, plugin_packages
 
 THEME_TOML = """
 [plugin]
@@ -53,7 +53,7 @@ def theme_files(
     label: str = "Acme",
 ) -> dict[str, str | bytes]:
     files: dict[str, str | bytes] = {
-        "movieclaw-plugin.toml": THEME_TOML.format(
+        "amby-plugin.toml": THEME_TOML.format(
             id=theme_id,
             title=f"{label} 主题",
             version=version,
@@ -93,7 +93,7 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'theme.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(plugin_packages, "GRACE_POLL", 0.1)
     # 随带插件包换成测试目录：只有一个随带主题
@@ -105,7 +105,7 @@ def data_dir(tmp_path, monkeypatch):
     durable_events.reset_state()
     yield tmp_path
     bundled_mod.bundled.cache_clear()
-    for name in [m for m in sys.modules if m.startswith("movieclaw_packages")]:
+    for name in [m for m in sys.modules if m.startswith("amby_packages")]:
         del sys.modules[name]
     durable_events.reset_state()
     get_settings.cache_clear()
@@ -113,7 +113,7 @@ def data_dir(tmp_path, monkeypatch):
 
 class Who:
     def __init__(self) -> None:
-        from movieclaw_api.services.auth import Principal
+        from amby_api.services.auth import Principal
 
         self.admin = Principal(kind="admin", name="tester")
         self.member = Principal(kind="member", name="family", is_admin=False)
@@ -122,9 +122,9 @@ class Who:
 
 
 def start() -> tuple[TestClient, Who]:
-    from movieclaw_api.api.deps import optional_login, require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.exceptions import ForbiddenException, UnauthorizedException
+    from amby_api.api.deps import optional_login, require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.exceptions import ForbiddenException, UnauthorizedException
 
     app = create_app()
     who = Who()
@@ -227,7 +227,7 @@ def test_theme_package_from_upload_to_catalog_and_uninstall(data_dir) -> None:
         assert script.headers["cache-control"] == "private, max-age=31536000, immutable"
         # 越界与不存在
         assert (
-            client.get("/api/v1/ui/themes/acme-theme/%2e%2e/movieclaw-plugin.toml").status_code
+            client.get("/api/v1/ui/themes/acme-theme/%2e%2e/amby-plugin.toml").status_code
             == 404
         )
         assert client.get("/api/v1/ui/themes/nope/theme.css").status_code == 404
@@ -270,7 +270,7 @@ def test_pure_css_theme_needs_no_extra_consent(data_dir) -> None:
         (
             lambda f: f.update(
                 {
-                    "movieclaw-plugin.toml": f["movieclaw-plugin.toml"].replace(
+                    "amby-plugin.toml": f["amby-plugin.toml"].replace(
                         '"ui.theme" = "^1.0"', ""
                     )
                 }
@@ -280,13 +280,13 @@ def test_pure_css_theme_needs_no_extra_consent(data_dir) -> None:
         (lambda f: f.pop("theme/index.js"), "cinema 版式"),
         (
             lambda f: f.update(
-                {"movieclaw-plugin.toml": f["movieclaw-plugin.toml"].split("[theme]")[0]}
+                {"amby-plugin.toml": f["amby-plugin.toml"].split("[theme]")[0]}
             ),
             "[theme] 段",
         ),
         (
             lambda f: f.update(
-                {"movieclaw-plugin.toml": f["movieclaw-plugin.toml"].replace("#e50914", "red")}
+                {"amby-plugin.toml": f["amby-plugin.toml"].replace("#e50914", "red")}
             ),
             "颜色",
         ),
@@ -312,7 +312,7 @@ def test_incompatible_contract_is_listed_but_not_served(data_dir, monkeypatch) -
 
 
 def test_bundled_theme_can_be_uninstalled_restored_and_replaced(data_dir, monkeypatch) -> None:
-    from movieclaw_api.plugins import safe_mode
+    from amby_api.plugins import safe_mode
 
     write_tree(data_dir / "bundled" / "netflix", theme_files("netflix", label="Netflix"))
     client, _ = start()
@@ -356,7 +356,7 @@ def test_bundled_theme_can_be_uninstalled_restored_and_replaced(data_dir, monkey
 
 
 def test_safe_mode_drops_package_themes(data_dir, monkeypatch) -> None:
-    from movieclaw_api.plugins import safe_mode
+    from amby_api.plugins import safe_mode
 
     client, _ = start()
     with client:
@@ -391,11 +391,11 @@ def test_only_subresource_types_are_served_and_sandboxed(data_dir) -> None:
 
 def test_stale_cookie_does_not_block_theme_styles(data_dir) -> None:
     """浏览器带着过期 / 吊销的 Cookie 打开登录页：样式照常给，外框组件按未登录拒。"""
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     write_tree(data_dir / "bundled" / "netflix", theme_files("netflix", label="Netflix"))
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as client:
-        client.cookies.set("movieclaw_session", "stale-or-revoked")
+        client.cookies.set("amby_session", "stale-or-revoked")
         assert client.get("/api/v1/ui/themes.css").status_code == 200
         assert client.get("/api/v1/ui/themes/netflix/theme.css").status_code == 200
         assert client.get("/api/v1/ui/themes/netflix/assets/bg.png").status_code == 200

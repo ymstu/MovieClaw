@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import (
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import (
     IdentityMatch,
     RuleSetSpec,
     RuleVerdict,

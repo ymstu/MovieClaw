@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""从 MovieClaw 品牌母版生成鸿蒙应用图标、市场 PNG 和 SVG 源文件。
+"""从 Amby 品牌母版生成鸿蒙应用图标、市场 PNG 和 SVG 源文件。
 
-品牌母版是 MovieClaw/docs/brand/masters/app-icon-1024.png —— 已经合成好的成品：
+品牌母版是 Amby/docs/brand/masters/app-icon-1024.png —— 已经合成好的成品：
 暗底 + 一圈淡淡的外溢光 + 极光播放三角。鸿蒙用的是「分层图标」，
 由背景层和前景层两张 1024×1024 PNG 叠加而成（系统再按设备形状裁剪），
 所以这里要把成品拆回两层：

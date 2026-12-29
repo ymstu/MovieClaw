@@ -11,19 +11,19 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import rotate_session_secret
-from movieclaw_api.services.playback.signing import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import rotate_session_secret
+from amby_api.services.playback.signing import (
     issue_stream_token,
     verify_stream_token,
 )
-from movieclaw_api.settings.store import (
+from amby_api.settings.store import (
     init_setting_store,
     reset_setting_store,
 )
-from movieclaw_db.crypto import init_secret_box, reset_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
+from amby_db.crypto import init_secret_box, reset_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
 
 
 @pytest_asyncio.fixture

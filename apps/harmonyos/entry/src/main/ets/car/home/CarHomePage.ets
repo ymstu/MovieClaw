@@ -12,7 +12,7 @@
  * - 无任何内容时显示引导态（去媒体库浏览）。
  */
 import { AppModel } from '../../common/AppModel';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   CollectionView,
   FavoriteItemView,
@@ -85,7 +85,7 @@ export struct CarHomePage {
   // MARK: - 加载（快照先上屏，网络完成二次刷新；60s 轮询同 TV 端口径）
 
   private async reload(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -139,7 +139,7 @@ export struct CarHomePage {
   }
 
   /** 「按类型找电影 / 剧集」行各自的类型格子（并发取，取完重拍卡片） */
-  private async loadGenres(api: MovieClawApi): Promise<void> {
+  private async loadGenres(api: AmbyApi): Promise<void> {
     const kinds: string[] = [];
     for (const row of this.rows) {
       if (row.kind instanceof GenresKind) {

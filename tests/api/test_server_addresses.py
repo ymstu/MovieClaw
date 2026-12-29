@@ -1,7 +1,7 @@
 """内外双地址（docs/design/server-addresses.md）：访问地址簿、主机签名、内外网判定。
 
 重点场景是 #947：外层反代把外网请求的对端地址抹成自己的私网地址，服务端不能再靠对端 IP 判
-「在家」。这里按真实的请求头组合（Host / X-Forwarded-Host / X-Forwarded-For / X-MovieClaw-Route）
+「在家」。这里按真实的请求头组合（Host / X-Forwarded-Host / X-Forwarded-For / X-Amby-Route）
 走一遍完整的 ASGI 栈。
 """
 
@@ -15,18 +15,18 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi.testclient import TestClient
 from starlette.requests import HTTPConnection
 
-from movieclaw_api import middleware
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import host_key, lan_discovery, network_side
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.server_addresses import (
+from amby_api import middleware
+from amby_api.core.config import get_settings
+from amby_api.services import host_key, lan_discovery, network_side
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.server_addresses import (
     address_book,
     host_kind,
     lan_subnets,
     normalize_url,
 )
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADDRESSES = "/api/v1/server/addresses"
@@ -51,7 +51,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(lan_discovery, "lan_origins", fresh)
     monkeypatch.setattr(middleware, "lan_origins", fresh)
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as c:
         assert c.post(f"{_AUTH}/bootstrap", json=_ADMIN).status_code == 200
@@ -145,9 +145,9 @@ def _conn(headers: dict[str, str], client: tuple[str, int] | None = ("10.10.10.2
         # 家里用外网域名（NAT 回环）：按在外面，代价是多让一次上传
         ({"Host": "movie.example.com"}, "outside"),
         # 自家 App 的声明优先：经 VPN 连着内网地址，其实在外面
-        ({"Host": "192.168.1.10:3300", "X-MovieClaw-Route": "vpn"}, "outside"),
-        ({"Host": "movie.example.com", "X-MovieClaw-Route": "lan"}, "home"),
-        ({"Host": "movie.example.com", "X-MovieClaw-Route": "bogus"}, "outside"),
+        ({"Host": "192.168.1.10:3300", "X-Amby-Route": "vpn"}, "outside"),
+        ({"Host": "movie.example.com", "X-Amby-Route": "lan"}, "home"),
+        ({"Host": "movie.example.com", "X-Amby-Route": "bogus"}, "outside"),
         # 没有任何入口信息
         ({}, "unknown"),
     ],
@@ -163,7 +163,7 @@ def test_route_in_stream_token_wins_when_the_engine_cannot_send_headers():
 
 
 async def test_stream_token_carries_the_declared_route(client):
-    from movieclaw_api.services.playback.signing import issue_stream_token, verify_stream_token
+    from amby_api.services.playback.signing import issue_stream_token, verify_stream_token
 
     reset = network_side.current_route.set("vpn")
     try:
@@ -184,7 +184,7 @@ def test_route_header_reaches_tokens_issued_in_the_request(client):
         seen.append(network_side.current_route.get())
         return {}
 
-    client.get("/__route_probe", headers={"X-MovieClaw-Route": "wan"})
+    client.get("/__route_probe", headers={"X-Amby-Route": "wan"})
     client.get("/__route_probe")
     assert seen == ["wan", None]
     assert network_side.current_route.get() is None
@@ -211,7 +211,7 @@ def test_addresses_are_learned_from_logged_in_requests_only(client):
         },
     )
     # 容器名、环回、失败的请求都不学
-    client.get(f"{_AUTH}/me", headers={"Host": "movieclaw:3000"})
+    client.get(f"{_AUTH}/me", headers={"Host": "amby:3000"})
     client.get(f"{_AUTH}/me", headers={"Host": "127.0.0.1:8000"})
     client.get("/api/v1/libraries/999999", headers={"Host": "failed.example.org"})
 
@@ -280,7 +280,7 @@ def test_members_can_read_but_not_change_addresses(client):
 
 
 def test_lan_subnets_skip_non_ipv4_lan_addresses():
-    from movieclaw_api.services.server_addresses import AddressView
+    from amby_api.services.server_addresses import AddressView
 
     views = [
         AddressView(url="http://192.168.1.10:3300", kind="lan", source="learned"),

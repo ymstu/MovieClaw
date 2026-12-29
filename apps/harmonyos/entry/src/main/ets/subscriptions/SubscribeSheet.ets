@@ -10,7 +10,7 @@ import { RuleSetEditorParams } from './RuleSetEditorPage';
 import { RuleSetText, typedSpec, upgradeTargetOf } from './RuleSetModel';
 import { UpgradeReportView } from './UpgradeReportView';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   DispatchPreviewView,
   LibraryView,
@@ -167,7 +167,7 @@ export struct SubscribeSheetContent {
     return Permissions.fromSession(AppModel.shared.session).isAdmin;
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -182,7 +182,7 @@ export struct SubscribeSheetContent {
 
   /** 预检（对应 iOS 的 title-preview） */
   private async prepare(ref: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -249,7 +249,7 @@ export struct SubscribeSheetContent {
    * 并给出**为什么这么选**。用户不改就用它，改了就不显示理由（同 iOS）。
    */
   private async loadRouting(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -266,7 +266,7 @@ export struct SubscribeSheetContent {
 
   /** 重新拉规则组清单（从编辑器返回后可能新增了组） */
   private async refreshRules(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || !this.canManage()) {
       return;
     }
@@ -279,7 +279,7 @@ export struct SubscribeSheetContent {
 
   /** 读取当前媒体类型的服务器智能偏好（同 iOS `SmartProfileSection.load`） */
   private async loadSmartProfile(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -362,7 +362,7 @@ export struct SubscribeSheetContent {
 
   /** 保存偏好画像（同 iOS `SmartProfileEditor.save`）：带修订号防并发覆盖 */
   private async saveSmartProfile(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.editorBusy || !this.editorValid()) {
       return;
     }
@@ -388,7 +388,7 @@ export struct SubscribeSheetContent {
 
   /** 投递预检：改了入库库就要重拉（对应 iOS 的 `.task(id:)` 依赖 [prepared.media, libraryId]） */
   private async refreshDispatch(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -511,7 +511,7 @@ export struct SubscribeSheetContent {
 
   /** 确认订阅（对应 iOS 的 ✓） */
   private async confirm(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -603,7 +603,7 @@ export struct SubscribeSheetContent {
   }
 
   private async unsubscribe(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.existingId <= 0) {
       return;
     }
@@ -807,7 +807,7 @@ export struct SubscribeSheetContent {
       SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
         .fontSize(34)
         .fontColor([Theme.ok])
-      Text(`该${this.kind === 'movie' ? '电影' : '剧集'}已在订阅中，movieclaw 正在持续追踪资源。`)
+      Text(`该${this.kind === 'movie' ? '电影' : '剧集'}已在订阅中，amby 正在持续追踪资源。`)
         .fontSize(14)
         .fontColor(Theme.textMuted)
         .textAlign(TextAlign.Center)

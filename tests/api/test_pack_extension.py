@@ -19,24 +19,24 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.subscription.pack_extension as pack_extension
-import movieclaw_api.services.torrent_submit as torrent_submit_service
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.site_access import SiteUnavailableError
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.dispatch import dispatch
-from movieclaw_api.services.subscription.episode_cap import EpisodeCap
-from movieclaw_api.services.subscription.file_selection import UnsatisfiableSelection
-from movieclaw_api.services.subscription.pack_extension import (
+import amby_api.services.subscription.pack_extension as pack_extension
+import amby_api.services.torrent_submit as torrent_submit_service
+from amby_api.core.config import get_settings
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.site_access import SiteUnavailableError
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.dispatch import dispatch
+from amby_api.services.subscription.episode_cap import EpisodeCap
+from amby_api.services.subscription.file_selection import UnsatisfiableSelection
+from amby_api.services.subscription.pack_extension import (
     ExtensionRefused,
     extend_owned_pack,
 )
-from movieclaw_api.services.subscription.smart_profiles import save_profile
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.subscription.smart_profiles import save_profile
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     DownloaderClient,
     MediaItem,
@@ -46,14 +46,14 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_downloader.models import SubmitResult, TorrentFile, TorrentStatus
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import IdentityMatch, RuleVerdict, TorrentCandidate
-from movieclaw_matcher.smart import SmartPreferences
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_db.models.site_credential import ConfigStatus
+from amby_downloader.models import SubmitResult, TorrentFile, TorrentStatus
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import IdentityMatch, RuleVerdict, TorrentCandidate
+from amby_matcher.smart import SmartPreferences
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _AIRED = (utcnow().date() - timedelta(days=30)).isoformat()
@@ -218,8 +218,8 @@ def _install_for_submit(monkeypatch, downloader: _Downloader) -> None:
 _SUBMIT = dict(
     site_id="mteam",
     download_url="https://example.org/download.php?id=1",
-    tags=["movieclaw-sub"],
-    selection_owner="movieclaw-cap-1",
+    tags=["amby-sub"],
+    selection_owner="amby-cap-1",
     strict_selection=True,
 )
 _FIRST_THREE = {(1, 1), (1, 2), (1, 3)}
@@ -240,7 +240,7 @@ class TestStrictSelection:
             result, _row = await torrent_submit_service.submit_torrent(
                 session, **_SUBMIT, select_units=_FIRST_THREE, known_seasons=[1]
             )
-        assert fake.requests[0].paused is True and "movieclaw-cap-1" in fake.requests[0].tags
+        assert fake.requests[0].paused is True and "amby-cap-1" in fake.requests[0].tags
         assert fake.selected() == [0, 1, 2]
         assert fake.resume_calls == [HASH]
         assert result.skipped_file_count == 9 and result.already_exists is False
@@ -318,7 +318,7 @@ async def _owned_attempt(
         torrent_title="Long Comic Drama S01",
         units=[list(u) for u in units],
         status=status,
-        owned_by_movieclaw=owned,
+        owned_by_amby=owned,
         last_progress_at=utcnow(),
     )
     session.add(attempt)
@@ -470,7 +470,7 @@ def _stub_submit(monkeypatch, downloader_id: int, *, smart: bool = False) -> dic
     """第一批走真实台账，只把「网络提交」换成桩；记下投递层收到的参数。"""
     from importlib import import_module
 
-    module = import_module("movieclaw_api.services.subscription.dispatch")
+    module = import_module("amby_api.services.subscription.dispatch")
     seen: dict = {"calls": 0}
 
     async def submit(*args, **kwargs):
@@ -497,7 +497,7 @@ async def test_rules_mode_next_batch_extends_the_pack_instead_of_resubmitting(
         assert await _dispatch(session, sub, [rows[(1, n)] for n in (1, 2, 3)])
         # 带上限的规则订阅：投递层要求严格取舍，且给任务打上稳定的所有者标签
         assert seen["kwargs"]["strict_selection"] is True
-        assert seen["kwargs"]["selection_owner"] == f"movieclaw-cap-{sub.id}"
+        assert seen["kwargs"]["selection_owner"] == f"amby-cap-{sub.id}"
         assert seen["kwargs"]["select_units"] == _FIRST_THREE
 
         # 第一批下完：下载器里的包只勾了前 3 个文件；用户调大上限
@@ -514,7 +514,7 @@ async def test_rules_mode_next_batch_extends_the_pack_instead_of_resubmitting(
             assert rows[(1, n)].status == WantedStatus.GRABBED and rows[(1, n)].info_hash == HASH
         (attempt,) = await _attempts(session, sub.id)
         assert sorted(attempt.units) == [[1, n] for n in range(1, 7)]
-        assert attempt.status == DownloadAttemptStatus.ACTIVE and attempt.owned_by_movieclaw
+        assert attempt.status == DownloadAttemptStatus.ACTIVE and attempt.owned_by_amby
         grabbed = [
             a
             for a in (

@@ -10,7 +10,7 @@
 
 | 通道 | 承载 | 实现 |
 |---|---|---|
-| 标准输入输出，每行一条 JSON | 宿主调插件（事件、钩子、任务、回调、通道、下载器、定时任务）与插件调宿主（宿主操作、插件数据、健康、任务进度、签名、网络代理、通道收消息） | 自制协议：`movieclaw_sdk/protocol.py`、`runner.py`、`plugin_runtime.py` |
+| 标准输入输出，每行一条 JSON | 宿主调插件（事件、钩子、任务、回调、通道、下载器、定时任务）与插件调宿主（宿主操作、插件数据、健康、任务进度、签名、网络代理、通道收消息） | 自制协议：`amby_sdk/protocol.py`、`runner.py`、`plugin_runtime.py` |
 | HTTP over Unix 套接字 | 用户请求经宿主反代到插件路由 | 插件进程里的 uvicorn；宿主 `_route_proxy` |
 | socketpair + SCM_RIGHTS | 宿主把授权过的文件描述符递给插件 | `plugin_files.py` |
 
@@ -112,7 +112,7 @@
 
 ### 4.2 调用上下文
 
-- 宿主调插件时带请求头 `X-MovieClaw-Call: <调用号>`，宿主侧登记「调用号 → 上下文快照」（现在 `Session._contexts` 的做法），
+- 宿主调插件时带请求头 `X-Amby-Call: <调用号>`，宿主侧登记「调用号 → 上下文快照」（现在 `Session._contexts` 的做法），
   调用结束即删除。
 - SDK 在处理这次调用期间发出的所有请求都带上同一个头。网关按调用号恢复发起方、因果链、可靠事件投递信息；
   任务上下文类方法按它找到真实的 `JobContext`。
@@ -165,7 +165,7 @@
 ## 6. SDK 结构
 
 ```
-movieclaw_sdk/
+amby_sdk/
   runner.py     引导、降权、信号、起服务；不再含协议
   rpc.py        通用调用：服务代理生成、控制服务（纯 ASGI）、调用上下文、错误映射、ndjson 流
   remote.py     RemoteContext：on / contribute / use / task / effect（从 runner.py 拆出）
@@ -216,7 +216,7 @@ movieclaw_sdk/
 - **清单**：`runtime = "exec"`、`command = "bin/acme"`、`platforms = ["linux/amd64", "linux/arm64"]`、`protocol = 1`；
   安装时校验 NAS 架构与协议版本。
 - **声明**：约定 `<可执行文件> --describe` 输出 JSON（标题、注入的服务、权限、配置表单的 JSON Schema）。
-- **可信启动器**：宿主先拉起 `python -m movieclaw_sdk.launch`，由它降权、清空附加组、设资源限制、设父进程退出信号（须在降权之后），
+- **可信启动器**：宿主先拉起 `python -m amby_sdk.launch`，由它降权、清空附加组、设资源限制、设父进程退出信号（须在降权之后），
   再 `execve` 插件二进制。不可信的二进制不能自己降权。
 - **验收**：用 Go 重写一个示例插件，过 §8 的一致性测试和端到端测试。
 
@@ -299,7 +299,7 @@ Python 3.14），NAS 为生产容器（Linux 4.4，8 核，Python 3.12，root �
    （访问日志、安全头、遥测）和登录依赖，插件读数据串行 p50 从 0.6 ms 涨到 3.9 ms。改为网关在最外层按路径分流：
    运行时接口由一个最简 ASGI 处理器按令牌认条目、按契约分发；宿主操作仍进主应用。主应用里也就不需要给
    `require_login` 加运行时接口的例外。
-2. **SDK 自带 HTTP/1.1 客户端**（`movieclaw_sdk.http`）。httpx 每个请求在客户端要 0.5～0.8 ms CPU，单个插件进程
+2. **SDK 自带 HTTP/1.1 客户端**（`amby_sdk.http`）。httpx 每个请求在客户端要 0.5～0.8 ms CPU，单个插件进程
    最多约 700 次/秒；精简实现（保活连接池 + uvicorn 自带的 httptools 解析）约 0.05 ms，32 路并发两万次/秒。
    协议仍是标准 HTTP/1.1，其他语言的插件用各自的原生库。httptools 的 `should_keep_alive()` 在整条消息解析完后
    恒为假，保活改按响应头判断。
@@ -313,12 +313,12 @@ Python 3.14），NAS 为生产容器（Linux 4.4，8 核，Python 3.12，root �
    （Linux 有内核的父进程退出信号）。
 6. **流式宿主操作**进了插件目录（逐个授权），`OpsClient.stream()` 产出 SSE 事件。`session.start` / `retry`
    仍不对插件开放：插件驱动 Agent 走专用服务（`plugin-agent.md`）。
-7. **协议文档**入库在 `movieclaw_sdk/protocol/`（`gateway.json`、`control.json`），由 `python -m movieclaw_sdk.protocol_spec
+7. **协议文档**入库在 `amby_sdk/protocol/`（`gateway.json`、`control.json`），由 `python -m amby_sdk.protocol_spec
    --write` 从契约生成，`tests/kernel/test_protocol_spec.py` 守护一致。引导行、`--describe` 输出、控制端点的结果信封
    都在 `control.json` 的 components 里。
 8. **`exec` 运行时**：本地插件 `plugins.yaml` 写 `runtime: exec` + `command: <子目录>/<可执行文件>`；插件包清单写
    `runtime = "exec"`、`command`、`platforms`（安装时与 `linux/amd64` 这类当前平台比对），`entry` 不再必填。
-   宿主拉起 `python -m movieclaw_sdk.launch [--uid --gid] -- <程序>`：降权、资源限制、父进程退出信号后 `execve`。
+   宿主拉起 `python -m amby_sdk.launch [--uid --gid] -- <程序>`：降权、资源限制、父进程退出信号后 `execve`。
    zip 不保证带可执行位，解包时按 zip 里的权限位恢复，加载时再对 `command` 补一次；`mclaw plugin pack` 认 exec 清单、
    写入权限位。
 9. **Go 示范**：插件开发技能的 `examples/go-a2a-bridge`（只用标准库），A2A 的 `message/send` / `message/stream`

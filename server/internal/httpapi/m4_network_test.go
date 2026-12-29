@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/sites"
-	"github.com/movieclaw/movieclaw/server/internal/update"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/sites"
+	"github.com/amby/amby/server/internal/update"
 )
 
 func clearProxyEnv(t *testing.T) {
@@ -85,7 +85,7 @@ func TestNetworkConfigDefaultsCatalogSaveAndValidation(t *testing.T) {
 			t.Fatalf("missing service catalog id %q in %v", id, ids)
 		}
 	}
-	for _, removed := range []string{"site:clm17", "site:cilisousuo", "llm", "web_search", "telegram", "discord", "feishu", "movieclaw_cloud"} {
+	for _, removed := range []string{"site:clm17", "site:cilisousuo", "llm", "web_search", "telegram", "discord", "feishu", "amby_cloud"} {
 		if ids[removed] {
 			t.Fatalf("removed service catalog id %q still present", removed)
 		}
@@ -298,7 +298,7 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 
 	// Removed AI/LLM/MCP/IM-channel/cloud probe services are rejected as unknown.
 	var rec *httptest.ResponseRecorder
-	for _, service := range []string{"llm", "web_search", "telegram", "discord", "feishu", "movieclaw_cloud"} {
+	for _, service := range []string{"llm", "web_search", "telegram", "discord", "feishu", "amby_cloud"} {
 		rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"`+service+`"}`, nil, admin...)
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("%s removed status=%d body=%s", service, rec.Code, rec.Body.String())
@@ -309,7 +309,7 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 	}
 
 	// Push: only self-hosted public relays are probed.
-	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"movieclaw_push"}`, nil, admin...)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"amby_push"}`, nil, admin...)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("push no-relay status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -323,14 +323,14 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 	]}`); err != nil {
 		t.Fatal(err)
 	}
-	probe("movieclaw_push")
+	probe("amby_push")
 	if got := last().URL.String(); got != "https://relay.example.com/v1/info" || last().Header.Get("Authorization") != "" {
 		t.Fatalf("push relay url=%q headers=%v", got, last().Header)
 	}
 	if err := app.Store.SetRaw(context.Background(), pushChannelsNamespace, `{"relays":[{"id":"lan","url":"http://192.168.1.5:8080","enabled":true}]}`); err != nil {
 		t.Fatal(err)
 	}
-	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"movieclaw_push"}`, nil, admin...)
+	rec = doRequest(t, app, http.MethodPost, "/api/v1/network/test", `{"service":"amby_push"}`, nil, admin...)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("push lan status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -365,11 +365,11 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 		t.Fatal(err)
 	}
 	probe("github")
-	if got := last().URL.String(); got != "https://api.github.com/repos/movieclaw/movieclaw/releases?per_page=1" {
+	if got := last().URL.String(); got != "https://api.github.com/repos/amby/amby/releases?per_page=1" {
 		t.Fatalf("github url=%q", got)
 	}
 	if last().Header.Get("Accept") != "application/vnd.github+json" ||
-		last().Header.Get("User-Agent") != "movieclaw-updater" ||
+		last().Header.Get("User-Agent") != "amby-updater" ||
 		last().Header.Get("Authorization") != "Bearer ghp_token" {
 		t.Fatalf("github headers=%v", last().Header)
 	}
@@ -448,7 +448,7 @@ func TestNetworkProbeTargetsAndClassification(t *testing.T) {
 		t.Fatalf("github 403 result=%v", result)
 	}
 	status = http.StatusOK
-	_, result = probe("movieclaw_push")
+	_, result = probe("amby_push")
 	if result["message_key"] != "settings.network.responses.push" {
 		t.Fatalf("push result=%v", result)
 	}

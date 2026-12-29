@@ -3,7 +3,7 @@
 
 从仓库根目录用 .venv/bin/python apps/apple/scripts/agent-keyboard-lab.py 启动，
 再运行 TEST_RUNNER_MC_TEST_KEYBOARD=1 apps/apple/scripts/test.sh
--only-testing:MovieClawUITests/AgentKeyboardUITests。
+-only-testing:AmbyUITests/AgentKeyboardUITests。
 创建 120 轮会话和一条 127KB Markdown 回复；数据与日志写入新的临时目录。
 只注册测试模型以启用输入框，测试不发送消息、不调用模型。Ctrl-C 结束服务。
 """
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import httpx
 
-from movieclaw_api.services.agent_sessions import AgentSessionStore
-from movieclaw_llm import ChatMessage
+from amby_api.services.agent_sessions import AgentSessionStore
+from amby_llm import ChatMessage
 
 PORT = 18841
 PASSWORD = "keyboard-test-2026"
@@ -73,7 +73,7 @@ def seed(root: Path) -> None:
 
 
 def main() -> None:
-    root = Path(tempfile.mkdtemp(prefix="movieclaw-keyboard-"))
+    root = Path(tempfile.mkdtemp(prefix="amby-keyboard-"))
     (root / "data").mkdir()
     seed(root)
     env = {
@@ -92,7 +92,7 @@ def main() -> None:
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "movieclaw_api.main:app",
+                "amby_api.main:app",
                 "--factory",
                 "--host",
                 "127.0.0.1",

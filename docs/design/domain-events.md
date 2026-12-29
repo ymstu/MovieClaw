@@ -28,8 +28,8 @@
 |---|---|---|---|---|
 | 推送中枢 | `services/push/events.py` → `hub.emit` / `notify` | 中枢里的 dataclass + `push/preferences.py` 的九种推送 | 内存，约定提交后调，重启丢 | App 推送、IM |
 | Webhook | `services/webhook.emit_events` | `webhook/catalog.py` + `OutboundEvent` | 内存任务，重试 3 次 | 外部 HTTP |
-| 可靠事件 | `domain_events.record_*` | `movieclaw_api/domain_events.py` | 事务内写库，至少一次 | 插件 |
-| 实时事件 | `hooks.emit` | `movieclaw_sdk/library.py` | 内存，至多一次 | 插件 |
+| 可靠事件 | `domain_events.record_*` | `amby_api/domain_events.py` | 事务内写库，至少一次 | 插件 |
+| 实时事件 | `hooks.emit` | `amby_sdk/library.py` | 内存，至多一次 | 插件 |
 
 另有几处「事实 + 手挂推送」：待处理事项 `upsert_notice` 里直接调推送（`system_notice.py:75`），`subscription/twins.py:185`
 绕开 `upsert_notice` 自己写库再推；新设备登录、使用提示同理。
@@ -51,7 +51,7 @@
 ### 1.3 已经做对、要保留的
 
 - 可靠事件的 outbox：事务内写、`after_commit` 唤醒、按消费者保序、退避重试、死信、重放（`services/durable_events.py`）。
-- 内核总线：每个监听器一个有界队列、隔离执行、超时、熔断、因果链上限（`movieclaw_kernel/events.py`）。
+- 内核总线：每个监听器一个有界队列、隔离执行、超时、熔断、因果链上限（`amby_kernel/events.py`）。
 - 推送中枢「业务只投事件、单消费者串行合并」的结构（`push/hub.py`、`push/cards.py`）。
 - 「媒体库有新片」靠轮询台账判定，而不是在每条入库路径上挂钩子——入库路径太多，挂钩子必漏（`push/arrivals.py` 头注释）。
 - 各端通知偏好页按服务端下发的目录渲染（`PushEventView`），只有「媒体库有新片」的选库是特例。
@@ -128,7 +128,7 @@ SUBSCRIPTION_FULFILLED = define(
 )
 ```
 
-- 定义集中在一个轻量包里（`movieclaw_sdk.events`，按域分模块），进程外插件导入不带数据库层。
+- 定义集中在一个轻量包里（`amby_sdk.events`，按域分模块），进程外插件导入不带数据库层。
 - 目录是内核注册表 `EVENT_CATALOG`：内置事件由核心插件贡献；插件事件由插件清单贡献（§7），装上即出现、卸载即消失。
 - 管理接口把目录下发给网页和 App：Webhook 的事件勾选、通知偏好、插件详情页的「会发出的事件」都从这里渲染。
 
@@ -219,13 +219,13 @@ events.publish_now(SYSTEM_UPDATE_AVAILABLE, lambda: UpdateAvailable(...))
   内存里的「最近投递」记录保留给设置页排障。高频事件（`playback.progress`）走实时订阅，失败不重试。
 - 配置保存后按新的勾选调整订阅；地址删了、关了，消费者行一并删，业务侧不再为它写事件。投递插件停着时产生的事件
   照常写进事件表，恢复后从停下的地方补投。每次投递读当前配置（改密钥不用重新订阅）。
-- **报文就是信封**（§3.2）加 `server`，HMAC-SHA256 签名，`X-MovieClaw-Event`、`X-MovieClaw-Event-Id`（供幂等）。
+- **报文就是信封**（§3.2）加 `server`，HMAC-SHA256 签名，`X-Amby-Event`、`X-Amby-Event-Id`（供幂等）。
 - **事件勾选**按目录渲染、按分组全选；新建地址默认勾选非高频事件。老配置里的旧事件名按别名换新。
 - **Jellyfin 兼容格式保留为一种输出格式**：它的价值是让为 Jellyfin Webhook 插件写的下游工具直接可用，这是功能不是包袱；
   只覆盖播放和用户数据类事件，名字映射留在格式化器里。`playback.stopped` 带 `completed`（停止时刚好看完），映射成
   `PlaybackStop` + `PlayedToCompletion`，所以 `playback.completed` 不再映射、也不用合并去重；级联标记按集各发一条。
   成员名、单集标题在投递时补查（业务链路之外）。
-- 原来 `movieclaw_playback/events.py`、`subscription/events.py` 这两份拼 Webhook 载荷的代码删除。
+- 原来 `amby_playback/events.py`、`subscription/events.py` 这两份拼 Webhook 载荷的代码删除。
 
 ### 6.3 插件
 
@@ -343,7 +343,7 @@ open = "plugin"                         # 点开去哪：插件页，或载荷�
 订阅声明，宿主从运行时目录绑定发布方已经登记的事件，实时 / 可靠订阅沿用原有行为。
 发布方尚未登记时仍报错并回滚消费方，不自动等待或在目录变化后重新启动；`[requires]` 是契约
 版本检查，启动依赖等待由服务的 `inject` / `provides` 决定。事件依赖等待与重启恢复策略需要另行设计
-（[#1194](https://github.com/movieclaw/MovieClaw/issues/1194)）。
+（[#1194](https://github.com/amby/Amby/issues/1194)）。
 
 ## 8. 首批事件
 
@@ -391,7 +391,7 @@ IM 账号凭据失效走待处理事项（`source="channel"`，`channel_hub.py`�
 | P4 媒体库 | 入库、新增文件、删除、回收站；新片检测与手动下载匹配改为产出事件，通知只消费 | 同一集只在一张剧卡上出现；新片汇总 |
 | P5 收口 | 删除旧入口（`push/events.py` 的产生函数、`webhook.emit_events`、`hooks.emit`、`domain_events.record_*`）；守护测试改严格 | 全量相关测试 |
 | P6 事后动作 | 入库后排的任务、媒体服务器刷新改监听器，逐个评估要不要可靠订阅 | 入库后各任务照常排上；Emby/Jellyfin 收到刷新 |
-| P7 插件通知 | 清单 `[[events]]` / `[[notifications]]`、`ctx.publish` 与进程外端点、批准页、来源标注、卸载清理；开发技能 `movieclaw-plugin-dev` 补文档 | 示例插件：声明事件 → 批准 → 发通知到 App 与 IM → 关开关 → 卸载 |
+| P7 插件通知 | 清单 `[[events]]` / `[[notifications]]`、`ctx.publish` 与进程外端点、批准页、来源标注、卸载清理；开发技能 `amby-plugin-dev` 补文档 | 示例插件：声明事件 → 批准 → 发通知到 App 与 IM → 关开关 → 卸载 |
 
 接口变化都要同步：成员白名单、CLI 快照、iOS 与 Android TV 的生成代码。
 

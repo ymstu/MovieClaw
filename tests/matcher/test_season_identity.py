@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import MediaIdentity, TorrentCandidate, match_identity
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import MediaIdentity, TorrentCandidate, match_identity
 
 #: 《我独自升级》：TMDB 只有第 1 季 25 集，站点拆成 S01(12)/S02(13)。
 #: season_blocks 元组 = (站点季号, TMDB 季号, 起始集, 结束集)

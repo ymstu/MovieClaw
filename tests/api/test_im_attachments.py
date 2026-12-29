@@ -19,15 +19,15 @@ import os
 import pytest
 from PIL import Image
 
-from movieclaw_api.services import agent_attachments, im_attachments
-from movieclaw_api.services.agent_attachments import (
+from amby_api.services import agent_attachments, im_attachments
+from amby_api.services.agent_attachments import (
     MAX_ATTACHMENTS_PER_MESSAGE,
     MAX_IMAGE_BYTES,
     AgentAttachmentStore,
 )
-from movieclaw_api.services.im_attachments import ingest_inbound_images, prepare_agent_input
-from movieclaw_channel.types import InboundImage, InboundMessage, ReplyContext
-from movieclaw_llm import ImagePart, LlmRoutingError, ModelInfo, TextPart
+from amby_api.services.im_attachments import ingest_inbound_images, prepare_agent_input
+from amby_channel.types import InboundImage, InboundMessage, ReplyContext
+from amby_llm import ImagePart, LlmRoutingError, ModelInfo, TextPart
 
 #: 视觉 / 非视觉模型(门控与提醒都按 modalities 判定)
 VISION_MODEL = ModelInfo(id="qwen3-vl-plus", modalities=["text", "image"])

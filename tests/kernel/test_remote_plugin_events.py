@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-from movieclaw_kernel import DURABLE_EVENTS, Event, Mode, contracts
-from movieclaw_sdk.events import LIBRARY_FILES_ADDED, EventType, plugin_event
-from movieclaw_sdk.runner import RemoteContext
+from amby_kernel import DURABLE_EVENTS, Event, Mode, contracts
+from amby_sdk.events import LIBRARY_FILES_ADDED, EventType, plugin_event
+from amby_sdk.runner import RemoteContext
 
 
 class Result(BaseModel):

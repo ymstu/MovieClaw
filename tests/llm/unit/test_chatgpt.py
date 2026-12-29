@@ -10,21 +10,21 @@ import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-from movieclaw_llm.chatgpt import ISSUER, PLAN_SCOPE, ChatGPTCredentials, verify_id_token
-from movieclaw_llm.exceptions import LlmAuthError, LlmServerError
-from movieclaw_llm.models import (
+from amby_llm.chatgpt import ISSUER, PLAN_SCOPE, ChatGPTCredentials, verify_id_token
+from amby_llm.exceptions import LlmAuthError, LlmServerError
+from amby_llm.models import (
     ChatMessage,
     ChatRequest,
     LlmProviderConfig,
     ModelSettings,
     ToolDefinition,
 )
-from movieclaw_llm.protocols.openai_chatgpt import OpenAIChatGPTProtocol
-from movieclaw_llm.providers import get_preset
+from amby_llm.protocols.openai_chatgpt import OpenAIChatGPTProtocol
+from amby_llm.providers import get_preset
 
 
 def test_account_catalog_uses_reported_efforts_for_new_models():
-    from movieclaw_llm.chatgpt import account_model_catalog
+    from amby_llm.chatgpt import account_model_catalog
 
     catalog = account_model_catalog(
         [
@@ -51,8 +51,8 @@ def test_account_catalog_uses_reported_efforts_for_new_models():
 
 @pytest.mark.parametrize("level", ["low", "medium", "high", "xhigh", "max"])
 def test_legacy_gpt61_catalog_exposes_menu_and_sends_requested_effort(level):
-    from movieclaw_api.services.llm_config import build_model_options, to_domain_config
-    from movieclaw_db.models.llm_provider import LlmProvider
+    from amby_api.services.llm_config import build_model_options, to_domain_config
+    from amby_db.models.llm_provider import LlmProvider
 
     row = LlmProvider(
         id=1,
@@ -85,7 +85,7 @@ def test_legacy_gpt61_catalog_exposes_menu_and_sends_requested_effort(level):
 
 
 def test_explicit_account_efforts_override_preset_without_inventing_off():
-    from movieclaw_llm.chatgpt import account_model_catalog, restore_account_model_controls
+    from amby_llm.chatgpt import account_model_catalog, restore_account_model_controls
 
     catalog = account_model_catalog(
         [
@@ -244,7 +244,7 @@ async def test_refresh_is_serialized_and_rotating_token_persisted(monkeypatch):
         )
 
     monkeypatch.setattr(
-        "movieclaw_llm.protocols.openai_chatgpt.egress_transport",
+        "amby_llm.protocols.openai_chatgpt.egress_transport",
         lambda _: httpx.MockTransport(handle),
     )
     await asyncio.gather(p._authorize(), p._authorize())

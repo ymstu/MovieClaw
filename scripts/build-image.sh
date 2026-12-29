@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# movieclaw Go Docker 镜像构建脚本
+# amby Go Docker 镜像构建脚本
 #
 # 用法：
-#   ./scripts/build-image.sh                  # 构建 movieclaw:latest（本机架构）
+#   ./scripts/build-image.sh                  # 构建 amby:latest（本机架构）
 #   TAG=v0.54.0 ./scripts/build-image.sh      # 指定标签（同时注入版本号）
 #   PLATFORM=linux/amd64 ./scripts/build-image.sh   # 交叉构建 NAS 常见的 x86_64
 #   CN_MIRROR=1 ./scripts/build-image.sh      # 国内镜像源加速（apt/npm/goproxy）
@@ -18,7 +18,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 TAG="${TAG:-latest}"
-IMAGE="movieclaw:${TAG}"
+IMAGE="amby:${TAG}"
 
 # 读取 TMDB Key（可选：未配置时镜像仍可构建，运行时可在设置里配置）
 TMDB_KEY="${TMDB_API_KEY:-}"

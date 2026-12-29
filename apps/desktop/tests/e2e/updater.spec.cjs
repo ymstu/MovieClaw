@@ -29,10 +29,10 @@ test('a newer build of 1.0.0 is downloadable while current and failed checks sta
   await page.locator('#updateDownload').click(); await expect(page.locator('#updateInstall')).toBeVisible();
   expect((await state(request)).updateRequests.find(value=>value.command==='download_update').args).toEqual({version:'windows-v1.0.0'});
   await page.locator('#updateClose').click();
-  await updates(page,request,{updateCurrent:true,updateNotes:'<!-- desktop-release-policy: ci-verified -->\n\n# MovieClaw Windows 1.0.0\n\n- **安装版**：下载 `Setup.exe`。\n[使用说明](https://example.com)'});
+  await updates(page,request,{updateCurrent:true,updateNotes:'<!-- desktop-release-policy: ci-verified -->\n\n# Amby Windows 1.0.0\n\n- **安装版**：下载 `Setup.exe`。\n[使用说明](https://example.com)'});
   await expect(page.locator('#desktopUpdateMessage')).toContainText('已是最新版本 (1.0.0)');
   await expect(page.locator('.update-versions')).toHaveText('当前 1.0.0 · 最新 1.0.0');
-  await expect(page.locator('.update-release-notes')).toHaveText('MovieClaw Windows 1.0.0\n\n- 安装版：下载 Setup.exe。\n使用说明');
+  await expect(page.locator('.update-release-notes')).toHaveText('Amby Windows 1.0.0\n\n- 安装版：下载 Setup.exe。\n使用说明');
   await expect(page.locator('#updateDownload')).toHaveCount(0);
   await page.locator('#updateClose').click();
   await updates(page,request,{updateCheckFailure:true});
@@ -50,7 +50,7 @@ test('verified updater displays release text safely and installs only the regist
   await screenshot(page,info,'update-available');
   await page.locator('#updateDownload').click(); await expect(page.locator('#updateInstall')).toBeVisible();
   await expect(page.locator('.update-metadata')).toContainText('数字签名有效');
-  await expect(page.locator('.update-metadata')).toContainText('CN=MovieClaw Fixture');
+  await expect(page.locator('.update-metadata')).toContainText('CN=Amby Fixture');
   await screenshot(page,info,'update-ready');
   await page.locator('#updateInstall').click(); await expect(page.locator('#desktopUpdateDialog h2')).toHaveText('正在启动安装');
   await expect.poll(async()=> (await state(request)).updateRequests.filter(value=>value.command==='install_downloaded_update').length).toBe(1);
@@ -74,10 +74,10 @@ test('updater cancellation stops the registered transfer and rejects late or unr
     await expect.poll(()=>page.evaluate(()=>window.DesktopUpdates.active?.id)).toBe('fixture-update-1');
     await expect(page.locator('#desktopUpdateProgress')).not.toHaveAttribute('value',/.+/);
     await page.locator('#updateCancel').focus();
-    await page.evaluate(()=>window.__fixture.emit('movieclaw:update-progress',{downloadId:'fixture-update-1',version:'windows-v0.2.112',state:'downloading',received:5120,total:10240}));
+    await page.evaluate(()=>window.__fixture.emit('amby:update-progress',{downloadId:'fixture-update-1',version:'windows-v0.2.112',state:'downloading',received:5120,total:10240}));
     await expect(page.locator('#desktopUpdateProgress')).toHaveAttribute('value','50');
     await expect(page.locator('#updateCancel')).toBeFocused();
-    await page.evaluate(()=>window.__fixture.emit('movieclaw:update-progress',{downloadId:'another-download',version:'windows-v0.2.112',state:'error',received:90,total:100}));
+    await page.evaluate(()=>window.__fixture.emit('amby:update-progress',{downloadId:'another-download',version:'windows-v0.2.112',state:'error',received:90,total:100}));
     await expect(page.locator('#desktopUpdateDialog h2')).toHaveText('正在下载更新');
     await screenshot(page,info,'update-downloading');
     await page.locator('#updateCancel').click();
@@ -87,10 +87,10 @@ test('updater cancellation stops the registered transfer and rejects late or unr
     expect((await state(request)).updateRequests.find(value=>value.command==='cancel_update_download').args).toEqual({downloadId:'fixture-update-1'});
     await page.evaluate(()=>{
       document.querySelector('#updateDownload').click();
-      window.__fixture.emit('movieclaw:update-progress',{downloadId:'fixture-update-1',version:'windows-v0.2.112',state:'error',received:90,total:100});
+      window.__fixture.emit('amby:update-progress',{downloadId:'fixture-update-1',version:'windows-v0.2.112',state:'error',received:90,total:100});
     });
     await expect(page.locator('#updateInstall')).toBeVisible();
-    await page.evaluate(()=>window.__fixture.emit('movieclaw:update-progress',{downloadId:'fixture-update-1',version:'windows-v0.2.112',state:'cancelled',received:10,total:100}));
+    await page.evaluate(()=>window.__fixture.emit('amby:update-progress',{downloadId:'fixture-update-1',version:'windows-v0.2.112',state:'cancelled',received:10,total:100}));
     await expect(page.locator('#desktopUpdateDialog h2')).toHaveText('更新已准备');
     await expect.poll(async()=>Object.values((await state(request)).updateDownloads).every(value=>value.settled)).toBe(true);
     await expect(page.locator('#desktopUpdateDialog h2')).toHaveText('更新已准备');

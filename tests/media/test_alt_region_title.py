@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_media.library import _alt_region_title
+from amby_media.library import _alt_region_title
 
 # 结构照搬 TMDB /movie/{id}?append_to_response=alternative_titles 的真实响应
 SPIDER_MAN = {

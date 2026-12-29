@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_db.models import LibraryFile
-from movieclaw_playback.subtitles import (
+from amby_db.models import LibraryFile
+from amby_playback.subtitles import (
     SUBTITLE_OFF,
     SubtitleRef,
     SubtitleServeError,
@@ -20,7 +20,7 @@ from movieclaw_playback.subtitles import (
     resolve_external_subtitle,
     serve_subtitle,
 )
-from movieclaw_playback.track_policy import resolve_audio, resolve_subtitle
+from amby_playback.track_policy import resolve_audio, resolve_subtitle
 
 SRT = "1\n00:00:01,000 --> 00:00:02,500\n简体中文字幕测试\n\n"
 
@@ -341,7 +341,7 @@ def test_resolve_default_audio_validity() -> None:
 def test_playback_domain_never_imports_jellyfin_layer() -> None:
     import ast
 
-    src = Path(__file__).resolve().parents[2] / "src" / "movieclaw_playback"
+    src = Path(__file__).resolve().parents[2] / "src" / "amby_playback"
     for py in src.rglob("*.py"):
         tree = ast.parse(py.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -351,7 +351,7 @@ def test_playback_domain_never_imports_jellyfin_layer() -> None:
             elif isinstance(node, ast.ImportFrom) and node.module:
                 names = [node.module]
             for name in names:
-                assert not name.startswith("movieclaw_jellyfin"), (
+                assert not name.startswith("amby_jellyfin"), (
                     f"领域层文件 {py.name} import 了协议层 {name}——"
                     "Jellyfin 只是翻译皮，方言不得渗入领域层"
                 )

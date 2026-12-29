@@ -17,11 +17,11 @@ from pathlib import Path
 import pytest
 from fmp4 import fragment, init_segment
 from miniserver import FakeWebSocketServer, close_frame
-from movieclaw_transcoder import cli, i18n
-from movieclaw_transcoder import client as client_module
-from movieclaw_transcoder.client import TranscoderClient, describe_rejection
-from movieclaw_transcoder.config import Config, config_path, load_config
-from movieclaw_transcoder.i18n import (
+from amby_transcoder import cli, i18n
+from amby_transcoder import client as client_module
+from amby_transcoder.client import TranscoderClient, describe_rejection
+from amby_transcoder.config import Config, config_path, load_config
+from amby_transcoder.i18n import (
     LANGUAGE_AUTONYMS,
     MESSAGES,
     SUPPORTED_LOCALES,
@@ -34,20 +34,20 @@ from movieclaw_transcoder.i18n import (
     normalize_locale,
     set_language,
 )
-from movieclaw_transcoder.pairing import (
+from amby_transcoder.pairing import (
     PairingError,
     PairingRequest,
     check_server,
     http_json,
     wait_for_approval,
 )
-from movieclaw_transcoder.probe import Capabilities, FfmpegProblem, probe
-from movieclaw_transcoder.segmenter import FragmentSegmenter
-from movieclaw_transcoder.uploader import ArtifactClient
-from movieclaw_transcoder.websocket import HandshakeRejected, ServerClosed, WebSocketClient
+from amby_transcoder.probe import Capabilities, FfmpegProblem, probe
+from amby_transcoder.segmenter import FragmentSegmenter
+from amby_transcoder.uploader import ArtifactClient
+from amby_transcoder.websocket import HandshakeRejected, ServerClosed, WebSocketClient
 
 CJK_OR_FULLWIDTH_RE = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]")
-WINDOWS_ROOT = Path(__file__).resolve().parents[2] / "windows" / "MovieClawTranscoder"
+WINDOWS_ROOT = Path(__file__).resolve().parents[2] / "windows" / "AmbyTranscoder"
 
 CAPS = Capabilities(
     ffmpeg_version="7.1.1-Jellyfin",
@@ -130,8 +130,8 @@ def test_source_packages_have_no_unmarked_cjk_string_literals_outside_i18n():
         return ids
 
     packages = [
-        WINDOWS_ROOT / "movieclaw_transcoder",
-        WINDOWS_ROOT / "app" / "movieclaw_transcoder_app",
+        WINDOWS_ROOT / "amby_transcoder",
+        WINDOWS_ROOT / "app" / "amby_transcoder_app",
     ]
     offenders: list[str] = []
     for pkg in packages:
@@ -210,7 +210,7 @@ def test_language_preference_normalization(raw, expected):
 
 def test_env_detection_on_non_windows(monkeypatch):
     monkeypatch.setattr(i18n.sys, "platform", "linux")
-    monkeypatch.delenv("MOVIECLAW_TRANSCODER_LANG", raising=False)
+    monkeypatch.delenv("AMBY_TRANSCODER_LANG", raising=False)
     monkeypatch.delenv("LC_ALL", raising=False)
     monkeypatch.setenv("LANG", "de_DE.UTF-8")
     assert detect_system_locale() == "de"
@@ -221,10 +221,10 @@ def test_env_detection_on_non_windows(monkeypatch):
     monkeypatch.setenv("LC_ALL", "es_ES.UTF-8")
     assert detect_system_locale() == "es"
 
-    monkeypatch.setenv("MOVIECLAW_TRANSCODER_LANG", "zh_CN")
+    monkeypatch.setenv("AMBY_TRANSCODER_LANG", "zh_CN")
     assert detect_system_locale() == "zh-Hans"
 
-    monkeypatch.delenv("MOVIECLAW_TRANSCODER_LANG", raising=False)
+    monkeypatch.delenv("AMBY_TRANSCODER_LANG", raising=False)
     monkeypatch.delenv("LC_ALL", raising=False)
     monkeypatch.setenv("LANG", "C.UTF-8")
     assert detect_system_locale() == "zh-Hans"
@@ -251,7 +251,7 @@ def test_windows_ui_language_detection_uses_win32_display_language(
             buf.value = locale_name
             return len(locale_name) + 1
 
-    monkeypatch.delenv("MOVIECLAW_TRANSCODER_LANG", raising=False)
+    monkeypatch.delenv("AMBY_TRANSCODER_LANG", raising=False)
     monkeypatch.setenv("LANG", "en_US.UTF-8")
     monkeypatch.setattr(i18n.sys, "platform", "win32")
     monkeypatch.setattr(
@@ -272,7 +272,7 @@ def test_windows_ui_language_falls_back_to_primary_langid_when_lcid_to_name_fail
         def LCIDToLocaleName(self, *_args):  # noqa: N802
             return 0
 
-    monkeypatch.delenv("MOVIECLAW_TRANSCODER_LANG", raising=False)
+    monkeypatch.delenv("AMBY_TRANSCODER_LANG", raising=False)
     monkeypatch.setattr(i18n.sys, "platform", "win32")
     monkeypatch.setattr(
         i18n.ctypes,
@@ -284,7 +284,7 @@ def test_windows_ui_language_falls_back_to_primary_langid_when_lcid_to_name_fail
 
 
 def test_config_persists_user_language_preference(tmp_path, monkeypatch):
-    monkeypatch.setenv("MOVIECLAW_TRANSCODER_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("AMBY_TRANSCODER_HOME", str(tmp_path / "home"))
     for choice in ("auto", "zh-Hans", "en", "de", "es"):
         Config(server="http://nas:3000", language=choice).save()
         loaded = load_config()
@@ -495,8 +495,8 @@ def test_nsis_installer_defines_four_languages_and_has_no_hardcoded_cjk_outside_
         "${PAYLOAD}",
         "${OUTFILE}",
         "${ICON}",
-        "MovieClawTranscoder.pyw",
-        "MovieClawTranscoderTray",
+        "AmbyTranscoder.pyw",
+        "AmbyTranscoderTray",
         'Section "Uninstall"',
     ):
         assert contract_token in content

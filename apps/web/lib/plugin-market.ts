@@ -251,7 +251,7 @@ export function formatDownloadCount(count: number | null | undefined, locale: Ap
   return t("settings.pluginMarket.downloads", { value: formatted, count: rounded });
 }
 
-const MOVIECLAW_PLUGINS_ISSUE_FORM = "/movieclaw/movieclaw-plugins/issues/new";
+const AMBY_PLUGINS_ISSUE_FORM = "/amby/amby-plugins/issues/new";
 
 function safeHttpUrl(value: string | null | undefined): string | null {
   if (typeof value !== "string") return null;
@@ -266,13 +266,13 @@ function safeHttpUrl(value: string | null | undefined): string | null {
   }
 }
 
-/** 官方插件仓库的 issue 表单：要补上正在用的插件版本和 MovieClaw 版本。 */
-export function isMovieclawPluginsIssueForm(href: string): boolean {
+/** 官方插件仓库的 issue 表单：要补上正在用的插件版本和 Amby 版本。 */
+export function isAmbyPluginsIssueForm(href: string): boolean {
   try {
     const url = new URL(href);
     if (url.protocol !== "https:" && url.protocol !== "http:") return false;
     if (url.hostname.toLowerCase() !== "github.com") return false;
-    return url.pathname.replace(/\/+$/, "") === MOVIECLAW_PLUGINS_ISSUE_FORM;
+    return url.pathname.replace(/\/+$/, "") === AMBY_PLUGINS_ISSUE_FORM;
   } catch {
     return false;
   }
@@ -295,19 +295,19 @@ export function githubIssuesFallback(homepage: string | null | undefined): strin
 /**
  * 详情页「反馈问题」要打开的地址。
  * 有 feedback_url 就用它；没有、且 homepage 是 GitHub 仓库时，打开 `<仓库>/issues/new`。
- * 官方仓库的 issue 表单再带上 plugin_version（装着的版本，否则最新版）和 movieclaw_version。
+ * 官方仓库的 issue 表单再带上 plugin_version（装着的版本，否则最新版）和 amby_version。
  */
 export function feedbackLink(
   plugin: Pick<MarketPlugin, "feedback_url" | "homepage" | "installed" | "latest">,
-  movieclawVersion: string | null,
+  ambyVersion: string | null,
 ): string | null {
   const base = safeHttpUrl(plugin.feedback_url) ?? githubIssuesFallback(plugin.homepage);
-  if (!base || !isMovieclawPluginsIssueForm(base)) return base;
+  if (!base || !isAmbyPluginsIssueForm(base)) return base;
   const url = new URL(base);
   const pluginVersion = plugin.installed?.version?.trim() || plugin.latest?.trim() || "";
   if (pluginVersion) url.searchParams.set("plugin_version", pluginVersion);
-  const appVersion = movieclawVersion?.trim() ?? "";
-  if (appVersion) url.searchParams.set("movieclaw_version", appVersion);
+  const appVersion = ambyVersion?.trim() ?? "";
+  if (appVersion) url.searchParams.set("amby_version", appVersion);
   return url.toString();
 }
 

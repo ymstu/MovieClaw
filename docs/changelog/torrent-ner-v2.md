@@ -5,7 +5,7 @@
 - Retrained on 26,432 production examples from 17 trackers, replacing v1's six-field model.
 - Added SUBTITLE and AUDIO spans to recognize subtitle declarations, subtitle formats and audio declarations in torrent titles.
 - Retains title, year, season/episode, media-type and content-type extraction; all six existing fields improve over v1.
-- With a newer MovieClaw application, these fields support subtitle and audio-language filters and automatic torrent-selection rules.
+- With a newer Amby application, these fields support subtitle and audio-language filters and automatic torrent-selection rules.
 
 ### Quality
 
@@ -16,7 +16,7 @@
 
 ### Updating
 
-Check and install model updates in MovieClaw's Settings → Application. For a manual deployment, download `model.int8.onnx`, `tokenizer.json` and `labels.json` into `data/models/torrent-ner/`, then restart the service. `manifest.json` verifies in-app downloads.
+Check and install model updates in Amby's Settings → Application. For a manual deployment, download `model.int8.onnx`, `tokenizer.json` and `labels.json` into `data/models/torrent-ner/`, then restart the service. `manifest.json` verifies in-app downloads.
 
 ---
 
@@ -27,7 +27,7 @@ Check and install model updates in MovieClaw's Settings → Application. For a m
 - 基于 26,432 条、17 个站点的正式语料重新训练，替换 v1 的六字段模型。
 - 新增 SUBTITLE 与 AUDIO 两类 span，可识别种子标题中的字幕声明、字幕载体和音轨声明。
 - 继续支持片名、年份、季集、媒体类型与内容类型抽取，旧六字段相对 v1 全部提升。
-- 配合 MovieClaw 新版可用于字幕语言、音轨语言筛选和自动选种规则。
+- 配合 Amby 新版可用于字幕语言、音轨语言筛选和自动选种规则。
 
 ## 质量
 
@@ -38,4 +38,4 @@ Check and install model updates in MovieClaw's Settings → Application. For a m
 
 ## 更新方式
 
-推荐在 MovieClaw 的 设置 → 应用 中检查并安装模型更新。手工部署时下载 model.int8.onnx、tokenizer.json、labels.json 到 data/models/torrent-ner/ 后重启服务；manifest.json 用于应用内下载校验。
+推荐在 Amby 的 设置 → 应用 中检查并安装模型更新。手工部署时下载 model.int8.onnx、tokenizer.json、labels.json 到 data/models/torrent-ner/ 后重启服务；manifest.json 用于应用内下载校验。

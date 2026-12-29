@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/panquark"
+	"github.com/amby/amby/server/internal/panquark"
 )
 
 type fakeQuarkHTTP struct {

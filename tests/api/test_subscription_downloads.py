@@ -13,17 +13,17 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import download_progress
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import WantedItem, WantedStatus
-from movieclaw_db.models.base import utcnow
-from movieclaw_downloader import TorrentStatus
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.services import download_progress
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import WantedItem, WantedStatus
+from amby_db.models.base import utcnow
+from amby_downloader import TorrentStatus
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _AIRED = (utcnow().date() - timedelta(days=10)).isoformat()
@@ -168,7 +168,7 @@ async def test_snapshot_empty_without_inflight(db) -> None:
 
 def test_unit_progress_per_selected_file() -> None:
     """包内每集进度：按认得出集号的已选中文件算；未选中与认不出的不给。"""
-    from movieclaw_downloader import TorrentFile
+    from amby_downloader import TorrentFile
 
     files = [
         TorrentFile(path="Pack/Show.S01E01.mkv", size_bytes=100, completed_bytes=100),
@@ -184,7 +184,7 @@ def test_unit_progress_per_selected_file() -> None:
 async def test_snapshot_gives_each_episode_of_a_pack_its_own_progress(db, monkeypatch) -> None:
     """全集包挂了多集：取文件清单，每集带上自己的进度（大包按单集分批入库，
     整包进度看不出哪几集已经下完）；认不出集号的单元不给，看整包进度。"""
-    from movieclaw_downloader import TorrentFile
+    from amby_downloader import TorrentFile
 
     status = TorrentStatus(
         info_hash="c" * 40,

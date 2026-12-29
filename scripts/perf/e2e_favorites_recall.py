@@ -21,19 +21,19 @@ lib/use-scroll-restoration.ts 与 lib/library-wall-recall.ts）：
 
     # 1. 建库并灌数据（一次就够）
     .venv/bin/alembic upgrade head
-    python scripts/perf/e2e_favorites_recall.py --seed --db data/movieclaw.db
+    python scripts/perf/e2e_favorites_recall.py --seed --db data/amby.db
 
     # 2. 起后端与前端（另开两个终端）
-    .venv/bin/uvicorn movieclaw_api.main:app --port 8000
+    .venv/bin/uvicorn amby_api.main:app --port 8000
     pnpm --filter web build && pnpm --filter web exec next start -p 3000
 
     # 3. 首次需要一个管理员账号（已有就跳过）
     curl -X POST localhost:8000/api/v1/auth/bootstrap -H 'Content-Type: application/json' \
-        -d '{"username":"admin","password":"movieclaw-e2e"}'
+        -d '{"username":"admin","password":"amby-e2e"}'
 
     # 4. 跑验收（每次跑之前重新灌一遍数据，断言才有确定的起点）
     python scripts/perf/e2e_favorites_recall.py \
-        --web http://127.0.0.1:3000 --user admin --password 'movieclaw-e2e'
+        --web http://127.0.0.1:3000 --user admin --password 'amby-e2e'
 
 改动前后都要跑一遍：把 favorites-view.tsx 换回修复前的版本重新构建，
 A / C / E 必须**失败**（位置回到墙首、墙缩回一页、胶囊不出现）——测不出差别的
@@ -405,7 +405,7 @@ async def run(web: str, user: str, password: str, headed: bool, shot_path: str) 
         print("\nC. 跨会话「回到上次浏览的位置」胶囊")
         expected = await favorite_id_at(page, 200)
         await page.evaluate(
-            """() => localStorage.setItem('movieclaw.wall-recall', JSON.stringify({
+            """() => localStorage.setItem('amby.wall-recall', JSON.stringify({
                  'library:favorites': {
                    offset: 200, view: 'favorites', updatedAt: Date.now() - 3600e3,
                  },
@@ -447,7 +447,7 @@ async def run(web: str, user: str, password: str, headed: bool, shot_path: str) 
 
         # —— E. 图床浏览模式 ——
         print("\nE. 图床浏览模式的返回")
-        await page.evaluate("() => localStorage.removeItem('movieclaw.wall-recall')")
+        await page.evaluate("() => localStorage.removeItem('amby.wall-recall')")
         await page.goto(f"{web}/library/favorites", wait_until="domcontentloaded")
         await page.wait_for_selector(CELL, timeout=30_000)
         await page.click("button[aria-label='图床浏览']")
@@ -508,12 +508,12 @@ def report() -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", action="store_true", help="只灌数据，不跑浏览器")
-    parser.add_argument("--db", default="data/movieclaw.db")
+    parser.add_argument("--db", default="data/amby.db")
     parser.add_argument("--assets", default="data/metadata/images",
                         help="图片资产根目录（后端 METADATA_DIR 下的 images/）")
     parser.add_argument("--web", default="http://127.0.0.1:3000")
     parser.add_argument("--user", default="admin")
-    parser.add_argument("--password", default="movieclaw-e2e")
+    parser.add_argument("--password", default="amby-e2e")
     parser.add_argument("--headed", action="store_true")
     parser.add_argument("--shot", default="e2e-favorites-final.png",
                         help="最后一屏的截图落点")

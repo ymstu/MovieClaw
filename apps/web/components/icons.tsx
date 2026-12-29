@@ -444,7 +444,7 @@ export const DeviceIcon = (p: IconProps) => (
   </Base>
 );
 
-/** 手机：App 推送（发到 iPhone、iPad 上的 MovieClaw App），与指浏览器/电脑的 DeviceIcon 区分开 */
+/** 手机：App 推送（发到 iPhone、iPad 上的 Amby App），与指浏览器/电脑的 DeviceIcon 区分开 */
 export const PhoneIcon = (p: IconProps) => (
   <Base {...p}>
     <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />

@@ -13,5 +13,5 @@ ohpm="$tools/bin/ohpm"
 "$ohpm" install --all
 "$hvigor" --mode module -p product=default -p module=entry@default -p buildMode=release assembleHap --no-daemon
 mkdir -p build/release
-cp entry/build/default/outputs/default/entry-default-unsigned.hap build/release/MovieClaw-HarmonyOS-unsigned.hap
-python3 scripts/release/metadata.py inspect build/release/MovieClaw-HarmonyOS-unsigned.hap
+cp entry/build/default/outputs/default/entry-default-unsigned.hap build/release/Amby-HarmonyOS-unsigned.hap
+python3 scripts/release/metadata.py inspect build/release/Amby-HarmonyOS-unsigned.hap

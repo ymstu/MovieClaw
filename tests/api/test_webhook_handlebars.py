@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.webhook.handlebars import TemplateError, render
+from amby_api.services.webhook.handlebars import TemplateError, render
 
 VALUES = {
     "Name": "权力的游戏",

@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from movieclaw_channel.types import InboundMessage, ReplyContext
-from movieclaw_plugins.weixin.weixin_channel.adapter import CHANNEL_ID, WeixinAdapter
+from amby_channel.types import InboundMessage, ReplyContext
+from amby_plugins.weixin.weixin_channel.adapter import CHANNEL_ID, WeixinAdapter
 
 
 class _StubClient:

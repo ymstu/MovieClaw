@@ -11,7 +11,7 @@ client = scrape.client
 
 @pytest.mark.parametrize("fallback", [False, True])
 def test_country_options_cache_is_language_independent(client, monkeypatch, fallback):
-    from movieclaw_api.api.routes import scrape_settings as routes
+    from amby_api.api.routes import scrape_settings as routes
 
     original = copy.deepcopy(routes._BUILTIN_COUNTRIES)
     options = [

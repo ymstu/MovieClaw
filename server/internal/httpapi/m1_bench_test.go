@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/config"
-	"github.com/movieclaw/movieclaw/server/internal/seed"
+	"github.com/amby/amby/server/internal/config"
+	"github.com/amby/amby/server/internal/seed"
 )
 
 func newBenchAcceptanceApp(b *testing.B) *App {
@@ -20,7 +20,7 @@ func newBenchAcceptanceApp(b *testing.B) *App {
 	} {
 		b.Setenv(key, "")
 	}
-	b.Setenv("MOVIECLAW_DATA_DIR", dir)
+	b.Setenv("AMBY_DATA_DIR", dir)
 	if _, err := seed.Generate(context.Background(), seed.Options{DataDir: dir, Profile: "acceptance"}); err != nil {
 		b.Fatalf("seed acceptance: %v", err)
 	}

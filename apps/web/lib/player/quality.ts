@@ -33,7 +33,7 @@ export function qualityOptions(locale: AppLocale = requestLocale() ?? "zh-Hans")
 export const QUALITY_OPTIONS = qualityOptions("zh-Hans");
 
 /**
- * 画质按影片记（与 iOS App 的 `QualityMemory` 同一口径，apps/apple/MovieClaw/Features/Player/PlayerPreferences.swift）。
+ * 画质按影片记（与 iOS App 的 `QualityMemory` 同一口径，apps/apple/Amby/Features/Player/PlayerPreferences.swift）。
  *
  * 原来网页的画质是**全局一个值**：在外面给某部片选一次 720p，之后所有片子、回到家也都在转码。
  * 现在每部片各记各的，剧集整部剧共用一份（按条目 id）；只存限了画质的选择，选回「自动」就删掉
@@ -42,9 +42,9 @@ export const QUALITY_OPTIONS = qualityOptions("zh-Hans");
  * iOS 还按「网络环境」（在家 / 外网）分开记，网页拿不到网卡与网段信息，落在 iOS 的「分不清」那一类：
  * 只按片记、提示里不写环境。
  */
-const MEMORY_KEY = "movieclaw.player.quality-by-title";
+const MEMORY_KEY = "amby.player.quality-by-title";
 /** 旧版的全局画质键：读到就删，不再沿用（理由见上） */
-const LEGACY_KEY = "movieclaw.player.quality";
+const LEGACY_KEY = "amby.player.quality";
 export const QUALITY_MEMORY_LIMIT = 300;
 
 /** 条目 id → [画质上限, 记下的时刻（毫秒）] */

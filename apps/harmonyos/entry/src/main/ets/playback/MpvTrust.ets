@@ -30,9 +30,9 @@ export class MpvTrust {
         fileIo.closeSync(file);
       }
       MpvTrust.caPath = target;
-      hilog.info(0x0000, 'MovieClaw', '%{public}s', `mpv CA 包就绪: ${bytes.length} 字节`);
+      hilog.info(0x0000, 'Amby', '%{public}s', `mpv CA 包就绪: ${bytes.length} 字节`);
     } catch (error) {
-      hilog.warn(0x0000, 'MovieClaw', 'mpv CA 包安装失败，外网 https 转码流将无法播放: %{public}s', `${error}`);
+      hilog.warn(0x0000, 'Amby', 'mpv CA 包安装失败，外网 https 转码流将无法播放: %{public}s', `${error}`);
     }
   }
 

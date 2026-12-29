@@ -15,12 +15,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings import reset_setting_store
-from movieclaw_llm import ChatResponse, LlmConnectError, ProviderInfo
-from movieclaw_llm.base import BaseLlmProtocol
-from movieclaw_llm.models import LlmProviderConfig
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.core.config import get_settings
+from amby_api.settings import reset_setting_store
+from amby_llm import ChatResponse, LlmConnectError, ProviderInfo
+from amby_llm.base import BaseLlmProtocol
+from amby_llm.models import LlmProviderConfig
+from amby_llm.protocols import PROTOCOLS
 
 # 假协议行为开关：key 以 "sk-bad" 开头时模拟连不上；以 "sk-nolist" 开头时模拟无 /models 接口。
 # 必须按前缀精确匹配，不能在整个 key 里找子串：ChatGPT 授权把含随机 UUID 与 JWT 签名的
@@ -76,9 +76,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _FakeProtocol)
     monkeypatch.setitem(PROTOCOLS, "openai_responses", _FakeResponsesProtocol)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 本文件只测 LLM 配置业务，登录鉴权用依赖覆盖绕过（鉴权本身在 test_auth 覆盖）
@@ -548,7 +548,7 @@ def test_user_agent_defaults_to_sdk(client) -> None:
 def test_custom_user_agent_persisted_and_passed_down(client) -> None:
     """填了 User-Agent → 回显在配置视图里，并原样传到协议层。"""
     c, _ = client
-    ua = "movieclaw/1.0 (gateway-allowlist)"
+    ua = "amby/1.0 (gateway-allowlist)"
     r = c.post("/api/v1/llm/providers", json={**_COMPAT_PAYLOAD, "user_agent": ua})
     assert r.status_code == 200
     assert _first(c)["user_agent"] == ua
@@ -938,7 +938,7 @@ def model_gateway():
 
 def test_discover_save_verify_and_edit_through_real_sdk(client, model_gateway, monkeypatch):
     """用户查询→选择→保存→测试→编辑沿用密钥，经过真实数据库与 HTTP 上游。"""
-    from movieclaw_llm.protocols.openai_responses import OpenAIResponsesProtocol
+    from amby_llm.protocols.openai_responses import OpenAIResponsesProtocol
 
     c, _ = client
     base_url, requests = model_gateway
@@ -977,10 +977,10 @@ def test_discover_save_verify_and_edit_through_real_sdk(client, model_gateway, m
     )
     assert updated.status_code == 200, updated.text
     assert _first(c)["default_model"] == "gpt-6-luna"
-    from movieclaw_api.services.llm_config import LlmConfigService, to_domain_config
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.llm_provider_repo import LlmProviderRepository
-    from movieclaw_llm import ChatMessage, ChatRequest, LlmRouter, ModelSettings, ToolDefinition
+    from amby_api.services.llm_config import LlmConfigService, to_domain_config
+    from amby_db.engine import get_database
+    from amby_db.repositories.llm_provider_repo import LlmProviderRepository
+    from amby_llm import ChatMessage, ChatRequest, LlmRouter, ModelSettings, ToolDefinition
 
     async def call_configured_model():
         async with get_database().session() as session:
@@ -1035,11 +1035,11 @@ def test_provider_vision_and_tool_history_through_real_sdk(
     """配置→图片水合门控→真实 SDK→工具回放→答复，模型规格取实际保存的目录。"""
     from tests.api.test_agent_hydration import png_bytes
 
-    from movieclaw_api.services.agent_attachments import AgentAttachmentStore, hydrate_images
-    from movieclaw_api.services.llm_config import LlmConfigService, to_domain_config
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.llm_provider_repo import LlmProviderRepository
-    from movieclaw_llm import (
+    from amby_api.services.agent_attachments import AgentAttachmentStore, hydrate_images
+    from amby_api.services.llm_config import LlmConfigService, to_domain_config
+    from amby_db.engine import get_database
+    from amby_db.repositories.llm_provider_repo import LlmProviderRepository
+    from amby_llm import (
         ChatMessage,
         ChatRequest,
         ImagePart,
@@ -1048,7 +1048,7 @@ def test_provider_vision_and_tool_history_through_real_sdk(
         TextPart,
         ToolDefinition,
     )
-    from movieclaw_llm.protocols.openai_chat import OpenAIChatProtocol
+    from amby_llm.protocols.openai_chat import OpenAIChatProtocol
 
     c, _ = client
     gateway_url, upstream = model_gateway
@@ -1138,7 +1138,7 @@ def test_update_without_default_model_preserves_configured_test_model(
     client, model_gateway, monkeypatch
 ) -> None:
     """issue #1338：编辑无关字段时省略 default_model 沿用原测试模型；显式 null 才回退目录第一个。"""
-    from movieclaw_llm.protocols.openai_responses import OpenAIResponsesProtocol
+    from amby_llm.protocols.openai_responses import OpenAIResponsesProtocol
 
     c, _ = client
     base_url, requests = model_gateway

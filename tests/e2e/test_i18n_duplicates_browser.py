@@ -20,9 +20,9 @@ stack = ai.stack
 
 
 async def _seed(database_url, library_ids, folders, offset):
-    from movieclaw_api.services.library.origin import scan_origin
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaEpisode, MediaItem
+    from amby_api.services.library.origin import scan_origin
+    from amby_db.engine import Database
+    from amby_db.models import FileSource, LibraryFile, MediaEpisode, MediaItem
 
     database = Database(database_url)
     try:
@@ -90,7 +90,7 @@ async def _seed(database_url, library_ids, folders, offset):
             add(3, "Fixture.Incomplete.A.mkv", 300, "1080p", None)
             add(3, "Fixture.Incomplete.B.mkv", 400, "1080p", "WEB-DL")
             await session.commit()
-            from movieclaw_db.repositories.library_repo import LibraryRepository
+            from amby_db.repositories.library_repo import LibraryRepository
 
             await LibraryRepository(session).refresh_stats(library_ids)
             return {
@@ -179,7 +179,7 @@ def test_duplicate_file_season_and_group_decisions(stack, browser, theme_id, wid
         _snapshot(page, shots / f"{theme_id}-{width}-{name}.png")
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return [
                 db.execute(query).fetchall()
                 for query in (

@@ -11,7 +11,7 @@
 
 import { nanoid } from "nanoid";
 
-const STORAGE_KEY = "movieclaw.player.device-id";
+const STORAGE_KEY = "amby.player.device-id";
 
 let memoized: string | null = null;
 

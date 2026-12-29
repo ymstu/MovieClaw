@@ -22,19 +22,19 @@ from tests.api.test_subscription_pipeline import (
     _service,
 )
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import PluginData
-from movieclaw_media.models import MediaKind
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
+from amby_db.engine import get_database
+from amby_db.models import PluginData
+from amby_media.models import MediaKind
 
 EXAMPLES = (
     Path(__file__).resolve().parents[2]
     / "src"
-    / "movieclaw_agent"
+    / "amby_agent"
     / "builtin-skills"
-    / "movieclaw-plugin-dev"
+    / "amby-plugin-dev"
     / "references"
     / "examples"
 )
@@ -43,12 +43,12 @@ EXAMPLES = (
 @pytest.fixture(params=["inline", "process"])
 def app_client(request, tmp_path, monkeypatch):
     """主进程里跑一遍、独立进程里再跑一遍（plugin-phase3.md §0：运行位置对插件透明）。"""
-    from movieclaw_api.settings.store import reset_setting_store
+    from amby_api.settings.store import reset_setting_store
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'kw.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "true")
     get_settings.cache_clear()
@@ -68,7 +68,7 @@ def app_client(request, tmp_path, monkeypatch):
         ).replace("{runtime}", request.param),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as client:
@@ -81,7 +81,7 @@ def app_client(request, tmp_path, monkeypatch):
 
 
 def test_keyword_rules_reject_candidates_and_clean_up_with_the_subscription(app_client) -> None:
-    from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
+    from amby_api.services.subscription.matching import evaluate_and_dispatch
 
     app, client = app_client
     fiber = app.state.kernel.fiber("keyword-rules")
@@ -141,7 +141,7 @@ def test_keyword_rules_reject_candidates_and_clean_up_with_the_subscription(app_
     assert client.portal.call(rules_rows) == 1
 
     async def delete_and_wait() -> None:
-        from movieclaw_api.services.subscription import SubscriptionService
+        from amby_api.services.subscription import SubscriptionService
 
         async with get_database().session() as session:
             await SubscriptionService(session, None).delete_permanently(1)  # type: ignore[arg-type]

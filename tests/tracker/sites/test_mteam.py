@@ -8,7 +8,7 @@ M-Team 走官方 REST API，认证使用 API-Key（请求头 x-api-key），
 1. 登录 https://kp.m-team.cc → 控制台 → 实验室 → 密钥(API Key)，创建并复制。
 2. 在仓库根目录的 .env 中填写::
 
-       MOVIECLAW_TEST_APIKEY_MTEAM="你的-api-key"
+       AMBY_TEST_APIKEY_MTEAM="你的-api-key"
 
    .env 已在 .gitignore 中，密钥不会进 git。
 3. 运行测试::
@@ -26,16 +26,16 @@ import os
 
 import pytest
 
-from movieclaw_tracker import ApiKeyAuthProvider, create_site, load_all_sites
-from movieclaw_tracker.models import SearchQuery, TorrentCategory
+from amby_tracker import ApiKeyAuthProvider, create_site, load_all_sites
+from amby_tracker.models import SearchQuery, TorrentCategory
 
 # API-Key 来源于环境变量（由 tests/conftest.py 从 .env 注入），避免硬编码。
-TEST_APIKEY: str = os.getenv("MOVIECLAW_TEST_APIKEY_MTEAM", "")
+TEST_APIKEY: str = os.getenv("AMBY_TEST_APIKEY_MTEAM", "")
 
 pytestmark = pytest.mark.integration
 
 _NO_KEY = not TEST_APIKEY.strip()
-_SKIP = pytest.mark.skipif(_NO_KEY, reason="未配置 MOVIECLAW_TEST_APIKEY_MTEAM，跳过集成测试")
+_SKIP = pytest.mark.skipif(_NO_KEY, reason="未配置 AMBY_TEST_APIKEY_MTEAM，跳过集成测试")
 
 
 # ── Fixtures ─────────────────────────────────────────────────────

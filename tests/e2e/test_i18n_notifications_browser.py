@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from movieclaw_api.services.push import crypto
+from amby_api.services.push import crypto
 
 from . import test_i18n_app_push_browser as push
 from . import test_theme_device_class_browser as theme
@@ -24,8 +24,8 @@ relay_http = push.relay_http
 
 
 async def _seed_title(database_url, tmdb_id):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import MediaItem
+    from amby_db.engine import Database
+    from amby_db.models import MediaItem
 
     database = Database(database_url)
     try:
@@ -120,7 +120,7 @@ def test_notifications_preferences_and_delivery(
         _snapshot(page, shots / f"{theme_id}-{width}-{name}.png")
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+        with sqlite3.connect(stack["data"] / "amby.db") as database:
             return database.execute(
                 "SELECT events,library_ids,muted_item_ids,updated_at "
                 "FROM push_preference WHERE member_id=0"

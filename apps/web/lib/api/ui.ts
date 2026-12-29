@@ -11,7 +11,7 @@ import type { PluginApp } from "@/lib/plugin-apps";
 import type { CatalogTheme } from "@/lib/theme-catalog";
 import { isValidThemeId, normalizeThemeId } from "@/lib/themes";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;

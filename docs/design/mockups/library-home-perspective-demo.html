@@ -11,7 +11,7 @@
 /* ──────────────────────────────────────────────────────────────
    单主题（暗）——与 library-filtering-demo.html 同一套样稿外壳：
      --quill  评审者在说话（批注轨、当前页签、章节记号）
-     --chrome 产品自己的银灰（框内界面，取自 movieclaw web 现有皮肤）
+     --chrome 产品自己的银灰（框内界面，取自 amby web 现有皮肤）
    ────────────────────────────────────────────────────────────── */
 :root{
   --ink:#0b0c11;
@@ -272,7 +272,7 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--f-sans);
 <div class="page">
 
   <header class="mast">
-    <p class="eyebrow">movieclaw · 产品设计 · 2026-09</p>
+    <p class="eyebrow">amby · 产品设计 · 2026-09</p>
     <h1>媒体库首页：像透视一样自定义</h1>
     <p class="lede">首页现在是一份写死的清单：接下来继续、我的收藏、我的媒体库、每个库一行「最近添加」。它对第一天的用户是对的，对第一百天的用户就开始碍事——六个库六行「最近添加」，而他想看的是<b>「评分最高、我还没看的动漫」</b>。OmniFocus 的透视解决的正是这件事：<b>视图由用户定义，侧栏由用户排列</b>。首页也该如此。</p>
     <div class="facts">
@@ -315,7 +315,7 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--f-sans);
       <div class="panel" id="p1">
         <div class="frame">
           <div class="side">
-            <div class="brand">movieclaw</div>
+            <div class="brand">amby</div>
             <a href="#p1">新会话</a><a href="#p1" class="on">媒体库</a>
             <div class="subnav"><a href="#p1">电影库</a><a href="#p1">剧集库</a><a href="#p1">动漫库</a><a href="#p1">全部收藏</a></div>
             <a href="#p1">我的订阅</a><a href="#p1">活动</a><a href="#p1">设置</a>
@@ -338,7 +338,7 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--f-sans);
       <div class="panel" id="p2" hidden>
         <div class="frame">
           <div class="side">
-            <div class="brand">movieclaw</div>
+            <div class="brand">amby</div>
             <a href="#p2">新会话</a><a href="#p2" class="on">媒体库</a>
             <div class="subnav"><a href="#p2">电影库</a><a href="#p2">剧集库</a><a href="#p2">动漫库</a><a href="#p2">全部收藏</a></div>
             <a href="#p2">我的订阅</a><a href="#p2">活动</a><a href="#p2">设置</a>
@@ -477,7 +477,7 @@ p4:{h:"移动端：同一个页面，窄一点",li:[
 p5:{h:"没有新表，没有第二套 DSL",li:[
  "一行一条记录，存在成员自己的 <code>ui_prefs</code> 里，与侧栏导航排序同一个抽屉、同一套「提示而非契约」的合并规则。",
  "库行的 <code>sort</code> 直接是现有 <code>WallSort</code> 的取值，加一档「随机」；方向不单独存。合集行走现有的合集条目接口。前端逐行取数，隐藏的行不取。",
- "首页布局只影响 movieclaw 网页。Jellyfin 客户端的首页是它们自己的，唯一共享的是合集本身。",
+ "首页布局只影响 amby 网页。Jellyfin 客户端的首页是它们自己的，唯一共享的是合集本身。",
  "刻意不做的：多套具名首页（多成员已经是一层视角切换）、行的卡片样式、在首页上直接编辑合集规则（去合集页）。"],
  try:null}};
 

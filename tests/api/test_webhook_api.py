@@ -7,9 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.webhook import deliveries, delivery
-from movieclaw_db.engine import get_database
+from amby_api.core.config import get_settings
+from amby_api.services.webhook import deliveries, delivery
+from amby_db.engine import get_database
 
 BASE = "/api/v1/webhook"
 
@@ -22,9 +22,9 @@ def client(tmp_path, monkeypatch):
     get_settings.cache_clear()
     deliveries.clear_deliveries()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -38,7 +38,7 @@ def _create_endpoint(client: TestClient, **overrides) -> dict:
     endpoint = {
         "name": "Yamtrack",
         "url": "http://yamtrack.lan/hook",
-        "format": "movieclaw",
+        "format": "amby",
         "enabled": True,
         "events": ["playback.started", "playback.completed"],
     }
@@ -102,7 +102,7 @@ def test_edit_preserves_secret(client: TestClient):
                     "id": created["id"],
                     "name": "更名后",
                     "url": created["url"],
-                    "format": "movieclaw",
+                    "format": "amby",
                     "events": ["playback.started"],
                 }
             ],
@@ -114,8 +114,8 @@ def test_edit_preserves_secret(client: TestClient):
     assert updated["secret_masked"] == created["secret_masked"]  # 密钥未变
 
 
-def test_format_switch_to_movieclaw_generates_secret(client: TestClient):
-    """jellyfin endpoint 切换为 movieclaw 时必须补发签名密钥（一次性明文返回），
+def test_format_switch_to_amby_generates_secret(client: TestClient):
+    """jellyfin endpoint 切换为 amby 时必须补发签名密钥（一次性明文返回），
     否则会静默发出无签名报文。"""
     created = _create_endpoint(
         client, format="jellyfin", events=["playback.started"], template="{{NotificationType}}"
@@ -131,7 +131,7 @@ def test_format_switch_to_movieclaw_generates_secret(client: TestClient):
                     "id": created["id"],
                     "name": created["name"],
                     "url": created["url"],
-                    "format": "movieclaw",
+                    "format": "amby",
                     "events": ["playback.started"],
                 }
             ],
@@ -181,7 +181,7 @@ def test_send_test_and_deliveries(client: TestClient, monkeypatch):
     created = _create_endpoint(client)["endpoints"][0]
 
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["X-MovieClaw-Event"] == "webhook.test"
+        assert request.headers["X-Amby-Event"] == "webhook.test"
         return httpx.Response(200)
 
     monkeypatch.setattr(
@@ -203,8 +203,8 @@ def test_send_test_and_deliveries(client: TestClient, monkeypatch):
 def test_catalog_languages_preserve_event_facts_and_plugin_titles(client, monkeypatch):
     from types import SimpleNamespace
 
-    from movieclaw_api.services.webhook import catalog
-    from movieclaw_sdk.events import core_events
+    from amby_api.services.webhook import catalog
+    from amby_sdk.events import core_events
 
     builtins = list(core_events())
     facts = [(e.name, e.title, e.group, e.high_frequency) for e in builtins]

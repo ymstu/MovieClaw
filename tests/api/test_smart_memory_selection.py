@@ -14,15 +14,15 @@ from tests.api.test_subscription_pipeline import (  # noqa: F401
     db,
 )
 
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.subscription.smart_profiles import save_defaults
-from movieclaw_api.services.subscription.smart_selection import change_wait
-from movieclaw_db.models import SubscriptionDownloadAttempt
-from movieclaw_db.models.base import utcnow
-from movieclaw_matcher.smart import SmartPreferences
-from movieclaw_media.models import MediaKind
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.subscription.smart_profiles import save_defaults
+from amby_api.services.subscription.smart_selection import change_wait
+from amby_db.models import SubscriptionDownloadAttempt
+from amby_db.models.base import utcnow
+from amby_matcher.smart import SmartPreferences
+from amby_media.models import MediaKind
 
 
 def _service(session) -> SubscriptionService:
@@ -74,7 +74,7 @@ def published(monkeypatch):
         if payload is not None:
             calls.append((event.name, payload))
 
-    monkeypatch.setattr("movieclaw_api.events.publish", fake_publish)
+    monkeypatch.setattr("amby_api.events.publish", fake_publish)
     return calls
 
 

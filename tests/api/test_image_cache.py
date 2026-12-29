@@ -14,19 +14,19 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import image_proxy as image_proxy_module
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.image_cache import ImageCache, reset_image_cache
-from movieclaw_api.services.image_proxy import ImageProxy
-from movieclaw_api.services.image_variants import (
+from amby_api.core.config import get_settings
+from amby_api.services import image_proxy as image_proxy_module
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.image_cache import ImageCache, reset_image_cache
+from amby_api.services.image_proxy import ImageProxy
+from amby_api.services.image_variants import (
     ImageVariant,
     ImageVariantService,
     local_source_version,
     reset_image_variant_service,
 )
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 
 async def _fake_resolver(_host: str) -> list[str]:
@@ -250,7 +250,7 @@ async def test_remote_variant_survives_original_eviction(tmp_path: Path) -> None
 
 
 def test_snap_width_rounds_up_to_ladder() -> None:
-    from movieclaw_api.services.image_variants import WIDTH_LADDER, snap_width
+    from amby_api.services.image_variants import WIDTH_LADDER, snap_width
 
     assert snap_width(1) == 160
     assert snap_width(523) == 720  # iPhone 海报墙 174.5 点 × 3
@@ -407,7 +407,7 @@ def client(tmp_path: Path, monkeypatch):
         ),
     )
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as c:

@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events, plugin_packages, plugin_web
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events, plugin_packages, plugin_web
 
 MANIFEST = """
 [plugin]
@@ -45,7 +45,7 @@ ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 
 def web_package(version: int = 1) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("movieclaw-plugin.toml", MANIFEST.format(version=version))
+        archive.writestr("amby-plugin.toml", MANIFEST.format(version=version))
         archive.writestr("web/index.html", f"<!doctype html><title>v{version}</title>")
         archive.writestr("web/app.js", "console.log('hi')")
         archive.writestr("web/manifest.webmanifest", json.dumps(WEBMANIFEST))
@@ -58,13 +58,13 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'web.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(plugin_packages, "GRACE_POLL", 0.1)
     get_settings.cache_clear()
     durable_events.reset_state()
     yield tmp_path
-    for name in [m for m in sys.modules if m.startswith("movieclaw_packages")]:
+    for name in [m for m in sys.modules if m.startswith("amby_packages")]:
         del sys.modules[name]
     durable_events.reset_state()
     get_settings.cache_clear()
@@ -74,7 +74,7 @@ class Who:
     """按测试切换请求主体：管理员 / 成员。"""
 
     def __init__(self) -> None:
-        from movieclaw_api.services.auth import Principal
+        from amby_api.services.auth import Principal
 
         self.admin = Principal(kind="admin", name="tester")
         self.member = Principal(kind="member", name="family", is_admin=False)
@@ -82,9 +82,9 @@ class Who:
 
 
 def start() -> tuple[TestClient, Who]:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.exceptions import ForbiddenException
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.exceptions import ForbiddenException
 
     app = create_app()
     who = Who()
@@ -208,7 +208,7 @@ def test_package_without_entry_or_web_is_rejected(data_dir) -> None:
     client, _ = start()
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("movieclaw-plugin.toml", MANIFEST.format(version=1))
+        archive.writestr("amby-plugin.toml", MANIFEST.format(version=1))
     with client:
         rejected = upload(client, buffer.getvalue())
     assert rejected.status_code == 400
@@ -268,7 +268,7 @@ def test_confirmation_must_come_from_a_person_in_the_browser(data_dir) -> None:
 
 
 def test_safe_mode_hides_every_page(data_dir, monkeypatch) -> None:
-    from movieclaw_api.plugins import safe_mode
+    from amby_api.plugins import safe_mode
 
     write_local(data_dir)
     plugin_web.write_local_consent(get_settings(), "weekly-board", plugin_web.Consent())
@@ -283,7 +283,7 @@ def test_safe_mode_hides_every_page(data_dir, monkeypatch) -> None:
 def test_plugin_routes_cannot_take_the_web_segment() -> None:
     from fastapi import APIRouter
 
-    from movieclaw_api.services.plugin_routes import PluginRoutes
+    from amby_api.services.plugin_routes import PluginRoutes
 
     class Ctx:
         entry_id = "acme-web"
@@ -356,7 +356,7 @@ def test_page_errors_go_to_the_system_log_with_a_rate_limit(data_dir, caplog) ->
     plugin_web.write_local_consent(get_settings(), "weekly-board", plugin_web.Consent())
     plugin_web._error_window.clear()
     client, who = start()
-    with client, caplog.at_level(logging.WARNING, logger="movieclaw_api.plugin_web"):
+    with client, caplog.at_level(logging.WARNING, logger="amby_api.plugin_web"):
         sent = client.post(
             "/api/v1/ui/apps/weekly-board/errors",
             json={"message": "TypeError: x is undefined", "detail": "app.js:3"},
@@ -375,7 +375,7 @@ def test_page_errors_go_to_the_system_log_with_a_rate_limit(data_dir, caplog) ->
 
 def test_static_requests_do_not_reparse_plugins_yaml(data_dir, monkeypatch) -> None:
     """静态文件请求每次都查插件：plugins.yaml 没变就不重新解析（不重复告警、不重复登记事件）。"""
-    from movieclaw_api.plugins import manifest
+    from amby_api.plugins import manifest
 
     write_local(data_dir)
     plugin_web.write_local_consent(get_settings(), "weekly-board", plugin_web.Consent())
@@ -412,11 +412,11 @@ def test_page_error_cannot_forge_log_lines(caplog) -> None:
     import logging
 
     plugin_web._error_window.clear()
-    with caplog.at_level(logging.WARNING, logger="movieclaw_api.plugin_web"):
+    with caplog.at_level(logging.WARNING, logger="amby_api.plugin_web"):
         plugin_web.log_page_error(
             "weekly-board",
             "family",
-            "boom\n2026-10-19 00:00:00 | ERROR | movieclaw_api | 伪造",
+            "boom\n2026-10-19 00:00:00 | ERROR | amby_api | 伪造",
             "app.js:1\n\x1b[31mred",
         )
     text = caplog.records[-1].getMessage()

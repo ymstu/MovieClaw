@@ -12,13 +12,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/settings"
 
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
 // Capabilities mirrors LibraryCapabilitiesView.

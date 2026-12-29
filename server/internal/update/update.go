@@ -20,12 +20,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/buildinfo"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/buildinfo"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (
@@ -35,7 +35,7 @@ const (
 	manifestName   = "manifest.json"
 	signatureName  = "manifest.json.sig"
 	releaseInfo    = "release-info.json"
-	artifactName   = "movieclaw.tar.gz"
+	artifactName   = "amby.tar.gz"
 	backupKeep     = 5
 	lastExitMaxAge = 7 * 24 * time.Hour
 )
@@ -136,7 +136,7 @@ func New(opts Options) *Service {
 	}
 	repo := opts.Repo
 	if repo == "" {
-		repo = "movieclaw/movieclaw"
+		repo = "amby/amby"
 	}
 	token := opts.ProcessToken
 	if token == "" {
@@ -183,7 +183,7 @@ func New(opts Options) *Service {
 	return s
 }
 
-// ParseRuntimeVersion parses MOVIECLAW_RUNTIME_VERSION (digits only).
+// ParseRuntimeVersion parses AMBY_RUNTIME_VERSION (digits only).
 func ParseRuntimeVersion(raw string) *int {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

@@ -92,7 +92,7 @@
 | S1 | 任何成员凭 id 可读**任意订阅**的详情与活动记录，违反 v1 §3.5「成员只看自己发起 + 关注的」 | `routes/subscriptions.py` `get_subscription`、`list_subscription_activities` | 复用列表的可见口径，不在范围内一律 404 |
 | S2 | **household 合集任何成员可改名、改规则、改名单、删除、隐藏内置合集**；把可见性改成 private 会把全家合集收归自己名下 | `routes/collections.py` `update_collection` / `delete_collection` 只过 `_guard_visible` | 见 §3.6：合集记创建者，改删限超管与创建者 |
 | S3 | 成员可经 `PATCH /subscriptions/{id}` 自选规则组与目标库（创建时被剥离，修改时没有） | `routes/subscriptions.py` `update_subscription` | 与 create 同口径：成员请求剥离 `rule_set_id` / `library_id` |
-| S4 | Jellyfin **起播与下载不校验内容分级**，只在浏览层过滤；儿童账号拿到 GUID（可枚举）即可播放超龄内容 | `movieclaw_jellyfin/routes/playback.py` `_files_and_contexts_for_ref` 只按库可见性过滤 | 起播 / 下载 / 字幕取流统一过 `content_limit`，与 Web 端 `assert_item_visible` 同口径 |
+| S4 | Jellyfin **起播与下载不校验内容分级**，只在浏览层过滤；儿童账号拿到 GUID（可枚举）即可播放超龄内容 | `amby_jellyfin/routes/playback.py` `_files_and_contexts_for_ref` 只按库可见性过滤 | 起播 / 下载 / 字幕取流统一过 `content_limit`，与 Web 端 `assert_item_visible` 同口径 |
 | S5 | 成员提交下载（一键下载、手动选种）时**不校验站点白名单**——白名单只在搜索端收窄，绕过前端直接构造请求即可用未开放的站点下载 | `routes/downloaders.py` `submit_download`、`routes/subscriptions.py` `grab_subscription_torrent` | `site_visibility.assert_site_usable` 在提交时再校验一次 |
 | S6 | 成员提交的 `download_url` **不校验是否属于该站点**；取种时站点客户端会带上登录凭据（Cookie / API Key 是客户端级默认值），换成外部地址即可把**站点凭据**发出去（v1 起一键下载即有此问题） | 同上 | `site_visibility.assert_download_url_on_site`：相对路径与种子 ID 放行，绝对地址须与站点同一主域名；超管行为不变 |
 

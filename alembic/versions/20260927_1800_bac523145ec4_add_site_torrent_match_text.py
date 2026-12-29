@@ -12,7 +12,7 @@ pydantic 校验、逐行身份匹配，只为找出在追剧那几十行——NA
 
 存量回填：本迁移一次性算好全部存量行（NAS 5.8 万行约数秒，发生在启动迁移阶段，
 此时还没开始服务请求）。归一化口径冻结在下面的 ``_normalize``——迁移不 import
-应用代码；运行期的口径在 movieclaw_matcher.identity.match_text，二者一致由测试
+应用代码；运行期的口径在 amby_matcher.identity.match_text，二者一致由测试
 守护（tests/api/test_torrent_match_text.py）。
 
 回退兼容：纯新增一个可空列与一个索引。旧代码不认识它，回退后不读不写；回退期间
@@ -45,7 +45,7 @@ _SEPARATOR = "\x1f"
 
 
 def _normalize(text: str) -> str:
-    """与 movieclaw_matcher.identity.normalize_title 同口径（冻结在写下时的事实）。"""
+    """与 amby_matcher.identity.normalize_title 同口径（冻结在写下时的事实）。"""
     folded = unicodedata.normalize("NFKC", text).casefold()
     return "".join(ch for ch in folded if ch.isalnum())
 

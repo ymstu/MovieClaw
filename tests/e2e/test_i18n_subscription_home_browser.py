@@ -21,9 +21,9 @@ async def _seed(database_url, roots, clip, default_rule, custom_rule):
     from sqlmodel import select
     from tests.api.subscription_ordering_fixture import seed_subscription_ordering
 
-    from movieclaw_api.services.media_probe import probe_media
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_api.services.media_probe import probe_media
+    from amby_db.engine import Database
+    from amby_db.models import (
         Library,
         LibraryFile,
         MediaEpisode,

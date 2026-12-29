@@ -17,7 +17,7 @@ import time
 import httpx
 import pytest
 
-from movieclaw_net import (
+from amby_net import (
     CircuitOpenError,
     EgressConfig,
     ProxyMode,
@@ -27,8 +27,8 @@ from movieclaw_net import (
     get_breaker,
     reset_all_breakers,
 )
-from movieclaw_tracker.http import HttpClient
-from movieclaw_tracker.ratelimit import reset_limiters
+from amby_tracker.http import HttpClient
+from amby_tracker.ratelimit import reset_limiters
 
 
 @pytest.fixture(autouse=True)
@@ -308,7 +308,7 @@ def test_sync_socks5_handshake_timeout_and_cleanup():
 @pytest.mark.parametrize("scheme", ["socks5", "socks5h"])
 async def test_e2e_tracker_http_client_recovers_after_socks5_proxy_stall(scheme: str):
     """端到端复现 NAS 场景：
-    1. PT 站点客户端（movieclaw_tracker.HttpClient）走 SOCKS5 代理；
+    1. PT 站点客户端（amby_tracker.HttpClient）走 SOCKS5 代理；
     2. 代理先在 CONNECT 阶段静默卡死 → 请求按 connect 超时快速失败，连续 3 次触发熔断；
     3. 代理恢复转发且熔断器重置后，同一个客户端透明通过 SOCKS5 隧道拿到真实上游 200 响应。
     """

@@ -20,11 +20,11 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem, PlaybackState, utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem, PlaybackState, utcnow
+from amby_db.repositories.library_repo import LibraryRepository
 
 _MOVIES_PER_LIBRARY = 3000
 _SHOWS_PER_LIBRARY = 150
@@ -51,9 +51,9 @@ async def db(tmp_path, monkeypatch):
 
 @pytest_asyncio.fixture
 async def client(db):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="管理员")

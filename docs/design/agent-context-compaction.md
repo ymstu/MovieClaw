@@ -28,7 +28,7 @@
 - mid-run 检查点选在工具结果配对回喂完成之后：此刻 call/output 必然完整，
   丢弃历史不会产生孤儿调用，转录里压缩行也落在回执之后，中断收尾语义不变。
 
-## 3. 压缩流程（`movieclaw_agent/compaction.py`）
+## 3. 压缩流程（`amby_agent/compaction.py`）
 
 1. 把交接摘要指令（`COMPACT_PROMPT`）作为一条普通 user 消息追加到**全量现场**
    （system + 用户输入 + assistant 往返 + 工具调用与结果）末尾；
@@ -89,7 +89,7 @@
 
 `POST /sessions/{session_id}/compact-context`（`session.compact-context`）：
 404（会话不存在）/ 400（正在运行——运行内自有 mid-run 压缩，并发写转录会破坏
-链尾）→ 与自动压缩共用 `movieclaw_agent.compact()` → 压缩行落盘、刷新索引 →
+链尾）→ 与自动压缩共用 `amby_agent.compact()` → 压缩行落盘、刷新索引 →
 返回 `{summary, tokens_before, tokens_after, compaction_id}`。模型沿用会话最近
 一次运行的模型（转录 assistant 行的 model 元数据），无记录时走默认路由。
 

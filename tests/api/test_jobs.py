@@ -11,14 +11,14 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from movieclaw_api.api.deps import require_admin
-from movieclaw_api.app import create_app
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_api.services.auth import Principal
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import Job, JobLock, JobStatus, utcnow
+from amby_api.api.deps import require_admin
+from amby_api.app import create_app
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_api.services.auth import Principal
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import Job, JobLock, JobStatus, utcnow
 
 
 @pytest_asyncio.fixture
@@ -57,7 +57,7 @@ async def _wait_status(job_id: str, expected: JobStatus, timeout: float = 2.0):
 
 
 async def test_four_parents_can_wait_for_queued_children(job_db, monkeypatch):
-    from movieclaw_api.api.routes.jobs import wait_job
+    from amby_api.api.routes.jobs import wait_job
 
     entered = 0
     ready = asyncio.Event()
@@ -230,7 +230,7 @@ async def test_dispatcher_rejects_unsupported_definition_without_retry(job_db) -
 
 
 async def test_registry_startup_only_claims_ready_handlers_then_blocks_unknown(job_db, monkeypatch):
-    from movieclaw_kernel import Registry
+    from amby_kernel import Registry
 
     monkeypatch.setattr(jobs, "_known_types", {"startup.disabled"})
     registry = Registry(jobs.JOB_HANDLERS)
@@ -836,7 +836,7 @@ async def test_locked_candidates_do_not_starve_unrelated_jobs(job_db, monkeypatc
 async def test_job_wait_timeout_and_cancellation_keep_parent_lock_and_release_capacity(
     job_db, monkeypatch
 ):
-    from movieclaw_api.api.routes.jobs import wait_job
+    from amby_api.api.routes.jobs import wait_job
 
     checked = asyncio.Event()
     release = asyncio.Event()
@@ -1259,7 +1259,7 @@ async def test_startup_reconcile_backfills_legacy_superseded_subtitle_failures_i
     job_db, job_client: AsyncClient
 ) -> None:
     """Issue #1331 存量回填：在隔离库模拟旧版升级启动、重复执行、手动忽略/撤销与各类边界。"""
-    from movieclaw_db.models import JobEvent
+    from amby_db.models import JobEvent
 
     now = utcnow()
     t0 = now - timedelta(days=5)

@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.library import nfo as nfo_mod
-from movieclaw_api.services.library.nfo import (
+from amby_api.services.library import nfo as nfo_mod
+from amby_api.services.library.nfo import (
     forget_parsed_nfo,
     read_entry_metadata,
     read_episode_metadata,

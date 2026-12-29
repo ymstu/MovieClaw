@@ -7,7 +7,7 @@
 import { AppModel } from '../../common/AppModel';
 import { ImageUrls } from '../../common/ImageUrls';
 import { Permissions } from '../../common/Permissions';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   DiscoveredTitleView,
   DiscoveryPageView,
@@ -123,7 +123,7 @@ export struct TvDiscoverPage {
   }
 
   private async loadAux(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -169,7 +169,7 @@ export struct TvDiscoverPage {
   }
 
   private async loadFeed(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -234,7 +234,7 @@ export struct TvDiscoverPage {
     }
   }
 
-  private async fetchSection(api: MovieClawApi, feed: DiscoverFeed, ref: string, limit: number,
+  private async fetchSection(api: AmbyApi, feed: DiscoverFeed, ref: string, limit: number,
     isHero: boolean, token: number): Promise<void> {
     try {
       const view = await api.discoverBrowseCollection(ref, limit > 0 ? limit : undefined);
@@ -436,7 +436,7 @@ export struct TvDiscoverPage {
     if (this.busyRef.length > 0) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

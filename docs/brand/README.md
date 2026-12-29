@@ -1,7 +1,7 @@
-# MovieClaw 品牌标志
+# Amby 品牌标志
 
 **A9 极光**：一笔写成的圆角播放三角，笔画是青绿 → 湖蓝 → 紫 → 粉的极光渐变。
-字标「MovieClaw」用 Inter 半粗、单色，颜色只由标志承担。
+字标「Amby」用 Inter 半粗、单色，颜色只由标志承担。
 
 **图标比例**（2026-10-02 定稿「尺寸 B」）：三角外框约占 App 图标 64%，笔画约 11%；视觉面积约 32%，
 与 App Store、音乐等同属线条图形的苹果图标一致。
@@ -46,9 +46,9 @@
 | 端 | 位置 | 更新方式 |
 |---|---|---|
 | 网页 | `apps/web/public/brand/`、`apps/web/app/favicon.ico`、`apps/web/public/favicon.svg`、`apple-touch-icon.png`、`icons/`、`splash/` | `.venv/bin/python scripts/brand/generate_web_assets.py`（启动图的设备清单读 `apps/web/lib/apple-splash.ts`） |
-| iOS | `apps/apple/MovieClaw/Assets.xcassets/AppIcon.appiconset/`：默认（不透明）、深色（透明底）、着色（灰阶）三种外观 | 直接替换三张 1024 PNG |
+| iOS | `apps/apple/Amby/Assets.xcassets/AppIcon.appiconset/`：默认（不透明）、深色（透明底）、着色（灰阶）三种外观 | 直接替换三张 1024 PNG |
 | HarmonyOS | `docs/brand/harmonyos/` 上架素材；`apps/harmonyos/AppScope/` 与 `entry/` 的公共分层图标、启动图 | `python3 apps/harmonyos/tools/gen_brand_icon.py`，后台 PNG 与包内图层同步生成 |
-| Apple TV | `apps/apple/MovieClawTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets/`：分层图标（背景 + 标志两层，焦点视差）与 Top Shelf 横幅 | `.venv/bin/python scripts/brand/generate_tvos_assets.py`（macOS，字标经 Quick Look 从横版组合 SVG 取出） |
+| Apple TV | `apps/apple/AmbyTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets/`：分层图标（背景 + 标志两层，焦点视差）与 Top Shelf 横幅 | `.venv/bin/python scripts/brand/generate_tvos_assets.py`（macOS，字标经 Quick Look 从横版组合 SVG 取出） |
 | Android 手机 | `apps/android/app/src/main/res/`：API 26+ 自适应图标——`drawable-*/ic_launcher_foreground.png`（极光标志，外框占可见区 64%，位置对齐 iOS）、`ic_launcher_monochrome.png`（主题图标单色层）、`drawable/ic_launcher_background.xml`（与 iOS 一致的深色渐变底） | `.venv/bin/python scripts/brand/generate_android_assets.py` |
 | Android TV | `apps/android-tv/app/src/main/res/`：不透明 PNG 横幅（16:9，xhdpi 320×180）、方形 PNG 图标（xhdpi 160×160），mdpi 至 xxxhdpi 五档；API 26+ 为 108dp 自适应前景 + 纯黑背景 | `.venv/bin/python scripts/brand/generate_android_tv_assets.py`（macOS / Pillow，复用 tvOS 字标提取方法） |
 | macOS 转码器 | `docs/brand/transcoder/`：已锁定的三角循环母版；`BrandMark.swift`：运行时矢量徽标与菜单栏模板；`Resources/AppIcon.icns`：应用图标 | 更新专用母版和运行时轮廓后，在转码器目录运行 `scripts/render-app-icon.sh` |
@@ -58,8 +58,8 @@
 完整的品牌资产包（含 Icon Composer 分层、iOS / macOS / Web 全套尺寸、社交头像、分享卡片）已收录于
 [`kit/`](kit/README.md)，按原包目录分类保存。根目录 SVG、`masters/` 和 `transcoder/` 继续作为项目生成脚本使用的源文件与母版。
 
-素材来自 `movieclaw-logo-lab/MovieClaw-Brand-Kit/`（A9 极光、尺寸 B）和 `exports/transcoder-v5/`（转码器三角循环定稿）；
+素材来自 `amby-logo-lab/Amby-Brand-Kit/`（A9 极光、尺寸 B）和 `exports/transcoder-v5/`（转码器三角循环定稿）；
 仅收录定稿输出，未包含探索稿、系统应用参考图与运行日志。完整资产包的生成脚本仍位于仓库外的
-`movieclaw-logo-lab/build_brand_kit.py`，重新生成与同步方式见资产包说明。
+`amby-logo-lab/build_brand_kit.py`，重新生成与同步方式见资产包说明。
 
 Netflix 主题有自己的红色字标（`apps/web/components/brand.tsx`），属于主题皮肤，不跟随本标志。

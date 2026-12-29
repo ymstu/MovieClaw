@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func TestPlaybackHardwareProbeNoFfmpegCacheAndRefresh(t *testing.T) {
@@ -101,7 +101,7 @@ func TestPlaybackActivitySessionsDownloadsAndEnd(t *testing.T) {
 		t.Fatalf("bad scope status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
-	ua := "MovieClaw-iOS/1.2.3 (iPhone; iOS 18.0)"
+	ua := "Amby-iOS/1.2.3 (iPhone; iOS 18.0)"
 	rec := doRequest(t, app, http.MethodPost, "/api/v1/playback/progress",
 		`{"media_item_id":1,"season_number":0,"episode_number":0,"event":"start","file_id":1,"position_ms":120000,"device_id":"browser-1"}`,
 		map[string]string{"User-Agent": ua}, member...)
@@ -115,7 +115,7 @@ func TestPlaybackActivitySessionsDownloadsAndEnd(t *testing.T) {
 		t.Fatalf("progress status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
-	dlClient := playbackClientInfo{Name: "MovieClaw Web", DeviceName: "Chrome", DeviceID: "dl-device"}
+	dlClient := playbackClientInfo{Name: "Amby Web", DeviceName: "Chrome", DeviceID: "dl-device"}
 	fileID := int64(1)
 	unit := playbackUnitKey{ItemID: 1}
 	m1 := app.playActivity.registerStream("dl-device", streamKindDownload, 1, unit, &fileID, "/media/acceptance/movies/Some.Movie.2020.1080p.mkv", 1000, dlClient, 100, nil)
@@ -134,7 +134,7 @@ func TestPlaybackActivitySessionsDownloadsAndEnd(t *testing.T) {
 	}
 	s := sessions[0].(map[string]any)
 	if s["device_id"] != devID || s["revocable"] != true || s["member_name"] != "family" ||
-		s["client"] != "MovieClaw iOS" || s["device_name"] != "iPhone · iOS 18.0" || s["client_version"] != "1.2.3" ||
+		s["client"] != "Amby iOS" || s["device_name"] != "iPhone · iOS 18.0" || s["client_version"] != "1.2.3" ||
 		s["paused"] != true || s["position_ms"].(float64) != 600000 || s["duration_ms"].(float64) != 5700000 ||
 		s["progress_percent"].(float64) != 11 || s["play_method"] != "local" {
 		t.Fatalf("session=%v", s)

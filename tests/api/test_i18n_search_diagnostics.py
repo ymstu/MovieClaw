@@ -7,8 +7,8 @@ import sqlite3
 import httpx
 import pytest
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_tracker.exceptions import TrackerNetworkError, TrackerParseError
+from amby_api.core.config import get_settings
+from amby_tracker.exceptions import TrackerNetworkError, TrackerParseError
 
 from . import test_library_search as library
 from . import test_search as search

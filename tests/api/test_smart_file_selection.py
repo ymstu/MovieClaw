@@ -2,12 +2,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from movieclaw_api.services.subscription.file_selection import (
+from amby_api.services.subscription.file_selection import (
     UnsatisfiableSelection,
     plan_strict_file_selection,
 )
-from movieclaw_api.services.torrent_submit import apply_strict_file_selection
-from movieclaw_downloader.models import SubmitResult, TorrentFile, TorrentStatus
+from amby_api.services.torrent_submit import apply_strict_file_selection
+from amby_downloader.models import SubmitResult, TorrentFile, TorrentStatus
 
 FILES = [f"Cold.Hunt.S01/Cold.Hunt.S01E{i:02}.2160p.WEB-DL-UBWEB.mkv" for i in range(1, 19)]
 NEEDED = {(1, 16), (1, 17), (1, 18)}
@@ -22,7 +22,7 @@ def test_only_last_three_and_no_archive_or_extra_files():
 
 
 def test_strict_selection_maps_first_season_absolute_episode():
-    from movieclaw_matcher.seasons import EpisodeRange, SeasonMapping
+    from amby_matcher.seasons import EpisodeRange, SeasonMapping
 
     mapping = SeasonMapping(
         episode_ranges=(EpisodeRange(1, 1, 2), EpisodeRange(3, 5, 6))
@@ -37,7 +37,7 @@ def test_strict_selection_maps_first_season_absolute_episode():
 
 
 def test_strict_selection_rejects_duplicate_after_episode_normalization():
-    from movieclaw_matcher.seasons import EpisodeRange, SeasonMapping
+    from amby_matcher.seasons import EpisodeRange, SeasonMapping
 
     mapping = SeasonMapping(
         episode_ranges=(EpisodeRange(1, 1, 61), EpisodeRange(21, 892, 1088))
@@ -238,7 +238,7 @@ def test_site_season_pilot_is_never_selected_as_a_regular_episode():
     严格文件选择先翻译季号再判零集号：E00 若先被平移，就绕过了"集号为 0
     不选"的既有规则，特辑被当成正片 E12 下载、入库。
     """
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     mapping = SeasonMapping(blocks=(SeasonBlock(site_season=2, season=1, start=13, end=25),))
     files = ["Solo.Leveling.S02/Solo.Leveling.S02E00.Special.mkv"] + [

@@ -2,7 +2,7 @@
 """Run the in-app scroll benchmark (MacScrollBench) against a Release build, collect its trace.
 
     python3 scripts/perf/mac_scroll_bench.py --scenario home --runs 3 --out /tmp/scroll/baseline \
-        --app apps/apple/build-perf/Build/Products/Release/MovieClaw.app
+        --app apps/apple/build-perf/Build/Products/Release/Amby.app
 
 The app must already be signed in (it reuses the sandbox container's session). The system cursor
 is moved into the window during the run; keep hands off the trackpad until it quits.
@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-CONTAINER = Path.home() / "Library/Containers/io.movieclaw.app/Data/Library/Caches/perf"
+CONTAINER = Path.home() / "Library/Containers/io.amby.app/Data/Library/Caches/perf"
 
 # 窗口 1440×900（点），侧边栏约 236 宽：指针放在内容区中部。
 # 一次轻扫 1000 点/秒约滚 620 点（手指 0.12 秒 + 惯性 0.5 秒时间常数），首页约 3500 点高，4 下到底
@@ -139,7 +139,7 @@ def run_once(app, script, out, index, timeout, extra=()):
     """Launch through LaunchServices (a bare exec never opens the window), wait for it to quit."""
     wait_until_unlocked()
     app = Path(app).resolve()
-    binary = str(app / "Contents/MacOS/MovieClaw")
+    binary = str(app / "Contents/MacOS/Amby")
     before = set(pids(binary))
     subprocess.run(
         [

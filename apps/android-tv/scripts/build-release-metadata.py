@@ -14,7 +14,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-APPLICATION_ID = "io.movieclaw.androidtv"
+APPLICATION_ID = "io.amby.androidtv"
 ABIS = ("arm64-v8a", "armeabi-v7a")
 REQUIRED_LIBRARIES = (
     "libffmpegJNI.so",
@@ -34,7 +34,7 @@ def describe(apk: Path, aapt2: str, apksigner: str) -> dict:
         raise ValueError("无法读取 APK 包信息")
     fields = dict(re.findall(r"(\w+)='([^']*)'", package[1]))
     if fields["name"] != APPLICATION_ID or "application-debuggable" in badging:
-        raise ValueError("只允许发布 MovieClaw Android TV 正式 APK")
+        raise ValueError("只允许发布 Amby Android TV 正式 APK")
     if not re.fullmatch(r"\d+\.\d+\.\d+", fields["versionName"]):
         raise ValueError("Android TV versionName 必须为 X.Y.Z")
     if not 1 <= int(fields["versionCode"]) <= 2100000000:

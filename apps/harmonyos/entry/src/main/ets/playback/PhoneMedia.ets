@@ -3,8 +3,8 @@ import { fileIo } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { EngineSource, EngineFailure, EngineId } from '@movieclaw/player-engine';
-import { assToSrt, MediaLease, PlaybackMedia, shiftSubtitleTimeline } from '@movieclaw/playback';
+import { EngineSource, EngineFailure, EngineId } from '@amby/player-engine';
+import { assToSrt, MediaLease, PlaybackMedia, shiftSubtitleTimeline } from '@amby/playback';
 import { OfflineDisk } from '../offline/OfflineDisk';
 
 class PhoneMediaLease implements MediaLease {

@@ -155,7 +155,7 @@ export struct AboutPage {
           .height(46)
           .borderRadius(11)
           .clip(true)
-        Text('MovieClaw')
+        Text('Amby')
           .fontSize(17)
           .fontWeight(FontWeight.Medium)
           .fontColor(Theme.text)
@@ -167,14 +167,14 @@ export struct AboutPage {
       this.Line('版本', this.buildNo.length > 0 ? `${this.version}（${this.buildNo}）` : this.version)
       Divider().color(Theme.line).margin({ left: 16, right: 16 })
       this.LinkLine('项目主页（开源）', (): void => {
-        this.openUrl('https://github.com/movieclaw/movieclaw');
+        this.openUrl('https://github.com/amby/amby');
       })
       Divider().color(Theme.line).margin({ left: 16, right: 16 })
       this.LinkLine('隐私政策', (): void => {
-        this.openUrl('https://github.com/movieclaw/movieclaw/blob/main/docs/privacy-policy.md');
+        this.openUrl('https://github.com/amby/amby/blob/main/docs/privacy-policy.md');
       })
       Divider().color(Theme.line).margin({ left: 16, right: 16 })
-      Text('MovieClaw 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，'
+      Text('Amby 是自托管服务的客户端：你的媒体、账号与观看记录都在你自己部署的服务器上，'
         + 'App 不向开发者或任何第三方上传数据。')
         .fontSize(12)
         .fontColor(Theme.textFaint)
@@ -301,7 +301,7 @@ export struct AboutPage {
         Divider().color(Theme.line).margin({ left: 16, right: 16 })
         this.Line('图片缓存', this.imageCacheLine())
         Divider().color(Theme.line).margin({ left: 16, right: 16 })
-        Text('打点经 hiAppEvent 上报（事件域 movieclaw_perf，DeviceCompass 可查）；'
+        Text('打点经 hiAppEvent 上报（事件域 amby_perf，DeviceCompass 可查）；'
           + '此处为本次会话的最近值，图片缓存计数为累计值。')
           .fontSize(12)
           .fontColor(Theme.textFaint)

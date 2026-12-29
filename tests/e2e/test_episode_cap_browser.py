@@ -83,7 +83,7 @@ def stack(tmp_path_factory):
         cwd=WEB,
         env={
             **os.environ,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-episode-cap-e2e",
         },
         stdout=web_log,

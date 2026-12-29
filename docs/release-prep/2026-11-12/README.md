@@ -23,7 +23,7 @@
 ## 本轮不发布
 
 - 服务器：`v0.50.0` 后有同步插件隐藏「接下来继续」的新能力和 VAAPI seek 修复，原则上值得发布；但
-  `src/movieclaw_api/services/playback/ffmpeg_args.py` 修改了 VAAPI / QSV / NVENC 全 GPU 链，PR #1263 只记录了修复前的
+  `src/amby_api/services/playback/ffmpeg_args.py` 修改了 VAAPI / QSV / NVENC 全 GPU 链，PR #1263 只记录了修复前的
   NAS 真机复现与单元测试，修复后的 NAS seek 复测仍列为待办。仓库发版规范要求播放 / 转码改动在发布前完成人工硬件验收，
   因此不 bump、不打 server tag，也不改 Docker 标签。
 - Mac 转码器：0 个产品文件变化，握手协议仍为 1。

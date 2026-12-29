@@ -22,15 +22,15 @@ import sys
 from datetime import timedelta
 
 import uvicorn
-from movieclaw_api.services import downloader_config
-from movieclaw_db.repositories import downloader_repo
+from amby_api.services import downloader_config
+from amby_db.repositories import downloader_repo
 
 clock = downloader_repo.utcnow
 offset = timedelta(seconds=int(sys.argv[2]))
 downloader_repo.utcnow = lambda: clock() + offset
 # Leave time for a cold peer startup while the synthetic RPC is paused.
 downloader_config._TEST_TIMEOUT = 20
-uvicorn.run("movieclaw_api.main:app", factory=True, host="127.0.0.1", port=int(sys.argv[1]))
+uvicorn.run("amby_api.main:app", factory=True, host="127.0.0.1", port=int(sys.argv[1]))
 """
 
 
@@ -81,7 +81,7 @@ def test_worker_start_preserves_live_verification_and_expiry_recovers_after_exit
         **os.environ,
         "PYTHONPATH": str(_ROOT / "src"),
         "DATABASE_URL": f"sqlite+aiosqlite:///{(tmp_path / 'workers.db').as_posix()}",
-        "MOVIECLAW_DATA_DIR": str(tmp_path / "data"),
+        "AMBY_DATA_DIR": str(tmp_path / "data"),
         "MASTER_KEY": "synthetic-worker-test-key",
         "SCHEDULER_ENABLED": "false",
         "APP_ENV": "production",

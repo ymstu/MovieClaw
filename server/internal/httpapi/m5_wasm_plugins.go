@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 const maxWasmPackageUpload = 32 << 20
@@ -122,13 +122,13 @@ func (a *App) handleWasmPluginPackageUpload(w http.ResponseWriter, r *http.Reque
 			writeAppError(w, r, locale, apperr.BadRequest("wasmPlugins.errors.packageTooLarge", map[string]any{"path": ""}))
 			return
 		}
-		filename = r.Header.Get("X-MovieClaw-Filename")
+		filename = r.Header.Get("X-Amby-Filename")
 		if filename == "" {
 			filename = "plugin.wasm"
 		}
 		data = raw
-		rawManifest = r.Header.Get("X-MovieClaw-Manifest")
-		rawSig = r.Header.Get("X-MovieClaw-Signature")
+		rawManifest = r.Header.Get("X-Amby-Manifest")
+		rawSig = r.Header.Get("X-Amby-Signature")
 	}
 	view, err := a.PluginHost.InstallPackage(r.Context(), filename, data, rawManifest, rawSig)
 	if err != nil {

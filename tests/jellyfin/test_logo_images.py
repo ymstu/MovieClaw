@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from jellyfin.helpers import jf_login
-from movieclaw_jellyfin.ids import item_guid, library_guid, season_guid
+from amby_jellyfin.ids import item_guid, library_guid, season_guid
 
 
 def _write_logo(path: Path, rgb: tuple[int, int, int] = (230, 180, 40)) -> None:
@@ -157,7 +157,7 @@ def test_series_logo_falls_back_to_tmdb_and_parents_point_at_it(
             requested.append(url)
             return SimpleNamespace(path=fake, content_type="image/png", version="v1")
 
-    from movieclaw_api.services import image_cache as image_cache_module
+    from amby_api.services import image_cache as image_cache_module
 
     monkeypatch.setattr(image_cache_module, "get_image_cache", lambda: _FakeCache())
 

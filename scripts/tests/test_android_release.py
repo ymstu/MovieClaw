@@ -17,7 +17,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 BADGING = (
-    "package: name='io.movieclaw.android' versionCode='30000001' versionName='0.1.0'\n"
+    "package: name='io.amby.android' versionCode='30000001' versionName='0.1.0'\n"
     "minSdkVersion:'26'\nnative-code: 'arm64-v8a'\n"
 )
 SIGNATURE = "Signer #1 certificate SHA-256 digest: " + "a" * 64
@@ -25,7 +25,7 @@ SIGNATURE = "Signer #1 certificate SHA-256 digest: " + "a" * 64
 
 class AndroidReleaseTest(unittest.TestCase):
     def apk(self, directory, *, omit=""):
-        apk = Path(directory) / "MovieClaw-Android-arm64.apk"
+        apk = Path(directory) / "Amby-Android-arm64.apk"
         libraries = ("ffmpegJNI", "avcodec", "avutil", "swresample", "ass", "asskt", "c++_shared")
         with zipfile.ZipFile(apk, "w") as archive:
             for library in libraries:

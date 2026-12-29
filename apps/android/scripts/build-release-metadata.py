@@ -16,8 +16,8 @@ def describe(apk: Path, aapt2: str, apksigner: str) -> dict:
     if not package:
         raise ValueError("无法读取 APK 包信息")
     fields = dict(re.findall(r"(\w+)='([^']*)'", package[1]))
-    if fields["name"] != "io.movieclaw.android" or "application-debuggable" in badging:
-        raise ValueError("只允许发布 MovieClaw 正式 APK")
+    if fields["name"] != "io.amby.android" or "application-debuggable" in badging:
+        raise ValueError("只允许发布 Amby 正式 APK")
     if not re.fullmatch(r"\d+\.\d+\.\d+", fields["versionName"]):
         raise ValueError("Android versionName 必须为 X.Y.Z")
     if not 1 <= int(fields["versionCode"]) <= 2100000000:

@@ -2,7 +2,7 @@
 
 Swipe down and **Speed** is the fourth column, next to subtitles, audio, and quality. When nothing is next, the player closes and leaves you on that title.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.12.1. Install the TestFlight build. This GitHub release is the notes only.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.12.1. Install the TestFlight build. This GitHub release is the notes only.
 
 ### Highlights
 
@@ -16,7 +16,7 @@ Swipe down during playback. The panel is **Subtitles**, **Audio track**, **Quali
 
 The GitHub release contains release notes only. Installation requires the corresponding TestFlight build.
 
-Full changes: [tvos-v0.12.1 → tvos-v0.12.3](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.1...tvos-v0.12.3).
+Full changes: [tvos-v0.12.1 → tvos-v0.12.3](https://github.com/amby/Amby/compare/tvos-v0.12.1...tvos-v0.12.3).
 
 ---
 
@@ -26,7 +26,7 @@ Full changes: [tvos-v0.12.1 → tvos-v0.12.3](https://github.com/movieclaw/Movie
 
 下滑打开面板，第四栏是「倍速」，挨着字幕、音轨和画质。没有下一集时，播放器关掉，落在这部片上。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.12.1 相同。请安装 TestFlight 构建。这个 GitHub Release 只有说明。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.12.1 相同。请安装 TestFlight 构建。这个 GitHub Release 只有说明。
 
 ### 本版亮点
 
@@ -40,4 +40,4 @@ Full changes: [tvos-v0.12.1 → tvos-v0.12.3](https://github.com/movieclaw/Movie
 
 GitHub 发布页仅提供版本说明，安装仍需对应的 TestFlight 构建。
 
-完整改动：[tvos-v0.12.1 → tvos-v0.12.3](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.1...tvos-v0.12.3)。
+完整改动：[tvos-v0.12.1 → tvos-v0.12.3](https://github.com/amby/Amby/compare/tvos-v0.12.1...tvos-v0.12.3)。

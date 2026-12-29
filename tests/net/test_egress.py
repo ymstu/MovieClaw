@@ -1,10 +1,10 @@
-"""movieclaw_net 出口层单元测试：代理路由决策、熔断状态机、配置热切换。"""
+"""amby_net 出口层单元测试：代理路由决策、熔断状态机、配置热切换。"""
 
 from __future__ import annotations
 
 import pytest
 
-from movieclaw_net import (
+from amby_net import (
     CircuitOpenError,
     EgressConfig,
     EgressScope,
@@ -14,7 +14,7 @@ from movieclaw_net import (
     reset_all_breakers,
     resolve_proxy_url,
 )
-from movieclaw_net.breaker import CircuitBreaker
+from amby_net.breaker import CircuitBreaker
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +80,7 @@ def test_lan_scope_never_proxies():
 
 
 def _tick(monkeypatch, value: float) -> None:
-    monkeypatch.setattr("movieclaw_net.breaker.time.monotonic", lambda: value)
+    monkeypatch.setattr("amby_net.breaker.time.monotonic", lambda: value)
 
 
 def test_breaker_opens_after_threshold_and_fast_fails(monkeypatch):
@@ -140,7 +140,7 @@ def test_transport_follows_breaker_registry_reset():
     曾经 transport 在构造期缓存熔断器实例，注册表清空后仍攥着打开的旧熔断器，
     导致用户修好代理、保存配置后业务请求依旧被熔断快速失败。
     """
-    from movieclaw_net import get_breaker
+    from amby_net import get_breaker
 
     egress_transport("tmdb")  # 构造 transport（旧实现会在此缓存熔断器实例）
     breaker = get_breaker("tmdb")
@@ -166,8 +166,8 @@ async def test_breaker_counts_proxy_failures():
     """
     import httpx
 
-    from movieclaw_net import get_breaker
-    from movieclaw_net.egress import current_epoch
+    from amby_net import get_breaker
+    from amby_net.egress import current_epoch
 
     assert not issubclass(httpx.ProxyError, httpx.NetworkError)  # 漏写的根源
 

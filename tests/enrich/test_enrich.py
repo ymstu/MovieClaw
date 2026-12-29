@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_enrich import ENRICH_VERSION, TorrentAttrs, enrich
+from amby_enrich import ENRICH_VERSION, TorrentAttrs, enrich
 
 
 class TestSceneMovies:
@@ -361,7 +361,7 @@ class TestPipeline:
 
     def test_broken_extractor_is_isolated(self):
         # 单个提取器抛异常只跳过自己，其它字段照常产出
-        from movieclaw_enrich import extractors
+        from amby_enrich import extractors
 
         def _boom(_text: str) -> dict[str, object]:
             raise RuntimeError("boom")
@@ -398,7 +398,7 @@ class TestGluedTokens:
 
     def test_long_numbers_not_split(self):
         # 后面还是数字时不拆：跟播日期 20260713 不是 "2026 0713"
-        from movieclaw_enrich import _pre_normalize
+        from amby_enrich import _pre_normalize
 
         assert _pre_normalize("Show Ep07 20260707 HDTV") == "Show Ep07 20260707 HDTV"
 
@@ -408,12 +408,12 @@ class TestModelDeclChannel:
     这些分支，用 monkeypatch 模拟模型输出补齐 CI 覆盖。"""
 
     def _patch_model(self, monkeypatch, payload: dict):
-        import movieclaw_enrich as m
+        import amby_enrich as m
 
         monkeypatch.setattr(m, "extract_with_model", lambda *_args, **_kw: dict(payload))
 
     def test_model_decl_fields_flow_into_attrs(self, monkeypatch):
-        from movieclaw_enrich import enrich
+        from amby_enrich import enrich
 
         self._patch_model(monkeypatch, {
             "subtitle_decl_supported": True,
@@ -427,7 +427,7 @@ class TestModelDeclChannel:
         assert attrs.audio_languages == ["cmn"]
 
     def test_negation_text_no_longer_vetoes_model_output(self, monkeypatch):
-        from movieclaw_enrich import enrich
+        from amby_enrich import enrich
 
         self._patch_model(monkeypatch, {
             "subtitle_decl_supported": True,
@@ -445,7 +445,7 @@ class TestModelDeclChannel:
         assert attrs.audio_languages == ["ja"]
 
     def test_legacy_fallback_without_capability(self, monkeypatch):
-        from movieclaw_enrich import enrich
+        from amby_enrich import enrich
 
         # 旧模型：无能力位 → 回落正则通道（仅 zh-Hans）
         self._patch_model(monkeypatch, {})
@@ -458,7 +458,7 @@ class TestInferenceCache:
     """模型通道的进程内 LRU 缓存：命中省推理、改写不污染。"""
 
     def test_repeat_inference_hits_cache_without_pollution(self):
-        from movieclaw_enrich import inference
+        from amby_enrich import inference
 
         if inference._MODEL.get()[0] is None:
             pytest.skip("NER 模型缺席，缓存路径不生效")
@@ -486,7 +486,7 @@ class TestCodecFamily:
     """编码族（vocab.codec_family）：筛选与洗版位次的共同基础。"""
 
     def test_aliases_share_one_family(self) -> None:
-        from movieclaw_enrich.vocab import codec_family
+        from amby_enrich.vocab import codec_family
 
         assert codec_family("x265") == codec_family("H.265") == codec_family("HEVC")
         assert codec_family("x264") == codec_family("H.264") == codec_family("AVC")
@@ -495,14 +495,14 @@ class TestCodecFamily:
     def test_probe_codec_names_map_to_same_family(self) -> None:
         """ffprobe 的 codec_name 与标题解析值必须落到同一个族，
         否则洗版基线（实测）与候选（名称）在编码维度上永远不可比。"""
-        from movieclaw_enrich.vocab import codec_family
+        from amby_enrich.vocab import codec_family
 
         assert codec_family("hevc") == codec_family("x265")
         assert codec_family("h264") == codec_family("H.264")
         assert codec_family("av1") == codec_family("AV1")
 
     def test_unknown_codec_is_its_own_family(self) -> None:
-        from movieclaw_enrich.vocab import codec_family
+        from amby_enrich.vocab import codec_family
 
         assert codec_family("VC-1") == codec_family("vc-1")
         assert codec_family("VC-1") != codec_family("VP9")
@@ -515,7 +515,7 @@ class TestPlatform:
 
     @staticmethod
     def _hit(title: str) -> list[str]:
-        from movieclaw_enrich.extractors import extract_platforms
+        from amby_enrich.extractors import extract_platforms
 
         return extract_platforms(title).get("platforms", [])
 
@@ -537,7 +537,7 @@ class TestPlatform:
 
     def test_platform_and_release_group_are_orthogonal(self) -> None:
         """IQ.WEB-DL...-HHWEB：平台是 iQIYI，压制组是 HHWEB，互不吞并。"""
-        from movieclaw_enrich.extractors import extract_platforms, extract_release_group
+        from amby_enrich.extractors import extract_platforms, extract_release_group
 
         title = "Show.S01E01.1080p.IQ.WEB-DL.H265-HHWEB"
         assert extract_platforms(title)["platforms"] == ["iqiyi"]
@@ -567,7 +567,7 @@ class TestFracturedTitleSpanMerge:
     """issue #1327：繁体/混合片名被模型零间隙切裂到 TITLE_ZH/TITLE_EN 两侧时合并。"""
 
     def test_merges_zero_gap_cjk_cross_axis_splits(self) -> None:
-        from movieclaw_enrich.inference import _normalize_spans
+        from amby_enrich.inference import _normalize_spans
 
         # 「魔都精兵的奴隸」被切成 TITLE_ZH「魔都」+ TITLE_EN「精兵的奴隸」
         t1 = "[ANi] 魔都精兵的奴隸 - 02 [1080P]"
@@ -596,7 +596,7 @@ class TestFracturedTitleSpanMerge:
         assert merged2[0][4] == pytest.approx(0.64)
 
     def test_merges_zero_gap_punct_glued_mixed_title(self) -> None:
-        from movieclaw_enrich.inference import _normalize_spans
+        from amby_enrich.inference import _normalize_spans
 
         t = "[ANi] Re：從零開始的異世界生活 第三季 - 02 [1080P]"
         # 冒号在前段或后段都要合回完整片名
@@ -610,7 +610,7 @@ class TestFracturedTitleSpanMerge:
             assert t[merged[0][2] : merged[0][3]] == "Re：從零開始的異世界生活"
 
     def test_does_not_merge_distinct_bilingual_or_separated_titles(self) -> None:
-        from movieclaw_enrich.inference import _normalize_spans
+        from amby_enrich.inference import _normalize_spans
 
         # 无空格贴写的纯中+纯英双语别名不得误拼
         glued = "流浪地球The Wandering Earth 2019"

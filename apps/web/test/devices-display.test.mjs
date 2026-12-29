@@ -225,8 +225,8 @@ test("仅限转码的手工令牌与配对出来的转码器同一档说法", ()
 });
 
 test("配过对外访问地址时直接用它，并去掉尾斜杠", () => {
-  const address = resolveServerAddress("https://movieclaw.example.com/", "http://192.168.1.24:3000");
-  assert.deepEqual(address, { url: "https://movieclaw.example.com", configured: true });
+  const address = resolveServerAddress("https://amby.example.com/", "http://192.168.1.24:3000");
+  assert.deepEqual(address, { url: "https://amby.example.com", configured: true });
 });
 
 test("没配对外地址时回落当前地址，但必须标成「不是用户配的」", () => {
@@ -241,7 +241,7 @@ test("只有空白的对外地址等同没配", () => {
 
 test("环境变量片段是可直接粘贴的两行，地址在前令牌在后", () => {
   const snippet = envSnippet("http://192.168.1.10:3000", "mclaw_abc123");
-  assert.equal(snippet, "MOVIECLAW_SERVER=http://192.168.1.10:3000\nMOVIECLAW_TOKEN=mclaw_abc123");
+  assert.equal(snippet, "AMBY_SERVER=http://192.168.1.10:3000\nAMBY_TOKEN=mclaw_abc123");
   // KEY=value 而非 export：同一份文本要能用在 .env / --env-file / compose / source
   assert.ok(!snippet.includes("export "), "带 export 就不能直接当 .env 用");
   for (const line of snippet.split("\n")) {
@@ -250,12 +250,12 @@ test("环境变量片段是可直接粘贴的两行，地址在前令牌在后",
 });
 
 test("仅限转码的令牌给的是转码器命令行模式的一行启动参数", () => {
-  // Headless 只认显式参数、不读环境变量；参数名与 macos/MovieClawTranscoder 的
+  // Headless 只认显式参数、不读环境变量；参数名与 macos/AmbyTranscoder 的
   // WorkerConfiguration.load 一致
   const args = headlessArgs("http://192.168.1.10:3000", "mclaw_abc-123_x");
   assert.equal(args, "--nas-url http://192.168.1.10:3000 --token mclaw_abc-123_x");
   assert.ok(!args.includes("\n"), "只给一行，整行复制就能用");
-  assert.ok(!args.includes("MOVIECLAW_"), "转码器不读环境变量");
+  assert.ok(!args.includes("AMBY_"), "转码器不读环境变量");
 });
 
 test("转码器的绿点看此刻连没连着，不看最近验签时间", () => {

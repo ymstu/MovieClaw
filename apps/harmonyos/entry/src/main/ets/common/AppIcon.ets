@@ -12,7 +12,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
  * `module.json5` 图标，这里保存的序号只影响**应用内**的展示位（「关于」页 logo）。
  */
 export class AppIconStore {
-  private static readonly storeName: string = 'movieclaw_ui';
+  private static readonly storeName: string = 'amby_ui';
   private static readonly key: string = 'app_logo_index';
   private static store: preferences.Preferences | null = null;
   /**

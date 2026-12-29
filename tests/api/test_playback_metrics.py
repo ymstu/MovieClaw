@@ -9,11 +9,11 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.playback import metrics
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import PlaybackMetric
+from amby_api.core.config import get_settings
+from amby_api.services.playback import metrics
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import PlaybackMetric
 
 
 @pytest_asyncio.fixture

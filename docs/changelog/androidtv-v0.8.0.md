@@ -2,7 +2,7 @@
 
 Series now have an episode shelf inside the player. The remote can open it, move through available episodes, and change seasons without returning to the detail page. The Android TV interface remains Chinese.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.7.5. Changing seasons inside the player requires Server 0.50.0 or later; older supported servers still show the current season. Install from https://movieclaw.io/download/androidtv.apk
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.7.5. Changing seasons inside the player requires Server 0.50.0 or later; older supported servers still show the current season. Install from https://amby.io/download/androidtv.apk
 
 ### Highlights
 
@@ -12,7 +12,7 @@ Choose **选集** above the progress bar to open the still-image shelf. Focus st
 
 This shelf replaces the previous full-screen episode-number grid. Press back or down to close it without leaving playback.
 
-Full changes: [androidtv-v0.7.5 → androidtv-v0.8.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.7.5...androidtv-v0.8.0).
+Full changes: [androidtv-v0.7.5 → androidtv-v0.8.0](https://github.com/amby/Amby/compare/androidtv-v0.7.5...androidtv-v0.8.0).
 
 ---
 
@@ -22,7 +22,7 @@ Full changes: [androidtv-v0.7.5 → androidtv-v0.8.0](https://github.com/moviecl
 
 剧集播放器现在有自己的分集剧照排。用遥控器就能打开、切换可播放的集数，也能换季，不必先退回详情页。Android TV 界面仍是中文。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.7.5 相同。在播放器里跨季切换需要服务器 0.50.0 或更新版本；更早但仍受支持的服务器仍会显示当前季。从 https://movieclaw.io/download/androidtv.apk 安装。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.7.5 相同。在播放器里跨季切换需要服务器 0.50.0 或更新版本；更早但仍受支持的服务器仍会显示当前季。从 https://amby.io/download/androidtv.apk 安装。
 
 ### 本版亮点
 
@@ -32,4 +32,4 @@ Full changes: [androidtv-v0.7.5 → androidtv-v0.8.0](https://github.com/moviecl
 
 这个剧照排替代了原来的全屏集号宫格。按返回键或下键可以收起，不会退出播放。
 
-完整改动：[androidtv-v0.7.5 → androidtv-v0.8.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.7.5...androidtv-v0.8.0)。
+完整改动：[androidtv-v0.7.5 → androidtv-v0.8.0](https://github.com/amby/Amby/compare/androidtv-v0.7.5...androidtv-v0.8.0)。

@@ -3,7 +3,7 @@ import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   LibraryItemDetailView,
   LibraryView,
@@ -73,7 +73,7 @@ export struct TransferItemSheet {
     this.stopPolling();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -136,7 +136,7 @@ export struct TransferItemSheet {
   // MARK: 取数
 
   private async loadCandidates(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.candidates !== null) {
       return;
     }
@@ -168,7 +168,7 @@ export struct TransferItemSheet {
 
   /** 选中目标库就立刻算预览：用户要先看清「搬到哪、搬多少」才谈得上确认 */
   private async loadPreview(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.targetId <= 0) {
       return;
     }
@@ -195,7 +195,7 @@ export struct TransferItemSheet {
   }
 
   private async run(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.targetId <= 0) {
       return;
     }
@@ -221,7 +221,7 @@ export struct TransferItemSheet {
 
   /** 转移进行中每秒拉一次进度，跑完自动切到结论页 */
   private startPolling(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.pollTimer >= 0) {
       return;
     }

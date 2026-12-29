@@ -4,10 +4,10 @@ from dataclasses import asdict
 
 import pytest
 
-from movieclaw_api.schemas.playback import SubtitlePlanView
-from movieclaw_db.models import FileSource, LibraryFile
-from movieclaw_playback.decide import plan_subtitles
-from movieclaw_playback.profile import media_profile_from_file
+from amby_api.schemas.playback import SubtitlePlanView
+from amby_db.models import FileSource, LibraryFile
+from amby_playback.decide import plan_subtitles
+from amby_playback.profile import media_profile_from_file
 
 
 @pytest.mark.parametrize(

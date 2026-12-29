@@ -3,7 +3,7 @@ package overlay
 import (
 	"errors"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/clierr"
 )
 
 // asCliError 是 errors.As 的窄化包装，避免各处重复写类型断言样板。

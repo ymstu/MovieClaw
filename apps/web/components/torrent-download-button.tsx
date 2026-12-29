@@ -50,7 +50,7 @@ export const DownloadTargetPrefContext = createContext<{
 /** 拉取并维护当前登录者的保存位置记忆。 */
 export function useDownloadTargetPrefs(enabled: boolean) {
   const [byCategory, setByCategory] = useState<Map<string, DownloadTargetPref>>(new Map());
-  // 目录候选来自下载器配置（默认保存目录 + 各映射的 movieclaw 侧目录）。整页拉
+  // 目录候选来自下载器配置（默认保存目录 + 各映射的 amby 侧目录）。整页拉
   // 一次，确认条据此判断记住的目录还在不在——放到确认条里现拉会让它没法立刻出现
   const [dirs, setDirs] = useState<Set<string> | null>(null);
 

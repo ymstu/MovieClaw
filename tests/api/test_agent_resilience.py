@@ -16,14 +16,14 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_agent import AgentEvent, AgentStartParams
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.agent_runs import AgentRunRegistry
-from movieclaw_api.services.agent_sessions import AgentSessionStore
-from movieclaw_llm import ChatMessage, ChatResponse, ProviderInfo, ToolCall
-from movieclaw_llm.base import BaseLlmProtocol
-from movieclaw_llm.models import ChatStreamEvent
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_agent import AgentEvent, AgentStartParams
+from amby_api.core.config import get_settings
+from amby_api.services.agent_runs import AgentRunRegistry
+from amby_api.services.agent_sessions import AgentSessionStore
+from amby_llm import ChatMessage, ChatResponse, ProviderInfo, ToolCall
+from amby_llm.base import BaseLlmProtocol
+from amby_llm.models import ChatStreamEvent
+from amby_llm.protocols import PROTOCOLS
 
 # ---------------------------------------------------------------------------
 # 存储层：seal 文案分级 / 幂等 / 读取侧内存修复
@@ -88,8 +88,8 @@ def test_build_history_fills_a_reply_interrupted_before_any_text(tmp_path) -> No
     现场复现：服务重启打断了一轮回复，转录里留下 finish_reason=aborted、只有思考的助手消息；
     用户点「继续」后整个会话报 "the message ... with role 'assistant' must not be empty"。
     """
-    from movieclaw_api.services.agent_sessions import INTERRUPTED_REPLY_TEXT
-    from movieclaw_llm.models import ThinkingPart
+    from amby_api.services.agent_sessions import INTERRUPTED_REPLY_TEXT
+    from amby_llm.models import ThinkingPart
 
     store = AgentSessionStore(tmp_path)
     sid = store.create().session_id
@@ -169,7 +169,7 @@ async def test_cancel_watchdog_spares_slow_finalize(monkeypatch) -> None:
     任务计时就会把 CancelledError 打进 on_terminal，finish_run 被跳过、
     会话多挂 30 秒心跳窗——finalizing 标志让看门狗在 runner 停笔后收手。
     """
-    from movieclaw_api.services import agent_runs
+    from amby_api.services import agent_runs
 
     monkeypatch.setattr(agent_runs, "CANCEL_RETRY_SECONDS", 0.1)
     journal: list[str] = []
@@ -244,7 +244,7 @@ class _StreamProtocol(BaseLlmProtocol):
         pass
 
 
-_MARKER = "movieclaw-resilience-hang"
+_MARKER = "amby-resilience-hang"
 
 
 class _HangingBashProtocol(_StreamProtocol):
@@ -296,8 +296,8 @@ def agent_env(tmp_path, monkeypatch):
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("AGENT_SESSIONS_DIR", str(tmp_path / "agent-sessions"))
     get_settings.cache_clear()
-    from movieclaw_api.services.agent_attachments import reset_agent_attachment_store
-    from movieclaw_api.services.agent_sessions import reset_agent_session_store
+    from amby_api.services.agent_attachments import reset_agent_attachment_store
+    from amby_api.services.agent_sessions import reset_agent_session_store
 
     reset_agent_session_store()
     reset_agent_attachment_store()
@@ -309,9 +309,9 @@ def agent_env(tmp_path, monkeypatch):
 
 def _make_client(monkeypatch, protocol_cls) -> TestClient:
     monkeypatch.setitem(PROTOCOLS, "openai_chat", protocol_cls)
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")

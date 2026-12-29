@@ -23,16 +23,16 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from jellyfin.helpers import AUTH_HEADER
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n.stored import stored_fields
-from movieclaw_api.services import jobs
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.library import skip_segments
-from movieclaw_api.services.playback.session import get_session_manager, reset_session_manager
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.i18n.stored import stored_fields
+from amby_api.services import jobs
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.library import skip_segments
+from amby_api.services.playback.session import get_session_manager, reset_session_manager
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     Library,
@@ -41,12 +41,12 @@ from movieclaw_db.models import (
     MediaMetadata,
     MediaSegmentState,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_jellyfin.ids import episode_guid
-from movieclaw_playback import activity
-from movieclaw_playback import credits as credits_logic
-from movieclaw_playback.events import ClientInfo
-from movieclaw_playback.skip_segments import HASH_SECONDS
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_jellyfin.ids import episode_guid
+from amby_playback import activity
+from amby_playback import credits as credits_logic
+from amby_playback.events import ClientInfo
+from amby_playback.skip_segments import HASH_SECONDS
 
 _PB = "/api/v1/playback"
 
@@ -251,12 +251,12 @@ async def fake_window(path: str, start: float, length: float) -> bytes:
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_TRANSCODE_DIR", str(tmp_path / "transcodes"))
-    monkeypatch.setenv("MOVIECLAW_AUDIO_FINGERPRINT_DIR", str(tmp_path / "fp"))
+    monkeypatch.setenv("AMBY_TRANSCODE_DIR", str(tmp_path / "transcodes"))
+    monkeypatch.setenv("AMBY_AUDIO_FINGERPRINT_DIR", str(tmp_path / "fp"))
     # 默认不加载画面文字识别模型（开发机 data/models/ppocr 里有也不用），结果只来自声音
-    monkeypatch.setenv("MOVIECLAW_OCR_DIR", str(tmp_path / "no-ocr-models"))
+    monkeypatch.setenv("AMBY_OCR_DIR", str(tmp_path / "no-ocr-models"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     get_settings.cache_clear()
@@ -267,12 +267,12 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(skip_segments, "_chromaprint_window", fake_window)
     monkeypatch.setattr(skip_segments, "_chromaprint", True)
     monkeypatch.setattr(skip_segments, "_BUMP_DELAY_S", 0.0)
-    monkeypatch.setattr("movieclaw_api.api.routes.playback.available_backends", lambda: ())
+    monkeypatch.setattr("amby_api.api.routes.playback.available_backends", lambda: ())
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.plan.probe_keyframe_interval",
+        "amby_api.services.playback.plan.probe_keyframe_interval",
         lambda path, duration: 4.0,
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -431,9 +431,9 @@ def test_sync_plugins_read_segments_and_hear_when_a_season_changes(
     client: TestClient, tmp_path: Path
 ) -> None:
     """要把片头片尾同步到别处的插件：不碰 media_segment 表（media-server-plugins.md §6.1）。"""
-    from movieclaw_api.services import durable_events
-    from movieclaw_db.models import DomainEvent, EventConsumer
-    from movieclaw_sdk.events import LIBRARY_SEGMENTS_UPDATED as updated
+    from amby_api.services import durable_events
+    from amby_db.models import DomainEvent, EventConsumer
+    from amby_sdk.events import LIBRARY_SEGMENTS_UPDATED as updated
 
     ids = call(client, _seed, tmp_path)
     url = f"/api/v1/libraries/{ids['tv']}/items/{ids['show']}/segments"
@@ -1147,7 +1147,7 @@ async def _seed_backfill_order(tmp_path: Path) -> dict[str, int]:
     """五部剧，覆盖整库回填排序的每一档（见 seasons_needing_work）。"""
     from datetime import date, timedelta
 
-    from movieclaw_db.models import MediaMetadata, MediaSeason, PlaybackState, utcnow
+    from amby_db.models import MediaMetadata, MediaSeason, PlaybackState, utcnow
 
     root = tmp_path / "tv"
     async with get_database().session() as session:
@@ -1237,7 +1237,7 @@ def test_backfill_resorts_after_every_season(
     client: TestClient, tmp_path: Path, monkeypatch
 ) -> None:
     """作业中途开始追的剧，下一季就被提到最前，不用等整轮做完。"""
-    from movieclaw_db.models import PlaybackState, utcnow
+    from amby_db.models import PlaybackState, utcnow
 
     ids = call(client, _seed_backfill_order, tmp_path)
     done: list[tuple[int, int]] = []
@@ -2539,7 +2539,7 @@ async def _file_size(file_id: int) -> int:
 
 
 async def _release_gate(file_id: int) -> str | None:
-    from movieclaw_api.services.drives import release
+    from amby_api.services.drives import release
 
     async with get_database().session() as session:
         file = await session.get(LibraryFile, file_id)
@@ -2608,7 +2608,7 @@ def test_frame_check_logs_when_no_frame_can_be_read(tmp_path, monkeypatch, caplo
         return None
 
     monkeypatch.setattr(skip_segments, "_grab_frame", no_frame)
-    monkeypatch.setenv("MOVIECLAW_AUDIO_FINGERPRINT_DIR", str(tmp_path / "fp"))
+    monkeypatch.setenv("AMBY_AUDIO_FINGERPRINT_DIR", str(tmp_path / "fp"))
     get_settings.cache_clear()
     file = SimpleNamespace(
         id=9, file_path=str(tmp_path / "gone.mkv"), size_bytes=1, duration_seconds=DURATION

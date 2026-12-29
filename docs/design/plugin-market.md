@@ -1,6 +1,6 @@
 # 插件市场
 
-「设置 → 插件 → 插件市场」：从官方插件仓库 [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins)
+「设置 → 插件 → 插件市场」：从官方插件仓库 [amby-plugins](https://github.com/amby/amby-plugins)
 浏览、安装、升级、换回旧版插件。数据源是该仓库 `catalog` Release 上的签名索引（schema 2，格式见该仓库
 `index.schema.json`）。代码：`services/plugin_market.py`、`api/routes/plugins.py` 的 `/app/plugins/market*`、
 `apps/web/components/plugin-market.tsx`。
@@ -70,10 +70,10 @@ CLI：`mclaw app plugins market list|show|refresh|install`（图标不生成命�
 
 - `downloads`：累计下载次数，跟在作者或版本旁边（如「1.2万 次下载」）。没有这个数就不显示。
 - `feedback_url`：详情里的「反馈问题」，新标签页打开。是官方仓库的 issue 表单时，带上 `plugin_version`
-  （装着的版本，否则最新版）和 `movieclaw_version`。没有 `feedback_url`、但 `homepage` 是 GitHub 仓库时，
+  （装着的版本，否则最新版）和 `amby_version`。没有 `feedback_url`、但 `homepage` 是 GitHub 仓库时，
   打开该仓库的新建 issue。
 
-## 7. 插件仓库侧（movieclaw-plugins #13）
+## 7. 插件仓库侧（amby-plugins #13）
 
 - 每个版本的权限、`sdk`、`[requires]`、依赖锁文件、README、CHANGELOG 小节都从**那一版的 tag** 读，旧版本不会
   被 main 上的新清单改写；分类按 `[requires]` 推断（`store.json` 可覆盖）。

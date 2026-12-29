@@ -3,7 +3,7 @@
 > 状态：调研完成（2026-08）。本文是 `subscription.md` 3.3 节决策层预留的"P6 洗版"
 > 扩展点的前置调研：深度拆解 Sonarr/Radarr 的质量升级（quality upgrade，即"洗版"）
 > 设计，归纳其优缺点与真实用户反馈，并对比周边生态与中文社区方案
-> （MoviePilot / nas-tools），最后落到对 movieclaw 的设计启示。
+> （MoviePilot / nas-tools），最后落到对 amby 的设计启示。
 >
 > 信息源：Servarr 官方 Wiki、TRaSH Guides、Radarr/Sonarr `develop` 分支源码与
 > GitHub issue、Reddit（经 Arctic Shift 存档 API）、官方论坛、Hacker News、Lemmy、
@@ -104,7 +104,7 @@ size 者优）。Sonarr 在 CF Score 后多一级 Episode Count（整季包优�
 - 官方甚至推荐第三方脚本 Upgradinatorr 做"大改 profile 后的批量洗版搜索"——
   刻意不内置全库轮询，以控制索引器 API 成本。
 
-这与 movieclaw `subscription.md` 2.4 节"被动匹配为主通道、主动搜索限流兜底"
+这与 amby `subscription.md` 2.4 节"被动匹配为主通道、主动搜索限流兜底"
 的结构高度同构。
 
 来源：[Radarr FAQ](https://wiki.servarr.com/radarr/faq)、
@@ -403,7 +403,7 @@ quality 只有 Allowed（可接受）与 Preferred(理想档) 两组清单，心
 
 ---
 
-## 5. 对 movieclaw 的设计启示
+## 5. 对 amby 的设计启示
 
 结合 `subscription.md`（决策层预留洗版扩展点、RuleSet 预留 `cutoff_resolution`、
 wanted_item 预留质量快照）与本次调研：
@@ -411,24 +411,24 @@ wanted_item 预留质量快照）与本次调研：
 ### 5.1 必须吸取的六条（按优先级）
 
 1. **停止线只有一条**。Sonarr/Radarr 最大共性痛点是双轨 cutoff 语义分裂
-   （#8041、#7634 官方 by design 拒修，用户持续当 bug 报）。movieclaw 的 RuleSet
+   （#8041、#7634 官方 by design 拒修，用户持续当 bug 报）。amby 的 RuleSet
    已经是"内置评分公式 + 单一评分"的设计，洗版判定应收敛为**单一可解释的序**：
    候选严格优于现状才洗，达到 cutoff（单一定义）即停，不引入第二套并行阈值。
 2. **严格大于 + 最小步长**。比较用"严格优于"（nas-tools 同款），并预留最小
    提升步长（arr 系 2024 年才补的 Increment 字段），防同档抖动和微小分差重下。
 3. **抓取打分与入库打分必须同源**。arr 系"种子名打分 → 文件名重打分"的不一致
-   是至今未根治的死循环根源（#11422）。movieclaw 的优势：`wanted_item` 记录
+   是至今未根治的死循环根源（#11422）。amby 的优势：`wanted_item` 记录
    grabbed 时的质量快照，洗版比较**永远对着快照比**，不依赖对落地文件的二次
    解析；手工入库文件另行探测（`media_probe` 已有能力）后写入快照。
 4. **决策可解释**。"为什么抓/为什么不抓/为什么又抓"是两边社区共同的高频求助。
-   movieclaw 已有"拒绝原因落库"的原则，洗版需要同等待遇：每次洗/不洗都落
+   amby 已有"拒绝原因落库"的原则，洗版需要同等待遇：每次洗/不洗都落
    结构化原因（质量更低/已达 cutoff/提升不足步长/做种未达标…），详情页可见。
 5. **策略内置，不外包**。TRaSH + 四个同步器的生态证明"只给机制不给策略"的
-   代价。movieclaw 应内置少数几档预设（如"1080p 即可 / 洗到蓝光 / 洗到 Remux"），
+   代价。amby 应内置少数几档预设（如"1080p 即可 / 洗到蓝光 / 洗到 Remux"），
    RuleSet 本来就是"纯参数包 + 内置评分公式不暴露权重"的立场，天然规避了
    "让用户调 50 个 CF 分数"的深坑。正则/自定义规则只留作高级逃生舱。
 6. **洗版感知做种状态**。私有站用户的核心诉求"做种达标前不替换"在 arr 系至今
-   无原生方案。movieclaw 的 RuleSet 已有 H&R 三态策略和做种下限字段，洗版决策
+   无原生方案。amby 的 RuleSet 已有 H&R 三态策略和做种下限字段，洗版决策
    应把"旧文件对应种子是否达标/是否 H&R 风险"纳入前置条件——这是对 PT 场景
    最有差异化价值的一条。
 
@@ -437,7 +437,7 @@ wanted_item 预留质量快照）与本次调研：
 - **裸正则 CF**：中文 PT 场景的核心洗版维度（分辨率/来源/HDR/DV/官组/中字/
   促销）在 RuleSet 里已是结构化一等公民，不需要让用户写 release title 正则；
 - **双轨 cutoff**：一次性设计可直接合并为单一序 + 单一 cutoff；
-- **全局布尔开关**（Propers 三态之类）：movieclaw 没有历史存量，不需要。
+- **全局布尔开关**（Propers 三态之类）：amby 没有历史存量，不需要。
 
 ### 5.3 明确要做的取舍（P6 设计时决策）
 

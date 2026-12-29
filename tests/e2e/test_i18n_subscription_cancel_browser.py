@@ -25,8 +25,8 @@ def _run(coroutine):
 
 
 async def _seed(database_url, sub_id, path):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_db.engine import Database
+    from amby_db.models import (
         ClientType,
         DownloaderClient,
         FileSource,
@@ -35,7 +35,7 @@ async def _seed(database_url, sub_id, path):
         SubscriptionDownloadAttempt,
         utcnow,
     )
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.repositories.library_repo import LibraryRepository
 
     database = Database(database_url)
     try:
@@ -79,8 +79,8 @@ async def _seed(database_url, sub_id, path):
 
 
 async def _file_state(database_url, file_id):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import LibraryFile
+    from amby_db.engine import Database
+    from amby_db.models import LibraryFile
 
     database = Database(database_url)
     try:
@@ -119,7 +119,7 @@ def test_cancellation_copy_defaults_and_real_file_recycle(stack, browser):
 
     sub_id = create()
     path = stack["roots"]["movies"] / "kept.mkv"
-    path.write_bytes(b"movieclaw cancellation fixture")
+    path.write_bytes(b"amby cancellation fixture")
     original = path.read_bytes()
     file_id = _run(_seed(stack["database_url"], sub_id, path))
     title = api("get", f"/subscriptions/{sub_id}")["media"]["title"]

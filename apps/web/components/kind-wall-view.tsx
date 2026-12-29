@@ -110,7 +110,7 @@ function KindWallContent({ kind, genre, filter }: {
   const filterRef = useRef(filter);
   const initialSnapshot = snapshots.get(wallKey) ?? null;
   const [{ pref: sortPref, reversed: sortReversed }, setSortPref, toggleSortReversed, sortReady] =
-    useWallSortPref(`movieclaw.library.kind-wall-sort.${kind}`, params, "added_at");
+    useWallSortPref(`amby.library.kind-wall-sort.${kind}`, params, "added_at");
   const effectiveSort: LibraryItemSort =
     sortPref === "default" ? "added_at" : PREF_TO_SORT[sortPref];
   const sortAscending = SORT_DIRECTIONS[effectiveSort].naturalAsc !== sortReversed;

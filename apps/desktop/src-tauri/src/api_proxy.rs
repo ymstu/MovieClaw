@@ -406,7 +406,7 @@ async fn fetch(
         }
         let mut req = client
             .request(method.clone(), url.clone())
-            .header(header::USER_AGENT, concat!("MovieClaw-Windows/", env!("CARGO_PKG_VERSION"), " (Windows)"))
+            .header(header::USER_AGENT, concat!("Amby-Windows/", env!("CARGO_PKG_VERSION"), " (Windows)"))
             .timeout(Duration::from_secs(timeout));
         if matches!(kind, ResponseKind::Api) {
             req = req.header(header::ACCEPT, "application/json");
@@ -427,13 +427,13 @@ async fn fetch(
                     | "if-none-match"
                     | "if-modified-since"
                     | "cache-control"
-                    | "x-movieclaw-timezone"
+                    | "x-amby-timezone"
             ) {
                 return Err(crate::i18n::tr_arg("proxy.disallowed_header", name));
             }
             if lower == "accept-language" {
                 has_accept_language = true;
-            } else if lower == "x-movieclaw-timezone" {
+            } else if lower == "x-amby-timezone" {
                 has_timezone = true;
             }
             req = req.header(name, value);
@@ -448,7 +448,7 @@ async fn fetch(
             if !has_timezone {
                 let tz = crate::i18n::active_timezone();
                 if !tz.is_empty() {
-                    req = req.header("X-MovieClaw-Timezone", tz);
+                    req = req.header("X-Amby-Timezone", tz);
                 }
             }
             if let Some(identity) = &identity {
@@ -679,7 +679,7 @@ mod tests {
             .unwrap()
             .remove(&url.origin().ascii_serialization());
         let request = handle.join().unwrap();
-        assert!(request.to_ascii_lowercase().contains("user-agent: movieclaw-windows/"));
+        assert!(request.to_ascii_lowercase().contains("user-agent: amby-windows/"));
     }
 
     #[tokio::test]
@@ -883,7 +883,7 @@ mod tests {
 
     #[tokio::test]
     async fn injects_and_allows_accept_language_and_timezone_headers() {
-        // 1. Auto-injects active AppLocale and X-MovieClaw-Timezone when not supplied.
+        // 1. Auto-injects active AppLocale and X-Amby-Timezone when not supplied.
         let (url, handle) =
             local_server("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
         crate::i18n::with_test_locale_async(crate::i18n::AppLocale::De, async {
@@ -904,9 +904,9 @@ mod tests {
         .await;
         let raw_auto = handle.join().unwrap().to_ascii_lowercase();
         assert!(raw_auto.contains("accept-language: de\r\n"), "{raw_auto}");
-        assert!(raw_auto.contains("x-movieclaw-timezone: "), "{raw_auto}");
+        assert!(raw_auto.contains("x-amby-timezone: "), "{raw_auto}");
 
-        // 2. Allows caller-supplied Accept-Language and X-MovieClaw-Timezone without duplication.
+        // 2. Allows caller-supplied Accept-Language and X-Amby-Timezone without duplication.
         let (url2, handle2) =
             local_server("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
         fetch(
@@ -917,7 +917,7 @@ mod tests {
             None,
             HashMap::from([
                 ("Accept-Language".into(), "es".into()),
-                ("X-MovieClaw-Timezone".into(), "Europe/Madrid".into()),
+                ("X-Amby-Timezone".into(), "Europe/Madrid".into()),
             ]),
             ResponseKind::Api,
             None,
@@ -928,8 +928,8 @@ mod tests {
         let raw_explicit = handle2.join().unwrap().to_ascii_lowercase();
         assert_eq!(raw_explicit.matches("accept-language:").count(), 1, "{raw_explicit}");
         assert!(raw_explicit.contains("accept-language: es\r\n"), "{raw_explicit}");
-        assert_eq!(raw_explicit.matches("x-movieclaw-timezone:").count(), 1, "{raw_explicit}");
-        assert!(raw_explicit.contains("x-movieclaw-timezone: europe/madrid\r\n"), "{raw_explicit}");
+        assert_eq!(raw_explicit.matches("x-amby-timezone:").count(), 1, "{raw_explicit}");
+        assert!(raw_explicit.contains("x-amby-timezone: europe/madrid\r\n"), "{raw_explicit}");
 
         // 3. Still rejects unallowed credential/spoofing headers.
         let denied = crate::i18n::with_test_locale_async(crate::i18n::AppLocale::En, async {

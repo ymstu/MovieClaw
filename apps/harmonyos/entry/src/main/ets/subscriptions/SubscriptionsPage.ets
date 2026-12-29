@@ -11,7 +11,7 @@ import { RemoteImage } from '../common/RemoteImage';
 import { ImmersiveHeroBackdrop } from '../common/ImmersiveHero';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   DownloadTaskListView,
   RecentArrivalView,
@@ -246,7 +246,7 @@ export struct SubscriptionsPage {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -266,7 +266,7 @@ export struct SubscriptionsPage {
   }
 
   private async loadSubscriptions(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -284,7 +284,7 @@ export struct SubscriptionsPage {
 
   /** 今天（含未来一周）的到达预告；接口不存在或出错就静默收起 */
   private async loadToday(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -299,7 +299,7 @@ export struct SubscriptionsPage {
 
   /** 刚刚入库：看完即消失的那一条，取最近 7 天 */
   private async loadRecent(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -313,7 +313,7 @@ export struct SubscriptionsPage {
 
   /** 下载器任务快照：取每个在途种子的 ETA，供日程左列算「预计入库时刻」（同 iOS 的 tasks 轮询，仅管理员） */
   private async loadTasks(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || !Permissions.fromSession(AppModel.shared.session).isAdmin) {
       return;
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Long-running M6.5 soak driver for the MovieClaw Go server (stdlib only).
+"""Long-running M6.5 soak driver for the Amby Go server (stdlib only).
 
 Runs against a disposable seeded container prepared by ``prepare_soak.py`` and
 continuously exercises:
@@ -55,16 +55,16 @@ ACCEPTANCE = HERE.parent
 if str(ACCEPTANCE) not in sys.path:
     sys.path.insert(0, str(ACCEPTANCE))
 
-COOKIE_NAME = "movieclaw_session"
+COOKIE_NAME = "amby_session"
 DEFAULT_ADMIN = ("admin", "s3cret-pass")
 DEFAULT_MEMBER = ("family", "family-pass-1")
 DEFAULT_WORKER_TOKEN = "mclaw_soak_worker_token_1"
 DEFAULT_PUSH_TOKEN = "mclaw_soak_android_token_1"
 
 PLUGIN_FIXTURES = {
-    "com.movieclaw.soak.echo": ("soak_echo.mcwasm", ["kv", "push", "schedule", "settings"]),
-    "com.movieclaw.soak.fail": ("soak_fail.mcwasm", ["push"]),
-    "com.movieclaw.soak.loop": ("soak_loop.mcwasm", ["push"]),
+    "com.amby.soak.echo": ("soak_echo.mcwasm", ["kv", "push", "schedule", "settings"]),
+    "com.amby.soak.fail": ("soak_fail.mcwasm", ["push"]),
+    "com.amby.soak.loop": ("soak_loop.mcwasm", ["push"]),
 }
 
 # Client capability that cannot direct-play h264/mkv and therefore forces a
@@ -259,7 +259,7 @@ class HttpSession:
         req_headers = {
             "Accept": "application/json",
             "Accept-Language": self.accept_language,
-            "User-Agent": "movieclaw-soak-driver/1",
+            "User-Agent": "amby-soak-driver/1",
         }
         if body is not None:
             req_headers["Content-Type"] = "application/json"
@@ -372,7 +372,7 @@ class SSEConnection:
         req_headers = {
             "Accept": "text/event-stream",
             "Cache-Control": "no-cache",
-            "User-Agent": "movieclaw-soak-driver/1",
+            "User-Agent": "amby-soak-driver/1",
         }
         if headers:
             req_headers.update(headers)
@@ -565,7 +565,7 @@ for p in /proc/[0-9]*; do
   c=$(cat "$p/comm" 2>/dev/null) || continue
   pid=${p#/proc/}
   case "$c" in
-    movieclaw) main="$pid" ;;
+    amby) main="$pid" ;;
     ffmpeg|ffprobe|seconv) children="$children $c:$pid" ;;
   esac
 done
@@ -635,7 +635,7 @@ def container_sample(container: str, timeout: float = 8.0) -> dict:
         elif key == "fds" and value.isdigit():
             out["fds"] = int(value)
     if out["main_pid"] is None:
-        out["error"] = out["error"] or "movieclaw process not found in container"
+        out["error"] = out["error"] or "amby process not found in container"
     return out
 
 
@@ -648,7 +648,7 @@ def resolve_cgroup_dir(container: str) -> str | None:
         host_pid = None
         for line in top.stdout.splitlines()[1:]:
             parts = line.split()
-            if len(parts) >= 2 and parts[1] == "movieclaw":
+            if len(parts) >= 2 and parts[1] == "amby":
                 host_pid = parts[0]
                 break
         if host_pid:
@@ -771,11 +771,11 @@ def data_dir_stats(data_dir: Path) -> dict:
             elif top == "uploads":
                 out["uploads_bytes"] += size
             elif top == "":
-                if name == "movieclaw.db":
+                if name == "amby.db":
                     out["db_bytes"] += size
-                elif name == "movieclaw.db-wal":
+                elif name == "amby.db-wal":
                     out["wal_bytes"] += size
-                elif name == "movieclaw.db-shm":
+                elif name == "amby.db-shm":
                     out["shm_bytes"] += size
                 else:
                     out["other_bytes"] += size
@@ -844,7 +844,7 @@ class WSClient:
             "Connection: Upgrade",
             f"Sec-WebSocket-Key: {key}",
             "Sec-WebSocket-Version: 13",
-            "User-Agent: movieclaw-soak-worker/1",
+            "User-Agent: amby-soak-worker/1",
         ]
         for k, v in headers.items():
             lines.append(f"{k}: {v}")
@@ -1437,7 +1437,7 @@ def ensure_plugins(admin: HttpSession, stats: LoopStats, fixtures_dir: Path, sta
                 "POST", "/api/v1/wasm-plugins/packages", body=raw,
                 headers={
                     "Content-Type": "application/octet-stream",
-                    "X-MovieClaw-Filename": filename,
+                    "X-Amby-Filename": filename,
                 },
             )
             ms = (time.monotonic() - t0) * 1000.0
@@ -1518,9 +1518,9 @@ def plugin_dead_letters(admin: HttpSession, stats: LoopStats, plugin_id: str) ->
 
 
 def setup_plugin_probes(admin: HttpSession, member: HttpSession, stats: LoopStats, soak: dict, state: SharedState) -> dict:
-    echo_id = "com.movieclaw.soak.echo"
-    fail_id = "com.movieclaw.soak.fail"
-    loop_id = "com.movieclaw.soak.loop"
+    echo_id = "com.amby.soak.echo"
+    fail_id = "com.amby.soak.fail"
+    loop_id = "com.amby.soak.loop"
     item_id = int(soak["movie"]["item_id"])
 
     # Echo settings: verify secret masking.
@@ -2184,9 +2184,9 @@ def plugins_loop(
     except Exception as exc:  # noqa: BLE001
         state.loop_stats.add(loop, False, 0.0, f"login failed: {exc}")
         return
-    echo_id = "com.movieclaw.soak.echo"
-    fail_id = "com.movieclaw.soak.fail"
-    loop_id = "com.movieclaw.soak.loop"
+    echo_id = "com.amby.soak.echo"
+    fail_id = "com.amby.soak.fail"
+    loop_id = "com.amby.soak.loop"
     item_id = int(soak["movie"]["item_id"])
     started = time.monotonic()
     last_deadletter_probe = started
@@ -2251,9 +2251,9 @@ def plugins_loop(
             # WASM plugin schedules are not part of the builtin scheduler
             # catalog returned by the API, so read their last_run_at directly.
             for row in sqlite_rows(
-                Path(cfg.data_dir) / "movieclaw.db",
+                Path(cfg.data_dir) / "amby.db",
                 "SELECT task_key, enabled, last_run_at FROM scheduled_task WHERE task_key LIKE ?",
-                ("wasm:com.movieclaw.soak.echo:%",),
+                ("wasm:com.amby.soak.echo:%",),
             ):
                 key, enabled, last_run = row
                 if last_run and last_run != last_echo_task:

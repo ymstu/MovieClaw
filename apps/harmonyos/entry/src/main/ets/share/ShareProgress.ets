@@ -15,7 +15,7 @@ export class ShareLocalProgress {
   /** EntryAbility.onCreate 里尽早调用；异步加载，不阻塞首帧 */
   static init(context: Context): void {
     if (ShareLocalProgress.ready === null) {
-      ShareLocalProgress.ready = preferences.getPreferences(context, 'movieclaw_share_progress')
+      ShareLocalProgress.ready = preferences.getPreferences(context, 'amby_share_progress')
         .then((store: preferences.Preferences): void => {
           ShareLocalProgress.store = store;
         });

@@ -11,7 +11,7 @@ AVFoundation），所有取流都经本机的记录代理，再从 NAS 的诊断
 
 子命令：
 
-  corpus  从 NAS 片库（只读）按格式挑语料，写到 ~/.config/movieclaw/transcode-lab-corpus.json
+  corpus  从 NAS 片库（只读）按格式挑语料，写到 ~/.config/amby/transcode-lab-corpus.json
           （个人片库条目，不入库）
   run     按场景逐部播放、跳转，每次播放一行 JSONL，连同代理逐请求记录与 NAS 日志
   report  汇总一批，或对照两批（中位 / p90 / 按片配对差值）
@@ -64,8 +64,8 @@ from typing import Any
 SERVER = os.environ.get("MC_SERVER", "http://192.168.1.10:3000").rstrip("/")
 SSH_HOST = os.environ.get("MC_SSH", "nas")
 DOCKER = "/usr/local/bin/docker"
-CONTAINER = "movieclaw"
-CORPUS_PATH = Path.home() / ".config/movieclaw/transcode-lab-corpus.json"
+CONTAINER = "amby"
+CORPUS_PATH = Path.home() / ".config/amby/transcode-lab-corpus.json"
 OUT_ROOT = Path.home() / "workspace/.mc-lab/transcode"
 REPO = Path(__file__).resolve().parents[2]
 PROBE_SRC = REPO / "scripts/perf/transcode_probe.swift"
@@ -200,7 +200,7 @@ def nas_logs(since_epoch: float) -> str:
 
 _CORPUS_QUERY = r"""
 import json, sqlite3
-c = sqlite3.connect("file:/app/data/movieclaw.db?mode=ro", uri=True)
+c = sqlite3.connect("file:/app/data/amby.db?mode=ro", uri=True)
 rows = c.execute('''
   select f.id, f.media_item_id, f.season_number, f.episode_number, f.container,
          f.resolution, f.video_codec, coalesce(f.hdr, ''), f.bit_depth, f.bit_rate,
@@ -240,7 +240,7 @@ def purge_cache(file_ids: list[int]) -> int:
 _EVICT_SOURCE = r"""
 import os, sqlite3, sys
 ids = [int(x) for x in sys.argv[1].split(",") if x]
-db = sqlite3.connect("file:/app/data/movieclaw.db?mode=ro", uri=True)
+db = sqlite3.connect("file:/app/data/amby.db?mode=ro", uri=True)
 marks = ",".join("?" * len(ids))
 files = 0
 for (path,) in db.execute(f"select file_path from library_file where id in ({marks})", ids):
@@ -899,7 +899,7 @@ def server_breakdown(timeline: list[dict]) -> dict[str, Any]:
 _BLOCKER_QUERY = r"""
 import json, sqlite3, sys
 excluded = {int(x) for x in sys.argv[1].split(",") if x}
-c = sqlite3.connect("file:/app/data/movieclaw.db?mode=ro", uri=True)
+c = sqlite3.connect("file:/app/data/amby.db?mode=ro", uri=True)
 rows = c.execute('''
   select f.id, f.media_item_id, f.season_number, f.episode_number, f.duration_seconds
   from library_file f join library l on l.id = f.library_id

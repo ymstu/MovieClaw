@@ -45,14 +45,14 @@ export class FoldState {
     try {
       this.refresh(display.getFoldStatus());
     } catch (error) {
-      hilog.warn(0x0000, 'MovieClaw', '读折叠态失败（非折叠设备正常）：%{public}s', `${error}`);
+      hilog.warn(0x0000, 'Amby', '读折叠态失败（非折叠设备正常）：%{public}s', `${error}`);
     }
     try {
       display.on('foldStatusChange', (status: display.FoldStatus): void => {
         this.refresh(status);
       });
     } catch (error) {
-      hilog.warn(0x0000, 'MovieClaw', '挂 foldStatusChange 失败：%{public}s', `${error}`);
+      hilog.warn(0x0000, 'Amby', '挂 foldStatusChange 失败：%{public}s', `${error}`);
     }
   }
 
@@ -61,11 +61,11 @@ export class FoldState {
     const half: boolean = status === display.FoldStatus.FOLD_STATUS_HALF_FOLDED;
     if (folded !== this.coverActive) {
       this.coverActive = folded;
-      hilog.info(0x0000, 'MovieClaw', '折叠态变化：coverActive=%{public}s', `${folded}`);
+      hilog.info(0x0000, 'Amby', '折叠态变化：coverActive=%{public}s', `${folded}`);
     }
     if (half !== this.halfFolded) {
       this.halfFolded = half;
-      hilog.info(0x0000, 'MovieClaw', '半折悬停态变化：halfFolded=%{public}s', `${half}`);
+      hilog.info(0x0000, 'Amby', '半折悬停态变化：halfFolded=%{public}s', `${half}`);
     }
     if (half) {
       try {

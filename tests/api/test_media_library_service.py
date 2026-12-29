@@ -11,14 +11,14 @@ import httpx
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import MediaSeason
-from movieclaw_media.library import ResolveStatus
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.services.media_library import MediaLibraryService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import MediaSeason
+from amby_media.library import ResolveStatus
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -133,7 +133,7 @@ async def test_ensure_tv_creates_seasons_with_episodes(db) -> None:
     """剧集建档：季骨架与 media_episode 集数据一并落库（同一事务）。"""
     from datetime import date
 
-    from movieclaw_db.models import MediaEpisode
+    from amby_db.models import MediaEpisode
 
     captured: list[httpx.Request] = []
     async with db.session() as session:

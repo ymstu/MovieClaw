@@ -21,12 +21,12 @@ from fastapi.testclient import TestClient
 from sqlmodel import func, select
 from tests.api.test_domain_events import seed_show
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events, jobs
-from movieclaw_api.services.library import delete_participants as dp
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import Job, JobStatus
-from movieclaw_kernel import Entry, plugin
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events, jobs
+from amby_api.services.library import delete_participants as dp
+from amby_db.engine import get_database
+from amby_db.models import Job, JobStatus
+from amby_kernel import Entry, plugin
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 seen: list[dict] = []
@@ -90,14 +90,14 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'delete.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(dp, "PREVIEW_TIMEOUT", 0.3)
     get_settings.cache_clear()
     durable_events.reset_state()
     seen.clear()
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import reset_auth_state
+    from amby_api.app import create_app
+    from amby_api.services.auth import reset_auth_state
 
     reset_auth_state()
     app = create_app()
@@ -252,7 +252,7 @@ def test_without_options_nothing_changes(client, tmp_path) -> None:
 def test_deletion_event_carries_the_chosen_options(client, tmp_path) -> None:
     from tests.api.test_domain_events import recorded, subscribe
 
-    from movieclaw_sdk.events import LIBRARY_ITEM_DELETED
+    from amby_sdk.events import LIBRARY_ITEM_DELETED
 
     seeded = seed(client, tmp_path)
     call(client, subscribe, get_database(), LIBRARY_ITEM_DELETED)

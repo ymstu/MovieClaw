@@ -26,7 +26,7 @@ def _package(identity):
     source = f'''
 from typing import Literal
 from pydantic import BaseModel, Field, SecretStr
-from movieclaw_sdk import plugin
+from amby_sdk import plugin
 class Config(BaseModel):
     channel: Literal["原始选项", "other"] | None = Field(None, title="Channel")
     recipients: list[str] = Field(default_factory=list, title="Recipients")
@@ -39,7 +39,7 @@ async def apply(ctx):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr(
-            "movieclaw-plugin.toml",
+            "amby-plugin.toml",
             f'[plugin]\nid="{identity}"\ntitle="Author config"\nversion="1.0.0"\n'
             f'entry="{module}"\nruntime="inline"\nsdk="^1.0"\n',
         )
@@ -48,8 +48,8 @@ async def apply(ctx):
 
 
 async def _notice(database_url, identity):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import SystemNotice
+    from amby_db.engine import Database
+    from amby_db.models import SystemNotice
 
     database = Database(database_url)
     try:
@@ -248,7 +248,7 @@ def test_owned_auxiliary_copy_with_real_settings_and_handoff(
     notice_id, title = _run(_notice(stack["database_url"], identity))
 
     def notice_fact():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute(
                 "SELECT title, message, payload, status FROM system_notice WHERE id=?", (notice_id,)
             ).fetchone()

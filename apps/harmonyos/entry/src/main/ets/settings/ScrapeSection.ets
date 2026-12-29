@@ -3,7 +3,7 @@ import { GlassButtonModifier, GlassTone, GlassSwitchModifier } from '../common/G
 import { AppNavBar } from '../common/AppNavBar';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import { pasteboard } from '@kit.BasicServicesKit';
 import {
@@ -183,7 +183,7 @@ export struct ScrapeSection {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -192,7 +192,7 @@ export struct ScrapeSection {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -216,7 +216,7 @@ export struct ScrapeSection {
   }
 
   private async loadFanartStatus(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -232,7 +232,7 @@ export struct ScrapeSection {
   }
 
   private async loadEstimate(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -288,7 +288,7 @@ export struct ScrapeSection {
   }
 
   private async save(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.saving || !this.dirty) {
       return;
     }
@@ -472,7 +472,7 @@ export struct ScrapeSection {
   }
 
   private async verifyFanartKey(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.keySaving) {
       return;
     }

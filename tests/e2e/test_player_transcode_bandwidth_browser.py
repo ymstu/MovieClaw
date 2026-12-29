@@ -91,14 +91,14 @@ def test_slow_transcode_does_not_poison_later_session(request, tmp_path):
             self.send_response(200)
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Timing-Allow-Origin", "*")
-            self.send_header("Access-Control-Expose-Headers", "X-MovieClaw-Partial-Segment")
+            self.send_header("Access-Control-Expose-Headers", "X-Amby-Partial-Segment")
             self.send_header(
                 "Content-Type",
                 "application/vnd.apple.mpegurl" if path.suffix == ".m3u8" else "video/mp4",
             )
             self.send_header("Content-Length", str(len(body)))
             if path.suffix == ".m4s":
-                self.send_header("X-MovieClaw-Partial-Segment", "1")
+                self.send_header("X-Amby-Partial-Segment", "1")
             self.end_headers()
             # 换会话会取消旧分片请求。
             with suppress(BrokenPipeError, ConnectionResetError):

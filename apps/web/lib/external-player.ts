@@ -28,7 +28,7 @@ export interface ExternalPlayerSpec {
   jellyfinHint: boolean;
 }
 
-export const EXTERNAL_PLAYER_KEY = "movieclaw.player.external-player";
+export const EXTERNAL_PLAYER_KEY = "amby.player.external-player";
 
 // Scheme prefixes and player parameters: 依据 external-player.md §4.2，待实机核对。
 const SCHEME_POTPLAYER = "potplayer://";

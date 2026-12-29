@@ -6,7 +6,7 @@
 //   ATV_FAULTLAB_DIRECT=/play/965/s01e01?t=600 ATV_FAULTLAB_HLS=/play/867/s01e05?t=600 \
 //   node scripts/perf/androidtv_faultlab/run.mjs cut-direct cut-hls   （all = 全部；--list 列场景）
 //
-// 手机包：再加 ATV_FAULTLAB_PKG=io.movieclaw.android（调试包认同一组 mc_* 直达参数，见手机的 DebugLaunch）
+// 手机包：再加 ATV_FAULTLAB_PKG=io.amby.android（调试包认同一组 mc_* 直达参数，见手机的 DebugLaunch）
 //
 // 模拟器里 10.0.2.2 是宿主机：App 的服务器地址填 http://10.0.2.2:<代理端口>（第一次用密码登录，之后复用凭证）。
 // 每场的事件流写在 /tmp/mc-atv-faultlab/<场景>-<时间>/events.jsonl。跑完 App 停在代理地址上，
@@ -41,8 +41,8 @@ if (!server || !user || !password) {
   process.exit(2);
 }
 const ADB = process.env.ADB ?? path.join(os.homedir(), "Library/Android/sdk/platform-tools/adb");
-// 手机包也能跑（统一引擎同一套探针与直达参数）：ATV_FAULTLAB_PKG=io.movieclaw.android；按方向键的场景只对电视有意义
-const PKG = process.env.ATV_FAULTLAB_PKG ?? "io.movieclaw.androidtv";
+// 手机包也能跑（统一引擎同一套探针与直达参数）：ATV_FAULTLAB_PKG=io.amby.android；按方向键的场景只对电视有意义
+const PKG = process.env.ATV_FAULTLAB_PKG ?? "io.amby.androidtv";
 const SINGLE_TOP = "0x20000000";
 const upstream = new URL(server);
 const port = Number(opt("port", "3921"));

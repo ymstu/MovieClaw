@@ -10,12 +10,12 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from movieclaw_db.models.library import Library
-from movieclaw_db.models.member import Member
+from amby_db.models.library import Library
+from amby_db.models.member import Member
 
 
 async def seed(path: Path) -> None:
-    if path.resolve().parent != Path("/tmp/movieclaw-device-summary").resolve():
+    if path.resolve().parent != Path("/tmp/amby-device-summary").resolve():
         raise ValueError("Only the disposable acceptance database is allowed")
     engine = create_async_engine(f"sqlite+aiosqlite:///{path}")
     async with AsyncSession(engine) as session:

@@ -4,7 +4,7 @@ set -u
 M=${MCLAW:-mclaw}
 S=${STUB_SERVER:-http://127.0.0.1:8798}
 CFG=$(mktemp -d)
-export MOVIECLAW_CONFIG_DIR=$CFG MOVIECLAW_TOKEN=stub-token
+export AMBY_CONFIG_DIR=$CFG AMBY_TOKEN=stub-token
 trap 'rm -rf "$CFG"' EXIT
 run() { $M --server "$S" "$@"; }
 pass=0; fail=0

@@ -1,6 +1,6 @@
 {
   "modelVersion": "6.1.1",
-  "description": "MovieClaw HarmonyOS client",
+  "description": "Amby HarmonyOS client",
   "dependencies": {
   },
   "devDependencies": {

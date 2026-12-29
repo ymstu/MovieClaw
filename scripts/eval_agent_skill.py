@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""对一台真实的 MovieClaw 服务器跑 Agent 技能的评测集（skill-creator 的 evals/evals.json 格式）。
+"""对一台真实的 Amby 服务器跑 Agent 技能的评测集（skill-creator 的 evals/evals.json 格式）。
 
 每条评测开一个新会话、只发一轮，等 Agent 跑完后自动判定 ``checks``，并打印每条的工具调用、
 读了技能里的哪些文件、最终回答，供人工按 ``expectations`` 复核。跑完删除评测会话、注销登录设备。
 
-    MOVIECLAW_EVAL_USER=... MOVIECLAW_EVAL_PASS=... \\
-      python scripts/eval_agent_skill.py src/movieclaw_agent/builtin-skills/movieclaw-plugin-dev \\
+    AMBY_EVAL_USER=... AMBY_EVAL_PASS=... \\
+      python scripts/eval_agent_skill.py src/amby_agent/builtin-skills/amby-plugin-dev \\
       --server http://192.168.1.10:3000 [--ids 1,4] [--concurrency 3] \\
       [--model kimi-k2.6] [--json out.json]
 
@@ -32,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-INSTALLATION_ID = "movieclaw-skill-eval-runner"
+INSTALLATION_ID = "amby-skill-eval-runner"
 
 
 class Api:
@@ -185,7 +185,7 @@ def main() -> int:
         wanted = {int(i) for i in args.ids.split(",")}
         cases = [c for c in cases if c["id"] in wanted]
     api = Api(args.server)
-    api.login(os.environ["MOVIECLAW_EVAL_USER"], os.environ["MOVIECLAW_EVAL_PASS"])
+    api.login(os.environ["AMBY_EVAL_USER"], os.environ["AMBY_EVAL_PASS"])
     try:
         with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
             results = list(

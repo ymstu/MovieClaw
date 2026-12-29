@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "io.movieclaw.androidtv.core.session"
+    namespace = "io.amby.androidtv.core.session"
     compileSdk = 37
     defaultConfig { minSdk = 23 }
     compileOptions {

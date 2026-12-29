@@ -186,7 +186,7 @@ export class EventStream {
 
   /** 与 ApiClient.userAgent 同形（服务端靠它认出「这是原生鸿蒙 App」）。 */
   private static readonly userAgent: string =
-    `MovieClaw-HarmonyOS/0.1.0 (${deviceInfo.productModel}; ${deviceInfo.osFullName}; build 1)`;
+    `Amby-HarmonyOS/0.1.0 (${deviceInfo.productModel}; ${deviceInfo.osFullName}; build 1)`;
 
   private origin: string;
   private token: string | null;

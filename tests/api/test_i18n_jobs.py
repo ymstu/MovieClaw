@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from movieclaw_api.services import jobs
-from movieclaw_db.models import JobStatus
+from amby_api.services import jobs
+from amby_db.models import JobStatus
 
 from . import test_jobs as original
 
@@ -43,8 +43,8 @@ async def test_failed_job_progress_and_timeline_follow_reader_language(job_db, j
     await jobs.init_job_dispatcher(max_parallel=1)
     await original._wait_status(created.job.id, JobStatus.FAILED)
     for language, expected in (
-        ("en", "This version cannot run this task type. Update MovieClaw and try again."),
-        ("zh-Hans", "当前版本无法执行这类任务，请更新 MovieClaw 后重试"),
+        ("en", "This version cannot run this task type. Update Amby and try again."),
+        ("zh-Hans", "当前版本无法执行这类任务，请更新 Amby 后重试"),
     ):
         response = await job_client.get(
             f"/jobs/{created.job.id}", headers={"Accept-Language": language}
@@ -61,6 +61,6 @@ async def test_failed_job_progress_and_timeline_follow_reader_language(job_db, j
         assert events[-1]["payload"]["message"] == expected
     async with job_db.session() as session:
         row = await jobs.get_job(session, created.job.id)
-        assert row.error["message"] == "当前版本无法执行这类任务，请更新 MovieClaw 后重试"
+        assert row.error["message"] == "当前版本无法执行这类任务，请更新 Amby 后重试"
         assert row.error["message_key"] == "activity.jobs.handlerUnavailable"
         assert row.error["message_params"] == {}

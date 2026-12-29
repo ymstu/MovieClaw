@@ -7,8 +7,8 @@ import os
 import sys
 
 import pytest
-from movieclaw_transcoder import config as config_module
-from movieclaw_transcoder.config import (
+from amby_transcoder import config as config_module
+from amby_transcoder.config import (
     WORKER_ID_RE,
     Config,
     app_dir,
@@ -23,7 +23,7 @@ from movieclaw_transcoder.config import (
 
 @pytest.fixture
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("MOVIECLAW_TRANSCODER_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("AMBY_TRANSCODER_HOME", str(tmp_path / "home"))
     monkeypatch.delenv("CUDA_CACHE_PATH", raising=False)
     monkeypatch.delenv("CUDA_CACHE_MAXSIZE", raising=False)
     return tmp_path / "home"
@@ -35,12 +35,12 @@ def test_the_home_directory_can_be_moved_for_troubleshooting(home):
 
 
 def test_without_overrides_the_home_follows_the_platform(monkeypatch):
-    monkeypatch.delenv("MOVIECLAW_TRANSCODER_HOME", raising=False)
+    monkeypatch.delenv("AMBY_TRANSCODER_HOME", raising=False)
 
     if sys.platform == "win32":
-        assert app_dir().name == "MovieClawTranscoder"
+        assert app_dir().name == "AmbyTranscoder"
     else:
-        assert app_dir().name == "movieclaw-transcoder"
+        assert app_dir().name == "amby-transcoder"
 
 
 @pytest.mark.parametrize(
@@ -71,7 +71,7 @@ def test_the_default_worker_id_is_the_legal_host_name(monkeypatch):
     [
         ("192.168.1.5:8000", "http://192.168.1.5:8000"),
         ("http://nas:3000/", "http://nas:3000"),
-        ("https://nas.example/movieclaw/", "https://nas.example/movieclaw"),
+        ("https://nas.example/amby/", "https://nas.example/amby"),
         ("  nas.local  ", "http://nas.local"),
         ("", ""),
     ],

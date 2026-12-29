@@ -7,7 +7,7 @@
 
 ## 0. 结论
 
-1. **Emby、Plex、飞牛这类服务器上的内容，对 MovieClaw 来说就是「字节在别处的文件」**，走已有的网盘内核
+1. **Emby、Plex、飞牛这类服务器上的内容，对 Amby 来说就是「字节在别处的文件」**，走已有的网盘内核
    `drive-backends` 接入，不开放台账写入、不新增 `resolve_stream`、不把 `library.source-providers` 转稳定。
 2. 接入分两种（§2）：**本机可见**的就是普通本地库加一个进度同步插件；**只能远程访问**的实现一个只读 `DriveBackend`。
 3. 内核要补的很少（§3～§6）：`drive-backends` 1.7（只读语义、取流请求头、复查周期），加片头片尾的读取接口与事件、
@@ -16,7 +16,7 @@
 
 ## 1. 为什么不开放台账写入
 
-[#1179](https://github.com/movieclaw/MovieClaw/pull/1179) 的做法是插件自己写 `library_file`，所以 #1180 最初提议开放
+[#1179](https://github.com/amby/Amby/pull/1179) 的做法是插件自己写 `library_file`，所以 #1180 最初提议开放
 `library.files.upsert / mark_missing` 和 `resolve_stream`。不这样做的理由：
 
 - **这不是新的身份来源。** `Library.source` 的定义是「谁负责识别与刮削」（`services/library/profile.py`）。飞牛档案是
@@ -27,7 +27,7 @@
   这一轮这个文件夹就不对账；返回了就是完整列表（`services/library/cloud.py` 的 `collect` / `finish`）。
 - **字节不在本地的影响面已经处理过。** [cloud-storage.md](cloud-storage.md) §14 列了几十处（转码、字幕、Jellyfin、回收站、
   缓存指纹……），`.strm` 占位文件那条路要在这些地方重做一遍，还要为占位文件写特例。
-- **插件代码量。** #1179 的 `align.py` 和约 50 处内部 import（`movieclaw_db`、仓储、`MediaLibraryService`）都是写台账带来的，
+- **插件代码量。** #1179 的 `align.py` 和约 50 处内部 import（`amby_db`、仓储、`MediaLibraryService`）都是写台账带来的，
   走这条路全部不需要，`test_bundled_packages_only_depend_on_the_sdk` 这类边界也自然满足。
 
 这推翻 `library-source-providers.md` §6 的「不提供同步引擎」：当时担心不同服务器的条目结构差异太大。实际需要的最大公约数
@@ -40,7 +40,7 @@
 
 ### 2.1 本机可见：普通本地库 + 进度同步插件
 
-服务器的片库目录挂进了 MovieClaw 容器（飞牛最常见的部署）。这时不需要任何新机制：
+服务器的片库目录挂进了 Amby 容器（飞牛最常见的部署）。这时不需要任何新机制：
 
 - 建库：`library.create`，根目录写挂载路径，`scrape_overrides` 关掉 `mirror_images` / `mirror_nfo` / `mirror_episode_thumbs`，
   不往对方的目录写文件；
@@ -53,8 +53,8 @@
 ### 2.2 只能远程访问：只读 `DriveBackend`
 
 ```python
-from movieclaw_sdk import net, plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import net, plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS, AccountInfo, Capabilities, DirectLink, DriveBackend, Login, LoginResult,
     RemoteDir, RemoteFile, RemoteTree, Transient,
 )

@@ -13,7 +13,7 @@
  *
  * 另含 CarLibraryTab：媒体库页签（库卡 + 合集卡网格，点按进对应墙）。
  */
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   CollectionView,
   FacetValueView,
@@ -837,7 +837,7 @@ export struct CarLibraryWall {
 
   /** 筛选抽屉的候选值与计数（每一维排除自身条件后算；画质维度要 tier=all 才有） */
   private loadFacets(gen: number): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -863,7 +863,7 @@ export struct CarLibraryWall {
 
   /** 按模式取一页（offset 是整份结果里的位置，窗口式分页的核心） */
   private fetchPage(offset: number, limit: number): Promise<CarWallPage> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return Promise.reject<CarWallPage>(new Error('未连接服务器'));
     }
@@ -902,7 +902,7 @@ export struct CarLibraryWall {
     return parts[2] === 'last_played' ? 'seen' : parts[5] === 'true' ? 'unfinished' : parts[4] === 'true' ? 'unwatched' : undefined;
   }
 
-  private fetchRowWallPage(api: MovieClawApi, offset: number, limit: number): Promise<CarWallPage> {
+  private fetchRowWallPage(api: AmbyApi, offset: number, limit: number): Promise<CarWallPage> {
     const parts: string[] = this.sourceKey.split(':');
     if (parts[0] === 'lib' && parts.length >= 5) {
       const id: number = Number(parts[1]);
@@ -1436,7 +1436,7 @@ export struct CarLibraryTab {
   private reload(): void {
     this.loading = true;
     this.failed = null;
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.loading = false;
       this.failed = '未连接服务器';

@@ -26,7 +26,7 @@
 
 ## 1. 第一步：官方插件可停用、可卸载
 
-随带插件包（`src/movieclaw_plugins/*`）此前只能在 `data/plugins.yaml` 里写禁用补丁再重启，界面上不能停用，
+随带插件包（`src/amby_plugins/*`）此前只能在 `data/plugins.yaml` 里写禁用补丁再重启，界面上不能停用，
 也不能卸载（「卸载」只对同 id 的替换包有意义：卸掉后随带版本回来）。
 
 **状态**：`data/plugins-switches.json`，与功能开关（`plugins-features.json`）同一种写法：只记偏离默认的项。
@@ -50,14 +50,14 @@
 - 管理员硬覆盖（`plugins.yaml`、环境变量）关掉的插件，开关锁住并写明原因，与功能开关一致。
 - 被同 id 插件包替换的随带包不能单独卸载（生效的是插件包，卸它）。
 - **任务**：停用 / 卸载时取消该插件的全部活动任务（类型取自它在 `JOB_HANDLERS` 里的贡献）。此前停用插件后，
-  重启时它排着的任务会被领走并报「当前版本无法执行这类任务，请更新 MovieClaw」——取消是更诚实的结局。
+  重启时它排着的任务会被领走并报「当前版本无法执行这类任务，请更新 Amby」——取消是更诚实的结局。
 - 接口：`PUT /app/plugins/{id}/enabled`、`DELETE /app/plugins/{id}/bundled`（`purge_data`）、
   `POST /app/plugins/{id}/bundled/restore`；插件列表多返回已卸载的随带包（`removed`）。
 - 网页：插件详情页「停用 / 启用」「卸载 / 恢复」；官方插件列表里已卸载的显示「已卸载」与恢复入口。
 
 ## 2. 第二步：插件的后台任务
 
-- **SDK 契约**：`movieclaw_sdk.jobs` 提供 `JOB_HANDLERS`、`RegisteredJobHandler`、`JobContext`（协议）、
+- **SDK 契约**：`amby_sdk.jobs` 提供 `JOB_HANDLERS`、`RegisteredJobHandler`、`JobContext`（协议）、
   `JobRetry` / `JobBlocked` / `JobFailed` / `JobCancelled`，以及创建任务的服务 `PLUGIN_JOBS`。模块不碰数据库
   （与 `test_contract_import_weight` 同一条约束），`services.jobs` 从这里导入并原样再导出。
 - **任务名称**：`RegisteredJobHandler` 加可选 `title`；任务列表与详情接口多返回 `job_type_label`，网页任务
@@ -86,8 +86,8 @@
 - `library.strm.probe`：探一个文件的规格（主程序的按需探测），返回结果（probed / ready / failed /
   backoff / not_strm）、失败原因与下次可重试时间；`respect_backoff=false` 无视退避。
 
-实时事件定义在 `movieclaw_sdk.library`（只依赖 SDK 的随带插件包也能订阅）；`HOST_OPS` 服务键随之移进
-`movieclaw_sdk.ops`。
+实时事件定义在 `amby_sdk.library`（只依赖 SDK 的随带插件包也能订阅）；`HOST_OPS` 服务键随之移进
+`amby_sdk.ops`。
 
 ## 4. 第四步：主程序的基础能力
 
@@ -100,7 +100,7 @@
 
 ## 5. 第五步：插件本体「网盘规格预探」
 
-随带插件包 `src/movieclaw_plugins/strm_prefetch/`，id `strm-prefetch`，默认启用，只导入 SDK。
+随带插件包 `src/amby_plugins/strm_prefetch/`，id `strm-prefetch`，默认启用，只导入 SDK。
 
 **参数**（插件详情页表单）：
 - **只在需要时预探**（`on_demand_only`，布尔，默认 `false`）：关闭整库补探，只服务观看信号插队；

@@ -8,17 +8,17 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import network_config, network_egress
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.media_discover import reset_media_service
-from movieclaw_api.services.network_egress import reset_network_egress
-from movieclaw_api.settings import BUILTIN_EGRESS_SERVICES, WebhookEndpoint, WebhookSetting
-from movieclaw_api.settings.cloud import CloudSetting, PushChannelsSetting, PushRelay
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
-from movieclaw_net import EgressConfig, apply_egress_config, resolve_proxy_url
+from amby_api.core.config import get_settings
+from amby_api.services import network_config, network_egress
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.media_discover import reset_media_service
+from amby_api.services.network_egress import reset_network_egress
+from amby_api.settings import BUILTIN_EGRESS_SERVICES, WebhookEndpoint, WebhookSetting
+from amby_api.settings.cloud import CloudSetting, PushChannelsSetting, PushRelay
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.repositories.channel_account_repo import ChannelAccountRepository
+from amby_net import EgressConfig, apply_egress_config, resolve_proxy_url
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def client(tmp_path, monkeypatch):
     reset_network_egress()
     apply_egress_config(EgressConfig())
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -344,18 +344,18 @@ def test_test_endpoint_probes_feishu(client, monkeypatch):
     assert "app-secret" not in str(requests[-1].url)
 
 
-def test_test_endpoint_probes_movieclaw_cloud(client, monkeypatch):
+def test_test_endpoint_probes_amby_cloud(client, monkeypatch):
     """Cloud 探测连接第一步用的公开发现文档，不带任何凭据。"""
     requests, services = _mock_probe(monkeypatch)
-    resp = client.post("/api/v1/network/test", json={"service": "movieclaw_cloud"})
+    resp = client.post("/api/v1/network/test", json={"service": "amby_cloud"})
     assert resp.status_code == 200, resp.text
     assert resp.json()["data"]["ok"] is True
-    assert str(requests[0].url) == "https://api.movieclaw.io/.well-known/movieclaw-cloud"
+    assert str(requests[0].url) == "https://api.amby.io/.well-known/amby-cloud"
     assert "Authorization" not in requests[0].headers
-    assert services == ["movieclaw_cloud"]
+    assert services == ["amby_cloud"]
 
 
-def test_test_endpoint_probes_movieclaw_push(client, monkeypatch):
+def test_test_endpoint_probes_amby_push(client, monkeypatch):
     """App 推送探测走这个开关的中继：官方中继，或公网上的自建中继（局域网中继
     总是直连、不受开关影响，不拿来测）。只读公开的 /v1/info，不带凭证。"""
     requests, services = _mock_probe(monkeypatch)
@@ -372,12 +372,12 @@ def test_test_endpoint_probes_movieclaw_push(client, monkeypatch):
     monkeypatch.setattr(network_config, "get_setting_store", lambda: FakeSettingStore())
 
     def probe():
-        return client.post("/api/v1/network/test", json={"service": "movieclaw_push"})
+        return client.post("/api/v1/network/test", json={"service": "amby_push"})
 
     resp = probe()
     assert resp.status_code == 200, resp.text
     assert resp.json()["data"]["ok"] is True
-    assert str(requests[-1].url) == "https://push.movieclaw.io/v1/info"
+    assert str(requests[-1].url) == "https://push.amby.io/v1/info"
     assert "Authorization" not in requests[-1].headers
 
     channels.official_enabled = False
@@ -395,14 +395,14 @@ def test_test_endpoint_probes_movieclaw_push(client, monkeypatch):
     resp = probe()
     assert resp.status_code == 400
     assert "局域网" in resp.json()["message"]
-    assert services == ["movieclaw_push", "movieclaw_push"]
+    assert services == ["amby_push", "amby_push"]
 
 
 def test_test_endpoint_probes_fanart(client, monkeypatch):
     """Fanart.tv 连通性测试：没 Key 也能测线路（401 缺 Key 照样算通）；配了 Key
     走请求头一并验证（不进 URL），无效 Key 给出明确提示。"""
-    import movieclaw_api.services.fanart as fanart_mod
-    from movieclaw_api.settings import FanartSetting
+    import amby_api.services.fanart as fanart_mod
+    from amby_api.settings import FanartSetting
 
     requests: list[httpx.Request] = []
     services: list[str] = []
@@ -446,7 +446,7 @@ def test_requires_login(tmp_path, monkeypatch):
     reset_auth_state()
     reset_network_egress()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         assert c.get("/api/v1/network/config").status_code == 401

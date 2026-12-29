@@ -6,14 +6,14 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import localize_fields, reference
-from movieclaw_api.services.acquisition_origin import manual_download_origin, subscription_origin
-from movieclaw_api.services.library.duplicates import _reason_text
-from movieclaw_api.services.library.origin import scan_origin, watch_import_origin
-from movieclaw_db.models import LibraryFile
-from movieclaw_db.models.import_watch import ImportWatch
-from movieclaw_db.models.manual_download_intent import ManualDownloadIntent
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import localize_fields, reference
+from amby_api.services.acquisition_origin import manual_download_origin, subscription_origin
+from amby_api.services.library.duplicates import _reason_text
+from amby_api.services.library.origin import scan_origin, watch_import_origin
+from amby_db.models import LibraryFile
+from amby_db.models.import_watch import ImportWatch
+from amby_db.models.manual_download_intent import ManualDownloadIntent
 
 from . import test_library_duplicates as dup
 from .test_library_origin import _attempt
@@ -170,9 +170,9 @@ def test_new_origin_projection_preserves_chinese_and_unknown_values():
 
 
 def test_all_owned_suggestion_reasons_and_failed_actions_preserve_source():
-    from movieclaw_api.api.routes.library_duplicates import _result
-    from movieclaw_api.i18n.stored import stored_message
-    from movieclaw_api.services.library.duplicates import ResolveOutcome
+    from amby_api.api.routes.library_duplicates import _result
+    from amby_api.i18n.stored import stored_message
+    from amby_api.services.library.duplicates import ResolveOutcome
 
     for basis in ("ladder", "bitrate", "origin", "naming", "fallback"):
         for partial in (False, True):

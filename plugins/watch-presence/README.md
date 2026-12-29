@@ -1,10 +1,10 @@
 # 服务器观看动态
 
-MovieClaw Windows 客户端的可选服务端插件。兼容基线：MovieClaw **0.36.0**。在现有服务端主进程内运行，无独立程序、容器或新增依赖。
+Amby Windows 客户端的可选服务端插件。兼容基线：Amby **0.36.0**。在现有服务端主进程内运行，无独立程序、容器或新增依赖。
 
 ## 安装
 
-1. 在服务器 Web 设置 → 插件中上传 `MovieClaw-Watch-Presence-1.0.0.mcplugin`。
+1. 在服务器 Web 设置 → 插件中上传 `Amby-Watch-Presence-1.0.0.mcplugin`。
 2. 核对插件名，批准在主进程内运行。此模式与服务端具有相同系统权限。
 3. Windows 客户端设置 → 好友与观看隐私，可开启“显示服务器好友列表”。从主界面侧栏或播放器左上角的“正在观看”查看。入口和共享默认关闭。
 4. 各成员自行勾选允许共享的媒体库，再开启共享并保存。未勾选或新建的媒体库默认保密。
@@ -16,7 +16,7 @@ MovieClaw Windows 客户端的可选服务端插件。兼容基线：MovieClaw *
 `/api/v1/plugins/watch-presence/settings`
 
 这是插件路由返回的页面，不是「设置 → 插件」详情页去加载包里的 `settings.html`。宿主设置页只按配置模型画表单，不读插件包里的 HTML。
-这里提供当前账号的共享设置，无需安装其他软件。旧播放器必须已向 MovieClaw 上报播放进度，才会出现当前播放；观看列表在 Windows 客户端展示。
+这里提供当前账号的共享设置，无需安装其他软件。旧播放器必须已向 Amby 上报播放进度，才会出现当前播放；观看列表在 Windows 客户端展示。
 
 ## 行为与隐私
 
@@ -39,7 +39,7 @@ MovieClaw Windows 客户端的可选服务端插件。兼容基线：MovieClaw *
 插件使用服务端的内部媒体投影与访问判定。CI 同时验证固定的 0.36.0 基线和当前服务端；相关宿主接口变化也会触发检查。上游 PR 验证其合并候选代码，Windows 发布仓库则验证最新上游。测试包和报告按宿主分别保存，日志记录实际服务端提交号。
 
 ```powershell
-# 在 MovieClaw v0.36.0 源码目录使用其 Python 测试环境
+# 在 Amby v0.36.0 源码目录使用其 Python 测试环境
 $env:WATCH_PRESENCE_SOURCE = '此插件源码目录'
 # 将 tests/test_presence.py 复制到宿主 tests/api/ 后运行，复用宿主迁移测试配置
 python -m pytest tests/api/test_watch_presence_plugin.py

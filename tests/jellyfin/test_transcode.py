@@ -15,19 +15,19 @@ import pytest
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import AUTH_HEADER, jf_login
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.playback import plan as playback_plan
-from movieclaw_api.services.playback import session as session_mod
-from movieclaw_api.services.playback import trickplay
-from movieclaw_api.services.playback.ffmpeg_args import TranscodeCommand
-from movieclaw_api.services.playback.session import get_session_manager, reset_session_manager
-from movieclaw_api.settings import PlaybackPolicySetting
-from movieclaw_api.settings.store import get_setting_store
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, LibraryFile, MediaItem
-from movieclaw_jellyfin import transcode
-from movieclaw_jellyfin.ids import item_guid, media_source_guid
-from movieclaw_playback.decide import PlaybackTier
+from amby_api.core.config import get_settings
+from amby_api.services.playback import plan as playback_plan
+from amby_api.services.playback import session as session_mod
+from amby_api.services.playback import trickplay
+from amby_api.services.playback.ffmpeg_args import TranscodeCommand
+from amby_api.services.playback.session import get_session_manager, reset_session_manager
+from amby_api.settings import PlaybackPolicySetting
+from amby_api.settings.store import get_setting_store
+from amby_db.engine import get_database
+from amby_db.models import FileSource, LibraryFile, MediaItem
+from amby_jellyfin import transcode
+from amby_jellyfin.ids import item_guid, media_source_guid
+from amby_playback.decide import PlaybackTier
 
 FAKE_FFMPEG = """
 import sys, time, pathlib
@@ -167,7 +167,7 @@ def transcode_env(client, tmp_path, monkeypatch):
     依赖 ``client``：会话里的假 ffmpeg 挂在应用事件循环上，收尾要在应用还
     活着时经 portal 在同一个循环里 shutdown（测试可以把会话留着不停）。
     """
-    monkeypatch.setenv("MOVIECLAW_TRANSCODE_DIR", str(tmp_path / "transcodes"))
+    monkeypatch.setenv("AMBY_TRANSCODE_DIR", str(tmp_path / "transcodes"))
     get_settings.cache_clear()
     reset_session_manager()
     transcode.reset_play_sessions()
@@ -501,7 +501,7 @@ def test_infuse_profile_gets_mpegts_segments_and_aac_stereo(
 
 def _only_remote_worker(monkeypatch, *, ts_capable: bool) -> None:
     """NAS 本机没有硬件、只连着一台 Mac Worker；旧版（ts_capable=False）只会回传 fMP4。"""
-    from movieclaw_jellyfin.routes import playback as jf_playback
+    from amby_jellyfin.routes import playback as jf_playback
 
     monkeypatch.setattr(playback_plan, "hardware_available", lambda: True)
     monkeypatch.setattr(jf_playback, "available_local_backends", lambda: ())
@@ -536,7 +536,7 @@ def test_infuse_ts_never_goes_to_outdated_remote_worker(
         info = client.post(f"/Items/{guid}/PlaybackInfo", params=auth, json=body).json()
     ms = info["MediaSources"][0]
     assert ms["SupportsDirectPlay"] is True and "TranscodingUrl" not in ms
-    assert any("MovieClaw 转码器" in r.message for r in caplog.records)
+    assert any("Amby 转码器" in r.message for r in caplog.records)
 
     _enable_software_transcode(client)
     ms = client.post(f"/Items/{guid}/PlaybackInfo", params=auth, json=body).json()
@@ -559,7 +559,7 @@ def test_infuse_ts_never_goes_to_outdated_remote_worker(
 def test_transcode_policy_hardware_follows_worker_segment_types(
     client: TestClient, monkeypatch, segment_container: str, ts_capable: bool, hardware: bool
 ) -> None:
-    from movieclaw_jellyfin.routes import playback as jf_playback
+    from amby_jellyfin.routes import playback as jf_playback
 
     _only_remote_worker(monkeypatch, ts_capable=ts_capable)
     policy = client.portal.call(  # type: ignore[attr-defined]
@@ -756,8 +756,8 @@ def test_embedded_text_subtitle_is_served_via_extraction(
     client: TestClient, seeded: dict, media_root: Path, monkeypatch
 ) -> None:
     """转码时内封文本轨按 DeliveryUrl 抽出旁挂（抽取本身用替身，内容经字幕服务原样/转格式输出）。"""
-    from movieclaw_jellyfin.routes import playback as jf_playback
-    from movieclaw_playback.subtitles import SubtitleRef
+    from amby_jellyfin.routes import playback as jf_playback
+    from amby_playback.subtitles import SubtitleRef
 
     movie = _seed_sdr_movie(client, seeded, media_root)
     guid = item_guid(movie["item"])

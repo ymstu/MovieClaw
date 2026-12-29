@@ -11,18 +11,18 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.recycle import (
+from amby_api.core.config import get_settings
+from amby_api.services.library.recycle import (
     purge_due_files,
     purge_file,
     recycle_file,
     restore_file,
     sweep_orphan_trash,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, LibraryFile, utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, LibraryFile, utcnow
+from amby_db.repositories.library_repo import LibraryRepository
 
 _TRIGGER = {"kind": "subscription", "id": 1, "label": "《测试》订阅洗版"}
 
@@ -77,7 +77,7 @@ async def test_recycle_moves_hardlinked_file_to_trash(db, tmp_path):
         assert outcome == "moved_to_trash"
         assert row.state == FileState.TRASHED
         assert not path.exists()
-        assert row.file_path.startswith(str(root / ".movieclaw-trash"))
+        assert row.file_path.startswith(str(root / ".amby-trash"))
         assert row.trash_original_path == str(path)
         assert row.purge_after is not None
         assert row.trash_context["trigger"]["label"] == "《测试》订阅洗版"
@@ -98,7 +98,7 @@ async def test_recycle_moves_unique_copy_to_trash_too(db, tmp_path):
         assert outcome == "moved_to_trash"
         assert row.state == FileState.TRASHED
         assert not path.exists()
-        assert row.file_path.startswith(str(root / ".movieclaw-trash"))
+        assert row.file_path.startswith(str(root / ".amby-trash"))
         assert row.trash_original_path == str(path)
         assert row.purge_after is not None  # 一律按保留期倒计时
 
@@ -201,7 +201,7 @@ async def test_in_place_scope_excludes_trashed(db, tmp_path):
 
 async def _seed_item_with_two_versions(db, tmp_path):
     """条目目录 + 在位新版本 + 已移入回收站的旧版本（删除流程交叉用例）。"""
-    from movieclaw_db.models import MediaItem
+    from amby_db.models import MediaItem
 
     root = tmp_path / "tv"
     entry = root / "某剧 (2020)"
@@ -240,7 +240,7 @@ async def _seed_item_with_two_versions(db, tmp_path):
             session, old_row, reason="upgrade_replaced", trigger=_TRIGGER, note="洗版替换"
         )
         await session.commit()
-        assert old_row.state == FileState.TRASHED and ".movieclaw-trash" in old_row.file_path
+        assert old_row.state == FileState.TRASHED and ".amby-trash" in old_row.file_path
         return library.id, item.id, rows[0].id, old_row.id, root, entry
 
 
@@ -248,8 +248,8 @@ async def _seed_item_with_two_versions(db, tmp_path):
 async def test_delete_single_file_purges_trashed_row(db, tmp_path):
     """单文件删除落在待回收行上：物理文件一并删除、行删除——绝不清账留文件
     （行没了而文件还在，扫描会把它当新文件重新收编）。"""
-    from movieclaw_api.services.library.items import delete_single_file
-    from movieclaw_db.models.library import Library
+    from amby_api.services.library.items import delete_single_file
+    from amby_db.models.library import Library
 
     library_id, _item, _new_id, old_id, _root, _entry = await _seed_item_with_two_versions(
         db, tmp_path
@@ -277,15 +277,15 @@ async def test_delete_single_file_purges_trashed_row(db, tmp_path):
 
 @pytest.mark.asyncio
 async def test_item_delete_removes_trash_file_but_keeps_trash_dir(db, tmp_path):
-    """整条目删除：待回收文件按单文件清理——.movieclaw-trash 目录绝不被当作
+    """整条目删除：待回收文件按单文件清理——.amby-trash 目录绝不被当作
     条目目录整删（会卷走其他条目的回收文件）。"""
-    from movieclaw_api.services.library.items import delete_item_files
-    from movieclaw_db.models.library import Library
+    from amby_api.services.library.items import delete_item_files
+    from amby_db.models.library import Library
 
     library_id, item_id, _new_id, old_id, root, entry = await _seed_item_with_two_versions(
         db, tmp_path
     )
-    trash_dir = root / ".movieclaw-trash"
+    trash_dir = root / ".amby-trash"
     (trash_dir / "别的条目的回收文件.mkv").write_bytes(b"other")  # 无台账的孤儿
     async with db.session() as session:
         library = await session.get(Library, library_id)
@@ -353,7 +353,7 @@ async def test_recycle_moves_strm_placeholder(db, tmp_path):
         await session.commit()
         assert outcome == "moved_to_trash"
         assert not path.exists()
-        assert row.file_path.startswith(str(root / ".movieclaw-trash"))
+        assert row.file_path.startswith(str(root / ".amby-trash"))
         assert row.purge_after is not None  # 正常按保留期倒计时
 
 
@@ -368,7 +368,7 @@ async def test_sidecars_follow_recycle_restore_and_purge(db, tmp_path):
     nfo.write_text("<movie/>")
     sibling = path.with_name(path.stem + ".mp4")  # 独立版本，不是附属
     sibling.write_bytes(b"other version")
-    trash_dir = root / ".movieclaw-trash"
+    trash_dir = root / ".amby-trash"
 
     async with db.session() as session:
         row = await session.get(LibraryFile, file_id)
@@ -450,9 +450,9 @@ async def test_purge_refuses_disc_dir_containing_other_files(db, tmp_path):
 async def test_delete_single_file_refuses_disc_dir_containing_other_version(db, tmp_path):
     """单文件删除的同款爆炸半径保护：旧原盘目录里住着新版本文件时，
     整目录删除必须拒绝并报可读错误。"""
-    from movieclaw_api.services.library.items import delete_single_file
-    from movieclaw_db.models import MediaItem
-    from movieclaw_db.models.library import Library
+    from amby_api.services.library.items import delete_single_file
+    from amby_db.models import MediaItem
+    from amby_db.models.library import Library
 
     root = tmp_path / "movies"
     disc = root / "某电影 (2020)" / "某电影.BluRay.原盘"
@@ -494,9 +494,9 @@ async def test_item_delete_covers_sibling_version_dirs(db, tmp_path):
     """同级版本目录规范（docs/design/disc-version-layout.md §2）：整条目
     删除按行收集条目目录，条目目录与直接躺根下的原盘版本目录都被整删，
     库根本身不动。"""
-    from movieclaw_api.services.library.items import delete_item_files
-    from movieclaw_db.models import MediaItem
-    from movieclaw_db.models.library import Library
+    from amby_api.services.library.items import delete_item_files
+    from amby_db.models import MediaItem
+    from amby_db.models.library import Library
 
     root = tmp_path / "movies"
     entry = root / "某电影 (2020)"
@@ -554,7 +554,7 @@ async def test_orphan_sweep_spares_tracked_sidecars(db, tmp_path):
         )
         await session.commit()
         trash_stem = os.path.splitext(os.path.basename(row.file_path))[0]
-    trash_dir = root / ".movieclaw-trash"
+    trash_dir = root / ".amby-trash"
     trash_srt = trash_dir / f"{trash_stem}.zh.srt"
     assert trash_srt.exists()
     orphan = trash_dir / "上古遗留.mkv"

@@ -4,7 +4,7 @@ import {
   ChevronLeftIcon,
   PAGE_NAV_BUTTON_SIZE_CLASS,
   useAppTranslations,
-} from "@movieclaw/theme-sdk";
+} from "@amby/theme-sdk";
 
 
 /**

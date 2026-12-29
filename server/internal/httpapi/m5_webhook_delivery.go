@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/buildinfo"
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/buildinfo"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (
@@ -165,7 +165,7 @@ func webhookSign(body []byte, secret string) string {
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
 }
 
-func webhookMovieclawRequest(message webhookEnvelope, secret, userAgent string) ([]byte, http.Header, error) {
+func webhookAmbyRequest(message webhookEnvelope, secret, userAgent string) ([]byte, http.Header, error) {
 	body, err := pyjson.Spaced(message)
 	if err != nil {
 		return nil, nil, err
@@ -173,10 +173,10 @@ func webhookMovieclawRequest(message webhookEnvelope, secret, userAgent string) 
 	headers := http.Header{}
 	headers.Set("Content-Type", "application/json; charset=utf-8")
 	headers.Set("User-Agent", userAgent)
-	headers.Set("X-MovieClaw-Event", message.Type)
-	headers.Set("X-MovieClaw-Event-Id", message.ID)
+	headers.Set("X-Amby-Event", message.Type)
+	headers.Set("X-Amby-Event-Id", message.ID)
 	if secret != "" {
-		headers.Set("X-MovieClaw-Signature", webhookSign(body, secret))
+		headers.Set("X-Amby-Signature", webhookSign(body, secret))
 	}
 	return body, headers, nil
 }
@@ -402,8 +402,8 @@ func (a *App) webhookDeliver(ctx context.Context, endpoint webhookEndpoint, info
 			Server:     webhookServerBrief{ID: server.ID, Name: server.Name, Version: server.Version},
 			Data:       data,
 		}
-		agent := "MovieClaw/" + server.Version
-		body, headers, err := webhookMovieclawRequest(message, endpoint.Secret, agent)
+		agent := "Amby/" + server.Version
+		body, headers, err := webhookAmbyRequest(message, endpoint.Secret, agent)
 		if err != nil {
 			record.ErrorKey = "settings.webhook.errors.templateFailed"
 			record.ErrorParams = map[string]any{"reason": err.Error()}

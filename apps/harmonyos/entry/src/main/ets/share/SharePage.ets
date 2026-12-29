@@ -4,7 +4,7 @@ import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
 import { ShellChrome } from '../common/ShellChrome';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { SharedCollectionView, SharedCollectionItemView } from '../api/Models';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls } from '../common/ImageUrls';
@@ -49,7 +49,7 @@ const SHARE_BG: string = '#07080C';
  *       → 条目分享 → 影片页（ShareItemView）
  *       → 合集分享 → 名单网格 → 点一格进那一部的影片页（同一条链接，?item=）
  *
- * 解锁凭据是服务端种的 Cookie（`movieclaw_share`，ApiClient 的静态 cookie 罐保管），
+ * 解锁凭据是服务端种的 Cookie（`amby_share`，ApiClient 的静态 cookie 罐保管），
  * App 内再打开同一条链接不必重输密码。访客页没有任何管理与站内入口。
  */
 @ComponentV2
@@ -85,14 +85,14 @@ export struct SharePage {
     this.chrome.pop('share');
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 状态机
 
   private async probe(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       this.phase = 'unavailable';
       this.unavailableMessage = '还没有连上服务器';
@@ -125,7 +125,7 @@ export struct SharePage {
   }
 
   private async loadCollection(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       this.collectionFailed = true;
       return;
@@ -263,7 +263,7 @@ export struct SharePage {
   /** 居中卡片外壳的骨架（字标 + 标题 + 副标题），内容各页自己接 */
   @Builder
   CardHead(title: string, subtitle: string) {
-    Text('MOVIECLAW')
+    Text('AMBY')
       .fontSize(13)
       .fontWeight(FontWeight.Medium)
       .fontColor('rgba(255,255,255,0.7)')
@@ -470,7 +470,7 @@ struct ShareGate {
     if (value.length === 0 || this.busy) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.error = '还没有连上服务器';
       return;
@@ -495,7 +495,7 @@ struct ShareGate {
     Scroll() {
       Column() {
         Column({ space: 18 }) {
-          Text('MOVIECLAW')
+          Text('AMBY')
             .fontSize(13)
             .fontWeight(FontWeight.Medium)
             .fontColor('rgba(255,255,255,0.7)')

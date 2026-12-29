@@ -34,9 +34,9 @@ import time
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
-from movieclaw_api import hooks
-from movieclaw_api.plugins.keys import HOST_OPS, PLUGIN_DATA, PLUGIN_ROUTES
-from movieclaw_sdk import plugin
+from amby_api import hooks
+from amby_api.plugins.keys import HOST_OPS, PLUGIN_DATA, PLUGIN_ROUTES
+from amby_sdk import plugin
 
 
 @plugin(
@@ -108,8 +108,8 @@ async def apply(ctx):
 """
 
 HOOK_ONLY_PLUGIN = """
-from movieclaw_api import hooks
-from movieclaw_sdk import plugin
+from amby_api import hooks
+from amby_sdk import plugin
 
 
 @plugin("bench-hook", title="只有钩子")
@@ -120,7 +120,7 @@ async def apply(ctx):
 IDLE_PLUGIN = """
 import asyncio
 
-from movieclaw_sdk import plugin
+from amby_sdk import plugin
 
 
 @plugin("bench-idle", title="只有后台任务")
@@ -141,7 +141,7 @@ def prepare(tmp: Path) -> None:
         DATABASE_URL=f"sqlite+aiosqlite:///{tmp / 'bench.db'}",
         SECRET_KEY_FILE=str(tmp / ".secret_key"),
         SITE_CONFIGS_DIR=str(tmp / "site-configs"),
-        MOVIECLAW_DATA_DIR=str(tmp),
+        AMBY_DATA_DIR=str(tmp),
         SCHEDULER_ENABLED="false",
     )
     (tmp / "plugins").mkdir()
@@ -202,11 +202,11 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
     import httpx
     import uvicorn
 
-    from movieclaw_api import hooks
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services import plugin_runtime
-    from movieclaw_api.services.auth import Principal
+    from amby_api import hooks
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services import plugin_runtime
+    from amby_api.services.auth import Principal
 
     scale = 0.2 if args.quick else 1.0
 
@@ -356,7 +356,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def environment() -> dict[str, Any]:
-    from movieclaw_api import __version__
+    from amby_api import __version__
 
     try:
         sha = subprocess.run(

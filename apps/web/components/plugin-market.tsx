@@ -66,7 +66,7 @@ import { pluginHref, runtimeLabel } from "@/lib/plugins-display";
 import { formatDateTime, formatRelativeTime } from "@/lib/time";
 
 /**
- * 设置 → 插件 → 插件市场：官方插件仓库（movieclaw-plugins）的签名索引。
+ * 设置 → 插件 → 插件市场：官方插件仓库（amby-plugins）的签名索引。
  *
  * 浏览、看详情（README、权限、各版本）、安装 / 升级 / 换回旧版。安装 = 服务器按索引下载并核对
  * sha256，放进待批准，然后打开与上传时同一个批准抽屉；市场从不跳过批准。停用、卸载在插件详情页

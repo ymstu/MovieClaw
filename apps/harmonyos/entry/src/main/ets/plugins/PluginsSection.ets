@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { PluginView, PluginsView, RemovedPluginView } from '../api/Models';
 import { AppModel } from '../common/AppModel';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
@@ -46,7 +46,7 @@ export struct PluginsSection {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -63,7 +63,7 @@ export struct PluginsSection {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       this.loading = false;
       return;
@@ -214,7 +214,7 @@ export struct PluginsSection {
   }
 
   private async restoreRemoved(item: RemovedPluginView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     this.busyKey = `restore:${item.id}`;
     try {
@@ -229,7 +229,7 @@ export struct PluginsSection {
   }
 
   private async exitSafeMode(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     this.busyKey = 'safe-mode';
     try {
@@ -270,7 +270,7 @@ export struct PluginsSection {
   }
 
   private async discardPending(item: PluginPendingPackage): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     this.busyKey = `discard:${item.id}`;
     try {

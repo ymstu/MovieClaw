@@ -102,10 +102,10 @@ VALUES ('` + ts + `', '` + ts + `', 1, 'qb-main', 'qbittorrent', 'http://127.0.0
 (created_at, updated_at, id, media_item_id, kind, selected_seasons, follow_future, status, library_id, selection_mode, smart_policy)
 VALUES ('` + ts + `', '` + ts + `', 1, 1, 'movie', '[]', 1, 'active', 1, 'smart', '{}')`,
 		`INSERT INTO subscription_download_attempt
-(created_at, updated_at, id, subscription_id, downloader_id, info_hash, site_id, torrent_id, torrent_title, units, quality, hit_and_run, owned_by_movieclaw, status, last_progress_at, missing_observations, search_attempts, download_name)
+(created_at, updated_at, id, subscription_id, downloader_id, info_hash, site_id, torrent_id, torrent_title, units, quality, hit_and_run, owned_by_amby, status, last_progress_at, missing_observations, search_attempts, download_name)
 VALUES ('` + ts + `', '` + ts + `', 1, 1, 1, 'HASH-SUB', 'site-sub', 'tid-sub', 'Sub Torrent', '[[1,2],[1,1]]', '{}', 1, 1, 'downloading', '` + ts + `', 0, 0, 'Fallback Name')`,
 		`INSERT INTO subscription_download_attempt
-(created_at, updated_at, id, subscription_id, downloader_id, info_hash, site_id, torrent_id, torrent_title, units, quality, hit_and_run, owned_by_movieclaw, status, last_progress_at, missing_observations, search_attempts)
+(created_at, updated_at, id, subscription_id, downloader_id, info_hash, site_id, torrent_id, torrent_title, units, quality, hit_and_run, owned_by_amby, status, last_progress_at, missing_observations, search_attempts)
 VALUES ('` + ts + `', '` + ts + `', 2, 1, 1, 'hash-sub', 'site-dup', 'tid-dup', 'Duplicate', '[[9,9]]', '{}', 0, 1, 'done', '` + ts + `', 0, 0)`,
 		`INSERT INTO manual_download_intent
 (created_at, updated_at, id, info_hash, media_item_id, library_id, site_id, torrent_id, downloader_id, download_name)
@@ -157,7 +157,7 @@ VALUES ('` + ts + `', '` + ts + `', 6, 3, 'hash-file', 1, 'site-other2', 'tid-ot
 	sub := torrents[0].(map[string]any)
 	if sub["info_hash"] != "hash-sub" || sub["downloader_id"] != float64(1) || sub["downloader_name"] != "qb-main" ||
 		sub["title"] != "Sub Torrent" || sub["source"] != "subscription" || sub["site_id"] != "site-sub" ||
-		sub["torrent_id"] != "tid-sub" || sub["owned_by_movieclaw"] != true || sub["hit_and_run"] != true ||
+		sub["torrent_id"] != "tid-sub" || sub["owned_by_amby"] != true || sub["hit_and_run"] != true ||
 		sub["status"] != "downloading" || len(sub["file_ids"].([]any)) != 1 ||
 		sub["file_ids"].([]any)[0] != float64(1) || len(sub["other_file_ids"].([]any)) != 1 ||
 		sub["other_file_ids"].([]any)[0] != float64(2) {
@@ -169,14 +169,14 @@ VALUES ('` + ts + `', '` + ts + `', 6, 3, 'hash-file', 1, 'site-other2', 'tid-ot
 	}
 	manual := torrents[1].(map[string]any)
 	if manual["info_hash"] != "hash-man" || manual["title"] != "Manual DL" || manual["source"] != "manual" ||
-		manual["owned_by_movieclaw"] != true || manual["hit_and_run"] != nil || manual["status"] != nil ||
+		manual["owned_by_amby"] != true || manual["hit_and_run"] != nil || manual["status"] != nil ||
 		len(manual["units"].([]any)) != 0 || len(manual["file_ids"].([]any)) != 1 ||
 		manual["file_ids"].([]any)[0] != float64(6) || len(manual["other_file_ids"].([]any)) != 0 {
 		t.Fatalf("manual relation=%v", manual)
 	}
 	fileRel := torrents[2].(map[string]any)
 	if fileRel["info_hash"] != "hash-file" || fileRel["title"] != nil || fileRel["source"] != "file" ||
-		fileRel["owned_by_movieclaw"] != nil || fileRel["hit_and_run"] != nil || fileRel["status"] != nil {
+		fileRel["owned_by_amby"] != nil || fileRel["hit_and_run"] != nil || fileRel["status"] != nil {
 		t.Fatalf("file relation=%v", fileRel)
 	}
 	if fileRel["file_ids"].([]any)[0] != float64(7) {

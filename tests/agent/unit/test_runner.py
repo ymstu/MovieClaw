@@ -7,9 +7,9 @@ import json
 
 import pytest
 
-from movieclaw_agent import SUMMARY_PREFIX, AgentRunner, AgentStartParams, AgentTool
-from movieclaw_agent.prompts import COMPACT_PROMPT
-from movieclaw_llm import (
+from amby_agent import SUMMARY_PREFIX, AgentRunner, AgentStartParams, AgentTool
+from amby_agent.prompts import COMPACT_PROMPT
+from amby_llm import (
     ChatMessage,
     ChatResponse,
     LlmProviderConfig,
@@ -19,9 +19,9 @@ from movieclaw_llm import (
     ToolCall,
     ToolDefinition,
 )
-from movieclaw_llm.base import BaseLlmProtocol
-from movieclaw_llm.models import ChatStreamEvent
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_llm.base import BaseLlmProtocol
+from amby_llm.models import ChatStreamEvent
+from amby_llm.protocols import PROTOCOLS
 
 SEARCH_TOOL_DEF = ToolDefinition(
     name="search",

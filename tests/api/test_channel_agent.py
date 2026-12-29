@@ -7,15 +7,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from movieclaw_agent.events import AgentDone, AgentEvent
-from movieclaw_api.services import channel_agent
-from movieclaw_channel import dispatcher as dispatcher_mod
-from movieclaw_channel.dispatcher import (
+from amby_agent.events import AgentDone, AgentEvent
+from amby_api.services import channel_agent
+from amby_channel import dispatcher as dispatcher_mod
+from amby_channel.dispatcher import (
     SERVICE_INTERRUPTED_TEXT,
     SERVICE_STOP_CANCEL_REASON,
     make_dispatcher,
 )
-from movieclaw_sdk.channels import InboundMessage, ReplyContext
+from amby_sdk.channels import InboundMessage, ReplyContext
 
 
 class _SessionContext:

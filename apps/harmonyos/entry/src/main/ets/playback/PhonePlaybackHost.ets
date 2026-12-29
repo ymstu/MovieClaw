@@ -7,16 +7,16 @@ import { PiPWindow, window, UIContext, display } from '@kit.ArkUI';
 import { audio } from '@kit.AudioKit';
 import { image } from '@kit.ImageKit';
 import { http } from '@kit.NetworkKit';
-import { PlaybackGuard } from '@movieclaw/playback';
+import { PlaybackGuard } from '@amby/playback';
 import { PlayerPrefs, SubStyle } from '../player/PlayerPrefs';
-import { PlaybackController, PlaybackSnapshot, PlaybackIntent, PlaybackSessionCoordinator, PlaybackOwnership, SkipSegments, SubtitleCue, parseSubtitleCues, subtitleCueTextAt, assToSrt } from '@movieclaw/playback';
-import { EngineEvent, EngineFailure, EngineSource, DefaultEngineFactory } from '@movieclaw/player-engine';
-import { HdrCapabilityProbe } from '@movieclaw/player-engine';
+import { PlaybackController, PlaybackSnapshot, PlaybackIntent, PlaybackSessionCoordinator, PlaybackOwnership, SkipSegments, SubtitleCue, parseSubtitleCues, subtitleCueTextAt, assToSrt } from '@amby/playback';
+import { EngineEvent, EngineFailure, EngineSource, DefaultEngineFactory } from '@amby/player-engine';
+import { HdrCapabilityProbe } from '@amby/player-engine';
 import { PhoneMedia, playbackUrl, downloadPgsSidecar, removePgsSidecar, PgsSidecarCache, DownloadedSubtitle, readSubtitleTextFile } from './PhoneMedia';
 import { MpvTrust } from './MpvTrust';
 import { PgsPrepareGuard, PgsPrepareTracker } from './PgsPrepareGuard';
-import { MovieClawPlaybackSession } from './MovieClawPlaybackSession';
-import { MovieClawPlaybackGateway } from './MovieClawPlaybackGateway';
+import { AmbyPlaybackSession } from './AmbyPlaybackSession';
+import { AmbyPlaybackGateway } from './AmbyPlaybackGateway';
 
 import { Formatters } from '../common/Formatters';
 import { ShellChrome } from '../common/ShellChrome';
@@ -28,7 +28,7 @@ import { Chapters } from '../player/Chapters';
 import { ImageUrls } from '../common/ImageUrls';
 
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { OfflineDisk } from '../offline/OfflineDisk';
 import { OfflineStore } from '../offline/OfflineStore';
 import { OfflineSmartCache } from '../offline/OfflineSmartCache';
@@ -46,7 +46,7 @@ export class SessionRequest implements PlaybackSessionRequest {
   media_item_id?: number | null;
   season_number?: number | null;
   episode_number?: number | null;
-  capability: ClientCapabilityIn = MovieClawPlaybackGateway.capability('avplayer');
+  capability: ClientCapabilityIn = AmbyPlaybackGateway.capability('avplayer');
   /** 已失败的档位：服务端据此跳过它们（后端的「运行期降档回路」） */
   failed_tiers?: number[] | null;
   /** 选中的音轨 ref；给了服务端就认它、不再自动换轨（可能把直出顶成重封装） */
@@ -541,7 +541,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
     this.releasePlayer().then((): void => this.stopSession());
   }
 
-  api(): MovieClawApi | null {
+  api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -557,11 +557,11 @@ export class PhonePlaybackHost implements PlaybackTestHost {
    * 虚报会让服务端判定「能直出」，结果播不了，用户看到的是黑屏而不是「需要转码」。
    */
   capability(): ClientCapabilityIn {
-    return MovieClawPlaybackGateway.capability('avplayer');
+    return AmbyPlaybackGateway.capability('avplayer');
   }
 
   async negotiate(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (this.disposed) { return; }
     const epoch = ++this.sessionEpoch;
     hilog.info(0x0000, 'MCSub', '%{public}s', `negotiate 触发: failedTiers=[${this.failedTiers.join(',')}] retry=${this.retryCount}`);
@@ -617,7 +617,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
       // 这已经是同一类错误的第二次（上一次是 season_number 传 null）——
       // **后端的默认值不可空时，客户端一律不能送 null**。
       body.failed_tiers = this.failedTiers;
-      const gateway = new MovieClawPlaybackGateway(api, this.shareSlug);
+      const gateway = new AmbyPlaybackGateway(api, this.shareSlug);
       await PlayerPrefs.loadEngine();
       // pgs_overlay：未烧录 PGS 一律由本端自渲（mpv 内封 sid / .sup 旁挂），
       // 0.48 起服务端不再为选中的 PGS 触发烧录，也就不用为烧录重开会话
@@ -670,7 +670,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
         return;
       }
       this.phase = PlayerPhase.ready;
-      this.sessionCoordinator.bind(new MovieClawPlaybackSession(api, view,
+      this.sessionCoordinator.bind(new AmbyPlaybackSession(api, view,
         new PlayerParams(this.mediaItemId, view.decision.file_id ?? 0, this.seasonNumber,
           this.episodeNumber, view.start_ms, this.shareSlug, this.clipStartMs, this.clipEndMs)));
       this.loadItemInfo();
@@ -754,7 +754,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
     if (this.startMs > 0) {
       return this.startMs;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api !== null) {
       const state: PlaybackStateView | null = await this.raceResume(
         api.playbackResume(this.mediaItemId, unit.season > 0 ? unit.season : undefined,
@@ -1473,7 +1473,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
   /** 片名（详情接口给的）：顶栏、锁屏与后台播控都用它 */
   loadItemInfo(): void {
     const epoch = this.sessionEpoch;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1515,7 +1515,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
       this.episodes = [];
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1743,7 +1743,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
    * （同 iOS loadTrickplay：最多 6 次、间隔 30 秒，失败无所谓）。
    */
   loadTrickplay(): void {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: PlaybackSessionView | null = this.session;
     const fileId: number = view !== null ? (view.decision.file_id ?? 0) : 0;
     const token: string = this.streamToken();
@@ -3077,7 +3077,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
 
   /** 同意弹窗「开启并播放」（iOS grantConsent）：翻策略开关、校验回显、重新协商 */
   async grantConsent(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -3161,7 +3161,7 @@ export class PhonePlaybackHost implements PlaybackTestHost {
 
   pollDiagnostics(): void {
     const epoch = this.sessionEpoch;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: PlaybackSessionView | null = this.session;
     const sessionId: string | null = view !== null ? (view.session_id ?? null) : null;
     if (api === null || sessionId === null || sessionId.length === 0) {

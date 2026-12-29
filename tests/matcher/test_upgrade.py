@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import (
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import (
     DISC_SOURCE,
     USER_LOWEST_SOURCE,
     QualitySnapshot,
@@ -818,8 +818,8 @@ def test_ladder_dimension_domains_do_not_drift() -> None:
     两份定义分居两个模块是循环导入所迫；漂移的后果很隐蔽——校验层放行了一个
     维度，排序层却算不出它的位次。这条测试是它们之间唯一的粘合。
     """
-    from movieclaw_matcher.decision import _LADDER_LABELS
-    from movieclaw_matcher.models import _LADDER_DIMENSION_VALUES
+    from amby_matcher.decision import _LADDER_LABELS
+    from amby_matcher.models import _LADDER_DIMENSION_VALUES
 
     assert set(_LADDER_LABELS) == set(_LADDER_DIMENSION_VALUES)
 
@@ -842,7 +842,7 @@ def test_all_dimensions_skipped_falls_back_to_default_pair() -> None:
 
 def test_default_ladder_constants_agree() -> None:
     """两个模块各自持有一份缺省二元组（循环导入所迫），值必须一致。"""
-    from movieclaw_matcher.decision import _DEFAULT_LADDER
-    from movieclaw_matcher.models import _DEFAULT_UPGRADE_LADDER
+    from amby_matcher.decision import _DEFAULT_LADDER
+    from amby_matcher.models import _DEFAULT_UPGRADE_LADDER
 
     assert tuple(_DEFAULT_LADDER) == tuple(_DEFAULT_UPGRADE_LADDER)

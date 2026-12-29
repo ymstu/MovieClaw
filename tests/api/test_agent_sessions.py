@@ -16,20 +16,20 @@ import pytest_asyncio
 from fastapi.testclient import TestClient
 from tests.api.test_agent import _StreamProtocol, configure_provider
 
-from movieclaw_agent import SUMMARY_PREFIX, CompactionResult
-from movieclaw_agent.events import AgentEvent
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException, NotFoundException
-from movieclaw_api.services.agent_sessions import (
+from amby_agent import SUMMARY_PREFIX, CompactionResult
+from amby_agent.events import AgentEvent
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException, NotFoundException
+from amby_api.services.agent_sessions import (
     SESSION_FORMAT_VERSION,
     AgentSessionStore,
     SessionHandoffEntry,
     reset_agent_session_store,
 )
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import Job
-from movieclaw_llm import ChatMessage, ChatResponse, TokenUsage, ToolCall
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_db.engine import get_database
+from amby_db.models import Job
+from amby_llm import ChatMessage, ChatResponse, TokenUsage, ToolCall
+from amby_llm.protocols import PROTOCOLS
 
 # ---------------------------------------------------------------------------
 # 存储层单元测试（纯文件，不依赖 DB / 应用）
@@ -339,8 +339,8 @@ def test_fork_uses_effective_compacted_history_and_repairs_tool_pairs(tmp_path) 
 
 @pytest_asyncio.fixture
 async def db(tmp_path, monkeypatch):
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.migrations import run_migrations
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.migrations import run_migrations
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'agent.db'}")
     monkeypatch.setenv("AGENT_SESSIONS_DIR", str(tmp_path / "agent-sessions"))
@@ -356,9 +356,9 @@ async def db(tmp_path, monkeypatch):
 
 async def test_recorder_lifecycle_and_terminal_sealing(db) -> None:
     """完整运行生命周期：落用户输入 → 定稿回调 → 取消收尾 → 状态清空。"""
-    from movieclaw_api.services.agent_session_recorder import AgentSessionRecorder
-    from movieclaw_api.services.agent_sessions import get_agent_session_store
-    from movieclaw_db.repositories.agent_session_repo import (
+    from amby_api.services.agent_session_recorder import AgentSessionRecorder
+    from amby_api.services.agent_sessions import get_agent_session_store
+    from amby_db.repositories.agent_session_repo import (
         AgentSessionRepository,
         is_running,
     )
@@ -407,9 +407,9 @@ async def test_terminal_before_begin_leaves_session_not_running(db) -> None:
     回归保护：此时 begin 必须跳过 mark_running 与心跳，否则会话被重新标成
     「进行中」，且孤儿心跳任务不断续期，状态永远无法自愈（曾致偶发失败）。
     """
-    from movieclaw_api.services.agent_session_recorder import AgentSessionRecorder
-    from movieclaw_api.services.agent_sessions import get_agent_session_store
-    from movieclaw_db.repositories.agent_session_repo import (
+    from amby_api.services.agent_session_recorder import AgentSessionRecorder
+    from amby_api.services.agent_sessions import get_agent_session_store
+    from amby_db.repositories.agent_session_repo import (
         AgentSessionRepository,
         is_running,
     )
@@ -438,11 +438,11 @@ async def test_terminal_publishes_run_finished_with_source(db, monkeypatch) -> N
     标出来交给规则过滤。
     用户停止 / 停机打断的不发。
     """
-    from movieclaw_agent.events import AgentDone
-    from movieclaw_api.services import agent_session_recorder
-    from movieclaw_api.services.agent_session_recorder import AgentSessionRecorder
-    from movieclaw_api.services.agent_sessions import get_agent_session_store
-    from movieclaw_db.repositories.agent_session_repo import AgentSessionRepository
+    from amby_agent.events import AgentDone
+    from amby_api.services import agent_session_recorder
+    from amby_api.services.agent_session_recorder import AgentSessionRecorder
+    from amby_api.services.agent_sessions import get_agent_session_store
+    from amby_db.repositories.agent_session_repo import AgentSessionRepository
 
     published: list = []
 
@@ -497,10 +497,10 @@ async def test_terminal_publishes_run_finished_with_source(db, monkeypatch) -> N
 
 async def test_rebuild_restores_index_from_files(db) -> None:
     """索引丢行/多行都能从文件校准回来（文件是事实源）。"""
-    from movieclaw_api.services.agent_session_recorder import rebuild_agent_session_index
-    from movieclaw_api.services.agent_sessions import get_agent_session_store
-    from movieclaw_db.models import AgentSession
-    from movieclaw_db.repositories.agent_session_repo import AgentSessionRepository
+    from amby_api.services.agent_session_recorder import rebuild_agent_session_index
+    from amby_api.services.agent_sessions import get_agent_session_store
+    from amby_db.models import AgentSession
+    from amby_db.repositories.agent_session_repo import AgentSessionRepository
 
     store = get_agent_session_store()
     sid = store.create().session_id
@@ -534,14 +534,14 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("AGENT_SESSIONS_DIR", str(tmp_path / "agent-sessions"))
     get_settings.cache_clear()
     reset_agent_session_store()
-    from movieclaw_api.services.agent_attachments import reset_agent_attachment_store
+    from amby_api.services.agent_attachments import reset_agent_attachment_store
 
     reset_agent_attachment_store()
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _StreamProtocol)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -741,9 +741,9 @@ def test_fork_api_rejects_missing_running_and_empty_source(client, monkeypatch) 
     import asyncio
     import threading
 
-    from movieclaw_api.services.agent_sessions import get_agent_session_store
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.agent_session_repo import AgentSessionRepository
+    from amby_api.services.agent_sessions import get_agent_session_store
+    from amby_db.engine import get_database
+    from amby_db.repositories.agent_session_repo import AgentSessionRepository
 
     store = get_agent_session_store()
     empty_id = store.create().session_id
@@ -969,7 +969,7 @@ def test_start_returns_message_id_for_fresh_message(client) -> None:
 
 
 def test_delete_session_removes_file_and_index(client) -> None:
-    from movieclaw_api.services.agent_sessions import get_agent_session_store
+    from amby_api.services.agent_sessions import get_agent_session_store
 
     configure_provider(client)
     session_id, _ = _send_message_and_wait(client, {"content": "删掉我"})
@@ -983,16 +983,16 @@ def test_delete_session_removes_file_and_index(client) -> None:
 
 def test_chat_view_trims_process_but_keeps_what_the_chat_shows(client) -> None:
     """view=chat：去掉思考、工具输出只留开头、技能正文换成「…」——条目、顺序、工具调用参数都不变。"""
-    from movieclaw_agent import strip_skill_blocks
-    from movieclaw_api.services.agent_sessions import get_agent_session_store
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.agent_session_repo import AgentSessionRepository
-    from movieclaw_llm import TextPart, ThinkingPart
+    from amby_agent import strip_skill_blocks
+    from amby_api.services.agent_sessions import get_agent_session_store
+    from amby_db.engine import get_database
+    from amby_db.repositories.agent_session_repo import AgentSessionRepository
+    from amby_llm import TextPart, ThinkingPart
 
     store = get_agent_session_store()
     sid = store.create().session_id
     skill = (
-        '<skill name="movieclaw-plugin-dev" location="/skills/plugin-dev/SKILL.md">\n'
+        '<skill name="amby-plugin-dev" location="/skills/plugin-dev/SKILL.md">\n'
         + "很长的技能正文。" * 800
         + "\n</skill>\n\n你能开发什么插件"
     )
@@ -1042,7 +1042,7 @@ def test_chat_view_trims_process_but_keeps_what_the_chat_shows(client) -> None:
     user, assistant, tool_out, tool_failed, answer = (e["message"] for e in entries)
     # 技能正文换成「…」，技能名照样认得出来，用户自己的话还在
     names, rest = strip_skill_blocks(user["content"])
-    assert names == ["movieclaw-plugin-dev"] and rest == "你能开发什么插件"
+    assert names == ["amby-plugin-dev"] and rest == "你能开发什么插件"
     assert "很长的技能正文" not in user["content"]
     # 思考过程去掉、正文与工具调用参数（生成式 UI 卡片要用）保留
     assert [p["type"] for p in assistant["content"]] == ["text"]

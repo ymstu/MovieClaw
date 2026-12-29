@@ -1,7 +1,7 @@
 # Jellyfin 兼容层：转码协商（码率调节）
 
 > 状态：设计 + 实现 **v1**（2026-09-23）。
-> 源起：Infuse / VidHub 以 Jellyfin 协议连 movieclaw 时不支持转码——兼容层
+> 源起：Infuse / VidHub 以 Jellyfin 协议连 amby 时不支持转码——兼容层
 > 落地（2026-08）早于网页播放器，当时全局还没有转码能力。现在网页端已有完整
 > 的五档阶梯、会话管理与 VOD 分片流水线，本设计把这套能力接到 Jellyfin 协议
 > 上，**只复用、不复制**：底层会话/ffmpeg/分片一律走网页端那套，Jellyfin 层
@@ -75,19 +75,19 @@ SDK 客户端每 10 秒 `POST /Sessions/Playing/Ping?playSessionId=`，所有客
 ## 2. 分层
 
 ```text
-Jellyfin 协议层（src/movieclaw_jellyfin）
+Jellyfin 协议层（src/amby_jellyfin）
   transcode.py           协商解析 / 直连判定 / TranscodingUrl 契约 / PlaySessionId 登记（纯函数 + 内存表）
   routes/playback.py     PlaybackInfo 接协商；master.m3u8 起会话（普通文件转码 + 原盘 remux）；字幕路由抽内封文本轨
   routes/playstate.py    Progress/Ping 给会话续命；Stopped 按 PlaySessionId 停
   routes/misc.py         DELETE /Videos/ActiveEncodings 按 PlaySessionId / 设备停
         │ 复用
-服务层（src/movieclaw_api/services/playback）
+服务层（src/amby_api/services/playback）
   plan.load_policy()               硬件自检 + 软转开关 → PlaybackPolicy（与网页端 decide 同一份）
   plan.select_execution_backend()  执行后端选择（从网页路由挪到服务层，两条链路共用）
   adaptive.adapt_to_downlink()     总码率 → (目标高度, 码率上限)，多一个 label 参数改文案
   session.TranscodeSessionManager  会话/ffmpeg/VOD 分片/缓存/限速，原样复用；新增 touch_for_device
         │
-领域层（src/movieclaw_playback）
+领域层（src/amby_playback）
   decide.plan_capped_transcode()   「播放器主动要求转码」的计划装配（纯函数，表驱动单测）
 ```
 
@@ -216,7 +216,7 @@ PlaybackInfo → 打新 master.m3u8 → 给旧 PlaySessionId 发 Stopped / Activ
 
 - **不解析 DeviceProfile 编码条件、不做 DirectStream（remux）档**：`SupportsDirectStream`
   与 `SupportsDirectPlay` 同值。全解码播放器用不上 remux；jellyfin-web 直连
-  movieclaw 不在支持范围（它有自己的网页播放器）。
+  amby 不在支持范围（它有自己的网页播放器）。
 - **`TranscodeReasons` 只进 URL 不进 DTO**：10.10 的 `MediaSourceInfo.TranscodeReasons`
   序列化形态（flags 枚举）无客户端依赖，省略最稳。
 - **原盘不按码率转码**：单剪辑直出、多剪辑 copy remux 照旧；协商对原盘版本
@@ -235,14 +235,14 @@ PlaybackInfo → 打新 master.m3u8 → 给旧 PlaySessionId 发 Stopped / Activ
 
 | 位置 | 内容 |
 |---|---|
-| `movieclaw_playback/decide.py` | `plan_capped_transcode`、`CAPPED_COPY_AUDIO_CODECS`、`audio_note` |
+| `amby_playback/decide.py` | `plan_capped_transcode`、`CAPPED_COPY_AUDIO_CODECS`、`audio_note` |
 | `services/playback/adaptive.py` | `adapt_to_downlink(label=)` |
 | `services/playback/plan.py` | `load_policy` 公开；`select_execution_backend` 从网页路由挪入 |
 | `services/playback/session.py` | `touch_for_device` |
-| `movieclaw_jellyfin/transcode.py` | 协商解析、直连判定、URL 契约、PlaySessionId 登记（新） |
-| `movieclaw_jellyfin/routes/playback.py` | PlaybackInfo 协商；master.m3u8 通用化；字幕路由抽内封文本轨 |
-| `movieclaw_jellyfin/routes/playstate.py` / `misc.py` | 心跳续命；Stopped / ActiveEncodings 精确停 |
-| `movieclaw_jellyfin/router.py` | 协商参数登记进 query 大小写归一化表 |
+| `amby_jellyfin/transcode.py` | 协商解析、直连判定、URL 契约、PlaySessionId 登记（新） |
+| `amby_jellyfin/routes/playback.py` | PlaybackInfo 协商；master.m3u8 通用化；字幕路由抽内封文本轨 |
+| `amby_jellyfin/routes/playstate.py` / `misc.py` | 心跳续命；Stopped / ActiveEncodings 精确停 |
+| `amby_jellyfin/router.py` | 协商参数登记进 query 大小写归一化表 |
 
 测试：`tests/playback/test_decide.py`（计划装配四类拒绝 + 三类计划）、
 `tests/jellyfin/test_transcode.py`（协商/URL 纯函数；HTTP 全链路：装得下直连、

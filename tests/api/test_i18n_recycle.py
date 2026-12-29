@@ -7,11 +7,11 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import text
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import reference, render_value
-from movieclaw_api.services.library.duplicates import DupFile, _note, _note_reference
-from movieclaw_api.services.library.recycle import recycle_file
-from movieclaw_db.models import LibraryFile
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import reference, render_value
+from amby_api.services.library.duplicates import DupFile, _note, _note_reference
+from amby_api.services.library.recycle import recycle_file
+from amby_db.models import LibraryFile
 
 from . import test_library_recycle_bin as recycle_fixture
 
@@ -123,7 +123,7 @@ async def test_real_recycle_and_failed_restore_keep_neutral_snapshots(client, db
 async def test_translated_notes_and_tiers_do_not_merge_raw_group_keys(
     client, db, tmp_path, monkeypatch
 ):  # noqa: F811
-    import movieclaw_api.i18n as i18n
+    import amby_api.i18n as i18n
 
     ids = await _seed(db, tmp_path)
     async with db.session() as session:
@@ -191,7 +191,7 @@ def test_duplicate_note_references_preserve_chinese_quality_and_unknown_author_n
 
 
 def test_unknown_snapshot_references_keep_the_original_author_text():
-    from movieclaw_api.api.routes.library_recycle import _snapshot_text
+    from amby_api.api.routes.library_recycle import _snapshot_text
 
     context = {
         "note": "作者原文",

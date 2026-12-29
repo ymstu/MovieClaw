@@ -7,8 +7,8 @@ downloader = removal.downloader
 
 
 def test_builtin_delete_option_names_follow_each_request(client, tmp_path, downloader):
-    from movieclaw_api.services.library.delete_participants import participants
-    from movieclaw_api.services.remove_source import PARTICIPANT
+    from amby_api.services.library.delete_participants import participants
+    from amby_api.services.remove_source import PARTICIPANT
 
     seeded = removal.seed_linked_show(client, tmp_path)
     for locale, label in (

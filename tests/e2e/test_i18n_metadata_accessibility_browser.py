@@ -73,7 +73,7 @@ def test_metadata_and_accessibility_preserve_author_content(stack, browser, them
     assert context.request.put(base + "/api/v1/ui/preferences", data=preferences).ok
 
     def facts():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             raw = db.execute(
                 "SELECT value_json FROM app_setting WHERE namespace='auth.admin'"
             ).fetchone()[0]
@@ -110,7 +110,7 @@ def test_metadata_and_accessibility_preserve_author_content(stack, browser, them
             assert titles, route
             assert (
                 html.unescape(titles[-1])
-                == (english if language == "en" else chinese) + " · MovieClaw"
+                == (english if language == "en" else chinese) + " · Amby"
             )
         page.goto(base + "/settings/profile")
         expect(page.locator("html")).to_have_attribute("lang", language)
@@ -139,7 +139,7 @@ def test_metadata_and_accessibility_preserve_author_content(stack, browser, them
         )
         page.goto(base + "/health")
         expect(page).to_have_title(
-            "Service status · MovieClaw" if language == "en" else "服务状态 · MovieClaw"
+            "Service status · Amby" if language == "en" else "服务状态 · Amby"
         )
         expect(page.get_by_text("Healthy", exact=True)).to_be_visible()
         assert context.request.get(base + source_avatar).body() == _PNG_1X1

@@ -343,7 +343,7 @@ async function readAndOfferSync(forceSync = false) {
   try {
     count = (await readCookieHeader(tab.url, tab.cookieStoreId)).count;
   } catch (err) {
-    console.error('[MovieClaw] 读取 Cookie 失败：', err);
+    console.error('[Amby] 读取 Cookie 失败：', err);
     setStatusKey('popup.cookie.readFailed', 'warn');
     hideAction();
     setHint((err as Error).message, 'error');
@@ -377,7 +377,7 @@ async function grantSite() {
     const request = chrome.permissions.request({ origins: registrablePatterns(tab.hostname) });
     // 刷新授权意图并唤醒后台：权限提示可能马上关掉弹窗，之后由后台接手同步
     void savePendingGrant(pendingGrantFor(tab));
-    chrome.runtime.sendMessage({ type: 'movieclaw:grant-pending' }).catch(() => {});
+    chrome.runtime.sendMessage({ type: 'amby:grant-pending' }).catch(() => {});
     const granted = await request;
     if (!granted) {
       setHint(t('popup.hint.grantCancelled'));
@@ -397,7 +397,7 @@ async function syncNow() {
   const domain = registrableDomain(tab.hostname);
   syncing = true;
   showActionKey('sync', 'popup.action.syncing', true);
-  setHint(t('popup.hint.syncingToMovieClaw'));
+  setHint(t('popup.hint.syncingToAmby'));
   try {
     await clearPendingGrant(domain);
     const result = await syncSiteCookies(config, {
@@ -419,7 +419,7 @@ async function syncNow() {
       'ok',
     );
   } catch (err) {
-    console.error('[MovieClaw] 同步失败：', err);
+    console.error('[Amby] 同步失败：', err);
     renderSyncState((await loadSyncState())[domain]);
   } finally {
     syncing = false;

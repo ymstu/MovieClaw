@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from movieclaw_kernel import (
+from amby_kernel import (
     Entry,
     Kernel,
     KernelConfigError,
@@ -21,7 +21,7 @@ from movieclaw_kernel import (
     State,
     plugin,
 )
-from movieclaw_kernel.testing import KernelHarness
+from amby_kernel.testing import KernelHarness
 
 DB = ServiceKey("test/db")
 CACHE = ServiceKey("test/cache")

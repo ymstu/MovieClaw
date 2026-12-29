@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/amby/amby/server/internal/jobs"
 )
 
 func installFakeChapterTools(t *testing.T) {

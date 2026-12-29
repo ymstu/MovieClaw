@@ -384,7 +384,7 @@ def test_quality_reopens_current_reel_with_limit(reels):
     assert item["segment"]["start_ms"] + 1500 < body["start_ms"] < item["segment"]["end_ms"], body
     reels.wait_playing(tries=1)
     pw.expect(quality).to_have_text(re.compile("720p"))
-    assert page.evaluate("() => localStorage.getItem('movieclaw.reels.quality')") == "720"
+    assert page.evaluate("() => localStorage.getItem('amby.reels.quality')") == "720"
     page.screenshot(path=str(SHOTS / "reels-quality-720.png"))
 
     # 记住了：之后刷到的原片也按 720p 开

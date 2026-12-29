@@ -23,7 +23,7 @@
 | 网络 | OkHttp + kotlinx.serialization；响应字段一律可空带默认值、`ignoreUnknownKeys` | 新旧服务端双向兼容（api-compat 教训） |
 | 接口层 | **从后端生成 Kotlin**（§9 第 4 项） | 字段不漂移，服务端改了重新生成 |
 | 图片 | Coil 3（OkHttp 通道，带 `Authorization`），按宽度阶梯取图 | 图片接口要登录；阶梯同后端 `WIDTH_LADDER` |
-| 包名 / 标识 | `io.movieclaw.androidtv`；请求标识 `MovieClaw-AndroidTV/<版本> (<型号>; Android <版本>; build <n>)` | 与手机版 `io.movieclaw.android` 并存不冲突，同一台设备可两个都装 |
+| 包名 / 标识 | `io.amby.androidtv`；请求标识 `Amby-AndroidTV/<版本> (<型号>; Android <版本>; build <n>)` | 与手机版 `io.amby.android` 并存不冲突，同一台设备可两个都装 |
 | 设备类型 | 服务端新增 `androidtv`（§6） | 「我的设备」里要显示成电视、批准页的「将获得」要写对；扫码配对必须登记 |
 | 版本号 | `apps/android-tv/version.properties` 独立管理 | 同 android-release.md 给 TV 预留的口径：独立 applicationId、版本文件和附件名 |
 | 文案 | 一律取 Apple TV / 网页现成文案，不自造 | 多端同一个功能叫同一个名字 |
@@ -134,7 +134,7 @@ mkv / ts / webm 一律重封装成 HLS（`containers` 字段服务端从没读�
 | 原盘 ISO / BDMV、冷门编码 | 服务端 HLS（一期）；后期视需要挂 LGPL 构建的 libmpv 备用引擎 | libmpv 须 `-Dgpl=false` |
 
 **不用 Jellyfin 发布的 `org.jellyfin.media3:media3-ffmpeg-decoder`**：它声明的许可是 GPL-3.0，链进 App 进程会让整个 APK
-落入 GPL，与 MovieClaw 许可的非商用附加条件冲突。（Mac 转码器 / Docker 用的 jellyfin-ffmpeg 是独立进程调用的命令行程序，
+落入 GPL，与 Amby 许可的非商用附加条件冲突。（Mac 转码器 / Docker 用的 jellyfin-ffmpeg 是独立进程调用的命令行程序，
 不受影响。）
 
 FFmpeg 产物：`native/ffmpeg/build.sh` 固定 FFmpeg 版本与 sha256、用 NDK 交叉编译两种架构，产物发到本仓库一个专门的
@@ -164,7 +164,7 @@ Release（同 NER 模型 `torrent-ner-v1` 的做法），构建时下载 + 校�
 |---|---|
 | `services/login_devices.py` | `KINDS` 加 `androidtv`（`Android TV App`，interactive，family login）；进 `APP_KINDS`、`PAIRING_KINDS` |
 | `schemas/auth.py` | `DeviceClientInfo.kind` 的 Literal 加 `androidtv`，`client_type` 描述同步 |
-| `services/playback/watch.py` | User-Agent 正则与 `_APP_CLIENTS` 认 `MovieClaw-AndroidTV/`（否则活动页记成「MovieClaw Web」） |
+| `services/playback/watch.py` | User-Agent 正则与 `_APP_CLIENTS` 认 `Amby-AndroidTV/`（否则活动页记成「Amby Web」） |
 | `api/routes/playback.py` | `NATIVE_APP_CLIENTS` 加 `androidtv` |
 | `apps/web/lib/devices-display.ts` 等 | 类型名「Android TV」、电视图标、批准页「将获得」文案同 `tvos` |
 | iOS「设置 → 设备」 | 类型名与「将获得」文案同上 |
@@ -193,7 +193,7 @@ Release（同 NER 模型 `torrent-ner-v1` 的做法），构建时下载 + 校�
 
 ## 9. 已定（2026-10-08 用户确认）
 
-1. **目录与包名**：`apps/android-tv/`、`io.movieclaw.androidtv`。
+1. **目录与包名**：`apps/android-tv/`、`io.amby.androidtv`。
 2. **设备类型**：新增 `androidtv`（§6）。
 3. **导航**：照 Apple TV 的左侧可收起抽屉（§2），只有账号 / 搜索 / 首页三项。
 4. **接口层**：仿 Apple 端 `gen_api.py` 的思路，在进程内读 FastAPI 路由与 Pydantic 模型，生成 Kotlin 模型 + 接口，
@@ -228,7 +228,7 @@ Release（同 NER 模型 `torrent-ner-v1` 的做法），构建时下载 + 校�
 - HEVC + AC3 5.1 + 双字幕 MKV、MPEG-2 + AC3 TS：模拟器没有 AC3 解码器也不能透传，服务端判档 2（音频转码），
   服务端 HLS 播放正常（修 `tfdt` 前在 Exo 上必挂，降档链路一路降到「需要软件转码」的提示，也验证了降档回路）；
 - 暂停信息层、快进、返回退出上报 stop；续播点 70.3 秒落库，再进入从 70.3 秒接着播；
-- 活动页记录为「MovieClaw Android TV · Android TV · Android 14」。
+- 活动页记录为「Amby Android TV · Android TV · Android 14」。
 
 **未验证**：本机切内封音轨（`local_tracks` 直连时选非默认轨）在模拟器上没有触发条件（AC3 不能解），留到真机；
 release 混淆包只验证了能编出来，没装机跑。NAS（0.32.0）还不认 `androidtv`，部署本分支前连不上。
@@ -383,7 +383,7 @@ HEVC + AC3 MKV）。
 
 ### 10.7 发版（2026-10-08）
 
-GitHub `android-release` 工作流的 `android-tv-apk` 作业（tag `androidtv-vX.Y.Z`）产出 `MovieClaw-AndroidTV.apk` + `.json`，进 `downloads.json`（`product: androidtv`）。
+GitHub `android-release` 工作流的 `android-tv-apk` 作业（tag `androidtv-vX.Y.Z`）产出 `Amby-AndroidTV.apk` + `.json`，进 `downloads.json`（`product: androidtv`）。
 版本独立（`version.properties`，首版 `0.1.0 / 1`），签名复用手机版的 `ANDROID_KEYSTORE_*`；目前是可选附件，缺了只告警。
 细节见 [android-release.md](android-release.md)「Android TV」。
 

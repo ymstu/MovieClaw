@@ -13,13 +13,13 @@ HAN = re.compile(r"[\u3400-\u9fff，。！？：；「」《》、]")
 
 # Distributables that must still install on older hosts, whose strict manifest model rejects
 # `*_localized` (see the host-contract baseline job in .github/workflows/watch-presence.yml).
-OLDER_HOST_PACKAGES = {"plugins/watch-presence/movieclaw-plugin.toml"}
+OLDER_HOST_PACKAGES = {"plugins/watch-presence/amby-plugin.toml"}
 
 
 def check_manifest_sources(root: Path) -> list[str]:
     owners = {}
-    for directory in (root / "plugins", root / "src/movieclaw_plugins"):
-        for path in sorted(directory.glob("*/movieclaw-plugin.toml")):
+    for directory in (root / "plugins", root / "src/amby_plugins"):
+        for path in sorted(directory.glob("*/amby-plugin.toml")):
             document = tomllib.loads(path.read_text())
             # Source packages take precedence over their generated bundled copies.
             owners.setdefault(document["plugin"]["id"], (path, document))
@@ -67,7 +67,7 @@ def check_manifest_sources(root: Path) -> list[str]:
 
 
 def check_builtin_sources(root: Path, catalog: dict[str, str]) -> list[str]:
-    manifest_path = root / "src/movieclaw_api/plugins/manifest.py"
+    manifest_path = root / "src/amby_api/plugins/manifest.py"
     if not manifest_path.exists():
         return []
     ledger_path = root / "scripts/i18n/builtin-sources.json"
@@ -84,7 +84,7 @@ def check_builtin_sources(root: Path, catalog: dict[str, str]) -> list[str]:
             and node.target.id == "BUILTIN_GROUPS"
         )
     )
-    presentation = ast.parse((root / "src/movieclaw_api/plugins/presentation.py").read_text())
+    presentation = ast.parse((root / "src/amby_api/plugins/presentation.py").read_text())
     group_keys = ast.literal_eval(
         next(
             node.value
@@ -240,7 +240,7 @@ def channel_texts(path: Path):
 
 
 def check_channel_sources(root: Path) -> list[str]:
-    paths = sorted((root / "src/movieclaw_plugins").glob("*/*_channel/driver.py"))
+    paths = sorted((root / "src/amby_plugins").glob("*/*_channel/driver.py"))
     if not paths:
         return []
     ledger_path = root / "scripts/i18n/channel-metadata.json"

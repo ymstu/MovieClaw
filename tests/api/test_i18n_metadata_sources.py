@@ -14,7 +14,7 @@ _spec.loader.exec_module(checks)
 
 
 def test_manifest_source_changes_and_missing_english_are_reported(tmp_path):
-    path = tmp_path / "plugins/example/movieclaw-plugin.toml"
+    path = tmp_path / "plugins/example/amby-plugin.toml"
     path.parent.mkdir(parents=True)
     path.write_text(
         '[plugin]\nid="example"\ntitle="示例"\n'
@@ -43,10 +43,10 @@ def test_manifest_source_changes_and_missing_english_are_reported(tmp_path):
 
 
 def test_canonical_source_owns_provenance_for_generated_bundled_copy(tmp_path):
-    source = tmp_path / "plugins/example/movieclaw-plugin.toml"
+    source = tmp_path / "plugins/example/amby-plugin.toml"
     source.parent.mkdir(parents=True)
     source.write_text('[plugin]\nid="example"\ntitle="Example"\n')
-    generated = tmp_path / "src/movieclaw_plugins/example/movieclaw-plugin.toml"
+    generated = tmp_path / "src/amby_plugins/example/amby-plugin.toml"
     generated.parent.mkdir(parents=True)
     generated.write_text(source.read_text())
     ledger = tmp_path / "scripts/i18n/plugin-metadata.json"
@@ -56,7 +56,7 @@ def test_canonical_source_owns_provenance_for_generated_bundled_copy(tmp_path):
 
 
 def test_builtin_code_and_manifest_changes_require_translation_review(tmp_path):
-    folder = tmp_path / "src/movieclaw_api/plugins"
+    folder = tmp_path / "src/amby_api/plugins"
     folder.mkdir(parents=True)
     manifest = folder / "manifest.py"
     manifest.write_text(
@@ -75,7 +75,7 @@ def test_builtin_code_and_manifest_changes_require_translation_review(tmp_path):
         json.dumps(
             {
                 "core.database": {
-                    "path": "src/movieclaw_api/plugins/core.py",
+                    "path": "src/amby_api/plugins/core.py",
                     "function": "database",
                     "manifest_ref": "core.database",
                     "title": "plugins.builtins.databaseTitle",
@@ -107,7 +107,7 @@ def test_builtin_code_and_manifest_changes_require_translation_review(tmp_path):
 
 
 def test_owned_channel_sources_detect_stale_fields_and_missing_translations(tmp_path):
-    source = tmp_path / "src/movieclaw_plugins/example/example_channel/driver.py"
+    source = tmp_path / "src/amby_plugins/example/example_channel/driver.py"
     source.parent.mkdir(parents=True)
     source.write_text(
         'class Driver:\n    title="作者名称"\n    title_localized={"en":"Author title"}\n'
@@ -136,7 +136,7 @@ def test_owned_channel_sources_detect_stale_fields_and_missing_translations(tmp_
 
 
 def test_owned_channel_state_catalog_and_input_errors_have_provenance(tmp_path):
-    folder = tmp_path / "src/movieclaw_plugins/example/example_channel"
+    folder = tmp_path / "src/amby_plugins/example/example_channel"
     folder.mkdir(parents=True)
     (folder / "driver.py").write_text('class Driver:\n    title="Example"\n')
     source = folder / "binding.py"

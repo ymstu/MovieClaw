@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from movieclaw_api.services.library import mounts
-from movieclaw_api.services.library.watch import watchable_roots
+from amby_api.services.library import mounts
+from amby_api.services.library.watch import watchable_roots
 
 PROC_MOUNTS = """\
 /dev/mapper/cachedev_2 /volume1 btrfs rw,relatime 0 0

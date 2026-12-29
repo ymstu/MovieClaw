@@ -15,15 +15,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
-from movieclaw_tracker.models import SearchQuery
-from movieclaw_tracker.registry import get_site_config
-from movieclaw_tracker.selectors import NexusPHPSelectors
+from amby_tracker.frameworks.nexusphp import NexusPHPSite
+from amby_tracker.models import SearchQuery
+from amby_tracker.registry import get_site_config
+from amby_tracker.selectors import NexusPHPSelectors
 
 
 @pytest.fixture(scope="module", autouse=True)
 def _load_configs() -> None:
-    from movieclaw_tracker import load_all_sites
+    from amby_tracker import load_all_sites
 
     load_all_sites()
 

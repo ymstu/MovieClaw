@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func insertPushDevice(t *testing.T, app *App, memberID int64, kind, name, token string, stream bool) (int64, string) {
@@ -45,7 +45,7 @@ func fakePushRelay(t *testing.T, token string) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"protocol":1,"software":"mcpush-relay/1.2","aud":"mcpush","topics":["io.movieclaw.app"],"environments":["production","development"],"types":{"alert":{},"background":{}},"auth":{"mode":"static"},"max_batch":100,"limits":{"day":1000}}`))
+		_, _ = w.Write([]byte(`{"protocol":1,"software":"mcpush-relay/1.2","aud":"mcpush","topics":["io.amby.app"],"environments":["production","development"],"types":{"alert":{},"background":{}},"auth":{"mode":"static"},"max_batch":100,"limits":{"day":1000}}`))
 	})
 	mux.HandleFunc("/v1/push", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+token {
@@ -134,7 +134,7 @@ func TestPushChannelsAndRelayLifecycle(t *testing.T) {
 		t.Fatalf("custom=%v", custom)
 	}
 	topics := custom["topics"].([]any)
-	if len(topics) != 1 || topics[0] != "io.movieclaw.app" {
+	if len(topics) != 1 || topics[0] != "io.amby.app" {
 		t.Fatalf("topics=%v", topics)
 	}
 
@@ -441,7 +441,7 @@ func TestPushRegistrationStreamAckAndTest(t *testing.T) {
 	keyBytes := bytes.Repeat([]byte{7}, 32)
 	keyB64 := pushB64URL(keyBytes)
 	alertRec := doRequest(t, app, http.MethodPut, "/api/v1/push/me/registration",
-		fmt.Sprintf(`{"permission":"authorized","stream":false,"token":"%s","topic":"io.movieclaw.app","environment":"production","types":["alert"],"key_id":"ABCDEF12345","key":"%s"}`, strings.Repeat("ab", 32), keyB64),
+		fmt.Sprintf(`{"permission":"authorized","stream":false,"token":"%s","topic":"io.amby.app","environment":"production","types":["alert"],"key_id":"ABCDEF12345","key":"%s"}`, strings.Repeat("ab", 32), keyB64),
 		headers)
 	if alertRec.Code != http.StatusOK {
 		t.Fatalf("alert reg status=%d body=%s", alertRec.Code, alertRec.Body.String())

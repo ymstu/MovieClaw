@@ -54,7 +54,7 @@ def stack(tmp_path_factory):
         cwd=theme.WEB,
         env={
             **os.environ,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-smart-e2e",
         },
         stdout=web_log,
@@ -79,8 +79,8 @@ def stack(tmp_path_factory):
 async def _seed(database_url):
     from datetime import timedelta
 
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_db.engine import Database
+    from amby_db.models import (
         DownloaderClient,
         Job,
         JobStatus,
@@ -136,7 +136,7 @@ async def _seed(database_url):
                     torrent_id="1",
                     torrent_title="Raw.Show.S01",
                     units=[[1, 1], [1, 2], [1, 3]],
-                    owned_by_movieclaw=True,
+                    owned_by_amby=True,
                     status="active",
                     last_progress_at=utcnow(),
                 )

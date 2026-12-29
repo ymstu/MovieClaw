@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from movieclaw_api.services.drives import path_cache
-from movieclaw_api.services.drives.path_cache import TTL, DrivePathCacheService, PathCache
+from amby_api.services.drives import path_cache
+from amby_api.services.drives.path_cache import TTL, DrivePathCacheService, PathCache
 
 
 async def test_invalidation_removes_descendants_and_preserves_siblings_and_accounts(tmp_path):

@@ -17,9 +17,9 @@
 
 ```bash
 cd server
-go run ./cmd/seeddb -data-dir /tmp/movieclaw-m0-bench -items 37000 -files 70000
-go run ./cmd/bench -db /tmp/movieclaw-m0-bench/movieclaw.db -concurrency 8 -duration 3s
-go run -tags "sqlite_mattn sqlite_fts5" ./cmd/bench -db /tmp/movieclaw-m0-bench/movieclaw.db -concurrency 8 -duration 3s
+go run ./cmd/seeddb -data-dir /tmp/amby-m0-bench -items 37000 -files 70000
+go run ./cmd/bench -db /tmp/amby-m0-bench/amby.db -concurrency 8 -duration 3s
+go run -tags "sqlite_mattn sqlite_fts5" ./cmd/bench -db /tmp/amby-m0-bench/amby.db -concurrency 8 -duration 3s
 # CI perf smoke（小数据量）
 make bench-smoke
 ```
@@ -163,7 +163,7 @@ make bench-smoke
 
 ## 6. M1 HTTP 端到端基准（本地对照，非 4C8G 验收）
 
-数据：同一份 acceptance 种子（2 库、媒体条目/文件各 1，`library_file id=1` 指向 1MiB 临时视频文件），分别启动 Python 参考（uvicorn `127.0.0.1:18003`，`MOVIECLAW_DATA_DIR` 独立副本）与 Go 静态二进制（`127.0.0.1:18002`）。本机 Apple M4（同第 1 节），每次请求新建连接，先 10 次预热；读接口 n=200，流接口 n=100。**结果仅用于本机同机对照，不代表 4C8G 目标机，也不作为 4C8G 验收。**
+数据：同一份 acceptance 种子（2 库、媒体条目/文件各 1，`library_file id=1` 指向 1MiB 临时视频文件），分别启动 Python 参考（uvicorn `127.0.0.1:18003`，`AMBY_DATA_DIR` 独立副本）与 Go 静态二进制（`127.0.0.1:18002`）。本机 Apple M4（同第 1 节），每次请求新建连接，先 10 次预热；读接口 n=200，流接口 n=100。**结果仅用于本机同机对照，不代表 4C8G 目标机，也不作为 4C8G 验收。**
 
 | 接口 | Python uvicorn mean / p50 / p95 (ms) | Go stdlib mean / p50 / p95 (ms) | 约倍数（mean） |
 |------|--------------------------------------|-------------------------------|----------------:|
@@ -236,11 +236,11 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2ScanOnly|BenchmarkM2Scra
 ### 9.1 环境与数据集
 
 - **主机**：UGREEN DXP4800 NAS，Intel N100（4 vCPU），7,717 MB RAM，Debian GNU/Linux 12 (bookworm)，kernel `6.18.15` x86_64，Docker 29.6.2。验收时宿主为共享环境（其他容器占用约 5.6 GB/7.7 GB 内存，swap 已用约 3 GB）。
-- **候选（Go）**：`ymstu/movieclaw:v1.0.0` 镜像（runtime-version 26），一次性容器 `movieclaw-perf-go`（`127.0.0.1:7301`），挂载本次构建的 `linux/amd64` 静态二进制（`CGO_ENABLED=0`，`-trimpath -ldflags='-s -w'`，版本 `1.0.0`）。
-- **参考（Python）**：`movieclaw/movieclaw:latest`（v0.54.0，runtime 25），一次性容器 `movieclaw-perf-py`（`127.0.0.1:7302`），与 Go 候选同机、同数据集、独立数据目录。
+- **候选（Go）**：`ymstu/amby:v1.0.0` 镜像（runtime-version 26），一次性容器 `amby-perf-go`（`127.0.0.1:7301`），挂载本次构建的 `linux/amd64` 静态二进制（`CGO_ENABLED=0`，`-trimpath -ldflags='-s -w'`，版本 `1.0.0`）。
+- **参考（Python）**：`amby/amby:latest`（v0.54.0，runtime 25），一次性容器 `amby-perf-py`（`127.0.0.1:7302`），与 Go 候选同机、同数据集、独立数据目录。
 - **配置**：两个容器均设置 `SCHEDULER_ENABLED=false`，使用真实管理员登录 `POST /api/v1/auth/login`（`admin`），无依赖覆盖、无假 token。
 - **数据集**：`scripts/perf/seed_library_dataset.py --profile default` 生成 79 个库 / 69,798 个文件 / 37,363 个条目 / 1,806 季 / 37,674 集 / 17,863 个任务，Alembic head `c4e8a1d7f293`。先让 Python 参考完成搜索索引回填，再把同一份索引就绪数据库（`library_search_document` / `library_search_name` / `library_search_fts` 各 37,363 行，`library_search_dirty=0`，约 192 MB）复制给两个实例；同时清除会触发启动期 ffprobe 的待探测字段，避免后台回填干扰读路径测量。
-- **方法**：按 Python → Go → Python → Go 交替运行两对 `perf_gate.py`（每轮预热 2 次、测量 30 次；`--pid` 采主进程 RSS；Go 轮用 `--compare-report` 对比同轮 Python 报告）。原始报告保存在 NAS `/volume1/docker/movieclaw-go/perf/m64-{py,go}-{1,2}.json`。
+- **方法**：按 Python → Go → Python → Go 交替运行两对 `perf_gate.py`（每轮预热 2 次、测量 30 次；`--pid` 采主进程 RSS；Go 轮用 `--compare-report` 对比同轮 Python 报告）。原始报告保存在 NAS `/volume1/docker/amby-go/perf/m64-{py,go}-{1,2}.json`。
 
 ### 9.2 延迟结果（8 端点，单位 ms）
 
@@ -268,9 +268,9 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2ScanOnly|BenchmarkM2Scra
 | 主进程稳态 RSS | 110.50 MB（R1）/ 111.39 MB（R2） | ≤ 500 MB | PASS |
 | 主进程峰值 RSS（VmHWM） | 231.72 MB（R1）/ 233.59 MB（R2） | ≤ 586 MB | PASS |
 | 容器 cgroup 内存 | `memory.current` 117,501,952 B（约 112.1 MiB）；`memory.peak` 245,493,760 B（约 234.1 MiB，含启动以来峰值） | ≤ 800 MB | PASS |
-| 静态前端独立进程 | 无（Go 进程经 `MOVIECLAW_WEB_DIR` 自行托管 SPA 与静态资源） | ≤ 200 MB（如有） | PASS / N/A |
+| 静态前端独立进程 | 无（Go 进程经 `AMBY_WEB_DIR` 自行托管 SPA 与静态资源） | ≤ 200 MB（如有） | PASS / N/A |
 
-补充：`docker stats --no-stream` 显示 Go 容器约 109.6 MiB（Python 参考约 411–433 MiB）；Go 容器进程仅有 `movieclaw`（约 111 MB RSS）与 M6.2 的 nginx supervisor/前门（master 7.2 MB + 2 worker 各 5.8 MB，合计约 18.8 MB），没有 Next/Node 进程；nginx 正常请求全部 `proxy_pass` 到 Go，`root /usr/share/movieclaw` 仅用于启动占位页。
+补充：`docker stats --no-stream` 显示 Go 容器约 109.6 MiB（Python 参考约 411–433 MiB）；Go 容器进程仅有 `amby`（约 111 MB RSS）与 M6.2 的 nginx supervisor/前门（master 7.2 MB + 2 worker 各 5.8 MB，合计约 18.8 MB），没有 Next/Node 进程；nginx 正常请求全部 `proxy_pass` 到 Go，`root /usr/share/amby` 仅用于启动占位页。
 
 ### 9.4 为达标所做的优化
 
@@ -289,9 +289,9 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2ScanOnly|BenchmarkM2Scra
 ### 10.1 窗口、环境与负载
 
 - **窗口**：2026-12-25 02:16:07–02:46:16 CST（UTC 2026-12-24 18:16:07–18:46:16），实际 `1801.16 s`（计划 1800 s），每 10 s 采样共 180 个样本（含最终样本），预热 120 s 后 168 个样本参与稳态门槛；`ok=true`、`failed_gates=[]`。
-- **主机与镜像**：UGREEN DXP4800 NAS（Intel N100 4 vCPU / 7,717 MB RAM，Debian 12，Docker 29.6.2），与 M6.4 同机共享宿主；一次性容器 `movieclaw-soak`（`ymstu/movieclaw:v1.0.0` 镜像 + 绑定挂载本次分支构建的 linux/amd64 二进制，`127.0.0.1:7303`，pprof `127.0.0.1:6063`），不触碰生产 `movieclaw-go`/`movieclaw`。
-- **数据与上游**：`/volume1/docker/movieclaw-go/perf/seed-ready.db` 一次性副本（79 库 / 69,798 文件 / 37,363 条目，约 207 MB）+ 匹配 `.secret_key`；扫描/整理/刮削/转码使用 `/media` 下生成的 tiny 真实 H.264/AAC 媒体；假 TMDB/qBittorrent 上游运行在 NAS 宿主 `18080`，上游请求日志 `/volume1/docker/movieclaw-soak/out/upstream.jsonl` 共 5,684 行（报告内 `fake_upstream_requests=0` 是 `--no-spawn-upstream` 下日志路径未显式传入的统计缺口，已给驱动补 `--upstream-log`）。
-- **配置**：`TZ=Asia/Shanghai`、`TMDB_API_BASE_URL`/`TMDB_IMAGE_BASE_URL` 指向假上游、`UPDATE_MANIFEST_PUBKEY` 为 soak-only 公钥、`MOVIECLAW_PPROF_ADDR=:6060`、`MOVIECLAW_WASM_EVENT_TIMEOUT_MS=1000`；调度器开启（`cleanup_task_runs` 60 s、`library_reconcile` 开启、`library_recycle_purge` 关闭）；3 个签名 WASM 插件（`soak.echo` 每分钟 cron + 事件、`soak.fail` 失败、`soak.loop` 超时）批准启用。
+- **主机与镜像**：UGREEN DXP4800 NAS（Intel N100 4 vCPU / 7,717 MB RAM，Debian 12，Docker 29.6.2），与 M6.4 同机共享宿主；一次性容器 `amby-soak`（`ymstu/amby:v1.0.0` 镜像 + 绑定挂载本次分支构建的 linux/amd64 二进制，`127.0.0.1:7303`，pprof `127.0.0.1:6063`），不触碰生产 `amby-go`/`amby`。
+- **数据与上游**：`/volume1/docker/amby-go/perf/seed-ready.db` 一次性副本（79 库 / 69,798 文件 / 37,363 条目，约 207 MB）+ 匹配 `.secret_key`；扫描/整理/刮削/转码使用 `/media` 下生成的 tiny 真实 H.264/AAC 媒体；假 TMDB/qBittorrent 上游运行在 NAS 宿主 `18080`，上游请求日志 `/volume1/docker/amby-soak/out/upstream.jsonl` 共 5,684 行（报告内 `fake_upstream_requests=0` 是 `--no-spawn-upstream` 下日志路径未显式传入的统计缺口，已给驱动补 `--upstream-log`）。
+- **配置**：`TZ=Asia/Shanghai`、`TMDB_API_BASE_URL`/`TMDB_IMAGE_BASE_URL` 指向假上游、`UPDATE_MANIFEST_PUBKEY` 为 soak-only 公钥、`AMBY_PPROF_ADDR=:6060`、`AMBY_WASM_EVENT_TIMEOUT_MS=1000`；调度器开启（`cleanup_task_runs` 60 s、`library_reconcile` 开启、`library_recycle_purge` 关闭）；3 个签名 WASM 插件（`soak.echo` 每分钟 cron + 事件、`soak.fail` 失败、`soak.loop` 超时）批准启用。
 - **负载**：并发循环共 65,605 次请求、0 错误（`error_rate=0`）：`reader_admin` 12,310、`reader_member` 12,081、`library`（扫描/整理/元数据刷新）10,664、`subscriptions` 8,689、`local_transcode` 4,778、`plugins` 4,554、`scheduler_probe` 1,350、`remote_worker` 660、`setup` 150、`sse_search` 114、`sse_jobs` 10、`sse_push` 9；SSE 事件/心跳计数 `sse_jobs_event=10,097`、`sse_jobs_heartbeat=59`、`sse_push_heartbeat=71`、`sse_push_status=9`。
 - **异常路径（17/17 通过）**：本地转码取消后 `ffmpeg` 子进程组回收（`child_seen=True`、`reaped=True`）；远程 Worker 连接/心跳/派单/停止（`stop_seen=True`、`location=remote_worker`）与断连后会话失败（`playlist=200 segment=404 diag_state=failed session_error=远程 Worker 已断开连接`）；插件失败重试 3 次进死信（`attempts=3`）、超时重试 3 次进死信（`timeout`）、重放失败返回 400 且 `attempts=4` 不重复建死信、停用 `fail`/`loop` 成功、插件设置 secret 回显 `********`、echo 插件 cron 调度执行（`last_run_at` 更新）与内置调度任务执行；jobs SSE 心跳（30 s 窗口内 `heartbeat` 注释 + `ready`/`message`）、push SSE 心跳（25 s 窗口内 `connected`/`heartbeat` + `status`/`message`）、search SSE 分帧（`start`/`done`）；`instance_id` 全程稳定。
 
@@ -321,7 +321,7 @@ go test ./internal/httpapi -run '^$' -bench 'BenchmarkM2ScanOnly|BenchmarkM2Scra
 
 ### 10.4 复现与产物
 
-- 复现：`server/acceptance/soak/README.md`（`prepare_soak.py` + `soak_driver.py`）；NAS 产物 `/volume1/docker/movieclaw-soak/out/final/{soak_report.json,samples.jsonl}` 与 `out/upstream.jsonl`，短跑报告 `out/short6/`。
+- 复现：`server/acceptance/soak/README.md`（`prepare_soak.py` + `soak_driver.py`）；NAS 产物 `/volume1/docker/amby-soak/out/final/{soak_report.json,samples.jsonl}` 与 `out/upstream.jsonl`，短跑报告 `out/short6/`。
 - 限制：默认种子库无真实媒体文件，扫描/整理/转码使用生成的 tiny 媒体；torrent-search 站点 SSE 心跳/1 小时上限、jobs/push SSE 1 小时上限、调度器同 key 重叠由 Go 单测覆盖（live 验证分帧/心跳/结束），不在 30 分钟窗口内强行等待 1 小时；live soak 未覆盖真实上游限速/失败重试与真实 GPU 转码。
 
 ## 11. 未决与后续

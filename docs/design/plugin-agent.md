@@ -19,8 +19,8 @@
 ## 2. 写法
 
 ```python
-from movieclaw_api.plugins.keys import AGENT
-from movieclaw_sdk import plugin
+from amby_api.plugins.keys import AGENT
+from amby_sdk import plugin
 
 @plugin("acme-a2a", inject=(AGENT,), permissions=("agent:mclaw",))
 async def apply(ctx):
@@ -31,7 +31,7 @@ async def apply(ctx):
         ...
 ```
 
-契约在 `movieclaw_sdk/agent.py`（只依赖 pydantic）：
+契约在 `amby_sdk/agent.py`（只依赖 pydantic）：
 
 | 方法 | 说明 |
 |---|---|
@@ -78,7 +78,7 @@ async def apply(ctx):
 
 - **入口区封顶**：插件路由的守卫依赖与回调端点在上下文里标记入口区（`plugin_routes.current_zone`）。
   只有管理员区按授权档位；成员区、公开区路由和回调端点进来的调用一律降为 `none`。进程外插件经调用号恢复上下文，同样生效。
-- **防递归**：Agent 的请求在因果链链首打 `@agent` 标记（`movieclaw_kernel.AGENT_MARK`），经事件、插件、宿主操作一路带着
+- **防递归**：Agent 的请求在因果链链首打 `@agent` 标记（`amby_kernel.AGENT_MARK`），经事件、插件、宿主操作一路带着
   （可靠事件随行持久化，无需新列），`Origin.via_agent` 为真时拒绝发起 Agent。覆盖两条路：Agent 调操作引起事件、
   插件监听后再调 Agent；Agent 经 mclaw 直接调插件的接口。
 - **成本**：每个插件同时最多 2 轮，满了立即报忙（不排队）；插件卸下时取消它还在跑的轮次；每轮记一行日志（插件、会话、档位）。

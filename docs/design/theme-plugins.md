@@ -21,11 +21,11 @@
 
 1. **主题包 = 普通插件包 + `theme/` 目录**。`theme.css` 必需（外观），`index.js` 可选（外框组件，标准 ES 模块，默认导出
    `ThemeDefinition`——就是今天 `themes/netflix/theme.tsx` 导出的那个东西）。只有 CSS 的主题就是 Obsidian 式的纯换肤主题。
-2. **静态事实写在清单里，代码只放组件**：名称、预览色、状态栏色、版式、是否用液态玻璃写在 `movieclaw-plugin.toml` 的
+2. **静态事实写在清单里，代码只放组件**：名称、预览色、状态栏色、版式、是否用液态玻璃写在 `amby-plugin.toml` 的
    `[theme]` 段；外框组件在 `index.js`。内核不执行主题代码就能列出、校验、展示主题。
 3. **主题代码与主程序共用一份 React**：用 **import maps**（HTML 标准）把 `react`、`react/jsx-runtime`、`next/link`、
-   `next/navigation`、`@movieclaw/theme-sdk` 映射到主程序提供的垫片模块。主题作者照常写 React，构建时把这几个包标成外部依赖即可。
-4. **`@movieclaw/theme-sdk` 是主题能碰到的全部内核能力**：一个门面文件、一份清单，按「外框真用到的」收（v1 = Netflix 实际
+   `next/navigation`、`@amby/theme-sdk` 映射到主程序提供的垫片模块。主题作者照常写 React，构建时把这几个包标成外部依赖即可。
+4. **`@amby/theme-sdk` 是主题能碰到的全部内核能力**：一个门面文件、一份清单，按「外框真用到的」收（v1 = Netflix 实际
    用到的那些，80 个出口，其中图标 15、类型 8），带版本（`requires."ui.theme"`）和导出快照测试。
 5. **主题坏了不能把站弄坏**：加载失败 / 版本不兼容 / 运行时报错 → 整体回落默认主题并提示；单个坑位报错 → 该坑位回落基础实现；
    安全模式下插件包主题不加载（随带主题照常，与随带插件包同口径）。设置 → 外观永远可达。
@@ -62,7 +62,7 @@ theme-framework 改造已经把主题收进 `apps/web/themes/netflix/`，业务�
 
 ```
 netflix/
-  movieclaw-plugin.toml
+  amby-plugin.toml
   theme/
     theme.css          # 必需：外观。全部规则挂 html[data-theme="netflix"]
     index.js           # 可选：外框组件（ESM，default export ThemeDefinition）
@@ -93,7 +93,7 @@ glass = false                  # 是否用液态玻璃（WebGL）
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAppNavItems, SearchCommand, NoticeCenter, type ThemeDefinition } from "@movieclaw/theme-sdk";
+import { useAppNavItems, SearchCommand, NoticeCenter, type ThemeDefinition } from "@amby/theme-sdk";
 
 function TopNav(props) { /* 照常写 React */ }
 
@@ -107,7 +107,7 @@ export default {
 
 1. **CSS 全部挂自己的作用域** `html[data-theme="<id>"]`（不在作用域里的规则会影响别的主题，打包工具会报错）。
 2. **自己的类名带前缀**（Netflix 用 `nf-`）；引用内核类名只能引用**公开部件表**里的（§4.4）。Tailwind 工具类同样加前缀（§5.3）。
-3. **JS 只能 import** `react`、`react-dom`、`react/jsx-runtime`、`next/link`、`next/navigation`、`@movieclaw/theme-sdk`，
+3. **JS 只能 import** `react`、`react-dom`、`react/jsx-runtime`、`next/link`、`next/navigation`、`@amby/theme-sdk`，
    其余依赖自己打进包里。
 4. **外壳几何写成 CSS 变量**（移动顶栏让位高度、底栏形态与高度、悬浮偏移，§4.5），不写 JS。
 
@@ -119,11 +119,11 @@ export default {
 |---|---|---|
 | 主题定义 | `ThemeDefinition = { slots, pages }`，坑位名与 props 类型 | `themes/types.ts`（去掉 `meta` / `capabilities`，它们进清单） |
 | 清单 `[theme]` 段 | 字段与取值 | `plugins/packages.py` 的模型 |
-| SDK 出口 | `@movieclaw/theme-sdk` 导出的组件、钩子、函数 | 门面文件 + 导出快照测试 |
+| SDK 出口 | `@amby/theme-sdk` 导出的组件、钩子、函数 | 门面文件 + 导出快照测试 |
 | CSS 契约 | 公开变量表 + 公开部件表 + 外壳几何变量 | 一份表（§4.4），带守护测试 |
 | 版式取值 | `panel` / `cinema` | 内核 |
 
-- 内核在 `movieclaw_kernel.contracts` 登记 `ui.theme` 的当前版本；装包时走现有 `check_requires`，不兼容拒装并写明原因。
+- 内核在 `amby_kernel.contracts` 登记 `ui.theme` 的当前版本；装包时走现有 `check_requires`，不兼容拒装并写明原因。
 - **加东西 = 次版本**（新坑位、新 SDK 出口、新变量）；**删 / 改签名 = 主版本**。内核同一时间只支持一个主版本；主版本升级时，
   已装主题在插件页显示「需要更新」，不加载、回落默认主题。
 - React 主版本跟着走：React 升主版本即 `ui.theme` 升主版本（垫片导出的是主程序的 React）。
@@ -159,7 +159,7 @@ SDK 有边界。
 - 防闪烁脚本：不再用白名单（任何 `[a-z0-9-]` 的 id 都写到 `data-theme`，没装的主题不匹配任何 CSS，等于默认）；状态栏色读
   本地缓存的快照；外壳几何不再由脚本写，改由主题 CSS 直接声明变量（§4.5）。另外按缓存的主题 id 补一条
   `<link rel="modulepreload">`，让主题代码与登录态探测并行下载。
-- 根布局放一份 import map：`{"imports": {"react": "/_theme-runtime/react.js", …, "@movieclaw/theme-sdk": "/_theme-runtime/sdk.js"}}`。
+- 根布局放一份 import map：`{"imports": {"react": "/_theme-runtime/react.js", …, "@amby/theme-sdk": "/_theme-runtime/sdk.js"}}`。
   垫片是构建时生成的静态文件，内容是 `const m = globalThis.__mcThemeRuntime.react; export const { useState, … } = m;`，
   导出名从真实模块枚举而来，有快照测试。
 
@@ -198,8 +198,8 @@ SDK 有边界。
   77 组规则为准建表。改部件类名 = 契约主版本变更。
 - 打包工具做静态检查：主题 CSS 里出现的类名，要么带主题前缀，要么在部件表里；否则报错。
 - 迁移顺序：先**原样**把 77 组规则登记成部件（保证逐像素一致），以后有余力再把部件逐步收成变量——这一步不在本次范围。
-- 落地：两张表在 `src/movieclaw_sdk/theme_css.json`（`variables` 可覆盖、`readonly` 只读、`parts` 部件），随服务端发布，
-  `movieclaw_sdk.theme` 读出给插件开发技能的检查脚本用（主题 CSS 没挂作用域却改了表里的东西就报错）；
+- 落地：两张表在 `src/amby_sdk/theme_css.json`（`variables` 可覆盖、`readonly` 只读、`parts` 部件），随服务端发布，
+  `amby_sdk.theme` 读出给插件开发技能的检查脚本用（主题 CSS 没挂作用域却改了表里的东西就报错）；
   内核侧由 `apps/web/test/theme-css-contract.test.mjs` 守着表里的名字都还在。作者指南见 `docs/guides/theme-authoring.md`。
 - 契约 1.1（P6）：加 `--scrim-rgb`（全局蒙版颜色）与 `--backdrop-tint`（罩在背景大图上的色）。玻璃版式下页面大面积的颜色
   来自背景大图 + 蒙版，`--bg` 只在图没铺上时露出，原先纯 CSS 主题改不了整体色调；两个变量缺省值与原先的写死值相同，
@@ -235,13 +235,13 @@ html[data-theme="netflix"] {
 
 ### 4.7 作者工具
 
-> 落地（P5，2026-10-21）：主题插件是 pnpm 工作区成员（`plugins/<id>/`：`movieclaw-plugin.toml`、`src/index.tsx`、
+> 落地（P5，2026-10-21）：主题插件是 pnpm 工作区成员（`plugins/<id>/`：`amby-plugin.toml`、`src/index.tsx`、
 > `src/theme.css`、`package.json`、`tsconfig.json`），构建器 `apps/web/theme-sdk/build.mjs`：
 > - esbuild 出单个 ES 模块，外部模块只认 import map 那几个，引了别的直接报错（边界在构建期拦住）；
 > - Tailwind 按 `--prefix` 出带前缀的工具类，经 `theme-sdk/tailwind-preset.css`（`scripts/gen-theme-runtime.mjs` 生成）
 >   映射到主程序变量；**源码里写了的带前缀类必须都生成出来**，否则构建失败（实测：类名紧贴模板字符串的 `${`
 >   时 Tailwind 扫不到，漏了不报错、只在页面上表现为样式缺失）；
-> - `pnpm theme:build` 编进随带目录 `src/movieclaw_plugins/netflix/`（不入库），`pnpm web:build` 先跑它；
+> - `pnpm theme:build` 编进随带目录 `src/amby_plugins/netflix/`（不入库），`pnpm web:build` 先跑它；
 >   `pnpm theme:pack` 出 `.mcplugin`；CI 跑插件的类型检查与构建。
 >
 > 设计时的设想（下文）里「独立的 `packages/theme-sdk` 包」暂不做：第一方主题与主程序同仓库，直接用相对路径
@@ -250,7 +250,7 @@ html[data-theme="netflix"] {
 
 - 类型声明（`ThemeDefinition`、坑位 props、SDK 出口）。
 - 构建配置：esbuild 输出 ESM，外部依赖固定为 §3 那六个；Tailwind 预设（前缀 + 主程序设计变量映射，§5.3）；CSS 作用域与类名检查。
-- `mclaw plugin pack` 打包；插件开发技能（`movieclaw-plugin-dev`）补一节主题。
+- `mclaw plugin pack` 打包；插件开发技能（`amby-plugin-dev`）补一节主题。
 
 ## 5. 关键技术点
 
@@ -264,7 +264,7 @@ html[data-theme="netflix"] {
 
 ### 5.2 SDK v1 的范围（按 Netflix 实际用到的收，顺手合并重复逻辑）
 
-> 落地（P3，2026-10-21）：门面在 `apps/web/theme-sdk/index.ts`，tsconfig 别名 `@movieclaw/theme-sdk`；主题只能
+> 落地（P3，2026-10-21）：门面在 `apps/web/theme-sdk/index.ts`，tsconfig 别名 `@amby/theme-sdk`；主题只能
 > import react / react-dom / next / next/link / next/navigation / SDK / 相对路径（P3 时用 ESLint 守，P5 主题搬出
 > `apps/web` 后改由构建器守）；出口快照
 > `test/theme-sdk-surface.test.mjs`。实际合并了两处：`signOut()`（内核「更多」页、侧栏菜单与 Netflix 顶栏、「我的」页
@@ -280,7 +280,7 @@ html[data-theme="netflix"] {
 | 通知与任务 | `NoticeCenter`、`useTaskActivity` + `taskActivityBadge`、`AppUpdateEntry` / `AppUpdateDot` / `usePendingUpdate`、`useAgentConversations` |
 | 外壳 | `PageNav`、`usePageChrome`、`useIsMobile`、`useScrollRestoration`、`useUiPrefs` / `useThemeState`、`useSettingsSections()`（取代直接引 `lib/mock-data`） |
 | 媒体 | `PosterImage`、`imageUrl`、`useElementCoverWidth`、媒体库与续播数据（`listLibraries` / `listLibraryItems` / `listUpNext`）、订阅页用到的数据钩子与 `SubscriptionCell` / `MediaTypeSwitcher` / `useSubscribeEntry`、`useDownloadTasks` |
-| 原件 | 图标、`MovieclawWordmark` / `MovieclawMark`、`BrandLoader`、`ContentEmptyState`、`HScroller`、`formatRelativeTime` |
+| 原件 | 图标、`AmbyWordmark` / `AmbyMark`、`BrandLoader`、`ContentEmptyState`、`HScroller`、`formatRelativeTime` |
 
 银玻璃的侧栏、「更多」页与 Netflix 的顶栏、「我的」页用的是同一份数据，合并后两边都只做展示——这也是内核这边的正收益。
 
@@ -347,7 +347,7 @@ P2、P3 即使后面停掉也有独立价值（内核更干净、外框数据去
    - 可被同 id 插件包替换（热修通道）；随带插件包机制扩展到纯主题包（没有 Python 入口）。
    - 源码在主仓库，构建时编译进随带目录，产物不入库。
    - 「真卸载」照样验收：用不带 Netflix 的构建走上传 → 批准 → 选用 → 卸载 → 重装全流程（§7）。
-   - 契约稳定后（连续几个版本无破坏性改动）可再挪到 movieclaw-plugins 单独发版。
+   - 契约稳定后（连续几个版本无破坏性改动）可再挪到 amby-plugins 单独发版。
 2. **`cinema` 版式留在内核**，附纪律：
    - `cinema` 分支只允许**结构**（摆在哪、占不占一条、满不满出血、谁持有顶栏）；
    - **纯观感**（颜色、描边、按下态）一律删分支，改读变量或交给主题 CSS 覆盖公开部件；

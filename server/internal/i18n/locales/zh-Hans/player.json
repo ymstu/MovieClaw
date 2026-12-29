@@ -5,7 +5,7 @@
   "decision": {
     "discImage": "光盘镜像原字节直推，盘内结构由播放器在本机读取",
     "discImageUnreadable": "服务端读不了这个光盘镜像（ISO）的盘内结构，没法为这个播放器换封装或转码",
-    "discImageHint": "请用能直接播放 ISO 的播放器（MovieClaw 的 iOS / Apple TV App、Infuse 等），或把镜像里的正片解出来后重新入库",
+    "discImageHint": "请用能直接播放 ISO 的播放器（Amby 的 iOS / Apple TV App、Infuse 等），或把镜像里的正片解出来后重新入库",
     "discClips": "原盘主片由 {count} 段剪辑组成，播放器按播放列表在本机拼接，服务端只按文件供字节",
     "discFolder": "原盘目录直推：播放器读播放列表与剪辑信息在本机定位，服务端只按文件供字节",
     "dvdFolder": "DVD 目录直推：播放器读 IFO 选正片、在本机拼接 VOB，服务端只按文件供字节",

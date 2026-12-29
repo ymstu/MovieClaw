@@ -4,9 +4,9 @@ from copy import deepcopy
 
 import pytest
 
-from movieclaw_api.api.routes.import_watch import ImportWatchView
-from movieclaw_api.i18n import use_locale
-from movieclaw_db.models import ImportWatch
+from amby_api.api.routes.import_watch import ImportWatchView
+from amby_api.i18n import use_locale
+from amby_db.models import ImportWatch
 
 
 @pytest.mark.parametrize(

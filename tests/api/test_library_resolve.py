@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import httpx
 
-from movieclaw_api.services.library.resolve import (
+from amby_api.services.library.resolve import (
     LocalEvidence,
     normalize_title,
     parse_total_episodes,
     verify_resolve,
 )
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 

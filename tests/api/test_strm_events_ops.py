@@ -13,12 +13,12 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.media_probe import MediaSpec
-from movieclaw_api.services.playback import strm_probe
-from movieclaw_kernel import Entry, plugin
-from movieclaw_sdk.events import (
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events
+from amby_api.services.media_probe import MediaSpec
+from amby_api.services.playback import strm_probe
+from amby_kernel import Entry, plugin
+from amby_sdk.events import (
     LIBRARY_FILES_ADDED,
     LIBRARY_ITEM_FAVORITED,
     LIBRARY_ITEM_VIEWED,
@@ -33,7 +33,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'strm.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -43,9 +43,9 @@ def env(tmp_path, monkeypatch):
 
 
 def make_client():
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     who = Principal(kind="admin", name="tester", is_admin=True)
@@ -64,9 +64,9 @@ def wait_for(predicate, timeout: float = 10.0) -> None:
 
 async def seed(root, *, episodes: int = 3) -> dict:
     """一个网盘剧集库：一部剧 S01E01..E0n（strm）+ 一部电影（本地 mkv，有规格）。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, FileState, LibraryFile, MediaItem
+    from amby_db.repositories.library_repo import LibraryRepository
 
     root.mkdir(parents=True, exist_ok=True)
     async with get_database().session() as session:
@@ -142,7 +142,7 @@ async def seed(root, *, episodes: int = 3) -> dict:
 
 
 def test_plugins_hear_scan_play_favorite_and_view(env, monkeypatch) -> None:
-    import movieclaw_api.services.library.scan as scan_mod
+    import amby_api.services.library.scan as scan_mod
 
     monkeypatch.setattr(scan_mod, "probe_media", lambda *_a, **_k: None)
     heard: list[tuple[str, object]] = []
@@ -276,9 +276,9 @@ def test_probe_reports_and_backoff_hides_from_pending(env, monkeypatch) -> None:
 
 
 def test_backoff_expiry_returns_files_to_pending(env, monkeypatch) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import StrmProbeState
-    from movieclaw_db.models.base import utcnow
+    from amby_db.engine import get_database
+    from amby_db.models import StrmProbeState
+    from amby_db.models.base import utcnow
 
     monkeypatch.setattr(strm_probe, "probe_media", lambda *a, **k: None)
     app, client = make_client()

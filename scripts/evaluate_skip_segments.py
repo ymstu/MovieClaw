@@ -93,7 +93,7 @@ def main():
     parser.add_argument(
         "--current",
         type=Path,
-        default=Path(__file__).resolve().parents[1] / "src/movieclaw_playback/skip_segments.py",
+        default=Path(__file__).resolve().parents[1] / "src/amby_playback/skip_segments.py",
     )
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--workers", type=int, default=4)

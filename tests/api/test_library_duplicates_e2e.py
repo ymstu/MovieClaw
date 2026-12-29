@@ -7,7 +7,7 @@
 它守护的是单测覆盖不到的三件事：
 
 1. ``origin`` 的四个写入点是否真的在落账现场生效（单测里那些 origin 是手写的）；
-2. 清理是否真的把文件搬进了 ``<库根>/.movieclaw-trash``、原路径是否真的空了，
+2. 清理是否真的把文件搬进了 ``<库根>/.amby-trash``、原路径是否真的空了，
    恢复是否真的搬得回来（``recycle_file`` 的物理行为 + 本特性的调用姿势）；
 3. 「都留着」之后新文件进来是否真的让单元重新出现（闭环）。
 
@@ -28,18 +28,18 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlmodel import select
 
-import movieclaw_api.services.library.ingest as ingest_mod
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import acquisition_ingest, jobs
-from movieclaw_api.services.library.recycle import TRASH_DIR_NAME
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileState, ImportWatch, LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.tmdb import TmdbClient
+import amby_api.services.library.ingest as ingest_mod
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.core.config import get_settings
+from amby_api.services import acquisition_ingest, jobs
+from amby_api.services.library.recycle import TRASH_DIR_NAME
+from amby_api.services.library.scan import scan_library
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileState, ImportWatch, LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -177,9 +177,9 @@ async def db(tmp_path, monkeypatch):
 
 @pytest_asyncio.fixture
 async def client(db):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="管理员")
@@ -215,10 +215,10 @@ async def _rescan_duplicates(db) -> dict:
     import asyncio
     from datetime import timedelta
 
-    from movieclaw_api.services import jobs
-    from movieclaw_api.services.library import duplicate_scan
-    from movieclaw_db.models import utcnow
-    from movieclaw_db.models.job import Job, JobStatus
+    from amby_api.services import jobs
+    from amby_api.services.library import duplicate_scan
+    from amby_db.models import utcnow
+    from amby_db.models.job import Job, JobStatus
 
     async with db.session() as session:
         created = await duplicate_scan.enqueue_duplicate_scan_job(session)
@@ -646,7 +646,7 @@ async def test_file_deleted_outside_is_converged_not_errored(client, db, tmp_pat
     keep = next(f for f in unit["files"] if f["suggested"])
     doomed = next(f for f in unit["files"] if not f["suggested"])
 
-    Path(doomed["file_path"]).unlink()  # 绕过 movieclaw 直接删
+    Path(doomed["file_path"]).unlink()  # 绕过 amby 直接删
 
     res = await client.post(
         "/api/v1/libraries/duplicate-files/resolve",

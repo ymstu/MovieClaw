@@ -14,13 +14,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from movieclaw_api.api.deps import require_login
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import DeviceRef, Principal, reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.api.deps import require_login
+from amby_api.core.config import get_settings
+from amby_api.services.auth import DeviceRef, Principal, reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -29,7 +29,7 @@ from movieclaw_db.models import (
     PlaybackLog,
     PlaybackState,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 SYNC = "/api/v1/playback/sync"
 ADMIN = Principal(kind="admin", name="admin")
@@ -40,7 +40,7 @@ def env(tmp_path, monkeypatch):
     for key, value in {
         "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path / 'dismiss.db'}",
         "SECRET_KEY_FILE": str(tmp_path / ".secret_key"),
-        "MOVIECLAW_DATA_DIR": str(tmp_path),
+        "AMBY_DATA_DIR": str(tmp_path),
         "SITE_CONFIGS_DIR": str(tmp_path / "sites"),
         "SCHEDULER_ENABLED": "false",
     }.items():
@@ -49,7 +49,7 @@ def env(tmp_path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     who = {"p": ADMIN}
@@ -276,7 +276,7 @@ def test_dismiss_hides_whole_title_keeps_facts_and_replay_brings_it_back(env, ki
     before = facts(env, 1, item)
     before_resume = resume(env, 1, item, season, episode)
 
-    from movieclaw_api import events
+    from amby_api import events
 
     published = []
 
@@ -623,7 +623,7 @@ def test_explicit_restore_clears_every_flag_of_the_title(env):
     )
 
     async def reanchor():
-        from movieclaw_api.services.library.reanchor import migrate_watch_state
+        from amby_api.services.library.reanchor import migrate_watch_state
 
         async with get_database().session() as s:
             await migrate_watch_state(s, (show, 1, 1), (show, 1, 3))
@@ -648,7 +648,7 @@ def reanchor(env, old_unit, new_unit):
     """真实的改锚迁移（重新识别 / 认领共用的 migrate_watch_state），自己的事务。"""
 
     async def run():
-        from movieclaw_api.services.library.reanchor import migrate_watch_state
+        from amby_api.services.library.reanchor import migrate_watch_state
 
         async with get_database().session() as s:
             await migrate_watch_state(s, old_unit, new_unit)
@@ -762,7 +762,7 @@ def test_continue_dismissed_migration_upgrade_downgrade_keeps_rows(tmp_path, mon
 
     from alembic import command
 
-    from movieclaw_db.migrations import _build_config
+    from amby_db.migrations import _build_config
 
     path = tmp_path / "migration.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{path}")

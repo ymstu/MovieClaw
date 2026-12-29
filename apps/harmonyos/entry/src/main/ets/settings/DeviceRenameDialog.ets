@@ -2,7 +2,7 @@ import { Theme } from '../theme/AppTheme';
 import { DialogButtonRow } from '../common/NativeDialog';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { RenameDeviceRequest } from '../api/Models';
 
 /**
@@ -46,7 +46,7 @@ export struct DeviceRenameDialog {
     if (!this.canSave()) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

@@ -152,14 +152,14 @@ def stack(tmp_path_factory):
         "APP_RELOAD": "false",
         "APP_PORT": str(api_port),
         "DATABASE_URL": database_url,
-        "MOVIECLAW_DATA_DIR": str(data),
+        "AMBY_DATA_DIR": str(data),
         "AGENT_SESSIONS_DIR": str(data / "agent-sessions"),
         "AGENT_WORKSPACE_DIR": str(data / "agent-workspace"),
         "AGENT_SKILLS_DIR": str(data / "agent-skills"),
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
-        "MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": str(data / "cache/subtitle-generation"),
-        "MOVIECLAW_TRANSCODE_DIR": str(data / "transcodes"),
-        "MOVIECLAW_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
+        "AMBY_SUBTITLE_GEN_CACHE_DIR": str(data / "cache/subtitle-generation"),
+        "AMBY_TRANSCODE_DIR": str(data / "transcodes"),
+        "AMBY_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
         "IMAGE_CACHE_DIR": str(data / "cache/images"),
         "PEOPLE_IMAGES_DIR": str(data / "metadata/people"),
         "METADATA_DIR": str(data / "metadata"),
@@ -185,7 +185,7 @@ def stack(tmp_path_factory):
         env={
             **os.environ,
             "NEXT_DIST_DIR": ".next-e2e",
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         },
         stdout=web_log,
         stderr=subprocess.STDOUT,
@@ -308,8 +308,8 @@ def _seed(
     """播种电影库（含各种库存态）与剧集库，返回片名 → media_item_id。"""
     from PIL import Image
 
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_db.engine import Database
+    from amby_db.models import (
         FileSource,
         FileState,
         LibraryFile,
@@ -318,7 +318,7 @@ def _seed(
         MediaMetadata,
         utcnow,
     )
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.repositories.library_repo import LibraryRepository
 
     ids: dict[str, int] = {}
 
@@ -488,7 +488,7 @@ def _seed(
 
                 # 系列合集：真实链路里这一步发生在扫描收尾，夹具直接播种台账
                 # 所以要自己调一次。之后合集页上就该多出一个「系列」分组
-                from movieclaw_api.services.library.series import (
+                from amby_api.services.library.series import (
                     ensure_series_collections_for_library,
                     series_builtin,
                 )
@@ -499,7 +499,7 @@ def _seed(
                 # e2e 不联网，直接把快照写进去，验的是"有了 parts 之后界面怎么显示"
                 from sqlmodel import select as _select
 
-                from movieclaw_db.models import Collection
+                from amby_db.models import Collection
 
                 row = (
                     await session.execute(
@@ -582,7 +582,7 @@ def test_gallery_mode_is_per_library(stack, viewport) -> None:
         libraries = page.request.get(f"{base}/api/v1/libraries").json()["data"]
         show_lib = next(row["id"] for row in libraries if row["name"] == "剧集库")
         # 升级前的全局图床偏好不能把尚未设置的所有库一起切成图床。
-        page.evaluate("localStorage.setItem('movieclaw.library.gallery-mode', '1')")
+        page.evaluate("localStorage.setItem('amby.library.gallery-mode', '1')")
 
         def visit(library_id):
             page.goto(f"{base}/library/{library_id}")
@@ -644,7 +644,7 @@ def test_gallery_mode_is_per_library(stack, viewport) -> None:
             check_mode(True)
             toggle(True)
             # 收藏等跨库页面仍使用原来的偏好，库内切换不会改写它。
-            assert page.evaluate("localStorage.getItem('movieclaw.library.gallery-mode')") == "1"
+            assert page.evaluate("localStorage.getItem('amby.library.gallery-mode')") == "1"
             assert errors == [], errors
         finally:
             page.request.delete(f"{base}/api/v1/collections/{collection_id}")
@@ -654,7 +654,7 @@ def test_gallery_mode_is_per_library(stack, viewport) -> None:
 def test_filtering_and_collections_end_to_end(stack) -> None:  # noqa: PLR0915
     from playwright.sync_api import expect, sync_playwright
 
-    from movieclaw_jellyfin.ids import collections_view_guid, item_guid, library_guid
+    from amby_jellyfin.ids import collections_view_guid, item_guid, library_guid
 
     base = stack["base"]
     shots: Path = stack["shots"]

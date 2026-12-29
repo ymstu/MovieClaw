@@ -12,10 +12,10 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 from tests.api.test_domain_events import seed_show
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import Job, LibraryFile, ManualDownloadIntent
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events
+from amby_db.engine import get_database
+from amby_db.models import Job, LibraryFile, ManualDownloadIntent
 
 
 @pytest.fixture
@@ -23,13 +23,13 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'ops.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -74,7 +74,7 @@ def test_relations_list_subscription_and_torrents(client, tmp_path) -> None:
     assert by_hash.keys() == {"packhash", "extrahash"}
     pack = by_hash["packhash"]
     assert pack["source"] == "subscription" and pack["downloader_name"] == "qb"
-    assert pack["owned_by_movieclaw"] is True and pack["hit_and_run"] is False
+    assert pack["owned_by_amby"] is True and pack["hit_and_run"] is False
     assert pack["units"] == [[1, 1], [1, 2]]
     assert sorted(pack["file_ids"]) == sorted(seeded["file_ids"])
     assert by_hash["extrahash"]["source"] == "manual"
@@ -118,9 +118,9 @@ def test_delete_dry_run_reports_without_touching_anything(client, tmp_path) -> N
 
 
 def test_torrent_delete_dry_run_shows_what_would_be_requeued(client, tmp_path, monkeypatch) -> None:
-    from movieclaw_api.services import download_tasks
-    from movieclaw_db.models import WantedItem, WantedStatus
-    from movieclaw_downloader import TorrentStatus
+    from amby_api.services import download_tasks
+    from amby_db.models import WantedItem, WantedStatus
+    from amby_downloader import TorrentStatus
 
     seeded = seed(client, tmp_path)
 
@@ -177,7 +177,7 @@ def test_torrent_delete_dry_run_shows_what_would_be_requeued(client, tmp_path, m
     async def rehash() -> None:
         from sqlalchemy import update
 
-        from movieclaw_db.models import SubscriptionDownloadAttempt
+        from amby_db.models import SubscriptionDownloadAttempt
 
         async with get_database().session() as session:
             await session.execute(
@@ -201,7 +201,7 @@ def test_torrent_delete_dry_run_shows_what_would_be_requeued(client, tmp_path, m
 def test_scan_can_be_scoped_to_entry_directories(client, tmp_path, monkeypatch) -> None:
     import asyncio
 
-    import movieclaw_api.services.library.scan as scan_mod
+    import amby_api.services.library.scan as scan_mod
 
     scanned: list[dict] = []
 

@@ -15,12 +15,12 @@ from datetime import timedelta
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.playback import qoe
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import PlaybackMetric
-from movieclaw_db.models.base import utcnow
+from amby_api.core.config import get_settings
+from amby_api.services.playback import qoe
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import PlaybackMetric
+from amby_db.models.base import utcnow
 
 
 @pytest_asyncio.fixture
@@ -199,7 +199,7 @@ def test_loss_rules_measure_against_what_the_device_can_present():
 
 
 def test_source_class_buckets():
-    from movieclaw_db.models import LibraryFile
+    from amby_db.models import LibraryFile
 
     def cls(**kw):
         return qoe.source_class(LibraryFile(library_id=1, file_path="/x", **kw))

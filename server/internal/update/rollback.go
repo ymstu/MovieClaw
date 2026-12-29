@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 const (

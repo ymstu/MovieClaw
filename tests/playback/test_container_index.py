@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_playback import container_index as ci
+from amby_playback import container_index as ci
 
 # --- Matroska 拼装 ----------------------------------------------------------------
 
@@ -217,7 +217,7 @@ def test_matroska_truncated_before_cues_is_unsupported_with_clear_reason(tmp_pat
         chapters=[],
     )
     _truncate(path, layout["cluster_abs"][-1] + 100)
-    with caplog.at_level("WARNING", logger="movieclaw_playback.container_index"):
+    with caplog.at_level("WARNING", logger="amby_playback.container_index"):
         assert ci.read_container_index(path) is None
     [message] = [r.getMessage() for r in caplog.records if "读取容器索引失败" in r.getMessage()]
     assert "文件不完整" in message

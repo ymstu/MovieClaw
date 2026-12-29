@@ -1,7 +1,7 @@
 import type { DevicePushState } from "@/lib/api/push";
 import { request } from "@/lib/http";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;

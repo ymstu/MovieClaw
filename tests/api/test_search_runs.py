@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
-from movieclaw_api.services.search_runs import SearchRunKey, SearchRunRegistry
+from amby_api.services.search_runs import SearchRunKey, SearchRunRegistry
 
 
 def _key(keyword: str = "沙丘", **overrides) -> SearchRunKey:

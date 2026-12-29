@@ -8,7 +8,7 @@ import json
 import zipfile
 
 import pytest
-from movieclaw_transcoder_app import ffmpeg_install
+from amby_transcoder_app import ffmpeg_install
 
 
 def make_release(zip_bytes: bytes, *, version: str = "8.1.3-1") -> ffmpeg_install.FFmpegRelease:

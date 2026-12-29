@@ -19,7 +19,7 @@ Apple 三端共用 `MARKETING_VERSION`，所以工程里的版本号是 0.12.0�
 | 产品 | 上次 tag | 代码里现在的版本 | 原因 |
 |---|---|---|---|
 | Mac | `macos-v0.11.0` | 随工程变为 0.12.0，但不打 tag | 唯一的 Mac 文件是调试命令。没有新界面。共用播放引擎有 24p 与远程原盘内存修正，大多数人碰不到。要发的话得先补 `docs/changelog/macos-v0.12.0.md`，再在合并提交上打 `macos-v0.12.0`，且必须赶在下次再改 `MARKETING_VERSION` 之前。 |
-| Apple TV | `tvos-v0.11.0` | 同上 | `MovieClawTV` 零文件变化。同上，可选 tag 是 `tvos-v0.12.0`。 |
+| Apple TV | `tvos-v0.11.0` | 同上 | `AmbyTV` 零文件变化。同上，可选 tag 是 `tvos-v0.12.0`。 |
 | Android TV | `androidtv-v0.7.0` | 仍是 0.7.0 (9) | `apps/android-tv` 无改动。`android-core` 的本地播放只接在手机上。 |
 | Windows | `windows-v0.1.2` | 仍是 0.1.2 | 只有间接依赖 rustls 0.23.45 → 0.23.46 的锁文件。没有界面变化。那些公告多数要打开 Brotli 或 ECH 才碰得到，这一轮不为此发未签名安装包。 |
 | Mac 转码器 | `transcoder-v0.33.1` | 0.33.1 | 0 个文件。握手协议仍是 1。 |

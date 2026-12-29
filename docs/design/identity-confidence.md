@@ -44,7 +44,7 @@
 三处可验证的事实：
 
 1. **`IdentityMatch.confidence` 从未被读过。**`models.py:485` 的注释写着
-   "（观察用）"——grep 全部 `movieclaw_api/` 与 `movieclaw_db/`，零个读取点。
+   "（观察用）"——grep 全部 `amby_api/` 与 `amby_db/`，零个读取点。
    内核算出了"我这次有多确信"，在返回给消费方的那一刻被丢弃。
 2. **监听导入路径不写 `identity_source`。**`ingest.py` 里那个
    `identity_source = "subscription"`（1777 行）是**路由用的局部字符串**，只影响
@@ -640,7 +640,7 @@ shadow 阶段（§10.2）只落**台账**：`identity_doubt` 写进 `library_fil
 `tmdb_id != 自己` 且 `|year − 自己.year| ≤ 1` 且
 `normalize_title(候选.title 或 original_title)` 等于自己的任一别名。
 
-归一化**必须**复用 `movieclaw_matcher.identity.normalize_title`——与匹配内核
+归一化**必须**复用 `amby_matcher.identity.normalize_title`——与匹配内核
 同口径，否则会出现"探测说不歧义、匹配却撞车"的裂缝。
 
 只比 `title` / `original_title` 两个字段，**不拉 `alternative_titles`**：那要给

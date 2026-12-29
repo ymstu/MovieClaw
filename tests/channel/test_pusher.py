@@ -7,12 +7,12 @@ from types import SimpleNamespace
 import httpx
 import openai
 
-from movieclaw_agent import AgentRunner, AgentStartParams
-from movieclaw_agent.events import AgentDone, AgentEvent
-from movieclaw_channel.pusher import StepReplyPusher
-from movieclaw_llm import LlmProviderConfig, LlmRouter, ToolCall
-from movieclaw_llm.protocols.openai_chat import OpenAIChatProtocol
-from movieclaw_llm.providers import get_preset
+from amby_agent import AgentRunner, AgentStartParams
+from amby_agent.events import AgentDone, AgentEvent
+from amby_channel.pusher import StepReplyPusher
+from amby_llm import LlmProviderConfig, LlmRouter, ToolCall
+from amby_llm.protocols.openai_chat import OpenAIChatProtocol
+from amby_llm.providers import get_preset
 
 
 def _collector() -> tuple[list[str], StepReplyPusher]:

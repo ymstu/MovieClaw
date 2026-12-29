@@ -5,10 +5,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from movieclaw_api.services import durable_events
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import DomainEvent, EventConsumer, LibraryFile, MediaItem
-from movieclaw_sdk.events import PLAYBACK_COMPLETED, PLAYBACK_STOPPED, PlaybackCompleted
+from amby_api.services import durable_events
+from amby_db.engine import get_database
+from amby_db.models import DomainEvent, EventConsumer, LibraryFile, MediaItem
+from amby_sdk.events import PLAYBACK_COMPLETED, PLAYBACK_STOPPED, PlaybackCompleted
 
 from .test_playback_sync import client as client
 from .test_playback_sync import snapshot
@@ -20,10 +20,10 @@ def test_event_source_matches_catalog_after_resume_and_later_stop(client, monkey
     item_id = ids[0]
     clock = [datetime(2020, 1, 1, 12, 20)]
     for module in (
-        "movieclaw_api.services.playback.watch",
-        "movieclaw_playback.state",
-        "movieclaw_api.services.playback_sync",
-        "movieclaw_db.models",
+        "amby_api.services.playback.watch",
+        "amby_playback.state",
+        "amby_api.services.playback_sync",
+        "amby_db.models",
     ):
         monkeypatch.setattr(module + ".utcnow", lambda: clock[0])
     season, episode = (1, 2) if kind == "tv" else (0, 0)

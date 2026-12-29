@@ -1,10 +1,10 @@
-## Windows 0.1.0: MovieClaw for Windows gets its own releases
+## Windows 0.1.0: Amby for Windows gets its own releases
 
-MovieClaw for Windows lets you browse and play your MovieClaw library on a Windows 10 or 11 PC, with a built-in player. It needs a MovieClaw server. From this version on it is released on its own, and its version numbers restart at 0.1.0. It also has optional Discover and subscriptions pages, and tells you about new Windows versions.
+Amby for Windows lets you browse and play your Amby library on a Windows 10 or 11 PC, with a built-in player. It needs a Amby server. From this version on it is released on its own, and its version numbers restart at 0.1.0. It also has optional Discover and subscriptions pages, and tells you about new Windows versions.
 
-> ⚠️ **Install this version by hand**: MovieClaw Desktop 1.0.x keeps saying it is up to date and will not offer it. Quit MovieClaw Desktop (closing its window quits it), then download `MovieClaw-Windows-0.1.0-Setup-x64.exe` from https://github.com/movieclaw/MovieClaw/releases/tag/windows-v0.1.0 and run it. Later versions are offered in the app.
+> ⚠️ **Install this version by hand**: Amby Desktop 1.0.x keeps saying it is up to date and will not offer it. Quit Amby Desktop (closing its window quits it), then download `Amby-Windows-0.1.0-Setup-x64.exe` from https://github.com/amby/Amby/releases/tag/windows-v0.1.0 and run it. Later versions are offered in the app.
 >
-> ✅ Same server requirements as MovieClaw Desktop 1.0.4, which shipped with MovieClaw Server 0.37.0.
+> ✅ Same server requirements as Amby Desktop 1.0.4, which shipped with Amby Server 0.37.0.
 
 ### Highlights
 
@@ -48,14 +48,14 @@ A few seconds after it starts, the app checks GitHub for a new Windows version a
 
 ### Moving from an earlier build
 
-Apart from the points below, this version works the same as MovieClaw Desktop 1.0.4.
+Apart from the points below, this version works the same as Amby Desktop 1.0.4.
 
 - **Getting it**: 1.0.x does not update to 0.1.0 by itself; quit it and install by hand as described at the top. The version number is lower than 1.0.4, but this build is newer.
 - **Your data**: The server address, saved accounts and sign-in are kept. Playback settings, Discover and subscriptions switches and recent searches may also carry over.
-- **Name**: The app is now called "MovieClaw" in Windows and "MovieClaw for Windows" under Settings → About. It may install next to "MovieClaw Desktop" instead of replacing it.
+- **Name**: The app is now called "Amby" in Windows and "Amby for Windows" under Settings → About. It may install next to "Amby Desktop" instead of replacing it.
 - **Collections**: The sidebar no longer has a **Collections (合集)** section. The same collections are still cards on Home in the **My libraries (我的媒体库)** row, and on a title's details page under **In collections (所属合集)**.
-- **If you used the installer**: Once the new version works, uninstall MovieClaw Desktop from Windows Settings → Apps. We recommend leaving "delete application data" unchecked, because it may also clear the new version's local settings, such as playback preferences.
-- **If you used the portable version**: Download `MovieClaw-Windows-0.1.0-portable-x64.zip` from the link at the top and unzip it into a new folder. Quit the old version, run `movieclaw-desktop.exe` from the new folder, and once it works, delete the old folder. Your server address and accounts are stored outside the folder and are kept.
+- **If you used the installer**: Once the new version works, uninstall Amby Desktop from Windows Settings → Apps. We recommend leaving "delete application data" unchecked, because it may also clear the new version's local settings, such as playback preferences.
+- **If you used the portable version**: Download `Amby-Windows-0.1.0-portable-x64.zip` from the link at the top and unzip it into a new folder. Quit the old version, run `amby-desktop.exe` from the new folder, and once it works, delete the old folder. Your server address and accounts are stored outside the folder and are kept.
 
 Thanks to @sexyfeifan, who built the Windows client and keeps improving it.
 
@@ -65,11 +65,11 @@ Thanks to @sexyfeifan, who built the Windows client and keeps improving it.
 
 ## Windows 0.1.0：Windows 版有了自己的发布渠道
 
-MovieClaw for Windows 让你在 Windows 10 或 11 电脑上浏览和播放 MovieClaw 媒体库，自带播放器，需要搭配一台 MovieClaw 服务器。从这一版起它单独发布，版本号从 0.1.0 重新开始。它还有可选的发现与订阅页面，有新版时会提示你。
+Amby for Windows 让你在 Windows 10 或 11 电脑上浏览和播放 Amby 媒体库，自带播放器，需要搭配一台 Amby 服务器。从这一版起它单独发布，版本号从 0.1.0 重新开始。它还有可选的发现与订阅页面，有新版时会提示你。
 
-> ⚠️ **这一版需要手动安装**：MovieClaw Desktop 1.0.x 会一直显示已是最新版本，不会提示这次更新。请先退出 MovieClaw Desktop（关掉窗口就会退出），再从 https://github.com/movieclaw/MovieClaw/releases/tag/windows-v0.1.0 下载 `MovieClaw-Windows-0.1.0-Setup-x64.exe` 并运行。之后的新版本 App 会自己提示。
+> ⚠️ **这一版需要手动安装**：Amby Desktop 1.0.x 会一直显示已是最新版本，不会提示这次更新。请先退出 Amby Desktop（关掉窗口就会退出），再从 https://github.com/amby/Amby/releases/tag/windows-v0.1.0 下载 `Amby-Windows-0.1.0-Setup-x64.exe` 并运行。之后的新版本 App 会自己提示。
 >
-> ✅ 对服务器的要求与随 MovieClaw 服务器 0.37.0 发布的 MovieClaw Desktop 1.0.4 相同。
+> ✅ 对服务器的要求与随 Amby 服务器 0.37.0 发布的 Amby Desktop 1.0.4 相同。
 
 ### 本版亮点
 
@@ -113,13 +113,13 @@ App 启动几秒后会到 GitHub 检查有没有 Windows 新版，有就提示�
 
 ### 从旧版迁移
 
-除以下几点外，功能与 MovieClaw Desktop 1.0.4 相同。
+除以下几点外，功能与 Amby Desktop 1.0.4 相同。
 
 - **怎么拿到**：1.0.x 不会自己更新到 0.1.0，请按开头的提示先退出旧版，再手动安装。版本号比 1.0.4 小，但这一版更新。
 - **数据**：服务器地址、已保存的账号和登录状态都会保留。播放设置、发现与订阅的开关和最近搜索也可能一并保留。
-- **名字**：App 在 Windows 里改叫「MovieClaw」，「设置 → 关于」里显示「MovieClaw for Windows」。它可能装在「MovieClaw Desktop」旁边，而不是替换它。
+- **名字**：App 在 Windows 里改叫「Amby」，「设置 → 关于」里显示「Amby for Windows」。它可能装在「Amby Desktop」旁边，而不是替换它。
 - **合集**：侧栏不再有「合集」一节。同样的合集仍是首页「我的媒体库」一行里的卡片，也在影片详情页的「所属合集」里。
-- **用的是安装版**：确认新版能用后，到 Windows「设置 → 应用」里卸载 MovieClaw Desktop。建议卸载时不要勾选删除应用数据，因为这可能连带清掉新版的本机设置，比如播放偏好。
-- **用的是便携版**：从开头的链接下载 `MovieClaw-Windows-0.1.0-portable-x64.zip`，解压到一个新文件夹。退出旧版，运行新文件夹里的 `movieclaw-desktop.exe`，确认能用后删掉旧文件夹。服务器地址和账号存在文件夹之外，会保留。
+- **用的是安装版**：确认新版能用后，到 Windows「设置 → 应用」里卸载 Amby Desktop。建议卸载时不要勾选删除应用数据，因为这可能连带清掉新版的本机设置，比如播放偏好。
+- **用的是便携版**：从开头的链接下载 `Amby-Windows-0.1.0-portable-x64.zip`，解压到一个新文件夹。退出旧版，运行新文件夹里的 `amby-desktop.exe`，确认能用后删掉旧文件夹。服务器地址和账号存在文件夹之外，会保留。
 
 感谢 @sexyfeifan 开发了 Windows 客户端，并持续改进。

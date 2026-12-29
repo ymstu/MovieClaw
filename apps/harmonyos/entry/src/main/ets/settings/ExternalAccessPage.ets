@@ -5,7 +5,7 @@ import { AppNavBar } from '../common/AppNavBar';
 import { AppFooter } from '../common/AppFooter';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppConfigPayload, AppConfigView, WebPortPayload } from '../api/Models';
 import { SpatialMaterial } from '../common/SpatialMaterial';
 
@@ -55,7 +55,7 @@ export struct ExternalAccessPage {
   @Local private busy: boolean = false;
   @Local private editorError: string = '';
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -68,7 +68,7 @@ export struct ExternalAccessPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -173,7 +173,7 @@ export struct ExternalAccessPage {
 
   /** 保存外部访问地址（保存即生效） */
   private async saveUrl(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -220,7 +220,7 @@ export struct ExternalAccessPage {
 
   /** 保存端口（0 = 清除设置、恢复默认）；改完提示新端口（同 iOS `onSaved`） */
   private async savePort(target: number): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const config: AppConfigView | null = this.config;
     if (api === null || config === null || this.busy) {
       return;

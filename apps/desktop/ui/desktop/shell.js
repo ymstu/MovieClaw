@@ -132,7 +132,7 @@ window.DesktopUpdates = {
       dialog = document.createElement('dialog'); dialog.id = 'desktopUpdateDialog'; dialog.className = 'desktop-update-dialog';
       dialog.addEventListener('close', () => dialog.remove(), { once: true }); document.body.append(dialog); dialog.showModal();
     }
-    const locale = window.MovieClawI18n?.getLocale() || '';
+    const locale = window.AmbyI18n?.getLocale() || '';
     if (dialog.dataset.phase !== this.phase || dialog.dataset.locale !== locale) {
       dialog.dataset.phase = this.phase; dialog.dataset.locale = locale; dialog.replaceChildren();
       const title = document.createElement('h2');
@@ -205,12 +205,12 @@ window.DesktopUpdates = {
   },
 };
 
-window.MovieClawI18n?.onChange(() => {
+window.AmbyI18n?.onChange(() => {
   if (document.getElementById('desktopUpdateDialog')) window.DesktopUpdates.render();
 });
 
 window.DesktopUpdates.eventsReady = window.__TAURI__?.event?.listen ? Promise.all([
   window.__TAURI__.event.listen('update_available', event => window.DesktopUpdates.show({ ...event.payload, has_update: true })),
   window.__TAURI__.event.listen('update_check_result', event => window.DesktopUpdates.show(event.payload)),
-  window.__TAURI__.event.listen('movieclaw:update-progress', event => window.DesktopUpdates.onProgress(event.payload)),
+  window.__TAURI__.event.listen('amby:update-progress', event => window.DesktopUpdates.onProgress(event.payload)),
 ].map(promise => promise.catch(() => null))) : Promise.resolve();

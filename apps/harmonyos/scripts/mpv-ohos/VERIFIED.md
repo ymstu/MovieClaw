@@ -1,7 +1,7 @@
 # 播放器（libmpv）验收记录
 
 日期：2026-10-27 凌晨（自动验收） · 设备：Pura X View 模拟器（HarmonyOS 7.0.0, 1320×2232）
-服务端：局域网 MovieClaw 实例（地址与库规模略去）
+服务端：局域网 Amby 实例（地址与库规模略去）
 
 ## 结论
 
@@ -47,7 +47,7 @@
 ### A. 构建/加载层（scripts/mpv-ohos/）
 1. libmpv SONAME `libmpv.so.2` 与 HAP 打包名不符 → NAPI 模块加载失败。
    `patchelf --set-soname libmpv.so`。
-2. 应用命名空间无 libz.so.1 → zlib 改挂私有名 `libmovieclaw_z.so` 随 HAP 打包。
+2. 应用命名空间无 libz.so.1 → zlib 改挂私有名 `libamby_z.so` 随 HAP 打包。
 3. fork 引用不存在的 `vo_ohcodec.c/vo_ohcodec_osd.c`、漏提交 `ohos_surface_size` 成员、
    `ff_ohcodec_discard_buffer` 符号错位 → 4 个幂等补丁（patches/）。
 
@@ -166,7 +166,7 @@ fps 统计 + `ReporterHmi: displayWH[3840x2160], bitDepth 10, frameFreeze 0`）�
 | `PlayerPage.ets` | StatsSheet 判定区两分支各加「本机解码」「解码规格」行（id `player-diag-decode`/`player-diag-spec`） |
 | 测试证据 | decode 事件进 `PlaybackTestProbe.record('decode', ...)`（需 mcPlaybackTest caseId） |
 
-验证：arkts_check 0 问题；devecocli build 成功（libmovieclaw_mpv.so 已含
+验证：arkts_check 0 问题；devecocli build 成功（libamby_mpv.so 已含
 `video-params/pixelformat`/`video-format` 观测串）。重复 id 警告为 if/else
 互斥分支既有模式（同 `player-engine`），无运行时影响。
 

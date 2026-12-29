@@ -17,10 +17,10 @@ const DOMAIN = 0x0000;
  */
 export default class WorkNotifyExtensionAbility extends WorkSchedulerExtensionAbility {
   onWorkStart(work: workScheduler.WorkInfo): void {
-    hilog.info(DOMAIN, 'MovieClaw', '通知延迟任务触发 workId=%{public}d', work.workId);
+    hilog.info(DOMAIN, 'Amby', '通知延迟任务触发 workId=%{public}d', work.workId);
     NotifyCenter.shared().pollFromExtension(this.context)
       .catch((error: BusinessError): void => {
-        hilog.warn(DOMAIN, 'MovieClaw', '通知轮询失败：%{public}s', `${error}`);
+        hilog.warn(DOMAIN, 'Amby', '通知轮询失败：%{public}s', `${error}`);
       });
   }
 

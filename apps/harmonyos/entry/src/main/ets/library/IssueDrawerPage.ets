@@ -7,7 +7,7 @@ import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
 import { HandoffCenter, runHandoff, handoffMessage, HandoffResult } from '../settings/HandoffCenter';
 import { ChatParams } from '../agent/ChatParams';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls } from '../common/ImageUrls';
 import {
@@ -241,14 +241,14 @@ export struct IssueDrawerPage {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -483,7 +483,7 @@ export struct IssueDrawerPage {
   }
 
   private async runIgnoreAll(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -507,7 +507,7 @@ export struct IssueDrawerPage {
    * 会话页还没做，所以把工单内容摊出来给用户看（也知道自己交出去了什么）。
    */
   private async handoff(kind: string, ref: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.handoffBusy) {
       return;
     }
@@ -605,7 +605,7 @@ export struct IssueDrawerPage {
         this.load();
         this.startPoll();
         // 有没有接入模型：没接入就整个不渲染「交给 AI 分析」（同 iOS）
-        const api: MovieClawApi | null = this.api();
+        const api: AmbyApi | null = this.api();
         if (api !== null) {
           HandoffCenter.ensureChecked(api).then((ok: boolean): void => {
             this.handoffAvailable = ok;
@@ -1040,7 +1040,7 @@ struct UnidentifiedGroupRow {
   @Local private panelSeed: IssueClaimSeed | null = null;
   @Local private showsReason: boolean = false;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -1083,7 +1083,7 @@ struct UnidentifiedGroupRow {
     }
     const payload: ClaimBatchPayload = { file_ids: fileIds, title_ref: ref };
     await this.issueRun(async (): Promise<void> => {
-      const api: MovieClawApi | null = this.api();
+      const api: AmbyApi | null = this.api();
       if (api === null) {
         return;
       }
@@ -1095,7 +1095,7 @@ struct UnidentifiedGroupRow {
   private async rescan(): Promise<void> {
     const libraryId: number = this.group.library_id;
     await this.issueRun(async (): Promise<void> => {
-      const api: MovieClawApi | null = this.api();
+      const api: AmbyApi | null = this.api();
       if (api === null) {
         return;
       }
@@ -1114,7 +1114,7 @@ struct UnidentifiedGroupRow {
         fileIds.push(file.id);
       }
       await this.issueRun(async (): Promise<void> => {
-        const api: MovieClawApi | null = this.api();
+        const api: AmbyApi | null = this.api();
         if (api === null) {
           return;
         }
@@ -1487,7 +1487,7 @@ export struct IssueClaimConfirmPanel {
   private async loadDetail(): Promise<void> {
     this.detail = null;
     this.failed = false;
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.failed = true;
       return;
@@ -1734,7 +1734,7 @@ export struct IssueClaimSearchPanel {
     if (q.length === 0 || this.searching || this.idOnly()) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -1931,7 +1931,7 @@ struct ReviewGroupRow {
     this.onBusyChanged(true);
     this.errorMessage = '';
     try {
-      const api: MovieClawApi | null = AppModel.shared.api;
+      const api: AmbyApi | null = AppModel.shared.api;
       if (api !== null) {
         await api.libraryIdentificationResolveReview({
           file_ids: this.group.file_ids,
@@ -2082,7 +2082,7 @@ struct IgnoredGroupRow {
     this.onBusyChanged(true);
     this.errorMessage = '';
     try {
-      const api: MovieClawApi | null = AppModel.shared.api;
+      const api: AmbyApi | null = AppModel.shared.api;
       if (api !== null) {
         const fileIds: number[] = [];
         for (const file of this.group.files) {

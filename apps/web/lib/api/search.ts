@@ -12,7 +12,7 @@ import type { LibraryItem } from "@/lib/api/libraries";
 import type { SearchCategoryLabelKey, SearchScope, SearchTab, TorrentCategory } from "@/lib/categories";
 import type { MediaSource } from "@/lib/media-types";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -25,7 +25,7 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
 }
 
 /**
- * 数据扩充层从标题/副标题推导的结构化属性（见 movieclaw_enrich.TorrentAttrs）。
+ * 数据扩充层从标题/副标题推导的结构化属性（见 amby_enrich.TorrentAttrs）。
  *
  * 全部字段"提取不到即空值"：标量为 null、列表为空数组，展示时按需隐藏。
  * complete 三态：true=明确标注全集，null=没有标注（不等于"不是全集"）。
@@ -70,7 +70,7 @@ export interface TorrentAttrs {
 }
 
 /**
- * 搜索命中的单条种子（见 movieclaw_api.schemas.search.TorrentHit）。
+ * 搜索命中的单条种子（见 amby_api.schemas.search.TorrentHit）。
  *
  * 是 tracker TorrentListItem 的字段 + 来源站点标识 + 扩充属性。字段大多可选：
  * 解析不到即为空/0/默认值，前端展示时需容忍缺省。

@@ -7,7 +7,7 @@
 import { KeyCode } from '@kit.InputKit';
 import { AppModel } from '../../common/AppModel';
 import { ImageUrls } from '../../common/ImageUrls';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   CollectionView,
   FavoriteItemView,
@@ -219,7 +219,7 @@ export struct TvHomePage {
 
   /** 焦点停稳 2s 后拉取高光预告段并在背景无感淡入播放 */
   private async startPreview(key: string): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const src: TvStageSource | null = this.stageSourceByKey(key);
     if (api === null || src === null || this.previewDone.has(src.itemId)) {
       return;
@@ -286,7 +286,7 @@ export struct TvHomePage {
   // MARK: - 加载
 
   private async reload(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -337,7 +337,7 @@ export struct TvHomePage {
     return out;
   }
 
-  private async loadGenres(api: MovieClawApi): Promise<void> {
+  private async loadGenres(api: AmbyApi): Promise<void> {
     const kinds: string[] = [];
     for (const row of this.rows) {
       if (row.kind instanceof GenresKind) {
@@ -594,7 +594,7 @@ export struct TvHomePage {
   }
 
   private async markUpNextPlayed(item: UpNextItemView): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

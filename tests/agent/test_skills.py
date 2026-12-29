@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from movieclaw_agent.skills import (
+from amby_agent.skills import (
     MAX_INVOCATION_BODY_CHARS,
     MAX_INVOCATIONS_PER_MESSAGE,
     Skill,
@@ -63,7 +63,7 @@ def test_recurses_into_grouping_folders(tmp_path: Path) -> None:
 def test_missing_description_rejected(tmp_path: Path, caplog) -> None:
     write_skill(tmp_path, "no-desc", None)
     write_skill(tmp_path, "ok", "有描述")
-    with caplog.at_level(logging.WARNING, logger="movieclaw_agent.skills"):
+    with caplog.at_level(logging.WARNING, logger="amby_agent.skills"):
         skills = scan_skills(tmp_path, "user")
     assert [s.name for s in skills] == ["ok"]
     assert any("description" in r.message for r in caplog.records)
@@ -102,7 +102,7 @@ def test_user_overrides_builtin_with_info_log(tmp_path: Path, caplog) -> None:
     user, builtin = tmp_path / "user", tmp_path / "builtin"
     user_path = write_skill(user, "writer", "用户版")
     write_skill(builtin, "writer", "内置版")
-    with caplog.at_level(logging.INFO, logger="movieclaw_agent.skills"):
+    with caplog.at_level(logging.INFO, logger="amby_agent.skills"):
         skills = discover_skills(user, builtin)
     assert len(skills) == 1
     assert skills[0].scope == "user"
@@ -126,7 +126,7 @@ def test_same_layer_duplicate_warns_first_wins(tmp_path: Path, caplog) -> None:
     user = tmp_path / "user"
     write_skill(user, "a-dir", "先发现", name="dup")
     write_skill(user, "b-dir", "后发现", name="dup")
-    with caplog.at_level(logging.WARNING, logger="movieclaw_agent.skills"):
+    with caplog.at_level(logging.WARNING, logger="amby_agent.skills"):
         skills = discover_skills(user, tmp_path / "absent")
     assert len(skills) == 1
     assert skills[0].description == "先发现"
@@ -171,7 +171,7 @@ def test_fragment_warns_when_oversized(tmp_path: Path, caplog) -> None:
         )
         for i in range(60)
     ]
-    with caplog.at_level(logging.WARNING, logger="movieclaw_agent.skills"):
+    with caplog.at_level(logging.WARNING, logger="amby_agent.skills"):
         fragment = build_skills_fragment(skills, tmp_path)
     assert fragment is not None  # 只警告不截断
     assert any("常驻开销" in r.message for r in caplog.records)

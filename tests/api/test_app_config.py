@@ -5,16 +5,16 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import app_config
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.playback import remote_config
-from movieclaw_api.settings.remote_transcode import (
+from amby_api.core.config import get_settings
+from amby_api.services import app_config
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.playback import remote_config
+from amby_api.settings.remote_transcode import (
     DEFAULT_REMOTE_TRANSCODE_MAX_ARTIFACT_BYTES,
     MAX_REMOTE_TRANSCODE_ARTIFACT_BYTES,
 )
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 
 @pytest.fixture
@@ -23,16 +23,16 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     # 端口设置文件指到临时目录：它是「对外端口」的事实源，绝不能写到仓库的 data/
-    monkeypatch.setenv("MOVIECLAW_WEB_PORT_FILE", str(tmp_path / "config" / "web-port"))
-    monkeypatch.delenv("MOVIECLAW_WEB_PORT", raising=False)
-    monkeypatch.delenv("MOVIECLAW_CODE_SOURCE", raising=False)
+    monkeypatch.setenv("AMBY_WEB_PORT_FILE", str(tmp_path / "config" / "web-port"))
+    monkeypatch.delenv("AMBY_WEB_PORT", raising=False)
+    monkeypatch.delenv("AMBY_CODE_SOURCE", raising=False)
     get_settings.cache_clear()
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
     remote_config.reset_remote_transcode_config()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -88,7 +88,7 @@ def test_remote_transcode_config_ignores_system_external_url(client):
     """
     client.put(
         "/api/v1/app/config",
-        json={"external_url": "https://nas.example.com/movieclaw/"},
+        json={"external_url": "https://nas.example.com/amby/"},
     )
 
     initial = client.get("/api/v1/transcode-worker/config")
@@ -233,10 +233,10 @@ def test_remote_transcode_rejects_artifact_limit_above_worker_cap(client):
 def test_legacy_remote_env_is_ignored(client, monkeypatch):
     """远程转码只读取网页配置，旧环境变量不再改变运行状态。"""
     remote_config.reset_remote_transcode_config()
-    monkeypatch.setenv("MOVIECLAW_REMOTE_TRANSCODE_ENABLED", "true")
-    monkeypatch.setenv("MOVIECLAW_REMOTE_TRANSCODE_WORKER_TOKEN", "legacy-token")
-    monkeypatch.setenv("MOVIECLAW_REMOTE_TRANSCODE_BASE_URL", "https://legacy.example.com")
-    monkeypatch.setenv("MOVIECLAW_REMOTE_TRANSCODE_MAX_ARTIFACT_BYTES", "3")
+    monkeypatch.setenv("AMBY_REMOTE_TRANSCODE_ENABLED", "true")
+    monkeypatch.setenv("AMBY_REMOTE_TRANSCODE_WORKER_TOKEN", "legacy-token")
+    monkeypatch.setenv("AMBY_REMOTE_TRANSCODE_BASE_URL", "https://legacy.example.com")
+    monkeypatch.setenv("AMBY_REMOTE_TRANSCODE_MAX_ARTIFACT_BYTES", "3")
     get_settings.cache_clear()
 
     response = client.get("/api/v1/transcode-worker/config")
@@ -307,7 +307,7 @@ def test_graceful_exit_falls_back_to_sigterm(monkeypatch):
 @pytest.fixture
 def managed(monkeypatch):
     """伪装成「前端由容器入口托管」的部署（entrypoint 会导出这个变量）。"""
-    monkeypatch.setenv("MOVIECLAW_CODE_SOURCE", "baseline")
+    monkeypatch.setenv("AMBY_CODE_SOURCE", "baseline")
 
 
 @pytest.fixture
@@ -324,12 +324,12 @@ def test_config_view_reports_default_port(client):
     assert data["web_port_source"] == "default"
     assert data["web_port_default"] == 3000
     assert data["web_port_rejected"] is None
-    # 测试环境没有 MOVIECLAW_CODE_SOURCE = 非容器入口托管，不给改
+    # 测试环境没有 AMBY_CODE_SOURCE = 非容器入口托管，不给改
     assert data["web_port_configurable"] is False
 
 
 def test_config_view_reports_env_port(client, monkeypatch):
-    monkeypatch.setenv("MOVIECLAW_WEB_PORT", "8096")
+    monkeypatch.setenv("AMBY_WEB_PORT", "8096")
     data = client.get("/api/v1/app/config").json()["data"]
     assert (data["web_port"], data["web_port_source"]) == (8096, "env")
 
@@ -378,7 +378,7 @@ def test_clear_port_restores_default(client, managed, no_restart):
 
 def test_saving_same_port_does_not_restart(client, managed, no_restart, monkeypatch):
     """清掉设置后回落值恰好等于当前端口时不该重启——重启是纯粹的打扰。"""
-    monkeypatch.setenv("MOVIECLAW_WEB_PORT", "8096")
+    monkeypatch.setenv("AMBY_WEB_PORT", "8096")
     client.put("/api/v1/app/port", json={"port": 8096})
     assert no_restart == []  # setting 与 env 同值，生效端口没变
 
@@ -397,7 +397,7 @@ def test_rejected_port_is_surfaced_and_cleared_on_save(client, managed, no_resta
 
 def test_port_reset_target_respects_environment_override(client, managed, no_restart, monkeypatch):
     """清除设置会回到环境端口，恢复提示不能把固定默认值当成实际目标。"""
-    monkeypatch.setenv("MOVIECLAW_WEB_PORT", "18880")
+    monkeypatch.setenv("AMBY_WEB_PORT", "18880")
     initial = client.get("/api/v1/app/config").json()["data"]
     assert initial["web_port_default"] == 3000
     assert initial["web_port_reset_target"] == 18880

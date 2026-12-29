@@ -2,10 +2,10 @@
 
 from types import SimpleNamespace
 
-from movieclaw_api.api.routes.scheduled_tasks import _view
-from movieclaw_api.i18n import use_locale
-from movieclaw_db.models.scheduled_task import TriggerType
-from movieclaw_scheduler.registry import TaskDefinition, get_task
+from amby_api.api.routes.scheduled_tasks import _view
+from amby_api.i18n import use_locale
+from amby_db.models.scheduled_task import TriggerType
+from amby_scheduler.registry import TaskDefinition, get_task
 
 from . import test_scheduled_tasks_api as scheduled
 

@@ -21,11 +21,11 @@ stack = ai.stack
 
 
 async def _seed_recycle(database_url, movie_lib, tv_lib, movies, tv, offset):
-    from movieclaw_api.i18n.stored import reference, stored_fields
-    from movieclaw_api.services.library.recycle import recycle_file
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaEpisode, MediaItem, utcnow
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_api.i18n.stored import reference, stored_fields
+    from amby_api.services.library.recycle import recycle_file
+    from amby_db.engine import Database
+    from amby_db.models import FileSource, LibraryFile, MediaEpisode, MediaItem, utcnow
+    from amby_db.repositories.library_repo import LibraryRepository
 
     database = Database(database_url)
     try:
@@ -136,8 +136,8 @@ async def _seed_recycle(database_url, movie_lib, tv_lib, movies, tv, offset):
 
 
 async def _remove_test_child_record(database_url, child_id):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import LibraryFile
+    from amby_db.engine import Database
+    from amby_db.models import LibraryFile
 
     database = Database(database_url)
     try:
@@ -227,7 +227,7 @@ def test_recycle_restore_selection_guard_and_retry(stack, browser, theme_id, wid
         _snapshot(page, shots / f"{theme_id}-{width}-{name}.png")
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute(
                 "SELECT id,file_path,state,trash_context FROM library_file ORDER BY id"
             ).fetchall()
@@ -299,10 +299,10 @@ def test_recycle_restore_selection_guard_and_retry(stack, browser, theme_id, wid
     # Recycle the protected folder again through the mechanism to exercise the actual purge guard.
     # Other files stay restored; the movie remains in Trash.
     async def retrash():
-        from movieclaw_api.i18n.stored import reference
-        from movieclaw_api.services.library.recycle import recycle_file
-        from movieclaw_db.engine import Database
-        from movieclaw_db.models import LibraryFile
+        from amby_api.i18n.stored import reference
+        from amby_api.services.library.recycle import recycle_file
+        from amby_db.engine import Database
+        from amby_db.models import LibraryFile
 
         database = Database(stack["database_url"])
         try:

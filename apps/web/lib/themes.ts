@@ -85,7 +85,7 @@ export const DEFAULT_THEME_ID = "silver";
  */
 export const PHONE_THEME_QUERY = "(max-width: 767px), (pointer: coarse) and (max-height: 500px)";
 
-/** 主题 id 的写法（= 插件 id 的规则，src/movieclaw_api/plugins/packages.py 的 _ID）。 */
+/** 主题 id 的写法（= 插件 id 的规则，src/amby_api/plugins/packages.py 的 _ID）。 */
 const THEME_ID_PATTERN = /^[a-z][a-z0-9-]{1,38}[a-z0-9]$/;
 
 /**

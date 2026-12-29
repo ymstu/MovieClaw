@@ -3,7 +3,7 @@ import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppNavBar } from '../common/AppNavBar';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { LogContent, LogDay, LogDayList } from '../api/Models';
 import { SpatialMaterial } from '../common/SpatialMaterial';
 
@@ -133,14 +133,14 @@ export struct LogsSection {
     this.stopPoll();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -168,7 +168,7 @@ export struct LogsSection {
    * @param silent  true = 轮询触发的静默刷新：不闪 loading、失败不打扰；有新日志时按跟随状态滚入或记账
    */
   private async loadDay(loadAll: boolean, silent: boolean = false): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.activeDay.length === 0) {
       return;
     }

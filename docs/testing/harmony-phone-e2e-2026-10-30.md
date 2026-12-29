@@ -5,7 +5,7 @@
 ## 环境与范围
 
 - DevEco ARM64-v8a 模拟器，HarmonyOS API 24；使用真实 ARM64 MPV 库，不是 x86 桩。
-- 手机应用 `io.movieclaw.HUAWEI`，debug HAP；NAS 为用户提供的局域网部署，使用已登录账号。
+- 手机应用 `io.amby.HUAWEI`，debug HAP；NAS 为用户提供的局域网部署，使用已登录账号。
 - 读取两个媒体库的 894 个条目，共 11,358 个在库文件。按容器、视频编码、HDR 类型、位深、音频编码组合选择 144 个代表样本；另外选择 57 个音频编码/profile/声道组合并显式选轨。
 - 这是逐种格式的代表样本覆盖，不是逐一完整播放 11,358 个文件。每个成功样本包含实际起播、持续进度、画面截图、暂停、向后定位约 30 秒、恢复及退出路径。逐项 dispose 标记表示宿主开始清理，不单独证明 native 释放完成；最终再检查音频输出与 NAS 活动会话。
 - 真实 UiTest 另外检查控件点击、详情、导航；矩阵入口仅代替媒体库选片，使用同一个播放页面、服务端会话及真实内核。
@@ -98,7 +98,7 @@ AVPlayer 原片成对起播缓冲事件的中位数为 106 ms（29 项），NAS 
 - `format-020`（文件 12922）只有 341 秒且无音轨，实际为无声版权提示片段；`format-038` 的 NAS 元数据同样无音轨，服务端交付为纯视频。两项只计视频链路验证，不计声音验证。
 
 - `format-119`（文件 21365）：NAS 元数据缺少视频编码、时长及音轨；NAS 转码读取返回 EBML header parsing failed，无法建立可播放会话。保留为失败项，不计为手机内核验证通过，也不以替换样本消除失败记录。
-- 当前 NAS 活动页把鸿蒙 User-Agent 识别为 MovieClaw Web；客户端已经发送 HarmonyOS User-Agent，仓库中的服务端平台识别表尚未包含 HarmonyOS。此项影响活动名称显示，未在本次手机编码范围内改动 NAS 服务端。
+- 当前 NAS 活动页把鸿蒙 User-Agent 识别为 Amby Web；客户端已经发送 HarmonyOS User-Agent，仓库中的服务端平台识别表尚未包含 HarmonyOS。此项影响活动名称显示，未在本次手机编码范围内改动 NAS 服务端。
 
 ## 退出与环境记录
 
@@ -114,7 +114,7 @@ AVPlayer 原片成对起播缓冲事件的中位数为 106 ms（29 项），NAS 
 - [格式首轮时延与交付路径](harmony-phone-e2e-2026-10-30/formats-initial-results.csv)、[音轨首轮记录](harmony-phone-e2e-2026-10-30/audio-results.csv)、[音轨最终结论](harmony-phone-e2e-2026-10-30/audio-outcomes.csv)。
 - [高码率原片结果](harmony-phone-e2e-2026-10-30/stress-original-final-results.csv)、[最终资源检查](harmony-phone-e2e-2026-10-30/resource-final.json)。
 - [构建批次](harmony-phone-e2e-2026-10-30/build-epochs.json)、[样本清单](harmony-phone-e2e-2026-10-30/matrix.json)、[音轨清单](harmony-phone-e2e-2026-10-30/audio-matrix.json)。
-- 大体积截图、脱敏事件、音频快照和复现日志归档在工作区 `.tmp-uidev/harmony-player-e2e-2026-10-30/`（git 忽略）；临时原始目录为 `/tmp/movieclaw-harmony-e2e/`。凭证、cookie、签名媒体 URL 和含开发配置的 HAP 不进入报告归档。
+- 大体积截图、脱敏事件、音频快照和复现日志归档在工作区 `.tmp-uidev/harmony-player-e2e-2026-10-30/`（git 忽略）；临时原始目录为 `/tmp/amby-harmony-e2e/`。凭证、cookie、签名媒体 URL 和含开发配置的 HAP 不进入报告归档。
 
 真机音画质量、HDR 色彩、温升耗电、来电与后台、Pad/车机仍需对应设备验证；此次模拟器测试不替代这些验收。
 

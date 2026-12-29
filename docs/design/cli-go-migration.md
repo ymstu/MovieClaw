@@ -1,6 +1,6 @@
 # mclaw CLI 迁移到 Go 的实施计划
 
-> 结论先行：**新建顶层 `cli/` 作为独立 Go module，一次性替换 `src/movieclaw_cli`**。
+> 结论先行：**新建顶层 `cli/` 作为独立 Go module，一次性替换 `src/amby_cli`**。
 > 迁移的第一步不是写 Go，而是**切断服务端对 CLI 包的运行时依赖**——那是当前
 > 架构里唯一一处让「换语言」变成「动服务端」的耦合。
 >
@@ -37,10 +37,10 @@
 
 | 谁 | 依赖什么 | 处理 |
 |---|---|---|
-| `movieclaw_api/services/mclaw_tool.py` | `import movieclaw_cli`（load_baseline / iter_operations / is_generable / DOMAIN_HELP / CliError） | **Stage 0 先切断**：新增 `services/spec_catalog.py` 直接读 spec.json |
-| `movieclaw_agent/tools/mclaw.py` | `sys.executable -m movieclaw_cli` 起子进程 | Stage 4 改为执行 mclaw 二进制 |
-| `Dockerfile` | 现场导出 spec 到 `src/movieclaw_cli/data/` | Stage 4 增加 go-builder 阶段 |
-| `scripts/build-release-artifacts.sh`、`app_update.py:_validate_layout` | 产物布局含 `backend/src/movieclaw_cli/data/spec.json` | Stage 4 改布局，产物带双架构二进制 |
+| `amby_api/services/mclaw_tool.py` | `import amby_cli`（load_baseline / iter_operations / is_generable / DOMAIN_HELP / CliError） | **Stage 0 先切断**：新增 `services/spec_catalog.py` 直接读 spec.json |
+| `amby_agent/tools/mclaw.py` | `sys.executable -m amby_cli` 起子进程 | Stage 4 改为执行 mclaw 二进制 |
+| `Dockerfile` | 现场导出 spec 到 `src/amby_cli/data/` | Stage 4 增加 go-builder 阶段 |
+| `scripts/build-release-artifacts.sh`、`app_update.py:_validate_layout` | 产物布局含 `backend/src/amby_cli/data/spec.json` | Stage 4 改布局，产物带双架构二进制 |
 | `tests/cli/*`（2428 行） | 测 Python 实现 | Stage 5 退役，行为契约由 Go 测试与共享快照承接 |
 
 ---
@@ -49,12 +49,12 @@
 
 仓库已经是多语言 monorepo，约定是**一门语言一个顶层目录**：`src/` = Python、
 `apps/` = 前端、`macos/` = Swift。Go 按同一约定新开顶层 `cli/`，module 根在
-`cli/` 而不是仓库根——与 `macos/MovieClawTranscoder/Package.swift` 的隔离方式一致，
+`cli/` 而不是仓库根——与 `macos/AmbyTranscoder/Package.swift` 的隔离方式一致，
 `go build ./...` 不会扫到无关目录。
 
 ```
 cli/
-├── go.mod                       module github.com/movieclaw/movieclaw/cli （go 1.24）
+├── go.mod                       module github.com/amby/amby/cli （go 1.24）
 ├── .goreleaser.yaml             多平台构建与分发
 ├── cmd/mclaw/main.go            唯一入口：装配 root 命令、全局标志、退出码收口
 ├── internal/
@@ -109,9 +109,9 @@ var baselineSpec []byte
 
 装载优先级（`internal/spec`）：
 
-1. `MOVIECLAW_SPEC_FILE` 指定的文件 —— **镜像内走这条**：服务端在镜像构建时
+1. `AMBY_SPEC_FILE` 指定的文件 —— **镜像内走这条**：服务端在镜像构建时
    现场导出 spec，二进制读它，保证与镜像内代码严格同版；
-2. `~/.cache/movieclaw/spec-<server>.json` —— 偏斜刷新写入的缓存；
+2. `~/.cache/amby/spec-<server>.json` —— 偏斜刷新写入的缓存；
 3. `//go:embed` 的内置基线 —— 远程独立安装的用户走这条，断网也有完整命令树。
 
 这样既保住「单文件二进制」对外发行的卖点，也保住镜像内「spec 与代码零偏斜」的
@@ -159,12 +159,12 @@ Python 版靠自定义 `click.Group.resolve_command`。cobra 的等价做法：�
 `load_baseline` / `iter_operations` / `is_generable` 做的是**读 spec.json**，
 与「命令行客户端」没有关系。
 
-- 新增 `src/movieclaw_api/services/spec_catalog.py`：读 spec、迭代 operation、
+- 新增 `src/amby_api/services/spec_catalog.py`：读 spec、迭代 operation、
   判定是否进命令树、给出域清单（约 80 行）；
-- `services/mclaw_tool.py` 改为依赖它，删掉三处 `movieclaw_cli` import；
+- `services/mclaw_tool.py` 改为依赖它，删掉三处 `amby_cli` import；
 - `CliError` 的捕获改为本地异常类型。
 
-**验收**：`grep -rn "movieclaw_cli" src/movieclaw_api src/movieclaw_agent` 只剩
+**验收**：`grep -rn "amby_cli" src/amby_api src/amby_agent` 只剩
 子进程调用那一处；`tests/api/test_agent.py` 的工具描述快照测试不变绿。
 
 这一步**即便 Go 迁移中途放弃也应当保留**——它单独就让架构更干净。
@@ -211,9 +211,9 @@ Python 版靠自定义 `click.Group.resolve_command`。cobra 的等价做法：�
 | 改动 | 位置 |
 |---|---|
 | Dockerfile 增加 `go-builder` 阶段，二进制装到 `/usr/local/bin/mclaw` | `Dockerfile` |
-| Agent 工具改执行二进制（`MOVIECLAW_CLI_BIN`，默认 `/usr/local/bin/mclaw`） | `src/movieclaw_agent/tools/mclaw.py` |
+| Agent 工具改执行二进制（`AMBY_CLI_BIN`，默认 `/usr/local/bin/mclaw`） | `src/amby_agent/tools/mclaw.py` |
 | 发版流程新增 cli 作业，由 GoReleaser 出六平台产物附到 Release | `.github/workflows/release.yml`、`cli/.goreleaser.yaml` |
-| 基线 spec 搬到 `src/movieclaw_api/data/`，一次导出写两处 | `scripts/export-spec.sh`、`services/spec_catalog.py`、`app_update.py:_validate_layout` |
+| 基线 spec 搬到 `src/amby_api/data/`，一次导出写两处 | `scripts/export-spec.sh`、`services/spec_catalog.py`、`app_update.py:_validate_layout` |
 | CI 增加 Go lane（`go vet` / `golangci-lint` / `go test`），与既有 Swift lane 同构 | `.github/workflows/ci.yml` |
 
 **Dockerfile 的阶段顺序**是这一步的关键：spec 必须先由 Python 侧导出，再进
@@ -224,11 +224,11 @@ go-builder 编译，否则内嵌基线与镜像代码不同版。
 
 ### Stage 5 —— 退役 Python CLI
 
-删除 `src/movieclaw_cli/`、`packaging/cli/`、`tests/cli/`（快照文件迁到
+删除 `src/amby_cli/`、`packaging/cli/`、`tests/cli/`（快照文件迁到
 `cli/testdata/`）、根 `pyproject.toml` 的 `mclaw` entry point 与 click 依赖。
 `scripts/install-cli.sh` 改为下载 GoReleaser 产物，并**补上 `install-cli.ps1`**。
 
-**验收**：`grep -rn "movieclaw_cli"` 只剩讲历史的注释；干净机器上一行安装跑通；
+**验收**：`grep -rn "amby_cli"` 只剩讲历史的注释；干净机器上一行安装跑通；
 Windows 一行安装跑通；`pyproject.toml` 少掉 click 依赖（`runtime-version` 再 +1）。
 
 Python 侧的命令面守护测试（命令树快照、豁免端点清单、域帮助覆盖、参数不与内置

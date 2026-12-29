@@ -10,7 +10,7 @@ client = mcp_fixture.client
 
 
 def _raw_config():
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     async def read():
         async with get_database().session() as session:
@@ -86,7 +86,7 @@ def test_self_check_messages_keep_protocol_surface_and_stored_config(client):  #
 
 
 def test_unknown_self_check_failure_is_not_translated(client, monkeypatch):  # noqa: F811
-    import movieclaw_mcp.server as server
+    import amby_mcp.server as server
 
     created = client.post(
         "/api/v1/mcp/endpoints",

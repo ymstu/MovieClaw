@@ -1,5 +1,5 @@
 /**
- * MovieClaw 后端 API 客户端（插件侧）。
+ * Amby 后端 API 客户端（插件侧）。
  *
  * 说明：
  * - 所有插件侧接口都需带 `Authorization: Bearer <token>` 与 `Accept-Language: <effectiveLocale>`。

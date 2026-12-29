@@ -22,26 +22,26 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/buildinfo"
-	"github.com/movieclaw/movieclaw/server/internal/config"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/pan115"
-	"github.com/movieclaw/movieclaw/server/internal/panquark"
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/scheduler"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/update"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/buildinfo"
+	"github.com/amby/amby/server/internal/config"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/pan115"
+	"github.com/amby/amby/server/internal/panquark"
+	"github.com/amby/amby/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/scheduler"
+	"github.com/amby/amby/server/internal/settings"
+	"github.com/amby/amby/server/internal/update"
 
-	"github.com/movieclaw/movieclaw/server/internal/storageprov"
+	"github.com/amby/amby/server/internal/storageprov"
 )
 
 // App bundles the M0 dependencies.
@@ -135,11 +135,11 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	codeSource := os.Getenv("MOVIECLAW_CODE_SOURCE")
+	codeSource := os.Getenv("AMBY_CODE_SOURCE")
 	if codeSource == "" {
 		codeSource = "dev"
 	}
-	imageRoot := os.Getenv("MOVIECLAW_APP_ROOT")
+	imageRoot := os.Getenv("AMBY_APP_ROOT")
 	if imageRoot == "" {
 		imageRoot = "/app"
 	}
@@ -147,9 +147,9 @@ func New(ctx context.Context, cfg config.Config) (*App, error) {
 		UpdatesDir:     cfg.UpdatesDir,
 		CurrentVersion: buildinfo.Version,
 		CodeSource:     codeSource,
-		OverlayVersion: os.Getenv("MOVIECLAW_OVERLAY_VERSION"),
+		OverlayVersion: os.Getenv("AMBY_OVERLAY_VERSION"),
 		ImageRoot:      imageRoot,
-		RuntimeVersion: update.ParseRuntimeVersion(os.Getenv("MOVIECLAW_RUNTIME_VERSION")),
+		RuntimeVersion: update.ParseRuntimeVersion(os.Getenv("AMBY_RUNTIME_VERSION")),
 		APIBaseURL:     cfg.UpdateAPIBaseURL,
 		DownloadMirror: cfg.UpdateDownloadMirror,
 		ManifestPubKey: cfg.UpdateManifestPubKey,
@@ -402,7 +402,7 @@ func (a *App) middleware(next http.Handler) http.Handler {
 		w.Header().Set("Content-Language", locale)
 		w.Header().Set("Vary", "Accept-Language, Cookie")
 		if strings.HasPrefix(r.URL.Path, a.Cfg.APIV1Prefix) {
-			w.Header().Set("X-Movieclaw-Spec-Hash", contracts.SpecHash)
+			w.Header().Set("X-Amby-Spec-Hash", contracts.SpecHash)
 		}
 		ctx := context.WithValue(r.Context(), localeKey{}, locale)
 		r = r.WithContext(ctx)
@@ -564,7 +564,7 @@ func (a *App) handleHealth(w http.ResponseWriter, r *http.Request) {
 	nonce := r.URL.Query().Get("nonce")
 	if nonce != "" && instanceID != nil && nonceRe.MatchString(nonce) {
 		if priv, err := a.Store.GetHostPrivateKey(ctx); err == nil {
-			sig := ed25519.Sign(priv, []byte("movieclaw-health\n"+*instanceID+"\n"+nonce))
+			sig := ed25519.Sign(priv, []byte("amby-health\n"+*instanceID+"\n"+nonce))
 			encoded := base64.RawURLEncoding.EncodeToString(sig)
 			proof = &encoded
 		}
@@ -898,7 +898,7 @@ func (a *App) requireLogin(w http.ResponseWriter, r *http.Request, locale string
 		writeAppError(w, r, locale, err)
 		return nil, false
 	}
-	tz := r.Header.Get("x-movieclaw-timezone")
+	tz := r.Header.Get("x-amby-timezone")
 	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, tz); err != nil {
 		writeAppError(w, r, locale, err)
 		return nil, false

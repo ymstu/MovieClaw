@@ -226,30 +226,30 @@ def prepare_env() -> None:
     os.environ.setdefault("APP_LOG_LEVEL", "WARNING")
     os.environ.setdefault("APP_ACCESS_LOG_ENABLED", "false")
     for key, value in {
-        "MOVIECLAW_DATA_DIR": DATA,
-        "DATABASE_URL": f"sqlite+aiosqlite:///{DATA / 'movieclaw.db'}",
+        "AMBY_DATA_DIR": DATA,
+        "DATABASE_URL": f"sqlite+aiosqlite:///{DATA / 'amby.db'}",
         "METADATA_DIR": DATA / "metadata",
         "LOG_DIR": DATA / "logs",
         "SECRET_KEY_FILE": DATA / ".secret_key",
         "MEDIA_DIR": DATA / "uploads",
         "IMAGE_CACHE_DIR": DATA / "cache/images",
-        "MOVIECLAW_TRICKPLAY_CACHE_DIR": DATA / "cache/playback-trickplay",
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": DATA / "cache/playback-subs",
-        "MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": DATA / "cache/subtitle_gen",
-        "MOVIECLAW_UPDATES_DIR": DATA / "updates",
-        "MOVIECLAW_TRANSCODE_DIR": DATA / "transcodes",
+        "AMBY_TRICKPLAY_CACHE_DIR": DATA / "cache/playback-trickplay",
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": DATA / "cache/playback-subs",
+        "AMBY_SUBTITLE_GEN_CACHE_DIR": DATA / "cache/subtitle_gen",
+        "AMBY_UPDATES_DIR": DATA / "updates",
+        "AMBY_TRANSCODE_DIR": DATA / "transcodes",
         "SITE_CONFIGS_DIR": DATA / "site-configs",
         "AGENT_WORKSPACE_DIR": DATA / "agent-workspace",
         "AGENT_SESSIONS_DIR": DATA / "agent-sessions",
         "AGENT_SKILLS_DIR": DATA / "agent-skills",
-        "MOVIECLAW_WEB_PORT_FILE": DATA / "config/web-port",
+        "AMBY_WEB_PORT_FILE": DATA / "config/web-port",
     }.items():
         os.environ[key] = str(value)
 
     # 假图床跑在 127.0.0.1 的随机端口上，生产的 SSRF 校验会拦掉；实验台放行本机
     from urllib.parse import urlsplit
 
-    from movieclaw_api.services import image_proxy
+    from amby_api.services import image_proxy
 
     async def _allow_local(self, url: str) -> str:  # noqa: ANN001
         return (urlsplit(url).hostname or "").lower()
@@ -275,7 +275,7 @@ class Client:
 
 
 async def boot() -> tuple[object, AsyncExitStack, Client]:
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     stack = AsyncExitStack()
@@ -286,7 +286,7 @@ async def boot() -> tuple[object, AsyncExitStack, Client]:
 def _db_counts() -> dict[str, int]:
     import sqlite3
 
-    path = DATA / "movieclaw.db"
+    path = DATA / "amby.db"
     if not path.is_file():
         return {}
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
@@ -304,8 +304,8 @@ def _db_counts() -> dict[str, int]:
 # setup：建库 + 扫描
 # ---------------------------------------------------------------------------
 async def setup() -> None:
-    import movieclaw_api.services.library.ingest as ingest_mod
-    import movieclaw_api.services.library.scan as scan_mod
+    import amby_api.services.library.ingest as ingest_mod
+    import amby_api.services.library.scan as scan_mod
 
     # 假视频是刚生成的，"疑似写入中"的静默窗口等不起
     ingest_mod.QUIET_SECONDS = 0
@@ -479,7 +479,7 @@ async def bench() -> None:  # noqa: PLR0915 - 场景清单本就是一长串
 
     async def reconcile():
         """6 小时一轮的定期对账（不做历史规格补探，因此不 stat 视频本体）。"""
-        from movieclaw_api.services.library.scan import reconcile_libraries
+        from amby_api.services.library.scan import reconcile_libraries
 
         await reconcile_libraries()
 

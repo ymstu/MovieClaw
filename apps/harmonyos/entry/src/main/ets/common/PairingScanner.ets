@@ -8,9 +8,9 @@ const SCAN_USER_CANCEL: number = 1000500002;
 
 /** 一次扫码的结果分类 */
 export enum ScanOutcomeKind {
-  /** 认出是 MovieClaw 的登录二维码（配对码已解析出来） */
+  /** 认出是 Amby 的登录二维码（配对码已解析出来） */
   recognized,
-  /** 扫到了码，但不是 MovieClaw 的登录二维码 */
+  /** 扫到了码，但不是 Amby 的登录二维码 */
   unrecognized,
   /** 这台设备上用不了相机扫码（模拟器、没装扫码服务等） */
   unavailable,
@@ -37,7 +37,7 @@ export class ScanOutcome {
 }
 
 /**
- * 拉起系统扫码界面（Scan Kit 默认 UI）扫 MovieClaw 的登录二维码。
+ * 拉起系统扫码界面（Scan Kit 默认 UI）扫 Amby 的登录二维码。
  *
  * **为什么扫完再开弹窗、而不是先开弹窗再扫**：弹窗（promptAction 自定义弹窗）在
  * Scan Kit 的扫码界面盖上来后保不住——扫完回到页面，弹窗已经没了，看起来就是

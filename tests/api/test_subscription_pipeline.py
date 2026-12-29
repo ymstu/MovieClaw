@@ -15,18 +15,18 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.subscription import ResourceTimingView
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.rule_sets import RuleSetService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.dispatch import dispatch
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.torrent_matcher import process_new_torrents
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.schemas.subscription import ResourceTimingView
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.rule_sets import RuleSetService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.dispatch import dispatch
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.torrent_matcher import process_new_torrents
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     MediaItem,
     MediaSource,
@@ -37,14 +37,14 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_db.repositories.torrent_repo import TorrentObservation, TorrentRepository
-from movieclaw_downloader.models import SubmitResult
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import RuleVerdict, TorrentCandidate
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.torrent_repo import TorrentObservation, TorrentRepository
+from amby_downloader.models import SubmitResult
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import RuleVerdict, TorrentCandidate
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -321,8 +321,8 @@ async def test_corrupt_watermark_self_heals(db) -> None:
     """水位记录损坏（脏 JSON）时按首次运行自愈，而不是每 tick 永久报错。"""
     from sqlalchemy import text
 
-    from movieclaw_api.services.torrent_matcher import MatchWatermark
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.services.torrent_matcher import MatchWatermark
+    from amby_api.settings.store import get_setting_store
 
     async with db.session() as session:
         await session.execute(
@@ -344,8 +344,8 @@ async def test_corrupt_watermark_self_heals(db) -> None:
 
 async def test_legacy_watermark_does_not_replay_history(db) -> None:
     """升级前水位里的旧刷新游标会被忽略，也不把历史缓存当候选重放。"""
-    from movieclaw_api.services.torrent_matcher import MatchWatermark
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.services.torrent_matcher import MatchWatermark
+    from amby_api.settings.store import get_setting_store
 
     async with db.session() as session:
         sub = await _service(session).create(MediaKind.TV, 200, selected_seasons=[1])
@@ -392,7 +392,7 @@ async def test_dispatch_derives_save_path_from_library(db) -> None:
 
 async def test_subscription_rejects_kind_mismatched_library(db) -> None:
     """电影库不能作为剧集订阅的入库目标（类型校验，中文可读报错）。"""
-    from movieclaw_api.exceptions import BadRequestException
+    from amby_api.exceptions import BadRequestException
 
     async with db.session() as session:
         movie_lib = await LibraryRepository(session).create(
@@ -574,7 +574,7 @@ async def test_real_dispatch_reusing_hash_merges_units_and_freezes_hash_in_activ
     """同一种子后续认领新增单元时累计覆盖范围，活动保存精确 infohash。"""
     from importlib import import_module
 
-    dispatch_mod = import_module("movieclaw_api.services.subscription.dispatch")
+    dispatch_mod = import_module("amby_api.services.subscription.dispatch")
 
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
@@ -638,7 +638,7 @@ async def test_real_dispatch_rechecks_scope_after_network_submit(db, monkeypatch
     """取消订阅与网络提交撞车时保留真实 hash，但尝试必须直接停止，不能救援。"""
     from importlib import import_module
 
-    dispatch_mod = import_module("movieclaw_api.services.subscription.dispatch")
+    dispatch_mod = import_module("amby_api.services.subscription.dispatch")
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
 
@@ -707,7 +707,7 @@ async def test_failed_dispatch_does_not_restore_backoff_after_scope_cancel(
     """投递失败与取消撞车时回滚认领，但退出范围的工单不能重新排搜索。"""
     from importlib import import_module
 
-    dispatch_mod = import_module("movieclaw_api.services.subscription.dispatch")
+    dispatch_mod = import_module("amby_api.services.subscription.dispatch")
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
 
@@ -882,8 +882,8 @@ async def test_non_video_category_never_matches(db) -> None:
 
 
 def _fake_search(monkeypatch, *, sites_ok: int, hits: list, calls: list | None = None) -> None:
-    from movieclaw_api.schemas.search import SearchResponse, SiteSearchStatus
-    from movieclaw_api.services import site_search
+    from amby_api.schemas.search import SearchResponse, SiteSearchStatus
+    from amby_api.services import site_search
 
     async def fake(
         keyword, categories=None, site_ids=None, label=None, page=1, exclude_protected=False
@@ -912,7 +912,7 @@ def _fake_search(monkeypatch, *, sites_ok: int, hits: list, calls: list | None =
 
 async def test_search_failure_short_retry_without_attempt(db, monkeypatch) -> None:
     """搜索本身失败：短冷却重试、不计退避档，活动如实解释。"""
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     _fake_search(monkeypatch, sites_ok=0, hits=[])
     async with db.session() as session:
@@ -931,8 +931,8 @@ async def test_search_failure_short_retry_without_attempt(db, monkeypatch) -> No
 
 async def test_search_no_result_backs_off_with_attempt(db, monkeypatch) -> None:
     """搜索成功但无结果：计一次尝试、进退避曲线首档；且按订阅类型带分类过滤。"""
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
-    from movieclaw_tracker.models import TorrentCategory
+    from amby_api.services.subscription.wanted_search import search_wanted
+    from amby_tracker.models import TorrentCategory
 
     calls: list = []
     _fake_search(monkeypatch, sites_ok=2, hits=[], calls=calls)
@@ -958,8 +958,8 @@ async def test_search_no_result_backs_off_with_attempt(db, monkeypatch) -> None:
 
 async def test_search_hit_persists_and_dispatches(db, monkeypatch) -> None:
     """搜索命中：结果落库（source=SEARCH）→ 共享管道投递 → 活动记全链路数字。"""
-    from movieclaw_api.schemas.search import TorrentHit
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.schemas.search import TorrentHit
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     hit = TorrentHit(
         site_id="testsite",
@@ -1002,8 +1002,8 @@ _KO = "악인전"
 
 def _fake_search_by_keyword(monkeypatch, mapping: dict, calls: list) -> None:
     """按关键词返回不同结果的假搜索——召回词集合的行为只有这样才测得出。"""
-    from movieclaw_api.schemas.search import SearchResponse, SiteSearchStatus
-    from movieclaw_api.services import site_search
+    from amby_api.schemas.search import SearchResponse, SiteSearchStatus
+    from amby_api.services import site_search
 
     async def fake(
         keyword, categories=None, site_ids=None, label=None, page=1, exclude_protected=False
@@ -1023,7 +1023,7 @@ def _fake_search_by_keyword(monkeypatch, mapping: dict, calls: list) -> None:
 
 
 def _movie_hit(torrent_id: str, title: str, *, size_bytes: int, seeders: int = 10) -> object:
-    from movieclaw_api.schemas.search import TorrentHit
+    from amby_api.schemas.search import TorrentHit
 
     return TorrentHit(
         site_id="testsite",
@@ -1047,7 +1047,7 @@ async def test_recall_searches_every_keyword_and_merges(db, monkeypatch) -> None
     顺序即"站点拿它命名的可能性"：英文名（发布组的片名段）→ 中文名（国内站
     副标题）→ 原名（这部韩语片的原名是站点最不可能用的那个写法）。
     """
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     calls: list = []
     _fake_search_by_keyword(
@@ -1081,7 +1081,7 @@ async def test_recall_does_not_stop_at_a_keyword_with_useless_hits(db, monkeypat
     结果"，不是"有没有用"。这里把两件事一起钉死：短路没了，且那条 113 MB 的
     预告片即便被召回也进不了候选池。
     """
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     calls: list = []
     _fake_search_by_keyword(
@@ -1118,7 +1118,7 @@ async def test_recall_deduplicates_titles_that_normalize_to_one_word(db, monkeyp
     去重按匹配内核的归一化形式比对（``Dune.Part.Two`` 与 ``Dune: Part Two``
     同形），但下发的是原样文本——归一化是匹配的职责，站点搜索吃的是原文。
     """
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     calls: list = []
     _fake_search_by_keyword(monkeypatch, {}, calls)
@@ -1131,7 +1131,7 @@ async def test_recall_deduplicates_titles_that_normalize_to_one_word(db, monkeyp
 
 async def test_recall_dedupes_the_same_torrent_across_keywords(db, monkeypatch) -> None:
     """同一个种子被多个召回词搜到只评估一次——合并键是 (站点, 种子ID)。"""
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     calls: list = []
     shared = _movie_hit("same", f"{_EN} 2026 1080p BluRay", size_bytes=11 * 1024**3)
@@ -1158,7 +1158,7 @@ async def test_tick_budget_counts_searches_not_groups(db, monkeypatch) -> None:
     下一轮。组不中途截断（合并去重要求一轮把词发完），所以停止判据是"开工之前
     预算还有没有剩"。
     """
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     calls: list = []
     _fake_search_by_keyword(monkeypatch, {}, calls)
@@ -1190,7 +1190,7 @@ async def test_tick_budget_counts_searches_not_groups(db, monkeypatch) -> None:
 
 def test_recall_keywords_order_dedup_and_blank_fallback() -> None:
     """召回词集合的三条性质：顺序、归一化去重、脏数据不硬凑。"""
-    from movieclaw_api.services.subscription.wanted_search import recall_keywords
+    from amby_api.services.subscription.wanted_search import recall_keywords
 
     def item(**kw) -> MediaItem:
         return MediaItem(kind="movie", source=MediaSource.TMDB, aliases=[], **kw)
@@ -1215,7 +1215,7 @@ def test_recall_keywords_order_dedup_and_blank_fallback() -> None:
 
 async def test_media_without_usable_keyword_never_hits_a_site(db, monkeypatch) -> None:
     """没有可用召回词的脏数据条目：一次站点请求都不许发出去。"""
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     calls: list = []
     _fake_search_by_keyword(monkeypatch, {}, calls)
@@ -1242,7 +1242,7 @@ async def test_budget_is_charged_even_when_a_group_blows_up(db, monkeypatch) -> 
     旧的"每 tick 两个条目组"是硬上限，异常与否都拦得住；换成按次计量之后，
     这条保证得自己补上。
     """
-    from movieclaw_api.services.subscription import wanted_search
+    from amby_api.services.subscription import wanted_search
 
     calls: list = []
     _fake_search_by_keyword(monkeypatch, {}, calls)
@@ -1271,8 +1271,8 @@ async def test_budget_is_charged_even_when_a_group_blows_up(db, monkeypatch) -> 
 async def test_movie_forced_search_restores_release_schedule(db, monkeypatch) -> None:
     """强制搜索未上映电影无果后，退避地板把调度恢复到"上映 + 宽限"，
     不落进 15 分钟起步的退避曲线在明知没资源的窗口里反复空搜。"""
-    from movieclaw_api.services.subscription import MOVIE_RELEASE_GRACE
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription import MOVIE_RELEASE_GRACE
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     _fake_search(monkeypatch, sites_ok=2, hits=[])
     async with db.session() as session:
@@ -1290,7 +1290,7 @@ async def test_movie_forced_search_restores_release_schedule(db, monkeypatch) ->
 
 async def test_movie_forced_search_on_undated_returns_to_unschedulable(db, monkeypatch) -> None:
     """未定档电影强制搜索无果后回到不可调度（NULL），等定档回填，不进退避循环。"""
-    from movieclaw_api.services.subscription.wanted_search import search_wanted
+    from amby_api.services.subscription.wanted_search import search_wanted
 
     _fake_search(monkeypatch, sites_ok=2, hits=[])
     async with db.session() as session:
@@ -1312,7 +1312,7 @@ async def test_movie_forced_search_on_undated_returns_to_unschedulable(db, monke
 
 async def test_refresh_grows_new_episode_and_schedules_dated(db, monkeypatch) -> None:
     """刷新发现新集 → 追新订阅补工单 + 活动；未定档集定档 → 回填调度。"""
-    from movieclaw_api.services import media_refresh
+    from amby_api.services import media_refresh
 
     async with db.session() as session:
         sub = await _service(session).create(
@@ -1336,7 +1336,7 @@ async def test_refresh_grows_new_episode_and_schedules_dated(db, monkeypatch) ->
         },
     }
     # 刷新管线已合流进刮削服务（media_scrape），TMDB client 在 media_discover 取
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     monkeypatch.setattr(media_discover, "get_tmdb_client", lambda: _fake_tmdb(updated_routes))
 
@@ -1351,7 +1351,7 @@ async def test_refresh_grows_new_episode_and_schedules_dated(db, monkeypatch) ->
         assert len(added) == 1
         assert "1 个新集" in added[0].message
 
-        from movieclaw_db.models import MediaItem
+        from amby_db.models import MediaItem
 
         item = (
             await session.execute(select(MediaItem).where(MediaItem.tmdb_id == 200))
@@ -1362,8 +1362,8 @@ async def test_refresh_grows_new_episode_and_schedules_dated(db, monkeypatch) ->
 async def test_refresh_backfills_movie_release_schedule(db, monkeypatch) -> None:
     """电影的定档回填：未定档订阅（NULL 不可调度）在 TMDB 档期出现后，
     刷新把哨兵工单调度对齐到"上映 + 宽限"，并落一条可读活动。"""
-    from movieclaw_api.services import media_discover, media_refresh
-    from movieclaw_api.services.subscription import MOVIE_RELEASE_GRACE
+    from amby_api.services import media_discover, media_refresh
+    from amby_api.services.subscription import MOVIE_RELEASE_GRACE
 
     async with db.session() as session:
         sub = await _service(session).create(MediaKind.MOVIE, 103)
@@ -1396,7 +1396,7 @@ async def test_refresh_backfills_movie_release_schedule(db, monkeypatch) -> None
 async def test_refresh_keeps_user_forced_search_pending(db, monkeypatch) -> None:
     """定档回填不得回撤用户已触发、尚未执行的强制搜索：next<=now 是等待
     搜索管线消费的排队信号，刷新往未来/NULL 改写会把强制悄悄吞掉。"""
-    from movieclaw_api.services import media_discover, media_refresh
+    from amby_api.services import media_discover, media_refresh
 
     async with db.session() as session:
         service = _service(session)
@@ -1422,7 +1422,7 @@ async def test_refresh_keeps_user_forced_search_pending(db, monkeypatch) -> None
 
 async def _set_item_imdb(session, sub, imdb_id: str) -> None:
     """给夹具条目补一个 IMDb 身份（TMDB 假实现不带这个字段）。"""
-    from movieclaw_db.models import MediaItem
+    from amby_db.models import MediaItem
 
     row = await session.get(MediaItem, sub.media_item_id)
     row.imdb_id = imdb_id
@@ -1463,7 +1463,7 @@ async def test_id_backed_candidate_beats_a_higher_seeded_guess(db, monkeypatch) 
     """
     from importlib import import_module
 
-    dispatch_mod = import_module("movieclaw_api.services.subscription.dispatch")
+    dispatch_mod = import_module("amby_api.services.subscription.dispatch")
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
 
@@ -1507,7 +1507,7 @@ async def test_dispatch_records_the_identity_evidence(db, monkeypatch) -> None:
     """只靠片名+年份认下来的投递，台账要如实记成 title_year 并留下命中的别名。"""
     from importlib import import_module
 
-    dispatch_mod = import_module("movieclaw_api.services.subscription.dispatch")
+    dispatch_mod = import_module("amby_api.services.subscription.dispatch")
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
 
@@ -1541,7 +1541,7 @@ async def test_dispatch_records_the_identity_evidence(db, monkeypatch) -> None:
 
 async def _set_runtime(session, sub, runtime_minutes: int) -> None:
     """给夹具条目补片长（TMDB 假实现不带 runtime；建订阅时元数据行已建好）。"""
-    from movieclaw_db.models import MediaMetadata
+    from amby_db.models import MediaMetadata
 
     row = (
         await session.execute(
@@ -1648,7 +1648,7 @@ async def test_normal_sized_release_records_no_shadow_note(db) -> None:
 
 def _fake_detail(monkeypatch, *, imdb_id=None, douban_id=None, calls=None, boom=False):
     """替掉「按站点取已认证客户端 → 拉详情页」这一步，不连真实站点。"""
-    from movieclaw_api.services.subscription import identity_recheck as mod
+    from amby_api.services.subscription import identity_recheck as mod
 
     class _Site:
         async def get_torrent_detail(self, target):
@@ -1663,7 +1663,7 @@ def _fake_detail(monkeypatch, *, imdb_id=None, douban_id=None, calls=None, boom=
             return _Site()
 
     monkeypatch.setattr(mod, "get_site_access", lambda: _Access(), raising=False)
-    import movieclaw_api.services.site_access as access_mod
+    import amby_api.services.site_access as access_mod
 
     monkeypatch.setattr(access_mod, "get_site_access", lambda: _Access())
 
@@ -1704,7 +1704,7 @@ async def test_pre_dispatch_recheck_confirms_and_upgrades_the_evidence(db, monke
     """详情页 IMDb 与条目一致 → 照常投递，且台账记成 exact_id；ID 回填种子索引。"""
     from importlib import import_module
 
-    dispatch_mod = import_module("movieclaw_api.services.subscription.dispatch")
+    dispatch_mod = import_module("amby_api.services.subscription.dispatch")
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
 
@@ -1810,7 +1810,7 @@ async def test_pre_dispatch_recheck_spares_tv_and_id_less_items(db, monkeypatch)
 
 def _fake_twin_probe(monkeypatch, twins: list[dict], calls: list | None = None):
     """替掉 TMDB 孪生探测，避免连网。"""
-    from movieclaw_api.services.subscription import twins as twins_mod
+    from amby_api.services.subscription import twins as twins_mod
 
     async def probe(item):
         if calls is not None:
@@ -1831,7 +1831,7 @@ _TWIN = {
 
 async def test_ambiguous_movie_skips_and_informs_the_user(db, monkeypatch) -> None:
     """身份不明只跳过资源，不暂停订阅、不产生待办。"""
-    from movieclaw_db.models import SystemNotice
+    from amby_db.models import SystemNotice
 
     _fake_detail(monkeypatch, imdb_id=None)  # 站点没标编号
     _fake_twin_probe(monkeypatch, [_TWIN])
@@ -1861,7 +1861,7 @@ async def test_ambiguous_movie_is_rejected_silently_when_size_says_it_is_the_twi
     db, monkeypatch
 ) -> None:
     """体积明显只解释得通孪生那一部 → 直接否决，**不打扰用户**。"""
-    from movieclaw_db.models import SystemNotice
+    from amby_db.models import SystemNotice
 
     _fake_detail(monkeypatch, imdb_id=None)
     _fake_twin_probe(monkeypatch, [{**_TWIN, "runtime_minutes": 45}])
@@ -1924,7 +1924,7 @@ async def test_twin_probe_is_skipped_for_tv(db, monkeypatch) -> None:
 
 async def test_ambiguous_movie_informs_once_for_the_subscription(db, monkeypatch) -> None:
     """多个候选与多轮评估只留一条已自动处理的知会记录。"""
-    from movieclaw_db.models import SystemNotice
+    from amby_db.models import SystemNotice
 
     _fake_detail(monkeypatch, imdb_id=None)
     _fake_twin_probe(monkeypatch, [_TWIN])
@@ -1956,8 +1956,8 @@ async def test_ambiguous_movie_informs_once_for_the_subscription(db, monkeypatch
 async def test_twin_cache_is_invalidated_by_metadata_refresh(db, monkeypatch) -> None:
     """元数据刷新会作废孪生缓存：用户常在上映前订阅，同名的另一部可能几个月
     后才进 TMDB，缓存成 [] 就再也发现不了。"""
-    from movieclaw_api.services.media_scrape import _merge_identity
-    from movieclaw_media.library import MediaProfile
+    from amby_api.services.media_scrape import _merge_identity
+    from amby_media.library import MediaProfile
 
     async with db.session() as session:
         sub = await _service(session).create(MediaKind.MOVIE, 101)
@@ -2102,8 +2102,8 @@ async def test_refreshed_torrent_is_reevaluated_after_seeders_rise(db) -> None:
 
 async def test_refresh_committed_after_scan_is_not_lost(db) -> None:
     """扫描看不到尚未提交的刷新时，提交后的候选仍须留待下一轮消费。"""
-    from movieclaw_api.services.torrent_matcher import MatchWatermark
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.services.torrent_matcher import MatchWatermark
+    from amby_api.settings.store import get_setting_store
 
     async with db.session() as session:
         rule = await RuleSetService(session).create("至少 3 做种", {"min_seeders": 3})
@@ -2159,9 +2159,9 @@ async def test_refresh_committed_after_scan_is_not_lost(db) -> None:
 
 async def test_refresh_queue_tail_survives_repeated_unchanged_upserts(db, monkeypatch) -> None:
     """超过单批上限时，无变化复看不能反复把前 500 条排到队尾候选之前。"""
-    from movieclaw_api.services import torrent_matcher
-    from movieclaw_api.services.torrent_matcher import MatchWatermark
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.services import torrent_matcher
+    from amby_api.services.torrent_matcher import MatchWatermark
+    from amby_api.settings.store import get_setting_store
 
     count = torrent_matcher.MATCH_BATCH_SIZE + 1
     first = [
@@ -2210,9 +2210,9 @@ async def test_refresh_queue_tail_survives_repeated_unchanged_upserts(db, monkey
 
 async def test_refresh_queue_tail_survives_front_changes_before_ack(db, monkeypatch) -> None:
     """前 500 条在 ack 前再次变化时，尾项仍须在下一轮获得评估机会。"""
-    from movieclaw_api.services import torrent_matcher
-    from movieclaw_api.services.torrent_matcher import MatchWatermark
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.services import torrent_matcher
+    from amby_api.services.torrent_matcher import MatchWatermark
+    from amby_api.settings.store import get_setting_store
 
     count = torrent_matcher.MATCH_BATCH_SIZE + 1
     observations = [

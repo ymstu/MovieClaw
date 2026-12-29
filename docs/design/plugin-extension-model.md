@@ -20,7 +20,7 @@
    没有落库，插件没有「以谁的身份、能做哪些操作」的概念。
 2. **插件要「做事」，不需要另造一套宿主 API。** CLI、MCP、Agent 已经共用同一份 OpenAPI 操作目录
    （约 25 个领域，`subscriptions.create`、`dl.torrent.delete`……），MCP 还已经实现了「进程内经 ASGI
-   调用自己的接口、鉴权和校验与 HTTP 完全一致」（`movieclaw_mcp/dispatch.py`）。插件的宿主能力就是这份
+   调用自己的接口、鉴权和校验与 HTTP 完全一致」（`amby_mcp/dispatch.py`）。插件的宿主能力就是这份
    目录，加上插件身份和按操作授权。它天然可序列化、天然有版本快照、天然能跨进程，进程外插件直接调 HTTP 即可。
 3. **事件要分两种。** 现有推送中枢和 Webhook 都是内存里发完即忘，重启就丢。「删了片子就删种子」这种有后果
    的自动化，必须用**可靠事件**：和业务改动在同一个数据库事务里写入，提交后投递，至少一次，失败重试，
@@ -60,7 +60,7 @@
   - 原地下载（inplace）的文件由扫描入库，连这两个字段都没有；
   - 手动下载的意图记录在入库成功后被删除，info_hash 从此找不回来。
 - 能用的关联：订阅的 `wanted_item.info_hash` 和 `subscription_download_attempt`（含 `downloader_id`、
-  `owned_by_movieclaw`、`hit_and_run`），入库后都还保留。
+  `owned_by_amby`、`hit_and_run`），入库后都还保留。
 - **反方向的清理已经做好了**：删除订阅时可以选「同时删种子」，任务 `subscription.cleanup` 按安全顺序
   先删种子、再把文件送回收站（`services/subscription/cleanup.py`）。
 - 一个顺序陷阱：订阅还在时先删它的种子，`delete_download_task` 会把对应的剧集打回「想要」状态并重新下载
@@ -82,7 +82,7 @@ async def plugin(ctx: Context[Config]) -> None:
             })
         else:
             for t in event.links.torrents:                        # 部分删除：只删相关种子
-                if t.owned_by_movieclaw and not t.hit_and_run:
+                if t.owned_by_amby and not t.hit_and_run:
                     await ctx.ops.call("dl.torrent.delete", {
                         "downloader_id": t.downloader_id,
                         "info_hash": t.info_hash,
@@ -109,7 +109,7 @@ async def plugin(ctx: Context[Config]) -> None:
 
 ### 2.2 订阅下载完成后先传网盘，再入库
 
-> 2026-10-17：MovieClaw 自己的网盘副本改为媒体库原生的存储层，不走本节的「暂存 → 上传 → 写 `.strm` 回库」，见
+> 2026-10-17：Amby 自己的网盘副本改为媒体库原生的存储层，不走本节的「暂存 → 上传 → 写 `.strm` 回库」，见
 > [cloud-storage.md](cloud-storage.md)。`ingest.staged` 槽位保留给其他「整理后交给外部流转」的场景。
 
 **现状：**
@@ -119,7 +119,7 @@ async def plugin(ctx: Context[Config]) -> None:
   识别、改名后硬链接或复制到暂存目录，不记台账。外部工具上传、生成 `.strm` 放进媒体库根目录，扫描把 `.strm`
   记账并关闭订阅的想要项。`strm-workflow.md` §6.5 明确写着「内置上传 + strm 生成：明确不做，留作独立开口……
   届时整理段与回流侧无需变更」。**这个开口正好由插件来填。**
-- 播放 `.strm` 时每次都重新读文件里的地址（`movieclaw_playback/streaming.py:436`），所以 `.strm` 可以指向
+- 播放 `.strm` 时每次都重新读文件里的地址（`amby_playback/streaming.py:436`），所以 `.strm` 可以指向
   一个固定的跳转地址，由插件在播放时换出新鲜的网盘直链。
 - 入库任务结束时**没有任何交接点**：没有完成回调，最终文件路径也没有收集（`_ingest_entry` 只保留了源文件的相对名，`ingest.py:1740`）。
 - 持久化任务基础设施已经很完整：去重键、资源锁、进度、取消、重试 / 阻塞 / 失败三种结局、租约跨重启、凭据不入任务输入。
@@ -159,7 +159,7 @@ async def plugin(ctx: Context[Config]) -> None:
 
 - 订阅永远锚定一个 TMDB 媒体条目（`subscription.media_item_id` 唯一且必填），并展开成按季集的想要项。
 - 搜索关键词由内部函数从中英文和原名推导（`wanted_search.py:67`），用户不能加关键词或排除词。
-- 规则集只是参数（分辨率、片源、发布组黑白名单、做种数、体积……），不能表达自定义逻辑（`movieclaw_matcher/rules.py:45`）。
+- 规则集只是参数（分辨率、片源、发布组黑白名单、做种数、体积……），不能表达自定义逻辑（`amby_matcher/rules.py:45`）。
 - 投递路径（`dispatch.py:50`）要求有订阅和想要项；入库时按 info_hash 认领订阅身份。
 
 「关键字订阅」其实是两类不同的需求，要分开设计：
@@ -251,7 +251,7 @@ async def plugin(ctx: Context[Config]) -> None:
 | 搜索结果（整批） | `wanted_search.py:322` 之后 | waterfall | 屏蔽发布组、去重 |
 | 候选淘汰 | `matching.py:801` 规则评估之后 | waterfall（按批） | 关键字规则、自定义质量判断 |
 | 候选排序 | `matching.py:849` | waterfall（按批） | 自定义打分（例如偏好某站点、偏好免费） |
-| 智能模式决策 | `movieclaw_matcher/smart.py:168` | bail | 自定义「等更好版本还是现在下」 |
+| 智能模式决策 | `amby_matcher/smart.py:168` | bail | 自定义「等更好版本还是现在下」 |
 | 选下载器 | `torrent_submit.py:224-243` | bail | 按体积 / 站点 / 类型分流到不同下载器 |
 | 保存路径 | `library/routing.py:237` | waterfall | 自定义目录结构 |
 | 已投递 | `dispatch.py:569` | 可靠事件 | 外部记账、通知 |
@@ -269,7 +269,7 @@ async def plugin(ctx: Context[Config]) -> None:
 | `DOWNLOADER_TYPES` | `_ADAPTERS` 字典，`DownloaderType` 枚举存库 | 枚举改为开放字符串，遵守「新旧两端兼容」 |
 | `NOTIFY_CHANNELS` | `ChannelAdapter` 协议已经很干净，但 `ImChannelId` 是字面量封闭集合 | 改为注册表 |
 | `METADATA_PROVIDERS` | TMDB / 豆瓣 / Fanart 写死 | 二 B 之后评估 |
-| `AGENT_SKILLS` | 已经支持用户目录覆盖（`movieclaw_agent/skills.py`） | 纳入数据包 |
+| `AGENT_SKILLS` | 已经支持用户目录覆盖（`amby_agent/skills.py`） | 纳入数据包 |
 | `WEBHOOK_FORMATS` | 自有 / Jellyfin 两种 | 改为注册表 |
 
 ### 2.6 其他常见需求速查

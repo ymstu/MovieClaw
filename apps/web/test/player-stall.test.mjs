@@ -14,7 +14,7 @@ import {
   stallReason,
 } from "../lib/player/stall.ts";
 
-// 与 iOS 的 StallWatch 同一套规则（MovieClawTests/PlaybackWatchdogsTests.swift）：
+// 与 iOS 的 StallWatch 同一套规则（AmbyTests/PlaybackWatchdogsTests.swift）：
 // 缓冲见底时只看字节还在不在进来——在进来就是线路慢，一直等；连续十几秒一个字节都没有才算断线。
 const base = {
   paused: false,

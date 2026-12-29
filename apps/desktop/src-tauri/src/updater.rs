@@ -6,10 +6,10 @@ pub mod verified;
 #[path = "release_repository.rs"]
 mod release_repository;
 
-const GITHUB_REPO: &str = env!("MOVIECLAW_RELEASE_REPOSITORY");
+const GITHUB_REPO: &str = env!("AMBY_RELEASE_REPOSITORY");
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
-const CURRENT_REVISION: &str = env!("MOVIECLAW_BUILD_REVISION");
-const CURRENT_TIMESTAMP: &str = env!("MOVIECLAW_BUILD_TIMESTAMP");
+const CURRENT_REVISION: &str = env!("AMBY_BUILD_REVISION");
+const CURRENT_TIMESTAMP: &str = env!("AMBY_BUILD_TIMESTAMP");
 /// Windows 版发布的标签前缀，服务器和其他客户端的发布各有自己的前缀。
 const TAG_PREFIX: &str = "windows-v";
 /// 最近一次检查更新找到的 Windows 发布标签，打开发布页时用。
@@ -86,7 +86,7 @@ fn windows_download_url(release: &serde_json::Value) -> Option<&str> {
     let version = format!("{}.{}.{}", version.0, version.1, version.2);
     let assets = release.get("assets")?.as_array()?;
     for suffix in ["-Setup-x64.exe", "-portable-x64.zip"] {
-        let expected_name = format!("MovieClaw-Windows-{version}{suffix}");
+        let expected_name = format!("Amby-Windows-{version}{suffix}");
         let expected_url =
             format!("https://github.com/{GITHUB_REPO}/releases/download/{tag}/{expected_name}");
         if let Some(url) = assets.iter().find_map(|asset| {
@@ -219,7 +219,7 @@ pub async fn check_for_updates() -> Result<UpdateInfo, String> {
 fn windows_release_page(tag: Option<&str>) -> String {
     match tag {
         Some(tag) => format!("https://github.com/{GITHUB_REPO}/releases/tag/{tag}"),
-        None => format!("https://github.com/{GITHUB_REPO}/releases?q=%22MovieClaw+for+Windows%22&expanded=true"),
+        None => format!("https://github.com/{GITHUB_REPO}/releases?q=%22Amby+for+Windows%22&expanded=true"),
     }
 }
 
@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn release_page_points_at_windows_releases_not_the_server_latest() {
         assert_eq!(windows_release_page(Some("windows-v0.1.0")), format!("https://github.com/{GITHUB_REPO}/releases/tag/windows-v0.1.0"));
-        assert!(windows_release_page(None).contains("/releases?q=%22MovieClaw+for+Windows%22"));
+        assert!(windows_release_page(None).contains("/releases?q=%22Amby+for+Windows%22"));
     }
 
     #[test]
@@ -293,12 +293,12 @@ mod tests {
     #[test]
     fn update_assets_require_usable_windows_x64_packages() {
         let url = |name: &str| format!("https://github.com/{GITHUB_REPO}/releases/download/windows-v0.2.112/{name}");
-        let installer = url("MovieClaw-Windows-0.2.112-Setup-x64.exe");
+        let installer = url("Amby-Windows-0.2.112-Setup-x64.exe");
         let foreign = if GITHUB_REPO == "another/repository" { "other/repository" } else { "another/repository" };
         let release = serde_json::json!({"tag_name":"windows-v0.2.112", "assets": [
             {"name": "server-linux.zip", "browser_download_url": "https://example.test/linux"},
-            {"name": "MovieClaw-Windows-0.2.112-portable-x64.zip", "browser_download_url": url("MovieClaw-Windows-0.2.112-portable-x64.zip")},
-            {"name": "MovieClaw-Windows-0.2.112-Setup-x64.exe", "browser_download_url": installer}
+            {"name": "Amby-Windows-0.2.112-portable-x64.zip", "browser_download_url": url("Amby-Windows-0.2.112-portable-x64.zip")},
+            {"name": "Amby-Windows-0.2.112-Setup-x64.exe", "browser_download_url": installer}
         ]});
         assert_eq!(
             windows_download_url(&release),
@@ -313,13 +313,13 @@ mod tests {
             None
         );
         let wrong_arch = serde_json::json!({"tag_name":"windows-v0.2.112", "assets": [
-            {"name": "MovieClaw-Windows-0.2.112-Setup-arm64.exe", "browser_download_url": "https://example.test/arm"}
+            {"name": "Amby-Windows-0.2.112-Setup-arm64.exe", "browser_download_url": "https://example.test/arm"}
         ]});
         assert_eq!(windows_download_url(&wrong_arch), None);
         for (name, url) in [
             ("Another-App-Setup-x64.exe", url("Another-App-Setup-x64.exe")),
-            ("MovieClaw-Windows-0.2.112-Setup-x64.exe", format!("https://github.com/{foreign}/releases/download/windows-v0.2.112/MovieClaw-Windows-0.2.112-Setup-x64.exe")),
-            ("MovieClaw-Windows-0.2.111-Setup-x64.exe", url("MovieClaw-Windows-0.2.111-Setup-x64.exe")),
+            ("Amby-Windows-0.2.112-Setup-x64.exe", format!("https://github.com/{foreign}/releases/download/windows-v0.2.112/Amby-Windows-0.2.112-Setup-x64.exe")),
+            ("Amby-Windows-0.2.111-Setup-x64.exe", url("Amby-Windows-0.2.111-Setup-x64.exe")),
         ] {
             assert_eq!(windows_download_url(&serde_json::json!({"tag_name":"windows-v0.2.112", "assets":[{"name":name,"browser_download_url":url}]})), None);
         }

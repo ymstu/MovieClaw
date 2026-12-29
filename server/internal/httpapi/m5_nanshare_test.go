@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/pluginhost"
 )
 
 func TestNanShareRe0SearchStatusAndSettings(t *testing.T) {

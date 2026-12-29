@@ -10,10 +10,10 @@ require(versions.getProperty("versionName").matches(Regex("\\d+\\.\\d+\\.\\d+"))
 require(versions.getProperty("versionCode").toInt() in 1..2100000000) { "Android TV versionCode 超出允许范围" }
 
 android {
-    namespace = "io.movieclaw.androidtv"
+    namespace = "io.amby.androidtv"
     compileSdk = 37
     defaultConfig {
-        applicationId = "io.movieclaw.androidtv"
+        applicationId = "io.amby.androidtv"
         minSdk = 23
         targetSdk = 37
         versionName = versions.getProperty("versionName")

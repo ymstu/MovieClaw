@@ -1,12 +1,12 @@
-# MovieClaw 苹果平台工程定义（XcodeGen）：iPhone 版（MovieClaw）与 Apple TV 版（MovieClawTV）。
+# Amby 苹果平台工程定义（XcodeGen）：iPhone 版（Amby）与 Apple TV 版（AmbyTV）。
 #
 # 为什么用 XcodeGen 而不是直接提交 .xcodeproj：
 # - .pbxproj 是机器生成的巨型文件，多人/多会话并行加文件时几乎必然冲突；
 # - 这里按目录收录源码，新增 Swift 文件无需改工程文件，重新运行准备脚本即可。
-# 生成：apps/apple/scripts/prepare-project.py（产物 MovieClaw.xcodeproj 已在 .gitignore）
-name: MovieClaw
+# 生成：apps/apple/scripts/prepare-project.py（产物 Amby.xcodeproj 已在 .gitignore）
+name: Amby
 options:
-  bundleIdPrefix: io.movieclaw
+  bundleIdPrefix: io.amby
   developmentLanguage: zh-Hans
   preGenCommand: python3 scripts/prepare-project.py --stage-catalogs
   deploymentTarget:
@@ -27,12 +27,12 @@ packages:
     url: https://github.com/yipengfei329/AetherEngine
     revision: "a07f811a15682ca3216320bb249a6bb8e10568c5"
   # AetherEngine 自带的 FFmpeg（AetherLib* 动态框架，LGPL-2.1，无 GPL 组件）。
-  # 单独声明是为了让 App 目标把这些动态框架嵌进包里（见 MovieClaw 目标的依赖说明）；
+  # 单独声明是为了让 App 目标把这些动态框架嵌进包里（见 Amby 目标的依赖说明）；
   # 版本必须与 AetherEngine 当前版本要求的一致，升级 AetherEngine 时一起改。
   FFmpegBuild:
     url: https://github.com/superuser404notfound/FFmpegBuild
     exactVersion: "4.1.3"
-  # 自动更新（MIT）：只给 GitHub 直接分发版（MovieClawMacDirect）用，商店版不链接
+  # 自动更新（MIT）：只给 GitHub 直接分发版（AmbyMacDirect）用，商店版不链接
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: "2.10.0"
@@ -55,16 +55,16 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
 targetTemplates:
-  # Mac 版（docs/design/macos-app.md）：界面层在 MovieClawMac/，接口层、登录与账号、播放逻辑与 iPhone / Apple TV 版
+  # Mac 版（docs/design/macos-app.md）：界面层在 AmbyMac/，接口层、登录与账号、播放逻辑与 iPhone / Apple TV 版
   # 共用 Shared/；播放引擎同一个 AetherCore。版式参照 macOS 上的 Apple Music（侧边栏 + 内容区 + 液态玻璃工具栏）
   MacApp:
     type: application
     platform: macOS
     sources:
-      - path: MovieClawMac
+      - path: AmbyMac
         type: syncedFolder
         excludes: [InfoPlist.xcstrings]
-      - path: build/LocalizedCatalogs/MovieClawMac/InfoPlist.xcstrings
+      - path: build/LocalizedCatalogs/AmbyMac/InfoPlist.xcstrings
       - &sharedSources
         path: Shared
         type: syncedFolder
@@ -83,7 +83,7 @@ targetTemplates:
     info:
       properties:
         CFBundleDevelopmentRegion: en
-        CFBundleDisplayName: MovieClaw
+        CFBundleDisplayName: Amby
         CFBundleLocalizations:
           - zh-Hans
           - zh-Hant
@@ -98,7 +98,7 @@ targetTemplates:
         # 自托管服务器多是局域网 http 直连，理由同 iPhone 版
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: MovieClaw 需要访问局域网，用于自动发现并连接你自己部署的 MovieClaw 服务器。
+        NSLocalNetworkUsageDescription: Amby 需要访问局域网，用于自动发现并连接你自己部署的 Amby 服务器。
     settings:
       base:
         # 沙盒 + 网络：自托管服务器的接口、图片与片源都是 App 主动连出去；局域网自动发现要向网段逐个发 UDP 询问、
@@ -108,7 +108,7 @@ targetTemplates:
         ENABLE_APP_SANDBOX: YES
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
         ENABLE_INCOMING_NETWORK_CONNECTIONS: YES
-        PRODUCT_NAME: MovieClaw
+        PRODUCT_NAME: Amby
         PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).app
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -117,14 +117,14 @@ targetTemplates:
         Debug:
           ENABLE_APP_SANDBOX: NO
 targets:
-  MovieClaw:
+  Amby:
     type: application
     platform: iOS
     sources:
-      - path: MovieClaw
+      - path: Amby
         type: syncedFolder
         excludes: [InfoPlist.xcstrings]
-      - path: build/LocalizedCatalogs/MovieClaw/InfoPlist.xcstrings
+      - path: build/LocalizedCatalogs/Amby/InfoPlist.xcstrings
       # 与 Apple TV 版共用的代码（接口层、登录与账号、播放逻辑、主题与图片加载），见 docs/design/tvos-app.md §6
       - *sharedSources
       - *sharedCatalog
@@ -133,9 +133,9 @@ targets:
         type: syncedFolder
     dependencies:
       # 通知扩展：解密推送、换上真正的标题正文与配图
-      - target: MovieClawNotificationService
+      - target: AmbyNotificationService
       # 通知内容扩展：长按剧卡时的大图、集数格子与快捷操作
-      - target: MovieClawNotificationContent
+      - target: AmbyNotificationContent
       - package: Nuke
         product: Nuke
       - package: Nuke
@@ -147,10 +147,10 @@ targets:
       - package: FFmpegBuild
         product: AetherFFmpegBuild
     info:
-      path: MovieClaw/Info.plist
+      path: Amby/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
-        CFBundleDisplayName: MovieClaw
+        CFBundleDisplayName: Amby
         # 系统界面跟随 App 生效语言；繁体使用简体别名，不支持的语言回退英文。
         CFBundleLocalizations:
           - zh-Hans
@@ -183,7 +183,7 @@ targets:
         # 两个扩展与 Apple TV 版同理。
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: MovieClaw 需要访问局域网，用于自动发现并连接你自己部署的 MovieClaw 服务器。
+        NSLocalNetworkUsageDescription: Amby 需要访问局域网，用于自动发现并连接你自己部署的 Amby 服务器。
         NSPhotoLibraryUsageDescription: 选择图片作为头像、媒体库封面或 AI 会话附件。
         NSCameraUsageDescription: 扫描电视、终端上的登录二维码，以及拍照作为 AI 会话的图片附件。
         # 后台继续播放音频、画中画。推送只发带 mutable-content 的提醒（由通知扩展解密），不需要 remote-notification
@@ -195,7 +195,7 @@ targets:
     # Xcode 按发布描述文件改成 production。未签名的侧载包（scripts/build-unsigned-ipa.sh）不签名，这些都不带。
     # 时效性通知：账号安全、严重的管理员告警在专注模式下也提醒（cloud-push.md §5.1）
     entitlements:
-      path: MovieClaw/MovieClaw.entitlements
+      path: Amby/Amby.entitlements
       properties:
         aps-environment: development
         com.apple.developer.usernotifications.time-sensitive: true
@@ -203,7 +203,7 @@ targets:
           - group.$(MC_BUNDLE_ID_PREFIX).app
     settings:
       base:
-        # 前缀默认 io.movieclaw，可在 Signing.local.xcconfig 或 xcodebuild 参数里改，见 XcodeConfig/Signing.xcconfig
+        # 前缀默认 io.amby，可在 Signing.local.xcconfig 或 xcodebuild 参数里改，见 XcodeConfig/Signing.xcconfig
         PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # iPhone + iPad（iPad 适配，docs/design/ipad.md）。首版曾只上 iPhone（2026-09-28）
@@ -211,34 +211,34 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
   # 通知扩展（docs/design/cloud-push.md §9，push-payload.md §6）：推送到达时按 key_id 取密钥解密，换上真正的
   # 标题、正文与配图；解不开就保留中继的通用文案。只读 App Group 里的密钥与登录对照，不碰登录令牌
-  MovieClawNotificationService:
+  AmbyNotificationService:
     type: app-extension
     platform: iOS
     sources:
-      - path: MovieClawNotificationService
+      - path: AmbyNotificationService
         type: syncedFolder
         excludes: [InfoPlist.xcstrings, Localizable.xcstrings]
-      - path: build/LocalizedCatalogs/MovieClawNotificationService/InfoPlist.xcstrings
-      - path: build/LocalizedCatalogs/MovieClawNotificationService/Localizable.xcstrings
+      - path: build/LocalizedCatalogs/AmbyNotificationService/InfoPlist.xcstrings
+      - path: build/LocalizedCatalogs/AmbyNotificationService/Localizable.xcstrings
       - path: PushShared
         type: syncedFolder
     info:
-      path: MovieClawNotificationService/Info.plist
+      path: AmbyNotificationService/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
-        CFBundleDisplayName: MovieClaw
+        CFBundleDisplayName: Amby
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         MCAppGroup: group.$(MC_BUNDLE_ID_PREFIX).app
         # 配图从服务器下载：自托管服务器多是局域网 http 直连，理由同 App
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: MovieClaw 需要访问局域网，用于从你自己部署的 MovieClaw 服务器下载通知配图。
+        NSLocalNetworkUsageDescription: Amby 需要访问局域网，用于从你自己部署的 Amby 服务器下载通知配图。
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     entitlements:
-      path: MovieClawNotificationService/MovieClawNotificationService.entitlements
+      path: AmbyNotificationService/AmbyNotificationService.entitlements
       properties:
         com.apple.security.application-groups:
           - group.$(MC_BUNDLE_ID_PREFIX).app
@@ -253,15 +253,15 @@ targets:
   # 通知内容扩展（docs/design/cloud-push.md §9）：长按剧卡（类别 item）时显示大图、一季的集数格子（哪几集到了、
   # 看过、还在下载、没找到），并把快捷操作的标题换成具体的（「播放第 4 集」）。格子在密文里：和 App 一样按 key_id
   # 从 App Group 共享的钥匙串取密钥自己解，不读通知扩展写的东西
-  MovieClawNotificationContent:
+  AmbyNotificationContent:
     type: app-extension
     platform: iOS
     sources:
-      - path: MovieClawNotificationContent
+      - path: AmbyNotificationContent
         type: syncedFolder
         excludes: [InfoPlist.xcstrings, Localizable.xcstrings]
-      - path: build/LocalizedCatalogs/MovieClawNotificationContent/InfoPlist.xcstrings
-      - path: build/LocalizedCatalogs/MovieClawNotificationContent/Localizable.xcstrings
+      - path: build/LocalizedCatalogs/AmbyNotificationContent/InfoPlist.xcstrings
+      - path: build/LocalizedCatalogs/AmbyNotificationContent/Localizable.xcstrings
       - path: PushShared
         type: syncedFolder
     # 要显式链接：系统按 Info.plist 找扩展上下文类（_UNNotificationContentExtensionVendorContext），
@@ -269,17 +269,17 @@ targets:
     dependencies:
       - sdk: UserNotificationsUI.framework
     info:
-      path: MovieClawNotificationContent/Info.plist
+      path: AmbyNotificationContent/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
-        CFBundleDisplayName: MovieClaw
+        CFBundleDisplayName: Amby
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         MCAppGroup: group.$(MC_BUNDLE_ID_PREFIX).app
         # 通知扩展没来得及附上配图时，展开时从服务器再取一次：理由同通知扩展
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: MovieClaw 需要访问局域网，用于从你自己部署的 MovieClaw 服务器下载通知配图。
+        NSLocalNetworkUsageDescription: Amby 需要访问局域网，用于从你自己部署的 Amby 服务器下载通知配图。
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationViewController
@@ -290,7 +290,7 @@ targets:
             UNNotificationExtensionInitialContentSizeRatio: 1.0
             UNNotificationExtensionUserInteractionEnabled: false
     entitlements:
-      path: MovieClawNotificationContent/MovieClawNotificationContent.entitlements
+      path: AmbyNotificationContent/AmbyNotificationContent.entitlements
       properties:
         com.apple.security.application-groups:
           - group.$(MC_BUNDLE_ID_PREFIX).app
@@ -320,28 +320,28 @@ targets:
         product: AetherEngine
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.movieclaw.aethercore
+        PRODUCT_BUNDLE_IDENTIFIER: io.amby.aethercore
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
         # LibDovi 的 tvOS 模拟器切片只有 arm64：模拟器只编 arm64（Apple 芯片的 Mac），真机不受影响
         EXCLUDED_ARCHS[sdk=appletvsimulator*]: x86_64
   # Mac 版：配置见上面的 MacApp 模板。TestFlight / App Store 用这个目标（release.sh --mac）；更新由商店负责，不带 Sparkle
-  MovieClawMac:
+  AmbyMac:
     templates: [MacApp]
     info:
-      path: MovieClawMac/Info.plist
+      path: AmbyMac/Info.plist
   # GitHub 直接分发版（package-mac-app.sh 打 DMG / zip 用这个目标）：同一份代码，多链 Sparkle 自动更新
   # （docs/design/macos-app.md §7）。商店不许自带更新机制，所以单独一个目标，代码里按 canImport(Sparkle) 区分。
-  # 产物同名 MovieClaw.app、同一个 Bundle ID，和商店版是同一个 App 的两个分发渠道
-  MovieClawMacDirect:
+  # 产物同名 Amby.app、同一个 Bundle ID，和商店版是同一个 App 的两个分发渠道
+  AmbyMacDirect:
     templates: [MacApp]
     dependencies:
       - package: Sparkle
     info:
-      path: MovieClawMacDirect/Info.plist
+      path: AmbyMacDirect/Info.plist
       properties:
         # 更新源：官网按各 macos-v Release 的 downloads.json 生成（只收签过 EdDSA 的更新包）
-        SUFeedURL: https://movieclaw.io/updates/mac/appcast.xml
+        SUFeedURL: https://amby.io/updates/mac/appcast.xml
         SUPublicEDKey: WPNeoYOOiXw2Rx2c3mDi0p38JrF1LL6TZvx8KsFur8k=
         # 沙盒 App 要经 Sparkle 的安装器 XPC 服务替换自己（打包脚本加对应的 mach-lookup 权限）
         SUEnableInstallerLauncherService: true
@@ -350,22 +350,22 @@ targets:
         SUAutomaticallyUpdate: true
         SUScheduledCheckInterval: 86400
         SUEnableSystemProfiling: false
-  # Apple TV 版（docs/design/tvos-app.md）：界面层在 MovieClawTV/，接口层、登录与账号、播放逻辑与 iPhone 版
+  # Apple TV 版（docs/design/tvos-app.md）：界面层在 AmbyTV/，接口层、登录与账号、播放逻辑与 iPhone 版
   # 共用 Shared/；播放引擎同一个 AetherCore。Bundle ID 与 iPhone 版相同（同一条 App Store 记录，一次购买两端通用）
-  MovieClawTV:
+  AmbyTV:
     type: application
     platform: tvOS
     sources:
-      - path: MovieClawTV
+      - path: AmbyTV
         type: syncedFolder
         excludes: [InfoPlist.xcstrings]
-      - path: build/LocalizedCatalogs/MovieClawTV/InfoPlist.xcstrings
+      - path: build/LocalizedCatalogs/AmbyTV/InfoPlist.xcstrings
       - *sharedSources
       - *sharedCatalog
       # Top Shelf 的数据格式与 App 内部链接：App 写、扩展读，同一份代码
-      - path: MovieClawTVTopShelf/TopShelfSnapshot.swift
+      - path: AmbyTVTopShelf/TopShelfSnapshot.swift
     dependencies:
-      - target: MovieClawTVTopShelf
+      - target: AmbyTVTopShelf
       - package: Nuke
         product: Nuke
       - package: Nuke
@@ -375,10 +375,10 @@ targets:
       - package: FFmpegBuild
         product: AetherFFmpegBuild
     info:
-      path: MovieClawTV/Info.plist
+      path: AmbyTV/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
-        CFBundleDisplayName: MovieClaw
+        CFBundleDisplayName: Amby
         CFBundleLocalizations:
           - zh-Hans
           - zh-Hant
@@ -396,18 +396,18 @@ targets:
         # 自托管服务器多是局域网 http 直连，理由同 iPhone 版
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: MovieClaw 需要访问局域网，用于自动发现并连接你自己部署的 MovieClaw 服务器。
+        NSLocalNetworkUsageDescription: Amby 需要访问局域网，用于自动发现并连接你自己部署的 Amby 服务器。
         # Top Shelf 与 App 共用的 App Group（TopShelfStore 读它），跟着 Bundle ID 前缀走
         MCAppGroup: group.$(MC_BUNDLE_ID_PREFIX).app
-        # App 内部链接：Top Shelf 的「播放」「确认」打开 movieclaw://play/… 与 movieclaw://item/…
+        # App 内部链接：Top Shelf 的「播放」「确认」打开 amby://play/… 与 amby://item/…
         CFBundleURLTypes:
           - CFBundleURLName: $(MC_BUNDLE_ID_PREFIX).app
             CFBundleURLSchemes:
-              - movieclaw
+              - amby
     # 以 Apple TV 的当前系统用户运行（docs/design/tvos-app.md §5.2）：UserDefaults 按家庭成员分开、各记各的账号偏好，
     # 令牌与账号列表存进全家共用的钥匙串（KeychainScope）。真机签名时 Xcode 自动签名会给 App ID 开上「User Management」
     entitlements:
-      path: MovieClawTV/MovieClawTV.entitlements
+      path: AmbyTV/AmbyTV.entitlements
       properties:
         com.apple.developer.user-management:
           - runs-as-current-user-with-user-independent-keychain
@@ -423,19 +423,19 @@ targets:
         # 同 AetherCore：LibDovi 的 tvOS 模拟器切片只有 arm64
         EXCLUDED_ARCHS[sdk=appletvsimulator*]: x86_64
   # Apple TV 主屏的 Top Shelf（docs/design/tvos-app.md §3.1）：只读 App 写进 App Group 的「接下来继续」，不联网、不碰令牌
-  MovieClawTVTopShelf:
+  AmbyTVTopShelf:
     type: app-extension
     platform: tvOS
     sources:
-      - path: MovieClawTVTopShelf
+      - path: AmbyTVTopShelf
         type: syncedFolder
         excludes: [Localizable.xcstrings]
-      - path: build/LocalizedCatalogs/MovieClawTVTopShelf/Localizable.xcstrings
+      - path: build/LocalizedCatalogs/AmbyTVTopShelf/Localizable.xcstrings
     info:
-      path: MovieClawTVTopShelf/Info.plist
+      path: AmbyTVTopShelf/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
-        CFBundleDisplayName: MovieClaw
+        CFBundleDisplayName: Amby
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         MCAppGroup: group.$(MC_BUNDLE_ID_PREFIX).app
@@ -446,7 +446,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.tv-top-shelf
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TopShelfProvider
     entitlements:
-      path: MovieClawTVTopShelf/MovieClawTVTopShelf.entitlements
+      path: AmbyTVTopShelf/AmbyTVTopShelf.entitlements
       properties:
         com.apple.security.application-groups:
           - group.$(MC_BUNDLE_ID_PREFIX).app
@@ -463,147 +463,147 @@ targets:
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
         EXCLUDED_ARCHS[sdk=appletvsimulator*]: x86_64
   # Apple TV 版的端到端验收（遥控器操作的 XCUITest，docs/design/tvos-app.md §7）：对着隔离的测试服务器跑，
-  # 环境变量同 iPhone 版（MC_TEST_SERVER / MC_TEST_USERNAME / MC_TEST_PASSWORD……），见 MovieClawTVUITests/TVFlowUITests.swift
-  MovieClawTVUITests:
+  # 环境变量同 iPhone 版（MC_TEST_SERVER / MC_TEST_USERNAME / MC_TEST_PASSWORD……），见 AmbyTVUITests/TVFlowUITests.swift
+  AmbyTVUITests:
     type: bundle.ui-testing
     platform: tvOS
     sources:
-      - path: MovieClawTVUITests
+      - path: AmbyTVUITests
         type: syncedFolder
     dependencies:
-      - target: MovieClawTV
+      - target: AmbyTV
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).MovieClawTVUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).AmbyTVUITests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: MovieClawTV
+        TEST_TARGET_NAME: AmbyTV
         # XCTestCase 的初始化器是非隔离的，测试类不能继承工程级的默认主线程隔离（同 iPhone 版）
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
         EXCLUDED_ARCHS[sdk=appletvsimulator*]: x86_64
-  MovieClawMacUITests:
+  AmbyMacUITests:
     type: bundle.ui-testing
     platform: macOS
     sources:
-      - path: MovieClawMacUITests
+      - path: AmbyMacUITests
         type: syncedFolder
     dependencies:
-      - target: MovieClawMac
+      - target: AmbyMac
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).MovieClawMacUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).AmbyMacUITests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: MovieClawMac
+        TEST_TARGET_NAME: AmbyMac
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
-  MovieClawMacTests:
+  AmbyMacTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - path: MovieClawMacTests
+      - path: AmbyMacTests
         type: syncedFolder
     dependencies:
-      - target: MovieClawMac
+      - target: AmbyMac
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).MovieClawMacTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).AmbyMacTests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/MovieClaw.app/Contents/MacOS/MovieClaw
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Amby.app/Contents/MacOS/Amby
         BUNDLE_LOADER: $(TEST_HOST)
-  MovieClawTests:
+  AmbyTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: MovieClawTests
+      - path: AmbyTests
         type: syncedFolder
     dependencies:
-      - target: MovieClaw
+      - target: Amby
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).MovieClawTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).AmbyTests
         GENERATE_INFOPLIST_FILE: YES
-  MovieClawUITests:
+  AmbyUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - path: MovieClawUITests
+      - path: AmbyUITests
         type: syncedFolder
     dependencies:
-      - target: MovieClaw
+      - target: Amby
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).MovieClawUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_ID_PREFIX).AmbyUITests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: MovieClaw
+        TEST_TARGET_NAME: Amby
         # XCTestCase 的初始化器是非隔离的，测试类不能继承工程级的默认主线程隔离
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:
-  MovieClawMacEnglish:
+  AmbyMacEnglish:
     build:
       targets:
-        MovieClawMac: all
-        MovieClawMacUITests: [test]
+        AmbyMac: all
+        AmbyMacUITests: [test]
     test:
       language: en
       region: US
       targets:
-        - name: MovieClawMacUITests
+        - name: AmbyMacUITests
           selectedTests:
             - MacLocalizationUITests
-  MovieClawMac:
+  AmbyMac:
     build:
       targets:
-        MovieClawMac: all
+        AmbyMac: all
     test:
       language: zh-Hans
       region: CN
       targets:
-        - MovieClawMacTests
-  MovieClawMacDirect:
+        - AmbyMacTests
+  AmbyMacDirect:
     build:
       targets:
-        MovieClawMacDirect: all
-  MovieClawTV:
+        AmbyMacDirect: all
+  AmbyTV:
     build:
       targets:
-        MovieClawTV: all
+        AmbyTV: all
     test:
       language: zh-Hans
       region: CN
       targets:
-        - MovieClawTVUITests
-  MovieClaw:
+        - AmbyTVUITests
+  Amby:
     build:
       targets:
-        MovieClaw: all
-        MovieClawTests: [test]
+        Amby: all
+        AmbyTests: [test]
     test:
       language: zh-Hans
       region: CN
       targets:
-        - MovieClawTests
-        - MovieClawUITests
-  MovieClawEnglish:
+        - AmbyTests
+        - AmbyUITests
+  AmbyEnglish:
     build:
       targets:
-        MovieClaw: all
-        MovieClawTests: [test]
+        Amby: all
+        AmbyTests: [test]
     test:
       language: en
       region: US
       targets:
-        - name: MovieClawTests
+        - name: AmbyTests
           selectedTests:
             - LocalizationTests
-        - name: MovieClawUITests
+        - name: AmbyUITests
           selectedTests:
             - LocalizationUITests
-  MovieClawTVEnglish:
+  AmbyTVEnglish:
     build:
       targets:
-        MovieClawTV: all
+        AmbyTV: all
     test:
       language: en
       region: US
       targets:
-        - name: MovieClawTVUITests
+        - name: AmbyTVUITests
           selectedTests:
             - TVLocalizationUITests

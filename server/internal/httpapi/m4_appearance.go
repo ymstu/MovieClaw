@@ -14,8 +14,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
 )
 
 const maxBackdropBytes = 10 * 1024 * 1024
@@ -78,7 +78,7 @@ func (a *App) optionalLogin(w http.ResponseWriter, r *http.Request, locale strin
 	if p == nil {
 		return nil, true
 	}
-	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, r.Header.Get("x-movieclaw-timezone")); err != nil {
+	if err := a.Auth.RecordRequestLanguage(ctx, p, locale, r.Header.Get("x-amby-timezone")); err != nil {
 		writeAppError(w, r, locale, err)
 		return nil, false
 	}
@@ -101,7 +101,7 @@ func (a *App) optionalLoginIgnoreInvalid(r *http.Request) *auth.Principal {
 		return nil
 	}
 	if p != nil {
-		_ = a.Auth.RecordRequestLanguage(ctx, p, localeFrom(r), r.Header.Get("x-movieclaw-timezone"))
+		_ = a.Auth.RecordRequestLanguage(ctx, p, localeFrom(r), r.Header.Get("x-amby-timezone"))
 	}
 	return p
 }

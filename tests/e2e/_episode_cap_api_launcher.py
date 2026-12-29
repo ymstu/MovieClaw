@@ -12,10 +12,10 @@ from datetime import date, timedelta
 
 from tests.api.test_subscription_pipeline import _fake_tmdb
 
-from movieclaw_api.api.routes import subscriptions
-from movieclaw_api.app import create_app
-from movieclaw_api.services import media_discover
-from movieclaw_media.service import MediaDiscoverService
+from amby_api.api.routes import subscriptions
+from amby_api.app import create_app
+from amby_api.services import media_discover
+from amby_media.service import MediaDiscoverService
 
 AIRED = (date.today() - timedelta(days=30)).isoformat()
 
@@ -91,9 +91,9 @@ async def lab_import_all(subscription_id: int):
     """整理入库：把订阅范围内的单元全部标为已入库（媒体库里同时有了对应文件），并重算订阅状态。"""
     from sqlmodel import select
 
-    from movieclaw_api.services.subscription import recompute_subscription_status
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.subscription import recompute_subscription_status
+    from amby_db.engine import get_database
+    from amby_db.models import (
         Library,
         LibraryFile,
         MediaItem,
@@ -101,7 +101,7 @@ async def lab_import_all(subscription_id: int):
         WantedItem,
         WantedStatus,
     )
-    from movieclaw_db.models.base import utcnow
+    from amby_db.models.base import utcnow
 
     async with get_database().session() as session:
         subscription = await session.get(Subscription, subscription_id)

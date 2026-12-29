@@ -12,17 +12,17 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.api.routes.people import get_person
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import NotFoundException
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import MediaItem, MediaItemPerson, Person
-from movieclaw_db.repositories.library_repo import LibraryRepository
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.api.routes.people import get_person
+from amby_api.core.config import get_settings
+from amby_api.exceptions import NotFoundException
+from amby_api.services.auth import Principal
+from amby_api.services.library.scan import scan_library
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import MediaItem, MediaItemPerson, Person
+from amby_db.repositories.library_repo import LibraryRepository
 
 _KEY = "0123456789abcdef0123456789abcdef"
 # 路由直调时的请求主体：超管会话，库默认对超管可见，作品不受可见范围过滤
@@ -78,7 +78,7 @@ def _fake_tmdb() -> httpx.AsyncClient:
             return httpx.Response(404, json={"status_message": "not found"})
         return httpx.Response(200, json=body)
 
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     return TmdbClient(api_key=_KEY, transport=httpx.MockTransport(handler))
 
@@ -161,7 +161,7 @@ async def test_cast_without_tmdb_person_id_is_skipped(db, tmp_path) -> None:
             .scalars()
             .one()
         )
-        from movieclaw_db.repositories import MediaItemRepository
+        from amby_db.repositories import MediaItemRepository
 
         meta = await MediaItemRepository(session).get_metadata(item.id)
 
@@ -198,7 +198,7 @@ async def test_stale_credit_is_removed_on_refresh(db, tmp_path) -> None:
             .one()
         )
         item_id = item.id
-    from movieclaw_api.services.media_scrape import scrape_media_item
+    from amby_api.services.media_scrape import scrape_media_item
 
     await scrape_media_item(item_id, force=True)
 
@@ -222,8 +222,8 @@ async def test_credits_persist_without_caller_commit(db, tmp_path) -> None:
     明确不提交（事务边界交给上层）。订阅 prepare 那条链路只读不提交——建档服务
     不自己收口的话，通过订阅建出来的条目会静默丢掉全部影人数据。
     """
-    from movieclaw_api.services.media_library import MediaLibraryService
-    from movieclaw_media.models import MediaKind
+    from amby_api.services.media_library import MediaLibraryService
+    from amby_media.models import MediaKind
 
     # 只调 ensure_media_item 并让会话关闭，全程不显式 commit
     async with db.session() as session:
@@ -244,7 +244,7 @@ async def test_person_without_any_credit_returns_404(db, tmp_path) -> None:
     person 行只增不删（一个人参演多部，删一部不代表这个人该消失），所以这种
     孤儿行一定会出现；页面的前提「他在我库里的作品」此时不成立。
     """
-    from movieclaw_db.models import MediaItem as _MediaItem
+    from amby_db.models import MediaItem as _MediaItem
 
     await _scan_two_movies(db, tmp_path)
     async with db.session() as session:

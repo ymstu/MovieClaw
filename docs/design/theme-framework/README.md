@@ -25,7 +25,7 @@
 | 3 | vendor 反转：`LiquidGlassButton/IconButton` 内部 `if (theme.id === "netflix") return` | vendor/liquid-glass 两个文件 | 第三方代码认识具体主题名，边界倒置 |
 | 4 | 防闪烁脚本白名单硬编码 `"netflix"` + `#000000` | app/layout.tsx:108 | 新增主题必须记得改内联脚本，漏改即首帧闪烁 |
 
-另有一处"资产放错家"：`components/netflix/brand.tsx` 的 `MovieclawMark` 被银玻璃的
+另有一处"资产放错家"：`components/netflix/brand.tsx` 的 `AmbyMark` 被银玻璃的
 brand-loader 消费（公共品牌资产，不是 Netflix 专属）。
 
 ## 3. 方案结论
@@ -60,7 +60,7 @@ brand-loader 消费（公共品牌资产，不是 Netflix 专属）。
 | ⚑3 | `tokens.css` 由 `globals.css` 顶部 `@import` 静态引入 | 构建期打包无运行时开销；Tailwind v4 普通 CSS import 即可，不引入动态样式加载 |
 | ⚑4 | vendor 反转用 prop：`LiquidGlass*` 增 `glassEnabled`（默认 true），调用方从主题 `capabilities.glass` 取值 | vendor 回归"机制不做决策"；能力声明放主题定义处，主题知识不进 vendor |
 | ⚑5 | 主题专属整页（/my、设置索引、订阅页）的路由壳留在 `app/(app)/`，内容组件从主题目录取 | Next.js App Router 路由是构建期静态的，无法由插件动态注册；这是硬约束不是设计取舍 |
-| ⚑6 | `MovieclawMark`/`MovieclawWordmark` 移到 `components/brand.tsx` | 公共品牌资产被银玻璃消费，放 `components/netflix/` 属于放错家 |
+| ⚑6 | `AmbyMark`/`AmbyWordmark` 移到 `components/brand.tsx` | 公共品牌资产被银玻璃消费，放 `components/netflix/` 属于放错家 |
 | ⚑7 | 实施 = 4 个独立可回滚的提交（框架/布局/坑位/边界），银玻璃逐像素零变化为硬验收门 | 仓库既有"主题提交 + 银玻璃零变化"纪律（design-consistency 记忆） |
 | ⚑8 | "下载主题"预留缝 = 目录产物 + 注册表动态 import 分支；本次不实现 | 明示：JS 主题是同源可信代码，不是安全沙箱；市场/签名/沙箱属未来独立立项 |
 

@@ -45,8 +45,8 @@ _SUB_ORIGIN = {
 
 async def _seed(db_path: Path, movie_lib: int, tv_lib: int, movies: Path, tv: Path) -> dict:
     """三种形态：电影两个真版本、电影一对同内容副本、一季三集各两个版本（同构）。"""
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.models import FileSource, LibraryFile, MediaEpisode, MediaItem
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.models import FileSource, LibraryFile, MediaEpisode, MediaItem
 
     init_db(f"sqlite+aiosqlite:///{db_path}", echo=False)
     db = get_database()
@@ -315,7 +315,7 @@ def test_duplicate_files_tab(stack) -> None:  # noqa: PLR0915, F811
 
         _wait_for(lambda: not old_movie.exists(), timeout=15, what="旧版本离开原路径", interval=0.3)
         assert kept_movie.exists(), "保留的那个必须原地不动"
-        trashed = list((roots["movies"] / ".movieclaw-trash").iterdir())
+        trashed = list((roots["movies"] / ".amby-trash").iterdir())
         assert [t.name for t in trashed] == ["九门 (2025) - 1080p.mkv"]
         expect(page.get_by_role("tab", name=re.compile(r"^重复文件\s*4$"))).to_be_visible()
         expect(versions.get_by_role("link", name="九门")).to_have_count(0)

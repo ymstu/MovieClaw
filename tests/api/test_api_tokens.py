@@ -12,11 +12,11 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import auth as auth_service
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services import auth as auth_service
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
@@ -34,7 +34,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as c:
@@ -90,7 +90,7 @@ def test_agent_token_lifecycle(tmp_path, monkeypatch) -> None:
     """
     import asyncio
 
-    from movieclaw_api.exceptions import UnauthorizedException
+    from amby_api.exceptions import UnauthorizedException
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'agent.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
@@ -101,10 +101,10 @@ def test_agent_token_lifecycle(tmp_path, monkeypatch) -> None:
     async def flow() -> None:
         from pathlib import Path
 
-        from movieclaw_api.settings import init_setting_store
-        from movieclaw_db.crypto import init_secret_box
-        from movieclaw_db.engine import dispose_db, init_db
-        from movieclaw_db.migrations import run_migrations
+        from amby_api.settings import init_setting_store
+        from amby_db.crypto import init_secret_box
+        from amby_db.engine import dispose_db, init_db
+        from amby_db.migrations import run_migrations
 
         settings = get_settings()
         init_db(settings.database_url)
@@ -146,6 +146,6 @@ def test_spec_endpoint_requires_auth_and_supports_etag(client: TestClient) -> No
 def test_health_and_response_headers_carry_spec_hash(client: TestClient) -> None:
     health = client.get("/api/v1/health")
     spec_hash = health.json()["spec_hash"]
-    assert spec_hash and health.headers["X-Movieclaw-Spec-Hash"] == spec_hash
+    assert spec_hash and health.headers["X-Amby-Spec-Hash"] == spec_hash
     # 业务响应同样捎带指纹（CLI 零成本偏斜检测的来源）
-    assert client.get("/api/v1/subscriptions").headers["X-Movieclaw-Spec-Hash"] == spec_hash
+    assert client.get("/api/v1/subscriptions").headers["X-Amby-Spec-Hash"] == spec_hash

@@ -11,8 +11,8 @@ import sqlite3
 
 from alembic import command
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 # 回填迁移的前一版：先升到这里造存量数据，再升到 head 看回填结果
 _BEFORE_BACKFILL = "a1f6c72b9d04"

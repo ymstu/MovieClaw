@@ -9,7 +9,7 @@ test('native speed uses mpv bytes per second and never substitutes stale HLS tra
   const badge = {hidden:true,textContent:''}; h.elements.set('playerSpeedBadge',badge);
   h.elements.set('playerInfoPanel',{hidden:true});
   h.P.activeEngine = 'mpv'; h.P._net = {bytes:90000000,points:[],bps:999999,frags:[]};
-  h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.win.__AMBY_MPV_ACTIVE = true;
   h.P.mpvState = {properties:{'cache-speed':3*1024*1024}};
   h.P._tickNetMeter(); assert.equal(badge.textContent,'↓ 3.0 MB/s'); assert.equal(badge.hidden,false);
   h.P.mpvState.properties['cache-speed']=0; h.P._tickNetMeter(); assert.equal(badge.textContent,'↓ 0 KB/s');
@@ -63,7 +63,7 @@ function harness(options = {}) {
     request(route, args) { if (route === '/playback/client-log') { calls.push(['client-log', args.body]); return Promise.resolve({}); } if (route === '/playback/metrics') { calls.push(['metrics', args.body]); return Promise.resolve({}); } if (route.includes('/playback/files/')) { calls.push(['preview-request', route, args]); return Promise.resolve(options.preview || { ready: false }); } calls.push(['request', route, args]); return options.request ? options.request(route, args) : Promise.resolve(session()); },
   };
   const win = {
-    devicePixelRatio: 1, __MOVIECLAW_SERVER__: API.baseUrl,
+    devicePixelRatio: 1, __AMBY_SERVER__: API.baseUrl,
     dispatchEvent(event) { events.push(event); }, addEventListener() {},
     __TAURI__: { core: { async invoke(name, args) {
       calls.push(['invoke', name, args]);
@@ -130,7 +130,7 @@ test('failed or stale native frame changes cannot overwrite the saved preference
     if (name === 'send_mpv_command_embedded') { if (fail) throw new Error('pipe closed'); return pending.promise; }
     return {};
   } });
-  h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.win.__AMBY_MPV_ACTIVE = true;
   h.P._nativeFullscreen = true;
   assert.equal(await h.P.setFullscreenFit('contain'), false);
   assert.equal(h.P.fullscreenFit, 'cover');
@@ -159,13 +159,13 @@ test('HTML5 reports only after first frame and uses file time for a session-rela
   assert.deepEqual(h.calls.filter(c => c[0] === 'ping'), [['ping', 'session-a']]);
   await h.P.close();
   assert.equal(h.calls.filter(c => c[0] === 'progress').at(-1)[3], 1860000);
-  assert.equal(h.events.at(-1).type, 'movieclaw:playback-stopped');
+  assert.equal(h.events.at(-1).type, 'amby:playback-stopped');
 });
 
 test('closing mpv snapshots its position before clearing the engine and reports stop once', async () => {
   const h = harness();
   h.P.adoptSession('Title', session(), item(), 'mpv');
-  h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.win.__AMBY_MPV_ACTIVE = true;
   h.P.mpvInstanceId = 42;
   h.P.mpvState = { time: 321, duration: 3600, paused: false };
   h.P.startProgressReporting();
@@ -411,7 +411,7 @@ test('mpv reports only after rendered video and detects EOF through the actual n
     return {};
   } });
   h.P.adoptSession('Title', session({ timeline: 'session', start_ms: 1800000 }), item(), 'mpv');
-  h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.win.__AMBY_MPV_ACTIVE = true;
   h.P.mpvInstanceId = 12;
   let completions = 0;
   h.A.onPlaybackEnded = () => completions++;
@@ -545,7 +545,7 @@ test('shutdown bounds unfinished progress work and always completes the native h
   h.P.open('Title', 'a.mp4', [], 0, session(), item());
   h.video.emit('playing');
   await flush();
-  const shutdown = h.win.__MOVIECLAW_SHUTDOWN__();
+  const shutdown = h.win.__AMBY_SHUTDOWN__();
   await flush();
   assert.equal(h.P.activeEngine, null);
   [...h.timers.values()].find(t => t.ms === 1200).fn();
@@ -629,7 +629,7 @@ function nativeTracks(h) {
     decision: { tier: 0, file_id: 81, audio: { track_ref: 'embedded:0' },
       audio_tracks: [{ ref: 'embedded:0', codec: 'aac', language: 'eng' }, { ref: 'embedded:1', codec: 'aac', language: 'chi' }],
       subtitles: [{ track_ref: 'external:en.ass', kind: 'ass', language: 'eng' }] }, subtitle_urls: ['/playback/en.ass'] }), item(), 'mpv');
-  h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.win.__AMBY_MPV_ACTIVE = true;
   h.P.mpvInstanceId = 51;
   h.P.mpvState = { time: 22, duration: 1000, paused: false, properties: {}, volume: 1 };
   h.P.mpvTracks = { audio: [{ id: 7, ref: 'embedded:0' }, { id: 42, ref: 'embedded:1' }],
@@ -719,7 +719,7 @@ test('native HLS initializes a burned PGS on the replacement session without ren
   const view = burned => session({ timeline: 'session', start_ms: 100000,
     decision: { tier: 3, file_id: 81, video: burned ? { burn_subtitle: 'embedded:0' } : {},
       subtitles: [{ track_ref: 'embedded:0', kind: 'pgs' }] }, subtitle_urls: ['/playback/pgs.sup'] });
-  h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.win.__AMBY_MPV_ACTIVE = true;
   h.P.mpvInstanceId = 51;
   h.P.mpvState = { time: 20, properties: {}, sid: 'no' };
   const restarts = [];
@@ -1045,7 +1045,7 @@ test('native fullscreen uses the Tauri window without DOM activation and restore
       fullscreen = value;
     },
   }) };
-  h.P.activeEngine = 'mpv'; h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.P.activeEngine = 'mpv'; h.win.__AMBY_MPV_ACTIVE = true;
   h.elements.get('playerView').requestFullscreen = () => { throw new Error('DOM fullscreen has no user activation'); };
   const toggle = h.P.toggleFullscreen();
   await entered.promise;
@@ -1066,12 +1066,12 @@ test('native fullscreen preserves prior window mode through engine replacement a
     isFullscreen: async () => fullscreen,
     setFullscreen: async value => { changes.push(value); fullscreen = value; },
   }) };
-  h.P.activeEngine = 'mpv'; h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.P.activeEngine = 'mpv'; h.win.__AMBY_MPV_ACTIVE = true;
   await h.P.toggleFullscreen();
   assert.equal(fullscreen, false);
   await h.P.close({ hide: false });
   assert.equal(fullscreen, false);
-  h.P.activeEngine = 'mpv'; h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.P.activeEngine = 'mpv'; h.win.__AMBY_MPV_ACTIVE = true;
   await h.P.close();
   assert.equal(fullscreen, true);
   assert.deepEqual(changes, [false, true]);
@@ -1133,7 +1133,7 @@ test('native progress snapshots only refresh settings when a displayed setting c
   const h = harness({ invoke: name => name === 'get_embedded_player_state'
     ? { status: { running: true }, properties: { 'time-pos': position, speed, pause: true } } : {} });
   h.P.adoptSession('Title', session(), item(), 'mpv');
-  h.win.__MOVIECLAW_MPV_ACTIVE = true;
+  h.win.__AMBY_MPV_ACTIVE = true;
   h.elements.set('playerSettingsPanel', { hidden: false });
   let renders = 0;
   h.P.renderSettingsTab = () => { renders++; };

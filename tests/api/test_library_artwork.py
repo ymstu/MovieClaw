@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.asset_reuse import scan_entry_art
-from movieclaw_api.services.library.artwork import dir_art_owned, find_artwork
-from movieclaw_api.services.library.items import local_item_artwork
-from movieclaw_db.models import FileSource, LibraryFile
+from amby_api.services.asset_reuse import scan_entry_art
+from amby_api.services.library.artwork import dir_art_owned, find_artwork
+from amby_api.services.library.items import local_item_artwork
+from amby_db.models import FileSource, LibraryFile
 
 
 def _touch(path: Path) -> Path:

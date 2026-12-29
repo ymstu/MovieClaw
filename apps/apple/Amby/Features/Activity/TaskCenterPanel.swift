@@ -1,0 +1,623 @@
+import SwiftUI
+
+/// 任务区块（Web `TaskCenterView` 的二级页内容），活动二级页按需各取一块：
+/// - `.active`：「进行中」二级页的时间线（下载过程行 + 后台作业，可取消 / 删种 / 换种）；
+/// - `.history`：「已结束」二级页，按天分组全部展开（可撤销忽略 / 重新执行）。
+///
+/// 「需要处理」的完整卡片（下载组卡 / 作业卡）直接在 `ActivityView` 的分组列表里一卡一行渲染，
+/// 避免把几十张变高卡片塞进单个列表行的 `VStack` 里导致多行摘要被压扁、单元格上下居中留白。
+///
+/// Job 状态来自 Amby 数据库（SSE 实时推送），下载状态来自下载器实时快照（10 秒轮询），
+/// 订阅关系仅按 infohash 投影；各自的取消、重试和入库生命周期仍由原领域负责。
+struct TaskCenterPanel: View {
+    enum Mode { case active, history }
+
+    let store: TaskActivityStore
+    let mode: Mode
+    let actions: TaskCenterActions
+
+    @Environment(\.api) private var api
+    @Environment(Feedback.self) private var feedback
+
+    var body: some View {
+        let activity = store.activity
+        switch mode {
+        case .active:
+            if activity.activeTotal > 0 {
+                activeTimeline(activity)
+            } else {
+                placeholder(title: String(localized: .activityTaskCenterEmptyActive), message: String(localized: .activityTaskCenterEmptyActiveAppears))
+            }
+        case .history:
+            if !activity.standaloneHistoricalJobs.isEmpty {
+                TaskHistorySection(
+                    jobs: activity.standaloneHistoricalJobs, initiallyOpen: true, separated: false,
+                    retryingJobId: actions.retryingJobId, undismissingJobId: actions.undismissingJobId,
+                    onRetry: { actions.retry($0, api: api, feedback: feedback, store: store) },
+                    onUndismiss: { actions.undismiss($0, api: api, feedback: feedback, store: store) }
+                )
+            } else {
+                placeholder(title: String(localized: .activityTaskCenterEmptyHistory), message: String(localized: .activityTaskCenterEmptyHistoryHint))
+            }
+        }
+    }
+
+    private func activeTimeline(_ activity: TaskCenter.Activity) -> some View {
+        VStack(spacing: 0) {
+            let groups = activity.activeDownloadGroups
+            let jobs = activity.standaloneActiveJobs
+            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                TaskTimelineItem(
+                    tone: TaskCenter.groupTimelineExecuting(group, ingestJobsByHash: activity.ingestJobsByHash) ? .active : .waiting,
+                    isLast: index == groups.count - 1 && jobs.isEmpty
+                ) {
+                    DownloadTaskGroupFeed(
+                        group: group, ingestJobsByHash: activity.ingestJobsByHash,
+                        replacingTaskId: actions.replacingTaskId,
+                        onDelete: { actions.pendingDelete = $0 },
+                        onReplace: { actions.replace($0, api: api, feedback: feedback, store: store) }
+                    )
+                }
+            }
+            ForEach(Array(jobs.enumerated()), id: \.element.id) { index, job in
+                TaskTimelineItem(tone: job.status == "running" ? .active : .waiting, isLast: index == jobs.count - 1) {
+                    ActiveJobFeedItem(job: job, cancelling: actions.cancellingJobId == job.id) {
+                        actions.cancel(job, api: api, feedback: feedback, store: store)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("active-section")
+    }
+
+    @ViewBuilder
+    private func placeholder(title: String, message: String) -> some View {
+        if store.downloadsLoading || !store.jobsLoaded {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(String(localized: .activityTaskCenterLoading)).font(.subheadline).foregroundStyle(Theme.textMuted)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 70)
+        } else {
+            ActivityEmptyCard(systemImage: "checklist", title: title, message: message)
+                .accessibilityIdentifier("task-empty")
+        }
+    }
+}
+
+/// 下载器不可用 / 快照读取失败的提示条（总览顶部）：给出「检查设置」出口
+struct TaskSourceWarning: View {
+    let store: TaskActivityStore
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        let failed = store.sources.filter { $0.status != "active" }
+        if !failed.isEmpty || store.downloadsError != nil {
+            let message = store.downloadsError
+                ?? AppFormatting.clauses(failed.map { source in
+                    source.message.flatMap { $0.isEmpty ? nil : String(localized: .activityTaskCenterSourceMessage(source.name, $0)) }
+                        ?? String(localized: .activityTaskCenterSourceUnavailable(source.name))
+                })
+            ActivityWarningBanner(message: message) {
+                Button { router.open(.settingsSection(.downloaders)) } label: {
+                    Text(String(localized: .activityTaskCenterCheckSettings))
+                        .font(.subheadline.weight(.semibold))
+                        .expandedHitArea(vertical: 12)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// 任务的写操作（文案照搬 Web）。总览与二级页各持一份：在途状态（哪个任务正在换种 / 取消…）挂在这里，
+/// 删种确认弹层由持有者 `.taskDeleteSheet(actions, store:)` 挂上。
+@Observable
+final class TaskCenterActions {
+    var replacingTaskId: String?
+    var cancellingJobId: String?
+    var retryingJobId: String?
+    var undismissingJobId: String?
+    var bulkDismissing = false
+    /// 待确认删除的种子任务（非 nil 即弹出确认层）
+    var pendingDelete: API.DownloadTaskView?
+    /// 待确认忽略的失败作业（非 nil 即弹出确认层，由页面统一托管避免列表行回收打断弹层）
+    var pendingDismiss: API.JobView?
+
+    func replace(_ task: API.DownloadTaskView, api: APIClient, feedback: Feedback, store: TaskActivityStore) {
+        guard let downloaderId = task.downloaderId, replacingTaskId == nil else { return }
+        replacingTaskId = task.id
+        Task {
+            defer { replacingTaskId = nil }
+            do {
+                _ = try await api.dlTorrentReplace(downloaderId: downloaderId, infoHash: task.infoHash)
+                feedback.success(String(localized: .activityTaskCenterReplacementStarted))
+                store.refreshDownloads()
+            } catch {
+                feedback.error(error.localizedDescription.isEmpty ? String(localized: .activityTaskCenterReplacementFailed) : error.localizedDescription)
+            }
+        }
+    }
+
+    func delete(_ task: API.DownloadTaskView, deleteFiles: Bool, api: APIClient, feedback: Feedback, store: TaskActivityStore) async {
+        guard let downloaderId = task.downloaderId else { return }
+        do {
+            let result = try await api.dlTorrentDelete(downloaderId: downloaderId, infoHash: task.infoHash, deleteFiles: deleteFiles)
+            feedback.success(result.deleteFiles ? String(localized: .activityTaskCenterRemovedFiles) : String(localized: .activityTaskCenterRemovedKeepFiles))
+            pendingDelete = nil
+            store.refreshDownloads()
+        } catch {
+            feedback.error(error.localizedDescription.isEmpty ? String(localized: .activityTaskCenterRemoveFailed) : error.localizedDescription)
+        }
+    }
+
+    func cancel(_ job: API.JobView, api: APIClient, feedback: Feedback, store: TaskActivityStore) {
+        guard cancellingJobId == nil else { return }
+        cancellingJobId = job.id
+        Task {
+            defer { cancellingJobId = nil }
+            do {
+                store.upsert(try await api.jobsCancel(jobId: job.id).job)
+                feedback.success(String(localized: .activityTaskCenterCancelRequested))
+            } catch {
+                feedback.error(error.localizedDescription.isEmpty ? String(localized: .activityTaskCenterCancelFailed) : error.localizedDescription)
+            }
+        }
+    }
+
+    /// 故障常常成批（一次扫描几十个字幕任务一起失败），逐条忽略是灾难，给一个整体动作
+    func dismissAllFailed(api: APIClient, feedback: Feedback, store: TaskActivityStore) {
+        guard !bulkDismissing else { return }
+        bulkDismissing = true
+        Task {
+            defer { bulkDismissing = false }
+            do {
+                let result = try await api.jobsDismissAll()
+                for job in result.jobs { store.upsert(job) }
+                feedback.success(result.jobs.isEmpty ? String(localized: .activityTaskCenterDismissNone) : String(localized: .activityTaskCenterDismissedCount(result.jobs.count)))
+            } catch {
+                feedback.error(error.localizedDescription.isEmpty ? String(localized: .activityTaskCenterDismissAllFailed) : error.localizedDescription)
+            }
+        }
+    }
+
+    func dismiss(_ job: API.JobView, muteSource: Bool, api: APIClient, feedback: Feedback, store: TaskActivityStore) async {
+        do {
+            store.upsert(try await api.jobsDismiss(jobId: job.id, body: API.JobDismissRequest(muteSource: muteSource)).job)
+            pendingDismiss = nil
+        } catch {
+            feedback.error(error.localizedDescription.isEmpty ? String(localized: .activityJobsDismissFailed) : error.localizedDescription)
+        }
+    }
+
+    func undismiss(_ job: API.JobView, api: APIClient, feedback: Feedback, store: TaskActivityStore) {
+        guard undismissingJobId == nil else { return }
+        undismissingJobId = job.id
+        Task {
+            defer { undismissingJobId = nil }
+            do {
+                store.upsert(try await api.jobsUndismiss(jobId: job.id).job)
+                feedback.success(String(localized: .activityTaskCenterRestoredAttention))
+            } catch {
+                feedback.error(error.localizedDescription.isEmpty ? String(localized: .activityTaskCenterRestoreFailed) : error.localizedDescription)
+            }
+        }
+    }
+
+    func retry(_ job: API.JobView, api: APIClient, feedback: Feedback, store: TaskActivityStore) {
+        guard retryingJobId == nil else { return }
+        retryingJobId = job.id
+        Task {
+            defer { retryingJobId = nil }
+            do {
+                store.upsert(try await api.jobsRetry(jobId: job.id).job)
+                feedback.success(String(localized: .activityTaskCenterRequeued))
+            } catch {
+                feedback.error(error.localizedDescription.isEmpty ? String(localized: .activityTaskCenterRetryFailed) : error.localizedDescription)
+            }
+        }
+    }
+}
+
+extension View {
+    /// 挂上删种确认弹层（`actions.pendingDelete` 非 nil 时弹出）
+    func taskDeleteSheet(_ actions: TaskCenterActions, store: TaskActivityStore) -> some View {
+        modifier(TaskDeleteSheetModifier(actions: actions, store: store))
+    }
+}
+
+private struct TaskDeleteSheetModifier: ViewModifier {
+    @Bindable var actions: TaskCenterActions
+    let store: TaskActivityStore
+    @Environment(\.api) private var api
+    @Environment(Feedback.self) private var feedback
+
+    func body(content: Content) -> some View {
+        content.sheet(item: $actions.pendingDelete) { task in
+            DeleteDownloadTaskSheet(task: task) { deleteFiles in
+                await actions.delete(task, deleteFiles: deleteFiles, api: api, feedback: feedback, store: store)
+            }
+            .sheetFeedback()
+        }
+    }
+}
+
+// MARK: - 时间线
+
+/// 时间线条目：左侧圆点轨道（进行中蓝、等待黄、完成绿勾、完成但有没办成的部分黄勾、取消灰叉），
+/// 内容与分组标题左对齐
+struct TaskTimelineItem<Content: View>: View {
+    enum Tone { case active, waiting, success, partial, cancelled }
+
+    var tone: Tone = .active
+    var isLast = false
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            ZStack(alignment: .top) {
+                if !isLast {
+                    Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1).padding(.top, 24)
+                }
+                dot.padding(.top, 8)
+            }
+            .frame(width: 20)
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 14)
+        }
+    }
+
+    @ViewBuilder private var dot: some View {
+        switch tone {
+        case .success, .partial:
+            Image(systemName: "checkmark")
+                .font(.system(size: 8, weight: .heavy))
+                .foregroundStyle(Color(red: 7 / 255, green: 18 / 255, blue: 11 / 255))
+                .frame(width: 16, height: 16)
+                .background(tone == .partial ? Theme.warning : Theme.success, in: .circle)
+        case .cancelled:
+            Image(systemName: "xmark")
+                .font(.system(size: 8, weight: .heavy))
+                .foregroundStyle(Theme.textMuted)
+                .frame(width: 16, height: 16)
+                .background(Color.white.opacity(0.2), in: .circle)
+        case .waiting:
+            Circle().fill(Theme.warning).frame(width: 10, height: 10)
+                .background(Circle().fill(Theme.warning.opacity(0.25)).frame(width: 16, height: 16))
+        case .active:
+            Circle().fill(Theme.info).frame(width: 10, height: 10)
+                .background(Circle().fill(Theme.info.opacity(0.3)).frame(width: 16, height: 16))
+        }
+    }
+}
+
+/// 「现在」里的后台作业：标题、状态 · 百分比、说明、进度条、处理量、发起方与时刻；可取消
+struct ActiveJobFeedItem: View {
+    let job: API.JobView
+    let cancelling: Bool
+    let onCancel: () -> Void
+
+    var body: some View {
+        let percent = job.progress.percent
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(TaskCenter.jobFeedIdentity(job) ?? TaskCenter.jobTypeLabel(job))
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text.opacity(0.9)).lineLimit(1)
+                    HStack(spacing: 5) {
+                        Text(TaskCenter.activeJobStatus(job)).fontWeight(.medium).foregroundStyle(Theme.text.opacity(0.7))
+                        if let percent {
+                            Text("·").foregroundStyle(Theme.textFaint.opacity(0.6))
+                            Text("\(Int(percent.rounded()))%").monospacedDigit()
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textMuted)
+                }
+                Spacer(minLength: 0)
+                if job.status != "cancelling" {
+                    Button(action: onCancel) {
+                        Text(cancelling ? String(localized: .activityJobsCancellingAction) : String(localized: .activityJobsCancelAction))
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Theme.textFaint)
+                            .expandedHitArea(vertical: 14)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(cancelling)
+                    .accessibilityIdentifier("cancel-job-\(job.id)")
+                }
+            }
+            if !job.progress.message.isEmpty {
+                Text(job.progress.message).font(.caption).foregroundStyle(Theme.textFaint).lineLimit(2)
+            }
+            // 元数据刷新的图片记账（新下载 / 沿用 / 失败）；其余类型的过程信息已在摘要里
+            let details = job.jobType.contains("metadata.refresh") ? TaskCenter.jobDetailItems(job) : []
+            if !details.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(details, id: \.self) { item in
+                        Text(item.label)
+                            .font(.caption2).monospacedDigit().lineLimit(1)
+                            .foregroundStyle(item.alert ? Theme.warning : Theme.textMuted)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background((item.alert ? Theme.warning.opacity(0.12) : Color.white.opacity(0.06)), in: .rect(cornerRadius: 5))
+                    }
+                }
+            }
+            if percent != nil || job.status == "running" {
+                ActivityProgressBar(percent: percent, color: Theme.info).padding(.top, 3)
+            }
+            if let amount = TaskCenter.feedProgressAmount(job) {
+                Text(amount).font(.caption).monospacedDigit().foregroundStyle(Theme.textFaint)
+            }
+            Text(TaskCenter.feedOriginLabel(job) + " · " + (job.startedAt.map { String(localized: .activityTaskCenterStartedAt(ActivityFormat.clock($0))) }
+                ?? String(localized: .activityTaskCenterCreatedAt(ActivityFormat.clock(job.createdAt)))))
+                .font(.caption)
+                .foregroundStyle(Theme.textFaint.opacity(0.8))
+                .padding(.top, 2)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - 已结束
+
+/// 历史按本地日期分组折叠，首组（或「已结束」视图下的全部组）默认展开
+struct TaskHistorySection: View {
+    let jobs: [API.JobView]
+    let initiallyOpen: Bool
+    let separated: Bool
+    let retryingJobId: String?
+    let undismissingJobId: String?
+    let onRetry: (API.JobView) -> Void
+    let onUndismiss: (API.JobView) -> Void
+
+    @State private var expanded: Set<String> = []
+    @State private var touched = false
+
+    private var groups: [(key: String, label: String, jobs: [API.JobView])] {
+        var result: [(key: String, label: String, jobs: [API.JobView])] = []
+        for job in jobs {
+            let stamp = job.finishedAt ?? job.createdAt
+            let key = ActivityFormat.dayKey(stamp)
+            if let index = result.firstIndex(where: { $0.key == key }) {
+                result[index].jobs.append(job)
+            } else {
+                result.append((key, ActivityFormat.dayLabel(stamp), [job]))
+            }
+        }
+        return result
+    }
+
+    var body: some View {
+        let groups = groups
+        VStack(alignment: .leading, spacing: 0) {
+            if separated { Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.top, 20) }
+            ForEach(Array(groups.enumerated()), id: \.element.key) { index, group in
+                let open = isOpen(group.key, index: index)
+                VStack(alignment: .leading, spacing: 0) {
+                    Button {
+                        toggle(group.key, index: index)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(group.label).fontWeight(.semibold)
+                            Text(String(localized: .activityTaskCenterItemCount(group.jobs.count))).font(.caption).monospacedDigit().foregroundStyle(Theme.textFaint)
+                            Spacer()
+                            Text(open ? String(localized: .commonCollapse) : String(localized: .commonExpand)).font(.caption).foregroundStyle(Theme.textFaint)
+                            Image(systemName: "chevron.right").font(.caption).rotationEffect(.degrees(open ? 90 : 0))
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textMuted)
+                        .padding(.vertical, 14)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("history-group-\(index)")
+                    if open {
+                        VStack(spacing: 0) {
+                            ForEach(Array(group.jobs.enumerated()), id: \.element.id) { itemIndex, job in
+                                TaskTimelineItem(tone: job.status != "succeeded" ? .cancelled : TaskCenter.succeededWithProblems(job) ? .partial : .success, isLast: itemIndex == group.jobs.count - 1) {
+                                    HistoricalJobFeedItem(
+                                        job: job, retrying: retryingJobId == job.id, undismissing: undismissingJobId == job.id,
+                                        onRetry: { onRetry(job) }, onUndismiss: { onUndismiss(job) }
+                                    )
+                                }
+                            }
+                        }
+                        .padding(.bottom, 4)
+                    }
+                    Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+                }
+            }
+        }
+        .padding(.top, separated ? 0 : 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("history-section")
+    }
+
+    private func isOpen(_ key: String, index: Int) -> Bool {
+        touched ? expanded.contains(key) : (initiallyOpen || index == 0)
+    }
+
+    private func toggle(_ key: String, index: Int) {
+        if !touched {
+            // 第一次手动展开/收起前，把默认展开的组记下来，后续按用户操作走
+            touched = true
+            expanded = Set(groups.enumerated().filter { initiallyOpen || $0.offset == 0 }.map(\.element.key))
+        }
+        if expanded.contains(key) { expanded.remove(key) } else { expanded.insert(key) }
+    }
+}
+
+/// 历史条目：标题（如「《某剧》入库完成」）、时刻 + 摘要、入库文件明细；忽略的失败可撤销、用户取消的可重新执行
+struct HistoricalJobFeedItem: View {
+    let job: API.JobView
+    let retrying: Bool
+    let undismissing: Bool
+    let onRetry: () -> Void
+    let onUndismiss: () -> Void
+
+    var body: some View {
+        let dismissed = job.status == "failed" && TaskCenter.isDismissed(job)
+        let ingest = TaskCenter.ingestHistoryDetail(job)
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(TaskCenter.historicalJobTitle(job))
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Theme.text.opacity(0.78)).lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(ActivityFormat.clock(job.finishedAt ?? job.createdAt)).monospacedDigit().foregroundStyle(Theme.textFaint.opacity(0.8))
+                    Text(ingest?.summary ?? TaskCenter.historicalJobSummary(job)).lineLimit(2)
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.textFaint)
+                if let ingest { IngestHistoryFiles(detail: ingest) }
+            }
+            Spacer(minLength: 0)
+            if dismissed {
+                Button(action: onUndismiss) {
+                    Text(undismissing ? String(localized: .activityJobsRestoringAction) : String(localized: .activityJobsRestoreAction))
+                        .font(.caption.weight(.medium)).foregroundStyle(Theme.textFaint)
+                        .expandedHitArea(vertical: 14)
+                }
+                .buttonStyle(.plain)
+                .disabled(undismissing)
+                .accessibilityIdentifier("undismiss-\(job.id)")
+            }
+            if job.status == "cancelled", !TaskCenter.isSystemCancelled(job) {
+                Button(action: onRetry) {
+                    Text(retrying ? String(localized: .activityTaskCenterRetrying) : String(localized: .activityJobsRetryAction))
+                        .font(.caption.weight(.medium)).foregroundStyle(Theme.textFaint)
+                        .expandedHitArea(vertical: 14)
+                }
+                .buttonStyle(.plain)
+                .disabled(retrying)
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("history-item-\(job.id)")
+    }
+}
+
+/// 入库历史默认只占一行，需要核对时展开真实文件名与目标媒体库
+struct IngestHistoryFiles: View {
+    let detail: TaskCenter.IngestHistoryDetail
+    @State private var open = false
+
+    var body: some View {
+        if !detail.fileGroups.isEmpty || detail.context != nil {
+            let fileCount = detail.fileGroups.reduce(0) { $0 + $1.files.count }
+            VStack(alignment: .leading, spacing: 6) {
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { open.toggle() }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).rotationEffect(.degrees(open ? 90 : 0))
+                        Text(String(localized: .activityTaskCenterFileDetails))
+                        if fileCount > 0 { Text(String(localized: .activityTaskCenterFileCount(fileCount))).monospacedDigit().foregroundStyle(Theme.textFaint.opacity(0.6)) }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Theme.textFaint)
+                    .padding(.vertical, 3)
+                    .expandedHitArea(vertical: 11)
+                }
+                .buttonStyle(.plain)
+                if open {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let context = detail.context { Text(context).foregroundStyle(Theme.textFaint) }
+                        ForEach(detail.fileGroups, id: \.label) { group in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("\(group.label) · \(String(localized: .activityTaskCenterFileCount(group.files.count)))").font(.caption2.weight(.medium)).foregroundStyle(Theme.textFaint)
+                                ForEach(group.files, id: \.self) { file in
+                                    Text(file).foregroundStyle(Theme.textMuted).textSelection(.enabled)
+                                }
+                            }
+                        }
+                    }
+                    .font(.caption)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white.opacity(0.025), in: .rect(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.06)))
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+}
+
+// MARK: - 删除种子任务确认
+
+/// 删除种子任务的二次确认：安全默认只移除任务，是否删除数据文件由用户显式勾选
+struct DeleteDownloadTaskSheet: View {
+    let task: API.DownloadTaskView
+    let onConfirm: (Bool) async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var deleteFiles = false
+    @State private var busy = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(String(localized: .activityTaskCenterDeleteHint(TaskCenter.nonEmpty(task.downloaderName)
+                        ?? String(localized: .activityTaskCenterDownloaderFallback(String(task.downloaderId ?? 0))))))
+                        .font(.subheadline).foregroundStyle(Theme.textMuted)
+                    Text(TaskCenter.nonEmpty(task.name) ?? task.infoHash)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text.opacity(0.75))
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.white.opacity(0.035), in: .rect(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.08)))
+                    Toggle(isOn: $deleteFiles) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(String(localized: .activityTaskCenterDeleteFiles)).font(.subheadline.weight(.semibold))
+                            Text(String(localized: .activityTaskCenterDeleteFilesHint))
+                                .font(.caption).foregroundStyle(Theme.textMuted)
+                        }
+                    }
+                    .tint(Theme.danger)
+                    .padding(12)
+                    .background(deleteFiles ? Theme.danger.opacity(0.08) : Color.white.opacity(0.025), in: .rect(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(deleteFiles ? Theme.danger.opacity(0.35) : Color.white.opacity(0.08)))
+                    .accessibilityIdentifier("delete-files-toggle")
+                    if task.source == "subscription" {
+                        Text(String(localized: .activityTaskCenterKeepSubscriptionHint))
+                            .font(.caption).foregroundStyle(Color(red: 1, green: 0.95, blue: 0.8).opacity(0.65))
+                    }
+                    Button(role: .destructive) {
+                        busy = true
+                        Task {
+                            await onConfirm(deleteFiles)
+                            busy = false
+                        }
+                    } label: {
+                        Text(busy ? String(localized: .activityTaskCenterDeleting) : deleteFiles ? String(localized: .activityTaskCenterDeleteWithFiles) : String(localized: .activityTaskCenterDeleteKeepFiles))
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.danger)
+                    .disabled(busy)
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("delete-task-confirm")
+                }
+                .padding(20)
+            }
+            .navigationTitle(String(localized: .activityTaskCenterDeleteTitle))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: .commonCancel)) { dismiss() }.disabled(busy)
+                }
+            }
+        }
+        .adaptiveDetents([.medium, .large])
+        .interactiveDismissDisabled(busy)
+    }
+}

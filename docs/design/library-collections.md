@@ -10,11 +10,11 @@
 ## 0. 范围与第一性
 
 **一句话**：合集是「一组 `media_item`」的持久化定义，有两种定义方式（规则 / 名单），
-要同时出现在 movieclaw 自己的 web 和 Jellyfin 客户端里。
+要同时出现在 amby 自己的 web 和 Jellyfin 客户端里。
 
 **贯穿全文的第一性约束**：
 
-> **规则求值只能有一个实现。** movieclaw web 与 Jellyfin 兼容层必须调用同一个
+> **规则求值只能有一个实现。** amby web 与 Jellyfin 兼容层必须调用同一个
 > `resolve_members()`，协议层**不许自己写查询**。否则同一个智能合集在网页里 42 部、
 > 在电视上 39 部——这类不一致查起来极贵，且用户会认定"这个功能坏了"。
 
@@ -95,10 +95,10 @@ BoxSet 里；`/library/favorites` 这个页面**本期不动**。那 632 行里�
 
 | 叫法 | 是什么 | 落库吗 | 在哪 |
 |---|---|---|---|
-| `Collection` / `CollectionItem` | **本次新增**：媒体库合集 = 存好的筛选 | 是 | `movieclaw_db/models/collection.py` |
-| `MediaCollection` | TMDB 电影**系列**（`belongs_to_collection`，如指环王三部曲） | **否** | `movieclaw_media/models.py`，发现页详情实时取 |
+| `Collection` / `CollectionItem` | **本次新增**：媒体库合集 = 存好的筛选 | 是 | `amby_db/models/collection.py` |
+| `MediaCollection` | TMDB 电影**系列**（`belongs_to_collection`，如指环王三部曲） | **否** | `amby_media/models.py`，发现页详情实时取 |
 | discover 片单 | TMDB / 豆瓣的**榜单**（Top250、热门…） | 只进缓存 | `discover.list-collections` |
-| `CollectionFolder` / `BoxSet` | Jellyfin **协议**里的容器类型 | 不适用 | `movieclaw_jellyfin/catalog.py` |
+| `CollectionFolder` / `BoxSet` | Jellyfin **协议**里的容器类型 | 不适用 | `amby_jellyfin/catalog.py` |
 
 **入库刮削链完全不碰系列**（2026-09 核实）：`MediaMetadata` 没有任何系列字段，
 NFO 写出也没有 `<set>`——而 Emby/Jellyfin 正是靠这个标签认合集的；读第三方 NFO
@@ -111,7 +111,7 @@ NFO 的 `<set>`、自动建合集、协议侧要核什么、以及"别把用户�
 所以 1.2 表里那行「TMDB 系列 → `builtin="tmdb_series:{id}"`」到了 F4 是**从零开始**：
 没有既有数据可以吃掉，得先让刮削那一侧把 `belongs_to_collection` 存下来
 （一个字段就够：系列 id + 名字），合集这一层才有东西可接。顺带值得考虑的是
-NFO 补写 `<set>`——那是"movieclaw 作为上游生产者"（library.md 1.5 第 5 条）
+NFO 补写 `<set>`——那是"amby 作为上游生产者"（library.md 1.5 第 5 条）
 在合集这一层的自然延伸，能让不走我们协议层的播放器也认得这些系列。
 
 ### 1.3 智能合集**不物化**（沿用 filtering 6.2 的同一条闸门）
@@ -245,7 +245,7 @@ N 次解析。**F3.4 把「我的收藏」登记为内置合集之后，这个�
 决定的合集（系列、类型、年代、画质）只在已经调 `refresh_stats` 的写路径上变，
 将来要缓存是可行的。这一期没做——`_wall_count` 已经把大头削掉了。
 
-## 3. movieclaw 业务接口
+## 3. amby 业务接口
 
 ### 3.1 端点
 
@@ -284,7 +284,7 @@ rating / runtime / size / last_played`），不给就是合集自己的序——
 它不构成"合集自己的查询"——成员仍由 `resolve_members()` 定，换的只是先后。
 海报墙与图廊必须传同一个值，两种形态才是同一份名单。
 
-新文件 `src/movieclaw_api/api/routes/collections.py`。
+新文件 `src/amby_api/api/routes/collections.py`。
 
 ### 3.2 列表复用海报墙的聚合
 
@@ -301,14 +301,14 @@ rating / runtime / size / last_played`），不给就是合集自己的序——
 
 ### 4.1 协议映射决策表
 
-| movieclaw | Jellyfin | 说明 |
+| amby | Jellyfin | 说明 |
 |---|---|---|
 | 一个合集 | `BaseItemDto.Type = "BoxSet"` | 协议原生概念，客户端普遍支持 |
 | 「合集」聚合视图 | `CollectionFolder`，`CollectionType = "boxsets"` | 与库视图同型，只是 CollectionType 不同 |
 | 合集成员 | BoxSet 的子级（`ParentId = <boxset guid>`） | **只能是条目**（Movie / Series），不能是季/集 |
 | 合集内排序 | `SortBy` / 默认序 | 无需特殊处理：没传 `SortBy` 时现有代码本就保持容器给的顺序（见 4.7） |
 
-### 4.2 GUID 扩展（`movieclaw_jellyfin/ids.py`）
+### 4.2 GUID 扩展（`amby_jellyfin/ids.py`）
 
 沿用现有的结构化编码，加一个类型字节和一个固定实体常量：
 

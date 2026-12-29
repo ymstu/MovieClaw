@@ -4,7 +4,7 @@
 
 ## Summary
 
-为现有 MovieClaw HarmonyOS 应用新增智慧屏（Mate TV）端：`module.json5` 新增 `tv` 设备类型，`EntryAbility` 按设备类型分流到新增的 TV 根页面；TV UI 全部放在新目录 `entry/src/main/ets/tv/`（产品定制层），视觉与信息架构照 Apple TV 参考项目（`apps/apple/MovieClawTV`）实现，全部使用官方 ArkUI 组件与官方 Kit 能力（AVPlayer + 服务端 HLS），零自绘、零 mpv；交互双轨支持灵犀指向遥控（悬浮/点击/滑动）与方向键焦点导航。复用现有 V2 状态管理与 API 层（`common/AppModel`、`api/*`、`common/*` 存储），手机端现有 104 个组件文件零改动（仅 EntryAbility 一处接线 + 三个清单文件改动）。
+为现有 Amby HarmonyOS 应用新增智慧屏（Mate TV）端：`module.json5` 新增 `tv` 设备类型，`EntryAbility` 按设备类型分流到新增的 TV 根页面；TV UI 全部放在新目录 `entry/src/main/ets/tv/`（产品定制层），视觉与信息架构照 Apple TV 参考项目（`apps/apple/AmbyTV`）实现，全部使用官方 ArkUI 组件与官方 Kit 能力（AVPlayer + 服务端 HLS），零自绘、零 mpv；交互双轨支持灵犀指向遥控（悬浮/点击/滑动）与方向键焦点导航。复用现有 V2 状态管理与 API 层（`common/AppModel`、`api/*`、`common/*` 存储），手机端现有 104 个组件文件零改动（仅 EntryAbility 一处接线 + 三个清单文件改动）。
 
 ## Technical Context
 
@@ -99,7 +99,7 @@ entry/src/main/
   **Rationale**: Apple TV 参考项目即「与 iPhone 共享 AppModel + 重写界面」结构，phase 模型两端口径一致；数据层复用保证 TV 不引入后端行为分叉（FR-004）。
   **Alternatives considered**: TV 独立 AppModel——两份 phase 流程必然漂移，账号/服务器恢复逻辑重复实现。
 
-- **Decision（局域网发现协议）**: 对齐 Android TV 参考实现：UDP 7359 端口向本网段逐个单播 `who is MovieClawServer?`（兼容 `who is JellyfinServer?`），应答候选逐个健康检查（`GET /api/v1/health`）后列出；另保留手动输入地址（自动补全协议与常见端口）。
+- **Decision（局域网发现协议）**: 对齐 Android TV 参考实现：UDP 7359 端口向本网段逐个单播 `who is AmbyServer?`（兼容 `who is JellyfinServer?`），应答候选逐个健康检查（`GET /api/v1/health`）后列出；另保留手动输入地址（自动补全协议与常见端口）。
   **Rationale**: 与服务端现有发现协议零改动（FR-004）；单播扫描规避容器/桥接网络广播不可达问题（Android 参考实现已验证）。
   **Alternatives considered**: mDNS/Bonjour（Apple 端在用）——需服务端跨平台 mDNS 支持验证，且官方 Kit 无 Bonjour 浏览 API，收益为负。
 

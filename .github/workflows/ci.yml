@@ -22,7 +22,7 @@
 # paths 过滤：被 if 跳过的作业在 GitHub 上记为 skipped、视同通过，将来给
 # main 开分支保护、把它们设为必需检查也不会让 PR 卡在「检查未完成」。
 # 两种情况全量跑：改了本文件（门禁自身变了），以及发版 PR（改了
-# src/movieclaw_api/__init__.py 的版本号——发版以发版 PR 的 CI 全绿为准）。
+# src/amby_api/__init__.py 的版本号——发版以发版 PR 的 CI 全绿为准）。
 # 各作业的路径清单要覆盖它**真正读到的文件**，不只是自己的目录：pytest
 # 会读 docker/ 的 entrypoint 与 nginx 模板、web 的路由目录、Worker 的
 # Swift 源码、现场编译 cli/；cli-go 要从服务端导出内嵌 spec。新增这类跨目录
@@ -64,7 +64,7 @@ jobs:
           filters: |
             all: &all
               - ".github/workflows/ci.yml"
-              - "src/movieclaw_api/__init__.py"
+              - "src/amby_api/__init__.py"
             python:
               - *all
               - "src/**"
@@ -77,14 +77,14 @@ jobs:
               - "scripts/**"
               - "cli/**"
               - "apps/web/app/**"
-              - "macos/MovieClawTranscoder/Sources/MovieClawTranscoder/ArtifactUploadProxy.swift"
+              - "macos/AmbyTranscoder/Sources/AmbyTranscoder/ArtifactUploadProxy.swift"
               # ruff check . 检查全仓库的 .py（含 apps/apple/scripts 等目录外脚本），
               # 漏掉它们会让 lint 错误悄悄进 main、卡住之后每一个 Python PR
               - "**/*.py"
             cli-go:
               - *all
               - "cli/**"
-              - "src/movieclaw_api/**"
+              - "src/amby_api/**"
               - "scripts/export-spec.sh"
               - "pyproject.toml"
             web:
@@ -139,18 +139,18 @@ jobs:
       - name: 导出内嵌基线 spec
         run: PYTHON=python scripts/export-spec.sh
 
-      # 预先编好一份交给夹具复用（MOVIECLAW_CLI_BIN）：否则每个 xdist worker
+      # 预先编好一份交给夹具复用（AMBY_CLI_BIN）：否则每个 xdist worker
       # 各自现场 go build，首个 Agent 用例的 setup 要多等十几秒
       - name: 编译 mclaw
         working-directory: cli
         run: |
           go build -o "$RUNNER_TEMP/mclaw" ./cmd/mclaw
-          echo "MOVIECLAW_CLI_BIN=$RUNNER_TEMP/mclaw" >> "$GITHUB_ENV"
+          echo "AMBY_CLI_BIN=$RUNNER_TEMP/mclaw" >> "$GITHUB_ENV"
 
       # 非 Python 插件的示例（exec 运行时，docs/design/plugin-ipc-http.md §9）：
-      # 编好交给 tests/api/test_plugin_exec.py 复用（MOVIECLAW_GO_A2A_BIN）
+      # 编好交给 tests/api/test_plugin_exec.py 复用（AMBY_GO_A2A_BIN）
       - name: 编译 Go 示例插件
-        working-directory: src/movieclaw_agent/builtin-skills/movieclaw-plugin-dev/references/examples/go-a2a-bridge
+        working-directory: src/amby_agent/builtin-skills/amby-plugin-dev/references/examples/go-a2a-bridge
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then
@@ -159,7 +159,7 @@ jobs:
           fi
           go vet ./...
           CGO_ENABLED=0 go build -o "$RUNNER_TEMP/go-a2a-bridge" .
-          echo "MOVIECLAW_GO_A2A_BIN=$RUNNER_TEMP/go-a2a-bridge" >> "$GITHUB_ENV"
+          echo "AMBY_GO_A2A_BIN=$RUNNER_TEMP/go-a2a-bridge" >> "$GITHUB_ENV"
 
       - name: 恢复 NER 模型缓存
         id: ner-cache
@@ -176,9 +176,9 @@ jobs:
           if ! gh release download "$NER_MODEL_TAG" \
             --repo "${{ github.repository }}" \
             --dir data/models/torrent-ner; then
-            echo "release $NER_MODEL_TAG not found in ${{ github.repository }}; falling back to movieclaw/MovieClaw"
+            echo "release $NER_MODEL_TAG not found in ${{ github.repository }}; falling back to amby/Amby"
             gh release download "$NER_MODEL_TAG" \
-              --repo movieclaw/MovieClaw \
+              --repo amby/Amby \
               --dir data/models/torrent-ner
           fi
 
@@ -282,7 +282,7 @@ jobs:
 
       # 主题插件：类型检查 + 构建（构建器会拦「写了没生成」的工具类与越界 import）
       - name: theme typecheck
-        run: pnpm --filter @movieclaw/theme-netflix typecheck
+        run: pnpm --filter @amby/theme-netflix typecheck
 
       - name: theme build
         run: pnpm theme:build
@@ -330,10 +330,10 @@ jobs:
         run: swift --version
 
       - name: 构建
-        run: swift build --package-path macos/MovieClawTranscoder -c release
+        run: swift build --package-path macos/AmbyTranscoder -c release
 
       - name: 单测
-        run: swift test --package-path macos/MovieClawTranscoder
+        run: swift test --package-path macos/AmbyTranscoder
 
   # 分支保护的必需检查设这一个（另加 apple-ok、android-ok）：上面的作业按改动路径跳过，
   # python 还是矩阵作业，跳过时检查名不展开，直接设成必需检查会让没改 Python 的 PR 一直等。

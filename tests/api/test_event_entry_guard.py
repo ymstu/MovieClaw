@@ -1,4 +1,4 @@
-"""守护：业务代码只经 ``movieclaw_api.events.publish*`` 产生事件（domain-events.md §4）。
+"""守护：业务代码只经 ``amby_api.events.publish*`` 产生事件（domain-events.md §4）。
 
 通知、Webhook、插件都是事件的订阅方。业务代码直接调它们的出口（推送的产生函数、Webhook 投递、
 插件实时事件、可靠事件写入）就又回到了「同一件事在一处连调好几个出口」。
@@ -26,13 +26,13 @@ OUTLETS = re.compile(
 
 #: 出口自己、唯一入口、总线本身（内核自己的生命周期事件）：它们本来就要碰这些
 OWNERS = {
-    "movieclaw_api/events.py",
-    "movieclaw_api/services/durable_events.py",
+    "amby_api/events.py",
+    "amby_api/services/durable_events.py",
 }
 OWNER_PACKAGES = (
-    "movieclaw_api/services/push/",
-    "movieclaw_api/services/webhook/",
-    "movieclaw_kernel/",
+    "amby_api/services/push/",
+    "amby_api/services/webhook/",
+    "amby_kernel/",
 )
 
 
@@ -50,6 +50,6 @@ def _offenders() -> set[str]:
 def test_business_code_only_publishes_events() -> None:
     offenders = _offenders()
     assert not offenders, (
-        "这些文件直接调了通知 / Webhook / 插件事件的出口，改用 movieclaw_api.events.publish："
+        "这些文件直接调了通知 / Webhook / 插件事件的出口，改用 amby_api.events.publish："
         + "、".join(sorted(offenders))
     )

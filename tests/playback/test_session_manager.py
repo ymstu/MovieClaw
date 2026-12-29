@@ -22,17 +22,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from movieclaw_api.services.playback import session as session_mod
-from movieclaw_api.services.playback.ffmpeg_args import TranscodeCommand
-from movieclaw_api.services.playback.remote_worker import WorkerCapabilities
-from movieclaw_api.services.playback.session import (
+from amby_api.services.playback import session as session_mod
+from amby_api.services.playback.ffmpeg_args import TranscodeCommand
+from amby_api.services.playback.remote_worker import WorkerCapabilities
+from amby_api.services.playback.session import (
     DiskQuotaError,
     SessionLimitError,
     SessionStartError,
     TranscodeSessionManager,
 )
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
-from movieclaw_playback.hls_vod import SegmentPlan
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.hls_vod import SegmentPlan
 
 
 def make_plan(tier: PlaybackTier = PlaybackTier.REMUX, file_id: int = 1) -> PlaybackPlan:
@@ -366,7 +366,7 @@ async def test_quota_exhaustion_refuses_new_sessions(manager, monkeypatch):
 
 async def test_cold_cache_is_evicted_before_refusing_on_quota(manager, monkeypatch):
     """冷缓存是可牺牲的：配额满了先淘汰没人用的目录，不拒绝新会话。"""
-    from movieclaw_api.services.playback.cache import Manifest
+    from amby_api.services.playback.cache import Manifest
 
     install_fake(monkeypatch, WRITES_PLAYLIST_THEN_SLEEPS)
     manager._root.mkdir(parents=True)
@@ -2199,7 +2199,7 @@ print("[h264_vaapi] Failed to upload frame", file=sys.stderr, flush=True)
 sys.exit(187)
 """
     install_fake(monkeypatch, crashes_later)
-    caplog.set_level("INFO", logger="movieclaw_api.playback.session")
+    caplog.set_level("INFO", logger="amby_api.playback.session")
     session = await manager.start(
         make_plan(), source_path="/m/a.mkv", member_id=0, segment_plan=_boundaries(800)
     )

@@ -42,7 +42,7 @@ class HarmonyReleaseTest(unittest.TestCase):
         }
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr("module.json", json.dumps({"app": app}))
-            for name in ["mpv", "movieclaw_mpv", "movieclaw_z"]:
+            for name in ["mpv", "amby_mpv", "amby_z"]:
                 if name != missing:
                     archive.writestr(f"libs/arm64-v8a/lib{name}.so", b"library fixture")
         return path
@@ -111,7 +111,7 @@ class HarmonyReleaseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "debug"):
                 module.inspect(self.hap(tmp, debug=True))
-            for name in ["mpv", "movieclaw_mpv", "movieclaw_z"]:
+            for name in ["mpv", "amby_mpv", "amby_z"]:
                 with self.subTest(name), self.assertRaisesRegex(ValueError, "library"):
                     module.inspect(self.hap(tmp, missing=name))
 
@@ -157,7 +157,7 @@ class HarmonyReleaseTest(unittest.TestCase):
         ):
             out = Path(tmp) / "out"
             module.sign(self.hap(tmp), Path(tmp), out)
-            entry = json.loads((out / "MovieClaw-HarmonyOS.json").read_text())
+            entry = json.loads((out / "Amby-HarmonyOS.json").read_text())
             self.assertEqual(
                 entry["sha256"], hashlib.sha256((out / module.ASSET).read_bytes()).hexdigest()
             )

@@ -20,7 +20,7 @@ def test_log_filters_tail_refresh_fullscreen_and_language(stack, browser):
     folder = stack["data"] / "logs"
     folder.mkdir(exist_ok=True)
     latest_day, old_day = "2099-01-02", "2099-01-01"
-    latest, older = (folder / f"movieclaw-{day}.log" for day in (latest_day, old_day))
+    latest, older = (folder / f"amby-{day}.log" for day in (latest_day, old_day))
     lines = [f"{latest_day} 10:00:00 | INFO | raw.module | only-at-start"]
     lines.extend(f"{latest_day} 10:00:01 | INFO | raw.module | filler-{n}" for n in range(2100))
     lines.extend(
@@ -87,7 +87,7 @@ def test_log_filters_tail_refresh_fullscreen_and_language(stack, browser):
         expect(page.get_by_role("button", name="Load all", exact=True)).to_have_count(0)
         search.fill("")
         page.get_by_role("radio", name="3s", exact=True).click()
-        assert page.evaluate("localStorage.getItem('movieclaw.log-refresh-interval')") == "3000"
+        assert page.evaluate("localStorage.getItem('amby.log-refresh-interval')") == "3000"
         scroll = page.locator("main div.font-mono.overflow-auto")
         page.wait_for_timeout(650)  # Let the existing 12 × 40ms initial tail settling finish.
         scroll.evaluate("el => {el.scrollTop = 0; el.dispatchEvent(new Event('scroll'))}")

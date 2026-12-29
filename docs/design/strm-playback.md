@@ -258,7 +258,7 @@ strm 本来就让客户端走 `/Videos/{id}/stream`，不用改。离线下载�
 - 插件停用后立即不再 302（先看有没有监听，再查缓存）；
 - 插件没认领、出错、超时、给的地址不可用，一律照旧由服务器出字节，播放不受插件影响。
 
-**插件**：不进主仓库，在插件仓库 [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins) 的
+**插件**：不进主仓库，在插件仓库 [amby-plugins](https://github.com/amby/amby-plugins) 的
 `plugins/openlist-direct-link/`——同一个网盘也挂在
 OpenList 里时，按路径规则换成 OpenList 路径，经 `/api/fs/get` 取签名，交出 `/d/…?sign=`（内网也行，
 内核带播放器 UA 跟跳转到网盘 CDN）。CloudDrive2 自己也能出直链（gRPC `GetMountPoints` +

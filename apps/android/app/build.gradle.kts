@@ -17,17 +17,17 @@ require(appVersionName.matches(Regex("\\d+\\.\\d+\\.\\d+"))) { "Android versionN
 require(appVersionCode in 1..2100000000) { "Android versionCode 超出允许范围" } // i18n-ignore: build assertion
 
 android {
-    namespace = "io.movieclaw.android"
+    namespace = "io.amby.android"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.movieclaw.android"
+        applicationId = "io.amby.android"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
         ndk {
-            // 正式包只发 arm64（MovieClaw-Android-arm64.apk）；FFmpeg 音频扩展另编了 armv7，这里滤掉
+            // 正式包只发 arm64（Amby-Android-arm64.apk）；FFmpeg 音频扩展另编了 armv7，这里滤掉
             abiFilters += listOf("arm64-v8a")
         }
     }

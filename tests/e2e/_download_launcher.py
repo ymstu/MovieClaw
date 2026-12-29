@@ -118,13 +118,13 @@ os.environ["TMDB_API_BASE_URL"] = f"http://127.0.0.1:{_tmdb_port}/3"
 
 import uvicorn  # noqa: E402
 
-import movieclaw_api.services.downloader_config as downloader_config_mod  # noqa: E402
-import movieclaw_api.services.library.ingest as ingest_mod  # noqa: E402
-import movieclaw_api.services.library.scan as scan_mod  # noqa: E402
-import movieclaw_api.services.torrent_submit as torrent_submit_mod  # noqa: E402
-from movieclaw_downloader import DownloaderInfo  # noqa: E402
-from movieclaw_downloader.base import BaseDownloader  # noqa: E402
-from movieclaw_downloader.models import (  # noqa: E402
+import amby_api.services.downloader_config as downloader_config_mod  # noqa: E402
+import amby_api.services.library.ingest as ingest_mod  # noqa: E402
+import amby_api.services.library.scan as scan_mod  # noqa: E402
+import amby_api.services.torrent_submit as torrent_submit_mod  # noqa: E402
+from amby_downloader import DownloaderInfo  # noqa: E402
+from amby_downloader.base import BaseDownloader  # noqa: E402
+from amby_downloader.models import (  # noqa: E402
     DownloaderLimits,
     DownloadRequest,
     SubmitResult,
@@ -213,20 +213,20 @@ def _patch_downloader_factories() -> None:
     """凡是按配置造下载器适配器的模块，都换成假实现（配置/提交/监听导入/任务中心）。"""
     import sys
 
-    import movieclaw_downloader
-    import movieclaw_downloader.factory
+    import amby_downloader
+    import amby_downloader.factory
 
-    # 包级与工厂模块本身也换掉：监听导入是在函数内 `from movieclaw_downloader import ...`
-    movieclaw_downloader.create_downloader = _FakeDownloader  # type: ignore[assignment]
-    movieclaw_downloader.factory.create_downloader = _FakeDownloader  # type: ignore[assignment]
+    # 包级与工厂模块本身也换掉：监听导入是在函数内 `from amby_downloader import ...`
+    amby_downloader.create_downloader = _FakeDownloader  # type: ignore[assignment]
+    amby_downloader.factory.create_downloader = _FakeDownloader  # type: ignore[assignment]
     for name, module in list(sys.modules.items()):
-        if name.startswith("movieclaw_api") and getattr(module, "create_downloader", None):
+        if name.startswith("amby_api") and getattr(module, "create_downloader", None):
             module.create_downloader = _FakeDownloader  # type: ignore[attr-defined]
 
 
 torrent_submit_mod.get_site_access = lambda: _FakeSiteAccess()  # type: ignore[assignment]
 
-from movieclaw_api.app import create_app  # noqa: E402
+from amby_api.app import create_app  # noqa: E402
 
 app = create_app()
 downloader_config_mod.create_downloader = _FakeDownloader  # type: ignore[assignment]

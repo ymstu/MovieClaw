@@ -1,10 +1,10 @@
 {
-  "name": "@movieclaw/theme-netflix",
+  "name": "@amby/theme-netflix",
   "version": "1.2.0",
   "private": true,
-  "description": "MovieClaw 网页的 Netflix 主题插件（docs/design/theme-plugins.md）",
+  "description": "Amby 网页的 Netflix 主题插件（docs/design/theme-plugins.md）",
   "scripts": {
-    "build": "node ../../apps/web/theme-sdk/build.mjs --prefix nf --out ../../src/movieclaw_plugins/netflix",
+    "build": "node ../../apps/web/theme-sdk/build.mjs --prefix nf --out ../../src/amby_plugins/netflix",
     "pack:plugin": "node ../../apps/web/theme-sdk/build.mjs --prefix nf --pack ../../dist/plugins",
     "typecheck": "tsc --noEmit -p ."
   },

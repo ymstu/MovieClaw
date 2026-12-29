@@ -2,9 +2,9 @@
 //
 // 三条装载通道，按优先级：
 //
-//  1. MOVIECLAW_SPEC_FILE 指定的文件——**镜像内走这条**：服务端在镜像构建时现场
+//  1. AMBY_SPEC_FILE 指定的文件——**镜像内走这条**：服务端在镜像构建时现场
 //     导出 spec，二进制读它，保证与镜像内代码严格同版；
-//  2. ~/.config/movieclaw/spec-cache/<server>.json——偏斜刷新写入的缓存；
+//  2. ~/.config/amby/spec-cache/<server>.json——偏斜刷新写入的缓存；
 //  3. //go:embed 的内置基线——远程独立安装的用户走这条，断网也有完整命令树。
 //
 // 这样既保住「单文件二进制」对外发行的卖点，也保住镜像内「spec 与代码零偏斜」的
@@ -22,12 +22,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/config"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/config"
 )
 
 // EnvSpecFile 让部署方显式指定 spec 文件（镜像内由 entrypoint 设置）。
-const EnvSpecFile = "MOVIECLAW_SPEC_FILE"
+const EnvSpecFile = "AMBY_SPEC_FILE"
 
 //go:embed data/spec.json
 var baseline []byte
@@ -39,7 +39,7 @@ var ActiveHash string
 // （schema、x-cli-* 扩展、$ref），定义成结构体反而处处要开洞。
 type Spec map[string]any
 
-// Hash 与 movieclaw_api.export_openapi.spec_hash 完全一致的指纹算法。
+// Hash 与 amby_api.export_openapi.spec_hash 完全一致的指纹算法。
 //
 // 刻意复制而非共享实现：CLI 是独立发行的二进制，不应依赖服务端的可导入性；
 // 两端一致性由测试守护。
@@ -165,7 +165,7 @@ func parse(raw []byte) (Spec, error) {
 	return Spec(doc), nil
 }
 
-// LoadBaseline 读取内置基线 spec（或 MOVIECLAW_SPEC_FILE 指定的替代文件）。
+// LoadBaseline 读取内置基线 spec（或 AMBY_SPEC_FILE 指定的替代文件）。
 func LoadBaseline() (Spec, error) {
 	if path := os.Getenv(EnvSpecFile); path != "" {
 		raw, err := os.ReadFile(path)
@@ -182,7 +182,7 @@ func LoadBaseline() (Spec, error) {
 	doc, err := parse(baseline)
 	if err != nil {
 		return nil, clierr.Usagef("内置基线 spec 损坏：%v", err).
-			WithHint("重新安装 movieclaw CLI")
+			WithHint("重新安装 amby CLI")
 	}
 	return doc, nil
 }

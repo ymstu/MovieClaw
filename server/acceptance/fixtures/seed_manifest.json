@@ -34,7 +34,7 @@
   },
   "data_dir": {
     "layout": [
-      "data/movieclaw.db",
+      "data/amby.db",
       "data/.secret_key (0600, Fernet key; alternatively MASTER_KEY env from secrets_fixtures.json)",
       "data/cache/",
       "data/uploads/",
@@ -126,7 +126,7 @@
         "enabled": true,
         "server_id": "0123456789abcdef0123456789abcdef",
         "published_server_url": "",
-        "server_name": "MovieClaw"
+        "server_name": "Amby"
       },
       "timestamps": {
         "created_at": "2026-01-01 00:00:00.000000",

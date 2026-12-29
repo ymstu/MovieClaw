@@ -1,4 +1,4 @@
-// MovieClaw Desktop — 嵌入式 mpv 播放器（杜比视界/全景声等高端内容）
+// Amby Desktop — 嵌入式 mpv 播放器（杜比视界/全景声等高端内容）
 // 通过 Win32 子窗口将 mpv 画面嵌入主窗口
 
 use std::process::{Child, Command};
@@ -268,8 +268,8 @@ unsafe extern "system" fn host_wnd_proc(
     });
     if let Some((app, instance, action)) = context {
         use tauri::Emitter;
-        let _ = app.emit("movieclaw:player-input", serde_json::json!({
-            "instanceId": instance, "args": ["movieclaw-input", action]
+        let _ = app.emit("amby:player-input", serde_json::json!({
+            "instanceId": instance, "args": ["amby-input", action]
         }));
         return 0;
     }
@@ -311,7 +311,7 @@ fn ensure_host_class() -> isize {
     static INIT: Once = Once::new();
     let hinst = unsafe { GetModuleHandleW(std::ptr::null()) };
     INIT.call_once(|| {
-        let class_name = wide("MovieClawMpvHost");
+        let class_name = wide("AmbyMpvHost");
         let wc = WNDCLASSW {
             style: 0x0008, // CS_DBLCLKS: request WM_LBUTTONDBLCLK on the host.
             lpfnWndProc: Some(host_wnd_proc),
@@ -333,7 +333,7 @@ fn ensure_host_class() -> isize {
 }
 
 fn find_mpv() -> Option<String> {
-    if let Ok(p) = std::env::var("MOVIECLAW_MPV") {
+    if let Ok(p) = std::env::var("AMBY_MPV") {
         if std::path::Path::new(&p).exists() {
             return Some(p);
         }
@@ -437,12 +437,12 @@ pub fn launch_embedded_player(
     };
     *MPV_SUBTITLE_SOURCES.lock().unwrap() = native_subtitle_urls.clone();
     let input_file = std::env::temp_dir().join(format!(
-        "movieclaw-input-{}-{}.conf",
+        "amby-input-{}-{}.conf",
         std::process::id(),
         instance_id.unwrap_or(0)
     ));
-    let bindings = "MOUSE_MOVE script-message movieclaw-input move\nMBTN_LEFT script-message movieclaw-input click\nMBTN_LEFT_DBL script-message movieclaw-input double-click\nSPACE script-message movieclaw-input play\nLEFT repeatable script-message movieclaw-input seek -10\nRIGHT repeatable script-message movieclaw-input seek 10\nShift+LEFT repeatable script-message movieclaw-input seek -1\nShift+RIGHT repeatable script-message movieclaw-input seek 1\nHOME script-message movieclaw-input home\nPGUP script-message movieclaw-input chapter -1\nPGDWN script-message movieclaw-input chapter 1\n[ script-message movieclaw-input speed -0.25\n] script-message movieclaw-input speed 0.25\ns script-message movieclaw-input subtitle-cycle\nCtrl+. script-message movieclaw-input close\nENTER script-message movieclaw-input enter\nCtrl+LEFT script-message movieclaw-input previous\nCtrl+RIGHT script-message movieclaw-input next\nUP repeatable script-message movieclaw-input volume 0.1\nDOWN repeatable script-message movieclaw-input volume -0.1\nm script-message movieclaw-input mute\nf script-message movieclaw-input fullscreen\nESC script-message movieclaw-input escape\n";
-    let bindings = format!("{bindings}MBTN_RIGHT script-message movieclaw-input info\ni script-message movieclaw-input info\nI script-message movieclaw-input info\n");
+    let bindings = "MOUSE_MOVE script-message amby-input move\nMBTN_LEFT script-message amby-input click\nMBTN_LEFT_DBL script-message amby-input double-click\nSPACE script-message amby-input play\nLEFT repeatable script-message amby-input seek -10\nRIGHT repeatable script-message amby-input seek 10\nShift+LEFT repeatable script-message amby-input seek -1\nShift+RIGHT repeatable script-message amby-input seek 1\nHOME script-message amby-input home\nPGUP script-message amby-input chapter -1\nPGDWN script-message amby-input chapter 1\n[ script-message amby-input speed -0.25\n] script-message amby-input speed 0.25\ns script-message amby-input subtitle-cycle\nCtrl+. script-message amby-input close\nENTER script-message amby-input enter\nCtrl+LEFT script-message amby-input previous\nCtrl+RIGHT script-message amby-input next\nUP repeatable script-message amby-input volume 0.1\nDOWN repeatable script-message amby-input volume -0.1\nm script-message amby-input mute\nf script-message amby-input fullscreen\nESC script-message amby-input escape\n";
+    let bindings = format!("{bindings}MBTN_RIGHT script-message amby-input info\ni script-message amby-input info\nI script-message amby-input info\n");
     if let Err(error) = std::fs::write(&input_file, bindings) {
         stop_embedded_player_inner(instance_id).ok();
         return Err(crate::i18n::tr_arg("mpv.write_input_conf_failed", error));
@@ -450,8 +450,8 @@ pub fn launch_embedded_player(
     *MPV_INPUT_FILE.lock().unwrap() = Some(input_file.clone());
 
     // 创建子窗口
-    let class_name = wide("MovieClawMpvHost");
-    let window_name = wide("MovieClaw Video");
+    let class_name = wide("AmbyMpvHost");
+    let window_name = wide("Amby Video");
     let hinst = ensure_host_class();
 
     let child_hwnd = unsafe {
@@ -480,10 +480,10 @@ pub fn launch_embedded_player(
 
     // 启动 mpv
     let start_secs = start_ms.map(|ms| ms as f64 / 1000.0);
-    let title = title.unwrap_or_else(|| "MovieClaw".into());
+    let title = title.unwrap_or_else(|| "Amby".into());
     let pipe_id = MPV_PIPE_ID.fetch_add(1, Ordering::SeqCst);
     let pipe_name = format!(
-        "\\\\.\\pipe\\movieclaw-mpv-embed-{}-{}",
+        "\\\\.\\pipe\\amby-mpv-embed-{}-{}",
         std::process::id(),
         pipe_id
     );

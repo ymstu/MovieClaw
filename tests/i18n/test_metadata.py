@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.metadata import localized_html, localized_schema, localized_text
+from amby_api.i18n import use_locale
+from amby_api.i18n.metadata import localized_html, localized_schema, localized_text
 
 
 def test_metadata_is_request_local_and_does_not_modify_schema_or_values():

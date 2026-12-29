@@ -2,7 +2,7 @@
 
 关键设计：
 1. 目标元数据取自 ``SQLModel.metadata``。为此必须先导入所有表模型（通过
-   ``movieclaw_db.models`` 的集中导入），否则 autogenerate 会认为没有任何表。
+   ``amby_db.models`` 的集中导入），否则 autogenerate 会认为没有任何表。
 2. 数据库 URL 从应用的 Settings 读取，并把异步驱动 ``sqlite+aiosqlite`` 转换为
    同步的 ``sqlite``（pysqlite，标准库自带）。迁移是一次性、短暂的 DDL 操作，
    用同步驱动最简单可靠，无需在 Alembic 里处理 async。
@@ -20,8 +20,8 @@ from sqlalchemy import Engine, engine_from_config, event, pool
 from sqlmodel import SQLModel
 
 # 导入所有 ORM 模型 —— 触发它们注册到 SQLModel.metadata（autogenerate 必需）
-import movieclaw_db.models  # noqa: F401
-from movieclaw_api.core.config import get_settings
+import amby_db.models  # noqa: F401
+from amby_api.core.config import get_settings
 
 # Alembic Config 对象，读取 alembic.ini
 config = context.config
@@ -29,7 +29,7 @@ config = context.config
 # 配置日志（供独立运行 alembic CLI 时按 alembic.ini 输出迁移日志）。
 # 关键：必须传 disable_existing_loggers=False。fileConfig 默认会禁用所有"配置文件
 # 未显式声明"的既有 logger——而本 env 也会在应用启动时被 run_migrations() 调用，
-# 若采用默认值，会连带把应用自己的 logger（如 movieclaw_api.access 访问日志、
+# 若采用默认值，会连带把应用自己的 logger（如 amby_api.access 访问日志、
 # 错误日志）一并禁用，导致启动迁移后日志静默失效。
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
@@ -90,7 +90,7 @@ def _report_progress(**_kwargs) -> None:  # type: ignore[no-untyped-def]
     """每完成一个迁移写一次心跳（当前时间戳），供入口脚本区分「迁移还在推进」
     与「真卡死」：慢盘首装要跑上百个迁移，总耗时可能远超启动超时，但只要心跳
     还在刷新就不该杀进程。只有入口脚本给了路径才写；写失败不影响迁移本身。"""
-    path = os.environ.get("MOVIECLAW_MIGRATION_PROGRESS_FILE")
+    path = os.environ.get("AMBY_MIGRATION_PROGRESS_FILE")
     if not path:
         return
     try:

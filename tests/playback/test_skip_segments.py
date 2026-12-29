@@ -1,4 +1,4 @@
-"""跳过片头 / 片尾的整季比对算法（movieclaw_playback.skip_segments）。
+"""跳过片头 / 片尾的整季比对算法（amby_playback.skip_segments）。
 
 用合成指纹验证设计文档 §2 的每条规则：真片头片尾逐帧几乎一致，配乐复用只是「像」
 （每帧翻 7～9 位），同一集的另一个版本不当伙伴，两个版本的片头交替出现也认得出。
@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from movieclaw_playback import skip_segments as K
+from amby_playback import skip_segments as K
 
 SD = K.HASH_SECONDS
 CORPUS = Path(__file__).parent / "fixtures" / "skip_segments"
@@ -385,7 +385,7 @@ def test_worker_entry_point(tmp_path) -> None:
         items.append({"file_id": n, "episode": n, "duration": e.duration, "path": str(path)})
     items.append({"file_id": 99, "episode": 9, "duration": 2700.0, "path": str(tmp_path / "x")})
     proc = subprocess.run(
-        [sys.executable, "-m", "movieclaw_playback.skip_segments"],
+        [sys.executable, "-m", "amby_playback.skip_segments"],
         input=json.dumps({"episodes": items}),
         capture_output=True,
         text=True,

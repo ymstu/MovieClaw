@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 func discoverySections(t *testing.T, app *App, target string, headers map[string]string, cookies ...*http.Cookie) []map[string]any {

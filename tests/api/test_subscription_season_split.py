@@ -24,16 +24,16 @@ import httpx
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import download_progress
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services import download_progress
+from amby_api.services.auth import Principal
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ActivityType,
     DownloaderClient,
     MediaItem,
@@ -44,18 +44,18 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_downloader.models import SubmitResult, TorrentFile, TorrentStatus
-from movieclaw_matcher.seasons import (
+from amby_db.models.base import utcnow
+from amby_db.models.site_credential import ConfigStatus
+from amby_downloader.models import SubmitResult, TorrentFile, TorrentStatus
+from amby_matcher.seasons import (
     SeasonBlock,
     derive_season_mapping,
     mapping_from_json,
     mapping_to_json,
     translate_unit,
 )
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -570,9 +570,9 @@ async def test_mapping_does_not_touch_season_zero(db) -> None:
 
 async def test_episode_list_marks_the_site_season_boundary(db, tmp_path) -> None:
     """验收 3：分集区在第 12 集与第 13 集之间给出「站点按第 2 季发布」。"""
-    from movieclaw_api.api.routes.libraries import list_item_episodes
-    from movieclaw_db.models import LibraryFile
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_api.api.routes.libraries import list_item_episodes
+    from amby_db.models import LibraryFile
+    from amby_db.repositories.library_repo import LibraryRepository
 
     root = tmp_path / "media" / "tv"
     root.mkdir(parents=True)
@@ -803,7 +803,7 @@ def _real_dispatch(monkeypatch, submit) -> None:
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
     monkeypatch.setattr(
-        import_module("movieclaw_api.services.subscription.dispatch"), "_submit_real", submit
+        import_module("amby_api.services.subscription.dispatch"), "_submit_real", submit
     )
 
 
@@ -885,9 +885,9 @@ async def test_smart_recovery_selects_files_with_the_frozen_mapping(db, monkeypa
     之前条目刷新改了映射。select_units 是按旧映射换算的 (1,13)…，按新映射认
     文件就对不上，整包会被判成"满足不了"。
     """
-    from movieclaw_api.services.subscription.smart_profiles import save_profile
-    from movieclaw_api.services.subscription.smart_scheduler import recover_submissions
-    from movieclaw_matcher.smart import SmartPreferences
+    from amby_api.services.subscription.smart_profiles import save_profile
+    from amby_api.services.subscription.smart_scheduler import recover_submissions
+    from amby_matcher.smart import SmartPreferences
 
     async with db.session() as session:
         row = DownloaderClient(
@@ -967,12 +967,12 @@ async def test_smart_recovery_selects_files_with_the_frozen_mapping(db, monkeypa
         return result
 
     monkeypatch.setattr(
-        import_module("movieclaw_downloader.factory"),
+        import_module("amby_downloader.factory"),
         "create_downloader",
         lambda config: _Adapter(),
     )
     monkeypatch.setattr(
-        import_module("movieclaw_api.services.torrent_submit"),
+        import_module("amby_api.services.torrent_submit"),
         "apply_strict_file_selection",
         capture_selection,
     )
@@ -1042,7 +1042,7 @@ async def test_already_imported_info_hash_is_blocked_across_units_for_same_site_
     - 跨站镜像返回同一 info_hash 时在投递层提交前拦截、回滚工单、不篡改原尝试、
       写冲突活动并记住镜像来源，下一轮搜索不再重复取种。
     """
-    from movieclaw_db.models import DownloadAttemptStatus
+    from amby_db.models import DownloadAttemptStatus
 
     monkeypatch.setattr(__name__ + ".utcnow", lambda: datetime(2026, 12, 5))
     submit_calls: list[tuple[str, str]] = []
@@ -1157,7 +1157,7 @@ async def test_imported_pack_can_still_extend_to_additional_episodes_in_same_sea
     db, monkeypatch
 ) -> None:
     """正例回归：已入库 S01E01–E03 的整季包，继续补选同季 S01E04–E10 不得被误判冲突。"""
-    from movieclaw_db.models import DownloadAttemptStatus
+    from amby_db.models import DownloadAttemptStatus
 
     async def submit(session, candidate, **kwargs):
         if kwargs.get("before_submit") is not None:

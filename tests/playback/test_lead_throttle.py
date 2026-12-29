@@ -13,15 +13,15 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.playback import session as session_mod
-from movieclaw_api.services.playback.ffmpeg_args import TranscodeCommand
-from movieclaw_api.services.playback.session import (
+from amby_api.services.playback import session as session_mod
+from amby_api.services.playback.ffmpeg_args import TranscodeCommand
+from amby_api.services.playback.session import (
     PAUSE_DISK,
     PAUSE_LEAD,
     TranscodeSessionManager,
 )
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
-from movieclaw_playback.hls_vod import SegmentPlan
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.hls_vod import SegmentPlan
 
 #: 假 ffmpeg：从 start_number 起每 STEP 秒产出一个 4 秒分片，写完就登记进 live.m3u8
 PRODUCES_SEGMENTS = """

@@ -16,10 +16,10 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 
 def _build_client(tmp_path, monkeypatch, *, app_env: str | None = None) -> TestClient:
@@ -37,7 +37,7 @@ def _build_client(tmp_path, monkeypatch, *, app_env: str | None = None) -> TestC
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     return TestClient(create_app())
 
@@ -90,7 +90,7 @@ def test_app_env_defaults_to_production(monkeypatch) -> None:
     镜像里没有 .env，容器拿到的就是它。开发机的 .env 写 APP_ENV=local
     不该让这条守护失效。
     """
-    from movieclaw_api.core.config import Settings
+    from amby_api.core.config import Settings
 
     monkeypatch.delenv("APP_ENV", raising=False)
 

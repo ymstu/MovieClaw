@@ -36,7 +36,7 @@ enum Formatters { static func clock(_ value: Double) -> String { String(Int(valu
 enum MacPlayerMetrics {
     static let panelHeight: CGFloat = 100
     static let panelCorner: CGFloat = 22
-    static let controlBarPositionKey = "movieclaw.mac.player.controlBarPosition"
+    static let controlBarPositionKey = "amby.mac.player.controlBarPosition"
 }
 struct MacVolumeControl: View {
     let volume: MacPlayerVolume

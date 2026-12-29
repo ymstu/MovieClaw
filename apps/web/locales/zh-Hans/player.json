@@ -302,6 +302,6 @@
     "cancel": "取消准备",
     "cancelled": "已取消云端准备",
     "failed": "云端资源准备失败",
-    "adminRequired": "云端资源尚未准备完成，请联系管理员先在 MovieClaw 中播放一次"
+    "adminRequired": "云端资源尚未准备完成，请联系管理员先在 Amby 中播放一次"
   }
 }

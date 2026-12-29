@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // Duplicate scan: classify detected units into the three tiers, rebuild the

@@ -13,13 +13,13 @@ from tests.api.test_download_health import _seed
 from tests.api.test_library_ingest import _get_library, _make_rule
 from tests.api.test_library_ingest import db as db
 
-from movieclaw_api.api.routes.import_watch import router as watch_router
-from movieclaw_api.api.routes.system_notices import router as notice_router
-from movieclaw_api.services import acquisition_ingest, download_progress
-from movieclaw_api.services.download_tasks import _landing_errors
-from movieclaw_api.services.library import ingest
-from movieclaw_db.engine import get_session
-from movieclaw_db.models import (
+from amby_api.api.routes.import_watch import router as watch_router
+from amby_api.api.routes.system_notices import router as notice_router
+from amby_api.services import acquisition_ingest, download_progress
+from amby_api.services.download_tasks import _landing_errors
+from amby_api.services.library import ingest
+from amby_db.engine import get_session
+from amby_db.models import (
     ActivityType,
     DownloaderClient,
     ImportWatch,
@@ -36,9 +36,9 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_downloader import TorrentBrief, TorrentStatus
-from movieclaw_downloader.models import TorrentFile
+from amby_db.models.site_credential import ConfigStatus
+from amby_downloader import TorrentBrief, TorrentStatus
+from amby_downloader.models import TorrentFile
 
 
 @pytest.mark.asyncio

@@ -5,7 +5,7 @@
   "decision": {
     "discImage": "Los bytes de la imagen de disco se envían directamente; el reproductor lee la estructura del disco localmente",
     "discImageUnreadable": "El servidor no puede leer la estructura de esta imagen de disco (ISO) para hacer remux o transcodificarla para este reproductor",
-    "discImageHint": "Usa un reproductor que admita ISO directamente (MovieClaw para iOS / Apple TV, Infuse, etc.), o extrae la película principal y vuelve a añadirla a tu biblioteca",
+    "discImageHint": "Usa un reproductor que admita ISO directamente (Amby para iOS / Apple TV, Infuse, etc.), o extrae la película principal y vuelve a añadirla a tu biblioteca",
     "discClips": "El contenido principal del disco consta de {count, plural, one {# clip} other {# clips}}. El reproductor los une localmente según la lista de reproducción; el servidor solo entrega los bytes de los archivos.",
     "discFolder": "Reproducción directa de carpeta de disco: el reproductor lee las listas de reproducción y la información de los clips para posicionarse localmente; el servidor solo entrega los bytes de los archivos",
     "dvdFolder": "Reproducción directa de carpeta DVD: el reproductor lee el IFO para elegir el contenido principal y une los archivos VOB localmente; el servidor solo entrega los bytes de los archivos",

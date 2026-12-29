@@ -32,9 +32,9 @@ DEVICE = os.environ.get("MC_DEVICE", "")  # 真机 UDID：xcrun devicectl list d
 ROUTE_DELAY = float(os.environ.get("MC_ROUTE_DELAY", "2"))
 ROUTE_FIRST = os.environ.get("MC_ROUTE_FIRST", "")
 ROUTE_THEN_DELAY = float(os.environ.get("MC_ROUTE_THEN_DELAY", "3"))
-# report 经 SSH 在 NAS 的 movieclaw 容器里只读查播放记录（MC_NAS_SSH，默认 root@192.168.1.10）
+# report 经 SSH 在 NAS 的 amby 容器里只读查播放记录（MC_NAS_SSH，默认 root@192.168.1.10）
 CORPUS_FILE = os.path.expanduser(
-    os.environ.get("MC_LAB_CORPUS", "~/.config/movieclaw/devlab-corpus.json")
+    os.environ.get("MC_LAB_CORPUS", "~/.config/amby/devlab-corpus.json")
 )
 # 语料是自己片库里的条目（路由 /play/<条目>[/sXXeYY]?file=<文件>&t=<秒>），属于个人数据，不入库：
 # {"corpus": {"片名": "/play/…" 或 {"route": "/play/…", "plan": "秒:+跳,…"}},
@@ -79,7 +79,7 @@ def run_one(batch, name, extra=(), tag=None, seconds=66, close_at=56, at="keep",
         "--terminate-existing",
         "--device",
         DEVICE,
-        "io.movieclaw.app",
+        "io.amby.app",
         "--",
         "-mcAetherLog",
         "YES",
@@ -150,7 +150,7 @@ def nas(query):
                 "-o",
                 "BatchMode=yes",
                 os.environ.get("MC_NAS_SSH", "root@192.168.1.10"),
-                "/usr/local/bin/docker exec -i movieclaw python3 -",
+                "/usr/local/bin/docker exec -i amby python3 -",
             ],
             input=query,
             capture_output=True,
@@ -164,7 +164,7 @@ def report(batch):
     rows = nas(
         r"""
 import sqlite3, json, sys
-c = sqlite3.connect("file:/app/data/movieclaw.db?mode=ro", uri=True); c.row_factory = sqlite3.Row
+c = sqlite3.connect("file:/app/data/amby.db?mode=ro", uri=True); c.row_factory = sqlite3.Row
 out = []
 for r in c.execute("select lab_scenario, first_frame_ms, undisturbed, rebuffer_count, rebuffer_ms, detail from playback_metric where lab_scenario like ? order by id", ("devlab-__BATCH__:%",)):
     d = json.loads(r["detail"] or "{}")

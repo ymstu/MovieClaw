@@ -7,12 +7,12 @@ from dataclasses import replace
 
 import pytest
 
-from movieclaw_api.services.playback.ffmpeg_args import build_hls_command
-from movieclaw_api.services.playback.remote_worker import (
+from amby_api.services.playback.ffmpeg_args import build_hls_command
+from amby_api.services.playback.remote_worker import (
     RemoteWorkerRegistry,
     RemoteWorkerUnavailable,
 )
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
 
 
 class Socket:
@@ -303,7 +303,7 @@ async def test_reserve_is_fast_and_capacity_is_not_oversubscribed():
 async def test_export_jobs_count_as_free_for_playback_and_name_the_one_to_evict(monkeypatch):
     """离线导出占着的名额：播放视角算空闲，并指名该让路的导出；导出自己排队只认真空位。"""
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.remote_worker.remote_worker_enabled", lambda: True
+        "amby_api.services.playback.remote_worker.remote_worker_enabled", lambda: True
     )
     r = RemoteWorkerRegistry()
     await add(r, "mac", max_jobs=1)
@@ -323,7 +323,7 @@ async def test_export_jobs_count_as_free_for_playback_and_name_the_one_to_evict(
 @pytest.mark.asyncio
 async def test_no_eviction_while_a_real_slot_is_free(monkeypatch):
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.remote_worker.remote_worker_enabled", lambda: True
+        "amby_api.services.playback.remote_worker.remote_worker_enabled", lambda: True
     )
     r = RemoteWorkerRegistry()
     await add(r, "mac", max_jobs=2)

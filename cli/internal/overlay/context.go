@@ -7,8 +7,8 @@ package overlay
 import (
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/config"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/config"
 	"github.com/spf13/cobra"
 )
 

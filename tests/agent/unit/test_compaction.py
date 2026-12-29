@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from movieclaw_agent.compaction import (
+from amby_agent.compaction import (
     APPROX_BYTES_PER_TOKEN,
     IMAGE_TOKEN_ESTIMATE,
     RETAINED_USER_TOKEN_BUDGET,
@@ -11,8 +11,8 @@ from movieclaw_agent.compaction import (
     is_summary_message,
     should_compact,
 )
-from movieclaw_agent.prompts import SUMMARY_PREFIX
-from movieclaw_llm import ChatMessage, ImagePart, TextPart, ToolCall
+from amby_agent.prompts import SUMMARY_PREFIX
+from amby_llm import ChatMessage, ImagePart, TextPart, ToolCall
 
 
 def test_estimate_tokens_bytes_heuristic():

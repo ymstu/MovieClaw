@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-PKG = "io.movieclaw.androidtv"
+PKG = "io.amby.androidtv"
 VSYNC_MS = 1000 / 60
 
 # 场景：设备上执行的 shell 片段。起点都是冷启动后焦点停在「继续播放」上

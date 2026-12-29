@@ -1,5 +1,5 @@
 import { LlmModelOptionView } from '../api/Models';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 
 /**
  * 模型清单与思维链档位的纯逻辑（对应 iOS `Features/Agent/AgentSkills.swift` 里的
@@ -48,7 +48,7 @@ export class AgentCatalog {
   private static modelsAt: number = 0;
 
   /** 对话框可选的模型清单；加载失败返回空（隐藏模型胶囊） */
-  static async modelOptions(api: MovieClawApi): Promise<LlmModelOptionView[]> {
+  static async modelOptions(api: AmbyApi): Promise<LlmModelOptionView[]> {
     const now: number = Date.now();
     const cached: LlmModelOptionView[] | null = AgentCatalog.models;
     if (cached !== null && now - AgentCatalog.modelsAt < 60000) {

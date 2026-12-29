@@ -4,7 +4,7 @@ A multitask torrent-title recognition model extracts titles, years, seasons and 
 
 ### Installation
 
-Download these three files into `data/models/torrent-ner/` under your deployment directory, then restart the service. Override the directory with `MOVIECLAW_NER_DIR` if needed.
+Download these three files into `data/models/torrent-ner/` under your deployment directory, then restart the service. Override the directory with `AMBY_NER_DIR` if needed.
 
 | File | Description | SHA-256 |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ The service can start without the model. Only structured torrent-title extractio
 
 ## 安装
 
-下载以下三个文件，放入部署目录的 `data/models/torrent-ner/` 后重启服务（目录可用环境变量 `MOVIECLAW_NER_DIR` 覆盖）：
+下载以下三个文件，放入部署目录的 `data/models/torrent-ner/` 后重启服务（目录可用环境变量 `AMBY_NER_DIR` 覆盖）：
 
 | 文件 | 说明 | SHA-256 |
 | --- | --- | --- |

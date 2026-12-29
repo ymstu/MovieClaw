@@ -9,7 +9,7 @@ client = routing.client
 
 
 def test_routing_options_are_localized_per_reader(client):
-    from movieclaw_media.genres import COUNTRY_NAMES, MOVIE_GENRES, REGION_PRESETS, TV_GENRES
+    from amby_media.genres import COUNTRY_NAMES, MOVIE_GENRES, REGION_PRESETS, TV_GENRES
 
     original = copy.deepcopy((MOVIE_GENRES, TV_GENRES, COUNTRY_NAMES, REGION_PRESETS))
     for language in ("en", "zh-Hans", "en"):
@@ -40,8 +40,8 @@ def test_routing_options_are_localized_per_reader(client):
 
 
 def test_routing_label_catalog_covers_every_static_option():
-    from movieclaw_api.i18n import media_labels, messages
-    from movieclaw_media.genres import COUNTRY_NAMES, MOVIE_GENRES, REGION_PRESETS, TV_GENRES
+    from amby_api.i18n import media_labels, messages
+    from amby_media.genres import COUNTRY_NAMES, MOVIE_GENRES, REGION_PRESETS, TV_GENRES
 
     assert media_labels._GENRE_MESSAGE_KEYS.keys() == (MOVIE_GENRES | TV_GENRES).keys()
     assert media_labels._COUNTRY_MESSAGE_KEYS.keys() == COUNTRY_NAMES.keys()

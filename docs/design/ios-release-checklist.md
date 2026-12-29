@@ -12,7 +12,7 @@
 - [ ] 拉代码：
       ```bash
       mkdir -p ~/workspace && cd ~/workspace
-      git clone https://github.com/movieclaw/movieclaw.git && cd movieclaw
+      git clone https://github.com/amby/amby.git && cd amby
       ```
       已有仓库的机器改为 `git fetch origin && git checkout main && git pull --ff-only`，
       打包前 `git status` 干净、`git log -1 --oneline` 与 GitHub 上 main 最新提交一致（打的就是这个提交）
@@ -31,7 +31,7 @@
 - [ ] Membership 页确认**付费团队的 Team ID**，填进上面的 `Signing.local.xcconfig`，
       要确认它是付费团队而不是以前的个人免费团队
 - [ ] Xcode → 设置 → 账户：登录这个 Apple ID（选下一步的 API 密钥也建议登录，真机调试要用）
-- [ ] Identifiers：注册 App ID `io.movieclaw.app`（也可以留给 Xcode 首次导出时自动注册）
+- [ ] Identifiers：注册 App ID `io.amby.app`（也可以留给 Xcode 首次导出时自动注册）
 
 ## 3. App Store Connect
 
@@ -40,11 +40,11 @@
       Xcode 27 的 xcodebuild 又读不到 Xcode 里登录的账号（报 `No Accounts`），只能靠这把密钥）。
       下载 `.p8`（只能下载一次），放到 `~/.appstoreconnect/private_keys/AuthKey_<密钥 ID>.p8`，
       记下**密钥 ID** 与 **Issuer ID**。这把密钥同时用于 iOS 上传和 Mac 转码器公证
-- [ ] App → 新建 App：平台 iOS、名称 MovieClaw（被占用就换）、主要语言简体中文、
-      套装 ID `io.movieclaw.app`、SKU `movieclaw-ios`
+- [ ] App → 新建 App：平台 iOS、名称 Amby（被占用就换）、主要语言简体中文、
+      套装 ID `io.amby.app`、SKU `amby-ios`
 - [ ] App 信息：
-  - [ ] 隐私政策网址 `https://github.com/movieclaw/movieclaw/blob/main/docs/privacy-policy.md`
-  - [ ] 技术支持网址 `https://github.com/movieclaw/movieclaw/issues`
+  - [ ] 隐私政策网址 `https://github.com/amby/amby/blob/main/docs/privacy-policy.md`
+  - [ ] 技术支持网址 `https://github.com/amby/amby/issues`
   - [ ] 类别「娱乐」，价格免费
   - [ ] App 隐私问卷：**不收集数据**
   - [ ] 年龄分级问卷（「不受限制的网络访问」选是）
@@ -76,7 +76,7 @@
 
 ## 5. 对外测试 / 上架前（可以晚点做）
 
-- [ ] **演示服务器**：`https://demo.movieclaw.io`，公网可达、HTTPS，不用自己的真实 NAS；只放开放授权
+- [ ] **演示服务器**：`https://demo.amby.io`，公网可达、HTTPS，不用自己的真实 NAS；只放开放授权
       影片，接好演示资源站与模拟下载器（`feat/demo` 分支 `demo/README.md`），每个功能都能端到端跑通
 - [ ] **审核账号**：用部署环境里的审核账号（超管，不是登录页公布的公开只读账号），在 iPhone 上按
       `demo/README.md`「App Store 审核」的清单走一遍：
@@ -113,5 +113,5 @@
   - `MACOS_DEVELOPER_ID_P12_PASSWORD`：导出时设的密码
   - `APPLE_API_KEY_P8`：第 3 步 `.p8` 文件的全文
   - `APPLE_API_KEY_ID` / `APPLE_API_ISSUER_ID`
-- [ ] 下次发版后下载 `MovieClawTranscoder-macos-arm64.zip`，双击能直接打开即成功
-      （本机手工打包的方法见 `macos/MovieClawTranscoder/README.md`）
+- [ ] 下次发版后下载 `AmbyTranscoder-macos-arm64.zip`，双击能直接打开即成功
+      （本机手工打包的方法见 `macos/AmbyTranscoder/README.md`）

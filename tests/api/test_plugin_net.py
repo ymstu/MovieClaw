@@ -1,4 +1,4 @@
-"""插件的网络出口（``movieclaw_sdk.net``，docs/design/plugin-channels.md §7）。
+"""插件的网络出口（``amby_sdk.net``，docs/design/plugin-channels.md §7）。
 
 进程外插件读不到主程序的代理设置，向宿主询问；代理地址可能带账号密码，宿主只回答插件自己的服务名
 （条目 id 的最后一段），问别的服务一律直连。
@@ -22,15 +22,15 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_sdk import net
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_sdk import net
 
 PLUGIN = """
 from fastapi import APIRouter
 
-from movieclaw_api.plugins.keys import PLUGIN_ROUTES
-from movieclaw_sdk import net, plugin
+from amby_api.plugins.keys import PLUGIN_ROUTES
+from amby_sdk import net, plugin
 
 
 @plugin("acme.relay", title="出口插件", inject=(PLUGIN_ROUTES,))
@@ -46,15 +46,15 @@ async def apply(ctx) -> None:
 
 
 def test_process_plugins_only_learn_the_proxy_of_their_own_service(tmp_path, monkeypatch) -> None:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_net import EgressConfig, ProxyMode, apply_egress_config, get_egress_config
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
+    from amby_net import EgressConfig, ProxyMode, apply_egress_config, get_egress_config
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'n.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     (tmp_path / "plugins").mkdir()

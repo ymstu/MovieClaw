@@ -41,7 +41,7 @@ const AlembicHead = "c4e8a1d7f293"
 const DomainTableCount = 82
 
 // SpecHash is the first 16 hex characters of SHA-256 over the canonical spec
-// bytes without the trailing newline. It matches movieclaw_api.export_openapi.
+// bytes without the trailing newline. It matches amby_api.export_openapi.
 var SpecHash = computeSpecHash(OpenAPI)
 
 func computeSpecHash(spec []byte) string {

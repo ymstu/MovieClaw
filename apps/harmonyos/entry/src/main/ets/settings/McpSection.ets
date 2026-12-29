@@ -6,7 +6,7 @@ import { RemoteImage } from '../common/RemoteImage';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import {
   EndpointCreateRequest,
@@ -172,7 +172,7 @@ export struct McpSection {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -181,7 +181,7 @@ export struct McpSection {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -206,7 +206,7 @@ export struct McpSection {
   // MARK: 动作
 
   private async toggleMaster(on: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: StatusView | null = this.status;
     if (api === null || view === null) {
       return;
@@ -224,7 +224,7 @@ export struct McpSection {
   }
 
   private async toggleEndpoint(endpoint: EndpointView, on: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -243,7 +243,7 @@ export struct McpSection {
   }
 
   private async selfCheck(endpoint: EndpointView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -282,7 +282,7 @@ export struct McpSection {
 
   /** 方法名不能叫 `rotate`——和 ArkUI 组件内置的 `rotate` 属性撞名（Webhook 那轮踩过一次） */
   private async rotateToken(endpoint: EndpointView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -319,7 +319,7 @@ export struct McpSection {
   }
 
   private async remove(endpoint: EndpointView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -360,7 +360,7 @@ export struct McpSection {
   }
 
   private async saveForm(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.formSaving) {
       return;
     }
@@ -741,7 +741,7 @@ export struct McpSection {
   }
 
   private async loadPreview(endpoint: EndpointView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

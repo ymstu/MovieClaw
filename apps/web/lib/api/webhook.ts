@@ -1,6 +1,6 @@
 import { request } from "@/lib/http";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -12,7 +12,7 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
   return (await promise).data;
 }
 
-export type WebhookFormat = "movieclaw" | "jellyfin";
+export type WebhookFormat = "amby" | "jellyfin";
 export type EgressScope = "lan" | "wan";
 
 /** 一条投递记录（内存环形缓冲，重启清空；见 schemas.webhook.DeliveryView）。 */

@@ -67,7 +67,7 @@ def test_language_end_to_end(stack, browser):
     assert body["message_key"] == "errors.auth.wrongPassword"
     assert body["message"] == "Incorrect username or password"
     assert response.value.request.headers["accept-language"] == "en"
-    assert response.value.request.headers["x-movieclaw-timezone"] == "America/New_York"
+    assert response.value.request.headers["x-amby-timezone"] == "America/New_York"
     expect(page.get_by_text("Incorrect username or password", exact=True)).to_be_visible()
     page.screenshot(path=str(artifacts / "login-en.png"), full_page=True)
 
@@ -98,7 +98,7 @@ def test_language_end_to_end(stack, browser):
     expect(page.get_by_role("heading", name="Appearance and language", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Devices", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Updates and maintenance", exact=True)).to_be_visible()
-    expect(page).to_have_title("Appearance and language · Settings · MovieClaw")
+    expect(page).to_have_title("Appearance and language · Settings · Amby")
     assert page.evaluate("window.__languageMarker") == 84
     saved = english.request.get(f"{base}/api/v1/ui/preferences").json()["data"]
     assert saved["language"] == "en"

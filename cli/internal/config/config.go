@@ -14,8 +14,8 @@
 //
 // 配置目录按平台取（与 gh / gcloud 同款惯例）：
 //
-//	Linux / macOS   $XDG_CONFIG_HOME/movieclaw，缺省 ~/.config/movieclaw
-//	Windows         %APPDATA%\movieclaw
+//	Linux / macOS   $XDG_CONFIG_HOME/amby，缺省 ~/.config/amby
+//	Windows         %APPDATA%\amby
 //
 // 凭证只在用户级，绝不放机器级：那份令牌等价管理员，全机器可读意味着本机任何
 // 进程、任何其他用户都能拿到全权。机器级配置只允许放服务器地址，给「NAS 上装
@@ -33,22 +33,22 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/clierr"
 )
 
 // 环境变量名。环境变量是 Agent/CI 的主通道，可完全不落盘。
 const (
-	EnvServer    = "MOVIECLAW_SERVER"
-	EnvToken     = "MOVIECLAW_TOKEN"
-	EnvContext   = "MOVIECLAW_CONTEXT"
-	EnvConfigDir = "MOVIECLAW_CONFIG_DIR"
+	EnvServer    = "AMBY_SERVER"
+	EnvToken     = "AMBY_TOKEN"
+	EnvContext   = "AMBY_CONTEXT"
+	EnvConfigDir = "AMBY_CONFIG_DIR"
 )
 
 var contextNameRe = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
 // Dir 返回用户级配置目录。
 //
-// MOVIECLAW_CONFIG_DIR 是逃生舱：sudo、launchd、systemd、容器里的 $HOME 各不
+// AMBY_CONFIG_DIR 是逃生舱：sudo、launchd、systemd、容器里的 $HOME 各不
 // 相同，凭证会「凭空消失」；显式指定目录能一句话解决。
 func Dir() string {
 	if override := os.Getenv(EnvConfigDir); override != "" {
@@ -56,17 +56,17 @@ func Dir() string {
 	}
 	if runtime.GOOS == "windows" {
 		if appData := os.Getenv("APPDATA"); appData != "" {
-			return filepath.Join(appData, "movieclaw")
+			return filepath.Join(appData, "amby")
 		}
 	}
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		return filepath.Join(xdg, "movieclaw")
+		return filepath.Join(xdg, "amby")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = "."
 	}
-	return filepath.Join(home, ".config", "movieclaw")
+	return filepath.Join(home, ".config", "amby")
 }
 
 // SystemConfigPath 返回机器级配置。只读、只允许放服务器地址，绝不放凭证。
@@ -78,9 +78,9 @@ func defaultSystemConfigPath() string {
 		if programData == "" {
 			programData = `C:\ProgramData`
 		}
-		return filepath.Join(programData, "movieclaw", "config.toml")
+		return filepath.Join(programData, "amby", "config.toml")
 	}
-	return "/etc/movieclaw/config.toml"
+	return "/etc/amby/config.toml"
 }
 
 func configPath() string      { return filepath.Join(Dir(), "config.toml") }
@@ -120,7 +120,7 @@ func Load() (*Config, error) {
 //
 // 优先级（与 gcloud/kubectl 一致）：
 //
-//	--server 标志 > MOVIECLAW_SERVER > 用户级上下文 > 机器级上下文 > 报错
+//	--server 标志 > AMBY_SERVER > 用户级上下文 > 机器级上下文 > 报错
 func ResolveServer(flagServer, flagContext string) (string, error) {
 	if flagServer != "" {
 		return strings.TrimRight(flagServer, "/"), nil
@@ -158,9 +158,9 @@ func ResolveServer(flagServer, flagContext string) (string, error) {
 	// 「我明明配对过了」是这套凭证机制最常见的投诉，根因通常是 $HOME 不同
 	// （sudo / launchd / systemd / 容器）导致读的不是同一个配置目录。因此这里
 	// 把找过的路径原样列出来，让人一眼看出读的是哪儿。
-	return "", clierr.Usagef("未指定 movieclaw 服务器地址").
+	return "", clierr.Usagef("未指定 amby 服务器地址").
 		WithHint("三种方式任选：mclaw login --server http://<主机>:3000 登录并记住；"+
-			"或设置环境变量 MOVIECLAW_SERVER；或加 --server 标志。（已查找：%s、%s）",
+			"或设置环境变量 AMBY_SERVER；或加 --server 标志。（已查找：%s、%s）",
 			configPath(), SystemConfigPath()).
 		Wrap(ErrNoServer)
 }

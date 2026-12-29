@@ -18,15 +18,15 @@ pytestmark = pytest.mark.integration
 
 
 async def _seed(stack):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_db.engine import Database
+    from amby_db.models import (
         FileSource,
         LibraryFile,
         MediaItem,
         MediaMetadata,
         MediaSeason,
     )
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.repositories.library_repo import LibraryRepository
 
     database = Database(stack["database_url"])
     folder = stack["data"] / "kind-wall-sources"
@@ -167,7 +167,7 @@ def test_reader_local_walls_preserve_scope_sort_and_batches(
         assert marked.ok, marked.text()
 
     def facts():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return [
                 db.execute(query).fetchall()
                 for query in [
@@ -241,7 +241,7 @@ def test_reader_local_walls_preserve_scope_sort_and_batches(
     ):
         page.get_by_role("menuitemradio", name=re.compile("^By rating")).click()
     page.keyboard.press("Escape")
-    storage_key = "movieclaw.library.kind-wall-sort.movie"
+    storage_key = "amby.library.kind-wall-sort.movie"
     assert page.evaluate("key => localStorage.getItem(key)", storage_key) == "rating:rev"
     expect(sort).to_have_attribute("title", "By rating · Low → high")
     filtered_ids = None

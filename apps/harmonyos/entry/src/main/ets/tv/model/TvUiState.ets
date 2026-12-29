@@ -306,7 +306,7 @@ export class TvUiState {
     if (this.store !== null) {
       return;
     }
-    preferences.getPreferences(context, 'movieclaw_tv')
+    preferences.getPreferences(context, 'amby_tv')
       .then((store: preferences.Preferences): void => {
         this.store = store;
       })

@@ -1,10 +1,10 @@
-# MovieClaw 云端协议
+# Amby 云端协议
 
-> 本文是正式版本；云端仓库（movieclaw-cloud）的 `docs/protocol/cloud-protocol.md` 是和云端实现同步维护的副本，两边改动要同步。实例端怎么落地见 [`cloud-push.md`](cloud-push.md)。
+> 本文是正式版本；云端仓库（amby-cloud）的 `docs/protocol/cloud-protocol.md` 是和云端实现同步维护的副本，两边改动要同步。实例端怎么落地见 [`cloud-push.md`](cloud-push.md)。
 
-本文是 MovieClaw 实例和 MovieClaw 官方服务（以下称「云端」）之间的协议：发现文档、实例认领、权限范围、续签与上报、解绑。只有官方云端用它。
+本文是 Amby 实例和 Amby 官方服务（以下称「云端」）之间的协议：发现文档、实例认领、权限范围、续签与上报、解绑。只有官方云端用它。
 
-推送中继的协议另见公开仓库 [movieclaw/MovieClaw-Push 的 `docs/protocol.md`](https://github.com/movieclaw/MovieClaw-Push/blob/main/docs/protocol.md)，推送内容的加密格式见 [`push-payload.md`](push-payload.md)。
+推送中继的协议另见公开仓库 [amby/Amby-Push 的 `docs/protocol.md`](https://github.com/amby/Amby-Push/blob/main/docs/protocol.md)，推送内容的加密格式见 [`push-payload.md`](push-payload.md)。
 
 ## 1. 原则
 
@@ -24,9 +24,9 @@
 
 `api.<域名>` 和 `push.<域名>` 写进每个实例版本，**上线后永不更改**。以后迁移服务，靠发现文档给出新地址。
 
-实例支持用环境变量 `MOVIECLAW_CLOUD_URL` 覆盖云端地址（替代 `https://api.<域名>`），用于开发、预发环境和分支版本。
+实例支持用环境变量 `AMBY_CLOUD_URL` 覆盖云端地址（替代 `https://api.<域名>`），用于开发、预发环境和分支版本。
 
-### 2.1 发现文档 `GET /.well-known/movieclaw-cloud`
+### 2.1 发现文档 `GET /.well-known/amby-cloud`
 
 ```json
 {
@@ -57,13 +57,13 @@
 | --- | --- |
 | 发现文档 | 上面的样子 |
 | `/v1/instance/device-code`、`/v1/instance/token` | RFC 8628 的标准响应；错误是 RFC 6749 §5.2 的 `{"error": "…", "error_description": "…"}` |
-| 其余（`/v1/instance/renew`、`/v1/instance/unbind`） | 沿用 MovieClaw 的结构，实例可以复用解析代码 |
+| 其余（`/v1/instance/renew`、`/v1/instance/unbind`） | 沿用 Amby 的结构，实例可以复用解析代码 |
 
-MovieClaw 结构：
+Amby 结构：
 
 ```json
 {"success": true, "code": "OK", "message": "success", "data": {…}}
-{"success": false, "code": "INSTANCE_REVOKED", "message": "这台实例已经解绑，请在实例的「设置 → MovieClaw Cloud」里重新连接"}
+{"success": false, "code": "INSTANCE_REVOKED", "message": "这台实例已经解绑，请在实例的「设置 → Amby Cloud」里重新连接"}
 ```
 
 `message` 是给人看的中文说明，实例可以原样显示在设置页。
@@ -163,7 +163,7 @@ MovieClaw 结构：
 
 | 凭证 | 有效期 | 存放 | 用途 |
 | --- | --- | --- | --- |
-| `instance_secret` | 长期，直到解绑 | 实例数据库加密存储（`movieclaw_db.crypto`）；云端只存哈希 | 续签、解绑 |
+| `instance_secret` | 长期，直到解绑 | 实例数据库加密存储（`amby_db.crypto`）；云端只存哈希 | 续签、解绑 |
 | `access_token` | 24 小时 | 和 `instance_secret` 一起加密存储（重启时云端恰好连不上，也能用到过期为止） | 调官方推送中继。实例把它当作不透明的字符串，原样放进 `Authorization: Bearer` |
 
 - `instance_secret` 以 `mcs_` 开头，便于识别泄露。实例只把它发给 `api` 地址，**不发给任何中继**。
@@ -238,7 +238,7 @@ Content-Type: application/json
 
 让用户能核实：
 
-- 官网隐私政策的「你的服务器会发给我们什么」一节逐项列出上报内容、用途和能不能关；实例「设置 → MovieClaw Cloud」里有链接直达这一节；
+- 官网隐私政策的「你的服务器会发给我们什么」一节逐项列出上报内容、用途和能不能关；实例「设置 → Amby Cloud」里有链接直达这一节；
 - 统计项有开关，默认开；关掉后 `report` 里不带 `devices` 和 `relay`，推送功能不受影响，只是官网少一些展示。例行检查照常进行，它是中继能看到实例在线的依据。开着统计但一台可推送的设备都没有时，`devices` 是空列表 `[]`（官网显示「0 台」），不能省略——省略表示关了统计；
 - 中继侧的计数是提供服务（限额）所必需的，不受这个开关控制，在隐私政策里写明。
 
@@ -260,7 +260,7 @@ Content-Type: application/json
     "account": {"display": "y•••@gmail.com"},
     "notices": [
       {"id": "instance_version_outdated", "level": "warning",
-       "message": "你的实例版本 0.29.0 即将不再受 MovieClaw 官方推送支持，请尽快升级到 0.31.0 或更高版本，否则推送会停止。"}
+       "message": "你的实例版本 0.29.0 即将不再受 Amby 官方推送支持，请尽快升级到 0.31.0 或更高版本，否则推送会停止。"}
     ]
   }
 }
@@ -300,7 +300,7 @@ Content-Type: application/json
 
 ## 9. 实例端实现要点
 
-- 「设置 → MovieClaw Cloud」：连接、解绑；显示连接到哪个账号、已授予的权限、最近续签时间；「上报给云端的信息」区域和统计开关；云端发来的 `notices`。「设置 → App 推送」：推送通道（官方 + 自建中继）的状态、限额说明和设备覆盖。详见 [`cloud-push.md`](cloud-push.md)。
+- 「设置 → Amby Cloud」：连接、解绑；显示连接到哪个账号、已授予的权限、最近续签时间；「上报给云端的信息」区域和统计开关；云端发来的 `notices`。「设置 → App 推送」：推送通道（官方 + 自建中继）的状态、限额说明和设备覆盖。详见 [`cloud-push.md`](cloud-push.md)。
 - 未认领时对云端不发任何请求。
 - 请求走实例现有的出网代理配置。
 - 中继协议走 HTTP/1.1 即可，加密用已有的 `cryptography`，不新增运行时依赖。

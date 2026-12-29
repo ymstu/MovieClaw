@@ -5,8 +5,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from movieclaw_api.exceptions import BadRequestException, UpstreamServiceException
-from movieclaw_api.services.image_proxy import ImageProxy
+from amby_api.exceptions import BadRequestException, UpstreamServiceException
+from amby_api.services.image_proxy import ImageProxy
 
 # 测试用静态 DNS：公网图床 / 解析到内网的恶意域名
 _DNS: dict[str, list[str]] = {

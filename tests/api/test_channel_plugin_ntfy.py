@@ -28,15 +28,15 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
 
 EXAMPLE = (
     Path(__file__).resolve().parents[2]
     / "src"
-    / "movieclaw_agent"
+    / "amby_agent"
     / "builtin-skills"
-    / "movieclaw-plugin-dev"
+    / "amby-plugin-dev"
     / "references"
     / "examples"
     / "ntfy-channel"
@@ -148,13 +148,13 @@ def ntfy():
 
 @pytest.fixture(params=["inline", "process"])
 def world(request, tmp_path, monkeypatch):
-    from movieclaw_api.services import channel_agent
-    from movieclaw_db.repositories.llm_provider_repo import LlmProviderRepository
+    from amby_api.services import channel_agent
+    from amby_db.repositories.llm_provider_repo import LlmProviderRepository
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'ntfy.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     (tmp_path / "plugins").mkdir()
@@ -187,9 +187,9 @@ def world(request, tmp_path, monkeypatch):
 
 
 def make_client() -> TestClient:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     get_settings.cache_clear()
     app = create_app()
@@ -266,7 +266,7 @@ def test_process_channel_quiesce_does_not_advance_cursor_and_replays(world, ntfy
     if world != "process":
         pytest.skip("只验证进程外 runner 协议")
 
-    from movieclaw_api.services.channel_hub import get_hub
+    from amby_api.services.channel_hub import get_hub
 
     fake, server = ntfy
     fields = {"server": server, "inbox": "mc-in-replay", "outbox": "mc-out-replay"}

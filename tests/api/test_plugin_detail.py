@@ -8,21 +8,21 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 PLUGIN = """
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
-from movieclaw_api import hooks
-from movieclaw_sdk.events import LIBRARY_INGEST_COMPLETED, PLUGIN_EVENTS, plugin_event
-from movieclaw_api.plugins.keys import PLUGIN_DATA, PLUGIN_ROUTES
-from movieclaw_kernel import DURABLE_EVENTS
-from movieclaw_scheduler import SCHEDULED_TASKS, TaskDefinition, TriggerType
-from movieclaw_sdk import plugin
-from movieclaw_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
+from amby_api import hooks
+from amby_sdk.events import LIBRARY_INGEST_COMPLETED, PLUGIN_EVENTS, plugin_event
+from amby_api.plugins.keys import PLUGIN_DATA, PLUGIN_ROUTES
+from amby_kernel import DURABLE_EVENTS
+from amby_scheduler import SCHEDULED_TASKS, TaskDefinition, TriggerType
+from amby_sdk import plugin
+from amby_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
 
 
 class GrabFailed(BaseModel):
@@ -85,9 +85,9 @@ def app_env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'detail.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
-    from movieclaw_api import spec_state
+    from amby_api import spec_state
 
     monkeypatch.setattr(spec_state, "routes_changed", lambda app: None)
     get_settings.cache_clear()
@@ -122,9 +122,9 @@ def app_env(tmp_path, monkeypatch):
 
 
 def start() -> TestClient:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -203,7 +203,7 @@ def test_every_registration_shows_up_without_a_list_to_maintain(app_env) -> None
     from dataclasses import dataclass
     from functools import partial
 
-    from movieclaw_kernel import Entry, RegistryKey, Stability, plugin
+    from amby_kernel import Entry, RegistryKey, Stability, plugin
 
     @dataclass(frozen=True)
     class Widget:
@@ -238,7 +238,7 @@ def test_every_registration_shows_up_without_a_list_to_maintain(app_env) -> None
 def test_detail_says_where_the_code_lives(app_env) -> None:
     with start() as client:
         system = detail(client, "downloads")["source"]
-        assert system["path"].startswith("src/movieclaw_api/plugins/domains.py:")
+        assert system["path"].startswith("src/amby_api/plugins/domains.py:")
         assert system["entry"] == "downloads()"
 
         local = detail(client, "acme-detail")
@@ -257,7 +257,7 @@ def test_infrastructure_modules_describe_themselves(app_env) -> None:
         # 就是入口函数说明文字的第一段（写在代码里，不另维护）
         import inspect
 
-        from movieclaw_api.plugins.core import registries as entry
+        from amby_api.plugins.core import registries as entry
 
         first = inspect.getdoc(entry.apply).split("\n\n", 1)[0]
         assert registries["description"] == " ".join(x.strip() for x in first.splitlines())

@@ -10,17 +10,17 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _MEMBERS = "/api/v1/members"
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
 _MEMBER = {"username": "family", "password": "family-pass-1"}
-_SESSION = "movieclaw_session"
-_ACCOUNTS = "movieclaw_accounts"
+_SESSION = "amby_session"
+_ACCOUNTS = "amby_accounts"
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:

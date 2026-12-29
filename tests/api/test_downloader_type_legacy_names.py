@@ -11,12 +11,12 @@ import pytest_asyncio
 from sqlalchemy import text
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import DownloaderClient
-from movieclaw_downloader import DownloaderConfig
-from movieclaw_downloader.registry import builtin_adapters
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import DownloaderClient
+from amby_downloader import DownloaderConfig
+from amby_downloader.registry import builtin_adapters
 
 
 @pytest_asyncio.fixture

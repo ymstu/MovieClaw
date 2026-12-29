@@ -1,4 +1,4 @@
-# MovieClaw Cloud 与 App 推送（实例端）
+# Amby Cloud 与 App 推送（实例端）
 
 > **更新**（2026-10-12）：推送改由「通知规则表」从系统事件导出（`domain-events.md` §6.1）：产生点只 `publish` 事件，
 > 偏好开关的键改成触发它的事件名（`imported` → `subscription.fulfilled` 等，旧键按别名接收），插件也能声明自己的通知（§7）。
@@ -6,7 +6,7 @@
 > 状态：实施中（2026-10，分支 `feat/cloud-push`）。
 >
 > 依据：云端协议 `docs/design/cloud-protocol.md`、推送中继协议
-> （公开仓库 movieclaw/MovieClaw-Push 的 `docs/protocol.md`）、推送密文格式
+> （公开仓库 amby/Amby-Push 的 `docs/protocol.md`）、推送密文格式
 > `docs/design/push-payload.md`。这三份是实例、云端、App 三方的共同依据；本文只写
 > 实例和 App 这一侧怎么落地，以及它们之间的接口。
 >
@@ -22,15 +22,15 @@
      看好友在看什么，也是账号对账号——和 Plex 一样。
    - 但实例这边做的事不是「服务器登录了你的账号」：实例拿到的是它自己的凭证，只能做
      授予它的权限范围（本期只有 `push`），碰不到账号本身。说「登录」会让人以为服务器
-     能以你的身份做任何事；以后每个家庭成员用自己的 MovieClaw 账号「登录」做社交功能
+     能以你的身份做任何事；以后每个家庭成员用自己的 Amby 账号「登录」做社交功能
      时，两个「登录」还会撞在一起。
    - 「设备」在产品里已经指手机、浏览器、命令行（账号 → 设备），不能再拿来指服务器。
-   - 所以：页面叫「MovieClaw Cloud」，动作叫「连接到 MovieClaw 账号」，状态写「已连接到
-     y•••@gmail.com 的 MovieClaw 账号」。以后的社交身份是另一层：每个人在
-     「账号」下各自登录自己的 MovieClaw 账号，与服务器连接互不依赖。
+   - 所以：页面叫「Amby Cloud」，动作叫「连接到 Amby 账号」，状态写「已连接到
+     y•••@gmail.com 的 Amby 账号」。以后的社交身份是另一层：每个人在
+     「账号」下各自登录自己的 Amby 账号，与服务器连接互不依赖。
 3. **未连接时，实例对云端不发任何请求。**
 4. **推送只有一种发送器：推送中继协议客户端。** 不直连 APNs。自己打包 App 的用户
-   自己跑一个 `movieclaw-push`。
+   自己跑一个 `amby-push`。
 5. **每个通道一个启用开关，按设备的 Bundle ID 自动选通道。** 连接云之后官方通道默认
    启用；未连接时官方通道显示为「未激活」。同一个 Bundle ID 有多个可用通道时按列表
    顺序，前一个连不上自动换下一个。
@@ -43,7 +43,7 @@
 
 | 位置 | 谁能看 | 内容 |
 | --- | --- | --- |
-| 系统 → MovieClaw Cloud（`/settings/cloud`） | 管理员 | 连接 / 断开、连接到哪个账号、权限和能力、最近同步、服务通知、统计开关与「上报哪些信息」的说明链接 |
+| 系统 → Amby Cloud（`/settings/cloud`） | 管理员 | 连接 / 断开、连接到哪个账号、权限和能力、最近同步、服务通知、统计开关与「上报哪些信息」的说明链接 |
 | 通知与集成 → App 推送（`/settings/app-push`） | 管理员 | 推送通道（官方 + 自建中继，各一个启用开关）、添加自建中继 |
 | 通知与集成 → IM 推送（`/settings/im-push`） | 管理员 | 接入哪些 IM 账号、测试推送；推什么在「账号 → 通知」（§5.2） |
 | 账号 → 设备（`/settings/devices`，原有） | 所有人（管理员可看全部成员） | 设备列表；每台 App 设备收不到通知时写一行原因 |
@@ -51,24 +51,24 @@
 
 App 里：
 
-- 「我的 → 服务器设置」里有同样的「通知」（所有人）和「MovieClaw Cloud」（管理员）。
+- 「我的 → 服务器设置」里有同样的「通知」（所有人）和「Amby Cloud」（管理员）。
   「App 推送」的中继管理只在网页做（表单多、低频），App 里不放。
 - 「通知」页上，服务器还没有可用通道时：管理员看到「开启手机通知」，一步走完连接；
   成员看到「管理员还没有开启手机通知」。
 
 ## 2. 云端客户端
 
-代码：`src/movieclaw_api/services/cloud/`。
+代码：`src/amby_api/services/cloud/`。
 
 ### 2.1 地址
 
-- 云端地址：环境变量 `MOVIECLAW_CLOUD_URL`，默认 `https://api.movieclaw.io`。
-- 发现文档 `GET <云端地址>/.well-known/movieclaw-cloud`：连接时拉一次，之后每次
+- 云端地址：环境变量 `AMBY_CLOUD_URL`，默认 `https://api.amby.io`。
+- 发现文档 `GET <云端地址>/.well-known/amby-cloud`：连接时拉一次，之后每次
   续签顺带刷新；拉取失败用缓存。之后的认领、续签、解绑都用文档里的 `api`。
 - 官方中继地址来自发现文档的 `push_endpoints`（按 `priority` 依次尝试）。从没拉到过
-  发现文档、且用的是默认云端地址时，用内置的 `https://push.movieclaw.io`。
-- 所有请求走出网代理的服务标签 `movieclaw_cloud`（云端）和 `movieclaw_push`
-  （官方中继）。自建中继在局域网地址时直连，其他地址也走 `movieclaw_push`。
+  发现文档、且用的是默认云端地址时，用内置的 `https://push.amby.io`。
+- 所有请求走出网代理的服务标签 `amby_cloud`（云端）和 `amby_push`
+  （官方中继）。自建中继在局域网地址时直连，其他地址也走 `amby_push`。
 
 ### 2.2 连接（RFC 8628 设备授权）
 
@@ -105,9 +105,9 @@ App 里：
 | 情况 | 处理 |
 | --- | --- |
 | 200 | 更新令牌、权限、限额、能力、账号标识、服务通知；消退所有 `cloud:` 告警 |
-| 401 `UNAUTHORIZED` / `INSTANCE_REVOKED` | 删除本地凭证，回到未连接；记下原因显示在云页面；管理员待处理事项里加一条「这台服务器已和 MovieClaw Cloud 断开」。别的 401（网关、代理返回的）按网络错误处理，不删凭证 |
+| 401 `UNAUTHORIZED` / `INSTANCE_REVOKED` | 删除本地凭证，回到未连接；记下原因显示在云页面；管理员待处理事项里加一条「这台服务器已和 Amby Cloud 断开」。别的 401（网关、代理返回的）按网络错误处理，不删凭证 |
 | 403 `VERSION_UNSUPPORTED` | 保留凭证，照常续签；官方通道停用；云页面和待处理事项显示云端给的说明 |
-| 网络错误、5xx、400 | 退避重试；令牌剩不到 6 小时还没续上，待处理事项里加一条「连不上 MovieClaw Cloud」 |
+| 网络错误、5xx、400 | 退避重试；令牌剩不到 6 小时还没续上，待处理事项里加一条「连不上 Amby Cloud」 |
 
 ### 2.5 断开
 
@@ -116,13 +116,13 @@ App 里：
 
 ## 3. 推送通道与路由
 
-代码：`src/movieclaw_api/services/push/`。
+代码：`src/amby_api/services/push/`。
 
 - 通道 = 官方中继（来自云端）+ 管理员添加的自建中继（地址 + 令牌）。每个通道一个
   启用开关；官方通道连接云之后默认启用。
 - 每个通道的 `GET /v1/info` 定期刷新（6 小时）并缓存进数据库，重启时不用等它就能
   路由。`topics` 决定它能推哪些 Bundle ID。官方通道没拉到过 `/v1/info` 时按
-  `io.movieclaw.app` 处理。
+  `io.amby.app` 处理。
 - 官方通道可用 = 启用 + 已连接 + 有 `push` 权限 + 令牌未过期 + 版本受支持。
 - 选通道：按设备的 Bundle ID，在可用通道里按「官方在前、自建按列表顺序」取第一个
   `topics` 包含它的；整批请求失败（连不上、5xx、401、503）时换下一个能推它的通道，官方
@@ -135,7 +135,7 @@ App 里：
   `reset_at` 不再显示。
 - 推送请求等 60 秒：中继要等苹果答复才回（苹果那边最多 30 秒），等得比它短会重发、重复扣额度。
 - 中继的 `/v1/info` 声明 `auth.mode: none` 时不带凭证。官方中继也一样（运营方停运时的退路）：
-  声明 `none` 后令牌过期、版本检查都不再挡着，只要还连着 MovieClaw Cloud 就照样推。
+  声明 `none` 后令牌过期、版本检查都不再挡着，只要还连着 Amby Cloud 就照样推。
 - 自建中继：`static` 和不认识的鉴权方式都要填令牌、发送时带上；`none` 不要；`issuer` 加不了。
 - 上报的 `relay.reachable` 只在连不上（没收到任何 HTTP 答复）时为假；连不上的开始时间跨续签保持，
   推送时就已经连不上的，从那次推送失败算起。
@@ -157,7 +157,7 @@ App 里：
 
 ### 4.1 自托管实时通知（Android，保持连接）
 
-不依赖苹果、谷歌或手机厂商推送，也不需要连 MovieClaw Cloud：Android App 在前台服务里一直连着
+不依赖苹果、谷歌或手机厂商推送，也不需要连 Amby Cloud：Android App 在前台服务里一直连着
 这台服务器，服务器自己把通知送过去。
 
 - **登记**：`PUT /push/me/registration` 带 `{"permission": "...", "stream": true}`（不带令牌和密钥，
@@ -322,7 +322,7 @@ App 里：
 响应都是 `{success, code, message, data}`。时间是带时区的 ISO 8601（UTC，`+00:00`）。
 全部接口在 OpenAPI 里标 `x-cli-hidden`（命令行不需要）。
 
-### 7.1 MovieClaw Cloud（管理员）
+### 7.1 Amby Cloud（管理员）
 
 `GET /api/v1/cloud` → `CloudStatusView`：
 
@@ -331,7 +331,7 @@ App 里：
   "state": "disconnected",
   "health": null,
   "health_message": null,
-  "cloud_url": "https://api.movieclaw.io",
+  "cloud_url": "https://api.amby.io",
   "custom_cloud_url": false,
   "server_name": "客厅 NAS",
   "pairing": null,
@@ -349,7 +349,7 @@ App 里：
 | `state` | `disconnected` / `pairing` / `connected` |
 | `health` | 只在 `connected` 时有：`ok` / `unreachable`（续签失败但令牌还有效）/ `expired`（令牌过期，官方通道停用）/ `unsupported`（版本不受支持） |
 | `health_message` | `health` 不是 `ok` 时给人看的说明 |
-| `custom_cloud_url` | 设置了 `MOVIECLAW_CLOUD_URL` |
+| `custom_cloud_url` | 设置了 `AMBY_CLOUD_URL` |
 | `server_name` | 连接时默认的服务器名称 |
 | `pairing` | `{user_code, verification_uri, verification_uri_complete, qrcode_image, expires_at, status, message, instance_name}`；`status` 为 `pending` / `denied` / `expired` / `error`；`qrcode_image` 是 `verification_uri_complete` 的二维码（SVG 的 data URL，与 IM 绑定同一套生成方式） |
 | `connection` | `{instance_id, instance_name, account_display, connected_at, last_renew_at, token_expires_at, scopes, capabilities, limits}` |
@@ -379,15 +379,15 @@ App 里：
     {
       "id": "official",
       "kind": "official",
-      "name": "MovieClaw 官方推送",
+      "name": "Amby 官方推送",
       "enabled": true,
       "state": "ok",
       "status_text": "正常",
-      "url": "https://push.movieclaw.io",
+      "url": "https://push.amby.io",
       "auth_mode": "issuer",
       "token_hint": null,
-      "software": "movieclaw-push/0.1.3",
-      "topics": ["io.movieclaw.app"],
+      "software": "amby-push/0.1.3",
+      "topics": ["io.amby.app"],
       "quota": {"limit": 5000, "used": 132, "remaining": 4868, "reset_at": "2026-10-04T00:00:00Z"},
       "last_success_at": "2026-10-03T08:12:40Z",
       "last_error": null,
@@ -427,10 +427,10 @@ App 里：
   "url": "https://push.home.example",
   "reachable": true,
   "error": null,
-  "software": "movieclaw-push/0.1.3",
+  "software": "amby-push/0.1.3",
   "protocol": 1,
   "auth_mode": "static",
-  "topics": ["com.yi.movieclaw"],
+  "topics": ["com.yi.amby"],
   "types": ["alert", "background"],
   "matched_devices": 1,
   "warnings": ["地址是 http:// 而且不在局域网：令牌会明文经过公网"]
@@ -488,7 +488,7 @@ APNs 注册报 NSCocoaErrorDomain 3000），系统通知开着也收不到，提
 ```json
 {
   "token": "a1b2c3…",
-  "topic": "io.movieclaw.app",
+  "topic": "io.amby.app",
   "environment": "production",
   "types": ["alert"],
   "key_id": "k7Qm2xP9Hn4",
@@ -518,11 +518,11 @@ APNs 注册报 NSCocoaErrorDomain 3000），系统通知开着也收不到，提
 
 ## 8. 网页
 
-- 「MovieClaw Cloud」：未连接 / 配对中 / 已连接 / 异常四种状态；配对弹窗每 2 秒轮询
+- 「Amby Cloud」：未连接 / 配对中 / 已连接 / 异常四种状态；配对弹窗每 2 秒轮询
   `GET /cloud`，批准后自动变成已连接。
 - 设备只在「账号 → 设备」里列：推送状态是设备的属性，没问题时什么都不显示，收不到通知的
   设备下面写一行原因。管理员切到「全部成员」就能看到全家谁收不到。
-- 「App 推送」只管通道：每个通道一行，带启用开关和「N 台设备」；官方通道未连接 MovieClaw
+- 「App 推送」只管通道：每个通道一行，带启用开关和「N 台设备」；官方通道未连接 Amby
   Cloud 时开关关着且按不动。有没有可用通道的 App 版本时，顶部才出一条提示。
 - 「通知」只管收什么：事件开关按 `group` 分组、测试按钮；自己有设备收不到时顶部出一条提示，
   点进「设备」页。
@@ -549,12 +549,12 @@ APNs 注册报 NSCocoaErrorDomain 3000），系统通知开着也收不到，提
 - **环境**：按包签名里的 `aps-environment`（`embedded.mobileprovision`）报；App Store、TestFlight 的包
   没有描述文件，是 `production`；模拟器是 `development`。不按编译配置：Release 配置用开发证书签名的包
   拿到的是沙盒令牌。
-- **通知扩展**（`MovieClawNotificationService`）：按 `key_id` 取密钥解密、校验 `type`；
+- **通知扩展**（`AmbyNotificationService`）：按 `key_id` 取密钥解密、校验 `type`；
   设置标题、正文、分组（按服务器分开）、声音；来源标注按明文的 `source`：内容类（入库、
   下载、洗版）不标，点开时自动切过去；管理员告警在手机连了多台服务器时标服务器名；
   新设备登录的正文里已写明服务器，同一台服务器登了多个账号时再标账号名；有 `image` 时从「服务器地址 + 路径」下载，5 秒超时，失败不带图（服务器给的
   是 WebP，通知附件不支持，扩展里转成 JPEG 再附上）；解不开就保留中继的通用文案。
-- **通知内容扩展**（`MovieClawNotificationContent`，类别 `item`）：长按剧卡时画大图（通知扩展附上的配图，
+- **通知内容扩展**（`AmbyNotificationContent`，类别 `item`）：长按剧卡时画大图（通知扩展附上的配图，
   没有就按明文的 `image` 再取一次）、标题正文、这一季的集数格子，并把快捷操作的标题换成明文里的（「播放第 4 集」）。
   格子和操作在密文里，扩展按 key_id 从共享钥匙串取密钥自己解，不读通知扩展写的东西。要显式链接
   `UserNotificationsUI.framework`，否则一启动就崩（找不到扩展上下文类）。
@@ -565,7 +565,7 @@ APNs 注册报 NSCocoaErrorDomain 3000），系统通知开着也收不到，提
 - **点开**：在 App 里重新解密，按明文找到对应的服务器和账号，不是当前账号就先切过去（正在播放时
   等关掉播放器再切），再按 `open` 用现有的网页路径路由打开。推送里密文以外的键都是中继能随便填的，
   一律不看（通知扩展也不往 userInfo 里写东西）。
-- **设置**：「服务器设置」里加「通知」（所有人）和「MovieClaw Cloud」（管理员）。
+- **设置**：「服务器设置」里加「通知」（所有人）和「Amby Cloud」（管理员）。
 
 ## 10. 高可用与安全
 

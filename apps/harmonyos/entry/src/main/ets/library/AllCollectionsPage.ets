@@ -5,7 +5,7 @@ import { SHELL_LAYOUT_REVISION_KEY } from '../common/WindowInsets';
 import { PageTopBar } from '../common/PageTopBar';
 import { CollectionRouteParams } from './CollectionDetailPage';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { CollectionCover, CollectionView, LibraryView } from '../api/Models';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
@@ -327,7 +327,7 @@ struct AllCollectionsPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

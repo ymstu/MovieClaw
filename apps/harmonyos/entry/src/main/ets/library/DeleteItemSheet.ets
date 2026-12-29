@@ -2,7 +2,7 @@ import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { Formatters } from '../common/Formatters';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { JsonValue, jsonStringValue } from '../api/JsonValue';
 import {
   DeleteFollowUpView,
@@ -60,7 +60,7 @@ export struct DeleteItemSheet {
   private finished: boolean = false;
 
   private load(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -73,7 +73,7 @@ export struct DeleteItemSheet {
   }
 
   private loadPreview(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -112,7 +112,7 @@ export struct DeleteItemSheet {
   }
 
   private run(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.busy) {
       return;
     }
@@ -533,7 +533,7 @@ export struct DeleteFileSheet {
   }
 
   private load(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -546,7 +546,7 @@ export struct DeleteFileSheet {
   }
 
   private loadPreview(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.missing) {
       this.previewLoading = false;
       return;
@@ -585,7 +585,7 @@ export struct DeleteFileSheet {
   }
 
   private run(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.busy) {
       return;
     }
@@ -1098,7 +1098,7 @@ struct FollowUpJobRow {
   }
 
   private poll(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

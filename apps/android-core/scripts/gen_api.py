@@ -7,8 +7,8 @@
 （ENDPOINTS），以及它们传递引用到的模型——客户端只用得到其中一小部分。
 
 产物（覆盖写入，勿手改）：
-  model/src/main/kotlin/io/movieclaw/core/model/generated/Models.kt
-  network/src/main/kotlin/io/movieclaw/core/network/generated/McApi.kt
+  model/src/main/kotlin/io/amby/core/model/generated/Models.kt
+  network/src/main/kotlin/io/amby/core/network/generated/McApi.kt
 
 用法（在仓库根目录，用后端的虚拟环境跑）：
   .venv/bin/python apps/android-core/scripts/gen_api.py           # 重新生成
@@ -39,10 +39,10 @@ from pydantic.json_schema import GenerateJsonSchema
 
 ROOT = Path(__file__).resolve().parents[3]
 CORE = ROOT / "apps/android-core"
-MODEL_OUT = CORE / "model/src/main/kotlin/io/movieclaw/core/model/generated/Models.kt"
-API_OUT = CORE / "network/src/main/kotlin/io/movieclaw/core/network/generated/McApi.kt"
-MODEL_PACKAGE = "io.movieclaw.core.model.generated"
-API_PACKAGE = "io.movieclaw.core.network.generated"
+MODEL_OUT = CORE / "model/src/main/kotlin/io/amby/core/model/generated/Models.kt"
+API_OUT = CORE / "network/src/main/kotlin/io/amby/core/network/generated/McApi.kt"
+MODEL_PACKAGE = "io.amby.core.model.generated"
+API_PACKAGE = "io.amby.core.network.generated"
 API_PREFIX = "/api/v1"
 
 #: 安卓端用到的接口（docs/design/androidtv-app.md §2）。
@@ -361,7 +361,7 @@ class RouteInfo:
 
 
 def unwrap_envelope(model):
-    from movieclaw_api.schemas.response import ApiResponse
+    from amby_api.schemas.response import ApiResponse
 
     if isinstance(model, type) and issubclass(model, BaseModel):
         meta = getattr(model, "__pydantic_generic_metadata__", None) or {}
@@ -388,7 +388,7 @@ def collect(dependant, attr: str) -> list:
 def load_routes() -> dict[str, RouteInfo]:
     from fastapi.routing import _iter_routes_with_context
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     out: dict[str, RouteInfo] = {}
     for original, ctx in _iter_routes_with_context(create_app().routes):
@@ -508,9 +508,9 @@ def generate() -> tuple[str, str]:
         "",
         f"package {API_PACKAGE}",
         "",
-        "import io.movieclaw.core.model.McJson",
+        "import io.amby.core.model.McJson",
         f"import {MODEL_PACKAGE}.*",
-        "import io.movieclaw.core.network.ApiTransport",
+        "import io.amby.core.network.ApiTransport",
         "import kotlinx.serialization.json.JsonElement",
         "import kotlinx.serialization.json.JsonObject",
         "import kotlinx.serialization.json.encodeToJsonElement",

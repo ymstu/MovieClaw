@@ -11,11 +11,11 @@ from datetime import date, timedelta
 import httpx
 from tests.api.test_subscription_pipeline import _fake_tmdb
 
-from movieclaw_api.api.routes import subscriptions
-from movieclaw_api.app import create_app
-from movieclaw_api.services import media_discover
-from movieclaw_media.douban import DoubanClient, DoubanDiscoverService
-from movieclaw_media.service import MediaDiscoverService
+from amby_api.api.routes import subscriptions
+from amby_api.app import create_app
+from amby_api.services import media_discover
+from amby_media.douban import DoubanClient, DoubanDiscoverService
+from amby_media.service import MediaDiscoverService
 
 AIRED = (date.today() - timedelta(days=30)).isoformat()
 DOUBAN_ID = "36000640"
@@ -88,10 +88,10 @@ app = create_app()
 @app.post("/__lab/torrent")
 async def lab_torrent(payload: dict):
     """站点上出现一个新种子：落库后走真实的被动匹配。"""
-    from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import SiteTorrent, TorrentSource
-    from movieclaw_db.models.base import utcnow
+    from amby_api.services.subscription.matching import evaluate_and_dispatch
+    from amby_db.engine import get_database
+    from amby_db.models import SiteTorrent, TorrentSource
+    from amby_db.models.base import utcnow
 
     async with get_database().session() as session:
         row = SiteTorrent(
@@ -119,10 +119,10 @@ async def lab_import_all(subscription_id: int):
     """整理入库：把订阅范围内的单元全部标为已入库，并重算订阅状态。"""
     from sqlmodel import select
 
-    from movieclaw_api.services.subscription import recompute_subscription_status
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import MediaItem, Subscription, WantedItem, WantedStatus
-    from movieclaw_db.models.base import utcnow
+    from amby_api.services.subscription import recompute_subscription_status
+    from amby_db.engine import get_database
+    from amby_db.models import MediaItem, Subscription, WantedItem, WantedStatus
+    from amby_db.models.base import utcnow
 
     async with get_database().session() as session:
         rows = (

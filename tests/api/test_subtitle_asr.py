@@ -1,7 +1,7 @@
 """AI 字幕：没有任何可用字幕时从音轨识别台词（docs/design/subtitle-asr.md §9.1）。
 
 识别子进程用假 worker 脚本代替（输出约定好的 JSON 行），翻译用假模型；真实模型的
-用例只在本机放好模型文件时跑（``data/models/asr`` 或 ``MOVIECLAW_ASR_DIR``）。
+用例只在本机放好模型文件时跑（``data/models/asr`` 或 ``AMBY_ASR_DIR``）。
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from movieclaw_api.services import media_extract
-from movieclaw_api.services.subtitle_gen import asr, auto, extract, source, tasks, translate
-from movieclaw_db.models import LibraryFile
+from amby_api.services import media_extract
+from amby_api.services.subtitle_gen import asr, auto, extract, source, tasks, translate
+from amby_db.models import LibraryFile
 
 CTX = translate.FilmContext(title="测试影片", year=2024, genres=["剧情"], overview="简介")
 _AVAILABLE = asr.Capability(True, None, Path("/models/asr"), True)
@@ -625,7 +625,7 @@ def test_transcribing_progress_is_determinate_and_stops_at_once() -> None:
 async def test_enqueue_serializes_transcription_and_skips_model_for_same_language(
     monkeypatch, available
 ) -> None:
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     row = _row(audio=[_ENGLISH_51])
     created: dict = {}
@@ -646,7 +646,7 @@ async def test_enqueue_serializes_transcription_and_skips_model_for_same_languag
     async def no_router(_session):  # noqa: ANN001
         raise AssertionError("同语种识别不该要求配置模型")
 
-    from movieclaw_api.services import llm_config
+    from amby_api.services import llm_config
 
     monkeypatch.setattr(tasks, "_load_row", load_row)
     monkeypatch.setattr(tasks, "_film_context", context)
@@ -667,7 +667,7 @@ async def test_enqueue_serializes_transcription_and_skips_model_for_same_languag
 async def test_enqueue_retranscribe_records_the_results_to_ignore(
     monkeypatch, tmp_path: Path, available
 ) -> None:
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     sidecar = {"filename": "Movie.asr.eng.srt", "language": "eng", "title": "asr", "format": "srt"}
     row = _media_row(tmp_path, monkeypatch, external=[sidecar])
@@ -821,7 +821,7 @@ async def test_worker_dies_with_the_server_even_while_paused(tmp_path: Path) -> 
 
 def test_worker_buffer_never_forgets_samples_it_has_not_read(tmp_path: Path) -> None:
     """续跑重放 VAD 时左边界在断点、还没读到那里：丢弃位置不能越过已读位置，否则切片错位。"""
-    from movieclaw_api.services.subtitle_gen import asr_worker
+    from amby_api.services.subtitle_gen import asr_worker
 
     wav_path = tmp_path / "ramp.wav"
     samples = (np.arange(16_000 * 25) % 20_000).astype(np.int16)
@@ -998,7 +998,7 @@ async def test_audio_extraction_writes_16k_mono_and_takes_the_center(
 
 
 def _real_model_dir() -> Path | None:
-    candidate = Path(os.environ.get("MOVIECLAW_ASR_DIR", "data/models/asr"))
+    candidate = Path(os.environ.get("AMBY_ASR_DIR", "data/models/asr"))
     files = asr.model_files(candidate)
     smoke = candidate / "smoke-en.wav"
     if all(path.is_file() for path in files.values()) and smoke.is_file():
@@ -1063,9 +1063,9 @@ async def test_real_model_resume_matches_an_uninterrupted_run(monkeypatch, tmp_p
 
 
 def test_worker_script_runs_isolated_from_the_app() -> None:
-    """worker 以 -I 启动，不能 import movieclaw（否则会读到镜像里的旧代码）。"""
+    """worker 以 -I 启动，不能 import amby（否则会读到镜像里的旧代码）。"""
     source_text = asr._WORKER.read_text(encoding="utf-8")
-    assert "movieclaw" not in source_text.split('"""', 2)[2]
+    assert "amby" not in source_text.split('"""', 2)[2]
     assert sys.executable  # 主进程就用当前解释器起子进程
 
 

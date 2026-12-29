@@ -12,20 +12,20 @@ import asyncio
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.api.routes.libraries import (
+from amby_api.api.routes.libraries import (
     preview_batch_transfer,
     start_batch_transfer,
 )
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.schemas.library import BatchTransferPayload
-from movieclaw_api.services import jobs
-from movieclaw_api.services.library import batch_transfer as batch
-from movieclaw_api.services.library import transfer as transfer_svc
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, JobStatus, Library, LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.schemas.library import BatchTransferPayload
+from amby_api.services import jobs
+from amby_api.services.library import batch_transfer as batch
+from amby_api.services.library import transfer as transfer_svc
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, JobStatus, Library, LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -52,9 +52,9 @@ async def _no_downstream(monkeypatch):
         return []
 
     monkeypatch.setattr(
-        "movieclaw_api.services.media_server_notify.notify_media_server_refresh", _noop
+        "amby_api.services.media_server_notify.notify_media_server_refresh", _noop
     )
-    monkeypatch.setattr("movieclaw_api.services.acquisition_ingest.downloader_briefs", _no_briefs)
+    monkeypatch.setattr("amby_api.services.acquisition_ingest.downloader_briefs", _no_briefs)
 
 
 def _make_movie(root, name: str):
@@ -443,7 +443,7 @@ async def test_status_endpoint_reports_batch_outcome(db, tmp_path) -> None:
     跳过与失败分成两栏——跳过是用户在预检里点头同意过的，失败才是意外，
     合成一个「问题数」前端就没法只给失败那部分提供重试入口。
     """
-    from movieclaw_api.api.routes.libraries import get_transfer_status
+    from amby_api.api.routes.libraries import get_transfer_status
 
     source_id, target_id, _, target_root, entries = await _setup(
         db, tmp_path, names=["甲", "乙"]
@@ -469,10 +469,10 @@ async def test_status_endpoint_reports_batch_outcome(db, tmp_path) -> None:
 
 async def test_batch_transfer_keeps_imported_history_and_idempotency(db, tmp_path):
     """真实批量搬运不改媒体主键；导入事实、日期和去重键都必须保留。"""
-    from movieclaw_api.schemas.playback_sync import SyncImportIn
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_api.services.playback_sync import catalog, import_records
-    from movieclaw_db.models import FileState, WatchRecord
+    from amby_api.schemas.playback_sync import SyncImportIn
+    from amby_api.services.auth import Principal
+    from amby_api.services.playback_sync import catalog, import_records
+    from amby_db.models import FileState, WatchRecord
 
     source_id, target_id, _, _, entries = await _setup(db, tmp_path, names=["甲", "乙"])
     records = [

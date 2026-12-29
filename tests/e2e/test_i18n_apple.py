@@ -1,7 +1,7 @@
-"""Run the built MovieClawEnglish scheme against an isolated real API and SQLite.
+"""Run the built AmbyEnglish scheme against an isolated real API and SQLite.
 
 Build with xcodebuild build-for-testing first; set APPLE_I18N_XCTESTRUN to its
-MovieClawEnglish_*.xctestrun and APPLE_I18N_SIMULATOR to an iPhone simulator UUID.
+AmbyEnglish_*.xctestrun and APPLE_I18N_SIMULATOR to an iPhone simulator UUID.
 """
 
 from __future__ import annotations
@@ -43,15 +43,15 @@ def test_apple_language_flow(tmp_path, platform):
         "APP_RELOAD": "false",
         "APP_PORT": str(port),
         "DATABASE_URL": f"sqlite+aiosqlite:///{database}",
-        "MOVIECLAW_DATA_DIR": str(data),
+        "AMBY_DATA_DIR": str(data),
         "AGENT_SESSIONS_DIR": str(data / "agent-sessions"),
         "AGENT_WORKSPACE_DIR": str(data / "agent-workspace"),
         "AGENT_SKILLS_DIR": str(data / "agent-skills"),
         "IMAGE_CACHE_DIR": str(data / "cache/images"),
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
-        "MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": str(data / "cache/subtitle-generation"),
-        "MOVIECLAW_TRANSCODE_DIR": str(data / "transcodes"),
-        "MOVIECLAW_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": str(data / "cache/subtitles"),
+        "AMBY_SUBTITLE_GEN_CACHE_DIR": str(data / "cache/subtitle-generation"),
+        "AMBY_TRANSCODE_DIR": str(data / "transcodes"),
+        "AMBY_TRICKPLAY_CACHE_DIR": str(data / "cache/trickplay"),
         "PEOPLE_IMAGES_DIR": str(data / "metadata/people"),
         "METADATA_DIR": str(data / "metadata"),
         "LOG_DIR": str(data / "logs"),
@@ -122,9 +122,9 @@ def test_apple_language_flow(tmp_path, platform):
                     time.sleep(0.2)
                 assert player_item is not None
             for name in (
-                ("MovieClawTVUITests",)
+                ("AmbyTVUITests",)
                 if platform == "tvos"
-                else ("MovieClawTests", "MovieClawUITests")
+                else ("AmbyTests", "AmbyUITests")
             ):
                 config[name]["EnvironmentVariables"].update(
                     {
@@ -133,7 +133,7 @@ def test_apple_language_flow(tmp_path, platform):
                         "MC_TEST_PASSWORD": theme.ADMIN["password"],
                     }
                 )
-                if name == "MovieClawTests":
+                if name == "AmbyTests":
                     config[name].setdefault("OnlyTestIdentifiers", []).append(
                         "MaintenanceSettingsTests"
                     )
@@ -156,9 +156,9 @@ def test_apple_language_flow(tmp_path, platform):
                         "never",
                         *(
                             [
-                                "-only-testing:MovieClawTests/LocalizationTests",
-                                "-only-testing:MovieClawTests/MaintenanceSettingsTests",
-                                "-only-testing:MovieClawUITests/LocalizationUITests",
+                                "-only-testing:AmbyTests/LocalizationTests",
+                                "-only-testing:AmbyTests/MaintenanceSettingsTests",
+                                "-only-testing:AmbyUITests/LocalizationUITests",
                             ]
                             if platform == "ios"
                             else []

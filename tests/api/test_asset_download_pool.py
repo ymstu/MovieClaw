@@ -15,14 +15,14 @@ from pathlib import Path
 
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import media_scrape
-from movieclaw_api.services.library import thumbs
-from movieclaw_api.services.media_scrape import download_item_assets
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services import media_scrape
+from amby_api.services.library import thumbs
+from amby_api.services.media_scrape import download_item_assets
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -30,7 +30,7 @@ from movieclaw_db.models import (
     MediaItem,
     MediaMetadata,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -179,7 +179,7 @@ async def test_asset_download_releases_connection_while_waiting_on_image_host(
 
 async def test_local_assets_release_connection_while_grabbing(db, tmp_path, monkeypatch) -> None:
     """本地来源条目（含影视库里未识别文件的临时条目）抓帧补主图同理：排闸解码时不占连接。"""
-    from movieclaw_db.models import MediaSource
+    from amby_db.models import MediaSource
 
     root = tmp_path / "media"
     async with db.session() as session:

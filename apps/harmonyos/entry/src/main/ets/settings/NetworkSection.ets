@@ -3,7 +3,7 @@ import { GlassButtonModifier, GlassTone, GlassSwitchModifier } from '../common/G
 import { AppNavBar } from '../common/AppNavBar';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import {
   EgressServiceOption,
@@ -90,12 +90,12 @@ export struct NetworkSection {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -130,7 +130,7 @@ export struct NetworkSection {
   }
 
   private async doSave(patch: (body: NetPayload) => void): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -198,7 +198,7 @@ export struct NetworkSection {
 
   /** 单服务连通性测试（随时可点；iOS 的「测试」就是先等在途保存落库再测） */
   private async test(service: EgressServiceOption): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

@@ -12,8 +12,8 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from movieclaw_playback import container_index as ci
-from movieclaw_playback import keyframes
+from amby_playback import container_index as ci
+from amby_playback import keyframes
 
 
 def _box(kind: bytes, payload: bytes) -> bytes:

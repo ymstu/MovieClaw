@@ -6,7 +6,7 @@
 
 用法（NAS 上，容器里没有 ps/top）::
 
-    ssh nas '/usr/local/bin/docker exec -i movieclaw python3 - 60' \\
+    ssh nas '/usr/local/bin/docker exec -i amby python3 - 60' \\
         < scripts/perf/nas_server_sample.py
 """
 

@@ -1,4 +1,4 @@
-"""画面文字识别（movieclaw_playback.ocr）。
+"""画面文字识别（amby_playback.ocr）。
 
 模型文件不进仓库（随镜像发布）：本机或 CI 没有模型时，真实识别的用例自动跳过，
 其余用例只测不依赖模型的部分。
@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from movieclaw_playback import ocr
+from amby_playback import ocr
 
 
 def test_components_box_each_blob() -> None:
@@ -91,7 +91,7 @@ def test_real_dense_credits_and_book_page_backgrounds(case):
 
 
 def _model_dir() -> Path | None:
-    for candidate in (os.environ.get("MOVIECLAW_OCR_DIR"), "data/models/ppocr"):
+    for candidate in (os.environ.get("AMBY_OCR_DIR"), "data/models/ppocr"):
         if candidate and (Path(candidate) / ocr.DET_MODEL).is_file():
             return Path(candidate)
     return None
@@ -134,7 +134,7 @@ def test_worker_process_reads_the_same_as_in_process_engine() -> None:
     进程用完放回池里复用，不每帧重起。"""
     import asyncio
 
-    from movieclaw_api.services.library.skip_segments import _OcrPool
+    from amby_api.services.library.skip_segments import _OcrPool
 
     img = _credits_frame()
     engine = ocr.OcrEngine.load(_model_dir())
@@ -163,7 +163,7 @@ def test_worker_without_usable_models_fails_only_that_frame(tmp_path) -> None:
     """模型坏了：工作进程起不来，这一帧报错（调用方退回声音结果），池里不留坏进程。"""
     import asyncio
 
-    from movieclaw_api.services.library.skip_segments import _OcrPool
+    from amby_api.services.library.skip_segments import _OcrPool
 
     (tmp_path / ocr.DET_MODEL).write_bytes(b"not a model")
     (tmp_path / ocr.REC_MODEL).write_bytes(b"not a model")

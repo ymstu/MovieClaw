@@ -7,7 +7,7 @@ import { snapWidth } from "@/lib/image-width";
 import { appendWallBadges } from "@/lib/wall-badges";
 import type { ItemSource, LibraryKind, MediaType } from "@/lib/media-types";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -439,7 +439,7 @@ export interface UnidentifiedFile {
   candidates: UnidentifiedCandidate[];
 }
 
-/** 识别失败的分类（见 movieclaw_db.models.library_file.UnidentifiedCode）。 */
+/** 识别失败的分类（见 amby_db.models.library_file.UnidentifiedCode）。 */
 export type UnidentifiedCode =
   | "unparsable"
   | "tmdb_unreachable"

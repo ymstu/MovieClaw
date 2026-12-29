@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from tests.jellyfin.helpers import AUTH_HEADER, jf_login
 
-from movieclaw_jellyfin.ids import (
+from amby_jellyfin.ids import (
     collection_guid,
     collection_view_guid,
     collections_view_guid,
@@ -159,8 +159,8 @@ def test_collections_view_cover_follows_viewer_scope(
     对应的素材集合。"""
     import sqlite3
 
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.services.library.cover import _cover_key
+    from amby_api.core.config import get_settings
+    from amby_api.services.library.cover import _cover_key
 
     images = tmp_path / "metadata" / "images"
     (images / "2").mkdir()
@@ -195,7 +195,7 @@ def _seed_movies_with_posters(tmp_path: Path, library_id: int, count: int) -> li
     """往电影库直接塞几部带本地海报的作品（夹具里只有两部有海报，凑不满一架）。"""
     import sqlite3
 
-    from movieclaw_api.core.config import get_settings
+    from amby_api.core.config import get_settings
 
     db = get_settings().database_url.removeprefix("sqlite+aiosqlite:///")
     now = "2026-01-01 00:00:00"
@@ -237,7 +237,7 @@ def test_collections_view_cover_partial_then_frozen(
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
 
-    from movieclaw_api.services.library import cover
+    from amby_api.services.library import cover
 
     now = [datetime(2026, 10, 5, 15, tzinfo=ZoneInfo("Asia/Shanghai"))]
     monkeypatch.setattr(cover, "_now", lambda: now[0])
@@ -301,7 +301,7 @@ def test_old_collections_view_tag_stays_fetchable(
     from datetime import datetime
     from zoneinfo import ZoneInfo
 
-    from movieclaw_api.services.library import cover
+    from amby_api.services.library import cover
 
     now = [datetime(2026, 10, 5, 15, tzinfo=ZoneInfo("Asia/Shanghai"))]
     monkeypatch.setattr(cover, "_now", lambda: now[0])
@@ -333,8 +333,8 @@ async def test_collections_view_cover_probe_budget(monkeypatch) -> None:
     """找到第一个非空合集之后，凑封面只再探有限几个（分级受限的观看者可能只看得见一两个）。"""
     from types import SimpleNamespace
 
-    from movieclaw_api.services.library.access import NO_CONTENT_LIMIT
-    from movieclaw_jellyfin.routes import library as routes
+    from amby_api.services.library.access import NO_CONTENT_LIMIT
+    from amby_jellyfin.routes import library as routes
 
     rows = [SimpleNamespace(id=i) for i in range(300)]
     probed: list[int] = []

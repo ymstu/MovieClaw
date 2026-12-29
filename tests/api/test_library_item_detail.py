@@ -18,10 +18,10 @@ import pytest_asyncio
 from fastapi import BackgroundTasks
 from sqlmodel import select
 
-import movieclaw_api.services.library.items as items_mod
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.api.routes.libraries import (
+import amby_api.services.library.items as items_mod
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.api.routes.libraries import (
     _file_view,
     delete_library_file,
     delete_library_item,
@@ -29,17 +29,17 @@ from movieclaw_api.api.routes.libraries import (
     get_library_item,
     reidentify_library_item,
 )
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import NotFoundException
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.nfo import read_entry_metadata, read_tmdb_id
-from movieclaw_api.services.library.resolve import ResolveOutcome
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.media_probe import MediaSpec, _parse_probe
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import NotFoundException
+from amby_api.services.auth import Principal
+from amby_api.services.library.nfo import read_entry_metadata, read_tmdb_id
+from amby_api.services.library.resolve import ResolveOutcome
+from amby_api.services.library.scan import scan_library
+from amby_api.services.media_probe import MediaSpec, _parse_probe
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileState,
     Library,
     LibraryFile,
@@ -50,8 +50,8 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.library_file import IdentitySource
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.models.library_file import IdentitySource
+from amby_db.repositories.library_repo import LibraryRepository
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -150,7 +150,7 @@ _ROUTES = {
 
 
 def _fake_tmdb():
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -186,7 +186,7 @@ async def db(tmp_path, monkeypatch):
     # 图片资产目录也放进临时目录：默认的 ./data/metadata 是 xdist 各进程共用的，别的进程的
     # 刮削用例会给同号条目写回资产，孤儿清理「资产目录已删」的断言因此偶发失败
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     get_settings.cache_clear()
     reset_setting_store()
     init_db(get_settings().database_url, echo=False)
@@ -691,7 +691,7 @@ async def test_item_detail_fills_missing_actor_thumbs_from_archive(db, tmp_path)
 
     回填发生在**吸收时**（用户改完 NFO 点「刷新元数据」），不在读时：
     详情页永远只读库内档案。"""
-    from movieclaw_api.services.media_scrape import scrape_media_item
+    from amby_api.services.media_scrape import scrape_media_item
 
     root = tmp_path / "media" / "movies"
     entry = root / "某电影 (2020)"
@@ -737,7 +737,7 @@ async def test_item_detail_fills_person_ids_even_when_thumbs_complete(db, tmp_pa
     """NFO 头像全齐但没有 <actor><tmdbid>（TMM/Emby 与本项目旧版本写出的
     典型形态）时，影人 id 仍要按姓名从库内档案回填——曾因"头像齐了就早退"
     把 id 回填一起跳掉，演职员卡全部不可点（人物页链接依赖这个 id）。"""
-    from movieclaw_api.services.media_scrape import scrape_media_item
+    from amby_api.services.media_scrape import scrape_media_item
 
     root = tmp_path / "media" / "movies"
     entry = root / "某电影 (2020)"
@@ -784,8 +784,8 @@ async def test_item_detail_fills_person_ids_even_when_thumbs_complete(db, tmp_pa
 async def test_manual_artwork_selection_locks_against_refresh(db, tmp_path) -> None:
     """手动选图即加锁：自动选图策略与 force 刷新都不再覆盖这张图
     （docs/design/metadata.md 6.3）——精挑的图被下次刷新冲掉比选不了更伤。"""
-    from movieclaw_api.services.media_scrape import scrape_media_item, select_artwork
-    from movieclaw_db.repositories import MediaItemRepository
+    from amby_api.services.media_scrape import scrape_media_item, select_artwork
+    from amby_db.repositories import MediaItemRepository
 
     root, _entry, _video = _make_movie_entry(tmp_path)
     async with db.session() as session:
@@ -830,7 +830,7 @@ async def test_manual_artwork_selection_locks_against_refresh(db, tmp_path) -> N
 async def test_library_refresh_is_full_and_reports_progress(db, tmp_path, monkeypatch) -> None:
     """整库刷新=全量重刷（force），并把"到哪部了、在做什么"实时报出来
     ——全量很慢，只给百分比等于让用户干等（用户决策 2026-07-26）。"""
-    from movieclaw_api.services import media_scrape
+    from amby_api.services import media_scrape
 
     root, _entry, _video = _make_movie_entry(tmp_path)
     async with db.session() as session:
@@ -869,15 +869,15 @@ async def test_orphan_cleanup_removes_unreferenced_items_and_assets(db, tmp_path
     """删库/删条目后的孤儿清理：条目在所有库都没文件、也没订阅 → 连同
     图片资产一起删；仍被订阅或别的库引用的条目原样保留（同一部剧的集
     分散在两个库是常态，删一个库不能把锚删了）。"""
-    from movieclaw_api.services.media_scrape import assets_root, cleanup_orphan_items
-    from movieclaw_db.models import Subscription
+    from amby_api.services.media_scrape import assets_root, cleanup_orphan_items
+    from amby_db.models import Subscription
 
     async with db.session() as session:
         orphan = MediaItem(kind="movie", tmdb_id=901, title="孤儿片", original_title="O")
         subscribed = MediaItem(kind="movie", tmdb_id=902, title="在订阅", original_title="S")
         session.add_all([orphan, subscribed])
         await session.flush()
-        from movieclaw_db.models import RuleSet
+        from amby_db.models import RuleSet
 
         rule_set = RuleSet(name="默认规则")
         session.add(rule_set)
@@ -914,7 +914,7 @@ async def test_orphan_cleanup_removes_unreferenced_items_and_assets(db, tmp_path
 async def test_item_detail_reports_scraping_state(db, tmp_path) -> None:
     """刮削状态由服务端给：用户离开页面、刷新浏览器、换台设备打开，
     都能看到"这部还在刮"——不依赖发起刷新的那个标签页还开着。"""
-    from movieclaw_api.services import media_scrape
+    from amby_api.services import media_scrape
 
     root, _entry, _video = _make_movie_entry(tmp_path)
     async with db.session() as session:
@@ -950,7 +950,7 @@ async def test_artwork_candidates_mark_current_by_path(db, tmp_path) -> None:
     """「当前」按实际在用的路径判定，不能用"列表第一张"推断——策略升级前
     刮的条目、锁定的条目、TMDB 新增更高票的图都会让第一张不是在用的那张
     （实测：星际穿越的背景对不上）。在用的图不在候选里时补进列表首位。"""
-    from movieclaw_api.services.media_scrape import list_artwork_candidates
+    from amby_api.services.media_scrape import list_artwork_candidates
 
     root, _entry, _video = _make_movie_entry(tmp_path)
     async with db.session() as session:
@@ -979,7 +979,7 @@ async def test_artwork_candidates_mark_current_by_path(db, tmp_path) -> None:
 
 async def select_artwork_for_test(item_id: int, file_path: str) -> None:
     """直接改身份层的图片路径（绕过下载，只为构造"在用图不在候选里"的局面）。"""
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     async with get_database().session() as session:
         item = await session.get(MediaItem, item_id)
@@ -1284,8 +1284,8 @@ async def test_delete_single_file_missing_row_clears_ledger_only(db, tmp_path) -
 async def test_item_delete_stages_into_trash_then_purges_in_background(db, tmp_path) -> None:
     """删除的两段式：同步阶段只把条目目录 rename 进库根回收站的暂存目录
     （常数时间，大文件不卡前端），真正的磁盘回收由后台任务完成。"""
-    from movieclaw_api.services.library.items import purge_staged_deletions
-    from movieclaw_api.services.library.recycle import TRASH_DIR_NAME
+    from amby_api.services.library.items import purge_staged_deletions
+    from amby_api.services.library.recycle import TRASH_DIR_NAME
 
     root, entry, _video = _make_movie_entry(tmp_path)
     async with db.session() as session:
@@ -1404,7 +1404,7 @@ async def test_item_delete_spares_dir_holding_unidentified_file(db, tmp_path) ->
 async def test_tv_episodes_merge_local_and_tmdb(db, tmp_path) -> None:
     """分集三源合并：E01 本地分集 NFO/缩略图优先，E02 由 TMDB 分季兜底，
     元数据有而库里没有的集照样列出（owned=false）。"""
-    from movieclaw_api.api.routes.libraries import get_file_thumb, list_item_episodes
+    from amby_api.api.routes.libraries import get_file_thumb, list_item_episodes
 
     root = tmp_path / "media" / "tv"
     show = root / "测试剧集 (2024)" / "Season 01"
@@ -1456,7 +1456,7 @@ async def test_tv_episodes_merge_local_and_tmdb(db, tmp_path) -> None:
 
 async def test_tv_episodes_list_missing_episode_from_metadata(db, tmp_path) -> None:
     """库里只有 E01 时，元数据里的 E02 也要列出（owned=false，前端置灰提示缺集）。"""
-    from movieclaw_api.api.routes.libraries import list_item_episodes
+    from amby_api.api.routes.libraries import list_item_episodes
 
     root = tmp_path / "media" / "tv"
     show = root / "测试剧集 (2024)" / "Season 01"
@@ -1633,7 +1633,7 @@ async def test_reidentify_preview_gives_verdict_without_touching_ledger(db, tmp_
     这是这个面板成立的前提——识别错挂时机器往往是高置信地错，重跑大概率
     复现同一个错答案，所以绝不能像旧的「重新识别」那样跑完直接改身份锚。
     """
-    from movieclaw_api.api.routes.libraries import preview_reidentify_item
+    from amby_api.api.routes.libraries import preview_reidentify_item
 
     library_id, wrong_id, correct_id = await _wrongly_anchored_movie(db, tmp_path)
 
@@ -1656,8 +1656,8 @@ async def test_reidentify_preview_gives_verdict_without_touching_ledger(db, tmp_
 
 async def test_reidentify_preview_then_claim_applies_and_clears_orphan(db, tmp_path) -> None:
     """第二阶段：拍板走人工认领通道——身份转 manual，腾空的旧条目不留空壳。"""
-    from movieclaw_api.api.routes.libraries import claim_files_batch
-    from movieclaw_api.schemas.library import ClaimBatchPayload
+    from amby_api.api.routes.libraries import claim_files_batch
+    from amby_api.schemas.library import ClaimBatchPayload
 
     library_id, wrong_id, _correct_id = await _wrongly_anchored_movie(db, tmp_path)
 
@@ -1697,8 +1697,8 @@ async def test_claim_revives_the_subscription_left_behind(db, tmp_path) -> None:
     用户在详情页改正身份之后，原订阅的工单仍停在 imported、订阅仍是 completed，
     于是它再也不搜了，用户要几个月后才发现"我订的那部一直没来"。
     """
-    from movieclaw_api.api.routes.libraries import claim_files_batch
-    from movieclaw_api.schemas.library import ClaimBatchPayload
+    from amby_api.api.routes.libraries import claim_files_batch
+    from amby_api.schemas.library import ClaimBatchPayload
 
     _library_id, wrong_id, _correct_id = await _wrongly_anchored_movie(db, tmp_path)
 
@@ -1750,8 +1750,8 @@ async def test_detach_marks_non_work_and_frees_the_slot(db, tmp_path) -> None:
     只打忽略标记是不够的：``ignored_at`` 只让扫描不再过问，身份锚还在、
     条目照旧出现在库存里。锚必须一起摘掉，磁盘则一个字节都不动。
     """
-    from movieclaw_api.api.routes.libraries import detach_files, list_unidentified
-    from movieclaw_api.schemas.library import DetachPayload
+    from amby_api.api.routes.libraries import detach_files, list_unidentified
+    from amby_api.schemas.library import DetachPayload
 
     library_id, wrong_id, _correct_id = await _wrongly_anchored_movie(db, tmp_path)
 
@@ -1778,7 +1778,7 @@ async def test_actor_thumb_missing_only_when_tmdb_has_no_profile(db, tmp_path) -
     地址，没图的为 None 且**仍然保留这一行**——姓名与角色本身就是信息，
     不能因为缺图就把人丢掉。
     """
-    from movieclaw_api.services.media_scrape import scrape_media_item
+    from amby_api.services.media_scrape import scrape_media_item
 
     root = tmp_path / "media" / "movies"
     entry = root / "某电影 (2020)"
@@ -1866,7 +1866,7 @@ async def test_scrape_library_is_pinned_by_inference(db, tmp_path) -> None:
             .one()
         )
         assert item.scrape_library_id == library.id
-        from movieclaw_api.services.scrape_config import resolve_scrape_library
+        from amby_api.services.scrape_config import resolve_scrape_library
 
         resolved = await resolve_scrape_library(session, item)
     assert resolved is not None and resolved.id == library.id
@@ -1879,7 +1879,7 @@ async def test_scrape_library_is_pinned_by_inference(db, tmp_path) -> None:
 
 async def _make_tracked_fileless_item(db, library_id: int, *, tmdb_id: int = 300) -> int:
     """建一个"已订阅、尚无任何库存文件"的条目（媒体库页「追踪中」区块的形态）。"""
-    from movieclaw_db.models import RuleSet, Subscription
+    from amby_db.models import RuleSet, Subscription
 
     async with db.session() as session:
         item = MediaItem(
@@ -1906,13 +1906,13 @@ async def _make_tracked_fileless_item(db, library_id: int, *, tmdb_id: int = 300
 async def test_fileless_tracked_item_opens_metadata_routes(db, tmp_path) -> None:
     """无库存文件的追踪中条目：重刮 / 候选图 / 选图三个入口都能用，选图不因
     没有条目目录而失败；刮削归属不是该库的照旧 404（#278）。"""
-    from movieclaw_api.api.routes.libraries import (
+    from amby_api.api.routes.libraries import (
         list_artwork_candidates_route,
         refresh_item_metadata,
         select_artwork_route,
     )
-    from movieclaw_api.schemas.library import ArtworkSelectPayload
-    from movieclaw_db.repositories import MediaItemRepository
+    from amby_api.schemas.library import ArtworkSelectPayload
+    from amby_db.repositories import MediaItemRepository
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -1958,7 +1958,7 @@ async def test_fileless_tracked_item_opens_metadata_routes(db, tmp_path) -> None
 async def test_library_refresh_targets_include_fileless_tracked_items(db, tmp_path) -> None:
     """整库刷新的目标 = 有台账行的条目 ∪ 刮削归属到该库的无文件条目——
     追踪中条目从此进刷新范围，改选图偏好后不再静默失效（#278）。"""
-    from movieclaw_api.services import media_scrape
+    from amby_api.services import media_scrape
 
     root, _entry, _video = _make_movie_entry(tmp_path)
     async with db.session() as session:
@@ -2005,9 +2005,9 @@ async def test_library_gallery_flattens_posters_stills_and_chapters(db, tmp_path
     章节图带起播秒数与季集号；分页按条目数走，与海报墙同口径；每组还带
     当前观看者的收藏态（瀑布流角标与灯箱的心）。章节图只出自开了「生成章节」
     的库：关掉开关，图还在台账与盘上，图廊里就不再出现。"""
-    from movieclaw_api.api.routes.libraries import list_library_gallery
-    from movieclaw_api.services.playback import marks as playback_marks
-    from movieclaw_playback import state as playback_state
+    from amby_api.api.routes.libraries import list_library_gallery
+    from amby_api.services.playback import marks as playback_marks
+    from amby_playback import state as playback_state
 
     root = tmp_path / "media" / "tv"
     show = root / "测试剧集 (2024)" / "Season 01"
@@ -2114,9 +2114,9 @@ async def test_orphan_cleanup_keeps_items_carrying_user_data(db, tmp_path) -> No
     """
     from datetime import timedelta
 
-    from movieclaw_api.services.media_scrape import assets_root, cleanup_orphan_items
-    from movieclaw_db.models import Collection, CollectionItem, MediaShare, PlaybackState
-    from movieclaw_db.models.base import utcnow
+    from amby_api.services.media_scrape import assets_root, cleanup_orphan_items
+    from amby_db.models import Collection, CollectionItem, MediaShare, PlaybackState
+    from amby_db.models.base import utcnow
 
     async with db.session() as session:
         plain = MediaItem(kind="movie", tmdb_id=911, title="纯孤儿", original_title="P")
@@ -2182,8 +2182,8 @@ async def test_delete_library_keeps_watch_history_and_reattaches_on_rescan(db, t
     与库无关，重新扫描同一部片拿到的是同一行 `media_item`，观看状态因此
     原地就在——不需要任何迁移或人工重映射。
     """
-    from movieclaw_api.api.routes.libraries import delete_library
-    from movieclaw_db.models import PlaybackState
+    from amby_api.api.routes.libraries import delete_library
+    from amby_db.models import PlaybackState
 
     root, _entry, _video = _make_movie_entry(tmp_path)
     async with db.session() as session:

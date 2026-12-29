@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/pluginhost"
 )
 
 func TestCloudShareImportPreparesSelectedFileOnPlay(t *testing.T) {
@@ -103,7 +103,7 @@ func TestCloudShareImportPreparesSelectedFileOnPlay(t *testing.T) {
 	if err := app.DB.SQL.QueryRow(`SELECT remote_dir_path FROM library_cloud_file WHERE library_file_id = ?`, libraryFileID).Scan(&remoteDirPath); err != nil {
 		t.Fatal(err)
 	}
-	if remoteDirPath != "/MovieClaw/云下载/分享电影 (2024) [tmdb-560]" {
+	if remoteDirPath != "/Amby/云下载/分享电影 (2024) [tmdb-560]" {
 		t.Fatalf("remote dir=%q", remoteDirPath)
 	}
 	playPath, _ := view["playback_url"].(string)

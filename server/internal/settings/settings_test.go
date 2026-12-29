@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/db"
 )
 
 func TestTimeFormattingMatchesPython(t *testing.T) {
@@ -43,7 +43,7 @@ func TestTimeFormattingMatchesPython(t *testing.T) {
 func TestReadsPythonEncryptedSettingsAndWritesCompatibleRows(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	path := filepath.Join(dir, "movieclaw.db")
+	path := filepath.Join(dir, "amby.db")
 	database, err := db.Open(ctx, path, 16)
 	if err != nil {
 		t.Fatal(err)

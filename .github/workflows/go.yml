@@ -149,7 +149,7 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
       - run: make cross
-      - run: file dist/movieclaw-linux-amd64 dist/movieclaw-linux-arm64
+      - run: file dist/amby-linux-amd64 dist/amby-linux-arm64
 
   release-artifacts:
     name: release artifacts (overlay manifest + signature)

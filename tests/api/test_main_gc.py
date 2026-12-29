@@ -12,7 +12,7 @@ def test_startup_freezes_before_runtime_objects_and_keeps_gc_enabled():
         import gc
         import weakref
         from types import SimpleNamespace
-        from movieclaw_api import main
+        from amby_api import main
 
         main.get_settings = lambda: SimpleNamespace(
             log_level="INFO", log_dir="data/logs", log_retention_days=1,

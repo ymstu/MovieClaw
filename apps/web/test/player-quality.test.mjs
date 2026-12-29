@@ -50,10 +50,10 @@ test("按片记：给一部片选 720p 不影响别的片（原来是全局一�
 });
 
 test("旧版的全局画质键读到就删，不再沿用", () => {
-  const store = { "movieclaw.player.quality": "720" };
+  const store = { "amby.player.quality": "720" };
   const restore = withStorage(store);
   assert.equal(loadQualityFor(42), null);
-  assert.equal("movieclaw.player.quality" in store, false);
+  assert.equal("amby.player.quality" in store, false);
   restore();
 });
 
@@ -68,10 +68,10 @@ test("最多记 300 条，超出按最久没用的先丢", () => {
 });
 
 test("存了阶梯之外的脏值、损坏的 JSON 都回自动", () => {
-  let restore = withStorage({ "movieclaw.player.quality-by-title": '{"42":[999,1]}' });
+  let restore = withStorage({ "amby.player.quality-by-title": '{"42":[999,1]}' });
   assert.equal(loadQualityFor(42), null);
   restore();
-  restore = withStorage({ "movieclaw.player.quality-by-title": "{not json" });
+  restore = withStorage({ "amby.player.quality-by-title": "{not json" });
   assert.equal(loadQualityFor(42), null);
   restore();
 });

@@ -22,26 +22,26 @@ import pytest_asyncio
 from sqlmodel import select
 from tests.api.test_reels_disc_index import _UdfBuilder
 
-import movieclaw_api.services.library.ingest as ingest_mod
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-import movieclaw_api.services.media_scrape as scrape_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.schemas.library import LibraryView
-from movieclaw_api.services import acquisition_ingest, jobs
-from movieclaw_api.services.library import items as items_mod
-from movieclaw_api.services.library.config import LibraryConfigService, derive_save_path
-from movieclaw_api.services.library.disc_main_playlists import heal_disc_main_playlists
-from movieclaw_api.services.library.organize import build_organize_plan
-from movieclaw_api.services.library.profile import profile_for, profile_of
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.library.thumbs import build_backdrop, build_thumbnail, primary_aspect
-from movieclaw_api.services.library.transfer import assert_transferable
-from movieclaw_api.services.media_probe import MediaSpec
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.library.ingest as ingest_mod
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+import amby_api.services.media_scrape as scrape_mod
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.schemas.library import LibraryView
+from amby_api.services import acquisition_ingest, jobs
+from amby_api.services.library import items as items_mod
+from amby_api.services.library.config import LibraryConfigService, derive_save_path
+from amby_api.services.library.disc_main_playlists import heal_disc_main_playlists
+from amby_api.services.library.organize import build_organize_plan
+from amby_api.services.library.profile import profile_for, profile_of
+from amby_api.services.library.scan import scan_library
+from amby_api.services.library.thumbs import build_backdrop, build_thumbnail, primary_aspect
+from amby_api.services.library.transfer import assert_transferable
+from amby_api.services.media_probe import MediaSpec
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     Collection,
     ImportWatch,
     IngestEntry,
@@ -52,11 +52,11 @@ from movieclaw_db.models import (
     MediaMetadata,
     MediaSource,
 )
-from movieclaw_db.models.library_file import IdentitySource
-from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.library_file import IdentitySource
+from amby_db.repositories.library_file_repo import LibraryFileRepository
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _FAKE_SPEC = MediaSpec(
     resolution="1080p",
@@ -101,7 +101,7 @@ def _strict_tmdb() -> TmdbClient:
 @pytest_asyncio.fixture
 async def db(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'video.db'}")
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     get_settings.cache_clear()
     init_db(get_settings().database_url, echo=False)
     await run_migrations()
@@ -364,7 +364,7 @@ async def test_reread_local_nfo_applies_edits_a_rescan_skips(db, tmp_path) -> No
 
     读出系列要当场建出系列合集；NFO 里再删掉 ``<set>``，系列跟着清空。
     """
-    from movieclaw_api.services.library.series import series_builtin
+    from amby_api.services.library.series import series_builtin
 
     root = tmp_path / "media" / "home"
     root.mkdir(parents=True)
@@ -459,8 +459,8 @@ async def test_ensure_local_assets_absorbs_poster_and_fanart(db, tmp_path) -> No
     """sidecar 海报 + fanart 一起入账：主图按真实尺寸记比例，背景图给播放器的 Backdrop。"""
     from PIL import Image
 
-    from movieclaw_api.services.library.thumbs import ensure_local_assets
-    from movieclaw_db.models import MediaMetadata
+    from amby_api.services.library.thumbs import ensure_local_assets
+    from amby_db.models import MediaMetadata
 
     root = tmp_path / "media" / "scraped"
     entry = root / "ABC-123"
@@ -525,7 +525,7 @@ async def test_movie_library_unidentified_file_gets_provisional_item(
         assert [(v.title, v.source, v.tmdb_id) for v in wall] == [("zzqx", "local", None)]
         assert await items_mod.build_library_index(session, library.id) == []
         # 搜索也只搜正式条目
-        from movieclaw_api.services.library.search import search_candidates
+        from amby_api.services.library.search import search_candidates
 
         candidates, _, _ = await search_candidates(session, "zzqx", {library.id}, 0, None)
         assert candidates == []
@@ -558,8 +558,8 @@ async def test_identity_features_rejected_for_video_library(db, tmp_path) -> Non
         # 同形态同来源可以互转
         assert_transferable(library, other_video)
 
-        from movieclaw_api.services.media_library import MediaLibraryService
-        from movieclaw_api.services.subscription.core import SubscriptionService
+        from amby_api.services.media_library import MediaLibraryService
+        from amby_api.services.subscription.core import SubscriptionService
 
         service = SubscriptionService(
             session, MediaLibraryService(session, discover_mod.get_tmdb_client())
@@ -651,7 +651,7 @@ async def test_import_watch_auto_video_falls_to_default_video_library(
 
 
 async def test_import_watch_config_accepts_video_auto_rule(db, tmp_path) -> None:
-    from movieclaw_api.services.import_watch_config import ImportWatchConfigService
+    from amby_api.services.import_watch_config import ImportWatchConfigService
 
     root = tmp_path / "home"
     library = await _make_video_library(db, root)

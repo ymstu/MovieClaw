@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/clierr"
 )
 
 const testServer = "http://10.1.1.5:3000"
@@ -45,7 +45,7 @@ func TestDirPrefersExplicitOverride(t *testing.T) {
 func TestDirFollowsXDG(t *testing.T) {
 	os.Unsetenv(EnvConfigDir)
 	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg-test")
-	want := filepath.Join("/tmp/xdg-test", "movieclaw")
+	want := filepath.Join("/tmp/xdg-test", "amby")
 	if got := Dir(); got != want {
 		t.Fatalf("Dir() = %s，期望 %s", got, want)
 	}
@@ -58,7 +58,7 @@ func TestDirFollowsXDG(t *testing.T) {
 func TestSystemConfigSuppliesServerWhenUserHasNone(t *testing.T) {
 	// 机器级只提供地址，给「NAS 上管理员配一次，全家可用」兜底
 	isolate(t)
-	system := filepath.Join(t.TempDir(), "etc-movieclaw.toml")
+	system := filepath.Join(t.TempDir(), "etc-amby.toml")
 	writeFile(t, system, "current_context = \"nas\"\n\n[contexts.nas]\nserver = \"http://nas.local:3000\"\n")
 	restore := stubSystemConfig(system)
 	defer restore()
@@ -74,7 +74,7 @@ func TestSystemConfigSuppliesServerWhenUserHasNone(t *testing.T) {
 
 func TestUserContextOverridesSystemOne(t *testing.T) {
 	isolate(t)
-	system := filepath.Join(t.TempDir(), "etc-movieclaw.toml")
+	system := filepath.Join(t.TempDir(), "etc-amby.toml")
 	writeFile(t, system, "[contexts.default]\nserver = \"http://nas.local:3000\"\n")
 	restore := stubSystemConfig(system)
 	defer restore()
@@ -113,7 +113,7 @@ func TestMissingServerErrorListsSearchedPaths(t *testing.T) {
 func TestUnreadableSystemConfigDoesNotBreakCommands(t *testing.T) {
 	// 机器级配置可能不可读（权限/挂载），当它不存在处理，不能让命令失败
 	isolate(t)
-	system := filepath.Join(t.TempDir(), "etc-movieclaw.toml")
+	system := filepath.Join(t.TempDir(), "etc-amby.toml")
 	writeFile(t, system, "[contexts.nas]\nserver = \"http://nas:3000\"\n")
 	if err := os.Chmod(system, 0o000); err != nil {
 		t.Skip("当前环境无法制造不可读文件（可能以 root 运行）")

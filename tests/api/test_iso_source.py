@@ -14,10 +14,10 @@ from starlette.testclient import TestClient
 from tests.api.test_bluray_clpi import _mpls
 from tests.api.test_reels_disc_index import S, _bcd, _clpi, _UdfBuilder, _vmg_ifo
 
-from movieclaw_api.services import media_probe
-from movieclaw_api.services.playback import iso_source
-from movieclaw_api.services.reels import disc_index
-from movieclaw_playback.streaming import FileWindowResponse, slice_windows
+from amby_api.services import media_probe
+from amby_api.services.playback import iso_source
+from amby_api.services.reels import disc_index
+from amby_playback.streaming import FileWindowResponse, slice_windows
 
 CLOCK = 45_000
 

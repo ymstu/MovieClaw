@@ -1,5 +1,5 @@
 Copyright 2017-2024 Adobe (http://www.adobe.com/), with no Reserved Font Name.
-Subset for MovieClaw's welcome screen, renamed to "MovieClaw Welcome Serif" (scripts/subset-welcome-font.py).
+Subset for Amby's welcome screen, renamed to "Amby Welcome Serif" (scripts/subset-welcome-font.py).
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.

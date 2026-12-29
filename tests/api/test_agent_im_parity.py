@@ -13,13 +13,13 @@ import textwrap
 import pytest
 from tests.api.test_channel_plugin_ntfy import EXAMPLE, make_client, ntfy, wait
 
-from movieclaw_agent.tools.media_ui import TOOL_NAME as MEDIA_UI_TOOL
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_llm import ChatResponse, ProviderInfo
-from movieclaw_llm.base import BaseLlmProtocol
-from movieclaw_llm.models import ChatStreamEvent
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_agent.tools.media_ui import TOOL_NAME as MEDIA_UI_TOOL
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_llm import ChatResponse, ProviderInfo
+from amby_llm.base import BaseLlmProtocol
+from amby_llm.models import ChatStreamEvent
+from amby_llm.protocols import PROTOCOLS
 
 __all__ = ["ntfy"]  # 假 ntfy 服务器夹具复用通道插件测试的那一份
 
@@ -52,17 +52,17 @@ class _RecordingProtocol(BaseLlmProtocol):
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
-    from movieclaw_api.services import durable_events, llm_config
-    from movieclaw_api.services.agent_attachments import reset_agent_attachment_store
-    from movieclaw_api.services.agent_sessions import reset_agent_session_store
-    from movieclaw_api.settings.store import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
-    from movieclaw_llm import LlmRouter
+    from amby_api.services import durable_events, llm_config
+    from amby_api.services.agent_attachments import reset_agent_attachment_store
+    from amby_api.services.agent_sessions import reset_agent_session_store
+    from amby_api.settings.store import reset_setting_store
+    from amby_db.crypto import reset_secret_box
+    from amby_llm import LlmRouter
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'parity.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("AGENT_SESSIONS_DIR", str(tmp_path / "agent-sessions"))
     monkeypatch.setenv("AGENT_WORKSPACE_DIR", str(tmp_path / "agent-workspace"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from movieclaw_matcher.seasons import (
+from amby_matcher.seasons import (
     EPISODE_OUT_OF_RANGE,
     SNAPSHOT_KEY,
     SPLIT_GAP_DAYS,

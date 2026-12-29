@@ -16,9 +16,9 @@ import httpx
 import pytest
 
 from jellyfin.helpers import ADMIN, AUTH_HEADER, jf_login
-from movieclaw_db.models.base import utcnow
-from movieclaw_jellyfin.ids import episode_guid, item_guid
-from movieclaw_playback import activity
+from amby_db.models.base import utcnow
+from amby_jellyfin.ids import episode_guid, item_guid
+from amby_playback import activity
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def server(seeded, tmp_path):
                     sys.executable,
                     "-m",
                     "uvicorn",
-                    "movieclaw_api.app:create_app",
+                    "amby_api.app:create_app",
                     "--factory",
                     "--fd",
                     str(sock.fileno()),

@@ -15,10 +15,10 @@ client = auth_tests.client
 
 
 def test_parallel_first_requests_create_one_admin_language_history(client, monkeypatch):
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.services import locale_preferences
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_api.services.locale_preferences import member_locale, record_request_language
+    from amby_api.i18n import use_locale
+    from amby_api.services import locale_preferences
+    from amby_api.services.auth import Principal
+    from amby_api.services.locale_preferences import member_locale, record_request_language
 
     # 模块级锁一旦在别的用例里被争用，就绑在那个用例的事件循环上；同进程里排在
     # 后面跑本用例会报「bound to a different event loop」（取决于分片顺序）
@@ -39,9 +39,9 @@ def test_parallel_first_requests_create_one_admin_language_history(client, monke
 
 
 def test_devices_keep_independent_languages_and_cli_does_not_change_history(client):
-    from movieclaw_api.services.locale_preferences import member_locale
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.login_device import LoginDevice
+    from amby_api.services.locale_preferences import member_locale
+    from amby_db.engine import get_database
+    from amby_db.models.login_device import LoginDevice
 
     auth_tests._bootstrap(client)
     account = auth_tests._ADMIN
@@ -66,12 +66,12 @@ def test_devices_keep_independent_languages_and_cli_does_not_change_history(clie
 
 
 def test_device_and_admin_language_are_updated_only_when_changed(client):
-    from movieclaw_api.settings.schemas import AdminLocaleSetting
-    from movieclaw_api.settings.store import get_setting_store
-    from movieclaw_db.engine import get_database
+    from amby_api.settings.schemas import AdminLocaleSetting
+    from amby_api.settings.store import get_setting_store
+    from amby_db.engine import get_database
 
     auth_tests._bootstrap(client)
-    headers = {"Accept-Language": "en-US", "X-MovieClaw-Timezone": "America/New_York"}
+    headers = {"Accept-Language": "en-US", "X-Amby-Timezone": "America/New_York"}
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
     db = get_database()
     writes = []
@@ -91,7 +91,7 @@ def test_device_and_admin_language_are_updated_only_when_changed(client):
     async def saved():
         from sqlalchemy import select
 
-        from movieclaw_db.models.login_device import LoginDevice
+        from amby_db.models.login_device import LoginDevice
 
         async with db.session() as session:
             device = (await session.execute(select(LoginDevice))).scalars().first()
@@ -105,7 +105,7 @@ def test_device_and_admin_language_are_updated_only_when_changed(client):
     assert (
         client.get(
             "/api/v1/auth/me",
-            headers={"Accept-Language": "zh-TW", "X-MovieClaw-Timezone": "invalid"},
+            headers={"Accept-Language": "zh-TW", "X-Amby-Timezone": "invalid"},
         ).status_code
         == 200
     )
@@ -115,10 +115,10 @@ def test_device_and_admin_language_are_updated_only_when_changed(client):
 def test_locale_bookkeeping_does_not_overwrite_a_fresh_offline_account_update(client):
     from sqlmodel import select
 
-    from movieclaw_api.settings.schemas import AdminAccountSetting
-    from movieclaw_api.settings.store import get_setting_store
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.app_setting import AppSetting
+    from amby_api.settings.schemas import AdminAccountSetting
+    from amby_api.settings.store import get_setting_store
+    from amby_db.engine import get_database
+    from amby_db.models.app_setting import AppSetting
 
     auth_tests._bootstrap(client)
     # Keep the original account cached, then simulate a separate maintenance process.
@@ -147,7 +147,7 @@ def test_locale_bookkeeping_does_not_overwrite_a_fresh_offline_account_update(cl
 
 
 def test_member_locale_is_personal_and_explicit_preference_wins(client):
-    from movieclaw_api.services.locale_preferences import member_locale
+    from amby_api.services.locale_preferences import member_locale
 
     admin_cookie, member_cookie, member_id = member_tests._setup_admin_and_member(client)
     member_tests._use(client, member_cookie)
@@ -162,8 +162,8 @@ def test_member_locale_is_personal_and_explicit_preference_wins(client):
 
 
 def test_locale_schema_migration_preserves_existing_devices(tmp_path, monkeypatch):
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_db.migrations import _build_config
+    from amby_api.core.config import get_settings
+    from amby_db.migrations import _build_config
 
     path = tmp_path / "migration.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{path}")
@@ -189,11 +189,11 @@ def test_locale_schema_migration_preserves_existing_devices(tmp_path, monkeypatc
 def test_german_and_spanish_end_to_end_api_preferences_errors_and_devices(client):
     import re
 
-    from movieclaw_api.services.locale_preferences import member_locale
-    from movieclaw_api.settings.schemas import AdminLocaleSetting
-    from movieclaw_api.settings.store import get_setting_store
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.login_device import LoginDevice
+    from amby_api.services.locale_preferences import member_locale
+    from amby_api.settings.schemas import AdminLocaleSetting
+    from amby_api.settings.store import get_setting_store
+    from amby_db.engine import get_database
+    from amby_db.models.login_device import LoginDevice
 
     han = re.compile(r"[\u3400-\u9fff]")
 
@@ -243,14 +243,14 @@ def test_german_and_spanish_end_to_end_api_preferences_errors_and_devices(client
     assert (
         es_client.get(
             "/api/v1/auth/me",
-            headers={"Accept-Language": "es-MX", "X-MovieClaw-Timezone": "America/Mexico_City"},
+            headers={"Accept-Language": "es-MX", "X-Amby-Timezone": "America/Mexico_City"},
         ).status_code
         == 200
     )
     assert (
         de_client.get(
             "/api/v1/auth/me",
-            headers={"Accept-Language": "de-DE", "X-MovieClaw-Timezone": "Europe/Berlin"},
+            headers={"Accept-Language": "de-DE", "X-Amby-Timezone": "Europe/Berlin"},
         ).status_code
         == 200
     )

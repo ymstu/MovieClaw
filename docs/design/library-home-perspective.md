@@ -172,7 +172,7 @@ OmniFocus 的透视由三部分组成：规则（筛哪些任务）、呈现（�
 - 收藏行数据：现有 `GET /playback/favorites`，加 `sort` 参数，与 `unwatched_first` 并存。
 - 前端按清单逐行取数，**隐藏的行不发请求**。行数多到影响首屏时再考虑聚合接口，
   v1 不做。
-- 首页布局只影响 movieclaw 网页。Jellyfin 客户端的首页是它们自己的，唯一共享的是合集本身。
+- 首页布局只影响 amby 网页。Jellyfin 客户端的首页是它们自己的，唯一共享的是合集本身。
 
 ### 4.2 对着代码核对后补的决定
 
@@ -232,7 +232,7 @@ OmniFocus 的透视由三部分组成：规则（筛哪些任务）、呈现（�
 
 ### 5.1 偏好模型与合并逻辑（不改任何界面）
 
-**后端** `src/movieclaw_api/settings/schemas.py`
+**后端** `src/amby_api/settings/schemas.py`
 
 - 新增 `HomeRowPref`：`id`、`sort`、`name`、`unwatched`、`hidden`、`library_id`、
   `collection_id`，除 `id` 外全部可空。`id` 只认四种形状：`up-next` / `favorites` /

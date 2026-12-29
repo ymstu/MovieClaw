@@ -31,7 +31,7 @@ def stack(tmp_path_factory):
         **os.environ,
         "DATABASE_URL": database_url,
         "SCHEDULER_ENABLED": "false",
-        "MOVIECLAW_DATA_DIR": str(root / "data"),
+        "AMBY_DATA_DIR": str(root / "data"),
         "METADATA_DIR": str(root / "metadata"),
         "LOG_DIR": str(root / "logs"),
         "SECRET_KEY_FILE": str(root / "secret"),
@@ -62,7 +62,7 @@ def stack(tmp_path_factory):
         cwd=WEB,
         env={
             **env,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-scheduled-e2e",
         },
         stdout=logs[1],
@@ -95,9 +95,9 @@ def stack(tmp_path_factory):
 
 
 async def _seed(database_url, media):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Library
-    from movieclaw_db.repositories.scheduled_task_repo import ScheduledTaskRepository
+    from amby_db.engine import Database
+    from amby_db.models import Library
+    from amby_db.repositories.scheduled_task_repo import ScheduledTaskRepository
 
     database = Database(database_url)
     try:

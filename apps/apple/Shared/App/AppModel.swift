@@ -98,7 +98,7 @@ final class AppModel {
     /// 刚因 401 被打回登录页：主界面拆掉时据此决定要不要记下位置（主动退出、切换账号不记）
     private var expiredPendingCapture = false
 
-    private static let serverKey = "movieclaw.server.origin"
+    private static let serverKey = "amby.server.origin"
     private var unauthorizedObserver: (any NSObjectProtocol)?
 
     init() {
@@ -308,16 +308,16 @@ final class AppModel {
         version.compare(minimumServerVersion, options: .numeric) == .orderedAscending
     }
 
-    /// 测通服务器：确认地址上跑的是健康的 MovieClaw、版本够新，返回它是否已完成初始化。
+    /// 测通服务器：确认地址上跑的是健康的 Amby、版本够新，返回它是否已完成初始化。
     /// v0.30.0 之后的服务器 `/health` 带版本号；更早的不报版本，放行后由登录接口 404 兜底识别
     private static func probe(_ api: APIClient) async throws -> Bool {
         let health: API.HealthResponse
         do {
             health = try await api.health()
         } catch APIError.decoding {
-            throw ConnectError.notMovieClaw
+            throw ConnectError.notAmby
         } catch let error as APIError where error.status == 404 {
-            throw ConnectError.notMovieClaw
+            throw ConnectError.notAmby
         } catch APIError.timeout {
             // 测通阶段超时几乎都是地址不通（IP 填错、不在同一网络），不是「服务器响应慢」：
             // 换成连接超时的说明，带上是哪台服务器
@@ -361,7 +361,7 @@ final class AppModel {
     }
 
     /// 上一个账号（换账号时记下切走的那个）：存本机，冷启动后照样能双击切回去
-    static let previousAccountKey = "movieclaw.previousAccount"
+    static let previousAccountKey = "amby.previousAccount"
 
     static var previousAccount: (origin: URL, username: String)? {
         guard let stored = UserDefaults.standard.dictionary(forKey: previousAccountKey),
@@ -603,7 +603,7 @@ final class AppModel {
     }
 
     enum ConnectError: LocalizedError {
-        case notMovieClaw
+        case notAmby
         case unhealthy(String)
         case alreadyInitialized
         /// App 比服务器新、服务器缺 App 依赖的接口。`version` 是服务器报的版本，旧服务器不报时为 nil
@@ -611,7 +611,7 @@ final class AppModel {
 
         var errorDescription: String? {
             switch self {
-            case .notMovieClaw: String(localized: .authServerNotMovieClaw)
+            case .notAmby: String(localized: .authServerNotAmby)
             case let .unhealthy(status): String(localized: .authServerUnhealthy(status))
             case .alreadyInitialized: String(localized: .authServerAlreadyInitialized)
             case let .serverTooOld(version):

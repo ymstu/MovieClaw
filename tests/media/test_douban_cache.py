@@ -12,8 +12,8 @@ import httpx
 import pytest
 from aiolimiter import AsyncLimiter
 
-from movieclaw_cache import StoredEntry
-from movieclaw_media.douban import DoubanClient, DoubanError
+from amby_cache import StoredEntry
+from amby_media.douban import DoubanClient, DoubanError
 
 
 class MemoryStore:

@@ -370,7 +370,7 @@ export class WantedLogic {
         upgrade !== null ? `已整理入库 · ${upgrade.current_label}` : '已整理入库',
         Formatters.relative(importedAt)));
     } else if (failure !== null && failure.type === 'import_failed') {
-      chain.push(new Milestone('入库', 'fail', '下载完成了，但 movieclaw 无法把文件整理入库', '', failure.message));
+      chain.push(new Milestone('入库', 'fail', '下载完成了，但 amby 无法把文件整理入库', '', failure.message));
     } else if (w.downloaded_at !== null && w.downloaded_at !== undefined) {
       chain.push(new Milestone('入库', 'now', '下载完成，等待整理入库'));
     } else {

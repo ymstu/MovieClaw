@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from movieclaw_kernel import (
+from amby_kernel import (
     PLUGIN_STATE,
     EntryLogFilter,
     RegistryKey,
@@ -19,7 +19,7 @@ from movieclaw_kernel import (
     State,
     plugin,
 )
-from movieclaw_kernel.testing import KernelHarness, LeakError
+from amby_kernel.testing import KernelHarness, LeakError
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ async def test_third_party_ids_are_prefixed() -> None:
 
 async def test_third_party_cannot_touch_internal_registries_or_events() -> None:
     internal = RegistryKey("test/internal-reg")
-    from movieclaw_kernel import Event, Mode
+    from amby_kernel import Event, Mode
 
     hidden = Event("test/internal-event", Mode.EMIT, payload=int)
 
@@ -188,7 +188,7 @@ async def test_log_records_carry_entry_id(caplog) -> None:
 
     @plugin("talker", title="talker")
     async def talker(ctx) -> None:
-        logging.getLogger("movieclaw_api.deep.domain").info("from deep code")
+        logging.getLogger("amby_api.deep.domain").info("from deep code")
 
     async with KernelHarness() as h:
         await h.mount(talker)
@@ -241,7 +241,7 @@ async def test_third_party_override_replaces_the_original_id() -> None:
 
 def test_inject_only_takes_service_keys() -> None:
     """注册表、事件写进 inject 会让插件永远等一个没人提供的服务；声明时就拦住并说清怎么改。"""
-    from movieclaw_kernel import Event, Mode, RegistryKey, plugin
+    from amby_kernel import Event, Mode, RegistryKey, plugin
 
     registry = RegistryKey("test/decl-registry")
     event = Event("test/decl-event", Mode.EMIT, payload=str)

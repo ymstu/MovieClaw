@@ -21,10 +21,10 @@ import httpx
 import pytest
 from test_remote_transcode_e2e import _remote_stack, pytestmark, wait_for  # noqa: F401
 
-from movieclaw_db.engine import Database
-from movieclaw_db.models import LibraryFile, MediaItem
-from movieclaw_db.models.library_file import FileSource, FileState
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.engine import Database
+from amby_db.models import LibraryFile, MediaItem
+from amby_db.models.library_file import FileSource, FileState
+from amby_db.repositories.library_repo import LibraryRepository
 
 _FPS = 24
 

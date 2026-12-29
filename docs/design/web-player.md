@@ -17,7 +17,7 @@
 
 ### 0.1 目标
 
-在 movieclaw 里做一个**自有的网页播放器**：点开就能看，不必装第三方播放器、
+在 amby 里做一个**自有的网页播放器**：点开就能看，不必装第三方播放器、
 不必配置、不必懂编解码。衡量它好不好只有一句话——
 
 > **尽可能不转码，而不是转码转得多快。**
@@ -91,7 +91,7 @@
 │   │ 遥测层 requestVideoFrameCallback / QoE 采集          │
 │   └────────────────────────────────────────────────────┘
 │
-└─ 后端（src/movieclaw_api）
+└─ 后端（src/amby_api）
     ┌────────────────────────────────────────────────────┐
     │ 决策引擎 services/playback/decide.py（纯函数）        │
     │   (能力快照, MediaStreams[], 策略配置) → PlaybackPlan │
@@ -230,7 +230,7 @@ ffmpeg -hwaccel vaapi -hwaccel_output_format vaapi -hwaccel_device <dev>
 | 输入 | 来源 | 说明 |
 |---|---|---|
 | 能力快照 | 前端（或恒等快照） | §3.1 |
-| `MediaStreams[]` | `movieclaw_jellyfin/catalog.py` 现有 DTO | codec / VideoRange / 声道 / 码率 / 时长，**已是 ffprobe 落库的真值，无需新增探测** |
+| `MediaStreams[]` | `amby_jellyfin/catalog.py` 现有 DTO | codec / VideoRange / 声道 / 码率 / 时长，**已是 ffprobe 落库的真值，无需新增探测** |
 | 关键帧密度 | 新增，见 §3.5 | 档 1/2 是否可行的决定性输入 |
 | DV profile | ffprobe `dv_profile` | 见 §7-④ |
 | 是否 strm | `library_file` 现有标记 | 规格由播放前按需探测补齐（strm-playback.md）；探测不到才走乐观直连分支 |
@@ -596,7 +596,7 @@ IO 安全定值（`limits.py`，2026-08-25 撤下设置页）。
 
 - token 绑定 `(member_id, library_file_id, session_id)`，有效期 = 会话生命周期。
 - 校验放 FastAPI（分片 2s 一个，QPS 极低，不必过早优化到 nginx `auth_request`）。
-- 与 `movieclaw_jellyfin/security.py` 的既有鉴权**共用签名密钥与校验实现**，
+- 与 `amby_jellyfin/security.py` 的既有鉴权**共用签名密钥与校验实现**，
   不做第二套。
 
 ---
@@ -1388,7 +1388,7 @@ ref——`setChromeVisible(true)` 是异步的，click 回调读到的可能已�
 scripts/build-image.sh                 # 含新的 jellyfin-ffmpeg
 docker compose up -d
 # 样本库挂进去当媒体库
-docker compose exec movieclaw ls /app/data
+docker compose exec amby ls /app/data
 ```
 
 覆盖：档 0 / 1 / 2 / **4（软件转码）**、决策引擎端到端、会话生命周期、
@@ -1402,8 +1402,8 @@ restart` 验证 §4.2-3/4**）、签名 URL 鉴权、指标采集。
 
 ```bash
 brew install ffmpeg                    # Homebrew 版自带 VideoToolbox
-export MOVIECLAW_FFMPEG_BIN=$(which ffmpeg)
-PYTHONPATH=src uvicorn movieclaw_api.main:app --factory --port 8000
+export AMBY_FFMPEG_BIN=$(which ffmpeg)
+PYTHONPATH=src uvicorn amby_api.main:app --factory --port 8000
 pnpm web:dev
 ```
 
@@ -1508,7 +1508,7 @@ Mac mini 验证。做成发版前的人工清单，列进 `.claude/skills/releas
 - [x] Trickplay 雪碧图 + 索引生成（**改为开会话时后台生成**，不进入库流程；
       索引给 JSON 而非 VTT，理由见 §12.12）
 - [x] `api/routes/playback.py` 扩展：`decide` / `sessions` / `ping` / 分片 / 字幕 / 字体
-- [x] 签名 URL（与 `movieclaw_jellyfin/security.py` 共用密钥与实现）
+- [x] 签名 URL（与 `amby_jellyfin/security.py` 共用密钥与实现）
 - [x] `playback.policy` 配置域（`app_setting` namespace + Pydantic 模型，**零迁移**）：
       软件转码开关、转码并发、直通并发、码率上限、缓存配额
 - [x] `playback_metric` 表 + 迁移（向前兼容）——**唯一需要迁移的新表**
@@ -1573,7 +1573,7 @@ Mac mini 验证。做成发版前的人工清单，列进 `.claude/skills/releas
    超了才转码降档；请求带 `max_height`，决策引擎与管理员的
    `max_transcode_height` 取更小值；转码码率按高度查阶梯
    （2160→16M、1440→10M、1080→6M、720→3M、480→1.5M，软件档 CRF 21 +
-   maxrate 兜底）。选择存 localStorage（`movieclaw.player.quality`），
+   maxrate 兜底）。选择存 localStorage（`amby.player.quality`），
    切换与换音轨同路（重开会话）。仍然只转一路流，不是 ladder。
 3. **`playback_metric` 的保留期**：默认存多久、要不要滚动清理。
 4. ~~档 4 软件转码的默认开关~~ —— **已决（2026-08-21）**：默认关闭，
@@ -1593,9 +1593,9 @@ Mac mini 验证。做成发版前的人工清单，列进 `.claude/skills/releas
 
 | 模块 | 位置 | 说明 |
 |---|---|---|
-| 决策引擎 | `movieclaw_playback/decide.py` | 纯函数，三态返回 |
-| 能力快照 | `movieclaw_playback/capability.py` | 含恒等快照（Jellyfin 兼容层复用） |
-| 台账适配 | `movieclaw_playback/profile.py` | 单独成模块，不污染纯函数层 |
+| 决策引擎 | `amby_playback/decide.py` | 纯函数，三态返回 |
+| 能力快照 | `amby_playback/capability.py` | 含恒等快照（Jellyfin 兼容层复用） |
+| 台账适配 | `amby_playback/profile.py` | 单独成模块，不污染纯函数层 |
 | 关键帧探测 | `services/media_probe.py` | 采样式，不落库 |
 | 命令装配 | `services/playback/ffmpeg_args.py` | 纯函数 |
 | 会话管理 | `services/playback/session.py` | 五条进程契约 |

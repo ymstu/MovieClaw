@@ -16,7 +16,7 @@ import re
 
 import pytest
 
-from movieclaw_api.export_openapi import build_spec
+from amby_api.export_openapi import build_spec
 
 # 与 docs/design/cli.md §2.2 约定一致：全小写，段间用点，段内可用连字符
 OPERATION_ID_PATTERN = re.compile(r"^[a-z][a-z0-9]*(\.[a-z0-9-]+)+$")

@@ -39,7 +39,7 @@ def upgrade() -> None:
         sa.Column("units", sa.JSON(), nullable=False),
         sa.Column("quality", sa.JSON(), nullable=False),
         sa.Column("hit_and_run", sa.Boolean(), nullable=True),
-        sa.Column("owned_by_movieclaw", sa.Boolean(), nullable=False),
+        sa.Column("owned_by_amby", sa.Boolean(), nullable=False),
         sa.Column("status", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
         sa.Column("last_downloader_state", sqlmodel.sql.sqltypes.AutoString(), nullable=True),
         sa.Column("last_observed_at", sa.DateTime(), nullable=True),

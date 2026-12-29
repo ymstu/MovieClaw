@@ -30,7 +30,7 @@
 
 ## 1. 核心模型：一行 = 一个人授权给一台客户端
 
-新表 `login_device`（`src/movieclaw_db/models/login_device.py`）。网页浏览器的
+新表 `login_device`（`src/amby_db/models/login_device.py`）。网页浏览器的
 登录会话、原生 App、命令行、转码器、网页手工创建的令牌都是它的一行：
 
 | 字段 | 说明 |

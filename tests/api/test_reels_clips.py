@@ -21,14 +21,14 @@ import pytest
 from sqlmodel import select
 from tests.api.test_reels_api import client, feed, preview, seed  # noqa: F401 —— client 是夹具
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library import skip_segments
-from movieclaw_api.services.reels import clips, segments
-from movieclaw_api.services.reels import feed as reels_feed
-from movieclaw_api.services.reels.segments import ReelSegment
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import LibraryFile, PlaybackState
-from movieclaw_playback.container_index import read_container_index
+from amby_api.core.config import get_settings
+from amby_api.services.library import skip_segments
+from amby_api.services.reels import clips, segments
+from amby_api.services.reels import feed as reels_feed
+from amby_api.services.reels.segments import ReelSegment
+from amby_db.engine import get_database
+from amby_db.models import LibraryFile, PlaybackState
+from amby_playback.container_index import read_container_index
 
 FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 #: 夹具把后台工作协程换成空操作，真切的用例要换回来
@@ -38,7 +38,7 @@ needs_ffmpeg = pytest.mark.skipif(not FFMPEG, reason="需要系统 ffmpeg / ffpr
 
 @pytest.fixture
 def clip_client(client, tmp_path, monkeypatch):  # noqa: F811
-    monkeypatch.setenv("MOVIECLAW_REELS_CLIPS_DIR", str(tmp_path / "clips"))
+    monkeypatch.setenv("AMBY_REELS_CLIPS_DIR", str(tmp_path / "clips"))
     get_settings.cache_clear()
     monkeypatch.setattr(clips, "_registry", clips._Registry())
     clips._queues.clear()
@@ -49,7 +49,7 @@ def clip_client(client, tmp_path, monkeypatch):  # noqa: F811
     yield client
     # 预切作业在测试里不会自己跑完（工作协程是空操作）：先取消、等它停稳再关应用。
     # 直接关会在它写进度的半途打断，留下 SQLite 写锁，下一个用例起不来
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     async def active() -> list:
         async with get_database().session() as session:
@@ -95,12 +95,12 @@ def _create_member_and_login(tc, username: str, password: str = "MemberPass123!"
     member_cookies = dict(tc.cookies)
     tc.cookies.clear()
     tc.cookies.update(admin_cookies)
-    return member_cookies["movieclaw_session"]
+    return member_cookies["amby_session"]
 
 
 def _use_cookie(tc, cookie: str) -> None:
     tc.cookies.clear()
-    tc.cookies.set("movieclaw_session", cookie)
+    tc.cookies.set("amby_session", cookie)
 
 
 def queue_of(tc) -> clips.ClipQueue:
@@ -293,7 +293,7 @@ def test_switching_off_cancels_the_job(clip_client, tmp_path):
 
 def test_job_resumes_after_a_restart_and_skips_cut_titles(clip_client, tmp_path, monkeypatch):
     """服务重启 / 应用内更新：作业退回队列，起来后自动续跑，跳过切好的，不耗重试次数。"""
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     ids = seed(clip_client, tmp_path, movies=3, episodes=0, extras=False)
     enable(clip_client)
@@ -598,7 +598,7 @@ def _probe(path: Path) -> dict:
 async def test_real_clip_matches_the_spec(tmp_path, monkeypatch, hdr):
     """真切一段：2560x1440 50 帧 5.1 声道 → 1920x1080 25 帧 H.264 + 立体声 AAC，索引在文件头。
     标了 HDR 的走映射链（没有 tonemapx 的 ffmpeg 退回不映射），一样产出。"""
-    monkeypatch.setenv("MOVIECLAW_REELS_CLIPS_DIR", str(tmp_path / "clips"))
+    monkeypatch.setenv("AMBY_REELS_CLIPS_DIR", str(tmp_path / "clips"))
     get_settings.cache_clear()
     monkeypatch.setattr(clips, "_registry", clips._Registry())
     source = tmp_path / "source.mkv"
@@ -699,8 +699,8 @@ def test_end_to_end_preview_queues_cuts_then_serves_the_clip(clip_client, tmp_pa
 
 @pytest.fixture
 def tip_client(clip_client, monkeypatch):
-    from movieclaw_api import events
-    from movieclaw_api.services.reels import clip_tip
+    from amby_api import events
+    from amby_api.services.reels import clip_tip
 
     clip_tip.reset_state()
     pushed: list[int] = []
@@ -716,7 +716,7 @@ def tip_client(clip_client, monkeypatch):
 
 
 def settle_tip(tc) -> None:
-    from movieclaw_api.services.push import dispatcher
+    from amby_api.services.push import dispatcher
 
     async def wait() -> None:
         for _ in range(100):
@@ -735,7 +735,7 @@ def tip_state(tc) -> tuple[dict, dict]:
 
 
 def test_reels_without_clips_suggest_the_switch_once(tip_client, tmp_path):
-    from movieclaw_api.services.reels import clip_tip
+    from amby_api.services.reels import clip_tip
 
     ids = seed(tip_client, tmp_path, movies=2, episodes=0, extras=False)
     assert tip_state(tip_client) == ({}, {})
@@ -760,7 +760,7 @@ def test_reels_without_clips_suggest_the_switch_once(tip_client, tmp_path):
 
 
 def test_enabling_the_switch_retires_the_suggestion(tip_client, tmp_path):
-    from movieclaw_api.services.reels import clip_tip
+    from amby_api.services.reels import clip_tip
 
     ids = seed(tip_client, tmp_path, movies=1, episodes=0, extras=False)
     preview(tip_client, ids["movies"][0])
@@ -781,8 +781,8 @@ def test_enabling_the_switch_retires_the_suggestion(tip_client, tmp_path):
 
 def test_old_apps_with_the_switch_on_retire_the_suggestion(tip_client, tmp_path):
     """本功能上线前就开着开关：老 App 放原片时直接作废，不提示也不推。"""
-    from movieclaw_api.settings.playback import PlaybackPolicySetting
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.settings.playback import PlaybackPolicySetting
+    from amby_api.settings.store import get_setting_store
 
     ids = seed(tip_client, tmp_path, movies=1, episodes=0, extras=False)
 
@@ -897,7 +897,7 @@ def test_member_turning_off_keeps_background_queue_and_existing_files(clip_clien
     ids = seed(clip_client, tmp_path, movies=3, episodes=0, extras=False)
     ready = ids["movies"][0]
     info = make_clip(clip_client, ready, payload=b"CLIPDATA" * 32)
-    admin_cookie = clip_client.cookies["movieclaw_session"]
+    admin_cookie = clip_client.cookies["amby_session"]
     member_cookie = _create_member_and_login(clip_client, "charlie")
 
     enable(clip_client, True)
@@ -931,7 +931,7 @@ def test_member_turning_off_keeps_background_queue_and_existing_files(clip_clien
 
 def _set_member_ui_prefs(tc, username: str, raw_prefs) -> None:
     """直接写入成员表 ui_prefs，模拟历史版本遗留或异常结构。"""
-    from movieclaw_db.models import Member
+    from amby_db.models import Member
 
     async def write() -> None:
         async with get_database().session() as session:
@@ -947,9 +947,9 @@ def _set_member_ui_prefs(tc, username: str, raw_prefs) -> None:
 
 def _set_global_ui_prefs_json(tc, value_json: str) -> None:
     """直接写入全局 ui.preferences 配置行并清缓存，模拟旧结构或脏数据。"""
-    from movieclaw_api.settings.store import get_setting_store
-    from movieclaw_db.models import AppSetting
-    from movieclaw_db.repositories.setting_repo import SettingRepository
+    from amby_api.settings.store import get_setting_store
+    from amby_db.models import AppSetting
+    from amby_db.repositories.setting_repo import SettingRepository
 
     async def write() -> None:
         async with get_database().session() as session:

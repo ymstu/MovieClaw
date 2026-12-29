@@ -1,13 +1,13 @@
 // 主题插件构建器（docs/design/theme-plugins.md §4.7）。在主题插件目录里运行：
 //
-//   node <repo>/apps/web/theme-sdk/build.mjs --prefix nf --out <目录>      产物：<目录>/movieclaw-plugin.toml + theme/
+//   node <repo>/apps/web/theme-sdk/build.mjs --prefix nf --out <目录>      产物：<目录>/amby-plugin.toml + theme/
 //   node <repo>/apps/web/theme-sdk/build.mjs --prefix nf --pack <目录>     另出 <目录>/<id>-<版本>.mcplugin
 //
-// 主题目录约定：movieclaw-plugin.toml、src/index.tsx（外框组件，可没有）、src/theme.css（外观）、
+// 主题目录约定：amby-plugin.toml、src/index.tsx（外框组件，可没有）、src/theme.css（外观）、
 // src/assets/（可选，原样拷到 theme/assets/）。
 //
 // - JS：esbuild 打成一个 ES 模块，react / react-dom / react/jsx-runtime / next/link / next/navigation /
-//   @movieclaw/theme-sdk 是外部模块（运行时由 import map 指到主程序的垫片）；除此之外只能 import 主题
+//   @amby/theme-sdk 是外部模块（运行时由 import map 指到主程序的垫片）；除此之外只能 import 主题
 //   目录里的相对路径，引了别的直接报错——内核其余模块对主题不可见；
 // - CSS：Tailwind 工具类带前缀（--prefix），设计变量经 SDK 预设映射到主程序的运行时变量；
 //   主题自己的 src/theme.css 接在后面（全部规则挂 html[data-theme="<id>"]）。
@@ -24,7 +24,7 @@ const EXTERNAL = [
   "next",
   "next/link",
   "next/navigation",
-  "@movieclaw/theme-sdk",
+  "@amby/theme-sdk",
 ];
 
 function arg(name) {
@@ -44,10 +44,10 @@ const esbuild = require("esbuild");
 const postcss = require("postcss");
 const tailwind = require("@tailwindcss/postcss");
 
-const manifestText = fs.readFileSync(path.join(dir, "movieclaw-plugin.toml"), "utf8");
+const manifestText = fs.readFileSync(path.join(dir, "amby-plugin.toml"), "utf8");
 const id = /^id\s*=\s*"([^"]+)"/m.exec(manifestText)?.[1];
 const version = /^version\s*=\s*"([^"]+)"/m.exec(manifestText)?.[1];
-if (!id || !version) throw new Error("movieclaw-plugin.toml 缺 [plugin] id / version");
+if (!id || !version) throw new Error("amby-plugin.toml 缺 [plugin] id / version");
 
 async function buildJs(target) {
   const entry = path.join(dir, "src/index.tsx");
@@ -131,7 +131,7 @@ async function buildInto(root) {
   fs.rmSync(path.join(root, "theme"), { recursive: true, force: true });
   const target = path.join(root, "theme");
   fs.mkdirSync(target, { recursive: true });
-  fs.copyFileSync(path.join(dir, "movieclaw-plugin.toml"), path.join(root, "movieclaw-plugin.toml"));
+  fs.copyFileSync(path.join(dir, "amby-plugin.toml"), path.join(root, "amby-plugin.toml"));
   const hasJs = await buildJs(target);
   await buildCss(target);
   copyAssets(target);
@@ -150,7 +150,7 @@ if (packDir) {
   fs.mkdirSync(target, { recursive: true });
   const file = path.join(target, `${id}-${version}.mcplugin`);
   fs.rmSync(file, { force: true });
-  execFileSync("zip", ["-qr", "-X", file, "movieclaw-plugin.toml", "theme"], { cwd: stage });
+  execFileSync("zip", ["-qr", "-X", file, "amby-plugin.toml", "theme"], { cwd: stage });
   fs.rmSync(stage, { recursive: true, force: true });
   console.log(`已打包：${path.relative(process.cwd(), file)}`);
 }

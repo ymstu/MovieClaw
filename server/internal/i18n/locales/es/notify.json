@@ -26,7 +26,7 @@
   "update": {
     "inApp": "Actualiza en Ajustes → Actualizaciones y mantenimiento.",
     "docker": "Esta versión requiere actualizar la imagen de Docker. Consulta los pasos en Ajustes → Actualizaciones y mantenimiento.",
-    "title": "MovieClaw {version} está disponible"
+    "title": "Amby {version} está disponible"
   },
   "tips": {
     "prewarmTitle": "Prepara clips para ver tráileres y clips con más fluidez",
@@ -58,7 +58,7 @@
     "alertResolvedTitle": "Problema resuelto",
     "alertResolvedDescription": "Sustituye silenciosamente la notificación original por un aviso de resolución cuando el problema desaparece automáticamente",
     "updateTitle": "Nueva versión disponible",
-    "updateDescription": "Avisar una sola vez por cada nueva versión de MovieClaw",
+    "updateDescription": "Avisar una sola vez por cada nueva versión de Amby",
     "tipTitle": "Recomendaciones",
     "tipDescription": "Avisar una sola vez cuando un ajuste pueda mejorar tu experiencia, como preparar clips para explorar y ver tráileres en TV"
   },
@@ -140,7 +140,7 @@
     "unknown": "Motivo desconocido"
   },
   "downloaderPaths": {
-    "title": "MovieClaw no puede ver el directorio de descargas de «{name}»",
+    "title": "Amby no puede ver el directorio de descargas de «{name}»",
     "body": "La conexión funciona, pero {count, plural, one {# ruta local asignada no está disponible} other {# rutas locales asignadas no están disponibles}}. Las descargas completadas no se podrán importar. {detail}"
   },
   "siteSyncStopped": {
@@ -162,16 +162,16 @@
     "title": "{status, select, auth_expired {Vuelve a iniciar sesión en el almacenamiento en la nube «{name}»} other {La API del almacenamiento en la nube «{name}» ha cambiado}}"
   },
   "landingGroup": {
-    "title": "MovieClaw no puede ver el directorio {path} del descargador «{name}»",
+    "title": "Amby no puede ver el directorio {path} del descargador «{name}»",
     "body": "{detail}. {count, plural, one {# descarga completada está bloqueada} other {# descargas completadas están bloqueadas}} en este directorio ({size, number, 0.0} GB), lo que afecta a {subscriptions, plural, one {# suscripción} other {# suscripciones}}. El cambio automático de versión está en pausa para estas suscripciones hasta que el directorio sea accesible; descargar más versiones solo repetiría el mismo contenido."
   },
   "landingFailed": {
     "title": "«{name}» terminó de descargarse, pero no se puede importar",
-    "body": "{healthy, select, yes {«{name}» terminó de descargarse. MovieClaw puede ver {path}, pero falta «{root}»; es posible que los archivos se hayan movido o renombrado en el descargador «{downloader}». Comprueba la ubicación de guardado de la tarea en el descargador o elimina la tarea y vuelve a descargarla.} other {«{name}» terminó de descargarse, pero MovieClaw no lo encuentra en {path}. {detail}}}"
+    "body": "{healthy, select, yes {«{name}» terminó de descargarse. Amby puede ver {path}, pero falta «{root}»; es posible que los archivos se hayan movido o renombrado en el descargador «{downloader}». Comprueba la ubicación de guardado de la tarea en el descargador o elimina la tarea y vuelve a descargarla.} other {«{name}» terminó de descargarse, pero Amby no lo encuentra en {path}. {detail}}}"
   },
   "ingestFailed": {
     "title": "{count, plural, one {# entrada no se pudo} other {# entradas no se pudieron}} importar desde la carpeta supervisada {path}",
-    "body": "Error al procesar {names}{overflow, select, yes { y otras entradas ({count} en total)} other {}}. MovieClaw volverá a intentarlo automáticamente con espera progresiva. Consulta la lista en Ajustes → Importación automática para ver los detalles.",
+    "body": "Error al procesar {names}{overflow, select, yes { y otras entradas ({count} en total)} other {}}. Amby volverá a intentarlo automáticamente con espera progresiva. Consulta la lista en Ajustes → Importación automática para ver los detalles.",
     "names": "{count, plural, =1 {«{first}»} =2 {«{first}», «{second}»} other {«{first}», «{second}», «{third}»}}"
   },
   "pluginRollback": {

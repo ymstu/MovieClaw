@@ -142,8 +142,8 @@ def _write_catalog(today: date) -> None:
 async def _seed_library(library_id: int, today: date) -> dict[str, int]:
     """把四部剧写进库：条目、分集、文件记录，再给 1、4 建订阅（工单同订阅建好时的样子）"""
     sys.path.insert(0, str(base.ROOT / "src"))
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.models import (
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.models import (
         LibraryFile,
         MediaEpisode,
         MediaItem,
@@ -157,7 +157,7 @@ async def _seed_library(library_id: int, today: date) -> dict[str, int]:
     )
 
     root = base.MEDIA / "tv"
-    init_db(f"sqlite+aiosqlite:///{base.DATA}/movieclaw.db", echo=False)
+    init_db(f"sqlite+aiosqlite:///{base.DATA}/amby.db", echo=False)
     owned_map = {
         NIGHT: {1: {n for n in range(1, 13) if n != 7}},
         HARBOR: {1: {1, 2, 3, 4}},
@@ -286,7 +286,7 @@ def start() -> int:
     (base.MEDIA / "tv").mkdir(parents=True, exist_ok=True)
     env = base.server_env()
     sys.path.insert(0, str(base.ROOT / "src"))
-    from movieclaw_api.services.library.air_schedule import site_today
+    from amby_api.services.library.air_schedule import site_today
 
     today = site_today()
     _write_catalog(today)
@@ -299,7 +299,7 @@ def start() -> int:
     server = base._spawn(
         "server",
         [
-            sys.executable, "-m", "uvicorn", "movieclaw_api.app:create_app", "--factory",
+            sys.executable, "-m", "uvicorn", "amby_api.app:create_app", "--factory",
             "--host", "0.0.0.0", "--port", str(base.PORT),
         ],
         env=env,

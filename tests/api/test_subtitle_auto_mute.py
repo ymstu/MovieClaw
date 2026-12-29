@@ -13,12 +13,12 @@ from __future__ import annotations
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_api.services.subtitle_gen import auto
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_api.services.subtitle_gen import auto
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     Job,
     JobStatus,
     Library,
@@ -217,9 +217,9 @@ async def test_undismiss_system_superseded_job_preserves_manual_auto_mute(mute_d
     """系统自动收尾的旧失败被撤销忽略时，不得误删用户此前手动建立的静音台账。"""
     from httpx import ASGITransport, AsyncClient
 
-    from movieclaw_api.api.deps import require_admin
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     file_id = await _library_file(mute_db)
     manual_job = await _failed_subtitle_job(mute_db, file_id, target="chs")

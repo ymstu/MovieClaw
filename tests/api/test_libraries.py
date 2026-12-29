@@ -12,9 +12,9 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.config import derive_save_path, sanitize_folder_name
-from movieclaw_db.models.library import Library
+from amby_api.core.config import get_settings
+from amby_api.services.library.config import derive_save_path, sanitize_folder_name
+from amby_db.models.library import Library
 
 
 @pytest.fixture
@@ -25,10 +25,10 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.api.routes import libraries as library_routes
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.api.routes import libraries as library_routes
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     async def skip_initial_scan(*_args, **_kwargs) -> None:  # noqa: ANN002, ANN003
         """配置接口用例不执行异步扫描；扫描与持久作业由各自专项测试覆盖。"""
@@ -262,7 +262,7 @@ def test_realtime_watch_defaults_on_and_survives_omission(client) -> None:
 
 def test_update_root_scan_receives_previous_roots(client, monkeypatch) -> None:
     """改根的持久扫描作业必须带上修改前根列表，不能从历史台账反推。"""
-    from movieclaw_api.api.routes import libraries as library_routes
+    from amby_api.api.routes import libraries as library_routes
 
     calls: list[tuple[int, str, dict]] = []
 
@@ -300,8 +300,8 @@ def test_path_reconcile_preview_and_start_require_removed_and_current_roots(
     client, monkeypatch
 ) -> None:
     """历史修复先只读预览，确认后才创建带旧/新根范围的扫描作业。"""
-    from movieclaw_api.api.routes import libraries as library_routes
-    from movieclaw_api.services.library.scan import RootPathReconcilePreview
+    from amby_api.api.routes import libraries as library_routes
+    from amby_api.services.library.scan import RootPathReconcilePreview
 
     library_id = _create(client, name="电影库", kind="movie", root="/media/movies")["id"]
     preview_calls: list[tuple[int, str, str]] = []

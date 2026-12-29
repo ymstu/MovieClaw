@@ -59,7 +59,7 @@ def stack(tmp_path_factory):
         "METADATA_DIR": str(data / "metadata"),
         "LOG_DIR": str(data / "logs"),
         "SECRET_KEY_FILE": str(data / ".secret_key"),
-        "MOVIECLAW_DATA_DIR": str(data),
+        "AMBY_DATA_DIR": str(data),
         "SCHEDULER_ENABLED": "false",
         "E2E_TMDB_LOG": str(tmdb_log),
         "PYTHONPATH": os.pathsep.join([str(REPO / "src"), os.environ.get("PYTHONPATH", "")]),
@@ -78,7 +78,7 @@ def stack(tmp_path_factory):
         env={
             **os.environ,
             "NEXT_DIST_DIR": ".next-e2e-reels-end",
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         },
         stdout=web_log,
         stderr=subprocess.STDOUT,

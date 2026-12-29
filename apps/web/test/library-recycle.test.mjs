@@ -23,7 +23,7 @@ function file(overrides = {}) {
   return {
     id: 1,
     file_name: "GoT.S01E03.720p.HDTV.x264-CTU.mkv",
-    file_path: "/tv/.movieclaw-trash/GoT.S01E03.720p.HDTV.x264-CTU.mkv",
+    file_path: "/tv/.amby-trash/GoT.S01E03.720p.HDTV.x264-CTU.mkv",
     trash_original_path: "/tv/GoT/GoT.S01E03.720p.HDTV.x264-CTU.mkv",
     kept_in_place: false,
     size_bytes: 1.1 * 1024 ** 3,

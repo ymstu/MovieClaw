@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static auth-matrix guard for the MovieClaw Go rewrite (stdlib only).
+"""Static auth-matrix guard for the Amby Go rewrite (stdlib only).
 
 Validates that the frozen OpenAPI specification and the extracted v0.54 auth
 allowlists still line up:

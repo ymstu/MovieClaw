@@ -6,7 +6,7 @@ import { AppFooter } from '../common/AppFooter';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   MemberView,
   MediaActivityTarget,
@@ -160,14 +160,14 @@ export struct ActivityStatsPage {
   @Local private podiumHeight: number = 0;
   private started: boolean = false;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async loadMembers(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -179,7 +179,7 @@ export struct ActivityStatsPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1820,10 +1820,10 @@ export struct ActivityStatsPage {
   @Builder
   TiersPanel() {
     Column({ space: 6 }) {
-      this.PanelTitle('按播放方式', '仅 MovieClaw 网页与 App 播放；Jellyfin 客户端恒为直连')
+      this.PanelTitle('按播放方式', '仅 Amby 网页与 App 播放；Jellyfin 客户端恒为直连')
       Column() {
         if (this.foldOther(this.tierItems(), '种', true).length === 0) {
-          this.PanelEmpty('本周期没有 MovieClaw 网页与 App 播放；Jellyfin 客户端不经过转码，不在这里分解')
+          this.PanelEmpty('本周期没有 Amby 网页与 App 播放；Jellyfin 客户端不经过转码，不在这里分解')
         } else {
           ForEach(this.foldOther(this.tierItems(), '种', true),
             (item: BreakdownItem, index: number) => {

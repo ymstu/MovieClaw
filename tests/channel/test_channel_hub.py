@@ -21,9 +21,9 @@ from types import SimpleNamespace
 import pytest
 from sqlmodel import SQLModel
 
-from movieclaw_channel.dispatcher import SERVICE_INTERRUPTED_TEXT
-from movieclaw_db.engine import dispose_db, init_db
-from movieclaw_sdk.channels import (
+from amby_channel.dispatcher import SERVICE_INTERRUPTED_TEXT
+from amby_db.engine import dispose_db, init_db
+from amby_sdk.channels import (
     Account,
     AdapterDriver,
     Binding,
@@ -41,7 +41,7 @@ from movieclaw_sdk.channels import (
 @pytest.fixture
 async def db(tmp_path):
     """临时 SQLite 库 + 临时密钥的加密器（通道凭据落库前会加密）。"""
-    from movieclaw_db.crypto import init_secret_box, reset_secret_box
+    from amby_db.crypto import init_secret_box, reset_secret_box
 
     reset_secret_box()
     init_secret_box(None, tmp_path / ".secret_key")
@@ -201,14 +201,14 @@ def _message(account: Account, text: str, seq: int, user: str = "u1") -> Inbound
 
 
 def make_hub(drivers: dict[str, ChannelDriver]):
-    from movieclaw_api.services.channel_hub import ChannelHub
+    from amby_api.services.channel_hub import ChannelHub
 
     return ChannelHub(lambda: dict(drivers))
 
 
 async def _rows():
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     async with get_database().session() as session:
         return await ChannelAccountRepository(session).list_all()
@@ -219,7 +219,7 @@ async def _rows():
 
 async def test_wrong_pair_code_attempt_cap(db) -> None:
     """错满次数后绑定作废、临时账号停止（防 6 位码暴力猜解）。"""
-    from movieclaw_api.services.channel_hub import PAIR_MAX_ATTEMPTS
+    from amby_api.services.channel_hub import PAIR_MAX_ATTEMPTS
 
     driver = FakeDriver()
     hub = make_hub({"tg": driver})
@@ -261,9 +261,9 @@ async def test_correct_pair_code_confirms_and_delivers_receipt(db) -> None:
 
 async def test_expired_pairing_stops_temp_account_and_restores(db, monkeypatch) -> None:
     """超时：停临时账号，恢复该 bot 原有的正式绑定（用库里的旧凭据，不是这次没配完的新 token）。"""
-    from movieclaw_api.services import channel_hub
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_api.services import channel_hub
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     async with get_database().session() as session:
         await ChannelAccountRepository(session).upsert(
@@ -289,7 +289,7 @@ async def test_expired_pairing_stops_temp_account_and_restores(db, monkeypatch) 
 
 
 async def test_pairing_binding_reports_expiry_when_polled(db, monkeypatch) -> None:
-    from movieclaw_api.services import channel_hub
+    from amby_api.services import channel_hub
 
     driver = FakeDriver()
     hub = make_hub({"tg": driver})
@@ -354,7 +354,7 @@ class FlowDriver(FakeDriver):
 
 
 async def test_flow_binding_commits_without_polling(db, monkeypatch) -> None:
-    from movieclaw_api.services import channel_hub
+    from amby_api.services import channel_hub
 
     monkeypatch.setattr(channel_hub, "FLOW_POLL_S", 0.02)
     driver = FlowDriver()
@@ -385,7 +385,7 @@ async def test_flow_binding_commits_without_polling(db, monkeypatch) -> None:
 
 async def test_flow_confirmed_twice_at_once_commits_once(db, monkeypatch, caplog) -> None:
     """用户输入与后台跟踪同时拿到「已确认」：串行落库，不撞唯一键、绑定不判失败。"""
-    from movieclaw_api.services import channel_hub
+    from amby_api.services import channel_hub
 
     monkeypatch.setattr(channel_hub, "FLOW_POLL_S", 60)  # 后台跟踪不插手，两路并发由测试来造
     real_get = channel_hub.ChannelAccountRepository.get
@@ -436,8 +436,8 @@ async def test_form_binding_without_pairing_and_push_fan_out(db) -> None:
         assert (binding.kind, binding.status, binding.account_id) == ("done", "confirmed", "hook1")
         await _wait_for(lambda: hub.is_running("hook", "hook1"))
         # 能对话的通道没有绑定人（异常数据）：不推送
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+        from amby_db.engine import get_database
+        from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
         async with get_database().session() as session:
             await ChannelAccountRepository(session).upsert(
@@ -463,8 +463,8 @@ async def test_form_binding_without_pairing_and_push_fan_out(db) -> None:
 
 
 async def test_accounts_follow_the_registry(db) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     async with get_database().session() as session:
         await ChannelAccountRepository(session).upsert(
@@ -500,9 +500,9 @@ async def test_accounts_follow_the_registry(db) -> None:
 
 
 async def test_inbound_whitelist_state_and_auth_error(db, monkeypatch) -> None:
-    from movieclaw_api.services import channel_agent
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_api.services import channel_agent
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     seen: list[tuple[str, str, str]] = []
 
@@ -552,9 +552,9 @@ async def test_inbound_whitelist_state_and_auth_error(db, monkeypatch) -> None:
 
 async def test_shutdown_delivers_agent_interruption_before_driver_stops(db, monkeypatch) -> None:
     """真实中枢停机顺序：client 仍 live 时取消 Agent 并送出中断提示。"""
-    from movieclaw_api.services import channel_agent
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_api.services import channel_agent
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     started = asyncio.Event()
 
@@ -593,10 +593,10 @@ async def test_shutdown_delivers_agent_interruption_before_driver_stops(db, monk
 
 async def test_hub_keeps_adapter_client_live_through_slow_finalizer(db, monkeypatch) -> None:
     """完整 Hub 停机链路须等慢 recorder/typing 清理结束后才关闭发送 client。"""
-    from movieclaw_agent.events import AgentEvent
-    from movieclaw_api.services import channel_agent
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_agent.events import AgentEvent
+    from amby_api.services import channel_agent
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     runner_started = asyncio.Event()
     recorder_started = asyncio.Event()
@@ -754,9 +754,9 @@ async def test_message_arriving_during_quiesce_replays_from_persisted_cursor(
     db, monkeypatch
 ) -> None:
     """停机先停收泵且不推进游标；此窗口到达的消息由重启后的账号重放。"""
-    from movieclaw_api.services import channel_agent
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_api.services import channel_agent
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     async def echo_agent(driver, account, msg, emit) -> None:
         await emit(f"收到：{msg.text}")
@@ -806,12 +806,12 @@ async def test_message_arriving_during_quiesce_replays_from_persisted_cursor(
 @pytest.mark.parametrize("error_kind", ["gone", "remote"])
 async def test_remote_plugin_exit_before_stop_still_cleans_dispatcher(error_kind: str) -> None:
     """插件进程先退后，quiesce 失败不能截断 dispatcher/stop 清理。"""
-    from movieclaw_api.services.channel_hub import HostAccount, _DriverAdapter
-    from movieclaw_api.services.plugin_channels import RemoteChannelDriver
-    from movieclaw_api.services.plugin_runtime import PluginProcessGone, RemoteCallError
-    from movieclaw_channel.dispatcher import make_dispatcher
-    from movieclaw_channel.manager import ChannelManager
-    from movieclaw_sdk.channels import driver_spec
+    from amby_api.services.channel_hub import HostAccount, _DriverAdapter
+    from amby_api.services.plugin_channels import RemoteChannelDriver
+    from amby_api.services.plugin_runtime import PluginProcessGone, RemoteCallError
+    from amby_channel.dispatcher import make_dispatcher
+    from amby_channel.manager import ChannelManager
+    from amby_sdk.channels import driver_spec
 
     class GoneSession:
         def __init__(self) -> None:
@@ -880,11 +880,11 @@ async def test_remote_plugin_exit_before_stop_still_cleans_dispatcher(error_kind
 
 async def test_manager_timeout_cancels_adapter_driver_quiesce_children(monkeypatch) -> None:
     """外层 manager 期限短于 AdapterDriver 时，内层 quiesce 不能成为孤儿。"""
-    from movieclaw_api.services.channel_hub import HostAccount, _DriverAdapter
-    from movieclaw_channel import manager as manager_mod
-    from movieclaw_channel.dispatcher import make_dispatcher
-    from movieclaw_channel.manager import ChannelManager
-    from movieclaw_sdk import channels as sdk_channels
+    from amby_api.services.channel_hub import HostAccount, _DriverAdapter
+    from amby_channel import manager as manager_mod
+    from amby_channel.dispatcher import make_dispatcher
+    from amby_channel.manager import ChannelManager
+    from amby_sdk import channels as sdk_channels
 
     run_started = asyncio.Event()
     quiesce_started = asyncio.Event()
@@ -968,12 +968,12 @@ async def test_manager_timeout_cancels_adapter_driver_quiesce_children(monkeypat
 
 async def test_stop_account_cleans_up_when_remote_quiesce_hangs(monkeypatch) -> None:
     """远程 quiesce 吞掉取消也不能阻止 dispatcher、stopping 与账号任务清理。"""
-    from movieclaw_api.services.channel_hub import HostAccount, _DriverAdapter
-    from movieclaw_api.services.plugin_channels import RemoteChannelDriver
-    from movieclaw_channel import manager as manager_mod
-    from movieclaw_channel.dispatcher import make_dispatcher
-    from movieclaw_channel.manager import ChannelManager
-    from movieclaw_sdk.channels import driver_spec
+    from amby_api.services.channel_hub import HostAccount, _DriverAdapter
+    from amby_api.services.plugin_channels import RemoteChannelDriver
+    from amby_channel import manager as manager_mod
+    from amby_channel.dispatcher import make_dispatcher
+    from amby_channel.manager import ChannelManager
+    from amby_sdk.channels import driver_spec
 
     class HangingSession:
         _stopping = False
@@ -1058,7 +1058,7 @@ async def test_stop_account_cleans_up_when_remote_quiesce_hangs(monkeypatch) -> 
 
 
 async def _wait_for_status(session, status: str) -> None:
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     for _ in range(100):
         session.expire_all()
@@ -1072,10 +1072,10 @@ async def _wait_for_status(session, status: str) -> None:
 
 async def test_rows_bound_before_channel_plugins_keep_working(db) -> None:
     """插件化之前绑定的账号：裸凭据 + 网关地址列 + 游标 / 会话令牌列，读出来是新形态。"""
-    from movieclaw_db.crypto import get_secret_box
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.channel_account import ChannelAccount
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.crypto import get_secret_box
+    from amby_db.engine import get_database
+    from amby_db.models.channel_account import ChannelAccount
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     box = get_secret_box()
     async with get_database().session() as session:

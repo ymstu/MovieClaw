@@ -98,7 +98,7 @@ export function reelFilterSummary(filter: LibraryFilter, kind: string | null): R
 
 /** 片段能选的画质上限（原画之外），与正片的档位相同 */
 export const REELS_QUALITY_HEIGHTS = [1080, 720, 480] as const;
-const QUALITY_KEY = "movieclaw.reels.quality";
+const QUALITY_KEY = "amby.reels.quality";
 
 /**
  * 片段的画质上限；null = 原画（不限，交服务端按浏览器能力决定直出 / 转封装 / 转码）。
@@ -219,7 +219,7 @@ export function reelKeyAction(key: string): ReelKeyAction | null {
   }
 }
 
-const AUTOPLAY_KEY = "movieclaw.reels.autoplay";
+const AUTOPLAY_KEY = "amby.reels.autoplay";
 
 /** 放完自动接下一条（电脑上默认开：坐着看更像一个频道）；关了记成 "0" */
 export function loadReelsAutoplay(): boolean {

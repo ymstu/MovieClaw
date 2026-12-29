@@ -9,9 +9,9 @@ from sqlmodel import select
 from tests.matcher.test_smart import NOW, candidate
 from tests.matcher.test_smart_waiting import POLICY, history
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.services.subscription.smart_presentation import selection_presentation
-from movieclaw_matcher.smart import SelectionState, decide
+from amby_api.i18n import use_locale
+from amby_api.services.subscription.smart_presentation import selection_presentation
+from amby_matcher.smart import SelectionState, decide
 
 from . import test_subscription_pipeline as pipeline
 from . import test_subscription_routes as subscriptions
@@ -92,7 +92,7 @@ def test_choice_explanation_preserves_counts_and_handles_unknown_or_zero_seeders
     for seeders in (None, 0, 12):
         for verified in (0, 2):
             release = replace(candidate(), seeders=seeders)
-            from movieclaw_matcher.smart import series_key
+            from amby_matcher.smart import series_key
 
             decision = decide(
                 POLICY.model_copy(update={"wait_seconds": 0}),
@@ -138,9 +138,9 @@ def test_legacy_explanations_are_not_inferred_and_cleared_explanations_stay_empt
 def test_real_detail_and_manual_wait_response_follow_reader_without_rewriting_saved_state(
     client, monkeypatch
 ):
-    from movieclaw_api.services import media_discover
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import SubscriptionActivity, WantedItem, utcnow
+    from amby_api.services import media_discover
+    from amby_db.engine import get_database
+    from amby_db.models import SubscriptionActivity, WantedItem, utcnow
 
     monkeypatch.setattr(media_discover, "get_tmdb_client", subscriptions._fake_tmdb)
     profile = client.put(
@@ -222,11 +222,11 @@ async def test_backfilling_only_presentation_references_keeps_the_selection_vers
     from tests.api.test_smart_subscription import resource, smart_sub
     from tests.api.test_subscription_pipeline import _wanted_map
 
-    from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-    from movieclaw_db.models import utcnow
+    from amby_api.services.subscription.matching import evaluate_and_dispatch
+    from amby_db.models import utcnow
 
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session)
         release = await resource(session)

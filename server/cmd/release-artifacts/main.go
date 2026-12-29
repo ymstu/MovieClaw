@@ -1,5 +1,5 @@
 // Command release-artifacts builds and verifies Go overlay release artifacts
-// (movieclaw-linux-<arch>.tar.gz, manifest.json, manifest.json.sig).
+// (amby-linux-<arch>.tar.gz, manifest.json, manifest.json.sig).
 package main
 
 import (
@@ -9,8 +9,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/releaseartifact"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/releaseartifact"
 )
 
 type stringList []string

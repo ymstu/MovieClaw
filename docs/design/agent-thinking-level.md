@@ -1,7 +1,7 @@
 # Agent 思维链强度控制（Thinking Level）
 
 让用户自主控制模型的思考强度（思维链深度）。本文记录对 Apache Maka
-（`apache/maka`）思考控制体系的调研结论与 movieclaw 的设计定案。
+（`apache/maka`）思考控制体系的调研结论与 amby 的设计定案。
 
 核心哲学一句话（Maka 定案，全盘采纳）：**统一词汇表取各家原生档位的并集，
 每个模型声明自己支持的子集，菜单按子集裁剪；能直传的直传，不能直传的按
@@ -69,9 +69,9 @@ Maka 在 **连接详情页 → 模型管理 → 「能力声明」区** 给出�
 composer 的模型切换器旁一个「思考级别」选择器，文案
 `默认/关/最少/低/中/高/超高/最高`；不支持的模型隐藏选择器并提示。
 
-## 3. movieclaw 与 Maka 的关键差异
+## 3. amby 与 Maka 的关键差异
 
-Maka 各协议均为 effort 枚举制；movieclaw 的四家 OpenAI 兼容端点**方言
+Maka 各协议均为 effort 枚举制；amby 的四家 OpenAI 兼容端点**方言
 分裂**，这是本方案唯一需要自创的部分：
 
 | 端点 | 控制方式 | 归类 |
@@ -168,7 +168,7 @@ Responses API 上生效。
 自定义接入的声明不止思考——多模态（图片/视频输入）与思考控制属于同一
 类事实（「这个模型能吃什么、怎么控」），在表单上收拢成一节。Maka 的
 `RelayModelProfile`（thinkingLevels + vision + contextWindow）就是同一个
-思路的按模型声明对象；movieclaw 的对应物是 `ModelInfo` 本身，补录表单
+思路的按模型声明对象；amby 的对应物是 `ModelInfo` 本身，补录表单
 即它的编辑器：
 
 ```
@@ -201,13 +201,13 @@ Responses API 上生效。
 
 - **视觉声明用两态勾选，不抄 Maka 的三态（自动/启用/禁用）**：Maka 需要
   显式 disabled 是因为运行时会相信供应商 /models 上报的视觉能力，用户要
-  有推翻它的手段；movieclaw 没有自动探测层，目录/补录是唯一事实源，
+  有推翻它的手段；amby 没有自动探测层，目录/补录是唯一事实源，
   缺席即纯文本（fail-closed），两态足够；
 - **内置预设模型不给声明控件，但「同 id 补录覆盖」是修目录的正道**：
-  movieclaw 的合并规则本就是用户条目按 id 覆盖预设（`_catalog`），预设
+  amby 的合并规则本就是用户条目按 id 覆盖预设（`_catalog`），预设
   过时（如 kimi-k3 实际已支持视觉而目录标纯文本）时，用户同 id 补录一条
   完整声明即可修正——这比 Maka 更进一步：Maka 的内置目录用户改不了；
-- **Maka 的批量声明行不做**——movieclaw 的补录是逐模型表单而非多模型
+- **Maka 的批量声明行不做**——amby 的补录是逐模型表单而非多模型
   能力表格，没有 模型数×档位数 的点击爆炸问题；将来若改表格式再补。
   照抄的原则不变：已存声明里出现的词汇表外值保持可见可取消。
 
@@ -222,7 +222,7 @@ Responses API 上生效。
 ## 5. 落地步骤（每步可独立验证）
 
 ```
-1. movieclaw_llm：ThinkingLevel 词汇 + ModelInfo.thinking_control +
+1. amby_llm：ThinkingLevel 词汇 + ModelInfo.thinking_control +
    ModelSettings.thinking_level + openai_chat 三种方言翻译（含 extra_body
    合并优先级）
    → 验证：单测覆盖 effort 直传 / budget 分段取整 / toggle 关闭 /

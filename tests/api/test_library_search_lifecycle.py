@@ -14,16 +14,16 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import acquisition_ingest, jobs, media_scrape
-from movieclaw_api.services.library import ingest, scan
-from movieclaw_api.services.library.recycle import recycle_file
-from movieclaw_api.services.library.search_index import refresh_index_batch
-from movieclaw_api.services.media_probe import MediaSpec
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import ImportWatch, IngestEntry, JobStatus, Library, LibraryFile, MediaItem
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.services import acquisition_ingest, jobs, media_scrape
+from amby_api.services.library import ingest, scan
+from amby_api.services.library.recycle import recycle_file
+from amby_api.services.library.search_index import refresh_index_batch
+from amby_api.services.media_probe import MediaSpec
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import ImportWatch, IngestEntry, JobStatus, Library, LibraryFile, MediaItem
+from amby_media.tmdb import TmdbClient
 
 _SPEC = MediaSpec("1080p", "h264", None, 8, 3600, None)
 
@@ -31,7 +31,7 @@ _SPEC = MediaSpec("1080p", "h264", None, 8, 3600, None)
 @pytest_asyncio.fixture
 async def db(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'lifecycle.db'}")
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     get_settings.cache_clear()
     init_db(get_settings().database_url, echo=False)
@@ -91,9 +91,9 @@ async def db(tmp_path, monkeypatch):
 
 @pytest_asyncio.fixture
 async def client(db):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="lifecycle")
@@ -325,7 +325,7 @@ async def test_background_index_and_scan_writes_can_complete_together(db, client
     """批量索引占用同一 SQLite 时，扫描和改名仍可提交，最终名称不会被旧批次覆盖。"""
     from sqlalchemy import text
 
-    from movieclaw_api.services.library.search_index import close_search_index, start_search_index
+    from amby_api.services.library.search_index import close_search_index, start_search_index
 
     library_id = await _library(client, tmp_path / "home", kind="video")
     async with db.session() as session:
@@ -374,7 +374,7 @@ async def test_search_reads_index_and_pending_names_from_one_snapshot(
     db, client, tmp_path, monkeypatch
 ):
     """索引批次恰好在搜索的两步读取之间提交：刚改名的条目不能两头都漏掉。"""
-    from movieclaw_api.services.library import search
+    from amby_api.services.library import search
 
     root = tmp_path / "home"
     library_id = await _library(client, root, kind="video")

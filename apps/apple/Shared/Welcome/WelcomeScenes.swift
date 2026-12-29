@@ -61,7 +61,7 @@ extension Font {
 
 /// 字体不走 Info.plist 的 UIAppFonts：只有欢迎页用，首次取用时再注册进当前进程即可
 private enum WelcomeFont {
-    static let postScriptName = "MovieClawWelcomeSerif-Regular"
+    static let postScriptName = "AmbyWelcomeSerif-Regular"
     static let registered: Bool = {
         guard let url = Bundle.main.url(forResource: "WelcomeSerif", withExtension: "otf") else { return false }
         return CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)

@@ -6,7 +6,7 @@ import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { AppFooter } from '../common/AppFooter';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { DiscoveredTitleView, DiscoveryCollectionTitlesView } from '../api/Models';
 import { DiscoverDetailParams } from './DiscoverDetailPage';
 import { shouldPaginateOnReachEnd, shouldPrefetchOnScrollIndex } from './DiscoverPrefetchGuard';
@@ -127,7 +127,7 @@ export struct DiscoverCollectionPage {
   // MARK: 取数
 
   private async loadFirstPage(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -147,7 +147,7 @@ export struct DiscoverCollectionPage {
   }
 
   private async loadNextPage(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || !this.isTMDB || !this.hasMore || this.loadingMore || this.items === null) {
       return;
     }

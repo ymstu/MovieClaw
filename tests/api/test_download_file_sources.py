@@ -17,14 +17,14 @@ from sqlmodel import select
 from tests.api.test_domain_events import seed_show
 from tests.api.test_library_provenance import _insert
 
-from movieclaw_api.api.routes.download_sources import list_file_sources
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.download_sources import ORPHAN_GRACE, record_source, sweep_orphans
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import _build_config, run_migrations
-from movieclaw_db.models import DownloadFileSource, FileSource, LibraryFile, utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.api.routes.download_sources import list_file_sources
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services.download_sources import ORPHAN_GRACE, record_source, sweep_orphans
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import _build_config, run_migrations
+from amby_db.models import DownloadFileSource, FileSource, LibraryFile, utcnow
+from amby_db.repositories.library_repo import LibraryRepository
 
 _BEFORE = "087d01dfcecb"
 
@@ -185,7 +185,7 @@ async def test_file_sources_still_answer_after_the_files_are_deleted(db, tmp_pat
         [torrent] = reply.data
         assert torrent.info_hash == "a" * 40 and torrent.file_ids == [first]
         assert torrent.source == "subscription" and torrent.subscription_id == seeded["sub_id"]
-        assert torrent.owned_by_movieclaw is True and torrent.hit_and_run is False
+        assert torrent.owned_by_amby is True and torrent.hit_and_run is False
         assert torrent.downloader_name == "qb"
         # 季包还供着第二集
         assert torrent.other_file_ids == [second]

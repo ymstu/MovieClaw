@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from tests.api.test_bluray_clpi import _mpls, _mpls_with_marks
 
-from movieclaw_api.services.library.bluray import parse_clpi_entry_points, parse_clpi_keyframes
-from movieclaw_api.services.library.udf import UDFError, UDFReader
-from movieclaw_api.services.reels import disc_index, picker, segments
-from movieclaw_playback.container_index import ContainerIndex
+from amby_api.services.library.bluray import parse_clpi_entry_points, parse_clpi_keyframes
+from amby_api.services.library.udf import UDFError, UDFReader
+from amby_api.services.reels import disc_index, picker, segments
+from amby_playback.container_index import ContainerIndex
 
 S = 2048
 CLOCK = 45_000

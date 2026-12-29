@@ -126,7 +126,7 @@ const REFRESH_OPTIONS: { label: AppMessageKey; value: number }[] = [
   { label: "settings.logs.viewer.thirtySeconds", value: 30_000 },
 ];
 
-const REFRESH_STORAGE_KEY = "movieclaw.log-refresh-interval";
+const REFRESH_STORAGE_KEY = "amby.log-refresh-interval";
 const DEFAULT_REFRESH_MS = 10_000;
 
 /** 从 localStorage 恢复自动刷新频率；不可用或值非法时回默认 10 秒 */

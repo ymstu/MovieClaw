@@ -7,7 +7,7 @@
 // 这里不改动 apps/web 源码，而是在临时目录里装配一个薄 SPA 外壳：
 //   - 复用现有组件/样式/多语言/主题运行时；
 //   - 用 shim 替换 next/link、next/navigation、next/image、next/font/local；
-//   - 由 Go 进程按 MOVIECLAW_WEB_DIR 托管 out/（未知页面回退 index.html）。
+//   - 由 Go 进程按 AMBY_WEB_DIR 托管 out/（未知页面回退 index.html）。
 //
 // 用法：node scripts/build-web-static.mjs [输出目录]
 // 输出目录缺省 dist/web-static。
@@ -49,7 +49,7 @@ if (!fs.existsSync(path.join(WEB, "node_modules"))) {
 const esbuild = await import(pathToFileURL(resolveTool("esbuild")).href);
 const vite = await import(pathToFileURL(resolveTool("vite")).href);
 
-const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "movieclaw-web-static-"));
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "amby-web-static-"));
 const tempPublic = path.join(tempDir, "public");
 const cleanup = () => fs.rmSync(tempDir, { recursive: true, force: true });
 
@@ -140,8 +140,8 @@ try {
   const noGlassThemes = JSON.stringify(
     consts.THEMES.filter((theme) => !theme.glass).map((theme) => theme.id),
   );
-  const restoreBackdrop = `try{var u=localStorage.getItem("movieclaw.backdrop");if(u&&u.charAt(0)==="/")document.documentElement.style.setProperty("--backdrop-image",'url("'+u+'")')}catch(e){}`;
-  const restoreTheme = `try{var p=JSON.parse(localStorage.getItem("movieclaw.ui-prefs")||"null");var c=${themeColorMap};var g=${noGlassThemes};var phone=window.matchMedia&&matchMedia(${JSON.stringify(consts.PHONE_THEME_QUERY)}).matches;var t=p?(phone?(p.theme_mobile||p.theme):(p.theme_desktop||p.theme)):null;var d=document.documentElement;if(t&&t!=="${consts.DEFAULT_THEME_ID}"){var e=null,k=JSON.parse(localStorage.getItem("${consts.THEME_CATALOG_CACHE_KEY}")||"null");if(k&&k.length)for(var i=0;i<k.length;i++)if(k[i]&&k[i].id===t&&k[i].status==="ok")e=k[i];var col=e?e.theme_color:c[t];if(e||col){d.setAttribute("data-theme",t);if(e?e.glass===false:g.indexOf(t)>=0)d.setAttribute("data-glass","off");var m=document.querySelector('meta[name="theme-color"]');if(m&&col)m.setAttribute("content",col);if(e&&e.script&&e.script.charAt(0)==="/"&&e.script.charAt(1)!=="/"&&e.script.indexOf("/ui/themes/")>0){var l=document.createElement("link");l.rel="modulepreload";l.href=e.script;document.head.appendChild(l)}}}}catch(e){}`;
+  const restoreBackdrop = `try{var u=localStorage.getItem("amby.backdrop");if(u&&u.charAt(0)==="/")document.documentElement.style.setProperty("--backdrop-image",'url("'+u+'")')}catch(e){}`;
+  const restoreTheme = `try{var p=JSON.parse(localStorage.getItem("amby.ui-prefs")||"null");var c=${themeColorMap};var g=${noGlassThemes};var phone=window.matchMedia&&matchMedia(${JSON.stringify(consts.PHONE_THEME_QUERY)}).matches;var t=p?(phone?(p.theme_mobile||p.theme):(p.theme_desktop||p.theme)):null;var d=document.documentElement;if(t&&t!=="${consts.DEFAULT_THEME_ID}"){var e=null,k=JSON.parse(localStorage.getItem("${consts.THEME_CATALOG_CACHE_KEY}")||"null");if(k&&k.length)for(var i=0;i<k.length;i++)if(k[i]&&k[i].id===t&&k[i].status==="ok")e=k[i];var col=e?e.theme_color:c[t];if(e||col){d.setAttribute("data-theme",t);if(e?e.glass===false:g.indexOf(t)>=0)d.setAttribute("data-glass","off");var m=document.querySelector('meta[name="theme-color"]');if(m&&col)m.setAttribute("content",col);if(e&&e.script&&e.script.charAt(0)==="/"&&e.script.charAt(1)!=="/"&&e.script.indexOf("/ui/themes/")>0){var l=document.createElement("link");l.rel="modulepreload";l.href=e.script;document.head.appendChild(l)}}}}catch(e){}`;
   const syncViewport = `try{if((window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&window.CSS&&CSS.supports("(-webkit-touch-callout: none)")){var d=document.documentElement,s=parseFloat(getComputedStyle(d).getPropertyValue("--safe-top"))||0,v=screen.height-window.innerHeight,g=v>0&&v<=s?v:0;d.style.setProperty("--vp-overshoot",g+"px");d.style.setProperty("--pwa-height",(window.innerHeight+g)+"px");d.setAttribute("data-ios-standalone","")}}catch(e){}`;
 
   let html = fs.readFileSync(path.join(WRAPPER, "index.html"), "utf8");
@@ -172,7 +172,7 @@ export default {
       { find: /^next\\/link$/, replacement: ${JSON.stringify(path.join(tempDir, "src", "link.tsx"))} },
       { find: /^next\\/image$/, replacement: ${JSON.stringify(path.join(tempDir, "src", "image.tsx"))} },
       { find: /^next\\/font\\/local$/, replacement: ${JSON.stringify(path.join(tempDir, "src", "font-local.ts"))} },
-      { find: /^@movieclaw\\/theme-sdk$/, replacement: ${JSON.stringify(path.join(WEB, "theme-sdk", "index.ts"))} },
+      { find: /^@amby\\/theme-sdk$/, replacement: ${JSON.stringify(path.join(WEB, "theme-sdk", "index.ts"))} },
       { find: /^@\\//, replacement: ${JSON.stringify(path.join(WEB))} + "/" },
     ],
   },

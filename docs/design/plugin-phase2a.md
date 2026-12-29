@@ -11,8 +11,8 @@
 
 | 事实 | 位置 | 对设计的影响 |
 |---|---|---|
-| 仓储层各自提交（`subscription_repo.save/add_activity/delete` 都 commit），一次业务动作是多次提交 | `movieclaw_db/repositories/subscription_repo.py` | 可靠事件不能等「整个业务事务」，而是在**记录该事实的那次提交之前** `session.add` 事件行，随那次提交一起成立 |
-| 全库没有任何 `after_commit` 监听 | `movieclaw_db/engine.py` | 投递器靠「写入时登记提交钩子唤醒 + 低频轮询兜底」 |
+| 仓储层各自提交（`subscription_repo.save/add_activity/delete` 都 commit），一次业务动作是多次提交 | `amby_db/repositories/subscription_repo.py` | 可靠事件不能等「整个业务事务」，而是在**记录该事实的那次提交之前** `session.add` 事件行，随那次提交一起成立 |
+| 全库没有任何 `after_commit` 监听 | `amby_db/engine.py` | 投递器靠「写入时登记提交钩子唤醒 + 低频轮询兜底」 |
 | 推送中枢、Webhook 都是内存队列，提交后发、重启即丢 | `services/push/hub.py`、`services/webhook/dispatcher.py` | 保持不变；可靠事件是新增的一条通道，不替换它们 |
 | `library_file` 只有 `site_id` / `torrent_id`，没有 `info_hash` / `downloader_id`；`upsert_by_path` 再次扫描同一路径会把来源字段覆盖成空 | `models/library_file.py`、`library_file_repo.py:355` | 新增两列；新列在扫描重试时**不被空值覆盖** |
 | 入库时每个文件对应的订阅下载记录可取（`_DeliveryProvenance.attempt_for`），手动下载意图也在作用域内 | `services/library/ingest.py` | 入库直接写来源 |
@@ -20,7 +20,7 @@
 | 手动下载意图没有归属列，入库成功即删除 | `models/manual_download_intent.py`、`ingest.py:1783` | 加 `owner`；来源已落到文件上，意图仍按原逻辑删除 |
 | 删除条目 / 文件是硬删除，服务函数只返回计数；后台任务随后可能删掉 `media_item` 行 | `services/library/items.py:3262/3373` | 事件快照必须在服务函数提交前、按「实际删掉的行」拍 |
 | Agent / MCP 主体都是 `is_admin=True`，操作范围只靠各自目录过滤 | `services/auth.py:805-830` | 插件主体需要新的执行点：`require_login` 末尾按匹配路由的 `operation_id` 校验授权 |
-| MCP 已实现进程内经 ASGI 调用自身接口 | `movieclaw_mcp/dispatch.py` | `ctx.ops` 复用其目录与请求构造 |
+| MCP 已实现进程内经 ASGI 调用自身接口 | `amby_mcp/dispatch.py` | `ctx.ops` 复用其目录与请求构造 |
 | 任务来源 `origin` 只认 cli / web / agent / scheduler | `routes/jobs.py:40` 等 | 增加 `plugin` |
 | 没有「按目录扫描」「删除演练」「条目关联的种子与订阅」对外操作 | `routes/libraries.py` | 二 A 新增 |
 
@@ -86,7 +86,7 @@
 
 ## 4. 第一批领域事件（PR A3）
 
-全部为可靠事件、`EXPERIMENTAL`、版本 `1.0`，载荷是冻结 pydantic 模型，定义集中在 `movieclaw_api/events/`。
+全部为可靠事件、`EXPERIMENTAL`、版本 `1.0`，载荷是冻结 pydantic 模型，定义集中在 `amby_api/events/`。
 
 | 事件 | 写入点（随哪次提交成立） | 载荷要点 |
 |---|---|---|
@@ -149,7 +149,7 @@
 
 ## 7. 验收插件（PR A8）
 
-放在 `src/movieclaw_agent/builtin-skills/movieclaw-plugin-dev/references/examples/`（随插件开发技能分发，Agent 照着写），CI 里以本地受信插件的方式加载、用真实应用生命周期跑端到端测试：
+放在 `src/amby_agent/builtin-skills/amby-plugin-dev/references/examples/`（随插件开发技能分发，Agent 照着写），CI 里以本地受信插件的方式加载、用真实应用生命周期跑端到端测试：
 
 1. **`watchlist_feed`（场景 2.4，外部信号触发订阅）**：定时拉取一个 JSON / 文本片单（URL 或文件），新出现的片名 →
    `search.titles` 解析 → `subscriptions.create`；409 歧义取第一个候选；已处理的片名记在插件状态文件里，重复信号不重复订阅。

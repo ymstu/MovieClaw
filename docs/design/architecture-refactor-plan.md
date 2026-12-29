@@ -39,10 +39,10 @@
 ### P0-1 站点凭据加密落库
 
 **现状**：同类敏感数据存在三套加密行为——
-- `SettingStore._encrypt_fields`（`movieclaw_api/settings/store.py:152`）：按 `secret_fields` 声明式加密；
+- `SettingStore._encrypt_fields`（`amby_api/settings/store.py:152`）：按 `secret_fields` 声明式加密；
 - `llm_provider_repo.py:31` / `downloader_repo.py:50`：各自命令式调 `get_secret_box()`；
 - `credential_repo.py`：**完全不加密**，站点 cookie / api_key / password 明文落库
-  （`movieclaw_db/models/site_credential.py:56-57` 自己标注了 ⚠️）。
+  （`amby_db/models/site_credential.py:56-57` 自己标注了 ⚠️）。
 
 **目标**：`credential_repo` 对齐 downloader/llm 的做法，敏感列写入前 `SecretBox.encrypt`、
 读出后 decrypt。存量明文数据用 `SecretBox.is_encrypted()` 判别做**读时兼容**（明文读到即
@@ -78,13 +78,13 @@
 **现状**：`services/torrent_matcher.py:30, 57, 87-99` 用 `SettingRepository` 直读直写
 namespace `subscription_match_watermark`，手写 `json.loads/dumps`——未经 `@register_setting`
 注册、无 Pydantic 校验、无缓存、不在 `export_all()` 导出范围，直接违反
-`movieclaw_db/models/app_setting.py:20` 的规定。
+`amby_db/models/app_setting.py:20` 的规定。
 
 **目标**：声明 `MatchWatermarkSetting(SettingSchema)` 并注册（namespace 建议
 `subscription.match_watermark`，遵守点号分层），读写改走 `get_setting_store()`。
 旧 namespace 数据加一次性迁移或读时兼容。
 
-**验证**：`grep -rn "SettingRepository" src/movieclaw_api/services/` 无命中（services 层
+**验证**：`grep -rn "SettingRepository" src/amby_api/services/` 无命中（services 层
 只允许经 SettingStore 触达 app_setting）；被动匹配测试全绿。
 
 ---
@@ -138,7 +138,7 @@ namespace `subscription_match_watermark`，手写 `json.loads/dumps`——未经
 - "已播集数"在 `routes/subscriptions.py:89-95` 与 `routes/libraries.py:1001-1016` 各一份；
 - `routes/subscriptions.py:82-95` 路由直接 import `MediaItemRepository` 自己遍历。
 
-**目标**：在 `movieclaw_db/repositories/media_repo.py` 落 `aired_unit_counts()` 语义方法
+**目标**：在 `amby_db/repositories/media_repo.py` 落 `aired_unit_counts()` 语义方法
 （或 services 层共享函数），两个调用点改调它。
 
 **验证**：两个页面（订阅创建预检、海报墙）对同一条目给出一致的"已播/缺集"数字（对拍测试）。
@@ -153,7 +153,7 @@ namespace `subscription_match_watermark`，手写 `json.loads/dumps`——未经
 **目标**：被跨模块消费的符号去掉下划线、补 docstring，或移入其归属的共享模块
 （`_guess_evidence` 应随 P2-2 移入识别链共享底座；`_units_text` 随 P2-1 移入订阅子包）。
 
-**验证**：`grep -rn "import.*\._\|from.*import _" src/movieclaw_api/services/` 无跨模块命中。
+**验证**：`grep -rn "import.*\._\|from.*import _" src/amby_api/services/` 无跨模块命中。
 
 ---
 

@@ -20,7 +20,7 @@ Apple `HomeRowsTests` 验证偏好往返、旧值兼容、互斥和类型行。`
 
 ```sh
 .venv/bin/python apps/apple/tests/native_unfinished_fixture.py \
-  --directory /Volumes/StudioSSD/Developer/BuildScratch/MovieClaw-native-watch-fixture/<run>
+  --directory /Volumes/StudioSSD/Developer/BuildScratch/Amby-native-watch-fixture/<run>
 ```
 
 夹具输出 `connection.json`，其中只有本地测试服务器和测试账号。按该文件为 `xcodebuild test` 设置 `TEST_RUNNER_MC_TEST_SERVER`、`TEST_RUNNER_MC_TEST_USERNAME`、`TEST_RUNNER_MC_TEST_PASSWORD`，并设置 `TEST_RUNNER_MC_TEST_UNFINISHED_FIXTURE=1`。不设置后者时，此特定用例会跳过；不要用个人服务器替代夹具。按 Ctrl-C 关闭夹具及其子服务。

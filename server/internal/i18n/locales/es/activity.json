@@ -16,7 +16,7 @@
     "cancelledSaved": "Tarea cancelada; se guardó el progreso intermedio reutilizable",
     "restarting": "El servicio se está reiniciando; la tarea continuará automáticamente al iniciar",
     "completed": "Tarea completada",
-    "handlerUnavailable": "Esta versión no puede ejecutar este tipo de tarea. Actualiza MovieClaw e inténtalo de nuevo.",
+    "handlerUnavailable": "Esta versión no puede ejecutar este tipo de tarea. Actualiza Amby e inténtalo de nuevo.",
     "definitionUnsupported": "La definición de la tarea no es compatible con esta versión. Iníciala de nuevo desde la función original.",
     "update": "Buscar actualizaciones",
     "retryAfterUpdate": "Reintentar tras actualizar",

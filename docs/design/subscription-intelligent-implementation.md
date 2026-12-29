@@ -27,12 +27,12 @@
 
 | 现有位置 | 已有能力 | 改动边界 |
 |---|---|---|
-| `movieclaw_enrich` | 用现有模型和解析逻辑提取资源属性 | 复用。保留未知值与识别证据，不把猜测当事实 |
-| `movieclaw_matcher/identity.py` | 作品和季集身份匹配 | 复用。智能模式不得绕过身份检查 |
+| `amby_enrich` | 用现有模型和解析逻辑提取资源属性 | 复用。保留未知值与识别证据，不把猜测当事实 |
+| `amby_matcher/identity.py` | 作品和季集身份匹配 | 复用。智能模式不得绕过身份检查 |
 | `services/subscription/matching.py` | 被动匹配和主动搜索共用评估管道 | 增加模式分流。智能候选进入统一决策入口 |
 | `services/subscription/release_forecast.py` | 同季发布时间预测、加权中位数和误差窗口 | 复用统计方法与观测来源，另建版本系列维度的预测 |
 | `services/subscription/dispatch.py` | 工单条件认领、真实投递和活动记录 | 复用并加强智能决策版本校验，处理提交结果不确定的恢复 |
-| `movieclaw_matcher/decision.py` | 旧规则组的品质阶梯、停止判断和去重比较 | 保留旧行为。智能模式提供独立的比较与达标判断 |
+| `amby_matcher/decision.py` | 旧规则组的品质阶梯、停止判断和去重比较 | 保留旧行为。智能模式提供独立的比较与达标判断 |
 | `services/library/ingest.py` | 入库前判断来件是否被现有版本覆盖 | 按订阅模式选择同一套品质判断，不能继续无条件使用旧阶梯 |
 | `services/subscription/upgrade.py` | 快照、洗版核验、替换和旧资源保护 | 复用执行流程。候选判断、停止判断和实测比较改为消费对应模式的策略 |
 

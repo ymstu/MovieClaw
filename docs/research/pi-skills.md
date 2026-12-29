@@ -2,7 +2,7 @@
 
 > 调研对象：https://github.com/earendil-works/pi （badlogic 的开源编码 Agent）
 > 代码基线：commit `853a80d`（2026-08-28），本地克隆 `/home/user/earendil-works/pi`
-> 目的：为 movieclaw Agent 引入技能（skill）机制提供可交接的机制拆解。
+> 目的：为 amby Agent 引入技能（skill）机制提供可交接的机制拆解。
 > 文中 `file:line` 均指 pi 仓库该 commit 下的位置。
 
 ## 0. 一句话总览
@@ -273,15 +273,15 @@ readdir 顺序）；诊断带稳定 code（`file_info_failed/parse_failed/...`�
 11. **文档 vs 代码的两处出入**：args 的 `User:` 前缀（文档有、代码无）；
     name≠目录名的 warning（harness 有、coding-agent 无、文档说不要求）。
 
-## 7. 对 movieclaw 的启示（简记，非方案）
+## 7. 对 amby 的启示（简记，非方案）
 
 - pi 证明了**不需要专用 SkillTool**：system prompt 元数据清单 + 既有的文件读
-  取工具就能闭环，成本最低；movieclaw Agent 若已有 read/文件类工具可直接套用
+  取工具就能闭环，成本最低；amby Agent 若已有 read/文件类工具可直接套用
   这个模式，没有的话则更适合做成一个「加载技能」的专用工具（等价于把 read
   收窄到技能目录，权限面更小）。
 - 渐进披露的预算特性好：N 个技能常驻成本 ≈ N×(名字+描述)，正文按需付费。
 - `/skill:name` 的「展开成 user 消息并持久化」设计把强制注入、会话记忆、UI
   折叠展示三件事用一条消息通道解决，与我们图片消息的「转录即事实」思路同构。
 - 若引入，需要决策的三件事：技能目录放哪（对齐 `data/` 约定 vs 项目内）、
-  是否需要 pi 式多来源/优先级（初期单目录即可）、以及信任边界（movieclaw 是
+  是否需要 pi 式多来源/优先级（初期单目录即可）、以及信任边界（amby 是
   服务端部署，技能=管理员供给，天然可信，可比 pi 简化）。

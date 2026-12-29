@@ -3,7 +3,7 @@
 import json
 import sqlite3
 
-from movieclaw_api.core.config import get_settings
+from amby_api.core.config import get_settings
 
 from . import test_search_history as history
 

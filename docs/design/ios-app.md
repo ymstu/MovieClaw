@@ -16,15 +16,15 @@
 | 外观 | 不提供网页的「外观」设置（主题、背景图、界面质感、导航顺序都只作用于网页），设置里没有这一页；底色固定纯黑（同 Apple Music），App 强制暗色（含启动屏），剧照灯箱不带「设为背景」；账号在网页的外观设置原样保留 | 用户决定（2026-09-26），列为已接受差异 |
 | 活动页 | 一页总览，不做网页的「观看 / 任务」分段与二级切片胶囊：大标题下一行实时摘要，分组按紧急程度排（需要处理 → 正在播放 → 正在下载 → 进行中 → 最近播放 → 观看统计 → 最近完成），空分组不出现；历史与统计各露一小段，「查看全部」压栈到二级页（`AppRoute.activityPage`），成员 / 周期 / 范围筛选在二级页右上角；浏览范围只在确有隐藏内容时以分组脚注出现；设备处置走左滑与长按。`/activity?view=plays·stats·history·active` 仍可直达对应二级页 | 用户决定（2026-09-26），列为已接受差异；系统分组列表的左滑、长按、下拉刷新比自绘胶囊更贴 iOS。2026-09-27 网页银玻璃手机端跟进为同一套总览（`components/activity-overview.tsx`），网页桌面仍是两段版式 |
 | 订阅页 | 流媒体式版式，按时间与意图拆而不是按类型拆：沉浸 Hero「下一部到手的」（下载中 / 整理中 → 48 小时内刚入库 → 今天 → 最近一次预告，最多 5 张、8 秒轮播，片名用 TMDB Logo，页面底色随当前剧照主色）→ 刚刚入库（16:9 剧照横滑，点一下直接播放，看完即消失）→ 日程（今天起一周的日期条 + 当天议程）→ 剧集 / 电影横滑海报行（在追的在前，已收齐 / 已暂停压暗排在竖排小字分隔线后，标题「›」压栈到完整海报墙 `AppRoute.subscriptionWall`）。不做网页的「全部 / 剧集 / 电影」切换与今日时间轴卡片，链路体检收成右上角琥珀色警示钮。数据依赖后端 `today-arrivals?window=week`、`recent-arrivals` 与订阅条目摘要的 `backdrop_url` / `logo_url`，老服务端上对应版块自动不出现 | 用户决定（2026-09-26）；判定口径在 `Features/Subscriptions/SubscriptionsHomeModel.swift`。2026-09-27 网页银玻璃（桌面与手机）跟进为同一版式，口径一比一移植在 `apps/web/lib/subscriptions-home.ts`，不再是差异（Netflix 主题的订阅页保持原样） |
-| 欢迎页 | 不照搬网页的 /login、/setup 两页：没有登录中的账号时先停在首页——写实、克制的深空：纯黑背景上一片按真实星等分布的星空（暗星极多、亮星极少，不闪烁）和一条带尘埃暗缝的淡银河，整片星空约 40 分钟转一圈（Core Animation 图层动画，主线程零开销），偶尔划过一颗流星；画面下方一道行星地平线（屏幕大小的 Canvas 只画可见的弧），大气辉光像轨道日出一样亮起。片名下方像电影字幕一样轮播影史经典台词（68 句，原句 + 中文字幕，点一下换一句，旧句上移淡出、新句浮上来），底部一个液态玻璃按钮（第一次叫「连接服务器」，连过服务器后叫「登录」），点了才升起登录卡片（右上角 × 收起回首页），键盘只在这时自动弹出。服务器地址、用户名、密码在同一张玻璃卡片里一次提交；第一次使用时地址栏会在局域网里自动发现服务器（`Core/Networking/ServerDiscovery.swift`：对本机所在 /24 逐个单播后端 UDP 7359 的 Jellyfin 发现询问——iOS 发广播要额外申请 multicast 权限，单播只需本地网络权限，且能经桥接部署的 `7359:7359/udp` 端口映射进容器；应答地址（桥接部署下是外部访问地址或容器内网 IP）连不通时改用报文来源 IP，并以 `/api/v1/health` 确认是 MovieClaw），找不到就显示示范占位符由用户手填；服务器是全新的就在同一张卡片里补确认密码、创建超管。其余状态直接给卡片、不抢焦点：登录过期是「重新登录」（服务器与用户名预填）、冷启动连不上是「连不上服务器」（重试 / 改地址 / 换账号，不逼人重新登录）、当前服务器上没人了但别的服务器上还有是「选择账号」。可以登录多台服务器，「添加账号」打开同一张卡片、服务器地址可改；动线与机制见 `account-switching.md` §6。不用真实海报（首次打开还没连服务器，也不能把别人的海报打进安装包），台词字体是随包的思源宋体子集（`scripts/subset-welcome-font.py`） | 用户决定（2026-09-27），列为已接受差异。同日网页 /login、/setup 跟进为同一套星空欢迎页（`apps/web/components/welcome-screen.tsx`、`cosmos-backdrop.tsx`，台词与宋体子集与 App 同一份），但卡片里没有服务器地址（网页就是从服务器打开的），也没有选择账号 / 连不上两种卡片 |
+| 欢迎页 | 不照搬网页的 /login、/setup 两页：没有登录中的账号时先停在首页——写实、克制的深空：纯黑背景上一片按真实星等分布的星空（暗星极多、亮星极少，不闪烁）和一条带尘埃暗缝的淡银河，整片星空约 40 分钟转一圈（Core Animation 图层动画，主线程零开销），偶尔划过一颗流星；画面下方一道行星地平线（屏幕大小的 Canvas 只画可见的弧），大气辉光像轨道日出一样亮起。片名下方像电影字幕一样轮播影史经典台词（68 句，原句 + 中文字幕，点一下换一句，旧句上移淡出、新句浮上来），底部一个液态玻璃按钮（第一次叫「连接服务器」，连过服务器后叫「登录」），点了才升起登录卡片（右上角 × 收起回首页），键盘只在这时自动弹出。服务器地址、用户名、密码在同一张玻璃卡片里一次提交；第一次使用时地址栏会在局域网里自动发现服务器（`Core/Networking/ServerDiscovery.swift`：对本机所在 /24 逐个单播后端 UDP 7359 的 Jellyfin 发现询问——iOS 发广播要额外申请 multicast 权限，单播只需本地网络权限，且能经桥接部署的 `7359:7359/udp` 端口映射进容器；应答地址（桥接部署下是外部访问地址或容器内网 IP）连不通时改用报文来源 IP，并以 `/api/v1/health` 确认是 Amby），找不到就显示示范占位符由用户手填；服务器是全新的就在同一张卡片里补确认密码、创建超管。其余状态直接给卡片、不抢焦点：登录过期是「重新登录」（服务器与用户名预填）、冷启动连不上是「连不上服务器」（重试 / 改地址 / 换账号，不逼人重新登录）、当前服务器上没人了但别的服务器上还有是「选择账号」。可以登录多台服务器，「添加账号」打开同一张卡片、服务器地址可改；动线与机制见 `account-switching.md` §6。不用真实海报（首次打开还没连服务器，也不能把别人的海报打进安装包），台词字体是随包的思源宋体子集（`scripts/subset-welcome-font.py`） | 用户决定（2026-09-27），列为已接受差异。同日网页 /login、/setup 跟进为同一套星空欢迎页（`apps/web/components/welcome-screen.tsx`、`cosmos-backdrop.tsx`，台词与宋体子集与 App 同一份），但卡片里没有服务器地址（网页就是从服务器打开的），也没有选择账号 / 连不上两种卡片 |
 
 ## 2. 目录
 
 原生 App 按平台生态放在 `apps/` 下，与 `apps/web`、`apps/extension` 并列：`apps/apple/` 是一个 Xcode 工程，
-iPhone 目标之外还有 Apple TV（tvOS）目标 `MovieClawTV`：两者共用 `Shared/` 里的接口层、登录与账号、播放器逻辑
+iPhone 目标之外还有 Apple TV（tvOS）目标 `AmbyTV`：两者共用 `Shared/` 里的接口层、登录与账号、播放器逻辑
 （见 [tvos-app.md](tvos-app.md) §6）；将来的 Android 版放 `apps/android/`（一个 Gradle 工程，手机与
-Android TV 两个模块）。各平台共用 Bundle ID / 包名 `io.movieclaw.app`，请求标识为 `MovieClaw-<iOS|tvOS|macOS|Android>/<版本>`，
-活动页据此显示「MovieClaw iOS / Apple TV / Mac / Android」。`pnpm-workspace.yaml` 因此只列 JS 项目、不用 `apps/*` 通配。
+Android TV 两个模块）。各平台共用 Bundle ID / 包名 `io.amby.app`，请求标识为 `Amby-<iOS|tvOS|macOS|Android>/<版本>`，
+活动页据此显示「Amby iOS / Apple TV / Mac / Android」。`pnpm-workspace.yaml` 因此只列 JS 项目、不用 `apps/*` 通配。
 
 ```
 apps/apple/
@@ -39,13 +39,13 @@ apps/apple/
     Core/Session/             权限、环境值
     DesignSystem/             主题令牌、反馈中心、三态加载、远程图片
     Player/                   播放逻辑：会话控制器、两个引擎适配、兜底阶梯、上报（界面在各平台目录）
-  MovieClaw/                  iPhone 界面层
+  Amby/                  iPhone 界面层
     App/                      入口、Routing（路由/导航/全局弹层）
     DesignSystem/             占位页与各模块的通用组件
     Features/<模块>/           各功能模块
-  MovieClawTV/                Apple TV 界面层（见 tvos-app.md）
-  MovieClawTests/             单元测试 + Generated/LiveDecodeTests（对真实服务器的解码冒烟）
-  MovieClawUITests/           UI 自动化（端到端验收）
+  AmbyTV/                Apple TV 界面层（见 tvos-app.md）
+  AmbyTests/             单元测试 + Generated/LiveDecodeTests（对真实服务器的解码冒烟）
+  AmbyUITests/           UI 自动化（端到端验收）
 ```
 
 ## 3. 约定（所有模块必须遵守）
@@ -114,7 +114,7 @@ PlayerScreen（控制层 UI、手势、字幕叠加、选轨、诊断）
   `LoadingSpeedMeter` / `BandwidthMeter`。
 - 起播链路与流畅度（2026-09-27 秒开优化）：后台一口气完成决策与开会话、自研引擎申报全解码拿档 0、HLS 列表带 EXT-X-START、AVPlayer 起播不等缓冲等，改法与实测数字见 [playback-startup.md](playback-startup.md)；起播慢先看 NAS 日志里的「起播分段」一行。
 - LGPL 合规：AetherEngine 与它自带的 FFmpeg 都以动态框架随包（`AetherCore.framework`、`AetherLib*`）；「我的 → 关于
-  MovieClaw」列出各组件的许可、源码地址与许可全文。打包与上架见 [ios-release.md](ios-release.md)。
+  Amby」列出各组件的许可、源码地址与许可全文。打包与上架见 [ios-release.md](ios-release.md)。
 - 自研引擎（默认且唯一的播放器，`feat/ios-player-engine`）：`NativeEngine` 经 AetherCore 动态框架接入 AetherEngine，本机把原文件换封装成 HLS 交给 AVPlayer；本机解不了（硬解、引擎自己软解都不行）才改走服务端 HLS。方向、兜底阶梯与验证清单见 [player-engine.md](player-engine.md)。
 
 ## 5. 验收方法
@@ -123,7 +123,7 @@ PlayerScreen（控制层 UI、手势、字幕叠加、选轨、诊断）
 1. `xcodebuild build` 通过、无新增警告级错误；
 2. **对照截图**：同一路由分别截网页（`/tmp/mc-shots/shoot.mjs`，iPhone 视口）与 App（Debug 启动参数
    `-mcServer … -mcUser … -mcPass … -mcRoute /web/path` 直达页面后 `simctl io screenshot`），逐项核对清单条目；
-3. **交互**：清单里的每个操作在 App 里实际点一遍（XCUITest 放 `MovieClawUITests/<模块>UITests.swift`），
+3. **交互**：清单里的每个操作在 App 里实际点一遍（XCUITest 放 `AmbyUITests/<模块>UITests.swift`），
    结果与网页一致（同一台服务器，后端状态是唯一事实来源）；
 4. 交付说明列出：已实现条目、未实现/有差异条目及原因。
 

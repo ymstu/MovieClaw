@@ -16,17 +16,17 @@ import uvicorn
 from PIL import Image
 
 from jellyfin.helpers import ADMIN, jf_login
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_jellyfin.ids import episode_guid, item_guid
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_jellyfin.ids import episode_guid, item_guid
 
 
 @pytest.fixture
 def client(seeded, tmp_path, monkeypatch):
     """复用真实数据库播种，应用按生产生命周期启动，客户端走 TCP。"""
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     monkeypatch.setenv("IMAGE_CACHE_DIR", str(tmp_path / "image-cache"))
     get_settings.cache_clear()

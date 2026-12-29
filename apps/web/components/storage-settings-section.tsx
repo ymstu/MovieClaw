@@ -413,7 +413,7 @@ function StorageAccountDialog({
                 type="text"
                 value={cloudTransferPath}
                 onChange={(e) => setCloudTransferPath(e.target.value)}
-                placeholder="/MovieClaw/云下载"
+                placeholder="/Amby/云下载"
                 autoComplete="off"
                 className={`${SETTINGS_INPUT_CLASS} w-full`}
               />
@@ -429,7 +429,7 @@ function StorageAccountDialog({
                 type="text"
                 value={cloudOrganizePath}
                 onChange={(e) => setCloudOrganizePath(e.target.value)}
-                placeholder="/MovieClaw/整理"
+                placeholder="/Amby/整理"
                 autoComplete="off"
                 className={`${SETTINGS_INPUT_CLASS} w-full`}
               />

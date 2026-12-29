@@ -8,7 +8,7 @@ import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { AppFooter } from '../common/AppFooter';
 import { ApiError } from '../api/ApiClient';
 import { JsonList, JsonValue, jsonArrayValue, jsonDoubleValue, jsonGet, jsonIntValue, jsonStringValue } from '../api/JsonValue';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { DiscoveredTitleView, TitleSearchPayload, TitleSearchView } from '../api/Models';
 import { DiscoverDetailParams } from '../discover/DiscoverDetailPage';
 import { TorrentParams } from './TorrentResultsPage';
@@ -153,13 +153,13 @@ export struct MediaSearchResultsView {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   /** 加载（同 iOS load）：快照优先，缺失回退实时 */
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -505,7 +505,7 @@ export struct SearchResultsPage {
   @Local private visitedLibrary: boolean = false;
   @Local private visitedMedia: boolean = false;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from movieclaw_api.plugins.bundled import bundled_ids
-from movieclaw_api.plugins.features import FEATURES, OFFICIAL_HUBS, feature_of, tier_of
-from movieclaw_api.plugins.manifest import BUILTIN_MANIFEST
+from amby_api.plugins.bundled import bundled_ids
+from amby_api.plugins.features import FEATURES, OFFICIAL_HUBS, feature_of, tier_of
+from amby_api.plugins.manifest import BUILTIN_MANIFEST
 
 
 def test_feature_entries_are_real_builtin_plugins_owned_once() -> None:

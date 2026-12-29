@@ -57,8 +57,8 @@ function buildHeaders(initHeaders?: HeadersInit, body?: BodyInit | null): Header
   const headers = withUiLocale(initHeaders);
   headers.set("Accept", "application/json");
   const locale = requestLocale();
-  if (locale && !headers.has("X-MovieClaw-Timezone")) {
-    headers.set("X-MovieClaw-Timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+  if (locale && !headers.has("X-Amby-Timezone")) {
+    headers.set("X-Amby-Timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
   }
 
   // FormData（文件上传）必须由浏览器自动带上含 boundary 的 multipart Content-Type，

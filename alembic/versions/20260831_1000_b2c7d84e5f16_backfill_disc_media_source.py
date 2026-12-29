@@ -3,7 +3,7 @@
 原盘此前只能落成 Blu-ray(T4) 或"片源未知"——而 Remux 是 T5，于是一个
 2160p Remux 候选会被洗版判成升级，把原盘替换掉并送进回收站（默认
 upgrade_keep_old=False）。Remux 本来就是从原盘剥出来的，这是降级。
-片源阶梯已补上原盘档 T6（movieclaw_matcher.DISC_SOURCE），扫描与入库
+片源阶梯已补上原盘档 T6（amby_matcher.DISC_SOURCE），扫描与入库
 两条写路径也已按结构落值，但**存量台账行不会自愈**：秒过行的增量刷新
 不重写 media_source，只有文件本体变化才会重新落值（issue #163）。
 

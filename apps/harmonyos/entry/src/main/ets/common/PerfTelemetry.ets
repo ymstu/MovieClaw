@@ -19,9 +19,9 @@ import { BusinessError, systemDateTime } from '@kit.BasicServicesKit';
  */
 export class PerfTelemetry {
   /** hiAppEvent 事件域：字母开头、≤32 字符 */
-  private static readonly DOMAIN: string = 'movieclaw_perf';
+  private static readonly DOMAIN: string = 'amby_perf';
   private static readonly HILOG_DOMAIN: number = 0x0690;
-  private static readonly TAG: string = 'MovieClawPerf';
+  private static readonly TAG: string = 'AmbyPerf';
 
   /** begin 单调时间戳（毫秒） */
   private static readonly marks: Map<string, number> = new Map<string, number>();

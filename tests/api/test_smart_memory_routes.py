@@ -7,11 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.api.smart_memory_fixture import ROUTES
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_media.tmdb import TmdbClient
 
 BASE = "/api/v1/subscriptions"
 
@@ -33,8 +33,8 @@ def client(tmp_path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    from movieclaw_api.api.routes import subscriptions as routes
-    from movieclaw_api.app import create_app
+    from amby_api.api.routes import subscriptions as routes
+    from amby_api.app import create_app
 
     monkeypatch.setattr(routes, "get_tmdb_client", _tmdb)
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:

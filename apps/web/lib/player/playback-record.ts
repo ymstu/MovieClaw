@@ -1,6 +1,6 @@
 /**
  * 一次播放的记录（docs/design/playback-qoe.md；与 iOS App 的 `PlaybackRecord` 同一口径，
- * apps/apple/MovieClaw/Features/Player/PlaybackRecord.swift）。
+ * apps/apple/Amby/Features/Player/PlaybackRecord.swift）。
  *
  * ## 为什么要有它
  * 播放体验的北极星是「无打扰播放率」：一次播放从点下到离开，有没有让用户等太久（快）、被打断（稳）、
@@ -164,7 +164,7 @@ export class PlaybackRecord {
   readonly id: string;
   readonly origin: RecordOrigin;
   readonly unit: PlaybackUnit;
-  /** 实验室场景名（localStorage 的 movieclaw.player.lab）；空 = 真实使用 */
+  /** 实验室场景名（localStorage 的 amby.player.lab）；空 = 真实使用 */
   readonly lab: string;
   private readonly now: () => number;
   private readonly startedAt: number;
@@ -690,12 +690,12 @@ export function parseServerTiming(
 }
 
 /**
- * 实验室场景名：localStorage 的 `movieclaw.player.lab`（实验台在页面加载前写进去）。记录带上它，
+ * 实验室场景名：localStorage 的 `amby.player.lab`（实验台在页面加载前写进去）。记录带上它，
  * 服务端的北极星统计按它排除测试播放（与 iOS 的 -mcLab 启动参数同一用途）。真实使用为空。
  */
 export function readLabScenario(): string {
   try {
-    return (window.localStorage.getItem("movieclaw.player.lab") ?? "").slice(0, 64);
+    return (window.localStorage.getItem("amby.player.lab") ?? "").slice(0, 64);
   } catch {
     return "";
   }

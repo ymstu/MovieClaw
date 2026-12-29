@@ -4,7 +4,7 @@ import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   TrashedBatchResultView,
   TrashedFileView,
@@ -122,7 +122,7 @@ export struct RecycleBinContent {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -139,7 +139,7 @@ export struct RecycleBinContent {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -210,7 +210,7 @@ export struct RecycleBinContent {
   // MARK: 动作
 
   private async restore(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.picked.length === 0 || this.busy) {
       return;
     }
@@ -253,7 +253,7 @@ export struct RecycleBinContent {
   }
 
   private async purge(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.picked.length === 0 || this.busy) {
       return;
     }

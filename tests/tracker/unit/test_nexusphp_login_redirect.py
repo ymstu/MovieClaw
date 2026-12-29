@@ -7,12 +7,12 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 
-from movieclaw_api.services.verification import friendly_error
-from movieclaw_tracker import load_all_sites
-from movieclaw_tracker.exceptions import TrackerParseError
-from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
-from movieclaw_tracker.http import HttpClient
-from movieclaw_tracker.registry import get_site_config
+from amby_api.services.verification import friendly_error
+from amby_tracker import load_all_sites
+from amby_tracker.exceptions import TrackerParseError
+from amby_tracker.frameworks.nexusphp import NexusPHPSite
+from amby_tracker.http import HttpClient
+from amby_tracker.registry import get_site_config
 
 
 def _site(site_id: str, handler) -> NexusPHPSite:

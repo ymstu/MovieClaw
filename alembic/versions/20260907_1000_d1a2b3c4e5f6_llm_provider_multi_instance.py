@@ -31,7 +31,7 @@ down_revision: str | None = "d1e2f3a4b5c6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# provider_type → 预设显示名（与 movieclaw_llm/providers/presets/*.yaml 一致）。
+# provider_type → 预设显示名（与 amby_llm/providers/presets/*.yaml 一致）。
 # 迁移不 import 应用代码（预设目录以后会变，迁移必须冻结在写下时的事实）。
 _DISPLAY_NAMES = {
     "openai": "OpenAI",

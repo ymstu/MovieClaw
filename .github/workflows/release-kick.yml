@@ -60,7 +60,7 @@ jobs:
                 harmony-v*) FILE=apps/harmonyos/AppScope/app.json5; WORKFLOW=harmony-release.yml ;;
                 android-v*) FILE=apps/android/version.properties; WORKFLOW=android-release.yml ;;
                 androidtv-v*) FILE=apps/android-tv/version.properties; WORKFLOW=android-release.yml ;;
-                transcoder-v*) FILE=macos/MovieClawTranscoder/Resources/Info.plist; WORKFLOW=apple-release.yml ;;
+                transcoder-v*) FILE=macos/AmbyTranscoder/Resources/Info.plist; WORKFLOW=apple-release.yml ;;
                 windows-v*) FILE=apps/desktop/src-tauri/Cargo.toml; WORKFLOW=windows-release.yml ;;
                 *) FILE=apps/apple/project.yml; WORKFLOW=apple-release.yml ;;
               esac

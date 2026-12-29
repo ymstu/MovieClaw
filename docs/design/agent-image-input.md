@@ -16,7 +16,7 @@
 
 | 组件 | 现状 |
 |---|---|
-| `movieclaw_llm/models.py` | `ImagePart`（url 或 base64+media_type）已定义，`ChatMessage.content` 支持 `list[ContentPart]` |
+| `amby_llm/models.py` | `ImagePart`（url 或 base64+media_type）已定义，`ChatMessage.content` 支持 `list[ContentPart]` |
 | `protocols/openai_chat.py` | `_convert_content` 已能把 `ImagePart` 转成 OpenAI 线协议的 `image_url`（data URL 或 http url） |
 | `ModelInfo.modalities` | 字段已存在，预设目录已标注（qwen-vl / kimi 视觉系 / gpt-4o 等为 `[text, image]`），但**当前无任何消费方** |
 | 上传基建 | `python-multipart`、`pillow` 已是运行时依赖（首页背景图上传在用），**无需 bump `docker/runtime-version`** |
@@ -125,7 +125,7 @@ GET  /sessions/{session_id}/attachments/{attachment_id}
   等端点还会再自行缩放），服务端只兜底校验。IM 通道接入时（无前端可压）再补
   服务端降采样（§10）。
 
-## 5. 消息模型与协议改动（`movieclaw_llm`）
+## 5. 消息模型与协议改动（`amby_llm`）
 
 ### 5.1 `ImagePart` 增加引用与展示字段
 
@@ -177,7 +177,7 @@ form"）：
 
 ## 6. 请求水合、视觉门控与图片预算（API 层）
 
-新增 `movieclaw_api/services/agent_attachments.py`，职责：存储读写（§3/§4）+
+新增 `amby_api/services/agent_attachments.py`，职责：存储读写（§3/§4）+
 水合函数：
 
 ```python
@@ -318,11 +318,11 @@ retry 同口径。
 
 通用管线（三通道共享，已按此落地）：
 
-- **通道层的公共部分**（`movieclaw_channel/media.py`）：三家取图的前半段各不
+- **通道层的公共部分**（`amby_channel/media.py`）：三家取图的前半段各不
   相同（微信是 CDN 密文 + AES、TG 要 getFile 换路径、Discord 是签名直链），
   后半段完全一样——`download_capped` 按上限流式拉字节。单张上限统一取
   **20MB**（Telegram getFile 的硬限制是三家里最紧的，统一到它行为才可预期）；
-- **服务层的公共部分**（`movieclaw_api/services/im_attachments.py`）：
+- **服务层的公共部分**（`amby_api/services/im_attachments.py`）：
   `prepare_agent_input` 是三个通道**唯一**的入口——图片入库 → 提醒回执 →
   请求水合，返回「落转录的引用态」与「发模型的水合态」两份内容。抽成一处
   是因为限额、失败降级、提醒文案恰恰最容易在多份实现里写歪；
@@ -396,7 +396,7 @@ base64。协议层无需改动。
 ## 13. 落地步骤（P0，每步可独立验证）
 
 ```
-1. movieclaw_llm：ImagePart.attachment_id/name + 协议层未水合防御
+1. amby_llm：ImagePart.attachment_id/name + 协议层未水合防御
    → 验证：单测覆盖「引用块→占位文本」「data 块→data URL」「占位后纯文本
      回落字符串」三条路径
 2. agent_attachments 服务：目录布局 / 魔数嗅探 / sidecar / staging 绑定 / 清理

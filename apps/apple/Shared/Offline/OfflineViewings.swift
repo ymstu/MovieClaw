@@ -85,7 +85,7 @@ final class OfflineViewingRecorder {
 }
 
 extension OfflineViewingRecorder {
-    /// 本机续播点与服务端同一套阈值（movieclaw_playback/progress.py `resolve_progress`）：
+    /// 本机续播点与服务端同一套阈值（amby_playback/progress.py `resolve_progress`）：
     /// 不足 5% 不记续播点、超过 90% 或离结尾 1 秒内算看完、短于 5 分钟的片过了开头就算看完。
     /// 不同口径的话，离线时显示「继续 0:12」，连上之后服务端却说没看过
     nonisolated static func resolve(positionMs: Int?, runtimeMs: Int?, currentlyPlayed: Bool) -> (positionMs: Int, played: Bool) {

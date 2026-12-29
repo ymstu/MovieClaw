@@ -1,4 +1,4 @@
-import { PlaybackOwnership } from '@movieclaw/playback';
+import { PlaybackOwnership } from '@amby/playback';
 import { media } from '@kit.MediaKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Theme } from '../theme/AppTheme';
@@ -9,7 +9,7 @@ import { Haptics } from '../common/Haptics';
 import { ShellChrome } from '../common/ShellChrome';
 import { AppModel, ClipReturn } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   FacetValueView,
   PlaybackMarksRequest,
@@ -285,13 +285,13 @@ export struct ReelsPage {
     });
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   /** 类型筛选的候选（后端给的分面） */
   private async loadKinds(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -353,7 +353,7 @@ export struct ReelsPage {
     if (this.favoriteBusy) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -388,7 +388,7 @@ export struct ReelsPage {
     if (this.playedBusy) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -419,7 +419,7 @@ export struct ReelsPage {
 
   /** 分享这一条（复用条目分享面板） */
   private async openShare(item: ReelItemView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -435,7 +435,7 @@ export struct ReelsPage {
   }
 
   private async createShare(days: number, password: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const item: ReelItemView | null = this.current();
     if (api === null || item === null) {
       return;
@@ -457,7 +457,7 @@ export struct ReelsPage {
   }
 
   private async revokeShare(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const item: ReelItemView | null = this.current();
     if (api === null || item === null) {
       return;
@@ -498,7 +498,7 @@ export struct ReelsPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1693,7 +1693,7 @@ export struct ReelsPage {
   }
 
   private async loadMore(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

@@ -25,9 +25,9 @@ _ENV_FILE = _PROJECT_ROOT / ".env"
 #: 默认落在仓库内的 ``.tmp-pytest/`` 而不是系统临时目录：一套 API 用例会建几十个
 #: 各 1.5 MB 的隔离库，pytest 的 ``tmp_path`` 还保留最近几轮；全放 ``%TEMP%`` 会把
 #: 系统盘慢慢吃掉（2026-10-21 盘点：C 盘 Temp 里累积了约 1 GB 测试残留）。
-#: 可用 ``MOVIECLAW_TEST_TMP`` 显式指定（CI 或想放别的盘时），显式值优先。
+#: 可用 ``AMBY_TEST_TMP`` 显式指定（CI 或想放别的盘时），显式值优先。
 def _test_tmp_root() -> Path:
-    configured = os.environ.get("MOVIECLAW_TEST_TMP")
+    configured = os.environ.get("AMBY_TEST_TMP")
     root = Path(configured) if configured else _PROJECT_ROOT / ".tmp-pytest"
     root.mkdir(parents=True, exist_ok=True)
     return root
@@ -77,13 +77,13 @@ def _resolve_ner_model_dir() -> None:
     主仓库位置由 git 公共目录（.git 所在处）推导；主仓库也没有模型时保持原状，
     由 enrich 侧照常打"请下载模型"的警告。
     """
-    if os.environ.get("MOVIECLAW_NER_DIR"):
+    if os.environ.get("AMBY_NER_DIR"):
         return  # 显式指定的优先
     local = _PROJECT_ROOT / "data/models/torrent-ner"
     if (local / "model.int8.onnx").is_file():
         # 当前检出自己就有模型（主仓库常态）：写成绝对路径，
         # 免得从其他 cwd 跑 pytest 时 enrich 的相对默认路径落空
-        os.environ["MOVIECLAW_NER_DIR"] = str(local)
+        os.environ["AMBY_NER_DIR"] = str(local)
         return
     try:
         common = subprocess.run(
@@ -97,7 +97,7 @@ def _resolve_ner_model_dir() -> None:
         return
     candidate = (_PROJECT_ROOT / common).resolve().parent / "data/models/torrent-ner"
     if (candidate / "model.int8.onnx").is_file():
-        os.environ["MOVIECLAW_NER_DIR"] = str(candidate)
+        os.environ["AMBY_NER_DIR"] = str(candidate)
 
 
 _resolve_ner_model_dir()
@@ -209,7 +209,7 @@ class _SQLiteMigrationTemplate:
                     self._head_revision = revision
 
     async def run(self) -> None:
-        from movieclaw_api.core.config import get_settings
+        from amby_api.core.config import get_settings
 
         target = self._sqlite_path(get_settings().database_url)
         if target is None:
@@ -256,7 +256,7 @@ class _AppReuse:
 
     @classmethod
     def install(cls) -> None:
-        import movieclaw_api.app as app_module
+        import amby_api.app as app_module
 
         if cls.original is not None:
             return
@@ -265,7 +265,7 @@ class _AppReuse:
 
     @classmethod
     def uninstall(cls) -> None:
-        import movieclaw_api.app as app_module
+        import amby_api.app as app_module
 
         if cls.original is not None:
             app_module.create_app = cls.original
@@ -276,10 +276,10 @@ class _AppReuse:
     def create_app(cls):  # type: ignore[no-untyped-def]
         from starlette.datastructures import State
 
-        from movieclaw_api.core.config import get_settings
-        from movieclaw_api.core.logging import configure_logging
-        from movieclaw_api.lifespan import build_lifespan
-        from movieclaw_api.spec_state import mark_baseline_app
+        from amby_api.core.config import get_settings
+        from amby_api.core.logging import configure_logging
+        from amby_api.lifespan import build_lifespan
+        from amby_api.spec_state import mark_baseline_app
 
         settings = get_settings()
         key = (
@@ -331,7 +331,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     global _migration_template, _rebound_modules
     del session
 
-    from movieclaw_db import migrations
+    from amby_db import migrations
 
     _migration_template = _SQLiteMigrationTemplate(migrations)
     _rebound_modules = _rebind(_migration_template.original, _migration_template.run)
@@ -408,7 +408,7 @@ def _fast_password_hash(request, monkeypatch):  # type: ignore[no-untyped-def]
     if request.node.get_closest_marker("real_password_hash"):
         return
 
-    from movieclaw_api.services import auth
+    from amby_api.services import auth
 
     monkeypatch.setattr(auth, "_password_hash", _TEST_PASSWORD_HASH)
 
@@ -423,13 +423,13 @@ def _mute_instant_search_kick(monkeypatch):
     需要验证"踢了没踢"的测试可再次 monkeypatch 覆盖本桩。
     """
     monkeypatch.setattr(
-        "movieclaw_api.services.subscription.wanted_search.kick_search_soon", lambda: None
+        "amby_api.services.subscription.wanted_search.kick_search_soon", lambda: None
     )
     # 同理打桩后台的预测刷新：它自开会话跑在用例的事件循环上，循环随用例结束
     # 关闭后任务会变成悬空的 pending task。要验证预测的测试显式
     # ``await refresh_release_forecasts()``（预测测试即如此）。
     monkeypatch.setattr(
-        "movieclaw_api.services.subscription.release_forecast.refresh_release_forecasts_soon",
+        "amby_api.services.subscription.release_forecast.refresh_release_forecasts_soon",
         lambda media_item_ids: None,
     )
 
@@ -457,8 +457,8 @@ def _offline_tmdb_singleton(request, monkeypatch):
         return
     import httpx
 
-    from movieclaw_api.services import media_discover
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_api.services import media_discover
+    from amby_media.tmdb import TmdbClient
 
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(503, json={"note": "测试环境不访问真实 TMDB"})
@@ -481,7 +481,7 @@ def _isolated_model_catalog(request, tmp_path_factory, monkeypatch):
     if request.node.get_closest_marker("integration"):
         yield
         return
-    from movieclaw_api.services import llm_catalog
+    from amby_api.services import llm_catalog
 
     async def offline(url, headers):
         raise OSError("测试环境不访问 models.dev")
@@ -504,8 +504,8 @@ def _no_strm_prefetch_by_default(request, monkeypatch):
     """
     if request.node.get_closest_marker("strm_prefetch"):
         return
-    from movieclaw_api import lifespan
-    from movieclaw_kernel import Patch
+    from amby_api import lifespan
+    from amby_kernel import Patch
 
     original = lifespan.load_patches
     off = Patch("strm-prefetch", disabled=True, source="test")
@@ -520,7 +520,7 @@ def _offline_strm_probe(request, monkeypatch):
     超时；探测失败时决策退回乐观直连，与这些用例原本的预期一致。按用例清空失败记忆。
     集成测试要真探（本地仿网盘服务），跳过打桩。
     """
-    from movieclaw_api.services.playback import strm_probe
+    from amby_api.services.playback import strm_probe
 
     monkeypatch.setattr(strm_probe, "_failed_at", {})
     if not request.node.get_closest_marker("integration"):
@@ -541,7 +541,7 @@ def _offline_image_proxy(monkeypatch):
             raise RuntimeError("测试环境不访问外网图床")
 
     monkeypatch.setattr(
-        "movieclaw_api.services.image_proxy.get_image_proxy", lambda: _Offline()
+        "amby_api.services.image_proxy.get_image_proxy", lambda: _Offline()
     )
 
 
@@ -553,7 +553,7 @@ def _fresh_pgs_capability(monkeypatch):
     用例的环境会串进后一个。启动流程的后台预热也换成空操作：它在线程池里跑
     真实探测，用例结束后才写回缓存的话，会覆盖下一个用例打的桩。
     """
-    from movieclaw_api.services.subtitle_gen import pgs
+    from amby_api.services.subtitle_gen import pgs
 
     pgs.reset_capability_cache()
     monkeypatch.setattr(pgs, "warm_capability", lambda: None)
@@ -566,7 +566,7 @@ def _fresh_cover_memos(monkeypatch):
     """库封面「按天登记」是进程级字典（services/library/cover.py），按用例清空。
 
     各用例的库 id 会重复，登记串到下一个用例就会拿到别人的封面。"""
-    from movieclaw_api.services.library import cover
+    from amby_api.services.library import cover
 
     monkeypatch.setattr(cover, "_memos", {})
     monkeypatch.setattr(cover, "_render_tasks", {})
@@ -579,7 +579,7 @@ def _acquisition_bound(monkeypatch):
     生产环境里 ``downloads`` 系统模块总会绑定；直接调服务、不起应用的用例也要有同样的行为
     （认领后关 / 退工单、转移后改挂订阅……）。验证「纯本地库」的用例自己绑 ``NullBridge``。
     """
-    from movieclaw_api.services.acquisition_bridge import Acquisition
-    from movieclaw_api.services.library import acquisition
+    from amby_api.services.acquisition_bridge import Acquisition
+    from amby_api.services.library import acquisition
 
     monkeypatch.setattr(acquisition, "_bound", Acquisition())

@@ -10,10 +10,10 @@
 > 信任边界学 Plex——第三方代码默认进程外运行**。整体分四个阶段，本文细化第一阶段，同时给出
 > 总体蓝图（§3），说明第一阶段的每个决定是为后面哪一步铺路。
 >
-> 依据：main 分支 `6851d322` 的代码调研（`movieclaw_api/lifespan.py`、
-> `movieclaw_scheduler/{registry,service}.py`、`movieclaw_api/services/jobs.py`、
-> `services/push/hub.py`、`movieclaw_channel/adapter.py`、`movieclaw_downloader/factory.py`、
-> `movieclaw_tracker/registry.py`、`tests/conftest.py`）；dsh 仓库 `docs/architecture.md`、
+> 依据：main 分支 `6851d322` 的代码调研（`amby_api/lifespan.py`、
+> `amby_scheduler/{registry,service}.py`、`amby_api/services/jobs.py`、
+> `services/push/hub.py`、`amby_channel/adapter.py`、`amby_downloader/factory.py`、
+> `amby_tracker/registry.py`、`tests/conftest.py`）；dsh 仓库 `docs/architecture.md`、
 > `docs/cordis-primer.md`、`docs/cordis-tutorial/02~06`、`docs/defensive-patterns.md`、
 > `packages/boot/plugin-manager/README.md`、`packages/client/ui-slots/README.md`、`SAFETY.md`。
 >
@@ -29,13 +29,13 @@
 
 ## 0. 定位与硬决策
 
-一句话：**第一阶段不加载任何第三方代码，而是写一个小内核，把 MovieClaw 自己的后端改造成
+一句话：**第一阶段不加载任何第三方代码，而是写一个小内核，把 Amby 自己的后端改造成
 「一棵由内置插件组成的树」；同时把将来第三方插件要依赖的契约规则——版本、稳定性、可跨进程、
 事件语义——一次定死，并让内置插件先按这些规则跑通。**
 
 硬决策：
 
-1. **内核自研、零依赖。** 放在新叶子包 `movieclaw_kernel`，只依赖标准库，将来原样作为插件 SDK
+1. **内核自研、零依赖。** 放在新叶子包 `amby_kernel`，只依赖标准库，将来原样作为插件 SDK
    的核心发布。pluggy 等现成库缺服务注册、依赖等待、可撤销副作用和生命周期，见 §17。
 2. **行为零变化为原则，唯一例外是启动容错**（§9）：非关键子系统启动失败，从「整站起不来」改为
    「这一项标记失败、其余照常、待处理事项里提醒」。
@@ -123,7 +123,7 @@ Jellyfin 的插件接口只是内核的一个子集，插件永远够不到核�
 
 每个阶段的验收插件与依据见 `plugin-extension-model.md` §5。
 
-## 4. 内核设计（`src/movieclaw_kernel`）
+## 4. 内核设计（`src/amby_kernel`）
 
 ### 4.1 插件与条目
 
@@ -196,7 +196,7 @@ ctx.watch(SCHEDULED_TASKS, on_change)                           # 增删通知�
     inject=(DB,),               # 硬依赖：都就绪才启动
 )
 async def library_watch(ctx: Context) -> None:
-    from movieclaw_api.services.library.watch import close_library_watcher, init_library_watcher
+    from amby_api.services.library.watch import close_library_watcher, init_library_watcher
 
     await init_library_watcher()
     ctx.effect(close_library_watcher)
@@ -394,7 +394,7 @@ waterfall 监听器要改输入，就构造一个新对象传给 `next`，而不
 
 ### 4.9 测试工具与严格模式
 
-内核自带 `movieclaw_kernel.testing`，内置插件的测试和将来第三方插件的测试用同一套：
+内核自带 `amby_kernel.testing`，内置插件的测试和将来第三方插件的测试用同一套：
 
 ```python
 async def test_library_watch_cleans_up(tmp_path):
@@ -517,7 +517,7 @@ import 的 7 个）；调度器自己的内置任务随它一起不在。
 
 ## 7. 内置插件清单
 
-位置：`movieclaw_api/plugins/`，按领域一个模块；服务键和注册表键集中在 `movieclaw_api/plugins/keys.py`；
+位置：`amby_api/plugins/`，按领域一个模块；服务键和注册表键集中在 `amby_api/plugins/keys.py`；
 `manifest.py` 按顺序列出全部条目。下表即清单顺序（**沿用现 lifespan 的顺序**），「关键」✔ 的失败会中止启动。
 
 | # | 条目 id | 提供 | 依赖 | 关键 | 来自现 lifespan 的哪一步 |
@@ -547,7 +547,7 @@ import 的 7 个）；调度器自己的内置任务随它一起不在。
 | 23 | `library.ingest-watch` | — | DB | | 下载监听导入 |
 | 24 | `channel.weixin` | — | AGENT_RUNS | | 微信通道 |
 | 25 | `channel.im` | — | AGENT_RUNS | | Telegram / Discord / 飞书（后改为 `channels.hub` 中枢 + 每个通道一个插件，见 plugin-channels.md） |
-| 26 | `cloud` | `CLOUD` | EGRESS | | MovieClaw Cloud 续签循环 |
+| 26 | `cloud` | `CLOUD` | EGRESS | | Amby Cloud 续签循环 |
 | 27 | `push.hub` | `PUSH_HUB` | DB | | 释放：`hub.stop()` |
 | 28 | `push.channels-refresh` | — | CLOUD | | 推送通道能力快照刷新 |
 | 29 | `push.arrivals` | — | PUSH_HUB, DB | | 「媒体库有新片」 |
@@ -596,7 +596,7 @@ def build_lifespan(settings: Settings):
 
 签名不变，`tests/conftest.py` 的应用实例复用（替换 `lifespan_context`）和迁移模板快路径（扫描已加载
 模块里的 `run_migrations` 并替换）都不用改。前提：`core.database` 所在模块在顶层
-`from movieclaw_db.migrations import run_migrations`。
+`from amby_db.migrations import run_migrations`。
 
 `reset_password.py` 这类命令行入口以后可以用「只含 core 组的子清单」启动，是「按需组装」的第一个受益者。
 
@@ -608,7 +608,7 @@ def build_lifespan(settings: Settings):
 一个「按发布组屏蔽搜索结果」的插件：
 
 ```toml
-# movieclaw-plugin.toml
+# amby-plugin.toml
 [plugin]
 id = "acme-group-blocklist"   # 小写字母开头，字母、数字、连字符，3～40 位，不含点
 title = "发布组黑名单"
@@ -623,8 +623,8 @@ sdk = "^1.0"                   # 只有 ^主.次；不接受 >=1.0,<2
 
 ```python
 # group_blocklist.py
-from movieclaw_sdk import Context, plugin
-from movieclaw_sdk.search import SEARCH_RESULTS, SearchResults
+from amby_sdk import Context, plugin
+from amby_sdk.search import SEARCH_RESULTS, SearchResults
 from pydantic import BaseModel
 
 class Config(BaseModel, frozen=True):
@@ -649,16 +649,16 @@ async def test_drops_blocked_group():
 ```
 
 草图里的 `search/results` / `SEARCH_RESULTS` 没有按这个名字落地。订阅候选的淘汰钩子是开放契约
-`subscription.candidates.filter`（见 `movieclaw_sdk` 与插件开发技能的 `keyword_rules.py`）。
+`subscription.candidates.filter`（见 `amby_sdk` 与插件开发技能的 `keyword_rules.py`）。
 
 开发循环（第三阶段，已落地）：`mclaw plugin dev ./group-blocklist` 在服务器上走正式安装（打包、上传、按申请批准、加载），
 文件一改就重来；不是「本地进程经网络连上去」。新版本起不来时服务器回到上一版。热重载靠重启插件进程实现，不碰主进程。
 现行清单、目录（没有 `current` 符号链接）和权限语义见 `plugin-phase3.md` §2、§3。第三方插件与 `store.json` 在
-<https://github.com/movieclaw/movieclaw-plugins>（`example/GUIDE.md`）。
+<https://github.com/amby/amby-plugins>（`example/GUIDE.md`）。
 
 第一阶段为它准备好的部分：`@plugin`、`Context`、`ctx.on`、waterfall 语义（含不可变载荷、超时、
 异常隔离）、`KernelHarness` 与严格模式、`requires` 版本检查、条目与配置分离。
-当时留给后续阶段、现已落地的部分：`movieclaw_sdk`、插件配置表单（`plugin-phase4.md`）、打包与
+当时留给后续阶段、现已落地的部分：`amby_sdk`、插件配置表单（`plugin-phase4.md`）、打包与
 `mclaw plugin`、进程外运行器（`plugin-phase3.md`、`plugin-ipc-http.md`）。没有名为 `SEARCH_RESULTS` 的事件。
 
 ## 9. 启动容错（第一阶段唯一的行为变化）
@@ -710,7 +710,7 @@ async def test_drops_blocked_group():
 点开看指标和贡献项。复用设置页现有组件（`settings-ui`），不做操作按钮。
 
 > 后续调整（第三阶段之后）：插件管理与诊断独立成「设置 → 系统 → 插件」分区，「模块」一词停用。
-> 「插件」是总称：MovieClaw 自带的功能叫**内置插件**（「内置」页签，按功能分组，标「核心」的不能关闭、
+> 「插件」是总称：Amby 自带的功能叫**内置插件**（「内置」页签，按功能分组，标「核心」的不能关闭、
 > 标「可关闭」的可在 `data/plugins.yaml` 里关掉；分组规则见 `plugins/manifest.py` 的 `BUILTIN_GROUPS`）；
 > 第三方开发者提供、经插件包（.mcplugin）安装的叫**第三方插件**，与**本地插件**一起在「已安装」页签。
 > 配套 Chrome 扩展统一叫「浏览器扩展」，不再叫「浏览器插件」，免得与插件混淆。旧链接
@@ -798,7 +798,7 @@ async def test_drops_blocked_group():
 
 ### 12.5 端到端验证（NAS 真实环境）
 
-按 `movieclaw-nas-dev-deploy` 流程部署开发版，用真实数据：
+按 `amby-nas-dev-deploy` 流程部署开发版，用真实数据：
 
 1. **启动**：对比改造前后的就绪耗时（各取 3 次中位数），差异在 ±10% 以内；诊断页的逐条目耗时与预期一致；
    用实测数据回填各插件的 `apply_timeout`。
@@ -818,8 +818,8 @@ async def test_drops_blocked_group():
 | 容错 | `data/plugins.yaml` 禁用 `channel.weixin` 后 44 个运行、微信零日志；删补丁重启后两个收消息循环恢复、45 个运行 |
 | 诊断页 | 「设置 → 更新与维护 → 模块」桌面与手机均正常，无页面错误 |
 
-启动日志里「数据目录下发现未登记的条目」告警改造前就有，只是日志器名从 `movieclaw_api.lifespan` 变成了
-`movieclaw_api.plugins.playback`（存储守护插件所在模块）。
+启动日志里「数据目录下发现未登记的条目」告警改造前就有，只是日志器名从 `amby_api.lifespan` 变成了
+`amby_api.plugins.playback`（存储守护插件所在模块）。
 
 ### 12.6 性能预算
 
@@ -832,7 +832,7 @@ async def test_drops_blocked_group():
 
 | PR | 内容 | 验证 |
 |---|---|---|
-| 1 | `movieclaw_kernel`：契约、插件与条目、上下文、注册表、内核、事件、可观测、测试工具；应用代码不动 | §12.1 |
+| 1 | `amby_kernel`：契约、插件与条目、上下文、注册表、内核、事件、可观测、测试工具；应用代码不动 | §12.1 |
 | 2 | 内置插件清单；`build_lifespan` 变薄壳；任务注册暂时照旧（领域插件里 import 模块即可） | §12.2（除注册表相关项） |
 | 3 | 任务与处理器改为注册表贡献；调度器和执行器改为注册表消费者 | §12.2 全部 + 调度器、执行器单测 |
 | 4 | 启动容错与待处理事项；诊断接口与页面；`data/plugins.yaml` 禁用补丁 | §12.3 + 接口测试 + 页面截图 |
@@ -922,7 +922,7 @@ async def test_drops_blocked_group():
 | 启动容错（§9） | 非关键子系统失败降级运行 + 待处理事项提醒 |
 | 诊断页面（§10.2） | 第一阶段做只读页面 |
 | 禁用补丁（§10.3） | 作为排障入口，在运维文档里简要说明，不进入普通用户文档 |
-| 命名 | `movieclaw_kernel` / `movieclaw_api/plugins/` / 将来 `movieclaw_sdk` |
+| 命名 | `amby_kernel` / `amby_api/plugins/` / 将来 `amby_sdk` |
 | 第三方默认进程外（§3.1） | 采用；§5.3 约束现在定死 |
 | 数据包插件（§3.1） | 采用 |
 
@@ -931,7 +931,7 @@ async def test_drops_blocked_group():
 1. **启动容错**（§9）：非关键子系统启动失败改为「降级运行 + 待处理事项」，是否接受？
 2. **诊断页面**（§10.2）：第一阶段做只读页面，还是只做接口、页面并入以后的插件管理页？
 3. **禁用补丁**（§10.3）：`data/plugins.yaml` 写进用户文档，还是只作为排障用的隐藏入口？
-4. **命名**：内核包 `movieclaw_kernel`、内置插件 `movieclaw_api/plugins/`、将来的 SDK 包 `movieclaw_sdk`，是否合适？
+4. **命名**：内核包 `amby_kernel`、内置插件 `amby_api/plugins/`、将来的 SDK 包 `amby_sdk`，是否合适？
 5. **第三方默认进程外**（§3.1）：代码插件默认独立进程、进程内运行需单独批准，这个方向是否认可？
    它决定了 §5.3 的约束是否要现在定死。
 6. **数据包插件**（§3.1）：把站点定义、规则集、推送模板这类「纯数据」扩展也纳入插件体系，是否认可？

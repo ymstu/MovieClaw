@@ -20,20 +20,20 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import localize_fields, source_text
-from movieclaw_api.services import download_tasks
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.cleanup import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import localize_fields, source_text
+from amby_api.services import download_tasks
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.cleanup import (
     JOB_TYPE,
     _run_subscription_cleanup_job,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ClientType,
     DownloaderClient,
     FileSource,
@@ -46,10 +46,10 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_downloader.exceptions import DownloaderConnectError
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_downloader.exceptions import DownloaderConnectError
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _HASH = "a" * 40

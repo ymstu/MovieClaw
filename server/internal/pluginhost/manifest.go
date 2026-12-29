@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/amby/amby/server/internal/apperr"
 )
 
 // SupportedAPIVersion is the WASM ABI version implemented by this host.

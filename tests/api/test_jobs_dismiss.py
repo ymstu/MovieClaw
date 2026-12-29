@@ -18,15 +18,15 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.api.deps import require_admin
-from movieclaw_api.app import create_app
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_api.services.auth import Principal
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import JobStatus
-from movieclaw_db.models.base import utcnow
+from amby_api.api.deps import require_admin
+from amby_api.app import create_app
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_api.services.auth import Principal
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import JobStatus
+from amby_db.models.base import utcnow
 
 
 @pytest_asyncio.fixture

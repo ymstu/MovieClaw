@@ -11,20 +11,20 @@ from sqlmodel import select
 from tests.api.test_smart_subscription import resource, smart_sub
 from tests.api.test_subscription_pipeline import _insert_torrent, _wanted_map, db  # noqa: F401
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.subscription.smart_scheduler import recover_submissions, run_due
-from movieclaw_api.services.subscription.smart_selection import change_wait, confirm_import
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.subscription.smart_scheduler import recover_submissions, run_due
+from amby_api.services.subscription.smart_selection import change_wait, confirm_import
+from amby_db.models import (
     SmartCandidate,
     SmartSeason,
     SubscriptionDownloadAttempt,
     WantedItem,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_downloader.models import SubmitResult
-from movieclaw_matcher import QualitySnapshot
-from movieclaw_matcher.smart import SelectionState
+from amby_db.models.base import utcnow
+from amby_downloader.models import SubmitResult
+from amby_matcher import QualitySnapshot
+from amby_matcher.smart import SelectionState
 
 
 @pytest.mark.parametrize(
@@ -34,7 +34,7 @@ async def test_at01_03_forecast_window_and_hard_deadline(
     db, monkeypatch, case, window_hours, deadline_hours
 ):
     clock = datetime(2026, 10, 7, 20)
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session, wait_seconds=deadline_hours * 3600)
         rows = await _wanted_map(session, sub.id)
@@ -109,7 +109,7 @@ async def test_at01_03_forecast_window_and_hard_deadline(
 
 async def test_at06_pause_resume_at09_no_candidate_does_not_restart_budget(db, monkeypatch):
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session)
         candidate = await resource(session)
@@ -137,7 +137,7 @@ async def test_at06_pause_resume_at09_no_candidate_does_not_restart_budget(db, m
 
 async def test_at07_08_episode_fallback_keeps_season_follow(db, monkeypatch):
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session)
         session.add(
@@ -187,7 +187,7 @@ async def test_at10_concurrent_discovery_and_timer_only_one_intent(db):
 
 async def test_at12_pack_selects_ready_episode_without_bypassing_other_wait(db, monkeypatch):
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session)
         session.add(
@@ -242,7 +242,7 @@ async def test_at16_crash_after_claim_replays_same_intent_and_deadline(db, monke
     get_settings.cache_clear()
     from importlib import import_module
 
-    module = import_module("movieclaw_api.services.subscription.dispatch")
+    module = import_module("amby_api.services.subscription.dispatch")
 
     async def fail(*args, **kwargs):
         raise TimeoutError("模拟认领后退出")
@@ -320,7 +320,7 @@ async def test_at23_25_stop_requires_both_axes_and_verified_import(db):
 
 async def test_at13_attribute_revisions_do_not_rewrite_observation_history(db, monkeypatch):
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         await smart_sub(session)
         candidate = await resource(session)
@@ -352,9 +352,9 @@ async def test_due_query_uses_index(db):
 
 
 async def test_manual_extension_and_dispatch_claim_are_mutually_exclusive(db):
-    from movieclaw_api.exceptions import AppException
-    from movieclaw_api.services.subscription.matching import to_candidate
-    from movieclaw_api.services.subscription.smart_submission import claim_intent
+    from amby_api.exceptions import AppException
+    from amby_api.services.subscription.matching import to_candidate
+    from amby_api.services.subscription.smart_submission import claim_intent
 
     async with db.session() as one:
         sub = await smart_sub(one)
@@ -383,7 +383,7 @@ async def test_manual_extension_and_dispatch_claim_are_mutually_exclusive(db):
 
 
 async def test_season_switch_requires_verified_failures_and_three_successful_episodes(db):
-    from movieclaw_api.services.subscription.smart_selection import maybe_switch_series
+    from amby_api.services.subscription.smart_selection import maybe_switch_series
 
     async with db.session() as session:
         sub = await smart_sub(session)
@@ -423,10 +423,10 @@ async def test_season_switch_requires_verified_failures_and_three_successful_epi
 
 
 async def test_smart_replacement_uses_recoverable_trial_without_repointing_primary(db):
-    from movieclaw_api.services.subscription.dispatch import dispatch
-    from movieclaw_api.services.subscription.matching import to_candidate
-    from movieclaw_db.models import MediaItem
-    from movieclaw_matcher import RuleVerdict
+    from amby_api.services.subscription.dispatch import dispatch
+    from amby_api.services.subscription.matching import to_candidate
+    from amby_db.models import MediaItem
+    from amby_matcher import RuleVerdict
 
     async with db.session() as session:
         sub = await smart_sub(session, wait_seconds=0)
@@ -473,7 +473,7 @@ async def test_due_load_10000_units_100_expired_within_scan_budget(
     from sqlalchemy import insert
 
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session)
         state = SelectionState(
@@ -505,8 +505,8 @@ async def test_due_load_10000_units_100_expired_within_scan_budget(
         )
         await session.commit()
         if with_candidates:
-            from movieclaw_api.services.subscription.matching import to_candidate
-            from movieclaw_matcher.smart import series_key
+            from amby_api.services.subscription.matching import to_candidate
+            from amby_matcher.smart import series_key
 
             for ep in range(3, 103):
                 torrent = await resource(session, f"load-{ep}", episode=ep)
@@ -553,13 +553,13 @@ async def test_due_load_10000_units_100_expired_within_scan_budget(
 async def test_movie_observation_target_and_longer_profile_not_retroactive(db, monkeypatch):
     from tests.api.test_subscription_pipeline import _fake_twin_probe, _service
 
-    from movieclaw_api.services.subscription.smart_profiles import save_profile
-    from movieclaw_matcher.smart import SmartPreferences
-    from movieclaw_media.models import MediaKind
+    from amby_api.services.subscription.smart_profiles import save_profile
+    from amby_matcher.smart import SmartPreferences
+    from amby_media.models import MediaKind
 
     _fake_twin_probe(monkeypatch, [])
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         await save_profile(session, "movie", SmartPreferences(wait_seconds=86400), 0)
         sub = await _service(session).create(
@@ -625,7 +625,7 @@ async def test_movie_observation_target_and_longer_profile_not_retroactive(db, m
 async def test_at22_same_batch_rules_dispatch_while_smart_waits(db, monkeypatch):
     from tests.api.test_subscription_pipeline import _fake_twin_probe, _service
 
-    from movieclaw_media.models import MediaKind
+    from amby_media.models import MediaKind
 
     _fake_twin_probe(monkeypatch, [])
     async with db.session() as session:
@@ -676,7 +676,7 @@ async def test_failed_database_write_does_not_publish_extension(db, monkeypatch)
 
 
 async def test_immediate_request_rechecks_current_candidate(db):
-    from movieclaw_api.exceptions import AppException
+    from amby_api.exceptions import AppException
 
     async with db.session() as session:
         sub = await smart_sub(session)
@@ -698,8 +698,8 @@ async def test_immediate_request_rechecks_current_candidate(db):
 
 @pytest.mark.parametrize("change", ["paused", "out_of_scope"])
 async def test_stale_decision_cannot_claim_after_pause_or_scope_change(db, change):
-    from movieclaw_api.services.subscription.matching import to_candidate
-    from movieclaw_api.services.subscription.smart_submission import claim_intent
+    from amby_api.services.subscription.matching import to_candidate
+    from amby_api.services.subscription.smart_submission import claim_intent
 
     async with db.session() as session:
         sub = await smart_sub(session)
@@ -722,10 +722,10 @@ async def test_stale_decision_cannot_claim_after_pause_or_scope_change(db, chang
 
 
 async def test_duplicate_remote_hash_rejects_before_network_and_releases_claim(db, monkeypatch):
-    from movieclaw_api.services.subscription.dispatch import dispatch
-    from movieclaw_api.services.subscription.matching import to_candidate
-    from movieclaw_db.models import MediaItem
-    from movieclaw_matcher import RuleVerdict
+    from amby_api.services.subscription.dispatch import dispatch
+    from amby_api.services.subscription.matching import to_candidate
+    from amby_db.models import MediaItem
+    from amby_matcher import RuleVerdict
 
     async with db.session() as session:
         sub = await smart_sub(session, wait_seconds=0)
@@ -749,7 +749,7 @@ async def test_duplicate_remote_hash_rejects_before_network_and_releases_claim(d
         import importlib
 
         monkeypatch.setattr(
-            importlib.import_module("movieclaw_api.services.subscription.dispatch"),
+            importlib.import_module("amby_api.services.subscription.dispatch"),
             "_submit_real",
             submit,
         )
@@ -794,14 +794,14 @@ def _submit_module(monkeypatch, submit):
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
     monkeypatch.setattr(
-        import_module("movieclaw_api.services.subscription.dispatch"), "_submit_real", submit
+        import_module("amby_api.services.subscription.dispatch"), "_submit_real", submit
     )
 
 
 async def test_pack_missing_episode_files_releases_them_and_submits_the_rest(db, monkeypatch):
     """文件清单缺集是确定结论：缺的集退回重找并记负面记忆，其余集照常提交。"""
-    from movieclaw_api.services.subscription.file_selection import UnsatisfiableSelection
-    from movieclaw_db.models import ActivityType, SubscriptionActivity
+    from amby_api.services.subscription.file_selection import UnsatisfiableSelection
+    from amby_db.models import ActivityType, SubscriptionActivity
 
     calls = []
 
@@ -846,8 +846,8 @@ async def test_pack_missing_episode_files_releases_them_and_submits_the_rest(db,
 
 async def test_stuck_reconcile_backs_off_then_settles_when_rest_already_imported(db, monkeypatch):
     """NAS #219 现场：任务已被手动下完、其余集已入库，缺的集却每 30 秒重放一次。"""
-    from movieclaw_api.services.subscription.file_selection import UnsatisfiableSelection
-    from movieclaw_db.models import Subscription
+    from amby_api.services.subscription.file_selection import UnsatisfiableSelection
+    from amby_db.models import Subscription
 
     outcome = {"exc": ValueError("文件选择尚未核验且任务不是暂停状态，请在下载器暂停后重试")}
     calls = []

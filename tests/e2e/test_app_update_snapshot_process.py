@@ -35,8 +35,8 @@ _API_ENTRY = """
 import os
 from pathlib import Path
 import httpx
-from movieclaw_api.services import app_update
-from movieclaw_api.main import run
+from amby_api.services import app_update
+from amby_api.main import run
 
 async def fixture_github(path, _what, **_kwargs):
     async with httpx.AsyncClient(trust_env=False) as client:
@@ -67,13 +67,13 @@ def release_artifacts(tmp_path):
             _ROOT / name, backend / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
         )
     shutil.copyfile(_ROOT / "alembic.ini", backend / "alembic.ini")
-    package = backend / "src/movieclaw_api"
+    package = backend / "src/amby_api"
     (package / "__init__.py").write_text(f'__version__ = "{_FIXTURE_VERSION}"\n', encoding="utf-8")
     subprocess.run(
         [
             sys.executable,
             "-m",
-            "movieclaw_api.export_openapi",
+            "amby_api.export_openapi",
             "-o",
             str(package / "data/spec.json"),
         ],
@@ -116,19 +116,19 @@ def _assert_database(path, revision, names):
 
 
 def test_v051_applies_and_rolls_back_paired_snapshot(tmp_path, request):
-    baseline_path = os.environ.get("MOVIECLAW_E2E_V051_ROOT")
+    baseline_path = os.environ.get("AMBY_E2E_V051_ROOT")
     if not baseline_path:
-        pytest.skip("set MOVIECLAW_E2E_V051_ROOT to a clean v0.51.0 source archive")
+        pytest.skip("set AMBY_E2E_V051_ROOT to a clean v0.51.0 source archive")
     baseline = Path(baseline_path).resolve()
     artifacts, pubkey = request.getfixturevalue("release_artifacts")
     data = tmp_path / "data"
     data.mkdir()
-    db = data / "movieclaw.db"
+    db = data / "amby.db"
     updates = data / "updates"
     runtime = tmp_path / "runtime"
     runtime.write_text("1\n")
     damage_download = threading.Event()
-    release_path = f"https://github.com/movieclaw/MovieClaw/releases/download/v{_FIXTURE_VERSION}"
+    release_path = f"https://github.com/amby/Amby/releases/download/v{_FIXTURE_VERSION}"
 
     class FixtureHTTP(BaseHTTPRequestHandler):
         def send_body(self, raw, *, status=200, headers=None):
@@ -201,15 +201,15 @@ def test_v051_applies_and_rolls_back_paired_snapshot(tmp_path, request):
             "APP_RELOAD": "false",
             "APP_HOST": "127.0.0.1",
             "SCHEDULER_ENABLED": "false",
-            "MOVIECLAW_DATA_DIR": str(data),
-            "MOVIECLAW_UPDATES_DIR": str(updates),
+            "AMBY_DATA_DIR": str(data),
+            "AMBY_UPDATES_DIR": str(updates),
             "DATABASE_URL": f"sqlite+aiosqlite:///{db}",
             "SECRET_KEY_FILE": str(data / ".secret_key"),
-            "MOVIECLAW_APP_ROOT": str(baseline),
-            "MOVIECLAW_RUNTIME_FILE": str(runtime),
-            "MOVIECLAW_RUNTIME_VERSION": "1",
-            "MOVIECLAW_CLI_LINK": str(tmp_path / "mclaw"),
-            "MOVIECLAW_PYTHON_BIN": sys.executable,
+            "AMBY_APP_ROOT": str(baseline),
+            "AMBY_RUNTIME_FILE": str(runtime),
+            "AMBY_RUNTIME_VERSION": "1",
+            "AMBY_CLI_LINK": str(tmp_path / "mclaw"),
+            "AMBY_PYTHON_BIN": sys.executable,
             "E2E_RELEASE_ORIGIN": origin,
             "E2E_INTERRUPT_BEFORE_SWITCH": str(interrupt),
             "UPDATE_DOWNLOAD_MIRROR": origin,
@@ -237,8 +237,8 @@ def test_v051_applies_and_rolls_back_paired_snapshot(tmp_path, request):
                     env={
                         **env,
                         "PYTHONPATH": str(Path(resolved["backend_root"]) / "src"),
-                        "MOVIECLAW_CODE_SOURCE": resolved["source"],
-                        "MOVIECLAW_OVERLAY_VERSION": resolved["version"],
+                        "AMBY_CODE_SOURCE": resolved["source"],
+                        "AMBY_OVERLAY_VERSION": resolved["version"],
                         "APP_PORT": str(api_port),
                     },
                     stdout=stream,
@@ -296,7 +296,7 @@ def test_v051_applies_and_rolls_back_paired_snapshot(tmp_path, request):
             client.post(api + "/app/update/apply").raise_for_status()
             stop_for_restart()
             _assert_database(db, _OLD_REV, ["Legacy downloader"])
-            (snapshot,) = (updates / "backup").glob("movieclaw-v0.51.0-*.db")
+            (snapshot,) = (updates / "backup").glob("amby-v0.51.0-*.db")
             _assert_database(snapshot, _OLD_REV, ["Legacy downloader"])
 
             api = boot("candidate", "overlay")
@@ -345,7 +345,7 @@ def test_v051_applies_and_rolls_back_paired_snapshot(tmp_path, request):
             client.post(api + "/app/update/rollback", json=rollback).raise_for_status()
             stop_for_restart()
             _assert_database(db, _OLD_REV, ["Legacy downloader"])
-            archives = sorted((updates / "backup").glob(f"movieclaw-v{_FIXTURE_VERSION}-*.db"))
+            archives = sorted((updates / "backup").glob(f"amby-v{_FIXTURE_VERSION}-*.db"))
             _assert_database(
                 archives[-1], _LEASE_REV, ["Legacy downloader", "Candidate-only downloader"]
             )

@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi.responses import Response
 from tests.e2e._smart_api_launcher import app
 
-from movieclaw_api.services import app_config
+from amby_api.services import app_config
 
 root = Path(os.environ["E2E_NETWORK_ROOT"])
 probes = []

@@ -23,10 +23,10 @@ from tests.api.test_playback_stream import (  # noqa: F401
 )
 from tests.api.test_strm_compat import BODY, PLAYER_UA, eco, mount  # noqa: F401
 
-from movieclaw_api import events, hooks
-from movieclaw_api.services.playback import strm_direct
-from movieclaw_kernel import plugin
-from movieclaw_kernel.testing import KernelHarness
+from amby_api import events, hooks
+from amby_api.services.playback import strm_direct
+from amby_kernel import plugin
+from amby_kernel.testing import KernelHarness
 
 CDN = "https://cdn.example.com/115/a.mkv?t=1&k=abc"
 

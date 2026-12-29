@@ -22,7 +22,7 @@
     "unknownFiles": "{count} 个没识别的文件",
     "otherLibraryFiles": "媒体库里别的文件",
     "skipNoDownloader": "下载器配置已删除，找不到这个任务",
-    "skipNotOwned": "不是 MovieClaw 投递的种子",
+    "skipNotOwned": "不是 Amby 投递的种子",
     "skipHitAndRun": "有 H&R 考核风险，删了可能违反站点规则",
     "skipSharedFiles": "这个种子还供着{others}，删了会连带删掉它们",
     "taskCount": "{text}（{count} 个任务）",

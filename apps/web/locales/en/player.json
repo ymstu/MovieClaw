@@ -302,6 +302,6 @@
     "cancel": "Cancel preparation",
     "cancelled": "Cloud preparation cancelled",
     "failed": "Failed to prepare cloud resource",
-    "adminRequired": "This cloud resource is not ready yet. Ask an administrator to play it once in MovieClaw first."
+    "adminRequired": "This cloud resource is not ready yet. Ask an administrator to play it once in Amby first."
   }
 }

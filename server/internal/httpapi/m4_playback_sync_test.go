@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func syncCatalogData(t *testing.T, app *App, query string, cookies ...*http.Cookie) map[string]any {
@@ -145,8 +145,8 @@ VALUES (?, '2020-03-01 12:00:00.000000', 1, 2, -1, -1, 0, 0, 0, 1, '2020-03-01 1
 	// Two separate completed native viewings on TV S1E1.
 	endA := time.Date(2020, 2, 1, 12, 10, 0, 0, time.UTC)
 	endB := time.Date(2020, 2, 3, 12, 10, 0, 0, time.UTC)
-	logA := insertPlaybackLog(t, app, 1, 2, "tv", "测试剧集", 1, 1, endA.Add(-10*time.Minute), endA, &endA, 2_700_000, 0, 2_700_000, true, "MovieClaw Web", "Chrome")
-	logB := insertPlaybackLog(t, app, 1, 2, "tv", "测试剧集", 1, 1, endB.Add(-10*time.Minute), endB, &endB, 2_700_000, 0, 2_700_000, true, "MovieClaw Web", "Chrome")
+	logA := insertPlaybackLog(t, app, 1, 2, "tv", "测试剧集", 1, 1, endA.Add(-10*time.Minute), endA, &endA, 2_700_000, 0, 2_700_000, true, "Amby Web", "Chrome")
+	logB := insertPlaybackLog(t, app, 1, 2, "tv", "测试剧集", 1, 1, endB.Add(-10*time.Minute), endB, &endB, 2_700_000, 0, 2_700_000, true, "Amby Web", "Chrome")
 	// Imported watch at the same instant as logA is suppressed; another is appended.
 	res, err = app.DB.SQL.Exec(`INSERT INTO watch_record (created_at, updated_at, member_id, media_item_id, season_number, episode_number, watched_at, state_version, source, source_id)
 VALUES (?, ?, 1, 2, 1, 1, '2020-02-01 12:10:00.000000', '2020-02-01 12:10:00.000000', 'api', 'imp-dup'),

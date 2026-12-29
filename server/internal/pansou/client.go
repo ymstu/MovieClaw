@@ -137,7 +137,7 @@ func (c *Client) Search(ctx context.Context, keyword string) (*SearchResult, err
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "MovieClaw")
+	req.Header.Set("User-Agent", "Amby")
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, err

@@ -43,7 +43,7 @@ elif path.endswith("ohos_common.c"):
     #    GL 输出路径用不到 —— 改成安全 no-op。
     src = src.replace(
         "    ff_ohcodec_discard_buffer(mpi->planes[3]);",
-        """    // MovieClaw patch: ff_ohcodec_discard_buffer 在配套 FFmpeg fork 中不存在
+        """    // Amby patch: ff_ohcodec_discard_buffer 在配套 FFmpeg fork 中不存在
     // （版本错位）。surface 模式高倍速丢帧用不上（GL 路径），安全 no-op。
     (void)mpi;""")
     if src == orig:
@@ -83,7 +83,7 @@ elif path.endswith("options.h"):
     int swapchain_depth;  // max number of images to render ahead""",
         """    struct m_geometry d3d11_composition_size;
 
-    // MovieClaw patch: fork 引用了但没提交的成员（ohos-surface-size 选项）
+    // Amby patch: fork 引用了但没提交的成员（ohos-surface-size 选项）
     struct m_geometry ohos_surface_size;
 
     int swapchain_depth;  // max number of images to render ahead""")

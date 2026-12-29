@@ -5,7 +5,7 @@ import { wantAgent, WantAgent, common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ApiClient, ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { TokenVault } from '../common/TokenVault';
 import { LiveViewBridge } from '../common/LiveViewBridge';
 import { DownloadLiveSnapshot } from '../common/LiveViewModel';
@@ -342,7 +342,7 @@ export class OfflineDownloader {
       return;
     }
     const client: ApiClient = new ApiClient(owner.origin, token);
-    const api: MovieClawApi = new MovieClawApi(client);
+    const api: AmbyApi = new AmbyApi(client);
     try {
       const manifest: OfflineManifestView =
         given !== null ? given : await api.offlineManifest(fileId);
@@ -600,7 +600,7 @@ export class OfflineDownloader {
         this.pushLiveProgress(done, finalSize, finalSize, 0, true);
         // 下完了：告诉服务端可以回收导出（尽力而为，服务端另有过期）
         if (done.exportId !== null) {
-          new MovieClawApi(new ApiClient(owner.origin, token))
+          new AmbyApi(new ApiClient(owner.origin, token))
             .offlineExportsRelease(done.exportId).catch((): void => {
             });
         }
@@ -752,7 +752,7 @@ export class OfflineDownloader {
     speedBps: number, done: boolean): void {
     const store: OfflineStore = OfflineStore.shared;
     const summary: OfflineItemSummary | undefined = store.items.get(unit.mediaItemId);
-    const title: string = summary !== undefined ? summary.title : 'MovieClaw';
+    const title: string = summary !== undefined ? summary.title : 'Amby';
     const epLabel: string = unit.episode > 0 ? `S${unit.season}E${unit.episode}` : '';
     let remaining: number = 0;
     for (const u of store.units.values()) {

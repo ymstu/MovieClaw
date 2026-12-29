@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 func TestUhdcSignMatchesFrontend(t *testing.T) {

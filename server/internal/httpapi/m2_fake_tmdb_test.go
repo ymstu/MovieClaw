@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/amby/amby/server/internal/jobs"
 )
 
 // fakeTMDB is a self-contained TMDB stand-in for the M2 scrape tests. It serves

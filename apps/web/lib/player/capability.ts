@@ -31,7 +31,7 @@ import type { ClientCapability, MseKind } from "@/lib/api/playback";
 // 4：ManagedMediaSource 优先于 MediaSource，确保能力快照与 hls.js 实际后端一致。
 export const CAPABILITY_SCHEMA_VERSION = 4;
 
-const CACHE_KEY = "movieclaw.player.capability";
+const CACHE_KEY = "amby.player.capability";
 
 /** 探测高度，从高到低——取「能流畅解到的最大高度」。 */
 const PROBE_HEIGHTS = [2160, 1440, 1080, 720] as const;

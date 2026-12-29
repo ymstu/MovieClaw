@@ -6,17 +6,17 @@ from sqlmodel import select
 from tests.api import test_agent as agent
 from tests.api import test_agent_sessions as sessions
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.services import durable_events, llm_config
-from movieclaw_api.services.agent_runs import get_agent_run_registry
-from movieclaw_api.services.push.core_rules import _agent_finished
-from movieclaw_db.engine import get_database
-from movieclaw_db.models.domain_event import DomainEvent, EventConsumer
-from movieclaw_llm import LlmAuthError, LlmRouter
-from movieclaw_llm.models import ChatStreamEvent
-from movieclaw_llm.protocols import PROTOCOLS
-from movieclaw_llm.protocols.openai_base import StreamAccumulator
-from movieclaw_sdk.events import RunFinished
+from amby_api.i18n import use_locale
+from amby_api.services import durable_events, llm_config
+from amby_api.services.agent_runs import get_agent_run_registry
+from amby_api.services.push.core_rules import _agent_finished
+from amby_db.engine import get_database
+from amby_db.models.domain_event import DomainEvent, EventConsumer
+from amby_llm import LlmAuthError, LlmRouter
+from amby_llm.models import ChatStreamEvent
+from amby_llm.protocols import PROTOCOLS
+from amby_llm.protocols.openai_base import StreamAccumulator
+from amby_sdk.events import RunFinished
 
 client = sessions.client
 

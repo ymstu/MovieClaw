@@ -12,11 +12,11 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from movieclaw_tracker import CookieAuthProvider, create_site, load_all_sites
-from movieclaw_tracker.exceptions import TrackerAuthError, TrackerParseError
-from movieclaw_tracker.models import SearchQuery, TorrentCategory
-from movieclaw_tracker.registry import get_site_config, list_sites
-from movieclaw_tracker.sites.custom.hdwing import HDWingSite
+from amby_tracker import CookieAuthProvider, create_site, load_all_sites
+from amby_tracker.exceptions import TrackerAuthError, TrackerParseError
+from amby_tracker.models import SearchQuery, TorrentCategory
+from amby_tracker.registry import get_site_config, list_sites
+from amby_tracker.sites.custom.hdwing import HDWingSite
 
 BASE = "https://hdwing.org"
 COOKIE = "synthetic-hdwing-cookie"
@@ -127,10 +127,10 @@ async def site(monkeypatch):
         raise AssertionError(f"Unexpected endpoint: {path}")
 
     monkeypatch.setattr(
-        "movieclaw_tracker.http.egress_transport", lambda *a, **kw: httpx.MockTransport(handler)
+        "amby_tracker.http.egress_transport", lambda *a, **kw: httpx.MockTransport(handler)
     )
     # 本地 MockTransport 不需要站点限流；生产配置仍然为 5 秒。
-    monkeypatch.setattr("movieclaw_tracker.http.get_site_limiter", lambda *a, **kw: None)
+    monkeypatch.setattr("amby_tracker.http.get_site_limiter", lambda *a, **kw: None)
     instance = await create_site("hdwing", auth_provider=CookieAuthProvider({"fixture": COOKIE}))
     assert (await instance.authenticate()).success
     try:

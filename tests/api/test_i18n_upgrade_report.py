@@ -4,18 +4,18 @@ import re
 
 from sqlmodel import select
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.quality_labels import quality_reference, upgrade_target_reference
-from movieclaw_api.i18n.stored import render_value, stored_message
-from movieclaw_api.services.subscription.upgrade import run_upgrade_round
-from movieclaw_db.models import (
+from amby_api.i18n import use_locale
+from amby_api.i18n.quality_labels import quality_reference, upgrade_target_reference
+from amby_api.i18n.stored import render_value, stored_message
+from amby_api.services.subscription.upgrade import run_upgrade_round
+from amby_db.models import (
     SubscriptionActivity,
     SubscriptionDownloadAttempt,
     WantedStatus,
     utcnow,
 )
-from movieclaw_matcher import QualitySnapshot, RuleSetSpec, quality_label, upgrade_target_label
-from movieclaw_matcher.smart import SmartPolicy
+from amby_matcher import QualitySnapshot, RuleSetSpec, quality_label, upgrade_target_label
+from amby_matcher.smart import SmartPolicy
 
 from . import test_upgrade_run as upgrades
 

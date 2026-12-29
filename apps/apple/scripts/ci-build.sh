@@ -1,7 +1,7 @@
 #!/bin/zsh
 # PR 上的 App 编译检查（.github/workflows/ios.yml）：只编不签不打包。
 # 用法：ci-build.sh <scheme> <platform> <configuration>
-#   例：ci-build.sh MovieClaw iOS Debug、ci-build.sh MovieClawTV tvOS Release、ci-build.sh MovieClawMac macOS Debug
+#   例：ci-build.sh Amby iOS Debug、ci-build.sh AmbyTV tvOS Release、ci-build.sh AmbyMac macOS Debug
 # 普通 PR 编 Debug（按文件并行编、快）；发版 PR 编 Release，与 apple-release.yml 的 ios-ipa 作业同口径。
 # 完整日志写到 build-ci/<scheme>.log，失败时打出关键行与日志末尾。
 set -euo pipefail
@@ -16,7 +16,7 @@ log="build-ci/$scheme.log"
 echo "编译 $scheme（$platform，$config），完整日志：$log …"
 
 # 索引与 dSYM 只给 Xcode 编辑器、崩溃符号化用，检查编译用不上，关掉省时间
-if ! xcodebuild -project MovieClaw.xcodeproj -scheme "$scheme" -configuration "$config" \
+if ! xcodebuild -project Amby.xcodeproj -scheme "$scheme" -configuration "$config" \
   -destination "generic/platform=$platform" -derivedDataPath "build-ci/DerivedData-$scheme" \
   -clonedSourcePackagesDirPath "${MC_SPM:-$HOME/workspace/.mc-ios-spm}" -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \

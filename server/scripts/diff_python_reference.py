@@ -37,8 +37,8 @@ SERVER = REPO / "server"
 PYTHON = REPO / ".venv" / "bin" / "python"
 
 SECRET_KEY = "IUIqPc6v3_vsUvsCi08pVl65fgJcwMNylQBTG4ofASI="
-ADMIN_PASS = "movieclaw-m0-pass"
-MEMBER_PASS = "movieclaw-m0-pass"
+ADMIN_PASS = "amby-m0-pass"
+MEMBER_PASS = "amby-m0-pass"
 
 IGNORED_HEADERS = {
     "date",
@@ -56,7 +56,7 @@ COMPARED_HEADERS = (
     "x-frame-options",
     "content-security-policy",
     "referrer-policy",
-    "x-movieclaw-spec-hash",
+    "x-amby-spec-hash",
 )
 ISO_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$")
 DEVICE_ID = re.compile(r"^ld-\d+$")
@@ -115,9 +115,9 @@ def normalize_value(value):
 def normalize_cookie(raw: str) -> str:
     parts = [p.strip() for p in raw.split(";")]
     name, _, value = parts[0].partition("=")
-    if name == "movieclaw_session":
+    if name == "amby_session":
         norm_value = "mclaw_<TOKEN>" if value.startswith("mclaw_") else value
-    elif name == "movieclaw_accounts":
+    elif name == "amby_accounts":
         norm_value = "<ACCOUNTS>" if value not in ('""', "") else value
     else:
         norm_value = value
@@ -204,7 +204,7 @@ def itsdangerous_sign(secret: str, salt: str, obj: dict) -> str:
 
 def session_secret(data_dir: Path) -> str:
     key = (data_dir / ".secret_key").read_text().strip()
-    conn = sqlite3.connect(data_dir / "movieclaw.db")
+    conn = sqlite3.connect(data_dir / "amby.db")
     try:
         row = conn.execute(
             "SELECT value_json FROM app_setting WHERE namespace='auth.session'"
@@ -235,7 +235,7 @@ DB_TIME = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}$")
 
 
 def db_snapshot(data_dir: Path) -> dict:
-    conn = sqlite3.connect(data_dir / "movieclaw.db")
+    conn = sqlite3.connect(data_dir / "amby.db")
     try:
         settings_rows = conn.execute(
             "SELECT namespace, value_json, CAST(created_at AS TEXT), CAST(updated_at AS TEXT) "
@@ -275,7 +275,7 @@ class ServerPair:
         self.py_port = free_port()
         self.go_port = free_port()
         self.procs: list[subprocess.Popen] = []
-        self.go_bin = work / "movieclaw"
+        self.go_bin = work / "amby"
 
     def start(self, secure_cookies: bool = False) -> None:
         env_go = {
@@ -283,11 +283,11 @@ class ServerPair:
             "HOME": os.environ.get("HOME", ""),
             "APP_HOST": "127.0.0.1",
             "APP_PORT": str(self.go_port),
-            "MOVIECLAW_DATA_DIR": str(self.go_data),
+            "AMBY_DATA_DIR": str(self.go_data),
             "SESSION_COOKIE_SECURE": "true" if secure_cookies else "false",
         }
         subprocess.run(
-            ["go", "build", "-o", str(self.go_bin), "./cmd/movieclaw"],
+            ["go", "build", "-o", str(self.go_bin), "./cmd/amby"],
             cwd=SERVER,
             check=True,
             env={**os.environ, "CGO_ENABLED": "0"},
@@ -304,8 +304,8 @@ class ServerPair:
         env_py = {
             **os.environ,
             "PYTHONPATH": str(REPO / "src"),
-            "MOVIECLAW_DATA_DIR": str(self.py_data),
-            "DATABASE_URL": "sqlite+aiosqlite:///" + str(self.py_data / "movieclaw.db"),
+            "AMBY_DATA_DIR": str(self.py_data),
+            "DATABASE_URL": "sqlite+aiosqlite:///" + str(self.py_data / "amby.db"),
             "SECRET_KEY_FILE": str(self.py_data / ".secret_key"),
             "MEDIA_DIR": str(self.py_data / "uploads"),
             "METADATA_DIR": str(self.py_data / "metadata"),
@@ -319,7 +319,7 @@ class ServerPair:
                 str(PYTHON),
                 "-m",
                 "uvicorn",
-                "movieclaw_api.app:create_app",
+                "amby_api.app:create_app",
                 "--factory",
                 "--host",
                 "127.0.0.1",
@@ -506,8 +506,8 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
         py_cookies=py_member,
         go_cookies=go_member,
     )
-    py_member_session = find_cookie(py_member_login["set_cookie"], "movieclaw_session")
-    go_member_session = find_cookie(go_member_login["set_cookie"], "movieclaw_session")
+    py_member_session = find_cookie(py_member_login["set_cookie"], "amby_session")
+    go_member_session = find_cookie(go_member_login["set_cookie"], "amby_session")
     both(
         "old-member-session-revoked",
         "GET",
@@ -515,8 +515,8 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
         py_cookies=[py_member_session] if py_member_session else [],
         go_cookies=[go_member_session] if go_member_session else [],
     )
-    py_switched_session = find_cookie(py_switch["set_cookie"], "movieclaw_session")
-    go_switched_session = find_cookie(go_switch["set_cookie"], "movieclaw_session")
+    py_switched_session = find_cookie(py_switch["set_cookie"], "amby_session")
+    go_switched_session = find_cookie(go_switch["set_cookie"], "amby_session")
     both(
         "switched-admin-me",
         "GET",
@@ -534,8 +534,8 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
         py_cookies=[py_switched_session] if py_switched_session else [],
         go_cookies=[go_switched_session] if go_switched_session else [],
     )
-    py_after = find_cookie(py_plain["set_cookie"], "movieclaw_session")
-    go_after = find_cookie(go_plain["set_cookie"], "movieclaw_session")
+    py_after = find_cookie(py_plain["set_cookie"], "amby_session")
+    go_after = find_cookie(go_plain["set_cookie"], "amby_session")
     both(
         "logged-out-session-rejected",
         "GET",
@@ -547,42 +547,42 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
     # Legacy itsdangerous session cookies signed with the shared session secret.
     secret = session_secret(pair.py_data)
     exp = int(time.time()) + 3600
-    legacy_admin = itsdangerous_sign(secret, "movieclaw.session.v1", {"u": "admin", "exp": exp})
+    legacy_admin = itsdangerous_sign(secret, "amby.session.v1", {"u": "admin", "exp": exp})
     legacy_member = itsdangerous_sign(
         secret,
-        "movieclaw.session.v1",
+        "amby.session.v1",
         {"k": "member", "mid": 1, "u": "viewer", "ver": 0, "exp": exp},
     )
     legacy_member_no_ver = itsdangerous_sign(
-        secret, "movieclaw.session.v1", {"k": "member", "mid": 1, "u": "viewer", "exp": exp}
+        secret, "amby.session.v1", {"k": "member", "mid": 1, "u": "viewer", "exp": exp}
     )
     both(
         "legacy-admin-cookie",
         "GET",
         "/api/v1/auth/me",
-        py_cookies=["movieclaw_session=" + legacy_admin],
-        go_cookies=["movieclaw_session=" + legacy_admin],
+        py_cookies=["amby_session=" + legacy_admin],
+        go_cookies=["amby_session=" + legacy_admin],
     )
     both(
         "legacy-member-cookie",
         "GET",
         "/api/v1/auth/me",
-        py_cookies=["movieclaw_session=" + legacy_member],
-        go_cookies=["movieclaw_session=" + legacy_member],
+        py_cookies=["amby_session=" + legacy_member],
+        go_cookies=["amby_session=" + legacy_member],
     )
     both(
         "legacy-member-missing-version",
         "GET",
         "/api/v1/auth/me",
-        py_cookies=["movieclaw_session=" + legacy_member_no_ver],
-        go_cookies=["movieclaw_session=" + legacy_member_no_ver],
+        py_cookies=["amby_session=" + legacy_member_no_ver],
+        go_cookies=["amby_session=" + legacy_member_no_ver],
     )
     both(
         "legacy-admin-libraries",
         "GET",
         "/api/v1/libraries",
-        py_cookies=["movieclaw_session=" + legacy_admin],
-        go_cookies=["movieclaw_session=" + legacy_admin],
+        py_cookies=["amby_session=" + legacy_admin],
+        go_cookies=["amby_session=" + legacy_admin],
     )
 
     # Locale update path writes auth.locale and exercises Python-style time
@@ -592,8 +592,8 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
         "GET",
         "/api/v1/auth/me",
         headers={"Accept-Language": "en"},
-        py_cookies=["movieclaw_session=" + legacy_admin],
-        go_cookies=["movieclaw_session=" + legacy_admin],
+        py_cookies=["amby_session=" + legacy_admin],
+        go_cookies=["amby_session=" + legacy_admin],
     )
 
     # Cross-database state check: shared settings, member preferences and
@@ -619,11 +619,11 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
         "/api/v1/auth/login",
         body=json.dumps({"username": "admin", "password": ADMIN_PASS}),
     )
-    go_session = find_cookie(go_bag_login["set_cookie"], "movieclaw_session")
-    go_bag = find_cookie(go_bag_login["set_cookie"], "movieclaw_accounts")
+    go_session = find_cookie(go_bag_login["set_cookie"], "amby_session")
+    go_bag = find_cookie(go_bag_login["set_cookie"], "amby_accounts")
     try:
         go_token = go_session.split("=", 1)[1]
-        go_accounts = URLSafeSerializer(secret, salt="movieclaw.accounts.v1").loads(
+        go_accounts = URLSafeSerializer(secret, salt="amby.accounts.v1").loads(
             go_bag.split("=", 1)[1]
         )
         if go_accounts != {"t": [go_token]}:
@@ -644,9 +644,9 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
         "/api/v1/auth/login",
         body=json.dumps({"username": "admin", "password": ADMIN_PASS}),
     )
-    live_go_admin = find_cookie(go_admin_login["set_cookie"], "movieclaw_session")
+    live_go_admin = find_cookie(go_admin_login["set_cookie"], "amby_session")
     live_admin_token = live_go_admin.split("=", 1)[1]
-    py_compressed_bag = URLSafeSerializer(secret, salt="movieclaw.accounts.v1").dumps(
+    py_compressed_bag = URLSafeSerializer(secret, salt="amby.accounts.v1").dumps(
         {"t": [live_admin_token, "mclaw_" + "x" * 43, "mclaw_" + "y" * 43]}
     )
     if not py_compressed_bag.startswith("."):
@@ -656,7 +656,7 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
         "POST",
         "/api/v1/auth/login",
         body=json.dumps({"username": "viewer", "password": MEMBER_PASS}),
-        cookies=["movieclaw_accounts=" + py_compressed_bag],
+        cookies=["amby_accounts=" + py_compressed_bag],
     )
     if go_member_login["status"] != 200:
         failures.append(
@@ -688,7 +688,7 @@ def run_scenarios(pair: ServerPair, secure_cookies: bool = False) -> tuple[list[
                 f"removed route {method} {concrete}: go returned "
                 f"{go_resp['status']} {go_resp['body'][:120]}"
             )
-        if go_resp["headers"].get("x-movieclaw-spec-hash") != "dc322d18334ee750":
+        if go_resp["headers"].get("x-amby-spec-hash") != "dc322d18334ee750":
             failures.append(f"removed route {method} {concrete}: missing spec hash header")
         py_resp = request(py, method, concrete)
         if py_resp["status"] == 404 and py_resp["body"] == '{"detail":"Not Found"}':
@@ -726,7 +726,7 @@ def main() -> int:
         print(f"missing virtualenv python at {PYTHON}", file=sys.stderr)
         return 2
 
-    work = Path(tempfile.mkdtemp(prefix="movieclaw-diff-"))
+    work = Path(tempfile.mkdtemp(prefix="amby-diff-"))
     pair = None
     all_results: list[dict] = []
     all_failures: list[str] = []

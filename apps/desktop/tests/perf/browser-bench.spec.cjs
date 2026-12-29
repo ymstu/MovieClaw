@@ -38,7 +38,7 @@ test('30 cold and warm page renders with actual HTTP and DOM', async ({ browser,
   for (let i = 0; i < samples; i++) {
     const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4179', viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
-    await page.addInitScript(() => { window.__MOVIECLAW_PERF_ENABLED__ = true; });
+    await page.addInitScript(() => { window.__AMBY_PERF_ENABLED__ = true; });
     const errors = []; page.on('pageerror', error => errors.push(error.name));
     const start = performance.now();
     await openDesktop(page, request);
@@ -52,7 +52,7 @@ test('30 cold and warm page renders with actual HTTP and DOM', async ({ browser,
     warm.push(performance.now() - warmStart);
     expect(errors).toEqual([]);
     if (i === samples - 1) {
-      report.telemetry = await page.evaluate(() => MovieClawPerf.snapshot());
+      report.telemetry = await page.evaluate(() => AmbyPerf.snapshot());
       await page.screenshot({ path: path.join(output, 'fixture-home.png') });
     }
     await context.close();

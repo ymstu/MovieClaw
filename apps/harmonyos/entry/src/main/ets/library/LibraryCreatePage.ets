@@ -3,7 +3,7 @@ import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { LibraryPayload, LibraryView, MediaKind } from '../api/Models';
 import { pickFolder } from '../common/FolderPicker';
 import { AppFooter } from '../common/AppFooter';
@@ -73,7 +73,7 @@ export struct LibraryCreatePage {
     this.getUIContext().getPromptAction().showToast({ message: message });
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -132,7 +132,7 @@ export struct LibraryCreatePage {
   }
 
   private async createLibrary(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }

@@ -16,9 +16,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-import movieclaw_api.api.routes.sites as sites_routes
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.site import (
+import amby_api.api.routes.sites as sites_routes
+from amby_api.core.config import get_settings
+from amby_api.schemas.site import (
     PROXY_FORBIDDEN_REQUEST_HEADERS,
     join_proxy_url,
     proxy_base_url,
@@ -27,8 +27,8 @@ from movieclaw_api.schemas.site import (
     sanitize_proxy_headers,
     sanitize_proxy_response_headers,
 )
-from movieclaw_tracker import load_all_sites
-from movieclaw_tracker.registry import get_site_config
+from amby_tracker import load_all_sites
+from amby_tracker.registry import get_site_config
 
 load_all_sites()  # 纯函数部分要用注册表里的真实站点配置（mteam/hdsky）
 
@@ -72,8 +72,8 @@ def test_proxy_path_error_rejects(path: str) -> None:
 
 
 def test_proxy_same_origin_guards_host() -> None:
-    from movieclaw_api.schemas.site import join_proxy_url as join
-    from movieclaw_api.schemas.site import proxy_same_origin
+    from amby_api.schemas.site import join_proxy_url as join
+    from amby_api.schemas.site import proxy_same_origin
 
     base = "https://hdsky.me"
     assert proxy_same_origin(base, join(base, "attendance.php")) is True
@@ -193,9 +193,9 @@ def client(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sites_routes, "verify_site", _fake_verify)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -284,7 +284,7 @@ def test_proxy_request_does_not_follow_redirects(client, monkeypatch) -> None:
     站点客户端默认跟随跳转，x-api-key 又挂在客户端的默认头上；站点若有开放重定向，
     跟到外站就会把 key 带出去（httpx 跨域跳转只剥 Authorization / Cookie）。
     这里用真的站点客户端（只把传输层换成内存桩）验证，而不是只看传参。"""
-    from movieclaw_tracker.http import HttpClient
+    from amby_tracker.http import HttpClient
 
     seen: list[httpx.Request] = []
 
@@ -339,7 +339,7 @@ def test_proxy_request_rejects_bad_path_and_unknown_site(client) -> None:
 
 
 def test_proxy_request_site_unavailable_conflict(client, monkeypatch) -> None:
-    from movieclaw_api.services.site_access import SiteUnavailableError
+    from amby_api.services.site_access import SiteUnavailableError
 
     class _NoAccess:
         async def get(self, site_id: str) -> Any:

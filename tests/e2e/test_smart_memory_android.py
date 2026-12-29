@@ -27,7 +27,7 @@ PORT = os.environ.get("MC_TEST_PORT", "8831")
 API = f"http://127.0.0.1:{PORT}"
 APP_SERVER = f"http://10.0.2.2:{PORT}"
 ADB = os.environ.get("ADB", str(Path.home() / "Library/Android/sdk/platform-tools/adb"))
-PACKAGE = "io.movieclaw.android"
+PACKAGE = "io.amby.android"
 ADMIN = ("android-memory", "isolated-android-test")
 SHOTS = Path(os.environ.get("MC_SHOT_DIR", "/tmp/smart-memory-shots"))
 

@@ -1,4 +1,4 @@
-module github.com/movieclaw/movieclaw/server
+module github.com/amby/amby/server
 
 go 1.25.0
 

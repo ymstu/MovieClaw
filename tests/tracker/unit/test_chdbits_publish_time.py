@@ -7,10 +7,10 @@ from unittest.mock import MagicMock
 
 from parsel import Selector
 
-from movieclaw_tracker import load_all_sites
-from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
-from movieclaw_tracker.registry import get_site_config
-from movieclaw_tracker.selectors import NexusPHPSelectors
+from amby_tracker import load_all_sites
+from amby_tracker.frameworks.nexusphp import NexusPHPSite
+from amby_tracker.registry import get_site_config
+from amby_tracker.selectors import NexusPHPSelectors
 
 
 def test_chdbits_publish_time_is_converted_to_naive_utc() -> None:

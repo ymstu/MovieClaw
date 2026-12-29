@@ -16,8 +16,8 @@ pytestmark = pytest.mark.integration
 
 
 async def _seed(database_url, root):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Library, LibraryFile, MediaItem, MediaMetadata, utcnow
+    from amby_db.engine import Database
+    from amby_db.models import Library, LibraryFile, MediaItem, MediaMetadata, utcnow
 
     database = Database(database_url)
     try:
@@ -68,8 +68,8 @@ async def _seed(database_url, root):
 
 
 async def _subscribe(database_url, item_id, member_id):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Subscription
+    from amby_db.engine import Database
+    from amby_db.models import Subscription
 
     database = Database(database_url)
     try:
@@ -91,8 +91,8 @@ async def _subscribe(database_url, item_id, member_id):
 
 
 async def _owner(database_url, subscription_id):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Subscription
+    from amby_db.engine import Database
+    from amby_db.models import Subscription
 
     database = Database(database_url)
     try:

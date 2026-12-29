@@ -12,8 +12,8 @@ from datetime import date
 
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.collections import (
+from amby_api.core.config import get_settings
+from amby_api.services.library.collections import (
     count_members,
     effective_rules,
     ensure_builtin_collections,
@@ -22,10 +22,10 @@ from movieclaw_api.services.library.collections import (
     rules_to_filter,
     visible_collections,
 )
-from movieclaw_api.services.library.items import LibraryFilter, build_library_wall
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.library.items import LibraryFilter, build_library_wall
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     Collection,
     CollectionItem,
     FileSource,
@@ -36,7 +36,7 @@ from movieclaw_db.models import (
     PlaybackState,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _ME = 0
 

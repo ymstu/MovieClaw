@@ -64,15 +64,15 @@ Mac 布局测试使用 `NSHostingView` 测实际视图尺寸，允许 AppKit 不
 
 ## 重跑
 
-Web：设置 `MOVIECLAW_API_PROXY_TARGET` 后运行 `pnpm --filter web dev --port 3019`。为测试环境提供 `E2E_WEB_URL`、`MC_TEST_USERNAME`、`MC_TEST_PASSWORD`，可选 `E2E_SHOT_DIR`，执行：
+Web：设置 `AMBY_API_PROXY_TARGET` 后运行 `pnpm --filter web dev --port 3019`。为测试环境提供 `E2E_WEB_URL`、`MC_TEST_USERNAME`、`MC_TEST_PASSWORD`，可选 `E2E_SHOT_DIR`，执行：
 
 ```sh
 python -m pytest -m integration tests/e2e/test_genre_cards_browser.py
 node --test apps/web/test/genre-labels.test.mjs apps/web/test/home-rows.test.mjs
 ```
 
-Apple：在 `apps/apple` 执行 `xcodegen generate`，选择已安装模拟器。通过 `TEST_RUNNER_MC_TEST_SERVER`、`TEST_RUNNER_MC_TEST_USERNAME`、`TEST_RUNNER_MC_TEST_PASSWORD` 转发凭据，可选 `TEST_RUNNER_MC_SHOT_DIR` 保存截图。对 `MovieClaw` scheme 运行 `MovieClawUITests/GenreCardsUITests` 和 `MovieClawTests/HomeRowsTests`；对 `MovieClawTV` scheme 运行 `MovieClawTVUITests/TVGenreCardsUITests`。未提供联调环境时新增 UI 用例跳过。测试使用已有电影、剧集及各至少两个类型的片库，不写入服务端偏好或媒体数据。
+Apple：在 `apps/apple` 执行 `xcodegen generate`，选择已安装模拟器。通过 `TEST_RUNNER_MC_TEST_SERVER`、`TEST_RUNNER_MC_TEST_USERNAME`、`TEST_RUNNER_MC_TEST_PASSWORD` 转发凭据，可选 `TEST_RUNNER_MC_SHOT_DIR` 保存截图。对 `Amby` scheme 运行 `AmbyUITests/GenreCardsUITests` 和 `AmbyTests/HomeRowsTests`；对 `AmbyTV` scheme 运行 `AmbyTVUITests/TVGenreCardsUITests`。未提供联调环境时新增 UI 用例跳过。测试使用已有电影、剧集及各至少两个类型的片库，不写入服务端偏好或媒体数据。
 
 验收截图与同图比较页保存在本次任务的 `genre-implementation` 可视化附件目录，Xcode 结果包保存在 `/tmp/genre-cinema/`。所有凭据通过临时环境传入，没有写入仓库。
 
-Mac：对 `MovieClawMac` scheme 运行单元测试（含 `GenreCardLayoutTests`），再在测试 App 中直连片库检查两种类型入口、悬停、筛选墙、返回和横向滚动。
+Mac：对 `AmbyMac` scheme 运行单元测试（含 `GenreCardLayoutTests`），再在测试 App 中直连片库检查两种类型入口、悬停、筛选墙、返回和横向滚动。

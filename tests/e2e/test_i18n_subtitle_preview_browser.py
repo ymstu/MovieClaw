@@ -148,7 +148,7 @@ def test_preview_and_calibration_in_both_languages(stack, browser, tmp_path):
         dialog.get_by_text(re.compile("^Calibration complete .*offset -2.00 seconds"))
     ).to_be_visible(timeout=60_000)
     expect(dialog.get_by_text("00:00:01.000", exact=True)).to_be_visible()
-    from movieclaw_api.services.subtitle_gen.extract import parse_events
+    from amby_api.services.subtitle_gen.extract import parse_events
 
     assert parse_events(external.read_text(), "srt") == parse_events(reference.read_text(), "srt")
     assert hashlib.sha256(video.read_bytes()).hexdigest() == original_hash

@@ -16,10 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
 )
 
 // infoUnlessQuiet 打一行过程提示；--quiet 下静默。只用于进度与成功提示——
@@ -227,7 +227,7 @@ func Job(client *api.Client, jobID string, waitTimeout time.Duration, quiet bool
 		}
 		hint := fmt.Sprintf("执行 mclaw jobs show %s 查看详情", jobID)
 		if hasHandoffAction(errObj.Get("actions")) {
-			hint += "；也可以交给 MovieClaw Agent 处理"
+			hint += "；也可以交给 Amby Agent 处理"
 		}
 		return clierr.Newf(clierr.TaskFailed, "%s", message).WithHint("%s", hint)
 	}

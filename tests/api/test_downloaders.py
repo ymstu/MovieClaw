@@ -17,17 +17,17 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-import movieclaw_api.services.downloader_config as downloader_service
-import movieclaw_db.repositories.downloader_repo as downloader_repo
-from movieclaw_api.core.config import get_settings
-from movieclaw_downloader import (
+import amby_api.services.downloader_config as downloader_service
+import amby_db.repositories.downloader_repo as downloader_repo
+from amby_api.core.config import get_settings
+from amby_downloader import (
     DownloaderConnectError,
     DownloaderInfo,
     TorrentBrief,
     TorrentFile,
     TorrentStatus,
 )
-from movieclaw_downloader.models import DownloaderConfig
+from amby_downloader.models import DownloaderConfig
 
 # 假下载器行为开关：url 含 "unreachable" 时模拟连不上
 _UNREACHABLE_MARK = "unreachable"
@@ -90,13 +90,13 @@ def _downloader_app(tmp_path, monkeypatch):
     _fake_statuses.clear()
     _delete_calls.clear()
     monkeypatch.setattr(downloader_service, "create_downloader", _FakeDownloader)
-    import movieclaw_api.services.download_tasks as download_tasks_service
+    import amby_api.services.download_tasks as download_tasks_service
 
     monkeypatch.setattr(download_tasks_service, "create_downloader", _FakeDownloader)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 本文件只测下载器配置业务，登录鉴权用依赖覆盖绕过（鉴权本身在 test_auth 覆盖）
@@ -253,8 +253,8 @@ def test_verification_settles_after_probe_or_cleanup_failure(
 
 @pytest.mark.parametrize("stage", ["read", "probe", "close", "write", "committed"])
 def test_cancelled_verification_records_failure(client, monkeypatch, stage) -> None:
-    from movieclaw_api.api.routes import downloaders
-    from movieclaw_db.models.site_credential import ConfigStatus
+    from amby_api.api.routes import downloaders
+    from amby_db.models.site_credential import ConfigStatus
 
     c, _ = client
     started = asyncio.Event()
@@ -323,7 +323,7 @@ def test_cancelled_verification_records_failure(client, monkeypatch, stage) -> N
 
 
 def test_restart_recovers_interrupted_verification(downloader_app, monkeypatch) -> None:
-    from movieclaw_api.api.routes import downloaders
+    from amby_api.api.routes import downloaders
 
     with TestClient(downloader_app) as c:
         with monkeypatch.context() as patch:
@@ -363,7 +363,7 @@ def test_restart_recovers_interrupted_verification(downloader_app, monkeypatch) 
 
 
 def test_late_verification_cannot_overwrite_edited_config(client, monkeypatch) -> None:
-    from movieclaw_api.api.routes import downloaders
+    from amby_api.api.routes import downloaders
 
     c, _ = client
     queued = []
@@ -467,8 +467,8 @@ def test_list_returns_all(client) -> None:
 
 def test_task_center_aggregates_live_downloads_and_subscription_context(client) -> None:
     """只返回活跃/仍待入库任务，并为订阅任务补齐媒体身份、海报与季集上下文。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -585,7 +585,7 @@ def test_task_center_aggregates_live_downloads_and_subscription_context(client) 
                     torrent_title="Missing.Show.S01E02",
                     units=[[1, 2]],
                     quality={"resolution": "1080p", "media_source": "WEB-DL"},
-                    owned_by_movieclaw=True,
+                    owned_by_amby=True,
                     hit_and_run=False,
                     status=DownloadAttemptStatus.ACTIVE,
                     last_progress_at=utcnow() - timedelta(minutes=16),
@@ -667,9 +667,9 @@ def test_task_center_aggregates_live_downloads_and_subscription_context(client) 
 def test_task_view_keeps_remux_and_media_source_orthogonal() -> None:
     """Remux 与片源是两个字段：原盘直封的片源仍是 UHD Blu-ray，两者都要带回。
 
-    （enrich 侧就这么分：REMUX 是封装方式不是片源，见 movieclaw_enrich.vocab）
+    （enrich 侧就这么分：REMUX 是封装方式不是片源，见 amby_enrich.vocab）
     """
-    from movieclaw_api.services.download_tasks import _task_dict
+    from amby_api.services.download_tasks import _task_dict
 
     view = _task_dict(
         task_id="qb:abcd",
@@ -694,8 +694,8 @@ def test_task_view_keeps_remux_and_media_source_orthogonal() -> None:
 
 def test_task_center_manual_task_links_site_torrent_page(client) -> None:
     """手动下载锚定了站点种子 ID 时，任务中心带回站点身份与种子详情页。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         Library,
         ManualDownloadIntent,
         MediaItem,
@@ -835,8 +835,8 @@ def test_task_center_keeps_full_unit_coverage_during_partial_ingest(client) -> N
     工单过滤 units，E01 一入库就从"覆盖剧集"里消失（显示成 E02–E10）；前端
     又只能靠"有没有入库 Job"猜整体状态，把 19% 的下载显示成"入库完成"。
     """
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -943,8 +943,8 @@ def test_task_center_marks_content_missing_units(client) -> None:
 
     内容核验的结论必须一路透到卡片：关联保留，那一集标成 content_missing。
     """
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -1050,8 +1050,8 @@ def test_task_center_reports_upgrade_progress_as_replacement(client) -> None:
     的**前提**而不是成果。判据只能是工单 info_hash 是否已被升级流程改指本
     种子（upgrade.py 确认升级时才改写），未替换的集必须全为 False。
     """
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -1184,8 +1184,8 @@ def test_task_center_predicts_watch_rule_transfer_target(client) -> None:
     落点口径必须与真正投递一致（同走 resolve_save_path），否则会出现"卡片说
     好、投递却挂"的漂移。
     """
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         ImportWatch,
         Library,
@@ -1272,8 +1272,8 @@ def test_task_center_predicts_watch_rule_transfer_target(client) -> None:
 
 def test_task_center_plan_reports_inplace_and_no_library(client) -> None:
     """没有监听规则=原地下载进库（无搬运步骤）；库无根路径=根本不会自动入库。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         Library,
         MediaItem,
@@ -1375,8 +1375,8 @@ def test_task_center_plan_routes_unpinned_subscription(client, monkeypatch) -> N
 
     任务中心是轮询接口：条目还没刮削档案时只按本地事实兜底默认库，不打 TMDB。
     """
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         ImportWatch,
         Library,
@@ -1411,7 +1411,7 @@ def test_task_center_plan_routes_unpinned_subscription(client, monkeypatch) -> N
         tmdb_calls.append("called")
         raise RuntimeError("任务中心轮询不应请求 TMDB")
 
-    monkeypatch.setattr("movieclaw_api.services.media_discover.get_tmdb_client", _no_tmdb)
+    monkeypatch.setattr("amby_api.services.media_discover.get_tmdb_client", _no_tmdb)
 
     async def seed() -> None:
         async with get_database().session() as session:
@@ -1521,8 +1521,8 @@ def test_task_center_mixed_upgrade_does_not_count_gap_units_as_replaced(client) 
     替换"——而它其实连下都没下完。判据必须再叠一条：该集要在 attempt 创建前
     就已入库，才可能是这次洗版的替换对象（与 upgrade.py 认定洗版目标同源）。
     """
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -1627,8 +1627,8 @@ def test_task_center_mixed_upgrade_does_not_count_gap_units_as_replaced(client) 
 
 def test_task_center_marks_gap_download_units_as_not_replaced(client) -> None:
     """补缺下载的工单 hash 从投递起就等于本种子，绝不能被读成"已替换"。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -1708,8 +1708,8 @@ def test_task_center_marks_gap_download_units_as_not_replaced(client) -> None:
 
 def test_task_center_hides_completed_attempt_after_wanted_is_imported(client) -> None:
     """入库关闭工单后，继续保种的任务不能永久显示成“等待入库”。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -1771,8 +1771,8 @@ def test_task_center_hides_completed_attempt_after_wanted_is_imported(client) ->
 
 def test_immediate_replacement_rejects_ambiguous_shared_info_hash(client) -> None:
     """同一 hash 关联多个订阅时应返回可读错误，不能 scalar_one 直接 500。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -1835,8 +1835,8 @@ def test_immediate_replacement_rejects_ambiguous_shared_info_hash(client) -> Non
 
 def test_task_center_can_request_immediate_replacement(client, monkeypatch) -> None:
     """15 分钟提醒后的“立即换种”只受理后台搜索，旧工单保持 grabbed。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -1882,7 +1882,7 @@ def test_task_center_can_request_immediate_replacement(client, monkeypatch) -> N
                 torrent_title="Swap.2026.1080p.WEB-DL",
                 units=[[0, 0]],
                 quality={"resolution": "1080p", "media_source": "WEB-DL"},
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 hit_and_run=False,
                 status=DownloadAttemptStatus.ACTIVE,
                 last_progress_at=utcnow() - timedelta(minutes=16),
@@ -1898,7 +1898,7 @@ def test_task_center_can_request_immediate_replacement(client, monkeypatch) -> N
         searched.append((attempt_id, force))
         return False
 
-    import movieclaw_api.services.subscription as subscription_services
+    import amby_api.services.subscription as subscription_services
 
     monkeypatch.setattr(subscription_services, "run_replacement_search", fake_search)
     response = c.post(
@@ -1961,8 +1961,8 @@ def test_delete_download_task_targets_downloader_and_keeps_files_by_default(clie
 
 def test_cancelled_season_task_becomes_external_then_disappears_after_delete(client) -> None:
     """取消季后不再合成订阅任务；下载器任务可见为外部，手删后彻底消失。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -2058,8 +2058,8 @@ def test_deleting_subscription_task_requeues_wanted_immediately(client) -> None:
     确认消失才退回，期间任务中心多出一条"已投递记录仍在，但下载器中找不到任务"
     的待办、订阅页提示"种子已不在下载器中"——刚删完就被追问要处理。
     """
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_db.engine import get_database
+    from amby_db.models import (
         ActivityType,
         DownloadAttemptStatus,
         MediaItem,
@@ -2168,9 +2168,9 @@ def test_landing_notice_is_attached_to_task_and_cleared_by_user_delete(client) -
     "等待入库"，用户不知道该信谁、该做什么；删掉任务后红灯还常亮，attempt 又
     因 completed 被巡检当成死种去换源。
     """
-    from movieclaw_api.services.system_notice import upsert_notice
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.system_notice import upsert_notice
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,
@@ -2180,7 +2180,7 @@ def test_landing_notice_is_attached_to_task_and_cleared_by_user_delete(client) -
         WantedStatus,
         utcnow,
     )
-    from movieclaw_db.models.system_notice import NoticeSeverity, NoticeStatus, SystemNotice
+    from amby_db.models.system_notice import NoticeSeverity, NoticeStatus, SystemNotice
 
     c, _ = client
     downloader_id = c.post("/api/v1/downloaders", json=_PAYLOAD).json()["data"]["id"]
@@ -2234,7 +2234,7 @@ def test_landing_notice_is_attached_to_task_and_cleared_by_user_delete(client) -
                 severity=NoticeSeverity.ERROR,
                 source="subscription",
                 title="「Landed.Nowhere.S01」下载完成但无法入库",
-                message="「Landed.Nowhere.S01」已下载完成，但 movieclaw 在 /download/剧集 看不到它",
+                message="「Landed.Nowhere.S01」已下载完成，但 amby 在 /download/剧集 看不到它",
                 payload={"subscription_id": subscription.id, "info_hash": info_hash},
             )
             ids["wanted"] = wanted.id
@@ -2310,8 +2310,8 @@ def test_delete_download_task_can_remove_data_files(client) -> None:
 
 def test_deleted_manual_download_does_not_reappear_as_missing(client) -> None:
     """删掉手动任务时同步清锚，不能幽灵般重现或留下 90 天孤儿行。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Library, ManualDownloadIntent, MediaItem
+    from amby_db.engine import get_database
+    from amby_db.models import Library, ManualDownloadIntent, MediaItem
 
     c, _ = client
     downloader_id = c.post("/api/v1/downloaders", json=_PAYLOAD).json()["data"]["id"]
@@ -2367,8 +2367,8 @@ def test_deleted_manual_download_does_not_reappear_as_missing(client) -> None:
 
 def test_completed_manual_download_is_reconciled_after_inplace_library_scan(client) -> None:
     """历史原地下载已逐文件入账后，刷新任务中心会回收残留身份锚。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Library, LibraryFile, ManualDownloadIntent, MediaItem
+    from amby_db.engine import get_database
+    from amby_db.models import Library, LibraryFile, ManualDownloadIntent, MediaItem
 
     c, _ = client
     c.post(
@@ -2448,8 +2448,8 @@ def test_completed_manual_download_is_reconciled_after_inplace_library_scan(clie
 
 def test_completed_tv_pack_waits_until_every_new_video_is_in_library(client) -> None:
     """旧集和部分新集不能误证整包完成；全部视频入账前继续展示。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Library, LibraryFile, ManualDownloadIntent, MediaItem
+    from amby_db.engine import get_database
+    from amby_db.models import Library, LibraryFile, ManualDownloadIntent, MediaItem
 
     c, _ = client
     c.post("/api/v1/downloaders", json=_PAYLOAD)
@@ -2712,9 +2712,9 @@ def test_season_pack_is_kept_after_local_release_until_every_unit_lands(client) 
 
     只有下载器确认下完、名下的集都入库了，最后一个文件腾空时才删；删的时候不说成用户操作。
     """
-    from movieclaw_api.services.remove_source import after_local_released
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.remove_source import after_local_released
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         DownloadFileSource,
         MediaItem,
@@ -2725,7 +2725,7 @@ def test_season_pack_is_kept_after_local_release_until_every_unit_lands(client) 
         WantedStatus,
         utcnow,
     )
-    from movieclaw_sdk.events import LocalReleased
+    from amby_sdk.events import LocalReleased
 
     c, _ = client
     downloader_id = c.post("/api/v1/downloaders", json=_PAYLOAD).json()["data"]["id"]
@@ -2776,7 +2776,7 @@ def test_season_pack_is_kept_after_local_release_until_every_unit_lands(client) 
                 info_hash=info_hash,
                 units=[[1, 1], [1, 2], [1, 3]],
                 status=DownloadAttemptStatus.ACTIVE,
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 last_progress_at=utcnow(),
             )
             session.add(attempt)
@@ -2848,9 +2848,9 @@ def test_season_pack_is_kept_after_local_release_until_every_unit_lands(client) 
 
 def test_release_sweep_cleans_up_deferred_download_tasks_after_local_release(client) -> None:
     """腾空那一刻因未干完而保留的任务，之后由 drive_release_sweep 兜底重判清理（issue #1422）。"""
-    from movieclaw_api.services.drives import release as drive_release
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.drives import release as drive_release
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         DownloadFileSource,
         FileSource,
@@ -2921,7 +2921,7 @@ def test_release_sweep_cleans_up_deferred_download_tasks_after_local_release(cli
                 info_hash=h_pack,
                 units=[[1, 1], [1, 2]],
                 status=DownloadAttemptStatus.ACTIVE,
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 last_progress_at=utcnow(),
             )
             a_hnr = SubscriptionDownloadAttempt(
@@ -2930,7 +2930,7 @@ def test_release_sweep_cleans_up_deferred_download_tasks_after_local_release(cli
                 info_hash=h_hnr,
                 units=[[1, 3]],
                 status=DownloadAttemptStatus.IMPORTED,
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 hit_and_run=True,
                 last_progress_at=utcnow(),
             )
@@ -2940,7 +2940,7 @@ def test_release_sweep_cleans_up_deferred_download_tasks_after_local_release(cli
                 info_hash=h_local,
                 units=[[1, 4], [1, 5]],
                 status=DownloadAttemptStatus.IMPORTED,
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 last_progress_at=utcnow(),
             )
             a_foreign = SubscriptionDownloadAttempt(
@@ -2949,7 +2949,7 @@ def test_release_sweep_cleans_up_deferred_download_tasks_after_local_release(cli
                 info_hash=h_foreign,
                 units=[[1, 6]],
                 status=DownloadAttemptStatus.IMPORTED,
-                owned_by_movieclaw=False,
+                owned_by_amby=False,
                 last_progress_at=utcnow(),
             )
             session.add_all([a_pack, a_hnr, a_local, a_foreign])
@@ -3112,13 +3112,13 @@ def test_inplace_same_folder_episodes_scan_release_and_sweep_e2e(
     """端到端复现 #1422：同名目录 3 集单集种子 → 扫描入账 → 逐集腾空 → 巡检兜底全清。"""
     from pathlib import Path
 
-    import movieclaw_api.services.library.scan as scan_mod
-    from movieclaw_api.services import acquisition_ingest
-    from movieclaw_api.services.drives import release as drive_release
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_api.services.remove_source import after_local_released
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    import amby_api.services.library.scan as scan_mod
+    from amby_api.services import acquisition_ingest
+    from amby_api.services.drives import release as drive_release
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_api.services.remove_source import after_local_released
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         DownloadFileSource,
         Library,
@@ -3129,7 +3129,7 @@ def test_inplace_same_folder_episodes_scan_release_and_sweep_e2e(
         SubscriptionDownloadAttempt,
         utcnow,
     )
-    from movieclaw_sdk.events import LocalReleased
+    from amby_sdk.events import LocalReleased
 
     c, _ = client
     monkeypatch.setattr(scan_mod, "NEW_FILE_QUIET_SECONDS", 0)
@@ -3167,7 +3167,7 @@ def test_inplace_same_folder_episodes_scan_release_and_sweep_e2e(
                         download_name=shared_name,
                         units=[[1, ep]],
                         status=DownloadAttemptStatus.IMPORTED,
-                        owned_by_movieclaw=True,
+                        owned_by_amby=True,
                         last_progress_at=utcnow(),
                     )
                 )
@@ -3273,9 +3273,9 @@ def test_release_sweep_skips_unreachable_downloader_and_resolves_notice_on_recov
     client,
 ) -> None:
     """巡检中某台下载器读列表异常跳过不影响其余台；删种失败告警在下次补删成功后自动消退。"""
-    from movieclaw_api.services.drives import release as drive_release
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services.drives import release as drive_release
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         DownloaderClient,
         DownloadFileSource,
@@ -3350,7 +3350,7 @@ def test_release_sweep_skips_unreachable_downloader_and_resolves_notice_on_recov
                         info_hash=h_broken,
                         units=[[1, 1]],
                         status=DownloadAttemptStatus.IMPORTED,
-                        owned_by_movieclaw=True,
+                        owned_by_amby=True,
                         last_progress_at=now,
                     ),
                     SubscriptionDownloadAttempt(
@@ -3359,7 +3359,7 @@ def test_release_sweep_skips_unreachable_downloader_and_resolves_notice_on_recov
                         info_hash=h_retry,
                         units=[[1, 2]],
                         status=DownloadAttemptStatus.IMPORTED,
-                        owned_by_movieclaw=True,
+                        owned_by_amby=True,
                         last_progress_at=now,
                     ),
                     DownloadFileSource(
@@ -3423,10 +3423,10 @@ def test_release_sweep_skips_unreachable_downloader_and_resolves_notice_on_recov
 
 def test_task_center_rescue_texts_follow_reader_language(client) -> None:
     """换源解释与清理原因：中文原文落库，任务中心按请求语言渲染。"""
-    from movieclaw_api.i18n.stored import reference
-    from movieclaw_api.services.subscription.attempt_notes import set_note
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.i18n.stored import reference
+    from amby_api.services.subscription.attempt_notes import set_note
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DownloadAttemptStatus,
         MediaItem,
         RuleSet,

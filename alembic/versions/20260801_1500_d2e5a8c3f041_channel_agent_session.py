@@ -2,7 +2,7 @@
 
 微信通道对话接入 Web「最近会话」:每个绑定账号持有一个当前 Agent 会话 id,
 转录复用 agent_session 体系,/reset 清空后下条消息新建。设计背景见
-movieclaw_db.models.channel_account 模块头。
+amby_db.models.channel_account 模块头。
 
 Revision ID: d2e5a8c3f041
 Revises: c1d4f7a2b930

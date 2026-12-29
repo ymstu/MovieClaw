@@ -1,7 +1,7 @@
 import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { DiscoveryFilterOptionsView, DiscoveryGenreView, MediaKind } from '../api/Models';
 
 /**
@@ -210,7 +210,7 @@ export class DiscoverGenreCatalog {
   }
 
   /** 拉取失败返回 null（其他维度照常可用）；命中缓存或已在途时复用同一次请求 */
-  static async load(api: MovieClawApi, mediaType: string): Promise<DiscoveryGenreView[] | null> {
+  static async load(api: AmbyApi, mediaType: string): Promise<DiscoveryGenreView[] | null> {
     const hit: DiscoveryGenreView[] | undefined = DiscoverGenreCatalog.cache.get(mediaType);
     if (hit !== undefined) {
       return hit;
@@ -227,7 +227,7 @@ export class DiscoverGenreCatalog {
     return genres;
   }
 
-  private static async fetch(api: MovieClawApi,
+  private static async fetch(api: AmbyApi,
     mediaType: string): Promise<DiscoveryGenreView[] | null> {
     try {
       const options: DiscoveryFilterOptionsView = await api.discoverFilterOptions(mediaType as MediaKind);
@@ -266,7 +266,7 @@ export struct DiscoverFilterSheet {
   }
 
   private async loadGenres(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.genres = [];
       this.genresFailed = true;

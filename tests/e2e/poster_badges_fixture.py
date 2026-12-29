@@ -165,8 +165,8 @@ async def seed(
     member_id: int = 0,
 ) -> dict[str, int]:
     """把上面的片单写进台账（条目 + 档案 + 海报 + 文件 + 观看状态），返回 {key: 条目 id}。"""
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_db.engine import Database
+    from amby_db.models import (
         FileSource,
         LibraryFile,
         MediaItem,
@@ -175,7 +175,7 @@ async def seed(
         PlaybackState,
         utcnow,
     )
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.repositories.library_repo import LibraryRepository
 
     database = Database(database_url)
     ids: dict[str, int] = {}

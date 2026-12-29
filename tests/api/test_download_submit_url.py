@@ -19,20 +19,20 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-import movieclaw_api.services.downloader_config as downloader_config_service
-import movieclaw_api.services.torrent_submit as torrent_submit_service
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.keys import HOST_OPS
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.host_ops import OpsError
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import ManualDownloadIntent, MediaItem
-from movieclaw_downloader import DownloaderInfo
-from movieclaw_downloader.models import DownloadRequest, SubmitResult
-from movieclaw_downloader.torrent import compute_info_hash, parse_magnet_info_hash
-from movieclaw_kernel import Entry, plugin
-from movieclaw_media.models import MediaKind
-from movieclaw_net import EgressConfig, ProxyMode, apply_egress_config, get_egress_config
+import amby_api.services.downloader_config as downloader_config_service
+import amby_api.services.torrent_submit as torrent_submit_service
+from amby_api.core.config import get_settings
+from amby_api.plugins.keys import HOST_OPS
+from amby_api.services import durable_events
+from amby_api.services.host_ops import OpsError
+from amby_db.engine import get_database
+from amby_db.models import ManualDownloadIntent, MediaItem
+from amby_downloader import DownloaderInfo
+from amby_downloader.models import DownloadRequest, SubmitResult
+from amby_downloader.torrent import compute_info_hash, parse_magnet_info_hash
+from amby_kernel import Entry, plugin
+from amby_media.models import MediaKind
+from amby_net import EgressConfig, ProxyMode, apply_egress_config, get_egress_config
 
 # 最小合法 bencode .torrent（name=demo.mkv, length=123, piece length=16384）
 _VALID_TORRENT_BYTES = (
@@ -109,9 +109,9 @@ def client(tmp_path, monkeypatch):
     prev_egress = get_egress_config()
     apply_egress_config(EgressConfig())
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -140,8 +140,8 @@ def test_submit_url_magnet_hex_base32_and_idempotent(client) -> None:
     req1 = _TrackingDownloader.captured[-1]
     assert req1.magnet == magnet_hex
     assert req1.torrent_bytes is None
-    assert req1.category == "movieclaw"
-    assert req1.tags == ["movieclaw-direct"]
+    assert req1.category == "amby"
+    assert req1.tags == ["amby-direct"]
 
     # 同一 BTIH 用 base32 再次提交：命中幂等 already_exists=True
     magnet_b32 = f"magnet:?xt=urn:btih:{_BASE32_HASH}"
@@ -377,7 +377,7 @@ def test_submit_url_http_torrent_valid_and_redirect(client, monkeypatch) -> None
         json={
             "url": "https://mikan.example.com/start.torrent",
             "category": "anime",
-            "tags": ["mikan-rss", "movieclaw-direct"],
+            "tags": ["mikan-rss", "amby-direct"],
         },
     )
     assert r.status_code == 200, r.text
@@ -389,7 +389,7 @@ def test_submit_url_http_torrent_valid_and_redirect(client, monkeypatch) -> None
     assert sent.torrent_bytes == _VALID_TORRENT_BYTES
     assert sent.magnet is None
     assert sent.category == "anime"
-    assert sent.tags == ["movieclaw-direct", "mikan-rss"]
+    assert sent.tags == ["amby-direct", "mikan-rss"]
 
 
 def test_submit_url_rejects_non_bencode_oversize_and_redirect_loop(client, monkeypatch) -> None:
@@ -686,7 +686,7 @@ def test_submit_url_ssrf_or_bencode_rejection_leaves_no_db_writes(
         await self._session.refresh(item)
         return item
 
-    from movieclaw_api.services.media_library import MediaLibraryService
+    from amby_api.services.media_library import MediaLibraryService
 
     monkeypatch.setattr(MediaLibraryService, "ensure_media_item", committing_ensure)
 
@@ -789,7 +789,7 @@ def test_submit_url_auto_route_anchors_manual_download_intent(client, monkeypatc
         await self._session.flush()
         return item
 
-    from movieclaw_api.services.media_library import MediaLibraryService
+    from amby_api.services.media_library import MediaLibraryService
 
     monkeypatch.setattr(MediaLibraryService, "ensure_media_item", fake_ensure)
 
@@ -808,7 +808,7 @@ def test_submit_url_auto_route_anchors_manual_download_intent(client, monkeypatc
     data = r.json()["data"]
     assert data["save_path"] == "/downloads/电视剧"
     assert _TrackingDownloader.captured[-1].save_path == "/downloads/电视剧"
-    assert _TrackingDownloader.captured[-1].category == "movieclaw"
+    assert _TrackingDownloader.captured[-1].category == "amby"
     assert "plugin:mikan-subscribe" in _TrackingDownloader.captured[-1].tags
 
     async def _load_intent() -> ManualDownloadIntent | None:
@@ -864,7 +864,7 @@ def test_submit_url_library_with_tmdb_anchors_and_save_path_mapping_guard(
         await self._session.flush()
         return item
 
-    from movieclaw_api.services.media_library import MediaLibraryService
+    from amby_api.services.media_library import MediaLibraryService
 
     monkeypatch.setattr(MediaLibraryService, "ensure_media_item", fake_ensure)
 
@@ -907,14 +907,14 @@ def test_submit_url_library_with_tmdb_anchors_and_save_path_mapping_guard(
 
 
 def test_submit_url_auth_and_host_ops(tmp_path, monkeypatch) -> None:
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.settings.store import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.settings.store import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'auth.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "0" * 32)
     get_settings.cache_clear()
@@ -928,8 +928,8 @@ def test_submit_url_auth_and_host_ops(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(downloader_config_service, "create_downloader", _TrackingDownloader)
     monkeypatch.setattr(torrent_submit_service, "create_downloader", _TrackingDownloader)
 
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.media_library import MediaLibraryService
+    from amby_api.app import create_app
+    from amby_api.services.media_library import MediaLibraryService
 
     async def fake_ensure(self, kind: MediaKind, tmdb_id: int, extra_aliases=None):
         item = MediaItem(
@@ -954,7 +954,7 @@ def test_submit_url_auth_and_host_ops(tmp_path, monkeypatch) -> None:
             json={"username": "admin", "password": "AdminPass123!"},
         )
         assert r_setup.status_code == 200, r_setup.text
-        admin_cookie = c.cookies.get("movieclaw_session")
+        admin_cookie = c.cookies.get("amby_session")
         assert admin_cookie
         c.cookies.clear()
 
@@ -968,7 +968,7 @@ def test_submit_url_auth_and_host_ops(tmp_path, monkeypatch) -> None:
         # 管理员签发 API Token
         r_tok = c.post(
             "/api/v1/auth/tokens",
-            cookies={"movieclaw_session": admin_cookie},
+            cookies={"amby_session": admin_cookie},
             json={"name": "ops-test"},
         )
         assert r_tok.status_code == 200, r_tok.text
@@ -992,7 +992,7 @@ def test_submit_url_auth_and_host_ops(tmp_path, monkeypatch) -> None:
             json={"username": "kid", "password": "MemberPass123!"},
         )
         assert r_login.status_code == 200, r_login.text
-        member_cookie = {"movieclaw_session": c.cookies.get("movieclaw_session")}
+        member_cookie = {"amby_session": c.cookies.get("amby_session")}
         c.cookies.clear()
 
         # 普通成员（即使有 allow_direct_download）调 submit-url 必须 403

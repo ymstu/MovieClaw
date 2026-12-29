@@ -13,9 +13,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import jf_login
-from movieclaw_api import events
-from movieclaw_api.services.playback import watch
-from movieclaw_jellyfin.ids import episode_guid, item_guid, season_guid
+from amby_api import events
+from amby_api.services.playback import watch
+from amby_jellyfin.ids import episode_guid, item_guid, season_guid
 
 TICKS_PER_MS = 10_000
 RUNTIME_MS = 47 * 60 * 1000  # 播种剧集单集时长

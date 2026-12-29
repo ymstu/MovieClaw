@@ -19,7 +19,7 @@
 
 ## 2. 读者语言
 
-唯一入口 `movieclaw_api/i18n/content.py`：
+唯一入口 `amby_api/i18n/content.py`：
 
 ```python
 READER_TMDB_LANGUAGE = {"zh-Hans": "zh-CN", "en": "en-US"}
@@ -104,7 +104,7 @@ def display_genres(kind, names, ids, scrape_language) -> list[str]
   语言用已有的 `labels.language_name()`（TMDB 的 `cn` 归到粤语）。与筛选面板、订阅页同一套名字，
   中文读者因此会看到两处小变化：「中国香港」→「香港」、「汉语普通话」→「中文」；
 - **视频类型**：`media.videoKinds.*` 五个消息键（预告片 / 先导预告 / 片段 / 花絮 / 幕后）；
-- 删除 `movieclaw_media/service.py` 里写死的 `_COUNTRY_NAMES`、`_LANGUAGE_NAMES` 与 `_VIDEO_KINDS` 中文值。
+- 删除 `amby_media/service.py` 里写死的 `_COUNTRY_NAMES`、`_LANGUAGE_NAMES` 与 `_VIDEO_KINDS` 中文值。
 
 ## 6. 顺带修的搜索词问题（主语言或界面不是中文时才发作）
 

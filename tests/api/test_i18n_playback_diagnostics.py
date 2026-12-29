@@ -1,11 +1,11 @@
-"""Playback diagnostics translate MovieClaw's own sentences and pass third-party text through."""
+"""Playback diagnostics translate Amby's own sentences and pass third-party text through."""
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value, source_render
-from movieclaw_api.services.playback.hwprobe import BACKEND_LABELS, _explain_failure
-from movieclaw_api.services.playback.qoe import REASON_LABELS, SOURCE_CLASS_LABELS, _label
-from movieclaw_api.services.playback.remote_worker import RemoteWorkerUnavailable
-from movieclaw_api.services.playback.session import _remote_job_failure_message
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value, source_render
+from amby_api.services.playback.hwprobe import BACKEND_LABELS, _explain_failure
+from amby_api.services.playback.qoe import REASON_LABELS, SOURCE_CLASS_LABELS, _label
+from amby_api.services.playback.remote_worker import RemoteWorkerUnavailable
+from amby_api.services.playback.session import _remote_job_failure_message
 
 
 def test_hardware_probe_explanations_render_per_reader():

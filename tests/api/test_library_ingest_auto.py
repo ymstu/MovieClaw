@@ -18,17 +18,17 @@ import pytest_asyncio
 from sqlmodel import select
 from tests.api.test_library_ingest import _stub_unit
 
-import movieclaw_api.services.library.ingest as ingest_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services import acquisition_ingest
-from movieclaw_api.services.import_watch_config import (
+import amby_api.services.library.ingest as ingest_mod
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services import acquisition_ingest
+from amby_api.services.import_watch_config import (
     ImportWatchConfigService,
     resolve_dispatch_rule,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ImportWatch,
     IngestEntry,
     IngestStatus,
@@ -36,7 +36,7 @@ from movieclaw_db.models import (
     MediaItem,
     MediaMetadata,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _FAKE_SPEC = SimpleNamespace(
     resolution="1080p",
@@ -155,8 +155,8 @@ async def test_auto_dir_routes_by_match_rules(db, tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_auto_claimed_entry_uses_pinned_library(db, tmp_path, monkeypatch):
     """订阅认领的条目沿用定格库：即使收藏范围会把它路由去别处。"""
-    from movieclaw_db.models import RuleSet, Subscription, WantedItem, WantedStatus
-    from movieclaw_downloader import TorrentBrief
+    from amby_db.models import RuleSet, Subscription, WantedItem, WantedStatus
+    from amby_downloader import TorrentBrief
 
     tv_root, anime_root, watch = tmp_path / "tv", tmp_path / "anime", tmp_path / "watch"
     watch.mkdir()
@@ -315,7 +315,7 @@ async def test_resolve_dispatch_rule_prefers_library_rule_then_auto(db, tmp_path
 
 def test_runtime_doubt_thresholds() -> None:
     """两个条件都要满足才算存疑——只用一个都分不开"版本差异"与"认错片"。"""
-    from movieclaw_media.models import MediaKind
+    from amby_media.models import MediaKind
 
     doubt = ingest_mod.runtime_doubt
 
@@ -335,7 +335,7 @@ def test_runtime_doubt_thresholds() -> None:
 
 def test_runtime_doubt_needs_evidence_and_is_movie_only() -> None:
     """证据不足不判；剧集不判（单集时长噪音太大，开了就是噪音源）。"""
-    from movieclaw_media.models import MediaKind
+    from amby_media.models import MediaKind
 
     doubt = ingest_mod.runtime_doubt
 
@@ -351,8 +351,8 @@ async def test_subscription_claimed_movie_records_runtime_doubt(db, tmp_path, mo
     订阅认领会短路整条名称识别链，连带跳过 resolve.py 上的佐证/反证机器——
     这条体检补的就是被跳过的那一次。shadow 阶段只留台账不点灯。
     """
-    from movieclaw_db.models import RuleSet, Subscription, WantedItem, WantedStatus
-    from movieclaw_downloader import TorrentBrief
+    from amby_db.models import RuleSet, Subscription, WantedItem, WantedStatus
+    from amby_downloader import TorrentBrief
 
     movie_root, watch = tmp_path / "movie", tmp_path / "watch2"
     watch.mkdir()
@@ -433,8 +433,8 @@ async def test_subscription_claimed_movie_records_runtime_doubt(db, tmp_path, mo
 @pytest.mark.asyncio
 async def test_extras_in_a_movie_folder_are_not_flagged(db, tmp_path, monkeypatch):
     """只体检主视频：电影目录里的花絮/预告时长天生对不上正片，逐个判就是噪音源。"""
-    from movieclaw_db.models import RuleSet, Subscription, WantedItem, WantedStatus
-    from movieclaw_downloader import TorrentBrief
+    from amby_db.models import RuleSet, Subscription, WantedItem, WantedStatus
+    from amby_downloader import TorrentBrief
 
     movie_root, watch = tmp_path / "movie3", tmp_path / "watch3"
     watch.mkdir()

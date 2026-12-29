@@ -2,7 +2,7 @@
 
 A truncated synopsis on a detail page can now take focus and open a full-screen reading view. Episode synopses get the same view from the long-press menu, and playback gains several reliability fixes.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.12.4. Install the corresponding TestFlight build. This GitHub release contains notes only.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.12.4. Install the corresponding TestFlight build. This GitHub release contains notes only.
 
 ### Highlights
 
@@ -18,7 +18,7 @@ Long-press an episode and choose **Full Overview** to read an episode synopsis b
 
 The GitHub release contains release notes only. Installation requires the corresponding TestFlight build.
 
-Full changes: [tvos-v0.12.4 → tvos-v0.12.6](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.4...tvos-v0.12.6).
+Full changes: [tvos-v0.12.4 → tvos-v0.12.6](https://github.com/amby/Amby/compare/tvos-v0.12.4...tvos-v0.12.6).
 
 ---
 
@@ -28,7 +28,7 @@ Full changes: [tvos-v0.12.4 → tvos-v0.12.6](https://github.com/movieclaw/Movie
 
 详情页里被截断的简介现在可以接住焦点，并打开全屏阅读页。分集简介也能从长按菜单打开同一套阅读页；播放还修正了几处可靠性问题。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.12.4 相同。请安装对应的 TestFlight 构建。这个 GitHub Release 只有说明。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.12.4 相同。请安装对应的 TestFlight 构建。这个 GitHub Release 只有说明。
 
 ### 本版亮点
 
@@ -44,4 +44,4 @@ Full changes: [tvos-v0.12.4 → tvos-v0.12.6](https://github.com/movieclaw/Movie
 
 这个 GitHub Release 只有更新说明；安装需要对应的 TestFlight 构建。
 
-完整改动：[tvos-v0.12.4 → tvos-v0.12.6](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.4...tvos-v0.12.6)。
+完整改动：[tvos-v0.12.4 → tvos-v0.12.6](https://github.com/amby/Amby/compare/tvos-v0.12.4...tvos-v0.12.6)。

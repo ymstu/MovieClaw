@@ -24,7 +24,7 @@
 ```
 
 ```sh
-NEXT_DIST_DIR=.next-companion MOVIECLAW_API_PROXY_TARGET=http://127.0.0.1:18831 pnpm exec next dev --port 3093
+NEXT_DIST_DIR=.next-companion AMBY_API_PROXY_TARGET=http://127.0.0.1:18831 pnpm exec next dev --port 3093
 ```
 
 然后从仓库根目录运行：
@@ -35,4 +35,4 @@ NEXT_DIST_DIR=.next-companion MOVIECLAW_API_PROXY_TARGET=http://127.0.0.1:18831 
 
 覆盖桌面 Chromium、iPhone Safari 内核和减少动态效果：发送、工具执行、完成、历史重载、长时间安静等待与低频眨眼、主动停止、错误表情静止、重新输入和可见性恢复。验证有无宠物时输入区尺寸一致，并保存页面截图供人工检查透明边缘、裁切和落脚位置。
 
-2026-10-14 验收结果：8 项相关单元测试、3 个浏览器端到端场景、TypeScript 检查、修改组件 lint 和 Next 生产构建通过。人工检查桌面玻璃输入框和 iPhone Safari 的透明边缘及脚底位置。截图与结果保存于 `/tmp/movieclaw-web-companion/`。本地预览为隔离测试环境，地址 `http://localhost:3093/new`；该预览不连接正式片库或模型。
+2026-10-14 验收结果：8 项相关单元测试、3 个浏览器端到端场景、TypeScript 检查、修改组件 lint 和 Next 生产构建通过。人工检查桌面玻璃输入框和 iPhone Safari 的透明边缘及脚底位置。截图与结果保存于 `/tmp/amby-web-companion/`。本地预览为隔离测试环境，地址 `http://localhost:3093/new`；该预览不连接正式片库或模型。

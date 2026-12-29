@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/pyjson"
 )
 
 const (
@@ -79,7 +79,7 @@ func (a *App) readWebPortState() (int, string, *int) {
 		}
 	}
 	if source != "setting" {
-		if envPort, ok := parsePortValue(os.Getenv("MOVIECLAW_WEB_PORT")); ok {
+		if envPort, ok := parsePortValue(os.Getenv("AMBY_WEB_PORT")); ok {
 			port = envPort
 			source = "env"
 		}
@@ -97,7 +97,7 @@ func (a *App) readWebPortState() (int, string, *int) {
 func (a *App) appConfigView(r *http.Request) appConfigView {
 	port, source, rejected := a.readWebPortState()
 	resetTarget := appWebPortDefault
-	if envPort, ok := parsePortValue(os.Getenv("MOVIECLAW_WEB_PORT")); ok {
+	if envPort, ok := parsePortValue(os.Getenv("AMBY_WEB_PORT")); ok {
 		resetTarget = envPort
 	}
 	return appConfigView{
@@ -107,7 +107,7 @@ func (a *App) appConfigView(r *http.Request) appConfigView {
 		WebPortDefault:  appWebPortDefault,
 		WebPortReset:    resetTarget,
 		WebPortRejected: rejected,
-		WebPortConfig:   os.Getenv("MOVIECLAW_CODE_SOURCE") != "",
+		WebPortConfig:   os.Getenv("AMBY_CODE_SOURCE") != "",
 	}
 }
 
@@ -192,7 +192,7 @@ func (a *App) handleAppPortPut(w http.ResponseWriter, r *http.Request) {
 		v := int(n)
 		port = &v
 	}
-	if os.Getenv("MOVIECLAW_CODE_SOURCE") == "" {
+	if os.Getenv("AMBY_CODE_SOURCE") == "" {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.appConfig.portUnsupported", nil))
 		return
 	}

@@ -4,8 +4,8 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
-from movieclaw_db.models import MediaItem, SiteTorrent, Subscription, TorrentSource, WantedItem
-from movieclaw_matcher.smart import SmartPolicy
+from amby_db.models import MediaItem, SiteTorrent, Subscription, TorrentSource, WantedItem
+from amby_matcher.smart import SmartPolicy
 
 
 async def seed_old_release(session):

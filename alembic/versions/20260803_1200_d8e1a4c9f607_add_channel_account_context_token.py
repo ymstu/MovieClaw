@@ -3,7 +3,7 @@
 微信主动推送修复:iLink 网关的发送接口必须绑定会话,会话令牌只随入站消息
 下发,而订阅投递/入库完成这类主动推送没有对应的入站消息。这里把最近一次
 入站的令牌持久化下来供推送复用。设计背景见
-movieclaw_db.models.channel_account 模块头。
+amby_db.models.channel_account 模块头。
 
 Revision ID: d8e1a4c9f607
 Revises: c7d0f3b8e596

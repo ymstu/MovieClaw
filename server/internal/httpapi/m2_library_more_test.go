@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func testDBNow() string {
@@ -232,7 +232,7 @@ func TestLibraryRecycleListRestorePurge(t *testing.T) {
 		t.Fatal(err)
 	}
 	itemID := insertTmdbItem(t, app, 1, "Trashed Movie", 2019)
-	trashDir := filepath.Join(root, ".movieclaw-trash")
+	trashDir := filepath.Join(root, ".amby-trash")
 	if err := os.MkdirAll(trashDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

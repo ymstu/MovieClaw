@@ -13,11 +13,11 @@ from datetime import timedelta
 import pytest
 import pytest_asyncio
 
-import movieclaw_api.services.download_progress as progress_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.download_progress as progress_mod
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     MediaItem,
     RuleSet,
@@ -144,7 +144,7 @@ async def test_trial_open_target_uses_upgrade_semantics(db):
 async def test_replacement_targets_resolve_for_upgrade_attempt(db):
     """换源候选评估的目标工单：洗版 attempt 解析到 imported 行（否则死掉的
     洗版源永远投不出替代源）。"""
-    from movieclaw_api.services.subscription.replacement import _current_attempt_wanted
+    from amby_api.services.subscription.replacement import _current_attempt_wanted
 
     _sub, attempt_id, wanted_id = await _seed(db)
     async with db.session() as session:
@@ -156,7 +156,7 @@ async def test_replacement_targets_resolve_for_upgrade_attempt(db):
 @pytest.mark.asyncio
 async def test_dispatch_filters_units_with_in_flight_upgrade(db):
     """投递前复查：已有在途洗版 attempt 的单元被剔除（并发防线）。"""
-    from movieclaw_api.services.subscription.dispatch import _filter_upgrade_in_flight
+    from amby_api.services.subscription.dispatch import _filter_upgrade_in_flight
 
     sub_id, _attempt_id, wanted_id = await _seed(db)
     async with db.session() as session:
@@ -185,7 +185,7 @@ async def test_dispatch_filters_units_with_in_flight_upgrade(db):
 async def test_task_center_relations_associate_upgrade_attempt(db):
     """任务中心的下载任务关联：洗版 attempt 按「attempt 单元 ∩ 已入库工单」
     关联到订阅——否则洗版种子被当成外部任务，不按影片分组（真实教训）。"""
-    from movieclaw_api.services.download_tasks import _relations
+    from amby_api.services.download_tasks import _relations
 
     sub_id, _attempt_id, _wanted_id = await _seed(db)
     async with db.session() as session:
@@ -213,7 +213,7 @@ async def test_task_center_relations_skip_completed_download_attempt(db):
     """守护既有边界：普通缺口下载的 COMPLETED attempt（单元已入库、做种中）
     不得借「已入库单元」关联复活成业务任务——否则每个做种种子永远挂在
     任务中心。已入库单元关联只对 purpose=upgrade 开放。"""
-    from movieclaw_api.services.download_tasks import _relations
+    from amby_api.services.download_tasks import _relations
 
     sub_id, attempt_id, _wanted_id = await _seed(db)
     async with db.session() as session:
@@ -282,7 +282,7 @@ async def test_observe_keeps_completed_upgrade_awaiting_verification(
 @pytest.mark.asyncio
 async def test_observe_keeps_completed_upgrade_while_ingest_job_pending(db, monkeypatch):
     """该种子的入库作业还在排队/执行：不抢在入库验证之前收尾。"""
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     _sub, attempt_id, wanted_id = await _seed(db)
     await _complete_upgrade(

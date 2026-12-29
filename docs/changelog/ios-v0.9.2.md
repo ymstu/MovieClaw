@@ -2,7 +2,7 @@
 
 The player now skips ads by itself and learns which shows you skip the intro on. You can also change the playback speed, and the app finds your server on the network more often. There was no iPhone and iPad 0.9.1.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.9.0. Remembering intros needs Server 0.41.0. Install from TestFlight, or sideload the unsigned IPA from https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.9.2.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.9.0. Remembering intros needs Server 0.41.0. Install from TestFlight, or sideload the unsigned IPA from https://github.com/amby/Amby/releases/tag/ios-v0.9.2.
 
 ### Highlights
 
@@ -35,7 +35,7 @@ There was no way to speed up a slow scene or a talk show except holding the scre
 
 - In torrent search results, flinging to the end bounced back before the bottom, so the last results couldn't be reached.
 
-Full changes: [ios-v0.9.0 → ios-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/ios-v0.9.0...ios-v0.9.2).
+Full changes: [ios-v0.9.0 → ios-v0.9.2](https://github.com/amby/Amby/compare/ios-v0.9.0...ios-v0.9.2).
 
 ---
 
@@ -45,7 +45,7 @@ Full changes: [ios-v0.9.0 → ios-v0.9.2](https://github.com/movieclaw/MovieClaw
 
 播放器现在会自动跳过广告，也会记住你在哪些剧里跳过片头。还可以调播放速度，App 在局域网里也更容易找到服务器。iPhone 与 iPad 没有 0.9.1 这一版。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.9.0 相同。记住片头需要服务器 0.41.0。从 TestFlight 安装，或从 https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.9.2 下载未签名 IPA 侧载。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.9.0 相同。记住片头需要服务器 0.41.0。从 TestFlight 安装，或从 https://github.com/amby/Amby/releases/tag/ios-v0.9.2 下载未签名 IPA 侧载。
 
 ### 本版亮点
 
@@ -78,4 +78,4 @@ Full changes: [ios-v0.9.0 → ios-v0.9.2](https://github.com/movieclaw/MovieClaw
 
 - 种子搜索结果甩到底时会弹回、最后几条看不到的问题已修复。
 
-完整改动：[ios-v0.9.0 → ios-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/ios-v0.9.0...ios-v0.9.2)。
+完整改动：[ios-v0.9.0 → ios-v0.9.2](https://github.com/amby/Amby/compare/ios-v0.9.0...ios-v0.9.2)。

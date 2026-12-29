@@ -26,7 +26,7 @@ test("渐进加载只选择媒体分片，保留鉴权、Range 和取消信号",
 
 test("半成品不能用于估计线路带宽，完整缓存分片仍可采样", () => {
   assert.equal(isPartialSegmentResponse(new Response(null, {
-    headers: { "X-MovieClaw-Partial-Segment": "1" },
+    headers: { "X-Amby-Partial-Segment": "1" },
   })), true);
   assert.equal(isPartialSegmentResponse(new Response(null)), false);
   assert.equal(isPartialSegmentResponse(undefined), false);

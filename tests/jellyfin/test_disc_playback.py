@@ -14,14 +14,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import AUTH_HEADER, jf_login
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.bluray import disc_playlist_record, read_main_playlist
-from movieclaw_api.services.playback import session as session_mod
-from movieclaw_api.services.playback.ffmpeg_args import TranscodeCommand
-from movieclaw_api.services.playback.session import get_session_manager, reset_session_manager
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, LibraryFile, MediaItem
-from movieclaw_jellyfin.ids import item_guid, library_guid, media_source_guid
+from amby_api.core.config import get_settings
+from amby_api.services.library.bluray import disc_playlist_record, read_main_playlist
+from amby_api.services.playback import session as session_mod
+from amby_api.services.playback.ffmpeg_args import TranscodeCommand
+from amby_api.services.playback.session import get_session_manager, reset_session_manager
+from amby_db.engine import get_database
+from amby_db.models import FileSource, LibraryFile, MediaItem
+from amby_jellyfin.ids import item_guid, library_guid, media_source_guid
 
 FAKE_FFMPEG = """
 import sys, time, pathlib
@@ -63,7 +63,7 @@ def _make_disc(root: Path, name: str, clips: list[tuple[str, int, int]]) -> Path
 @pytest.fixture
 def transcode_env(tmp_path, monkeypatch):
     """假 ffmpeg + 独立转码目录：master.m3u8 用例只验 HTTP 形态。"""
-    monkeypatch.setenv("MOVIECLAW_TRANSCODE_DIR", str(tmp_path / "transcodes"))
+    monkeypatch.setenv("AMBY_TRANSCODE_DIR", str(tmp_path / "transcodes"))
     get_settings.cache_clear()
     reset_session_manager()
     calls: list[dict] = []

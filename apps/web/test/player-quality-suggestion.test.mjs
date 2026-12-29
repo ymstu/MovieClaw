@@ -1,4 +1,4 @@
-// 换低画质的提示：用例逐条照搬 iOS 的 PlaybackRoutingTests（MovieClawTests/PlaybackRoutingTests.swift），
+// 换低画质的提示：用例逐条照搬 iOS 的 PlaybackRoutingTests（AmbyTests/PlaybackRoutingTests.swift），
 // 两端同一套判据，改一边就要改另一边。
 import assert from "node:assert/strict";
 import test from "node:test";

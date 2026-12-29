@@ -21,20 +21,20 @@ from pathlib import Path
 
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.api.deps import require_admin, require_login
-from movieclaw_api.app import create_app
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.llm_config import _runtime_router
-from movieclaw_api.services.subtitle_gen import sync, tasks, translate
-from movieclaw_api.settings import init_setting_store, reset_setting_store
-from movieclaw_db.crypto import init_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, JobStatus, Library, LibraryFile
-from movieclaw_db.repositories.llm_provider_repo import LlmProviderRepository
-from movieclaw_media.models import MediaKind
+from amby_api.api.deps import require_admin, require_login
+from amby_api.app import create_app
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_api.services.auth import Principal
+from amby_api.services.llm_config import _runtime_router
+from amby_api.services.subtitle_gen import sync, tasks, translate
+from amby_api.settings import init_setting_store, reset_setting_store
+from amby_db.crypto import init_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, JobStatus, Library, LibraryFile
+from amby_db.repositories.llm_provider_repo import LlmProviderRepository
+from amby_media.models import MediaKind
 
 
 class _StrictRateLimitProxy:

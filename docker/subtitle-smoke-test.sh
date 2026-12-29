@@ -7,7 +7,7 @@
 # 覆盖字体、动态库、语言包、影片内封字幕抽取和进程调用链。
 set -eu
 
-SECONV="${MOVIECLAW_SECONV_PATH:-/opt/movieclaw/seconv/seconv}"
+SECONV="${AMBY_SECONV_PATH:-/opt/amby/seconv/seconv}"
 EXPECTED_LANGUAGES="eng chi_sim chi_tra jpn kor fra deu spa ita por rus"
 
 fail() {
@@ -51,14 +51,14 @@ for language in $EXPECTED_LANGUAGES; do
         || fail "Tesseract 缺少语言包：$language"
 done
 
-probe_dir="$(mktemp -d /tmp/movieclaw-subtitle-smoke.XXXXXX)" \
+probe_dir="$(mktemp -d /tmp/amby-subtitle-smoke.XXXXXX)" \
     || fail "无法创建临时目录"
 trap 'rm -rf "$probe_dir"' EXIT INT TERM
 
 printf '%s\n' \
     '1' \
     '00:00:01,000 --> 00:00:04,000' \
-    'MOVIECLAW OCR TEST 2026' \
+    'AMBY OCR TEST 2026' \
     > "$probe_dir/source.srt"
 mkdir -p "$probe_dir/pgs" "$probe_dir/ocr"
 
@@ -74,7 +74,7 @@ fi
 [ -s "$probe_dir/pgs/source.sup" ] || fail "seconv 未生成测试 PGS"
 
 # 不能只把刚生成的 SUP 直接送回 seconv：真实任务会先从 MKV 等影片容器抽轨。
-# 这里封装再抽出，并让 ffprobe 确认轨道类型，覆盖 MovieClaw 的完整底层链路。
+# 这里封装再抽出，并让 ffprobe 确认轨道类型，覆盖 Amby 的完整底层链路。
 if ! ffmpeg -loglevel error \
     -i "$probe_dir/pgs/source.sup" \
     -map 0:s:0 -c:s copy \
@@ -108,7 +108,7 @@ if ! "$SECONV" "$probe_dir/extracted.sup" subrip \
     fail "PGS → SRT 实际转换失败"
 fi
 [ -s "$probe_dir/ocr/extracted.srt" ] || fail "PGS OCR 未生成 SRT"
-grep -Fq "MOVIECLAW OCR TEST 2026" "$probe_dir/ocr/extracted.srt" \
+grep -Fq "AMBY OCR TEST 2026" "$probe_dir/ocr/extracted.srt" \
     || fail "PGS OCR 结果内容不符合预期"
 
 echo "字幕运行时自检通过：linux/$runtime_arch · seconv · ffmpeg · Tesseract（11 种语言）"

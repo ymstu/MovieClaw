@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.playback.limits import (
+from amby_api.services.playback.limits import (
     _QUOTA_FALLBACK_BYTES,
     auto_quota_bytes,
     auto_transcode_concurrency,
@@ -39,7 +39,7 @@ def test_software_transcode_scales_with_cores(cores: int, expected: int) -> None
 
 def test_quota_is_a_quarter_of_free_space_clamped(tmp_path, monkeypatch) -> None:
     """配额 = 剩余空间的四分之一，钳在 2–100 GB——盘越紧张配额越收缩。"""
-    from movieclaw_api.services.playback import limits
+    from amby_api.services.playback import limits
 
     def fake_usage(free: int):
         return lambda _p: type("U", (), {"total": 0, "used": 0, "free": free})()
@@ -56,7 +56,7 @@ def test_quota_is_a_quarter_of_free_space_clamped(tmp_path, monkeypatch) -> None
 
 def test_quota_falls_back_when_disk_unreadable(tmp_path, monkeypatch) -> None:
     """statfs 失败（目录被卸载等）回退保守默认值，而不是放开不限。"""
-    from movieclaw_api.services.playback import limits
+    from amby_api.services.playback import limits
 
     def boom(_p):
         raise OSError("statfs 失败")

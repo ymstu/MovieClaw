@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "title": "MovieClaw Go rewrite 4C8G performance baseline criteria",
+  "title": "Amby Go rewrite 4C8G performance baseline criteria",
   "target": {
     "cpu_vcpu": 4,
     "memory_gb": 8,

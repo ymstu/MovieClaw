@@ -4,7 +4,7 @@
 > 安装时不跑 pip」。源起：115 存储后端插件（[cloud-storage-115.md](cloud-storage-115.md)）要用带本机代码的加密库，
 > 纯 Python 随包携带装不下。
 > 关联：[plugin-phase3.md](plugin-phase3.md)（插件包、批准、进程外运行、路径授权）、
-> 统一网络出口 `movieclaw_net`（代理、镜像）。
+> 统一网络出口 `amby_net`（代理、镜像）。
 
 ## 0. 结论
 
@@ -48,7 +48,7 @@ lock = "requirements.lock"     # 包内路径；pip 的 requirements 格式，�
 - 「含本机代码」单独标出：纯 Python 与本机代码在能力上没有区别（都在插件进程里、都能做插件能做的一切），但本机代码
   更难审查，管理员应当知道。
 - 命令行、Agent 安装插件走同一个批准（危险操作，逐次确认），批准页的依赖信息同样输出；不能跳过。
-- 随应用提供的官方插件（`src/movieclaw_plugins/`）的依赖仍写在主程序的 `pyproject.toml`，不走这里。
+- 随应用提供的官方插件（`src/amby_plugins/`）的依赖仍写在主程序的 `pyproject.toml`，不走这里。
 
 ## 3. 安装
 
@@ -102,7 +102,7 @@ lock = "requirements.lock"     # 包内路径；pip 的 requirements 格式，�
 
 | PR | 内容 |
 |---|---|
-| #887 | 清单 `[dependencies]`、锁文件校验与生成（`movieclaw_sdk.deps`、`check_plugin.py --lock`）、发版附带 `host-constraints.txt` |
+| #887 | 清单 `[dependencies]`、锁文件校验与生成（`amby_sdk.deps`、`check_plugin.py --lock`）、发版附带 `host-constraints.txt` |
 | #890 | 批准页 / 接口 / 命令行列出依赖；授权按锁文件哈希记录；升级时改锁重问；`plugin dev --allow-dependencies` |
 | #891 | 安装、加载、启动补装、失败与重试、设置 → 网络的包索引地址 |
 
@@ -119,5 +119,5 @@ lock = "requirements.lock"     # 包内路径；pip 的 requirements 格式，�
   重新批准即重试。启动时依赖没就绪的（换了 Python 版本、目录被删）不挂载，后台补装后挂载；补装失败在插件页显示原因与
   「重试安装依赖」（`app.plugins.packages.retry-dependencies`）。
 - 依赖目录名 `<锁文件哈希前 16 位>-<解释器标签>-<平台标签>`（如 `…-cp312-manylinux_2_36_x86_64`）；隔离运行时复制到
-  `/tmp/movieclaw-plugins/deps/` 供非特权用户读取。
+  `/tmp/amby-plugins/deps/` 供非特权用户读取。
 

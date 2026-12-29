@@ -3,13 +3,13 @@
 
 from __future__ import annotations
 
-from movieclaw_api.services.library.chapters import (
+from amby_api.services.library.chapters import (
     chapter_image_map,
     effective_chapters,
     synth_count,
     synthesize_chapters,
 )
-from movieclaw_api.services.media_probe import (
+from amby_api.services.media_probe import (
     _parse_probe,
     normalize_chapter_title,
     parse_chapters,

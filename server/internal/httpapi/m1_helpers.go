@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func nowUTC() time.Time { return time.Now().UTC() }
@@ -119,7 +119,7 @@ func httpBaseURL(r *http.Request) string {
 	return fallback
 }
 
-// jellyfinLocalAddress mirrors movieclaw_jellyfin _local_address: the
+// jellyfinLocalAddress mirrors amby_jellyfin _local_address: the
 // published URL wins, otherwise echo the first forwarded scheme/host without
 // extra validation (matching the reference compatibility layer).
 func jellyfinLocalAddress(r *http.Request, published string) string {
@@ -142,7 +142,7 @@ func jellyfinLocalAddress(r *http.Request, published string) string {
 	return scheme + "://" + host
 }
 
-// jellyfinReportedVersion mirrors movieclaw_jellyfin.identity.reported_version.
+// jellyfinReportedVersion mirrors amby_jellyfin.identity.reported_version.
 func jellyfinReportedVersion(r *http.Request) string {
 	client, _, _, _, _ := parseJFAuthorization(r.Header.Get("Authorization"))
 	if client == "" {

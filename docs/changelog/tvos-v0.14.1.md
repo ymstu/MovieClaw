@@ -2,7 +2,7 @@
 
 Cast cards in local and NFO libraries can now open every title by that actor in the same library, even when no online person page exists.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.13.0. The new actor-filtered wall requires Server 0.48.0 or later. Install this update through TestFlight when the build finishes processing.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.13.0. The new actor-filtered wall requires Server 0.48.0 or later. Install this update through TestFlight when the build finishes processing.
 
 ### Highlights
 
@@ -12,7 +12,7 @@ On an item detail page, focus an actor who has no online person page and press t
 
 Compared with the latest TestFlight build, 0.13.0 (202611111752).
 
-Thanks to @Migflyway. Full changes: [tvos-v0.13.0 → tvos-v0.14.1](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.13.0...tvos-v0.14.1).
+Thanks to @Migflyway. Full changes: [tvos-v0.13.0 → tvos-v0.14.1](https://github.com/amby/Amby/compare/tvos-v0.13.0...tvos-v0.14.1).
 
 ---
 
@@ -22,7 +22,7 @@ Thanks to @Migflyway. Full changes: [tvos-v0.13.0 → tvos-v0.14.1](https://gith
 
 本地库和 NFO 库里的演员卡现在也能打开这位演员在同一媒体库中的全部作品，不再依赖在线影人页。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.13.0 相同。新的演员筛选海报墙需要服务器 0.48.0 或更新版本。构建处理完成后，通过 TestFlight 安装这一更新。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.13.0 相同。新的演员筛选海报墙需要服务器 0.48.0 或更新版本。构建处理完成后，通过 TestFlight 安装这一更新。
 
 ### 本版亮点
 
@@ -32,4 +32,4 @@ Thanks to @Migflyway. Full changes: [tvos-v0.13.0 → tvos-v0.14.1](https://gith
 
 对比最新 TestFlight 构建 0.13.0（202611111752）。
 
-感谢 @Migflyway。完整改动：[tvos-v0.13.0 → tvos-v0.14.1](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.13.0...tvos-v0.14.1)。
+感谢 @Migflyway。完整改动：[tvos-v0.13.0 → tvos-v0.14.1](https://github.com/amby/Amby/compare/tvos-v0.13.0...tvos-v0.14.1)。

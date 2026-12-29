@@ -307,7 +307,7 @@ def test_english_bilingual_generation_and_localized_job_history(stack, browser, 
     assert job["input_data"]["target_language"] == "eng"
     assert job["input_data"]["secondary_language"] == "chs"
     product = entry / job["result"]["filename"]
-    from movieclaw_api.services.subtitle_gen.extract import parse_events
+    from amby_api.services.subtitle_gen.extract import parse_events
 
     result = parse_events(product.read_text(), product.name, preserve_linebreaks=True)
     original_events = parse_events(original[1], source.name)
@@ -396,7 +396,7 @@ def test_english_bilingual_generation_and_localized_job_history(stack, browser, 
     response = handoff.value
     assert response.ok, response.text()
     prompt = response.request.post_data_json["content"]
-    assert prompt.startswith("Help me resolve this MovieClaw AI subtitle generation issue.")
+    assert prompt.startswith("Help me resolve this Amby AI subtitle generation issue.")
     assert f"File path: {video}" in prompt
     assert "Expected output: English + Simplified Chinese bilingual" in prompt
     assert (

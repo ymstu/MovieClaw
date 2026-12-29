@@ -1,9 +1,9 @@
-# MovieClaw 品牌资产包
+# Amby 品牌资产包
 
 ![总览](preview.png)
 
 定稿：**A9 极光**。一笔写成的圆角播放三角，笔画是青绿 → 湖蓝 → 紫 → 粉的极光渐变。
-字标「MovieClaw」，字体 Inter（字重 620，Display 字形），已经转成路径，不依赖本机字体。
+字标「Amby」，字体 Inter（字重 620，Display 字形），已经转成路径，不依赖本机字体。
 
 **图标比例（尺寸 B，2026-10-02 定稿）**：三角外框约占图标 64%，笔画约占 11%。
 视觉面积（外轮廓围起来的面积）约占 32%，和 App Store、音乐这类同属线条图形的苹果图标一致。
@@ -110,12 +110,12 @@ docs/brand/kit/
 
 ## 重新生成
 
-本目录是 `movieclaw-logo-lab/MovieClaw-Brand-Kit/` 的定稿资产副本，保留原包分类；生成脚本与设计过程文件仍在 `movieclaw-logo-lab` 工作区。
+本目录是 `amby-logo-lab/Amby-Brand-Kit/` 的定稿资产副本，保留原包分类；生成脚本与设计过程文件仍在 `amby-logo-lab` 工作区。
 
 如需重新生成，在该工作区中操作：
 
 1. 用无头 Chrome 的 `--dump-dom` 读取 `kit-export.html`，把页面输出的 JSON 存为 `data/glyph.json`（定稿字形的轮廓和极光效果）。
 2. 运行 `python build_brand_kit.py`。需要 `fonttools`、`uharfbuzz`、`brotli`、`Pillow` 和本机 Chrome。原包 README（模板是 `kit-README.md`）和总览图也由脚本一起产出。
-3. 将生成的 `MovieClaw-Brand-Kit/` 同步到本目录，并保留本节针对开源仓库的路径说明。
+3. 将生成的 `Amby-Brand-Kit/` 同步到本目录，并保留本节针对开源仓库的路径说明。
 
 位图先由 Chrome 把 SVG 渲染成 1024 / 2048 的母版（极光里的模糊和遮罩只有浏览器渲染才准确），再用 Lanczos 缩放到各个尺寸。

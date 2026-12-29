@@ -1,4 +1,4 @@
-import { MovieclawMark } from "@/components/brand";
+import { AmbyMark } from "@/components/brand";
 
 /**
  * 全站统一的品牌加载指示：M 字标 + 呼吸动画（见 globals.css 的 .brand-loader）。
@@ -19,12 +19,12 @@ export function BrandLoader({ className = "size-5" }: { className?: string }) {
   return (
     <span aria-hidden="true" className={`brand-loader inline-block shrink-0 ${className}`}>
       <img
-        src="/brand/movieclaw-mark.png"
+        src="/brand/amby-mark.png"
         alt=""
         draggable={false}
         className="brand-loader--silver size-full object-contain"
       />
-      <MovieclawMark className="brand-loader--mark size-full" />
+      <AmbyMark className="brand-loader--mark size-full" />
     </span>
   );
 }

@@ -29,7 +29,7 @@ nonisolated enum KeychainScope {
     private static let userIndependentAvailable: Bool = {
         let probe: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "io.movieclaw.app.keychain-probe",
+            kSecAttrService as String: "io.amby.app.keychain-probe",
             kSecUseUserIndependentKeychain as String: kCFBooleanTrue as Any,
         ]
         return SecItemCopyMatching(probe as CFDictionary, nil) != errSecMissingEntitlement

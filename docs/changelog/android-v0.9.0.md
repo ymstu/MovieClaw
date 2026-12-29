@@ -2,7 +2,7 @@
 
 Reorder offline downloads, open clips from the library home, and check a series air schedule. The Android interface remains Chinese in this release.
 
-> ✅ Works with MovieClaw Server 0.33.0 or later. The air schedule and the “subscribed from episode N” note need Server 0.44.0; on an older server they stay hidden. Install from https://movieclaw.io/download/android.apk
+> ✅ Works with Amby Server 0.33.0 or later. The air schedule and the “subscribed from episode N” note need Server 0.44.0; on an older server they stay hidden. Install from https://amby.io/download/android.apk
 
 ### Highlights
 
@@ -32,7 +32,7 @@ On a series that is still airing, open **播出日历 (Air schedule)** under the
 - Files already downloaded stay on the device. Deleting a download still keeps watch progress.
 - A finished season can show a note that it is subscribed from episode N and that earlier episodes will not be searched or downloaded. You set the start episode on the website.
 
-Full changes: [android-v0.8.0 → android-v0.9.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.8.0...android-v0.9.0).
+Full changes: [android-v0.8.0 → android-v0.9.0](https://github.com/amby/Amby/compare/android-v0.8.0...android-v0.9.0).
 
 ---
 
@@ -42,7 +42,7 @@ Full changes: [android-v0.8.0 → android-v0.9.0](https://github.com/movieclaw/M
 
 离线下载可以调整顺序，媒体库首页下拉进入片段，剧集也可以看播出日历。这一版界面仍是中文。
 
-> ✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用。播出日历和「从第 N 集起订阅」的说明需要服务器 0.44.0；旧服务器上这两处先不出现。从 https://movieclaw.io/download/android.apk 安装。
+> ✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用。播出日历和「从第 N 集起订阅」的说明需要服务器 0.44.0；旧服务器上这两处先不出现。从 https://amby.io/download/android.apk 安装。
 
 ### 本版亮点
 
@@ -72,4 +72,4 @@ Full changes: [android-v0.8.0 → android-v0.9.0](https://github.com/movieclaw/M
 - 已经下载的文件仍留在设备上。删除下载时，观看进度仍会保留。
 - 已经完结的季可以显示一行说明：从第 N 集起订阅，更早的集不会搜索，也不会下载。起始集在网页上设置。
 
-完整改动：[android-v0.8.0 → android-v0.9.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.8.0...android-v0.9.0)。
+完整改动：[android-v0.8.0 → android-v0.9.0](https://github.com/amby/Amby/compare/android-v0.8.0...android-v0.9.0)。

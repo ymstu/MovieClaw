@@ -10,7 +10,7 @@ module.exports=async({route,req,res,state,url,body,json,ok})=>{
  }
  if(state.friendsDelay)await new Promise(resolve=>setTimeout(resolve,state.friendsDelay));
  state.friendsPreferences ||= {};const account=state.username || 'fixture';state.friendsPreferences[account] ||= {share_enabled:false,library_ids:[]};
- const live={entry_id:'live-alice',kind:'live',media:{media_item_id:3,library_id:1,title:'好友的剧集',kind:'tv',season_number:2,episode_number:3},position_ms:120000,duration_ms:1200000,device:'Windows 客户端',client:'MovieClaw Windows',paused:!!state.friendsPaused,sampled_at:new Date().toISOString()};
+ const live={entry_id:'live-alice',kind:'live',media:{media_item_id:3,library_id:1,title:'好友的剧集',kind:'tv',season_number:2,episode_number:3},position_ms:120000,duration_ms:1200000,device:'Windows 客户端',client:'Amby Windows',paused:!!state.friendsPaused,sampled_at:new Date().toISOString()};
  const history={...live,entry_id:'recent-1',kind:'history',watched_at:new Date().toISOString(),position_ms:180000,completed:false};
  if(route===base+'/preferences'){
   if(req.method==='PUT'){

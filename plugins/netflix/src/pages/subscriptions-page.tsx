@@ -26,7 +26,7 @@ import {
   useSubscribeEntry,
   useTodayArrivalGroups,
   useTodaySubscriptionArrivals,
-} from "@movieclaw/theme-sdk";
+} from "@amby/theme-sdk";
 
 
 /** 预告行的横版卡宽：与「继续观看」行同款（双端 16:9，触屏不回落竖版海报）。 */

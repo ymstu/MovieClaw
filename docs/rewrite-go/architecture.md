@@ -1,11 +1,11 @@
-# MovieClaw Go 服务端架构（M0 定稿 + M1–M5 实现状态）
+# Amby Go 服务端架构（M0 定稿 + M1–M5 实现状态）
 
-基线：v0.54.0（`eef01afc8`），Go module：`github.com/movieclaw/movieclaw/server`（Go `1.25.0`）。
+基线：v0.54.0（`eef01afc8`），Go module：`github.com/amby/amby/server`（Go `1.25.0`）。
 
 ## 1. 总体目标与边界
 
 - 单二进制、纯 Go 优先（`CGO_ENABLED=0`），支持 `linux/amd64` 与 `linux/arm64` 交叉编译，目标运行环境为 4C8G NAS。
-- 对外保持 v0.54.0 主 API、Jellyfin 兼容 API、OpenAPI/operationId/`x-cli-*`、`X-Movieclaw-Spec-Hash`、统一错误信封、SSE 事件格式、SQLite 82 域表结构与 Alembic head、`data/` 布局、`.secret_key` / `enc::` Fernet、Argon2id、Cookie/会话语义。
+- 对外保持 v0.54.0 主 API、Jellyfin 兼容 API、OpenAPI/operationId/`x-cli-*`、`X-Amby-Spec-Hash`、统一错误信封、SSE 事件格式、SQLite 82 域表结构与 Alembic head、`data/` 布局、`.secret_key` / `enc::` Fernet、Argon2id、Cookie/会话语义。
 - 明确移除：NER 种子名解析、本地 ASR 字幕生成（含 VAD）、PP-OCR 画面文字识别、旧 `.mcplugin` / Python 插件生态，以及 LLM / Agent / MCP / IM 通道相关 59 条冻结操作（永久 404）。详见 `contract-delta.md`。
 - 不修改现有 Python 服务端 / Web / 客户端 / CLI 源码；Python 服务端只作为开发期差分 oracle，不进生产镜像。
 
@@ -14,7 +14,7 @@
 ```text
 server/
 ├── cmd/
-│   ├── movieclaw/        # M0 兼容探针服务入口
+│   ├── amby/        # M0 兼容探针服务入口
 │   ├── seeddb/           # 确定性种子 SQLite/data 目录生成器
 │   └── bench/            # SQLite 驱动基准命令（modernc / mattn）
 ├── contracts/
@@ -62,18 +62,18 @@ server/
 
 ### 3.2 HTTP 层
 
-- `chi/v5` 路由；中间件顺序：安全响应头（只补缺失值：`X-Content-Type-Options`、`X-Frame-Options`、`Content-Security-Policy`、`Referrer-Policy`）→ locale 协商（`mc_locale` Cookie 优先，其次 `Accept-Language`）→ `Content-Language` / `Vary: Accept-Language, Cookie` → `/api/v1` 前缀设置 `X-Movieclaw-Spec-Hash` → panic 恢复为统一错误信封。
+- `chi/v5` 路由；中间件顺序：安全响应头（只补缺失值：`X-Content-Type-Options`、`X-Frame-Options`、`Content-Security-Policy`、`Referrer-Policy`）→ locale 协商（`mc_locale` Cookie 优先，其次 `Accept-Language`）→ `Content-Language` / `Vary: Accept-Language, Cookie` → `/api/v1` 前缀设置 `X-Amby-Spec-Hash` → panic 恢复为统一错误信封。
 - 统一响应：
   - 成功：`{"success":true,"code":"OK","message":"...","data":...}`，`pyjson.Compact` 保证与 Python 一致的分隔符/字段顺序。
   - 错误：`{"success":false,"code":"...","message":"...","details":...?,"message_key":...?,"params":...?}`，i18n 按请求 locale 渲染。
   - 404：`{"detail":"Not Found"}`；405：`{"detail":"Method Not Allowed"}`。
-- `/api/v1/health` 返回 `status/service/environment/spec_hash/version/instance_id/proof`；带合法 `nonce` 时用 host Ed25519 私钥对 `movieclaw-health\n<instance_id>\n<nonce>` 签名（RawURLEncoding），与 Python 逐字节一致。
+- `/api/v1/health` 返回 `status/service/environment/spec_hash/version/instance_id/proof`；带合法 `nonce` 时用 host Ed25519 私钥对 `amby-health\n<instance_id>\n<nonce>` 签名（RawURLEncoding），与 Python 逐字节一致。
 - `pyjson` 负责 Python `json.dumps` 风格的空格/转义差异；`settings` 负责 `app_setting.value_json` 的 Python 空格格式。
 
 ### 3.3 SQLite 与数据层
 
 - 驱动：**modernc.org/sqlite**（纯 Go，默认构建，`CGO_ENABLED=0`）；`mattn/go-sqlite3` 仅通过 build tag `sqlite_mattn`（配合 `sqlite_fts5`）用于基准对照，不进入默认生产构建。选型依据见 `benchmarks.md`。
-- 每个连接通过 DSN 设置 PRAGMA：`journal_mode(WAL)`、`busy_timeout(5000)`、`foreign_keys(ON)`、`synchronous(NORMAL)`、`cache_size(-cacheMB*1024)`（默认 32MB，配置 `MOVIECLAW_DB_CACHE_MB`，校验范围 16–32MB 语义由配置默认值与测试覆盖）；连接池上限 8；打开时 `verifyPragmas` 与 FTS5 探测。DSN 额外设置 `_txlock=immediate`（modernc 与 mattn 两条驱动路径一致），避免并发扫描与作业状态写入时 WAL 延迟事务升级导致的 `database is locked`。
+- 每个连接通过 DSN 设置 PRAGMA：`journal_mode(WAL)`、`busy_timeout(5000)`、`foreign_keys(ON)`、`synchronous(NORMAL)`、`cache_size(-cacheMB*1024)`（默认 32MB，配置 `AMBY_DB_CACHE_MB`，校验范围 16–32MB 语义由配置默认值与测试覆盖）；连接池上限 8；打开时 `verifyPragmas` 与 FTS5 探测。DSN 额外设置 `_txlock=immediate`（modernc 与 mattn 两条驱动路径一致），避免并发扫描与作业状态写入时 WAL 延迟事务升级导致的 `database is locked`。
 - 启动时：
   - 空库（无用户表）回放 `contracts.SchemaBaseline`（`SplitSQL` 支持引号/注释/`CREATE TRIGGER ... BEGIN ... END` 内部分号；回放期间关闭外键再恢复）。
   - 已有库必须 `alembic_version` 恰为单行 `c4e8a1d7f293`，未知版本/多行/缺表直接拒绝启动。
@@ -86,9 +86,9 @@ server/
 - `enc::` 密文：AES-128-CBC + PKCS7 + HMAC-SHA256（key 前 16 字节 HMAC、后 16 字节加密），兼容 Python `cryptography.fernet` 向量；`SecretBox` 处理旧明文回退。
 - 密码：Argon2id `$argon2id$v=19$m=65536,t=3,p=4$...` 校验/生成，兼容 pwdlib 推荐参数；登录失败按用户名节流（429 + 重试秒数）。
 - 会话：
-  - 新会话 Cookie `movieclaw_session=mclaw_...`：`HttpOnly; Max-Age=604800; Path=/; SameSite=lax`，`SESSION_COOKIE_SECURE=true` 时追加 `; Secure`（顺序与 Python 一致）。
-  - 浏览器账号袋 `movieclaw_accounts`：`HttpOnly; Max-Age=2592000; Path=/; SameSite=lax`，itsdangerous 兼容签名。
-  - 旧 itsdangerous Cookie（`movieclaw.session.v1` / `movieclaw.accounts.v1`）继续可验证；成员旧 Cookie 要求 `ver` 匹配 `member.token_version`。
+  - 新会话 Cookie `amby_session=mclaw_...`：`HttpOnly; Max-Age=604800; Path=/; SameSite=lax`，`SESSION_COOKIE_SECURE=true` 时追加 `; Secure`（顺序与 Python 一致）。
+  - 浏览器账号袋 `amby_accounts`：`HttpOnly; Max-Age=2592000; Path=/; SameSite=lax`，itsdangerous 兼容签名。
+  - 旧 itsdangerous Cookie（`amby.session.v1` / `amby.accounts.v1`）继续可验证；成员旧 Cookie 要求 `ver` 匹配 `member.token_version`。
   - 登出清 Cookie 与 Python 一致（无 `HttpOnly`/`Secure`，`expires=now; Max-Age=0; Path=/; SameSite=lax`）。
 - 更新验签：`updatesign.Verify` 校验标准 base64 32 字节 Ed25519 公钥与 64 字节签名，支持签名文件末尾换行；用 Python cryptography 生成向量测试。
 - 安全基线：无移除功能模型/插件加载路径；不执行用户上传的 Python 代码；日志不输出密码/令牌/密文；M0 不暴露调试端点。
@@ -108,13 +108,13 @@ server/
 
 - `Makefile`：`fmt`、`fmt-check`、`vet`、`lint`、`test`、`contract`、`seed`、`bench`、`bench-mattn`、`bench-smoke`、`diff`、`cross`、`ci`。
 - `golangci-lint v2.10.0`（`.golangci.yml`，standard linters + gofmt formatter），本地与 CI 版本固定（Go 1.25 起 v2.1.6 无法加载目标语言版本）。
-- 交叉编译：`CGO_ENABLED=0 GOOS=linux GOARCH=amd64|arm64 go build ./cmd/movieclaw`；产出静态 ELF，CI `cross-compile` job 用 `file` 验证。
+- 交叉编译：`CGO_ENABLED=0 GOOS=linux GOARCH=amd64|arm64 go build ./cmd/amby`；产出静态 ELF，CI `cross-compile` job 用 `file` 验证。
 - `.github/workflows/go.yml`（`go-server-ci`，仅在 `server/**`、`docs/rewrite-go/**`、workflow 自身变更时触发，避免与既有 `ci.yml` 冲突）：`fmt-vet`、`lint`、`unit`、`contract`（Python 导出检查 + Go 守护）、`perf-smoke`、`cross-compile`。
 - 依赖固定版本（`go.mod`）：chi v5.5.0、modernc.org/sqlite v1.34.5、mattn/go-sqlite3 v1.14.55（仅基准 tag）、oapi-codegen/runtime v1.8.0、golang.org/x/crypto v0.46.0、golang.org/x/text v0.39.0（修复 GO-2026-5970，要求 Go 1.25）、wazero v1.10.0、robfig/cron/v3 v3.0.1、oklog/ulid/v2 v2.1.1；Go 1.25.0（镜像构建阶段使用 `golang:1.25-bookworm`）。
 
 ### 3.8 M1 实现：平台核心 + 只读媒体库 + 直接播放 + Jellyfin 最小闭环
 
-M1 在 `server/internal/httpapi` 下按域新增文件（不引入循环依赖，仍由 `cmd/movieclaw` 单入口启动）：
+M1 在 `server/internal/httpapi` 下按域新增文件（不引入循环依赖，仍由 `cmd/amby` 单入口启动）：
 
 - `guard.go`：基于冻结 `contracts/openapi.json` 的全局认证分区（547 operations，public/protected 注解），未匹配/未注册路由放行到正常 404；54 条 `contracts.RemovedRoutes` 按 method+path 在业务处理前统一返回 `{"detail":"Not Found"}`（带 spec/security 响应头）。
 - `m1_auth.go` + `authdata.go`：bootstrap、login/logout/me、`app/config`、`app/features`、成员列表/详情；成员角色与 capabilities（`allow_search`/`allow_subscribe` 等）。
@@ -143,7 +143,7 @@ M1 在 `server/internal/httpapi` 下按域新增文件（不引入循环依赖�
 
 ### 3.9 M2 实现：媒体库写入 + 后台体系 + M1 延后的成员/账号/设备写入
 
-M2 仍保持 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖，新增/扩展文件：
+M2 仍保持 `cmd/amby` 单入口与 `internal/` 无循环依赖，新增/扩展文件：
 
 - `internal/jobs/*`：SQLite 持久任务台账（`job`/`job_event`/`job_lock`/`job_resource`），状态机 `queued→running→succeeded|failed|cancelled|blocked|retry_wait`，去重键/冲突策略、资源锁、租约 45s + 心跳 15s、取消/重试/恢复（15s 扫描过期租约）、失败/阻塞控制错误、`dismiss/undismiss/retry_of_job_id`、保留期清理；进程内 dispatcher 默认 4 并行，支持按 job_type 的 `MaxParallel`。测试覆盖去重/冲突/取消/恢复/重试/阻塞/清理，以及心跳续租与租约丢失（丢失后不覆盖新租约、不落终态）。
 - `internal/events/*`：`domain_event` 追加式事件日志（ULID、seq 游标、payload/chain），`event_consumer` 游标/重试/死信（`event_dead_letter`）存储；`job_event` 由任务台账在状态迁移时写入，供 SSE 与 `/jobs/{id}/events` 消费。
@@ -224,7 +224,7 @@ M2 仍保持 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖，新增/�
 
 ### 3.10 M3 实现：站点、下载器、规则组、订阅（含智能）、搜索、扩展同步、推送
 
-M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配器包 `internal/sites` 与 `internal/downloaders`；入口仍为 `cmd/movieclaw`，不引入循环依赖。`httpapi.go` 注册 `registerSiteRoutes` / `registerDownloaderRoutes` / `registerRuleSetRoutes` / `registerSubscriptionRoutes` / `registerSearchRoutes` / `registerPushRoutes`，并调用 `registerSubscriptionJobHandlers` 接入清理任务。
+M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配器包 `internal/sites` 与 `internal/downloaders`；入口仍为 `cmd/amby`，不引入循环依赖。`httpapi.go` 注册 `registerSiteRoutes` / `registerDownloaderRoutes` / `registerRuleSetRoutes` / `registerSubscriptionRoutes` / `registerSearchRoutes` / `registerPushRoutes`，并调用 `registerSubscriptionJobHandlers` 接入清理任务。
 
 - `internal/sites/catalog.go` + `internal/sites/catalog/*.yaml`：嵌入 1 个内置公开 BT 站点配置（`btbtla`，字段 `site_id`/`display_name`/`base_url`/`web_base_url`/`framework`），使用无 YAML 依赖的轻量解析；公开 BT 站无需账号/鉴权。
 - `internal/httpapi/m3_sites.go`：`sites` 5 条路由（catalog/list/show/status/verify）。内置 BT 站点默认启用且状态 `active`，启停与验证结果存 `app_setting` 命名空间 `sites.bt`；`verify` 同步探测站点首页并回写状态/错误；PT 的凭据、保护、刷流、Cookie 同步接口全部移除并加入 `contracts.RemovedRoutes`。
@@ -238,7 +238,7 @@ M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配�
 - `internal/httpapi/m3_missing.go`：`POST /api/v1/libraries/missing-redownloads`（OpenAPI tag `libraries`）。按库/条目把缺失单元重置或补建 `wanted_item` 工单并入队搜索，写活动 `activity.subscription.missingFilesRequeued`；新订阅路径按缺失单元显式 `insertWanted`。
 - `internal/httpapi/guard.go`：按 method+path 拦截 `contracts.RemovedRoutes`，返回统一 plain 404；`bearerToken` 供外观/转码 WS 复用。
 - `internal/httpapi/m3_push_types.go`：push 设置/设备/偏好读写、`push_outbox` 排队与保留清理、SSE waiter 注册与唤醒、relay 协议校验与 token 加密、设备密钥 sealed payload（`pushSeal`）、图片 token HMAC 签名等共享逻辑。
-- `internal/httpapi/m3_push.go` + `m3_push_me.go`：`push` 16 条路由全部注册。管理面：`/push/channels`、`/push/relays` probe/create/update/delete/refresh、`GET /push/images/{token}`（salt `movieclaw.push.image.v1`，7 天 TTL）。个人/设备面：`/push/me`、preferences、muted-items、test（10s 节流）、registration PUT/DELETE、stream SSE、ack；stream 心跳 25s、poll 5s、上限 1h、支持 `Last-Event-ID`，发送 `status` 与 `notification` 事件；App 设备登记/流/ack 通过 `auth.VerifyBearerDeviceToken` / `ResolveDevice` 鉴权，`scope=transcode` 返回 403 `errors.auth.workerScope`。MovieClaw Cloud 连接与官方推送通道已移除；`GET /push/channels` 保留恒为 `"disconnected"` 的 `cloud_state` 兼容字段供旧原生客户端解码。
+- `internal/httpapi/m3_push.go` + `m3_push_me.go`：`push` 16 条路由全部注册。管理面：`/push/channels`、`/push/relays` probe/create/update/delete/refresh、`GET /push/images/{token}`（salt `amby.push.image.v1`，7 天 TTL）。个人/设备面：`/push/me`、preferences、muted-items、test（10s 节流）、registration PUT/DELETE、stream SSE、ack；stream 心跳 25s、poll 5s、上限 1h、支持 `Last-Event-ID`，发送 `status` 与 `notification` 事件；App 设备登记/流/ack 通过 `auth.VerifyBearerDeviceToken` / `ResolveDevice` 鉴权，`scope=transcode` 返回 403 `errors.auth.workerScope`。Amby Cloud 连接与官方推送通道已移除；`GET /push/channels` 保留恒为 `"disconnected"` 的 `cloud_state` 兼容字段供旧原生客户端解码。
 - 其他：`internal/library/scrape.go` 导出 `EnsureTMDBItem`；`internal/library/items.go` 修复订阅创建时 `scrape_library_id` 被写成 0 的问题。
 
 #### M3 已实现路由概览（按 OpenAPI tag）
@@ -254,23 +254,23 @@ M3 沿用 `internal/httpapi` 按域新增文件，只新增内置目录/适配�
 #### M3 与 Python 参考映射、已知差异与未完成项
 
 - Python 参考路径：
-  - 站点：`src/movieclaw_api/api/routes/sites.py`、`schemas/site.py`、`services/site_*.py`、`services/ratio_boost.py`、`src/movieclaw_tracker/**`（含 `frameworks/nexusphp.py`、`sites/custom/*.py`、`auth.py`、`datetime_utils.py`、`ratelimit.py`）。
-  - 下载器：`src/movieclaw_api/api/routes/downloaders.py`、`schemas/downloader.py`、`services/downloader_config.py`、`services/downloader_paths.py`、`src/movieclaw_plugins/{qbittorrent,transmission}/**`。
-  - 规则组/匹配：`src/movieclaw_api/api/routes/rule_sets.py`、`services/rule_sets.py`、`src/movieclaw_matcher/**`。
-  - 订阅/智能：`src/movieclaw_api/api/routes/subscriptions.py`、`schemas/subscription.py`、`services/subscription/*`、`src/movieclaw_matcher/smart*.py`、`services/channel_push.py`。
-  - 搜索：`src/movieclaw_api/api/routes/{search,web_search}.py`、`schemas/{search,library_search}.py`、`services/search_runs.py`、`services/site_search.py`、`services/library/search*.py`。
-  - 扩展：`src/movieclaw_api/api/routes/extension.py`、`schemas/extension.py`、`services/site_access.py`。
-  - 推送：`src/movieclaw_api/api/routes/push.py`、`services/push/*`（`admin`, `alerts`, `channels`, `dispatcher`, `engine`, `hub`, `images`, `me`, `notify`, `outbox`, `preferences`, `registration`, `relay`, `rules`, `status`, `arrivals`, `downloads`, `card_content`, `cards`, `core_rules`, `audience`, `im`, `labels`, `plugin_rules`）。
+  - 站点：`src/amby_api/api/routes/sites.py`、`schemas/site.py`、`services/site_*.py`、`services/ratio_boost.py`、`src/amby_tracker/**`（含 `frameworks/nexusphp.py`、`sites/custom/*.py`、`auth.py`、`datetime_utils.py`、`ratelimit.py`）。
+  - 下载器：`src/amby_api/api/routes/downloaders.py`、`schemas/downloader.py`、`services/downloader_config.py`、`services/downloader_paths.py`、`src/amby_plugins/{qbittorrent,transmission}/**`。
+  - 规则组/匹配：`src/amby_api/api/routes/rule_sets.py`、`services/rule_sets.py`、`src/amby_matcher/**`。
+  - 订阅/智能：`src/amby_api/api/routes/subscriptions.py`、`schemas/subscription.py`、`services/subscription/*`、`src/amby_matcher/smart*.py`、`services/channel_push.py`。
+  - 搜索：`src/amby_api/api/routes/{search,web_search}.py`、`schemas/{search,library_search}.py`、`services/search_runs.py`、`services/site_search.py`、`services/library/search*.py`。
+  - 扩展：`src/amby_api/api/routes/extension.py`、`schemas/extension.py`、`services/site_access.py`。
+  - 推送：`src/amby_api/api/routes/push.py`、`services/push/*`（`admin`, `alerts`, `channels`, `dispatcher`, `engine`, `hub`, `images`, `me`, `notify`, `outbox`, `preferences`, `registration`, `relay`, `rules`, `status`, `arrivals`, `downloads`, `card_content`, `cards`, `core_rules`, `audience`, `im`, `labels`, `plugin_rules`）。
 - 站点：内置公开 BT 站点按站点适配器搜索/解析 magnet；`verify` 同步探测并回写状态。
 - 下载器：仅内置 qBittorrent/Transmission 适配器，不接 Python 插件下载器扩展；远程路径映射与限速读写已实现。
 - 搜索：站点搜索仅使用内置公开 BT 站点 BT影视（`btbtla`）适配器，不接 Python 插件站点；标题搜索调用 TMDB 与豆瓣；Go 未引入 Python `search_runs` 后台任务，搜索按请求同步/SSE 返回。
 - 扩展：实现 sync token 与 cookies 同步及站点列表，不包含浏览器扩展前端。
-- 推送：管理面、个人偏好、设备登记、SSE outbox、ack、test 与 relay 调用已实现；M5.2 已补齐进程内 APNs 中继 dispatcher（候选通道切换、`ok/unregistered/bad_token/rate_limited/apns_error/topic_not_allowed` 结果处理、通道/设备限额封锁、30s/120s 重试与 24h 过期、通道视图 quota/blocked 状态），`POST /api/v1/push/me/test` 复用该 dispatcher；`/api/v1/channels/im/push-config`（GET/PUT）已挂载，复用管理员推送偏好与旧事件映射（`push_dispatch`→`subscription.download_started`、`push_imported`→`subscription.fulfilled`）。MovieClaw Cloud 连接、官方推送通道、云端续签/健康检查与官方通道 `unauthorized/forbidden` 自动 renew 已随云功能移除（`cloud_state` 仅保留恒为 `"disconnected"` 的兼容字段），自建推送中继与 IM 推送保留。剩余差异：尚无业务通知引擎/事件订阅调用 dispatcher（当前仅测试推送触发）；重试队列为进程内内存态（重启丢失，与 Python 内存任务语义一致）；`/api/v1/channels/im/push-test` 已随 AI/通道能力永久移除，登记于 `contracts.RemovedRoutes` 并返回 plain 404。
+- 推送：管理面、个人偏好、设备登记、SSE outbox、ack、test 与 relay 调用已实现；M5.2 已补齐进程内 APNs 中继 dispatcher（候选通道切换、`ok/unregistered/bad_token/rate_limited/apns_error/topic_not_allowed` 结果处理、通道/设备限额封锁、30s/120s 重试与 24h 过期、通道视图 quota/blocked 状态），`POST /api/v1/push/me/test` 复用该 dispatcher；`/api/v1/channels/im/push-config`（GET/PUT）已挂载，复用管理员推送偏好与旧事件映射（`push_dispatch`→`subscription.download_started`、`push_imported`→`subscription.fulfilled`）。Amby Cloud 连接、官方推送通道、云端续签/健康检查与官方通道 `unauthorized/forbidden` 自动 renew 已随云功能移除（`cloud_state` 仅保留恒为 `"disconnected"` 的兼容字段），自建推送中继与 IM 推送保留。剩余差异：尚无业务通知引擎/事件订阅调用 dispatcher（当前仅测试推送触发）；重试队列为进程内内存态（重启丢失，与 Python 内存任务语义一致）；`/api/v1/channels/im/push-test` 已随 AI/通道能力永久移除，登记于 `contracts.RemovedRoutes` 并返回 plain 404。
 - 订阅/智能：清理任务已接入 jobs dispatcher；周期自动搜索/选种后台调度与 `ratio` 刷流常驻 worker 不在 M3 范围内，接口与工单数据已准备。
 
 ### 3.11 M4 实现：播放全链路、Jellyfin 全量、字幕/章节、合集与分享、reels/drives、存储
 
-M4 沿用 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖；M4 路由按域放在 `internal/httpapi/m4_*.go`，测试为 `m4_*_test.go`。详细分批备注与已知差异见 `m4-plan.md`，本节为汇总：
+M4 沿用 `cmd/amby` 单入口与 `internal/` 无循环依赖；M4 路由按域放在 `internal/httpapi/m4_*.go`，测试为 `m4_*_test.go`。详细分批备注与已知差异见 `m4-plan.md`，本节为汇总：
 
 - **M4.1 播放状态与偏好**：`playback.policy.show|set`、`auto-skip`、`marks.get|set`、`progress`、`history|history.clear`、`device.revoke`、`stats|stats.watch|stats.qoe`、`activity|activity.end`、`viewings`、`client-log`、`metric.report`、`favorites.gallery`、`attempt.get`、`sync.catalog|import|state`、`hardware.probe`（按 `vaapi,qsv,nvenc,videotoolbox` 顺序检查 ffmpeg encoders 与设备节点，进程内缓存）。已知差异：活动 delivery 仅按 direct/null 推断，`activity.end` 不能中断真实取流/转码；gallery 标题排序无拼音；sync 仅管理员可调用；`viewings` 未接活动会话与片尾 completion_options；`client-log` 仅记录不落库；QoE `begin_attempt` 后台建行与 ServeTally 取流统计未实现。
 - **M4.2 播放文件附加能力**：`playback.files/{file_id}/fonts`（ASS 内嵌字体抽取与缓存、签名下载）、`disc`/`bluray`（MPLS 主片、CLPI EP_map、目录树、UDF ISO 只读与 Range）、`trickplay`（索引与雪碧图，禁用 OCR）、`sessions/{session_id}` HLS/诊断/分段/停止骨架；`config` 增加 `TranscodeDir`、`PlaybackSubsCacheDir`、`TrickplayCacheDir`。已知差异：M4.2 阶段的分片/init 占位文件在 M4.3 接入真实 ffmpeg/Worker；token 暂未携带设备标识，`activity.device_ended` 拒绝窗口未在取流端点生效。
@@ -285,9 +285,9 @@ M4 沿用 `cmd/movieclaw` 单入口与 `internal/` 无循环依赖；M4 路由�
 
 M5 详细任务清单见 `m5-plan.md`，M6 详细任务清单见 `m6-plan.md`。M5 验收已完成：7 条主线冻结操作（Webhook 5 + `channels.im.push.config.get|update` 2）与 `/api/v1/wasm-plugins` 新契约全部挂载；59 条 AI/LLM/Agent/MCP/通道操作已永久移入 `contracts.RemovedRoutes`，保留在 `m4_contract_test.go` allowlist 中并由 `m5_acceptance_test.go` 断言不在主线路由、逐条返回 plain 404；旧 `/api/v1/app/plugins`、`/api/v1/plugins/...`、`/api/v1/ui/apps` 保持 plain 404；`m5_acceptance_test.go` 以真实 SQLite seed + fake upstream 覆盖 Webhook、推送偏好/测试推送与真实 WASM 包加载/KV 隔离/失败死信隔离。4C8G 性能验证仍留 M6。M5.3 WASM 插件宿主已落地：`server/internal/pluginhost` 基于 wazero v1.10.0 提供 WASI preview1 沙箱、ABI v1、包签名/哈希校验、默认拒绝权限模型、KV 隔离、敏感设置 `enc::`、生命周期（上传/批准/启停/升级/回滚/卸载与 purge）、调度/事件/死信与日志审计；管理面 `/api/v1/wasm-plugins/...` 与契约文档 `wasm-plugin-contract.md` 已补齐，扩展表由 `contracts/m5_wasm_plugins.sql` 幂等应用且不改冻结基线。M5.4 独立内置插件已落地：qBittorrent（`qbittorrent-downloader`）、Transmission（`transmission-downloader`）与 STRM 预取（`strm-prefetch`）编入 `internal/pluginhost/builtins.go`/`builtin_strm.go`，状态落 `wasm_plugin_builtin`，共用 `/api/v1/wasm-plugins` 的权限/设置 schema/审计与启停，不能上传、批准、回滚或卸载；下载器类型按内置启用态过滤并保留既有配置；STRM 预取接入 `scheduled_task`/`task_run` 与领域事件（扫描入库、条目详情、收藏、播放开始），支持全量/按需模式、插队顺序、默认跳过慢容器与停用取消。已知差异：`mc_http_call` 仅有 ABI 约定，目录索引仅提供校验函数未接远程下载，第三方 `downloader` 权限暂只记录审计未驱动实际下载器；Discord/Telegram/飞书/微信通知通道随通道绑定/Agent 能力永久移除，不注册、不出现在内置插件列表。
 
-M6.1 应用内更新已落地：`server/internal/update` 实现版本比较、GitHub Release/tag 查询（`UPDATE_API_BASE_URL` 覆盖与 ETag 缓存、瞬时网络退避重试）、`manifest.json` + `manifest.json.sig` Ed25519 强制验签（`UPDATE_MANIFEST_PUBKEY`）、产物 sha256 强制校验、`requires_runtime` 校验、镜像前缀（仅下载 URL）、overlay 暂存/原子切换、SQLite 备份 + 边车、进度、回滚三档（`switch`/`restore`/`unknown`）与暂存停机后恢复（TTL、恢复日志、中断撤销/提交点）、保留数清理（2–20，默认 5）与备份联动、启动清场残留 overlay、GitHub token `enc::` 加密与打码、`last-exit` 展示/清除；11 条冻结 `app.update.*` 路由由 `m6_update.go` 挂载并已移出 `m4_contract_test.go` allowlist，`app.update.model-*` 保持 404。Go overlay 清单扩展为平台产物（`files` 全量强制 sha256，`platforms` 可选映射，单产物 `movieclaw-<os>-<arch>.tar.gz` 或 `movieclaw.tar.gz`），产物解包后需含 `movieclaw` 可执行文件。更新操作审计暂以结构化 `log.Printf` 记录（仓库尚无通用审计表）。`m6_update_test.go` 以真实 SQLite seed + fake GitHub/下载上游 + 临时 Ed25519 密钥覆盖权限、检查/签名/哈希失败、镜像前缀、runtime 不匹配、应用/进度/退出码 43、回滚三档/基线、停机恢复与中断撤销、保留清理、token 加密与启动清场。M6.2 已完成：`docker/entrypoint.sh` 收敛为 Go 单二进制 supervisor（nginx 常驻前门 + `movieclaw` 后端），按 `current → previous → baseline` 解析 `data/updates/versions/v<ver>/movieclaw` + `manifest.json`，校验 `files`/`requires_runtime`/可执行位/`bad-*` 标记并导出 `MOVIECLAW_CODE_SOURCE`、`MOVIECLAW_CODE_ROOT`、`MOVIECLAW_OVERLAY_VERSION`、`MOVIECLAW_WEB_DIR`；启动/重启占位页与 `APP_STARTING` 503、`/api/v1/health` 的 `spec_hash`+`version` 探测、60s 宽限内连续 2 次启动失败标坏并回落（基线失败清标记）、异常退出 `updates/state/last-exit.json`、42/43 重启约定与 42 失败升级全量重启、运行期双链路健康看门狗均由契约测试覆盖。静态前端改由 Go 进程经 `MOVIECLAW_WEB_DIR` 托管（`internal/httpapi/m6_static.go`，SPA 回退且不劫持 Jellyfin/API 路由），`docker/nginx.conf.template` 移除 Next upstream 统一反代 `__API_PORT__`。Go 镜像契约测试位于 `server/internal/imagecontract`，旧 Python `tests/docker/test_entrypoint_*.py` 已迁移移除。M6.3 已完成：`Dockerfile` 改为 Go 多阶段镜像（Node 构建期打包纯静态 SPA + `CGO_ENABLED=0` 交叉编译 + seconv/Tesseract/jellyfin-ffmpeg7 运行镜像，无 Python/Node/旧插件/模型运行时），基线 `/app/bin/movieclaw` + `/app/web` + `/etc/movieclaw-runtime`（runtime-version=26，CI `runtime-guard.yml` 守卫外部依赖与镜像专属文件）；`server/internal/buildinfo.Version` 经 `-ldflags` 注入并用于健康响应/更新服务/推送/Webhook；发布物由 `server/cmd/release-artifacts` 与 `internal/releaseartifact` 生成确定性 `movieclaw-linux-{amd64,arm64}.tar.gz` + `manifest.json`（平台映射、sha256/size/url、changelog、alembic_heads）及可选 Ed25519 `manifest.json.sig`，`scripts/build-release-artifacts.sh` 与 `release.yml` 串联构建/上传/验签，私钥仅经环境变量/文件传入；`scripts/build-image.sh` 支持 `TAG`/`PLATFORM`/`CN_MIRROR`/`OFFLINE_BASE` 并调用 `docker/image-smoke-test.sh` 验证字幕运行时、无 Python/Node、健康检查/spec_hash/version、bootstrap/login 与静态前端 SPA 回退；`server/Makefile` 与 `go.yml`/`docker-image.yml`/`release.yml` 增加交叉编译/发布物校验/镜像构建冒烟 job，保留 `ci` 门禁。M6.4 已完成：在真实 4C8G NAS（Intel N100 / 7.7 GB）上按默认 79 库 / 69,798 文件 / 37,363 条目数据集、`SCHEDULER_ENABLED=false` 与真实管理员登录，交替运行 Python v0.54 参考与 Go 候选两对 30 轮 `perf_gate.py --compare-report`；Go 8 个延迟端点全部通过绝对 p50/p95 与相对 p95 ≤ 1.3× 门槛，主进程稳态/峰值 RSS 约 111/234 MB、容器 cgroup 峰值约 234 MiB，静态前端由 Go 自行托管；为达标落地了合集收藏 SQL 快路径、海报墙拼音排序缓存与按页批量水合、A-Z 索引聚合、搜索前缀+FTS 候选/默认分页及 `SCHEDULER_ENABLED` 开关，实测见 `benchmarks.md` 第 9 节。M6.6 已完成：真实规模 v0.54 数据卷（207,450,112 B `seed-ready.db` 副本 + 匹配 `.secret_key`、WAL、Python 旧 Cookie、`enc::` token、旧插件文件/`plugin_data`/`data/models`）上 `server/acceptance/m6_switch_drill.py` 38/38 通过（Python → Go 的 `spec_hash`/`instance_id`/nonce proof/旧 Cookie/库与设置/`enc::` 解密打码/旧插件保留/WAL 可见性；Go → Python 直接回滚含 Go Cookie 与旧插件路由恢复；模拟迁移 `m6future0001` 后 Go 拒绝启动、恢复 `pre-switch.db` 后 Python 恢复并记录原因），`server/acceptance/m6_update_drill.py` 52/52 通过（基线 1.0.0 → 签名 overlay 1.0.1/exit 43 重启/overlay 权限与 `current`/备份边车 → 坏版本 1.0.2 自动标坏回退 1.0.1 → 人工 baseline switch → 模拟迁移触发 restore 确认/停机恢复备份/迁移库归档 → 篡改签名拒绝不安装）；期间修复无 `/app/VERSION` 镜像的基线版本回退（`baselineVersion` 回退 state 记录）并在 `Dockerfile` 写入 `/app/VERSION`。M6.7 已完成：`.secret_key` 0600 原子创建且不覆盖已有/损坏密钥，`enc::` 敏感字段（GitHub token/插件设置/Webhook secret）不回显，日志脱敏；`m6_acceptance_test.go` 覆盖更新/回滚/overlay 解析/切换演练关键路径与验签/哈希/路径穿越/版本注入/overlay 权限/原子替换负向测试；11 条 `app.update.*` 全挂载、`app.update.model-*` 与旧插件路由 404；`govulncheck` 初扫发现 GO-2026-5970（`x/text@v0.34.0` 经 `norm.Form.String`）并升级 `x/text@v0.39.0` + Go 1.25.0（`golangci-lint` 升 v2.10.0），复扫 0 个调用链漏洞；运行镜像仍以 root 启动作为已知加固边界记录。M6.5 长稳 soak 已完成，报告见 `benchmarks.md` 第 10 节。
+M6.1 应用内更新已落地：`server/internal/update` 实现版本比较、GitHub Release/tag 查询（`UPDATE_API_BASE_URL` 覆盖与 ETag 缓存、瞬时网络退避重试）、`manifest.json` + `manifest.json.sig` Ed25519 强制验签（`UPDATE_MANIFEST_PUBKEY`）、产物 sha256 强制校验、`requires_runtime` 校验、镜像前缀（仅下载 URL）、overlay 暂存/原子切换、SQLite 备份 + 边车、进度、回滚三档（`switch`/`restore`/`unknown`）与暂存停机后恢复（TTL、恢复日志、中断撤销/提交点）、保留数清理（2–20，默认 5）与备份联动、启动清场残留 overlay、GitHub token `enc::` 加密与打码、`last-exit` 展示/清除；11 条冻结 `app.update.*` 路由由 `m6_update.go` 挂载并已移出 `m4_contract_test.go` allowlist，`app.update.model-*` 保持 404。Go overlay 清单扩展为平台产物（`files` 全量强制 sha256，`platforms` 可选映射，单产物 `amby-<os>-<arch>.tar.gz` 或 `amby.tar.gz`），产物解包后需含 `amby` 可执行文件。更新操作审计暂以结构化 `log.Printf` 记录（仓库尚无通用审计表）。`m6_update_test.go` 以真实 SQLite seed + fake GitHub/下载上游 + 临时 Ed25519 密钥覆盖权限、检查/签名/哈希失败、镜像前缀、runtime 不匹配、应用/进度/退出码 43、回滚三档/基线、停机恢复与中断撤销、保留清理、token 加密与启动清场。M6.2 已完成：`docker/entrypoint.sh` 收敛为 Go 单二进制 supervisor（nginx 常驻前门 + `amby` 后端），按 `current → previous → baseline` 解析 `data/updates/versions/v<ver>/amby` + `manifest.json`，校验 `files`/`requires_runtime`/可执行位/`bad-*` 标记并导出 `AMBY_CODE_SOURCE`、`AMBY_CODE_ROOT`、`AMBY_OVERLAY_VERSION`、`AMBY_WEB_DIR`；启动/重启占位页与 `APP_STARTING` 503、`/api/v1/health` 的 `spec_hash`+`version` 探测、60s 宽限内连续 2 次启动失败标坏并回落（基线失败清标记）、异常退出 `updates/state/last-exit.json`、42/43 重启约定与 42 失败升级全量重启、运行期双链路健康看门狗均由契约测试覆盖。静态前端改由 Go 进程经 `AMBY_WEB_DIR` 托管（`internal/httpapi/m6_static.go`，SPA 回退且不劫持 Jellyfin/API 路由），`docker/nginx.conf.template` 移除 Next upstream 统一反代 `__API_PORT__`。Go 镜像契约测试位于 `server/internal/imagecontract`，旧 Python `tests/docker/test_entrypoint_*.py` 已迁移移除。M6.3 已完成：`Dockerfile` 改为 Go 多阶段镜像（Node 构建期打包纯静态 SPA + `CGO_ENABLED=0` 交叉编译 + seconv/Tesseract/jellyfin-ffmpeg7 运行镜像，无 Python/Node/旧插件/模型运行时），基线 `/app/bin/amby` + `/app/web` + `/etc/amby-runtime`（runtime-version=26，CI `runtime-guard.yml` 守卫外部依赖与镜像专属文件）；`server/internal/buildinfo.Version` 经 `-ldflags` 注入并用于健康响应/更新服务/推送/Webhook；发布物由 `server/cmd/release-artifacts` 与 `internal/releaseartifact` 生成确定性 `amby-linux-{amd64,arm64}.tar.gz` + `manifest.json`（平台映射、sha256/size/url、changelog、alembic_heads）及可选 Ed25519 `manifest.json.sig`，`scripts/build-release-artifacts.sh` 与 `release.yml` 串联构建/上传/验签，私钥仅经环境变量/文件传入；`scripts/build-image.sh` 支持 `TAG`/`PLATFORM`/`CN_MIRROR`/`OFFLINE_BASE` 并调用 `docker/image-smoke-test.sh` 验证字幕运行时、无 Python/Node、健康检查/spec_hash/version、bootstrap/login 与静态前端 SPA 回退；`server/Makefile` 与 `go.yml`/`docker-image.yml`/`release.yml` 增加交叉编译/发布物校验/镜像构建冒烟 job，保留 `ci` 门禁。M6.4 已完成：在真实 4C8G NAS（Intel N100 / 7.7 GB）上按默认 79 库 / 69,798 文件 / 37,363 条目数据集、`SCHEDULER_ENABLED=false` 与真实管理员登录，交替运行 Python v0.54 参考与 Go 候选两对 30 轮 `perf_gate.py --compare-report`；Go 8 个延迟端点全部通过绝对 p50/p95 与相对 p95 ≤ 1.3× 门槛，主进程稳态/峰值 RSS 约 111/234 MB、容器 cgroup 峰值约 234 MiB，静态前端由 Go 自行托管；为达标落地了合集收藏 SQL 快路径、海报墙拼音排序缓存与按页批量水合、A-Z 索引聚合、搜索前缀+FTS 候选/默认分页及 `SCHEDULER_ENABLED` 开关，实测见 `benchmarks.md` 第 9 节。M6.6 已完成：真实规模 v0.54 数据卷（207,450,112 B `seed-ready.db` 副本 + 匹配 `.secret_key`、WAL、Python 旧 Cookie、`enc::` token、旧插件文件/`plugin_data`/`data/models`）上 `server/acceptance/m6_switch_drill.py` 38/38 通过（Python → Go 的 `spec_hash`/`instance_id`/nonce proof/旧 Cookie/库与设置/`enc::` 解密打码/旧插件保留/WAL 可见性；Go → Python 直接回滚含 Go Cookie 与旧插件路由恢复；模拟迁移 `m6future0001` 后 Go 拒绝启动、恢复 `pre-switch.db` 后 Python 恢复并记录原因），`server/acceptance/m6_update_drill.py` 52/52 通过（基线 1.0.0 → 签名 overlay 1.0.1/exit 43 重启/overlay 权限与 `current`/备份边车 → 坏版本 1.0.2 自动标坏回退 1.0.1 → 人工 baseline switch → 模拟迁移触发 restore 确认/停机恢复备份/迁移库归档 → 篡改签名拒绝不安装）；期间修复无 `/app/VERSION` 镜像的基线版本回退（`baselineVersion` 回退 state 记录）并在 `Dockerfile` 写入 `/app/VERSION`。M6.7 已完成：`.secret_key` 0600 原子创建且不覆盖已有/损坏密钥，`enc::` 敏感字段（GitHub token/插件设置/Webhook secret）不回显，日志脱敏；`m6_acceptance_test.go` 覆盖更新/回滚/overlay 解析/切换演练关键路径与验签/哈希/路径穿越/版本注入/overlay 权限/原子替换负向测试；11 条 `app.update.*` 全挂载、`app.update.model-*` 与旧插件路由 404；`govulncheck` 初扫发现 GO-2026-5970（`x/text@v0.34.0` 经 `norm.Form.String`）并升级 `x/text@v0.39.0` + Go 1.25.0（`golangci-lint` 升 v2.10.0），复扫 0 个调用链漏洞；运行镜像仍以 root 启动作为已知加固边界记录。M6.5 长稳 soak 已完成，报告见 `benchmarks.md` 第 10 节。
 
-在 M0 实际目录基础上按域扩展，保持 `cmd/movieclaw` 单入口与 `internal/` 内部实现，不引入循环依赖：
+在 M0 实际目录基础上按域扩展，保持 `cmd/amby` 单入口与 `internal/` 内部实现，不引入循环依赖：
 
 | 阶段 | 新增/扩展包 | 职责 |
 |------|-------------|------|

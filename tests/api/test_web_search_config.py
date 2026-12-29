@@ -9,11 +9,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import dispose_db, init_db
-from movieclaw_db.migrations import run_migrations
+from amby_api.core.config import get_settings
+from amby_api.settings import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import dispose_db, init_db
+from amby_db.migrations import run_migrations
 
 _KEY = "tvly-test-key-1234"
 
@@ -26,12 +26,12 @@ def client(tmp_path, monkeypatch):
     get_settings.cache_clear()
     reset_setting_store()
     reset_secret_box()
-    monkeypatch.setattr("movieclaw_agent.web_search.http.RETRY_DELAY_SECONDS", 0)
+    monkeypatch.setattr("amby_agent.web_search.http.RETRY_DELAY_SECONDS", 0)
     _install(monkeypatch, _ok)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -64,7 +64,7 @@ def _ok(_request: httpx.Request) -> httpx.Response:
 
 def _install(monkeypatch, handler):
     monkeypatch.setattr(
-        "movieclaw_api.services.web_search_config.search_transport",
+        "amby_api.services.web_search_config.search_transport",
         lambda **_kwargs: httpx.MockTransport(handler),
     )
 
@@ -262,8 +262,8 @@ async def db(tmp_path, monkeypatch):
     reset_secret_box()
     init_db(get_settings().database_url, echo=False)
     await run_migrations()
-    from movieclaw_api.settings.store import init_setting_store
-    from movieclaw_db.crypto import init_secret_box
+    from amby_api.settings.store import init_setting_store
+    from amby_db.crypto import init_secret_box
 
     init_secret_box(None, tmp_path / ".secret_key")
     init_setting_store()
@@ -275,15 +275,15 @@ async def db(tmp_path, monkeypatch):
 
 
 async def test_tool_is_registered_only_after_the_provider_is_saved(db, monkeypatch):
-    from movieclaw_api.services.agent_toolkit import get_agent_tools, profile_tools
-    from movieclaw_api.services.web_search_config import (
+    from amby_api.services.agent_toolkit import get_agent_tools, profile_tools
+    from amby_api.services.web_search_config import (
         clear_web_search,
         load_web_search_provider,
         save_web_search,
     )
 
     monkeypatch.setattr(
-        "movieclaw_api.services.web_search_config.search_transport",
+        "amby_api.services.web_search_config.search_transport",
         lambda **_kwargs: httpx.MockTransport(_ok),
     )
     assert await load_web_search_provider() is None
@@ -298,7 +298,7 @@ async def test_tool_is_registered_only_after_the_provider_is_saved(db, monkeypat
     web_tools = await profile_tools("web", "s", None)
     names = {tool.name for tool in web_tools}
     assert "web_search" in names
-    from movieclaw_agent.tools.media_ui import TOOL_NAME as media_ui_tool
+    from amby_agent.tools.media_ui import TOOL_NAME as media_ui_tool
 
     assert media_ui_tool in names
 
@@ -318,12 +318,12 @@ async def test_unreadable_config_drops_the_tool_without_breaking_the_turn(
     db, tmp_path, monkeypatch
 ):
     """存的供应商后来不支持了：本轮只是没有搜索，其他工具照常装配。"""
-    from movieclaw_api.services.agent_toolkit import profile_tools
-    from movieclaw_api.services.web_search_config import load_web_search_provider, save_web_search
-    from movieclaw_api.settings.store import init_setting_store
+    from amby_api.services.agent_toolkit import profile_tools
+    from amby_api.services.web_search_config import load_web_search_provider, save_web_search
+    from amby_api.settings.store import init_setting_store
 
     monkeypatch.setattr(
-        "movieclaw_api.services.web_search_config.search_transport",
+        "amby_api.services.web_search_config.search_transport",
         lambda **_kwargs: httpx.MockTransport(_ok),
     )
     await save_web_search(provider="tavily", api_key=_KEY)
@@ -388,8 +388,8 @@ def test_search_failures_render_for_the_reader_without_changing_classification(
 def test_search_catalog_localization_does_not_mutate_definitions(client, monkeypatch):
     from copy import deepcopy
 
-    from movieclaw_agent.web_search import provider_catalog
-    from movieclaw_api.services import web_search_config
+    from amby_agent.web_search import provider_catalog
+    from amby_api.services import web_search_config
 
     c, _ = client
     source = deepcopy(provider_catalog())

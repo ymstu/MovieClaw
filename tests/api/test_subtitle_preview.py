@@ -6,11 +6,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from movieclaw_api.api.routes.libraries import preview_file_subtitle
-from movieclaw_api.exceptions import BadRequestException, NotFoundException
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.subtitle_gen import extract
-from movieclaw_db.models import LibraryFile
+from amby_api.api.routes.libraries import preview_file_subtitle
+from amby_api.exceptions import BadRequestException, NotFoundException
+from amby_api.services.auth import Principal
+from amby_api.services.subtitle_gen import extract
+from amby_db.models import LibraryFile
 
 
 def _file(tmp_path, *, embedded: list[dict] | None, external: list[dict] | None) -> LibraryFile:

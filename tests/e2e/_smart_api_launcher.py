@@ -2,10 +2,10 @@
 
 from tests.api.test_subscription_pipeline import _TV_ROUTES, _fake_tmdb
 
-from movieclaw_api.api.routes import subscriptions
-from movieclaw_api.app import create_app
-from movieclaw_api.services import media_discover
-from movieclaw_media.service import MediaDiscoverService
+from amby_api.api.routes import subscriptions
+from amby_api.app import create_app
+from amby_api.services import media_discover
+from amby_media.service import MediaDiscoverService
 
 routes = {
     **_TV_ROUTES,
@@ -43,9 +43,9 @@ async def subscription_downloader(enabled: bool):
     """只供表单预检读取；调度关闭且投递 dry-run，不连接真实下载器。"""
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.downloader_client import ClientType, DownloaderClient
-    from movieclaw_db.models.site_credential import ConfigStatus
+    from amby_db.engine import get_database
+    from amby_db.models.downloader_client import ClientType, DownloaderClient
+    from amby_db.models.site_credential import ConfigStatus
 
     async with get_database().session() as session:
         row = (await session.execute(select(DownloaderClient))).scalars().first()
@@ -67,8 +67,8 @@ async def subscription_downloader(enabled: bool):
 async def discover():
     from tests.api.test_smart_subscription import resource
 
-    from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-    from movieclaw_db.engine import get_database
+    from amby_api.services.subscription.matching import evaluate_and_dispatch
+    from amby_db.engine import get_database
 
     async with get_database().session() as session:
         return await evaluate_and_dispatch(
@@ -80,10 +80,10 @@ async def discover():
 async def import_progress(stage: str):
     from sqlmodel import select
 
-    from movieclaw_api.services.subscription.smart_selection import confirm_import
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Subscription, WantedItem
-    from movieclaw_matcher import QualitySnapshot
+    from amby_api.services.subscription.smart_selection import confirm_import
+    from amby_db.engine import get_database
+    from amby_db.models import Subscription, WantedItem
+    from amby_matcher import QualitySnapshot
 
     async with get_database().session() as session:
         sub = (
@@ -122,8 +122,8 @@ async def import_progress(stage: str):
 async def old_release():
     from tests.api.smart_waiting_fixture import seed_old_release
 
-    from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-    from movieclaw_db.engine import get_database
+    from amby_api.services.subscription.matching import evaluate_and_dispatch
+    from amby_db.engine import get_database
 
     async with get_database().session() as session:
         sub, candidates = await seed_old_release(session)
@@ -141,10 +141,10 @@ async def unified_status(subscription_id: int):
 
     from sqlmodel import select
 
-    from movieclaw_api.services.subscription.smart_selection import confirm_import
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Subscription, WantedItem, utcnow
-    from movieclaw_matcher import QualitySnapshot
+    from amby_api.services.subscription.smart_selection import confirm_import
+    from amby_db.engine import get_database
+    from amby_db.models import Subscription, WantedItem, utcnow
+    from amby_matcher import QualitySnapshot
 
     async with get_database().session() as session:
         sub = await session.get(Subscription, subscription_id)
@@ -187,7 +187,7 @@ async def unified_status(subscription_id: int):
 async def identity_case(verified: bool):
     from tests.api.smart_identity_fixture import seed_identity_case
 
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     async with get_database().session() as session:
         return await seed_identity_case(session, verified=verified)
@@ -197,7 +197,7 @@ async def identity_case(verified: bool):
 async def subscription_order():
     from tests.api.subscription_ordering_fixture import seed_subscription_ordering
 
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     async with get_database().session() as session:
         return await seed_subscription_ordering(session)

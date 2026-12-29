@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/images/banner.zh.jpg" width="900" alt="MovieClaw：下一代智能影音服务器">
+  <img src="docs/images/banner.zh.jpg" width="900" alt="Amby：下一代智能影音服务器">
 </p>
 
 <p align="center">
-  一个 MovieClaw，替代一整套影音工具。<br>
+  一个 Amby，替代一整套影音工具。<br>
   自带网页和手机、电视、Mac 上的原生 App，内置能自己动手的 AI 助手。<br>
   数据全在你自己的机器上，个人和家庭使用免费。
 </p>
@@ -14,39 +14,39 @@
 
 <p align="center">
   <a href="#5-分钟跑起来">快速开始</a> ·
-  <a href="https://demo.movieclaw.io">在线体验</a> ·
-  <a href="https://movieclaw.io/zh/download">下载</a> ·
+  <a href="https://demo.amby.io">在线体验</a> ·
+  <a href="https://amby.io/zh/download">下载</a> ·
   <a href="#说一句它全都搞定">AI 助手</a> ·
   <a href="#boundaries">边界</a> ·
   <a href="#在别的机器上操控它">命令行</a> ·
-  <a href="https://movieclaw.io/zh/docs">文档</a> ·
+  <a href="https://amby.io/zh/docs">文档</a> ·
   <a href="docs/design/">设计文档</a> ·
   <a href="#交流群">交流群</a> ·
-  <a href="https://github.com/movieclaw/movieclaw/issues">反馈</a>
+  <a href="https://github.com/amby/amby/issues">反馈</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/movieclaw/movieclaw/releases"><img alt="Release" src="https://img.shields.io/github/v/release/movieclaw/movieclaw?label=release"></a>
-  <a href="https://hub.docker.com/r/movieclaw/movieclaw"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/movieclaw/movieclaw"></a>
-  <a href="https://hub.docker.com/r/movieclaw/movieclaw/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/movieclaw/movieclaw/latest?label=docker%20image"></a>
-  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/movieclaw/movieclaw">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/movieclaw/movieclaw"></a>
-  <a href="https://t.me/movieclawio"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-%40movieclawio-26A5E4?logo=telegram&logoColor=white"></a>
+  <a href="https://github.com/amby/amby/releases"><img alt="Release" src="https://img.shields.io/github/v/release/amby/amby?label=release"></a>
+  <a href="https://hub.docker.com/r/amby/amby"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/amby/amby"></a>
+  <a href="https://hub.docker.com/r/amby/amby/tags"><img alt="Image Version" src="https://img.shields.io/docker/v/amby/amby/latest?label=docker%20image"></a>
+  <img alt="Last Commit" src="https://img.shields.io/github/last-commit/amby/amby">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/amby/amby"></a>
+  <a href="https://t.me/ambyio"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-%40ambyio-26A5E4?logo=telegram&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/subscriptions.jpg" width="900" alt="MovieClaw 网页版的「我的订阅」：轮播里是刚入库的影片，下面是「刚刚入库」一栏">
+  <img src="docs/images/subscriptions.jpg" width="900" alt="Amby 网页版的「我的订阅」：轮播里是刚入库的影片，下面是「刚刚入库」一栏">
 </p>
 
 <p align="center">
-  不想先装？打开<a href="https://demo.movieclaw.io">在线体验</a>，登录页上列着四个演示账号，点一下就能进。全站只读，数据每天还原。
+  不想先装？打开<a href="https://demo.amby.io">在线体验</a>，登录页上列着四个演示账号，点一下就能进。全站只读，数据每天还原。
 </p>
 
 ## 装一个，就够了
 
-过去要装六七个服务、配六七份设置，还得让它们对同一个片库的理解保持一致。现在，只要一个 MovieClaw：
+过去要装六七个服务、配六七份设置，还得让它们对同一个片库的理解保持一致。现在，只要一个 Amby：
 
-| 你想做的事 | 常见做法 | MovieClaw |
+| 你想做的事 | 常见做法 | Amby |
 | --- | --- | --- |
 | 看片、海报墙、进度同步 | Jellyfin / Emby / Plex | 内置 |
 | 在 iPhone 上看原盘、4K HDR | Infuse 这类第三方播放器 | 自带原生 App，Infuse 也照样能连 |
@@ -67,7 +67,7 @@
 <p align="center">
   <img src="docs/images/player.jpg" width="900" alt="iPhone 横屏播放：液态玻璃的播放控制、音轨与字幕、AirPlay 和实时网速">
   <br>
-  <sub>画面取自《阿凡达：火与烬》公开预告片，仅用于展示播放效果，版权归原权利人所有。如有侵权，请联系 service@movieclaw.io 删除。</sub>
+  <sub>画面取自《阿凡达：火与烬》公开预告片，仅用于展示播放效果，版权归原权利人所有。如有侵权，请联系 service@amby.io 删除。</sub>
 </p>
 
 - 杜比视界、全景声；4K HDR 和蓝光原盘直接放。
@@ -76,9 +76,9 @@
 - 进度在网页、App 和 Infuse 之间同步，在哪看都接得上。
 - 「片段」：在片库里竖着滑，从自己的电影和剧集里刷精彩片段。
 
-**怎么装 App**：iPhone、Android、Apple TV、Android TV 和 Mac 的 App 都汇总在[官网下载页](https://movieclaw.io/zh/download)，各平台的版本、系统要求和安装方法都在那里。iPhone 版正在上架 App Store，现在可以从 [Releases](https://github.com/movieclaw/movieclaw/releases) 下载 `MovieClaw-iOS-unsigned.ipa`，用 AltStore、SideStore 或 Sideloadly 以自己的 Apple ID 安装，需要 iOS 26 及以上（侧载版收不到推送通知）。资源站点和下载器在网页端配置。
+**怎么装 App**：iPhone、Android、Apple TV、Android TV 和 Mac 的 App 都汇总在[官网下载页](https://amby.io/zh/download)，各平台的版本、系统要求和安装方法都在那里。iPhone 版正在上架 App Store，现在可以从 [Releases](https://github.com/amby/amby/releases) 下载 `Amby-iOS-unsigned.ipa`，用 AltStore、SideStore 或 Sideloadly 以自己的 Apple ID 安装，需要 iOS 26 及以上（侧载版收不到推送通知）。资源站点和下载器在网页端配置。
 
-想在新 App 上架、发布新版本时收到邮件？在官网[订阅动态](https://movieclaw.io/zh/download#updates)，登录后选好收信邮箱就行，随时可以退订。
+想在新 App 上架、发布新版本时收到邮件？在官网[订阅动态](https://amby.io/zh/download#updates)，登录后选好收信邮箱就行，随时可以退订。
 
 网页端是液态玻璃：侧栏、输入框、悬浮按钮会折射你设的背景图，边缘带一点色差。背景图在「设置 → 外观」里换，跨设备访问同一实例保持一致。
 
@@ -87,7 +87,7 @@ Windows 客户端源码位于 [`apps/desktop`](apps/desktop/README.md)，使用 
 
 ## 说一句，它全都搞定
 
-MovieClaw 把一个自主的通用 Agent 装进了影音服务器。打理片库、做字幕、处理各种零碎又个性的需求，你只需要开口：
+Amby 把一个自主的通用 Agent 装进了影音服务器。打理片库、做字幕、处理各种零碎又个性的需求，你只需要开口：
 
 - 「今晚想和孩子一起看点轻松的，有什么推荐？」它查片库，按时长和评分挑出三部，直接给出海报卡片。
 - 「《大象之梦》没有中文字幕，帮我做一份」：找一份别的语言的字幕，按影片风格翻译，对齐时间轴，存成外挂 SRT。
@@ -150,13 +150,13 @@ MovieClaw 把一个自主的通用 Agent 装进了影音服务器。打理片库
       <p><b>20:30 客厅</b>：一家人，各看各的。每人一个账号，孩子只看得到分级以内的动画；你在手机上，家人在客厅大屏，互不打扰。</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/scene-4.zh.jpg" alt="在聊天软件里让 MovieClaw 挑一部动画并订阅（示意）">
+      <img src="docs/images/scene-4.zh.jpg" alt="在聊天软件里让 Amby 挑一部动画并订阅（示意）">
       <p><b>23:10 睡前</b>：在聊天软件里说一句，明天就有得看。躺在床上发一句，它去找、去订；第二天一早，片子已经在海报墙上。<sub>（聊天界面为示意）</sub></p>
     </td>
   </tr>
 </table>
 
-截图取自公开的[在线体验](https://demo.movieclaw.io)，影片是 Blender Foundation 等发布的开放电影（CC BY）。
+截图取自公开的[在线体验](https://demo.amby.io)，影片是 Blender Foundation 等发布的开放电影（CC BY）。
 
 ## 还有这些，也替你想好了
 
@@ -170,7 +170,7 @@ MovieClaw 把一个自主的通用 Agent 装进了影音服务器。打理片库
 
 ### 播放
 
-- Infuse、VidHub 里填个地址就能连：MovieClaw 对外就是一台 Jellyfin 服务器，看到哪一集会同步回来。
+- Infuse、VidHub 里填个地址就能连：Amby 对外就是一台 Jellyfin 服务器，看到哪一集会同步回来。
 - 浏览器里直接播，能直连就直连，只有放不了的编码才转码，转之前告诉你代价。
 - 没有硬解？把转码交给一台 Mac：远程转码器是 Apple Silicon 的菜单栏 App，走 VideoToolbox 硬编。
 
@@ -186,7 +186,7 @@ MovieClaw 把一个自主的通用 Agent 装进了影音服务器。打理片库
 ### 插件
 
 - 主程序只做通用能力，个性化玩法交给插件：消息通道、下载器、网盘直链这类插件都在
-  [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins) 插件仓库，在「设置 → 插件 → 插件市场」里直接安装；也可以手动上传 `.mcplugin`。
+  [amby-plugins](https://github.com/amby/amby-plugins) 插件仓库，在「设置 → 插件 → 插件市场」里直接安装；也可以手动上传 `.mcplugin`。
 - 想自己写一个？看插件仓库的 `example/GUIDE.md`，或者直接让 AI 助手帮你写。
 
 <a id="boundaries"></a>
@@ -195,9 +195,9 @@ MovieClaw 把一个自主的通用 Agent 装进了影音服务器。打理片库
 
 ### 不做什么
 
-- 下载交给 qBittorrent 或 Transmission，MovieClaw 不替代下载器。
-- 硬件编解码有就有、没有就没有，MovieClaw 变不出来；软件转码很吃 CPU，开之前界面会先说清代价。
-- 远程访问用你自己的方案（Tailscale、WireGuard、反向代理），MovieClaw 不经手你的流量。
+- 下载交给 qBittorrent 或 Transmission，Amby 不替代下载器。
+- 硬件编解码有就有、没有就没有，Amby 变不出来；软件转码很吃 CPU，开之前界面会先说清代价。
+- 远程访问用你自己的方案（Tailscale、WireGuard、反向代理），Amby 不经手你的流量。
 - 不提供任何影视资源，站点账号是你自己的，站点配置只是让它用起来省事。
 
 ### 数据归你
@@ -224,7 +224,7 @@ MovieClaw 把一个自主的通用 Agent 装进了影音服务器。打理片库
 - **迷你主机、旧电脑或云服务器**：Linux、Windows 都行，x86 和 ARM 用同一个镜像。
 
 前提只有一个：机器上装好 Docker（群晖用自带的 Container Manager，其他 NAS 用各自的 Docker 套件）。
-官方镜像 [`movieclaw/movieclaw`](https://hub.docker.com/r/movieclaw/movieclaw) 单容器跑全部：
+官方镜像 [`amby/amby`](https://hub.docker.com/r/amby/amby) 单容器跑全部：
 不用另装数据库、不用配 Redis，连 TMDB Key 都已内置（不必自己去申请）。
 同一个标签同时支持 x86_64 与 ARM64。
 
@@ -232,14 +232,14 @@ MovieClaw 把一个自主的通用 Agent 装进了影音服务器。打理片库
 
 ```yaml
 services:
-  movieclaw:
-    image: movieclaw/movieclaw:latest
-    container_name: movieclaw
+  amby:
+    image: amby/amby:latest
+    container_name: amby
     init: true
     ports:
       # 左边是宿主端口，被占了就改左边（比如 "8096:3000"），右边保持 3000
       - "3000:3000"
-      # 局域网自动发现：MovieClaw 各端 App 和 Jellyfin 播放器靠它找到服务器。
+      # 局域网自动发现：Amby 各端 App 和 Jellyfin 播放器靠它找到服务器。
       # 宿主上已经跑着 Jellyfin / Emby 时在这一行前加 # 关掉，端口冲突会让容器起不来
       - "7359:7359/udp"
     volumes:
@@ -267,9 +267,9 @@ services:
 ```
 
 **第 2 步**：把 `volumes` 里的路径改成你机器上的真实路径。规则只有一条：
-冒号**左边**是你机器上的目录，**右边**是 MovieClaw 在容器里看到的路径；
+冒号**左边**是你机器上的目录，**右边**是 Amby 在容器里看到的路径；
 之后在网页里填路径时，填的都是右边那个。下载器的保存目录一定要挂进来，
-否则 MovieClaw 看不到下载完成的文件，也就没法整理入库。
+否则 Amby 看不到下载完成的文件，也就没法整理入库。
 
 > **冒号左边必须是机器上已经存在的目录。** 路径写错了 Docker 不会报错，
 > 它会默默替你新建一个空文件夹，容器照常启动、日志干干净净，然后你的媒体库一片空白。
@@ -283,7 +283,7 @@ docker compose up -d
 ```
 
 首次启动快的机器十来秒，慢一些的 NAS 可能要一两分钟。这期间打开页面只会看到"正在连接服务…"，
-属正常；`docker logs movieclaw` 里出现"前端反代 已就绪"就是真的起来了。
+属正常；`docker logs amby` 里出现"前端反代 已就绪"就是真的起来了。
 如果这一步直接报 `failed to bind host port 0.0.0.0:3000/tcp: address already in use`，
 是 3000 端口被占了，见下面[常见问题](#常见问题)的第二条。
 
@@ -294,12 +294,12 @@ docker compose up -d
    认不准的进"待识别"等你确认。
    填错了页面同样会提示"正在扫描"，但扫完是 0 个文件，扫描结果里写着"根路径不存在，已跳过"。
    看到这句就是路径填错了。
-2. **接下载器**："设置 → 下载器"接入 qBittorrent / Transmission；下载器与 MovieClaw 看到的路径不一致时，在这里配好路径映射。
+2. **接下载器**："设置 → 下载器"接入 qBittorrent / Transmission；下载器与 Amby 看到的路径不一致时，在这里配好路径映射。
 3. **接站点**："设置 → 资源站点"填 Cookie / API Key，或装浏览器扩展自动同步。
 4. 可选："设置 → 模型接入"接入大模型、"设置 → AI 设定"选默认模型，解锁 AI 助手；"设置 → 自动入库"加一条"源目录 → 目标库"规则，让任意来源的下载也自动入库。
 
 > 只想试一条命令？
-> `docker run -d --name movieclaw --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads movieclaw/movieclaw:latest`
+> `docker run -d --name amby --init -p 3000:3000 -p 7359:7359/udp --restart unless-stopped -e TZ=Asia/Shanghai -v "$(pwd)/data:/app/data" -v /volume1/media:/media -v /volume1/downloads:/downloads amby/amby:latest`
 > 挂载路径的规则和上面完全一样。`-p 7359:7359/udp` 是局域网自动发现，宿主上已有 Jellyfin / Emby 时去掉它。
 
 ### 日常升级：不用重拉镜像
@@ -314,7 +314,7 @@ docker compose up -d
 
 ## 用别的播放器看
 
-MovieClaw 对外提供 Jellyfin 兼容的播放接口，第三方播放器**把它当成一台 Jellyfin 服务器**填地址就能连。
+Amby 对外提供 Jellyfin 兼容的播放接口，第三方播放器**把它当成一台 Jellyfin 服务器**填地址就能连。
 下表标注每种客户端的支持形态，标"真机验证"的是在实际设备上连过、播过的：
 
 | 客户端 | 状态 | 说明 |
@@ -322,8 +322,8 @@ MovieClaw 对外提供 Jellyfin 兼容的播放接口，第三方播放器**把�
 | 网页播放器 | 内置 | 直连优先，浏览器放不了的编码才转码，转码前会告诉你代价 |
 | Infuse / VidHub | **真机验证可用** | 以 Jellyfin 服务器身份连接，浏览、直连播放、进度同步，播放器侧零改动 |
 | Fileball / SenPlayer | 同一套接口 | 走的是同一条 Jellyfin 兼容链路，但没有逐台真机验证过 |
-| Emby / Jellyfin 官方 App | 不适用 | 它们连的是自己的服务端；MovieClaw 可以在入库后通知 Emby/Jellyfin 刷新 |
-| 局域网自动发现 | 支持 | 需映射 `7359/udp`。桥接网络下容器不知道宿主的局域网地址：用浏览器以局域网地址（如 `http://192.168.1.10:3000`）打开一次 MovieClaw，服务端会记住它；也可以在"设置 → 网络 → 外部访问地址"填写 |
+| Emby / Jellyfin 官方 App | 不适用 | 它们连的是自己的服务端；Amby 可以在入库后通知 Emby/Jellyfin 刷新 |
+| 局域网自动发现 | 支持 | 需映射 `7359/udp`。桥接网络下容器不知道宿主的局域网地址：用浏览器以局域网地址（如 `http://192.168.1.10:3000`）打开一次 Amby，服务端会记住它；也可以在"设置 → 网络 → 外部访问地址"填写 |
 | 远程硬件转码 | macOS Apple Silicon | 菜单栏 App，走 VideoToolbox 硬件编码（一台常开的 Mac mini 就够）。协议开放，其他平台可自行扩展 |
 
 细节见 [jellyfin-compat.md](docs/design/jellyfin-compat.md)、[web-player.md](docs/design/web-player.md)、
@@ -331,20 +331,20 @@ MovieClaw 对外提供 Jellyfin 兼容的播放接口，第三方播放器**把�
 
 ## 在别的机器上操控它
 
-MovieClaw 的命令行 `mclaw` 是一个静态二进制，装它不需要 Python、Node 或任何包管理器。
+Amby 的命令行 `mclaw` 是一个静态二进制，装它不需要 Python、Node 或任何包管理器。
 装在哪台机器上，那台机器就能操控你的媒体库：搜条目、建订阅、看任务、整理文件都在命令里。
 
 **服务器本机不用装**，镜像里已经带了：
 
 ```sh
-docker exec -it movieclaw mclaw status   # 容器名按你 compose 里的实际值改
+docker exec -it amby mclaw status   # 容器名按你 compose 里的实际值改
 ```
 
 **别的机器一条命令装好。** 脚本自己认系统和架构（Linux 与 macOS 的 x86、ARM 都覆盖），
 核对校验和，装进默认 PATH，这样 cron、systemd 和从 Dock 启动的应用也找得到它：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/install-cli.sh | sh
+curl -fsSL https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.sh | sh
 ```
 
 <details>
@@ -353,7 +353,7 @@ curl -fsSL https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/in
 PowerShell 接不了 `sh`，所以 Windows 单独一条，装的是同一份东西（amd64 与 ARM64 都覆盖）：
 
 ```powershell
-irm https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/install-cli.ps1 | iex
+irm https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.ps1 | iex
 ```
 
 </details>
@@ -364,14 +364,14 @@ irm https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/install-c
 也就不会进剪贴板和 shell 历史。
 
 没人能去浏览器点批准的环境（NAS 的定时任务、CI、无界面容器），在同一个设备页
-「手工创建令牌」，把它给出的 `MOVIECLAW_SERVER` 和 `MOVIECLAW_TOKEN` 两行注入进去即可，
+「手工创建令牌」，把它给出的 `AMBY_SERVER` 和 `AMBY_TOKEN` 两行注入进去即可，
 凭证完全不落盘。
 
 ### 任何 Agent 都能用
 
 命令树由服务端的 OpenAPI 规格生成，后端加一个接口，命令行就自动多一项能力，不靠猜。
 非终端环境（管道、Agent）默认输出 JSON，不必去解析给人看的表格；破坏性操作必须显式加
-`--yes`。所以任何能跑 shell 的助手，装上它就能操控 MovieClaw，产品内置的 AI 助手走的
+`--yes`。所以任何能跑 shell 的助手，装上它就能操控 Amby，产品内置的 AI 助手走的
 也是同一条路。
 
 ```sh
@@ -391,19 +391,19 @@ mclaw subscriptions --help             # 每个域都有 --help，命令和参�
 <details>
 <summary><b>忘记管理员密码了怎么办</b></summary>
 
-在跑着 MovieClaw 的机器上执行一条命令即可重置，**不动任何配置与数据**：站点、下载器、
+在跑着 Amby 的机器上执行一条命令即可重置，**不动任何配置与数据**：站点、下载器、
 媒体库、订阅全部原样保留，只换密码：
 
 ```bash
 # Docker 部署（容器名按你 compose 里的实际值改）
-docker exec -it movieclaw python -m movieclaw_api.reset_password
+docker exec -it amby python -m amby_api.reset_password
 
 # 源码部署：先 cd 到项目根目录（data/ 的上一级）
-python -m movieclaw_api.reset_password
+python -m amby_api.reset_password
 ```
 
 按提示输入两次新密码即可，不必重启服务。连用户名也忘了就加 `--show` 先看一眼。
-想让别处已登录的设备一并下线，再 `docker restart movieclaw`。
+想让别处已登录的设备一并下线，再 `docker restart amby`。
 
 为什么不做网页版"忘记密码"：自托管没有可信第三方能证明"你是账号主人"，真做邮件找回
 就得要求每位部署者先配 SMTP。这里把身份证明换成更硬的一件事：**能访问这台机器的
@@ -419,10 +419,10 @@ python -m movieclaw_api.reset_password
 容器内端口不用动。
 
 只有用 `--network host` 时容器内端口就是宿主端口，这时才需要真正换监听端口：
-加 `-e MOVIECLAW_WEB_PORT=8096`，或装好后在"设置 → 网络"里改（保存后自动重启生效）。
+加 `-e AMBY_WEB_PORT=8096`，或装好后在"设置 → 网络"里改（保存后自动重启生效）。
 
 **但 host 网络还有个坑**：容器内部的前端（3001）和后端（8000）也会直接占用宿主的这两个端口，
-`MOVIECLAW_WEB_PORT` 只改 nginx 对外端口。若 3001 被占用，加 `MOVIECLAW_NEXT_PORT=13001`
+`AMBY_WEB_PORT` 只改 nginx 对外端口。若 3001 被占用，加 `AMBY_NEXT_PORT=13001`
 （或其他空闲端口）改内部前端端口；后端仍固定为 8000，须确保它空闲。host 网络下应删除
 `ports`，因为端口映射无效。此选项需要拉取更新后的 Docker 镜像并重建容器，应用内更新无法
 替换启动脚本和 nginx 模板。另外 host 网络下还会监听
@@ -449,7 +449,7 @@ PT 站点保持直连（通常直连更快）。
 
 挂进来的媒体目录**需要可写**，整理入库、洗版回收都要动文件；只读挂载会让这些功能失败。
 如果你的 NAS 上这些目录属于别的用户，root 通常仍可读写，但反过来你用自己的账号
-去看 MovieClaw 新建的目录可能会遇到权限问题。介意的话，先在宿主上把目录权限放开再挂。
+去看 Amby 新建的目录可能会遇到权限问题。介意的话，先在宿主上把目录权限放开再挂。
 </details>
 
 <details>
@@ -464,8 +464,8 @@ PT 站点保持直连（通常直连更快）。
 （官方镜像已内置，自建才需要）。
 
 ```bash
-git clone https://github.com/movieclaw/movieclaw.git
-cd movieclaw
+git clone https://github.com/amby/amby.git
+cd amby
 TMDB_API_KEY=你的key ./scripts/build-image.sh
 #   国内网络加速：      CN_MIRROR=1 TMDB_API_KEY=... ./scripts/build-image.sh
 #   给 NAS 交叉构建：   PLATFORM=linux/amd64 TMDB_API_KEY=... ./scripts/build-image.sh
@@ -479,13 +479,13 @@ Key 也可以写进仓库根目录的 `.env`。注意 `.env.example` 里那行 `
 如果你在会拦截并重签 TLS 的企业代理后面，构建会停在 `curl ... exit code 60`
 或 pip 的 `CERTIFICATE_VERIFY_FAILED`。那是证书信任问题，不是脚本的问题。
 
-然后把 `docker-compose.yml` 的 `image` 一行改成 `movieclaw:latest` 再启动。
+然后把 `docker-compose.yml` 的 `image` 一行改成 `amby:latest` 再启动。
 构建会自动生成 PGS 测试样本并 OCR 回 SRT，失败即阻断。字幕运行时的架构与发布门禁见
 [docker-subtitle-runtime.md](docs/design/docker-subtitle-runtime.md)。
 
 ## 本地开发
 
-**先确认 3000 和 8000 两个端口是空的。** 如果这台机器上正跑着 MovieClaw 的 Docker 容器，
+**先确认 3000 和 8000 两个端口是空的。** 如果这台机器上正跑着 Amby 的 Docker 容器，
 先 `docker compose down` 停掉。这是最典型的贡献者画像（先用了镜像，再想改代码），
 100% 会撞上。端口被占时脚本会直接报错退出并告诉你怎么查占用进程（依赖 `lsof`）。
 
@@ -506,7 +506,7 @@ Key 也可以写进仓库根目录的 `.env`。注意 `.env.example` 里那行 `
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-uvicorn movieclaw_api.main:app --factory --reload --reload-dir src
+uvicorn amby_api.main:app --factory --reload --reload-dir src
 ```
 
 > `--reload-dir src` 别省：uvicorn 默认监听整个当前目录，而运行期日志就写在
@@ -523,13 +523,13 @@ Web 控制台 `http://127.0.0.1:3000`，API 文档 `http://127.0.0.1:8000/docs`�
 
 > 要改端口得改两处。后端端口在 `.env` 的 `APP_PORT`，但前端的反代目标默认写死指向
 > `http://127.0.0.1:8000`，**必须同时**在 `apps/web/.env.local` 里设
-> `MOVIECLAW_API_PROXY_TARGET` 指向新端口。只改一处的话页面能打开，但所有接口都拿不到数据。
+> `AMBY_API_PROXY_TARGET` 指向新端口。只改一处的话页面能打开，但所有接口都拿不到数据。
 > 前端的 3000 是硬编码的，不能配。手动路径下 uvicorn 撞端口只会甩一句
 > `[Errno 98] Address already in use`，没有 `dev.sh` 那层中文提示。
 
 源码方式运行时，**种子名结构化抽取依赖的 NER 模型需手动放置**（Docker 镜像已内置）：
-从 [Releases](https://github.com/movieclaw/movieclaw/releases) 下载 `model.int8.onnx`、
-`tokenizer.json`、`labels.json` 放进 `data/models/torrent-ner/`（可用 `MOVIECLAW_NER_DIR` 改路径）后重启。
+从 [Releases](https://github.com/amby/amby/releases) 下载 `model.int8.onnx`、
+`tokenizer.json`、`labels.json` 放进 `data/models/torrent-ner/`（可用 `AMBY_NER_DIR` 改路径）后重启。
 不放模型服务照常启动，仅该功能不可用：首次真正触发种子名抽取时，日志会打印
 "未找到种子名抽取模型（…），片名/年份/季集字段将保持空值"。
 注意这条提示是**懒加载**的。启动日志里看不到它，别以为没报错就是模型已就位。
@@ -544,10 +544,10 @@ Web 控制台 `http://127.0.0.1:3000`，API 文档 `http://127.0.0.1:8000/docs`�
 部署遇到问题、想提需求、或者只是想晒一下自己的片库，都欢迎进群聊：
 
 <p align="center">
-  <a href="https://t.me/movieclawio"><img src="https://img.shields.io/badge/Telegram-%40movieclawio-26A5E4?logo=telegram&logoColor=white&style=for-the-badge" alt="Telegram 群"></a>
+  <a href="https://t.me/ambyio"><img src="https://img.shields.io/badge/Telegram-%40ambyio-26A5E4?logo=telegram&logoColor=white&style=for-the-badge" alt="Telegram 群"></a>
   <br><br>
   <b>Telegram</b><br>
-  <a href="https://t.me/movieclawio">t.me/movieclawio</a>
+  <a href="https://t.me/ambyio">t.me/ambyio</a>
   <br><br>
   公开群，直接点链接进。
 </p>
@@ -559,15 +559,15 @@ Web 控制台 `http://127.0.0.1:3000`，API 文档 `http://127.0.0.1:8000/docs`�
 本 README 自身的结构依据见 [readme-rewrite.md](docs/design/readme-rewrite.md)。
 
 第三方插件，以及每个插件旁边的商店元数据（`store.json`），在
-[movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins)。怎么写见该仓库的 `example/GUIDE.md`。
+[amby-plugins](https://github.com/amby/amby-plugins)。怎么写见该仓库的 `example/GUIDE.md`。
 应用内的插件市场读这个仓库的签名索引；手动上传 `.mcplugin` 也照样能装。
 
 有问题、有建议、发现 Bug，都欢迎开
-[Issue](https://github.com/movieclaw/movieclaw/issues)。
+[Issue](https://github.com/amby/amby/issues)。
 
 ## License
 
-v0.27.0 之后发布的版本采用 [MovieClaw 许可证](LICENSE)：在 Apache License 2.0
+v0.27.0 之后发布的版本采用 [Amby 许可证](LICENSE)：在 Apache License 2.0
 的基础上附加了非商业条件。
 
 - **非商业使用免费**：个人或家庭自托管、在亲友范围内共享、学习研究。
@@ -575,4 +575,4 @@ v0.27.0 之后发布的版本采用 [MovieClaw 许可证](LICENSE)：在 Apache 
   NAS 等硬件、收费代部署，以及企业使用。
 
 v0.27.0 及之前的版本仍适用 MIT 许可证。商业授权请发送邮件至
-[service@movieclaw.io](mailto:service@movieclaw.io)。
+[service@amby.io](mailto:service@amby.io)。

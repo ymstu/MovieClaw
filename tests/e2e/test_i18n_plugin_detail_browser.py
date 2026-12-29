@@ -19,9 +19,9 @@ stack = ai.stack
 
 SOURCE = """
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
-from movieclaw_sdk import plugin
-from movieclaw_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
-from movieclaw_sdk.events import PLUGIN_EVENTS, plugin_event
+from amby_sdk import plugin
+from amby_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
+from amby_sdk.events import PLUGIN_EVENTS, plugin_event
 
 class Updated(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -51,7 +51,7 @@ def package():
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as archive:
         archive.writestr(
-            "movieclaw-plugin.toml",
+            "amby-plugin.toml",
             '[plugin]\nid="i18n-config"\ntitle="Fixture config"\nversion="1.0.0"\n'
             'description="Fixture config description"\nentry="config_fixture"\n'
             'runtime="inline"\nsdk="^1.0"\n[permissions]\ncallbacks=["notify"]\n'

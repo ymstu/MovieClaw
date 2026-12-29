@@ -1,9 +1,9 @@
-// MovieClaw Desktop — es locale catalog
+// Amby Desktop — es locale catalog
 (() => {
   const root = typeof window === 'object' && window ? window : globalThis;
-  root.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES || {};
-  globalThis.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES;
-  root.MOVIECLAW_LOCALES["es"] = {
+  root.AMBY_LOCALES = root.AMBY_LOCALES || {};
+  globalThis.AMBY_LOCALES = root.AMBY_LOCALES;
+  root.AMBY_LOCALES["es"] = {
   "common.retry": "Reintentar",
   "common.cancel": "Cancelar",
   "common.confirm": "Confirmar",
@@ -61,7 +61,7 @@
   "languages.hin": "Hindi",
   "languages.other": "Otros idiomas",
   "languages.unknown": "Idioma desconocido",
-  "connect.pageTitle": "MovieClaw — Conectar al servidor",
+  "connect.pageTitle": "Amby — Conectar al servidor",
   "connect.subtitle": "Conéctate a tu servidor multimedia",
   "connect.serverUrlLabel": "Dirección del servidor",
   "connect.connectBtn": "Conectar",
@@ -106,11 +106,11 @@
   "api.httpError": "Solicitud fallida (HTTP {status})",
   "auth.sessionExpiredReenter": "Tu sesión ha caducado. Vuelve a introducir tu contraseña.",
   "auth.accountExpiredReenter": "La sesión de esta cuenta ha caducado. Vuelve a introducir la contraseña.",
-  "auth.selectServerFirst": "Selecciona primero un servidor MovieClaw.",
-  "auth.unhealthyServer": "Esta dirección no devolvió un servicio MovieClaw operativo. Comprueba la dirección del servidor.",
+  "auth.selectServerFirst": "Selecciona primero un servidor Amby.",
+  "auth.unhealthyServer": "Esta dirección no devolvió un servicio Amby operativo. Comprueba la dirección del servidor.",
   "auth.missingRequiredEndpoints": "Al servidor le faltan interfaces necesarias para esta versión. Actualiza el servidor e inténtalo de nuevo.",
   "auth.missingLibraryEndpoints": "Al servidor le faltan interfaces de biblioteca o colecciones. Actualiza el servidor e inténtalo de nuevo.",
-  "auth.titleIncompatible": "Se requiere un servidor MovieClaw compatible",
+  "auth.titleIncompatible": "Se requiere un servidor Amby compatible",
   "auth.titleNeedsServer": "Conectar al servidor",
   "auth.titleUnreachable": "No se puede conectar al servidor",
   "auth.changeServer": "Cambiar servidor",
@@ -140,7 +140,7 @@
   "auth.pairingCancelAdd": "Cancelar añadir cuenta",
   "auth.pairingUsePassword": "Iniciar sesión con contraseña",
   "auth.pairingQrAria": "Código QR para iniciar sesión",
-  "auth.pairingInstructions": "Escanea con la app móvil de MovieClaw o introduce este código en la gestión de dispositivos del servidor",
+  "auth.pairingInstructions": "Escanea con la app móvil de Amby o introduce este código en la gestión de dispositivos del servidor",
   "auth.pairingCancelFailed": "No se pudo finalizar la vinculación: {reason}",
   "auth.pairingExpired": "El código de vinculación ha caducado. Genera uno nuevo.",
   "auth.pairingWaiting": "Esperando aprobación en el móvil · caduca en {seconds} s",
@@ -295,7 +295,7 @@
   "detail.versionsLabel": "Versiones",
   "account.confirmLogout": "¿Cerrar sesión en la cuenta actual? Las demás cuentas guardadas se conservarán.",
   "account.loadingAccounts": "Cargando cuentas…",
-  "account.aboutMovieClaw": "Acerca de MovieClaw",
+  "account.aboutAmby": "Acerca de Amby",
   "account.signOutCurrent": "Cerrar sesión",
   "account.currentBadge": "Actual",
   "account.switchBtn": "Cambiar",
@@ -305,7 +305,7 @@
   "about.closeAria": "Cerrar Acerca de",
   "about.loading": "Cargando…",
   "about.versionBuild": "Versión {version} · Compilación {revision}",
-  "about.serverDataNote": "Tus medios, cuentas e historial de reproducción se guardan en el servidor MovieClaw al que te conectas.",
+  "about.serverDataNote": "Tus medios, cuentas e historial de reproducción se guardan en el servidor Amby al que te conectas.",
   "about.dataSourcesHeading": "Fuentes de datos",
   "about.tmdbAttribution": "El servidor obtiene los metadatos e imágenes de TMDB y otras fuentes. Este producto utiliza la API de TMDB, pero no está avalado ni certificado por TMDB.",
   "about.openSourceHeading": "Componentes de código abierto",
@@ -678,9 +678,9 @@
   "updater.retryCheck": "Comprobar de nuevo",
   "updater.openReleasePage": "Abrir página de versiones",
   "updater.hide": "Ocultar",
-  "updater.msg.unsignedWarning": "La verificación SHA-256 fue correcta, pero este instalador no tiene firma digital. Si continúas, se cerrará MovieClaw y se iniciará el instalador.",
-  "updater.msg.portableReady": "Versión portátil verificada. Para actualizar manualmente: muestra el archivo descargado, cierra MovieClaw y extrae el paquete en la carpeta de la aplicación.",
-  "updater.msg.nsisReady": "Verificación SHA-256 superada. Al instalar se cerrará MovieClaw y se abrirá el instalador.",
+  "updater.msg.unsignedWarning": "La verificación SHA-256 fue correcta, pero este instalador no tiene firma digital. Si continúas, se cerrará Amby y se iniciará el instalador.",
+  "updater.msg.portableReady": "Versión portátil verificada. Para actualizar manualmente: muestra el archivo descargado, cierra Amby y extrae el paquete en la carpeta de la aplicación.",
+  "updater.msg.nsisReady": "Verificación SHA-256 superada. Al instalar se cerrará Amby y se abrirá el instalador.",
   "updater.msg.checking": "Conectando con el servidor de actualizaciones…",
   "updater.msg.downloading": "Descargando la versión seleccionada. Se verificará la integridad al finalizar.",
   "updater.msg.verifying": "Comprobando suma SHA-256 y firma digital…",

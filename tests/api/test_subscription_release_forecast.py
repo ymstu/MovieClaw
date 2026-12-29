@@ -9,15 +9,15 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.subscription import (
+from amby_api.core.config import get_settings
+from amby_api.services.subscription import (
     next_forecast_probe_times_by_wanted,
     refresh_release_forecasts,
 )
-from movieclaw_api.services.torrent_sync import _plan_sync
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.torrent_sync import _plan_sync
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     AuthType,
     ConfigStatus,
     MediaEpisode,
@@ -458,7 +458,7 @@ async def test_prediction_probe_advances_existing_site_sync(db) -> None:
 # ---------------------------------------------------------------------------
 # conftest 为免悬空任务把它全局打桩成空函数；这里在收集阶段就拿到真实实现，
 # 专门验证它自开会话、合并排队与删除竞态下的行为。
-from movieclaw_api.services.subscription import release_forecast  # noqa: E402
+from amby_api.services.subscription import release_forecast  # noqa: E402
 
 _real_refresh_soon = release_forecast.refresh_release_forecasts_soon
 
@@ -538,7 +538,7 @@ async def test_background_refresh_survives_subscription_deleted_mid_refresh(
 
     monkeypatch.setattr(release_forecast, "_observations_for_item", delete_then_observe)
 
-    with caplog.at_level("INFO", logger="movieclaw_api.subscription.release_forecast"):
+    with caplog.at_level("INFO", logger="amby_api.subscription.release_forecast"):
         _real_refresh_soon({doomed.media_item_id, kept.media_item_id})
         await _drain_background_refreshes()
 

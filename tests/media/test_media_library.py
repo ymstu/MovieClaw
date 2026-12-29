@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 
-from movieclaw_media.library import (
+from amby_media.library import (
     ResolveStatus,
     fetch_media_profile,
     list_image_candidates,
@@ -14,8 +14,8 @@ from movieclaw_media.library import (
     pick_poster,
     resolve_douban_to_tmdb,
 )
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -699,7 +699,7 @@ async def test_fetch_tv_season_fallback_when_primary_coverage_poor() -> None:
 
 async def test_fetch_profile_poster_language_mode() -> None:
     """poster_mode=language 时按语言优先级挑海报（不再以 TMDB 默认为准）。"""
-    from movieclaw_media.library import ImagePrefs
+    from amby_media.library import ImagePrefs
 
     detail = {
         **_MOVIE_DETAIL,
@@ -719,7 +719,7 @@ async def test_fetch_profile_poster_language_mode() -> None:
 
 async def test_fetch_profile_backdrop_language_tiers() -> None:
     """背景语言优先级：把语言排在「无文字」前面时选带字图（收藏 logo 横图）。"""
-    from movieclaw_media.library import ImagePrefs
+    from amby_media.library import ImagePrefs
 
     detail = {
         **_MOVIE_DETAIL,
@@ -738,7 +738,7 @@ async def test_fetch_profile_backdrop_language_tiers() -> None:
 
 async def test_fetch_profile_orig_token_triggers_extra_images_fetch() -> None:
     """偏好含「原始语言」且详情请求未覆盖该语言时，补拉一次 images 合并候选。"""
-    from movieclaw_media.library import ImagePrefs
+    from amby_media.library import ImagePrefs
 
     detail = {
         **_MOVIE_DETAIL,
@@ -780,7 +780,7 @@ async def test_fetch_profile_certification_priority() -> None:
 
 def test_resolve_image_languages_tokens() -> None:
     """token 解析：meta/orig/null/具体码，保序去重，orig 缺失时跳过。"""
-    from movieclaw_media.library import resolve_image_languages
+    from amby_media.library import resolve_image_languages
 
     assert resolve_image_languages(
         ("meta", "orig", "en", "null"), primary_language="zh-CN", original_language="ja"

@@ -1,4 +1,4 @@
-# MovieClaw 发布准备（未发布）
+# Amby 发布准备（未发布）
 
 2026-10-26 补充：[发布阻塞修复与复验](validation-followup-2026-10-26.md)。14 个修复 PR（#1029–#1042）已进入主线，`release-prep` 已 rebase 到 `948acd26c`，原版本提交补丁内容保持不变。以下表格及首次验证记录保留为历史快照，最新结论以补充记录为准。
 
@@ -32,16 +32,16 @@
 
 版本事实源：
 
-- 服务端：`pyproject.toml`、`src/movieclaw_api/__init__.py`；镜像依赖契约 `docker/runtime-version`（上一版 23，主线已经 24，本次不重复加一）。
+- 服务端：`pyproject.toml`、`src/amby_api/__init__.py`；镜像依赖契约 `docker/runtime-version`（上一版 23，主线已经 24，本次不重复加一）。
 - Apple 三端共用 `apps/apple/project.yml: MARKETING_VERSION`，本次 0.11.0；`CURRENT_PROJECT_VERSION=1` 是工程缺省，商店打包脚本另生成 UTC 时间构建号，不能据此认定下一个 ASC 构建号可用。
 - Android 两端：各自 `version.properties`，版本名称和 code 均递增。
 - Windows 播放器：`apps/desktop/package.json`、`src-tauri/Cargo.toml`，同步 package-lock.json、Cargo.lock 的本包版本。
-- Windows 转码器：`windows/MovieClawTranscoder/movieclaw_transcoder/__init__.py` 与 `app/movieclaw_transcoder_app/__init__.py` 均为 0.1.0；打包脚本读取后者。
-- Mac 转码器：`macos/MovieClawTranscoder/Resources/Info.plist`。
+- Windows 转码器：`windows/AmbyTranscoder/amby_transcoder/__init__.py` 与 `app/amby_transcoder_app/__init__.py` 均为 0.1.0；打包脚本读取后者。
+- Mac 转码器：`macos/AmbyTranscoder/Resources/Info.plist`。
 - CLI：`cli/.goreleaser.yaml` 将服务器 tag 版本通过 `-X main.version=...` 注入二进制。
-- 主题：`plugins/netflix/package.json`、`movieclaw-plugin.toml` 均已是 1.2.0，生成后的 `src/movieclaw_plugins/netflix` 不入 git。
+- 主题：`plugins/netflix/package.json`、`amby-plugin.toml` 均已是 1.2.0，生成后的 `src/amby_plugins/netflix` 不入 git。
 - 扩展：`apps/extension/package.json`；HarmonyOS：`apps/harmonyos/AppScope/app.json5`；NER：独立训练产物与 tag，不取服务端版本。
-- 内置插件的 `src/movieclaw_plugins/*/movieclaw-plugin.toml`：discord/feishu/telegram/weixin 1.1.0，qbittorrent/transmission 1.0.0，strm_prefetch 1.0.1。
+- 内置插件的 `src/amby_plugins/*/amby-plugin.toml`：discord/feishu/telegram/weixin 1.1.0，qbittorrent/transmission 1.0.0，strm_prefetch 1.0.1。
 
 联网核对的 GitHub Release 版本不等同 App Store / TestFlight / Google Play 的实际分发状态；本次没有读取商店私密凭据或声称完成渠道核验。
 

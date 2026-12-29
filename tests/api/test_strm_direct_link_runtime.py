@@ -1,6 +1,6 @@
 """网盘挂载直链钩子在真实应用里跑（strm-playback.md §10）：本地插件在主进程、独立进程各跑一遍。
 
-钩子开放给进程外插件（``movieclaw_sdk.protocol.known_events``）：载荷与结果经插件 IPC 编解码，
+钩子开放给进程外插件（``amby_sdk.protocol.known_events``）：载荷与结果经插件 IPC 编解码，
 播放器的 User-Agent 要原样到插件手里（115 直链与它绑定）。没认领的照旧由服务器出字节。
 """
 
@@ -15,14 +15,14 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.api.test_playback_stream import _ADMIN, _seed
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.playback import strm_direct
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
+from amby_api.services.playback import strm_direct
 
 PLUGIN = """
-from movieclaw_api.hooks import STRM_DIRECT_LINK, DirectLink
-from movieclaw_kernel import plugin
+from amby_api.hooks import STRM_DIRECT_LINK, DirectLink
+from amby_kernel import plugin
 
 
 @plugin("mount-link", title="挂载直链（测试）")
@@ -39,12 +39,12 @@ BODY = bytes(range(256)) * 16
 
 @pytest.fixture(params=["inline", "process"])
 def app_client(request, tmp_path, monkeypatch):
-    from movieclaw_api.settings.store import reset_setting_store
+    from amby_api.settings.store import reset_setting_store
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'link.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -61,7 +61,7 @@ def app_client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as client:

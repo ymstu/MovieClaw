@@ -98,8 +98,8 @@
   "diag.video.droppedFrames": "掉帧 %1$s",
   "diag.video.softwareSuffix": " · 软件",
   "diag.video.toneMapSuffix": " · HDR 转 SDR",
-  "network.connectRefused.host": "「%1$s」拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 MovieClaw 时的完全一致（包括端口）",
-  "network.connectRefused.server": "服务器拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 MovieClaw 时的完全一致（包括端口）",
+  "network.connectRefused.host": "「%1$s」拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 Amby 时的完全一致（包括端口）",
+  "network.connectRefused.server": "服务器拒绝连接：端口不对或服务器没在运行。请确认地址与浏览器里打开 Amby 时的完全一致（包括端口）",
   "network.connectTimeout.host": "连接「%1$s」超时，服务器没有响应：请确认地址和端口正确、服务器在运行；局域网地址需要这台设备连着同一个网络",
   "network.connectTimeout.server": "连接服务器超时，服务器没有响应：请确认地址和端口正确、服务器在运行；局域网地址需要这台设备连着同一个网络",
   "network.decodeError": "服务器返回的数据看不懂：%1$s",
@@ -278,6 +278,6 @@
   "update.noOfficialRelease": "官网没有这个客户端的发布",
   "update.noOfficialStableRelease": "官网没有这个客户端的正式发布",
   "update.officialHttpError": "官网返回 HTTP %1$d",
-  "update.serverUnsupported404": "这台服务器的 MovieClaw 版本还不支持代查 App 更新，请检查网络能否访问 GitHub，或先更新服务器",
+  "update.serverUnsupported404": "这台服务器的 Amby 版本还不支持代查 App 更新，请检查网络能否访问 GitHub，或先更新服务器",
   "update.unknownClient": "未知客户端：%1$s"
 }

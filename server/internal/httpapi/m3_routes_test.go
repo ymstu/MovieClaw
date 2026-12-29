@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
+	"github.com/amby/amby/server/contracts"
 )
 
 // TestM3RoutesRegistered ensures every OpenAPI operation in the M3 tag scope is

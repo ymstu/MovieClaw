@@ -21,7 +21,7 @@ function harness(respond = () => ({ data: [] })) {
       classList: { add() {}, remove() {} }, appendChild() {}, remove() {}, setAttribute() {},
     };
   }
-  const window = { __MOVIECLAW_SERVER__: 'http://old.invalid', addEventListener() {},
+  const window = { __AMBY_SERVER__: 'http://old.invalid', addEventListener() {},
     location: {}, confirm() { return true; }, __TAURI__: { core: { async invoke(command, args) {
       calls.push({ command, ...args });
       if (command === 'get_server_url') return 'http://current.invalid';
@@ -62,7 +62,7 @@ test('server configuration comes from the current Rust value and updates image r
   const h = harness();
   await h.API.init();
   assert.equal(h.API.baseUrl, 'http://current.invalid');
-  assert.equal(h.window.__MOVIECLAW_SERVER__, h.API.baseUrl);
+  assert.equal(h.window.__AMBY_SERVER__, h.API.baseUrl);
   assert.equal(vm.runInContext('resolveUrl("/images/assets/poster.jpg")', h.context), 'http://current.invalid/api/v1/images/assets/poster.jpg');
 });
 
@@ -114,7 +114,7 @@ test('a delayed configuration read cannot overwrite a newer server selection', a
   old.resolve('http://stale.invalid');
   await first;
   assert.equal(h.API.baseUrl, 'http://new.invalid');
-  assert.equal(h.window.__MOVIECLAW_SERVER__, 'http://new.invalid');
+  assert.equal(h.window.__AMBY_SERVER__, 'http://new.invalid');
 });
 
 test('a late authenticated image response cannot replace a newer image or retired account', async () => {

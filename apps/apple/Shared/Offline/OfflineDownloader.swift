@@ -20,8 +20,8 @@ final class OfflineDownloader {
 
     /// 两个后台会话：只用 Wi-Fi 的、蜂窝也可以的。网络策略按会话定（请求本身都放开）：改设置时把进行中的任务
     /// 带续传数据挪到另一个会话，接着下（续传数据里的请求带不了新的网络策略）
-    static let wifiSessionIdentifier = "io.movieclaw.offline"
-    static let anySessionIdentifier = "io.movieclaw.offline.cellular"
+    static let wifiSessionIdentifier = "io.amby.offline"
+    static let anySessionIdentifier = "io.amby.offline.cellular"
     static let sessionIdentifiers: Set<String> = [wifiSessionIdentifier, anySessionIdentifier]
 
     /// 系统在后台唤醒 App 交付下载事件时给的收尾回调（按会话标识存，AppDelegate 存进来，事件处理完调用）

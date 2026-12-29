@@ -2,7 +2,7 @@
 
 On a series, the season progress bar is gone. A dropped stream retries before the first frame, and playback picks an address again before it reconnects. The Android interface remains Chinese in this release.
 
-> ✅ Works with MovieClaw Server 0.33.0 or later, the same as 0.9.1. Install from https://movieclaw.io/download/android.apk
+> ✅ Works with Amby Server 0.33.0 or later, the same as 0.9.1. Install from https://amby.io/download/android.apk
 
 ### Highlights
 
@@ -12,12 +12,12 @@ Open a series that still has an air date today or later. Under the episodes titl
 
 ### Fixed
 
-- If the stream drops before the first frame, MovieClaw shows **连接中断，正在重连…** and tries again, instead of opening the error page immediately.
-- Playback stays on the address chosen for this session. When the stream drops, MovieClaw picks an address again before it asks for a new session, instead of keeping an address that no longer answers.
+- If the stream drops before the first frame, Amby shows **连接中断，正在重连…** and tries again, instead of opening the error page immediately.
+- Playback stays on the address chosen for this session. When the stream drops, Amby picks an address again before it asks for a new session, instead of keeping an address that no longer answers.
 - Inside **播出日历 (Air schedule)** and **全部分集 (All episodes)**, a drag on a blank area, a divider, or a fixed button no longer pulls the sheet closed. The list still scrolls. Drag the sheet header, tap the dimmed area, or press back to close it.
-- After **检查更新 (Check for updates)** downloads a new version, if the system has no session confirmation screen, MovieClaw opens the standard install screen for that same APK instead of stopping. On a phone this screen is usually present; the fallback is the same path the TV uses.
+- After **检查更新 (Check for updates)** downloads a new version, if the system has no session confirmation screen, Amby opens the standard install screen for that same APK instead of stopping. On a phone this screen is usually present; the fallback is the same path the TV uses.
 
-Full changes: [android-v0.9.1 → android-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/android-v0.9.1...android-v0.9.2).
+Full changes: [android-v0.9.1 → android-v0.9.2](https://github.com/amby/Amby/compare/android-v0.9.1...android-v0.9.2).
 
 ---
 
@@ -27,7 +27,7 @@ Full changes: [android-v0.9.1 → android-v0.9.2](https://github.com/movieclaw/M
 
 剧集详情里，本季进度条没有了。画面出来之前断流会再试一次，重连前也会重新选地址。这一版界面仍是中文。
 
-> ✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用，与 0.9.1 相同。从 https://movieclaw.io/download/android.apk 安装。
+> ✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用，与 0.9.1 相同。从 https://amby.io/download/android.apk 安装。
 
 ### 本版亮点
 
@@ -42,4 +42,4 @@ Full changes: [android-v0.9.1 → android-v0.9.2](https://github.com/movieclaw/M
 - 在「播出日历」和「全部分集」里，空白处、分隔线或固定按钮上的拖动不再把底部面板拖走。列表照常滚动。要关掉，拖面板头部、点外面的遮罩，或按返回键。
 - 「检查更新」下载完新版本之后，如果系统没有会话确认页，会改用同一份 APK 的标准安装界面，不再停在装不上。手机上通常有这个确认页；这条退路和电视是同一条。
 
-完整改动：[android-v0.9.1 → android-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/android-v0.9.1...android-v0.9.2)。
+完整改动：[android-v0.9.1 → android-v0.9.2](https://github.com/amby/Amby/compare/android-v0.9.1...android-v0.9.2)。

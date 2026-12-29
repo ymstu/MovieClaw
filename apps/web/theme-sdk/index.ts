@@ -1,5 +1,5 @@
 /**
- * 主题 SDK（`@movieclaw/theme-sdk`）——主题能碰到的全部内核能力，就是这一个文件
+ * 主题 SDK（`@amby/theme-sdk`）——主题能碰到的全部内核能力，就是这一个文件
  * （docs/design/theme-plugins.md §4.1、§5.2）。
  *
  * 纪律：
@@ -94,7 +94,7 @@ export {
   UserCircleIcon,
   UsersIcon,
 } from "@/components/icons";
-export { MovieclawMark, MovieclawWordmark } from "@/components/brand";
+export { AmbyMark, AmbyWordmark } from "@/components/brand";
 export { BrandLoader } from "@/components/brand-loader";
 export { ContentEmptyState } from "@/components/content-empty-state";
 export { HScroller } from "@/components/h-scroller";

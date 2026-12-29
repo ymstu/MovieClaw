@@ -1,4 +1,4 @@
-// MovieClaw Desktop — API client
+// Amby Desktop — API client
 // Uses Rust proxy command (proxy_api) for cookie-aware, CORS-free requests
 
 class APIError extends Error {
@@ -30,7 +30,7 @@ const API = {
 
   async init() {
     const sequence = this._initSequence = (this._initSequence || 0) + 1;
-    let url = window.__MOVIECLAW_SERVER__ || '';
+    let url = window.__AMBY_SERVER__ || '';
     if (window.__TAURI__) {
       try {
         url = await window.__TAURI__.core.invoke('get_server_url');
@@ -42,7 +42,7 @@ const API = {
     const next = (url || '').replace(/\/+$/, '');
     if (this.baseUrl !== next) this.invalidateContext();
     this.baseUrl = next;
-    window.__MOVIECLAW_SERVER__ = next;
+    window.__AMBY_SERVER__ = next;
     await window.__TAURI__?.core.invoke('native_ready').catch(() => {});
   },
 
@@ -107,7 +107,7 @@ const API = {
       if (cancelable && (signal?.aborted || epoch !== API.contextEpoch)) throw new DOMException(t('api.requestAborted'), 'AbortError');
       const headerValues = result.headers || {};
       const headers = new Headers(headerValues);
-      if (started != null) window.MovieClawPerf?.network(path, window.performance.now() - started, headers.get('server-timing'));
+      if (started != null) window.AmbyPerf?.network(path, window.performance.now() - started, headers.get('server-timing'));
       return {
         ok: result.status >= 200 && result.status < 300,
         status: result.status,

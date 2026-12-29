@@ -410,7 +410,7 @@ struct MeasuredRemoteImage: View {
 /// App 启动时配置 Nuke：300MB 磁盘缓存 + 与 APIClient 同一套设备令牌（不收发 Cookie）
 enum ImagePipelineSetup {
     static func configure() {
-        var configuration = ImagePipeline.Configuration.withDataCache(name: "io.movieclaw.images", sizeLimit: 300 * 1024 * 1024)
+        var configuration = ImagePipeline.Configuration.withDataCache(name: "io.amby.images", sizeLimit: 300 * 1024 * 1024)
         let urlConfig = DataLoader.defaultConfiguration
         urlConfig.httpCookieStorage = nil
         urlConfig.httpShouldSetCookies = false
@@ -423,7 +423,7 @@ enum ImagePipelineSetup {
 
 /// 给图片请求补上设备令牌：海报、头像这些地址只是一个 URL，经 Nuke 直接加载、不经过 `APIClient`，
 /// 令牌按 URL 的主机从 `AuthTokenRegistry` 取（当前账号的；带 `mc_account` 标记的头像用那个账号的）。
-/// 非 MovieClaw 的主机（TMDB 直链等）取不到令牌，原样放行。
+/// 非 Amby 的主机（TMDB 直链等）取不到令牌，原样放行。
 ///
 /// 尺寸预设兜底：服务器不认识请求里的 `variant`（App 比服务器新，如电视的 `tv-poster` 是后加的两档），
 /// 会按参数校验失败回 422，海报整张空着（2026-10-04 NAS 换回不含这两档的版本时，媒体库里一片空卡）。

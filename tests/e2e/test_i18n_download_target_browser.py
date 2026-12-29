@@ -93,7 +93,7 @@ def test_identity_mapping_memory_and_real_import(stack, browser, tmp_path):
 
     # A third, correctly identified resource can reuse the saved smart import policy.
     async def add_identified(session):
-        from movieclaw_db.models import SearchHistory
+        from amby_db.models import SearchHistory
 
         row = await session.get(SearchHistory, history_id)
         snapshot = json.loads(row.snapshot_json)
@@ -221,7 +221,7 @@ def test_identity_mapping_memory_and_real_import(stack, browser, tmp_path):
     async def probe_record(session):
         from sqlmodel import select
 
-        from movieclaw_db.models import LibraryFile
+        from amby_db.models import LibraryFile
 
         return (
             await session.execute(select(LibraryFile).where(LibraryFile.file_path == str(files[0])))
@@ -320,7 +320,7 @@ def test_member_destination_ui_and_default_submission(stack, browser):
     )
 
     async def seed(session):
-        from movieclaw_db.models import SearchHistory
+        from amby_db.models import SearchHistory
 
         hit = download._hit(
             "member-1",

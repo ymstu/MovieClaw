@@ -1,4 +1,4 @@
-// MovieClaw Desktop — Main application
+// Amby Desktop — Main application
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -119,7 +119,7 @@ function resolveUrl(url) {
   if (cached) return cached;
   if (url.startsWith('data:')) return /^data:image\/(png|jpeg|webp|gif);/i.test(url) ? url : '';
   if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^https?:/i.test(url)) return '';
-  const base = (window.__MOVIECLAW_SERVER__ || '').replace(/\/+$/, '');
+  const base = (window.__AMBY_SERVER__ || '').replace(/\/+$/, '');
   // 远程 TMDB 等图片走服务器缓存代理（和 Web 端一致）
   if (url.startsWith('http://') || url.startsWith('https://')) {
     if (!base) return url;
@@ -211,7 +211,7 @@ function fmtClock(ms) {
 
 // 「48 分钟」「2 小时 12 分钟」——同 Apple 端 Formatters.runtime
 function fmtRuntime(minutes) {
-  return MovieClawI18n.formatRuntime(minutes);
+  return AmbyI18n.formatRuntime(minutes);
 }
 
 // 「58.3 GB」——版本行的文件大小
@@ -478,8 +478,8 @@ const App = {
   },
 
   languageSelectHtml(id = 'loginLangSelect') {
-    const current = MovieClawI18n.getPreference();
-    const options = MovieClawI18n.getLanguageOptions()
+    const current = AmbyI18n.getPreference();
+    const options = AmbyI18n.getLanguageOptions()
       .map(([val, label]) => `<option value="${escapeHtml(val)}" ${val === current ? 'selected' : ''}>${escapeHtml(label)}</option>`)
       .join('');
     return `<select id="${id}" class="settings-select" aria-label="${escapeHtml(t('settings.appearance.language'))}">${options}</select>`;
@@ -500,9 +500,9 @@ const App = {
   },
 
   applyLanguagePreference(nextPref, { syncServer = true, markDirty = false } = {}) {
-    const normalized = MovieClawI18n.normalizePreference(nextPref);
+    const normalized = AmbyI18n.normalizePreference(nextPref);
     if (markDirty) this._localeDirtyBeforeLogin = true;
-    MovieClawI18n.setPreference(normalized);
+    AmbyI18n.setPreference(normalized);
     if (syncServer && this.session && !this._authPending) {
       this.uiPreferences = { ...(this.uiPreferences || {}), language: normalized };
       API.saveUiPreferences(this.uiPreferences).catch(() => {});
@@ -641,7 +641,7 @@ const App = {
     const title = phase === 'incompatible' ? t('auth.titleIncompatible') : phase === 'needsServer' ? t('auth.titleNeedsServer') : t('auth.titleUnreachable');
     content.innerHTML = `<div class="login-page"><div class="login-card">
       <div class="login-lang-row">${this.languageSelectHtml('loginLangSelect')}</div>
-      <div class="login-logo">MovieClaw</div><h2>${escapeHtml(title)}</h2>
+      <div class="login-logo">Amby</div><h2>${escapeHtml(title)}</h2>
       <p class="login-subtitle">${escapeHtml(message)}</p>
       <p class="login-subtitle">${escapeHtml(API.baseUrl)}</p>
       <button class="login-btn" id="retryConnection">${escapeHtml(t('common.retry'))}</button>
@@ -675,7 +675,7 @@ const App = {
       <div class="login-page">
         <div class="login-card">
           <div class="login-lang-row">${this.languageSelectHtml('loginLangSelect')}</div>
-          <div class="login-logo">MovieClaw</div>
+          <div class="login-logo">Amby</div>
           <div class="login-subtitle">${escapeHtml(subtitle)}</div>
           <div class="login-subtitle">${escapeHtml(API.baseUrl)}</div>
           <form id="loginForm">
@@ -764,7 +764,7 @@ const App = {
     this._preLoginView = { type: 'chooser', accounts };
     document.getElementById('sidebar').style.display = 'none';
     const content = document.getElementById('content');
-    content.innerHTML = `<div class="login-page"><div class="login-card"><div class="login-lang-row">${this.languageSelectHtml('loginLangSelect')}</div><div class="login-logo">MovieClaw</div><h2>${escapeHtml(t('auth.chooseAccount'))}</h2><p class="login-subtitle">${escapeHtml(API.baseUrl)}</p><div class="welcome-accounts">${accounts.map(account => `<button class="welcome-account" data-account="${escapeHtml(account.username)}"><strong>${escapeHtml(account.nickname || account.username)}</strong><span>${escapeHtml(account.authenticated === false ? t('auth.accountExpiredHint') : t('auth.accountContinueHint'))}</span></button>`).join('')}</div><button class="btn-secondary" id="chooseAddAccount">${escapeHtml(t('auth.addAccountSubtitle'))}</button><button class="btn-secondary" id="chooseChangeServer">${escapeHtml(t('auth.changeServer'))}</button></div></div>`;
+    content.innerHTML = `<div class="login-page"><div class="login-card"><div class="login-lang-row">${this.languageSelectHtml('loginLangSelect')}</div><div class="login-logo">Amby</div><h2>${escapeHtml(t('auth.chooseAccount'))}</h2><p class="login-subtitle">${escapeHtml(API.baseUrl)}</p><div class="welcome-accounts">${accounts.map(account => `<button class="welcome-account" data-account="${escapeHtml(account.username)}"><strong>${escapeHtml(account.nickname || account.username)}</strong><span>${escapeHtml(account.authenticated === false ? t('auth.accountExpiredHint') : t('auth.accountContinueHint'))}</span></button>`).join('')}</div><button class="btn-secondary" id="chooseAddAccount">${escapeHtml(t('auth.addAccountSubtitle'))}</button><button class="btn-secondary" id="chooseChangeServer">${escapeHtml(t('auth.changeServer'))}</button></div></div>`;
     this.bindPreLoginLanguageSelect(content);
     content.querySelectorAll('[data-account]').forEach(button => button.addEventListener('click', () => {
       const account = accounts.find(account => account.username === button.dataset.account);
@@ -787,7 +787,7 @@ const App = {
       this._preLoginView = null;
       const generation = ++this.viewGeneration;
       document.getElementById('sidebar').style.display = 'none';
-      content.innerHTML = `<div class="login-page"><div class="login-card"><div class="login-logo">MovieClaw</div><h2>${escapeHtml(t('auth.qrSignIn'))}</h2><div id="pairingCode" class="pairing-code"></div><div id="pairingStatus" role="status">${escapeHtml(t('auth.pairingGenerating'))}</div><button id="pairingRetry" class="btn-secondary" hidden>${escapeHtml(t('auth.pairingRegenerate'))}</button><button id="pairingCancel" class="btn-secondary" disabled>${escapeHtml(addAccount ? t('auth.pairingCancelAdd') : t('auth.pairingUsePassword'))}</button></div></div>`;
+      content.innerHTML = `<div class="login-page"><div class="login-card"><div class="login-logo">Amby</div><h2>${escapeHtml(t('auth.qrSignIn'))}</h2><div id="pairingCode" class="pairing-code"></div><div id="pairingStatus" role="status">${escapeHtml(t('auth.pairingGenerating'))}</div><button id="pairingRetry" class="btn-secondary" hidden>${escapeHtml(t('auth.pairingRegenerate'))}</button><button id="pairingCancel" class="btn-secondary" disabled>${escapeHtml(addAccount ? t('auth.pairingCancelAdd') : t('auth.pairingUsePassword'))}</button></div></div>`;
       const begin = await API.beginPairing();
       if (generation !== this.viewGeneration) { await API.cancelPairing(begin.pairing_id); return; }
       const pairing = this._pairing = { id: begin.pairing_id, generation };
@@ -866,7 +866,7 @@ const App = {
   bindEvents() {
     if (this._eventsBound) return;
     this._eventsBound = true;
-    MovieClawI18n?.onChange(() => this.onLanguageChanged());
+    AmbyI18n?.onChange(() => this.onLanguageChanged());
     this.setSidebarCollapsed(localStorage.getItem('mc_sidebarCollapsed') === 'true', false);
     document.getElementById('btnToggleSidebar')?.addEventListener('click', () => this.setSidebarCollapsed(!this.sidebarCollapsed));
     document.getElementById('btnSidebarSearch')?.addEventListener('click', () => this.focusSearch());
@@ -877,8 +877,8 @@ const App = {
     // Image events do not bubble; capture keeps authenticated fallback CSP-compatible.
     document.addEventListener('load', onImageLoad, true);
     document.addEventListener('error', onImageError, true);
-    window.__MOVIECLAW_CHANGE_SERVER__ = () => this.changeServer();
-    window.addEventListener('movieclaw:playback-stopped', e => this.refreshStoppedItem(e.detail || {}));
+    window.__AMBY_CHANGE_SERVER__ = () => this.changeServer();
+    window.addEventListener('amby:playback-stopped', e => this.refreshStoppedItem(e.detail || {}));
     // 侧栏导航
     document.querySelectorAll('.nav-item[data-page]').forEach(item => {
       item.addEventListener('click', (e) => {
@@ -983,13 +983,13 @@ const App = {
       this.uiPreferences = prefs?.data || prefs || {};
       if (this._localeDirtyBeforeLogin) {
         this._localeDirtyBeforeLogin = false;
-        const localPref = MovieClawI18n.getPreference();
+        const localPref = AmbyI18n.getPreference();
         this.uiPreferences = { ...this.uiPreferences, language: localPref };
         api.saveUiPreferences(this.uiPreferences).catch(() => {});
       } else if (typeof this.uiPreferences.language === 'string' && this.uiPreferences.language.trim()) {
-        const serverPref = MovieClawI18n.normalizePreference(this.uiPreferences.language);
-        if (serverPref !== MovieClawI18n.getPreference()) {
-          MovieClawI18n.setPreference(serverPref, { notify: false });
+        const serverPref = AmbyI18n.normalizePreference(this.uiPreferences.language);
+        if (serverPref !== AmbyI18n.getPreference()) {
+          AmbyI18n.setPreference(serverPref, { notify: false });
           document.querySelectorAll('.nav-item[data-page]').forEach(item => {
             const label = item.querySelector('span')?.textContent || '';
             if (label) { item.setAttribute('aria-label', label); item.title = label; }
@@ -1126,7 +1126,7 @@ const App = {
         break;
     }
     if (this.isCurrent(generation)) {
-      if (started != null) window.MovieClawPerf?.measure(page, window.performance.now() - started);
+      if (started != null) window.AmbyPerf?.measure(page, window.performance.now() - started);
       content.scrollTop = this._routeRestore?.scrollTop || 0;
       this._routeRestore = null;
     }
@@ -2246,7 +2246,7 @@ const App = {
     const directors = (cast || []).filter(p => this.isDirectorCredit(p));
     const actors = (cast || []).filter(p => !this.isDirectorCredit(p));
     const line = (label, names) => (names.length
-      ? `<div class="credit-line"><span class="credit-label">${escapeHtml(label)}</span><span class="credit-names">${escapeHtml(MovieClawI18n.formatList(names))}</span></div>`
+      ? `<div class="credit-line"><span class="credit-label">${escapeHtml(label)}</span><span class="credit-names">${escapeHtml(AmbyI18n.formatList(names))}</span></div>`
       : '');
     const html = line(t('detail.director'), directors.slice(0, 1).map(p => p.name)) + line(t('detail.starring'), actors.slice(0, 3).map(p => p.name));
     return html ? `<div class="detail-credits">${html}</div>` : '';
@@ -2540,7 +2540,7 @@ const App = {
     document.getElementById('accountPanel')?.remove();
     const panel = document.createElement('dialog'); panel.id = 'accountPanel'; panel.className = 'account-panel';
     panel.innerHTML = `<button class="panel-close" aria-label="${escapeHtml(t('common.close'))}">${uiIcon('close')}</button><h2>${escapeHtml(this.session?.nickname || this.session?.username)}</h2><p>${escapeHtml(API.baseUrl)}</p>
-      <div id="panelAccountList" class="account-list" role="status">${escapeHtml(t('account.loadingAccounts'))}</div><div class="account-actions"><button id="panelAddAccount" class="btn-secondary">${escapeHtml(t('auth.addAccountSubtitle'))}</button><button id="panelSettings" class="btn-secondary">${escapeHtml(t('nav.settings'))}</button><button id="panelAbout" class="btn-secondary">${escapeHtml(t('account.aboutMovieClaw'))}</button><button id="panelLogout" class="btn-secondary">${escapeHtml(t('account.signOutCurrent'))}</button></div>`;
+      <div id="panelAccountList" class="account-list" role="status">${escapeHtml(t('account.loadingAccounts'))}</div><div class="account-actions"><button id="panelAddAccount" class="btn-secondary">${escapeHtml(t('auth.addAccountSubtitle'))}</button><button id="panelSettings" class="btn-secondary">${escapeHtml(t('nav.settings'))}</button><button id="panelAbout" class="btn-secondary">${escapeHtml(t('account.aboutAmby'))}</button><button id="panelLogout" class="btn-secondary">${escapeHtml(t('account.signOutCurrent'))}</button></div>`;
     document.body.appendChild(panel); panel.showModal();
     const close = () => { panel.close(); panel.remove(); };
     panel.querySelector('.panel-close').addEventListener('click', close);
@@ -2557,7 +2557,7 @@ const App = {
     document.getElementById('aboutDialog')?.remove();
     const dialog = document.createElement('dialog'); dialog.id = 'aboutDialog'; dialog.className = 'about-dialog';
     dialog.setAttribute('aria-labelledby', 'aboutTitle');
-    dialog.innerHTML = `<button class="panel-close" aria-label="${escapeHtml(t('about.closeAria'))}">${uiIcon('close')}</button><h2 id="aboutTitle">${escapeHtml(t('account.aboutMovieClaw'))}</h2><div class="about-body" role="status">${escapeHtml(t('about.loading'))}</div>`;
+    dialog.innerHTML = `<button class="panel-close" aria-label="${escapeHtml(t('about.closeAria'))}">${uiIcon('close')}</button><h2 id="aboutTitle">${escapeHtml(t('account.aboutAmby'))}</h2><div class="about-body" role="status">${escapeHtml(t('about.loading'))}</div>`;
     dialog.querySelector('.panel-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => dialog.remove());
     document.body.appendChild(dialog); dialog.showModal();
@@ -2661,7 +2661,7 @@ const App = {
         <div class="settings-card settings-about">
           <div class="settings-product">
           <h3>${escapeHtml(t('settings.about.heading'))}</h3>
-          <p>MovieClaw for Windows</p>
+          <p>Amby for Windows</p>
           <p class="settings-value" id="settingsVersion">${escapeHtml(t('settings.about.loadingVersion'))}</p>
           </div>
           <div class="settings-actions">
@@ -2696,7 +2696,7 @@ const App = {
     for (const [id, key] of [['setAlwaysOnTop', 'mc_alwaysOnTop'], ['setFitWindow', 'mc_fitWindow']]) {
       document.getElementById(id)?.addEventListener('change', e => {
         localStorage.setItem(key, String(e.target.checked));
-        window.MovieClawPlatform?.update();
+        window.AmbyPlatform?.update();
       });
     }
     document.getElementById('setSubLang')?.addEventListener('change', (e) => {
@@ -2804,7 +2804,7 @@ const App = {
     const loading = document.getElementById('playerLoading');
     const playerView = document.getElementById('playerView');
     const titleEl = document.getElementById('playerTitle');
-    if (titleEl) titleEl.textContent = item.title || 'MovieClaw';
+    if (titleEl) titleEl.textContent = item.title || 'Amby';
 
     // 显示加载状态
     playerView.hidden = false;
@@ -3033,7 +3033,7 @@ const App = {
       } else {
         // 打开内置 HTML5 播放器
         loading.hidden = true;
-        Player.open(item.title || 'MovieClaw', streamUrl, subtitleUrls, startMs, session, item);
+        Player.open(item.title || 'Amby', streamUrl, subtitleUrls, startMs, session, item);
       }
 
     } catch (e) {
@@ -3320,7 +3320,7 @@ const App = {
         streamUrl: streamUrl,
         subtitleUrls: subtitleUrls,
         startMs: startMs,
-        title: item.title || 'MovieClaw',
+        title: item.title || 'Amby',
         x: Math.round(rect.left * scale),
         y: Math.round(rect.top * scale),
         width: Math.round(rect.width * scale),
@@ -3335,10 +3335,10 @@ const App = {
       }
 
       // 两个引擎采用同一播放上下文，画质、重连与进度都从这里继续。
-      window.__MOVIECLAW_MPV_ACTIVE = true;
+      window.__AMBY_MPV_ACTIVE = true;
 
       item.__hardwareDecode = localStorage.getItem('mc_hwDecode') !== '0';
-      Player.adoptSession(item.title || 'MovieClaw', session, item, 'mpv');
+      Player.adoptSession(item.title || 'Amby', session, item, 'mpv');
       Player.mpvInstanceId = seq;
       // 选中态是 HTML5 那条链跟的，mpv 自己挑默认轨；留着上一次的值会把勾打错行
       Player.selectedSubtitle = null;
@@ -3355,7 +3355,7 @@ const App = {
     } catch (e) {
       if (!alive()) { await this.releasePlaybackSession(session); return; }
       console.error('Embedded player failed:', e);
-      window.__MOVIECLAW_MPV_ACTIVE = false;
+      window.__AMBY_MPV_ACTIVE = false;
       // 恢复被隐藏的 video 元素
       const v = document.getElementById('playerVideo');
       if (v) v.style.display = '';
@@ -3369,7 +3369,7 @@ const App = {
         item.__forceHtml5 = true;
         return this.startPlayback(item, true);
       }
-      Player.open(item.title || 'MovieClaw', streamUrl, subtitleUrls, startMs, session, item);
+      Player.open(item.title || 'Amby', streamUrl, subtitleUrls, startMs, session, item);
     }
   },
 
@@ -3439,6 +3439,6 @@ const App = {
 
 // 启动
 document.addEventListener('DOMContentLoaded', () => {
-  MovieClawI18n?.syncToNative();
+  AmbyI18n?.syncToNative();
   App.init();
 });

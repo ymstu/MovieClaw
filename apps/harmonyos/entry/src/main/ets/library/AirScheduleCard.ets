@@ -8,7 +8,7 @@
 import { Theme } from '../theme/AppTheme';
 import { EpisodeView, SearchNowView, SeasonAirScheduleView } from '../api/Models';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   AirCounts,
   AirDay,
@@ -454,7 +454,7 @@ export struct AirScheduleSheet {
   /** 重新排队订阅的缺口工单（同 Web findMissing）：跳过冷却立即搜一轮 */
   private async findMissing(): Promise<void> {
     const subscriptionId: number = this.schedule.subscription_id ?? 0;
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (this.searching || subscriptionId <= 0 || api === null) {
       return;
     }

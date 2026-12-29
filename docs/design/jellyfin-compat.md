@@ -8,7 +8,7 @@
 > 缺口与恒输出字段清单。**本文档即实现契约**：无法抓包对照真实客户端时，
 > 以本文（及标注的源码位置）为唯一裁判。
 > 源起：让 Infuse / Fileball / VidHub / SenPlayer 等第三方播放器**以 Jellyfin
-> 服务器的身份**直接连接 movieclaw——浏览媒体库、直连播放、同步观看进度，
+> 服务器的身份**直接连接 amby——浏览媒体库、直连播放、同步观看进度，
 > 播放器侧零改动。
 > 协议依据：Jellyfin 服务端源码（`jellyfin/jellyfin` @ `33a8cdf`，12.0.0 dev）。
 > 我们对外报 10.10.x 版本号，凡 12.0 与 10.10 有已知差异处均已标注。
@@ -22,7 +22,7 @@
 - Jellyfin 全开源 + OpenAPI 完整，每个字段语义可对源码核实；Emby 4.x 闭源只能
   抓包逆向，Plex 认证/发现绑定官方云无法自托管模仿；
 - 主流播放器对 Jellyfin 是一等公民支持，覆盖面不损失；
-- WebDAV 虽最简单，但播放器会自行重新刮削，movieclaw 的元数据、选图、
+- WebDAV 虽最简单，但播放器会自行重新刮削，amby 的元数据、选图、
   观看状态全部作废，与做这件事的初衷相悖。
 
 **三条硬边界**（本设计的第一性，实现时不可突破）：
@@ -54,7 +54,7 @@
    > 播放器**上是允许的，"不转码"降为**本兼容层的局部策略**。
    >
    > **本层行为与修订前完全一致**：所有 MediaSource 仍恒声明直连、不转码，
-   > 网页端的转码走的是另一条决策路径（`movieclaw_playback.decide` 的五档
+   > 网页端的转码走的是另一条决策路径（`amby_playback.decide` 的五档
    > 阶梯），不经过本层。对 Infuse 等全解码播放器而言转码永远是劣化，不该
    > 提供——这条不变。
    >
@@ -209,15 +209,15 @@ Public 字段）；`/emby/*` 路径前缀别名（**非 Jellyfin 行为**——1
 
 ```json
 {"Address": "http://192.168.1.10:8096", "Id": "<32位hex服务器ID>",
- "Name": "MovieClaw", "EndpointAddress": null}
+ "Name": "Amby", "EndpointAddress": null}
 ```
 
 实现为 asyncio DatagramProtocol 后台任务，随 lifespan 启停；端口被占/无权限时
 写中文警告日志并跳过（发现失败不影响手动填地址）。控制台的兼容层开关对齐
 Jellyfin 的 `AutoDiscovery` 配置语义（默认 true，关闭时不应答）。
 
-> 2026-10 起同一个监听也应答 MovieClaw 自家的 `who is MovieClawServer?`（各端 App 用，
-> 不受兼容层开关影响），实现挪到 `src/movieclaw_api/services/lan_discovery.py`，
+> 2026-10 起同一个监听也应答 Amby 自家的 `who is AmbyServer?`（各端 App 用，
+> 不受兼容层开关影响），实现挪到 `src/amby_api/services/lan_discovery.py`，
 > 协议见 [lan-discovery.md](lan-discovery.md)。下面的地址策略两种应答共用。
 
 **`Address` 必须是客户端真实可达的地址**。真 Jellyfin 的逻辑
@@ -249,7 +249,7 @@ docker-proxy 到达容器，**桥接下自动发现大概率整体不可用**（
 ### 3.2 `GET /System/Info/Public`（匿名）
 
 ```json
-{"LocalAddress": "http://192.168.1.10:8096", "ServerName": "MovieClaw",
+{"LocalAddress": "http://192.168.1.10:8096", "ServerName": "Amby",
  "Version": "12.1.0", "ProductName": "Jellyfin Server",
  "OperatingSystem": "", "Id": "<服务器ID，首启生成并持久化的32位hex>",
  "StartupWizardCompleted": true}
@@ -401,9 +401,9 @@ token 的全部合法位置（**我们全部无条件支持**）：`Authorizatio
 `IsActive: true`、`SupportsMediaControl: false`、
 `SupportsRemoteControl: false`、`HasCustomDeviceName: false`。其余全部可空省略。
 
-### 4.3 movieclaw 侧账号模型
+### 4.3 amby 侧账号模型
 
-movieclaw 是单管理员账号（`AdminAccountSetting`）。映射：
+amby 是单管理员账号（`AdminAccountSetting`）。映射：
 
 - Jellyfin"用户" = 这一个管理员账号，用户 GUID 用固定编码（见 8.1）；
 - `AuthenticateByName` 校验直接复用 `auth_service.authenticate`；
@@ -420,7 +420,7 @@ movieclaw 是单管理员账号（`AdminAccountSetting`）。映射：
 
 ### 5.1 `GET /UserViews` + legacy `GET /Users/{userId}/Views`
 
-每个启用的 movieclaw 库 → 一个视图。两条路由同一实现（legacy 的 userId 在
+每个启用的 amby 库 → 一个视图。两条路由同一实现（legacy 的 userId 在
 route）。**此接口无 fields 参数，是全字段语义**（`new DtoOptions()` =
 allFields），我们没有的字段靠 null 省略天然合法。响应 `QueryResult`
 （`Items`/`TotalRecordCount`/`StartIndex` 三字段恒出现，下同）：
@@ -455,7 +455,7 @@ allFields），我们没有的字段靠 null 省略天然合法。响应 `QueryR
 | `sortBy` / `sortOrder` | 至少支持 `SortName` `Name` `DateCreated` `PremiereDate` `ProductionYear` `CommunityRating` `Runtime` `Random` `DatePlayed` `AiredEpisodeOrder` `ParentIndexNumber,IndexNumber`；`Ascending`/`Descending` 按位配对 |
 | `fields` | 字段门控，见 5.3 |
 | `filters` | `IsPlayed` `IsUnplayed` `IsResumable` `IsFavorite` |
-| `searchTerm` | 逐字对齐 `BaseItemRepository.TranslateQuery.cs:178`：`CleanName.Contains(cleanedTerm) \|\| OriginalTitle LIKE %term%`，其中 `cleanedTerm`/`CleanName` 都过 `GetCleanValue()`（去变音符 → 小写 → 标点转空格 → 折叠空白）。实现见 `movieclaw_jellyfin/search.py`，口径单测在 `tests/jellyfin/test_search_matching.py` |
+| `searchTerm` | 逐字对齐 `BaseItemRepository.TranslateQuery.cs:178`：`CleanName.Contains(cleanedTerm) \|\| OriginalTitle LIKE %term%`，其中 `cleanedTerm`/`CleanName` 都过 `GetCleanValue()`（去变音符 → 小写 → 标点转空格 → 折叠空白）。实现见 `amby_jellyfin/search.py`，口径单测在 `tests/jellyfin/test_search_matching.py` |
 | `genres` `years` `officialRatings` | 筛选；genres/officialRatings 用 `\|` 分隔，years 逗号 |
 | `ids` | 批量取条目（逗号分隔，非法项静默丢弃） |
 | `isPlayed` / `isFavorite` | 与 filters 等价的另一入口 |
@@ -510,7 +510,7 @@ docs/design/video-chapters.md §4.5「库开关」与 §4.7）。
 ProviderIds/ChildCount…全开）——实现必须单独走"全开"分支，否则 Infuse
 详情页缺简介/媒体信息。`itemId` 全零 GUID → 根文件夹；不存在 → 404 空 body。
 
-四种类型 ↔ movieclaw 数据源：
+四种类型 ↔ amby 数据源：
 
 | Jellyfin 类型 | 数据源 | 关键字段来源 |
 |---|---|---|
@@ -586,7 +586,7 @@ Missing 条目，`DisplayMissingEpisodes=false` 与之呼应，Jellyfin 源码�
 `?imageIndex=`；另有一条含 tag/format 的长位置参数路由，P2 可忽略）。
 Backdrop 数组下标即 index，本设计每条目至多 1 张背景，只需支持 index=0。
 
-| Jellyfin 图 | movieclaw 资产 |
+| Jellyfin 图 | amby 资产 |
 |---|---|
 | 库视图 `Primary` | 用户上传过**自定义封面**就用它（docs/design/library-custom-cover.md），否则是**服务端渲染的「氛围光货架」拼贴**（`services/library/cover.py`：该库今天零点前最近入库的 4 部作品海报（不足再拿今天入库的补位，先到先占），复刻控制台 LibraryCover 构图——21:10 画布、首图重模糊氛围光、圆角海报排 + 倒影 + 地面光斑；素材指纹做 key；**满一架（4 张）的封面一天最多换一次**：选定结果登记在进程内存当天有效、带库内容版本（`stats_refreshed_at`），请求零查询；库内容变了重选一次（今天的新片不参与，选择没变不重渲；选中的片被移走、库空了当场跟上）；只有过零点与进程重启先给上一版、后台再渲；空库与不满一架的新库不冻结，新片入库后的第一次请求就当场重渲；删库时拼贴与登记一并清掉（库 id 会被复用）；控制台 `/api/v1/libraries/{id}/cover` 与本接口吐**同一张图**，前端媒体库页也直接 `<img>` 引用替代客户端 CSS 合成） |
 | Movie/Series `Primary` | `media_metadata.poster_file` |
@@ -739,7 +739,7 @@ P1 的实施前提，见第 11 节。）
 **鉴权（偏离③，实施要点）**：真 Jellyfin 此接口**完全匿名**——
 VideosController.cs:314-318 无 `[Authorize]`、全局无 FallbackPolicy，不带
 token 也能拉流；字幕 Stream 接口同样匿名。**我们默认要求 token**
-（`?ApiKey=` 或任一 4.1 位置）：movieclaw 可能暴露公网，媒体文件裸奔不可
+（`?ApiKey=` 或任一 4.1 位置）：amby 可能暴露公网，媒体文件裸奔不可
 接受；官方客户端与 Infuse 构造流 URL 时恒带 `ApiKey`，风险很低。若实测遇到
 不带 token 取流的客户端，再评估按库开关放行——先记录，不预做。
 
@@ -860,11 +860,11 @@ Content-Type：srt→`application/x-subrip`、vtt→`text/vtt`、
 - 作用于 Series/Season GUID 时级联到全部子集（Folder.MarkPlayed 递归语义）；
 - 请求体必须容忍未知字段与大小写（`EventName` 等，见 §1）。
 
-## 8. movieclaw 侧数据映射与工程设计
+## 8. amby 侧数据映射与工程设计
 
 ### 8.1 GUID 编码方案（无映射表，双向可逆）
 
-Jellyfin 的一切 ID 都是 32 位 hex GUID；movieclaw 是整型主键 + 数字对。用
+Jellyfin 的一切 ID 都是 32 位 hex GUID；amby 是整型主键 + 数字对。用
 **结构化编码**取代映射表（无状态、稳定、可逆）：
 
 ```
@@ -884,7 +884,7 @@ Jellyfin 的一切 ID 都是 32 位 hex GUID；movieclaw 是整型主键 + 数�
   SQLite 的有符号整数范围；
 
 - 集的 GUID 编码 `(item, season, episode)` 数字对而非 `media_episode.id`——
-  集行随元数据刷新可能增删重建，行 id 不稳定，数字对才是 movieclaw 全局
+  集行随元数据刷新可能增删重建，行 id 不稳定，数字对才是 amby 全局
   约定的稳定引用（与 wanted/library_file 同源）；
 - **hex 输出全小写**（6.4 的 Ordinal 匹配问题由此规避）；入参解析剥横线、
   不区分大小写，按魔数+类型分发；魔数不匹配 → 404；
@@ -901,8 +901,8 @@ Jellyfin 的一切 ID 都是 32 位 hex GUID；movieclaw 是整型主键 + 数�
 
 ### 8.3 模块与挂载
 
-- 新包 `src/movieclaw_jellyfin/`：协议层（DTO 序列化、GUID 编解码、
-  Authorization 解析）+ 路由层；查询复用 `movieclaw_media` / `movieclaw_db`
+- 新包 `src/amby_jellyfin/`：协议层（DTO 序列化、GUID 编解码、
+  Authorization 解析）+ 路由层；查询复用 `amby_media` / `amby_db`
   的服务与仓储，不直接裸写 SQL 散落各处；
 - 路由挂载在**同一 FastAPI 应用、同一端口**的根路径（`/System/*`、
   `/Users/*`、`/Items/*`……），注册在 SPA catch-all 之前；`/emby/*` 前缀
@@ -910,11 +910,11 @@ Jellyfin 的一切 ID 都是 32 位 hex GUID；movieclaw 是整型主键 + 数�
   是部署契约，开新端口要动 compose/文档/runtime-version，收益不成比例；
   Jellyfin 的根路径命名空间（System/Users/Items/Videos/Shows/Sessions/
   Branding/QuickConnect/UserViews/UserItems/UserPlayedItems/
-  UserFavoriteItems/Search/Library）与 movieclaw 现有 `/api/*` 及前端路由无
+  UserFavoriteItems/Search/Library）与 amby 现有 `/api/*` 及前端路由无
   冲突（实施第一步先做一次冲突清点）；
 - 响应模型独立一套 Pydantic（PascalCase alias + exclude_none），与业务
   接口的 `success/code/message/data` 规范**彻底隔离**——这是模仿外部协议，
-  不是 movieclaw 业务接口，两套规范互不渗透；错误响应按 §1 的四形态语义
+  不是 amby 业务接口，两套规范互不渗透；错误响应按 §1 的四形态语义
   返回，不走统一异常处理器。
 
 ### 8.4 运行时、部署与开关
@@ -939,7 +939,7 @@ Jellyfin 的一切 ID 都是 32 位 hex GUID；movieclaw 是整型主键 + 数�
 播放相关的底层能力**必须与 Jellyfin 协议解耦**，将来控制台自带网页播放器时
 直接复用，Jellyfin 层只是它的一层"翻译皮"：
 
-**领域层**（落 `movieclaw_media` 或独立 `movieclaw_playback`，协议无关）：
+**领域层**（落 `amby_media` 或独立 `amby_playback`，协议无关）：
 
 1. **播放状态**：`playback_state` 表 + 读写服务。进度单位用**毫秒**
    （`position_ms`），不用 ticks——ticks 是 Jellyfin 方言；
@@ -953,7 +953,7 @@ Jellyfin 的一切 ID 都是 32 位 hex GUID；movieclaw 是整型主键 + 数�
 4. **字幕服务**：外挂字幕发现、srt→vtt 转换（网页播放器只认 vtt，正好
    同一套）。
 
-**协议层**（`movieclaw_jellyfin`，只做翻译，未来网页端不碰）：GUID 编解码、
+**协议层**（`amby_jellyfin`，只做翻译，未来网页端不碰）：GUID 编解码、
 PascalCase DTO、Authorization 头解析、DisplayTitle 拼装、ticks↔ms 换算、
 `jellyfin_device` 设备 token。
 
@@ -1009,7 +1009,7 @@ id），调同一套领域服务——**不**让自家前端去消费 Jellyfin �
 流媒体接口**要求 token**（偏离③，理由见 6.4，若实测遇到问题再评估开关）。
 
 **实现状态（2026-08-03，两轮实现↔源码对抗终验后）**：P0 + P1 已全量落地
-（`src/movieclaw_jellyfin/` 协议层 + `src/movieclaw_playback/` 领域层，
+（`src/amby_jellyfin/` 协议层 + `src/amby_playback/` 领域层，
 55 个协议测试全绿），终验发现的 28 项缺陷已修复。此外把 ASP.NET 的
 **query 键大小写不敏感**语义补进了 §1 同款归一化中间件（v1.1 调研只覆盖
 了路径，实为同一差异的两半——教训记档）。
@@ -1078,7 +1078,7 @@ Next 侧的 rewrite 保留给裸机开发。
 - 自愈刮削两条触发：档案缺失/从未刮过（分层读内部，与 Web 同源）；
   档案有 cast 但影人关系为空（存量补齐，收敛条件）。仅挂单条目详情。
 - **仍独立实现**：/Items 的搜索与排序口径（2026-08-23 起改为逐字对齐
-  Jellyfin，见 `movieclaw_jellyfin/search.py`；与 Web 搜索服务的拼音、简繁等
+  Jellyfin，见 `amby_jellyfin/search.py`；与 Web 搜索服务的拼音、简繁等
   能力**有意不同源**——协议层要的是"和真 Jellyfin 一样"，不是"更好用"）；People 不做
   NFO 叠加（人物页需要关系表影人 id，NFO 给不出，靠自愈收敛）；
   季/集图片未接目录美术图层（`season{NN}-poster.jpg` 目前只在镜像写出，

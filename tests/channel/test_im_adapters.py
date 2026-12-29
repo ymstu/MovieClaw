@@ -6,11 +6,11 @@ import asyncio
 
 import pytest
 
-from movieclaw_plugins.discord.discord_channel.adapter import DiscordAdapter
-from movieclaw_plugins.discord.discord_channel.client import DiscordClient
-from movieclaw_plugins.telegram.telegram_channel.adapter import TelegramAdapter
-from movieclaw_plugins.telegram.telegram_channel.client import TelegramClient
-from movieclaw_plugins.weixin.weixin_channel.adapter import WeixinAdapter
+from amby_plugins.discord.discord_channel.adapter import DiscordAdapter
+from amby_plugins.discord.discord_channel.client import DiscordClient
+from amby_plugins.telegram.telegram_channel.adapter import TelegramAdapter
+from amby_plugins.telegram.telegram_channel.client import TelegramClient
+from amby_plugins.weixin.weixin_channel.adapter import WeixinAdapter
 
 
 def _tg_adapter() -> TelegramAdapter:
@@ -111,7 +111,7 @@ class TestDiscordHandshakeRejection:
         from websockets.exceptions import InvalidStatus
         from websockets.http11 import Response
 
-        from movieclaw_channel.adapter import ChannelContext
+        from amby_channel.adapter import ChannelContext
 
         adapter = _dc_adapter()
         stop = asyncio.Event()
@@ -141,7 +141,7 @@ async def test_telegram_client_non_json_response() -> None:
     """5xx / 代理错误页返回 HTML：应抛可重试的 TelegramApiError，而非 JSON 解码异常。"""
     import httpx
 
-    from movieclaw_plugins.telegram.telegram_channel.client import TelegramApiError
+    from amby_plugins.telegram.telegram_channel.client import TelegramApiError
 
     client = TelegramClient("dummy")
     await client._http.aclose()
@@ -161,7 +161,7 @@ async def test_telegram_client_non_json_response() -> None:
 @pytest.mark.parametrize("channel", ["telegram", "weixin"])
 async def test_cursor_is_saved_only_after_inbound_survives_quiesce(channel: str) -> None:
     """旧顺序在 save_cursor 回调触发 quiesce 后会丢 inbound 且永久推进游标。"""
-    from movieclaw_channel.adapter import ChannelContext
+    from amby_channel.adapter import ChannelContext
 
     stop = asyncio.Event()
     quiescing = asyncio.Event()

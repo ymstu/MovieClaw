@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "Default capability for MovieClaw Desktop",
+  "description": "Default capability for Amby Desktop",
   "windows": [
     "main"
   ],

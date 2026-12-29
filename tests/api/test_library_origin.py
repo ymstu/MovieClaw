@@ -12,23 +12,23 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.acquisition_origin import (
+from amby_api.core.config import get_settings
+from amby_api.services.acquisition_origin import (
     derive_origins,
     manual_download_origin,
     subscription_origin,
 )
-from movieclaw_api.services.library.origin import origin_of, scan_origin, watch_import_origin
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, LibraryFile, MediaItem, RuleSet, Subscription, utcnow
-from movieclaw_db.models.downloader_client import DownloaderClient
-from movieclaw_db.models.import_watch import ImportWatch
-from movieclaw_db.models.manual_download_intent import ManualDownloadIntent
-from movieclaw_db.models.site_torrent import SiteTorrent
-from movieclaw_db.models.subscription import SubscriptionDownloadAttempt
-from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.services.library.origin import origin_of, scan_origin, watch_import_origin
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, LibraryFile, MediaItem, RuleSet, Subscription, utcnow
+from amby_db.models.downloader_client import DownloaderClient
+from amby_db.models.import_watch import ImportWatch
+from amby_db.models.manual_download_intent import ManualDownloadIntent
+from amby_db.models.site_torrent import SiteTorrent
+from amby_db.models.subscription import SubscriptionDownloadAttempt
+from amby_db.repositories.library_file_repo import LibraryFileRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -45,9 +45,9 @@ async def db(tmp_path, monkeypatch):
 
 @pytest_asyncio.fixture
 async def client(db):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -320,18 +320,18 @@ def test_app_binds_acquisition_and_item_detail_derives_origin(tmp_path, monkeypa
     from sqlmodel import select
     from tests.api.test_domain_events import seed_show
 
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.services.acquisition_bridge import Acquisition
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_api.services.library import acquisition
-    from movieclaw_db.engine import get_database
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.core.config import get_settings
+    from amby_api.services.acquisition_bridge import Acquisition
+    from amby_api.services.auth import Principal
+    from amby_api.services.library import acquisition
+    from amby_db.engine import get_database
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'origin.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     app = create_app()

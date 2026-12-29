@@ -172,7 +172,7 @@ def test_downloader_configuration_and_language(stack, browser, downloader_http):
         return response.json()["data"]
 
     def stored(client_id):
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute(
                 "SELECT last_error,last_error_ref,password,path_mappings "
                 "FROM downloader_client WHERE id=?",
@@ -259,14 +259,14 @@ def test_downloader_configuration_and_language(stack, browser, downloader_http):
         expect(
             form.get_by_text(re.compile("Complete both sides of every mapping:"))
         ).to_be_visible()
-        choose_directory(form.get_by_title("MovieClaw path (browse to select)", exact=True))
+        choose_directory(form.get_by_title("Amby path (browse to select)", exact=True))
         form.get_by_placeholder("Downloader path, for example /downloads").fill("/downloads")
         form.get_by_role("button", name="Add mapping", exact=True).click()
-        choose_directory(form.get_by_title("MovieClaw path (browse to select)", exact=True).nth(1))
+        choose_directory(form.get_by_title("Amby path (browse to select)", exact=True).nth(1))
         form.get_by_placeholder("Downloader path, for example /downloads").nth(1).fill("/downloads")
         expect(
             form.get_by_text(
-                "Each MovieClaw path and each downloader path can appear only once. "
+                "Each Amby path and each downloader path can appear only once. "
                 "Edit or remove duplicate rows.",
                 exact=True,
             )
@@ -341,7 +341,7 @@ def test_downloader_configuration_and_language(stack, browser, downloader_http):
         expect(
             confirm.get_by_text(
                 "Existing tasks stay in the downloader. "
-                "MovieClaw will stop sending downloads to it.",
+                "Amby will stop sending downloads to it.",
                 exact=True,
             )
         ).to_be_visible()

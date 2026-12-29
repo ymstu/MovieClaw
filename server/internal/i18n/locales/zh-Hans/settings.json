@@ -33,7 +33,7 @@
       "ratioBoostTitle": "自动刷分享率",
       "ratioBoostDescription": "盯各开启刷流站点的免费新种，第一时间抢下做种提高分享率；在站点各自的存储预算内自动汰换上传效率低的任务。",
       "checkDownloadProgressTitle": "订阅下载换源巡检",
-      "checkDownloadProgressDescription": "按完成字节心跳照看订阅种子：15 分钟无进度提醒，30 分钟自动跨站寻找同品质替代源；旧源保留到新源证明可下载。已完成的同时核验落点，movieclaw 看不到文件时告警，实际内容缺集时只退回缺失部分。下载完成后的入库由监听导入/库扫描完成，工单由库存对账关闭。",
+      "checkDownloadProgressDescription": "按完成字节心跳照看订阅种子：15 分钟无进度提醒，30 分钟自动跨站寻找同品质替代源；旧源保留到新源证明可下载。已完成的同时核验落点，amby 看不到文件时告警，实际内容缺集时只退回缺失部分。下载完成后的入库由监听导入/库扫描完成，工单由库存对账关闭。",
       "syncSiteTorrentsTitle": "同步站点最新种子",
       "syncSiteTorrentsDescription": "全局 tick：扫描各站游标，只对到期站点拉取最新发布并前向同步进本地索引。",
       "refreshMediaMetadataTitle": "元数据定时刷新",
@@ -211,8 +211,8 @@
       "doubanHint": "豆瓣榜单与搜索（国内网络通常可直连）",
       "webhookLabel": "事件 Webhook",
       "webhookHint": "向外部服务推送播放、收藏等事件；目标多在内网，endpoint 可单独选择直连（默认）或走代理",
-      "movieclawPushLabel": "App 推送",
-      "movieclawPushHint": "公网上的自建推送中继；局域网里的自建中继总是直连",
+      "ambyPushLabel": "App 推送",
+      "ambyPushHint": "公网上的自建推送中继；局域网里的自建中继总是直连",
       "pypiLabel": "插件依赖下载",
       "pypiHint": "第三方插件要装的 Python 包（默认 pypi.org，可在下方换成清华镜像）",
       "githubLabel": "GitHub 更新",
@@ -284,7 +284,7 @@
       "unclosed": "模板存在未闭合的块助手（缺少 {tag}）"
     },
     "sampleTitle": "示例剧集",
-    "sampleClient": "MovieClaw 设置页"
+    "sampleClient": "Amby 设置页"
   },
   "update": {
     "verifying": "正在校验下载文件的完整性……",

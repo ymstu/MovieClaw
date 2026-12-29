@@ -20,7 +20,7 @@ import { ImageUrls } from '../../common/ImageUrls';
 import { trackLanguageLabel } from '../../common/LanguageLabels';
 import { RemoteImage } from '../../common/RemoteImage';
 import { Chapters } from '../../player/Chapters';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   AudioTrackView,
   EpisodeView,
@@ -701,7 +701,7 @@ export struct TvPlayerPage {
   }
 
   private loadTrickplay(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const view = this.engine?.session ?? null;
     const fileId: number = view !== null ? (view.decision.file_id ?? 0) : 0;
     const token: string = this.streamToken();
@@ -714,7 +714,7 @@ export struct TvPlayerPage {
     this.pollTrickplay(api, gen, fileId, token, 0);
   }
 
-  private pollTrickplay(api: MovieClawApi, gen: number, fileId: number, token: string, attempt: number): void {
+  private pollTrickplay(api: AmbyApi, gen: number, fileId: number, token: string, attempt: number): void {
     if (gen !== this.trickplayGen || attempt >= 6) {
       return;
     }
@@ -1081,7 +1081,7 @@ export struct TvPlayerPage {
     this.eng().seekTo(segment.end_ms);
     this.showChrome();
     if (segment.type === 'intro') {
-      const api: MovieClawApi | null = AppModel.shared.api;
+      const api: AmbyApi | null = AppModel.shared.api;
       const request: TvPlayRequest | null = this.ui.playerRequest;
       if (api !== null && request !== null) {
         api.playbackAutoSkipIntroSet(request.itemId, true).catch((): void => {

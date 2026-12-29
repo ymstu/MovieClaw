@@ -3,7 +3,7 @@ import { AppModel } from '../common/AppModel';
 import { AppFooter } from '../common/AppFooter';
 import { PageTopBar } from '../common/PageTopBar';
 import { StaleLoadGuard } from '../common/StaleLoadGuard';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { LibraryItemView, LibraryKindSummaryView } from '../api/Models';
 import { ItemRouteParams } from './LibraryItemDetailPage';
 import {
@@ -102,7 +102,7 @@ class KindWallRowSource implements IDataSource {
  *
  * 刻意比单库页薄（同 Web / iOS）：没有筛选条与索引条，只有排序。
  * 从详情页返回只整窗对账（refresh），不清空窗口、不动滚动位置；换排序才回墙首。
- * 排序按类型各记一份（`movieclaw.library.kind-wall-sort.{kind}`，同 Web localStorage）。
+ * 排序按类型各记一份（`amby.library.kind-wall-sort.{kind}`，同 Web localStorage）。
  */
 @Component
 struct LibraryKindWallPage {
@@ -131,7 +131,7 @@ struct LibraryKindWallPage {
   @State private columns: number = Theme.posterColumns();
 
   private sortKey(): string {
-    return `movieclaw.library.kind-wall-sort.${this.kind}`;
+    return `amby.library.kind-wall-sort.${this.kind}`;
   }
 
   /**
@@ -206,7 +206,7 @@ struct LibraryKindWallPage {
 
   /** 总数与组成库只在墙首取一次（同 iOS loadSummary） */
   private async loadSummary(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -221,7 +221,7 @@ struct LibraryKindWallPage {
 
   /** 首载 / 换排序：整面墙回墙首重载 */
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

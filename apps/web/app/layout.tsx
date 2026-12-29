@@ -98,7 +98,7 @@ export const viewport: Viewport = {
  * lib/backdrop.tsx 在每次换图时写入；图片 URL 带版本号且强缓存，恢复是瞬时的）。
  * 只接受站内相对路径，缓存被篡改也注入不了外部地址。
  */
-const RESTORE_BACKDROP_SCRIPT = `try{var u=localStorage.getItem("movieclaw.backdrop");if(u&&u.charAt(0)==="/")document.documentElement.style.setProperty("--backdrop-image",'url("'+u+'")')}catch(e){}`;
+const RESTORE_BACKDROP_SCRIPT = `try{var u=localStorage.getItem("amby.backdrop");if(u&&u.charAt(0)==="/")document.documentElement.style.setProperty("--backdrop-image",'url("'+u+'")')}catch(e){}`;
 
 /**
  * 主题防闪烁（FOUC）：与 next-themes 的标准做法同构——首帧绘制前读 ui.prefs
@@ -142,11 +142,11 @@ const NO_GLASS_THEMES = JSON.stringify(THEMES.filter((theme) => !theme.glass).ma
  *   外壳的就绪闸门（components/app-shell.tsx 的 ThemeGate）几乎不用等。预加载只下载不执行，
  *   地址仍只认站内 /ui/themes/ 下的（快照不可信）；真正执行要等服务端主题目录确认。
  */
-const RESTORE_THEME_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("movieclaw.ui-prefs")||"null");var c=${THEME_COLOR_MAP};var g=${NO_GLASS_THEMES};var phone=window.matchMedia&&matchMedia(${JSON.stringify(PHONE_THEME_QUERY)}).matches;var t=p?(phone?(p.theme_mobile||p.theme):(p.theme_desktop||p.theme)):null;var d=document.documentElement;if(t&&t!=="${DEFAULT_THEME_ID}"){var e=null,k=JSON.parse(localStorage.getItem("${THEME_CATALOG_CACHE_KEY}")||"null");if(k&&k.length)for(var i=0;i<k.length;i++)if(k[i]&&k[i].id===t&&k[i].status==="ok")e=k[i];var col=e?e.theme_color:c[t];if(e||col){d.setAttribute("data-theme",t);if(e?e.glass===false:g.indexOf(t)>=0)d.setAttribute("data-glass","off");var m=document.querySelector('meta[name="theme-color"]');if(m&&col)m.setAttribute("content",col);if(e&&e.script&&e.script.charAt(0)==="/"&&e.script.charAt(1)!=="/"&&e.script.indexOf("/ui/themes/")>0){var l=document.createElement("link");l.rel="modulepreload";l.href=e.script;document.head.appendChild(l)}}}}catch(e){}`;
+const RESTORE_THEME_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("amby.ui-prefs")||"null");var c=${THEME_COLOR_MAP};var g=${NO_GLASS_THEMES};var phone=window.matchMedia&&matchMedia(${JSON.stringify(PHONE_THEME_QUERY)}).matches;var t=p?(phone?(p.theme_mobile||p.theme):(p.theme_desktop||p.theme)):null;var d=document.documentElement;if(t&&t!=="${DEFAULT_THEME_ID}"){var e=null,k=JSON.parse(localStorage.getItem("${THEME_CATALOG_CACHE_KEY}")||"null");if(k&&k.length)for(var i=0;i<k.length;i++)if(k[i]&&k[i].id===t&&k[i].status==="ok")e=k[i];var col=e?e.theme_color:c[t];if(e||col){d.setAttribute("data-theme",t);if(e?e.glass===false:g.indexOf(t)>=0)d.setAttribute("data-glass","off");var m=document.querySelector('meta[name="theme-color"]');if(m&&col)m.setAttribute("content",col);if(e&&e.script&&e.script.charAt(0)==="/"&&e.script.charAt(1)!=="/"&&e.script.indexOf("/ui/themes/")>0){var l=document.createElement("link");l.rel="modulepreload";l.href=e.script;document.head.appendChild(l)}}}}catch(e){}`;
 
 /**
  * 主题运行时（docs/design/theme-plugins.md §4.3）：
- * - import map：主题模块里的 react / next / @movieclaw/theme-sdk 指到运行时垫片，必须先于
+ * - import map：主题模块里的 react / next / @amby/theme-sdk 指到运行时垫片，必须先于
  *   任何模块脚本出现（Next 自己的 chunk 不走原生 ESM，不受影响）；
  * - 聚合样式表：每个已装主题一行 @import（服务端生成，免登录），各自挂在
  *   html[data-theme="<id>"] 作用域下，一起加载互不影响。

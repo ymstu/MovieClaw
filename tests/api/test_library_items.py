@@ -7,13 +7,13 @@ from datetime import date, datetime, timedelta
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.api.routes.libraries import list_library_items
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.library import derive_air_status
-from movieclaw_api.services.auth import Principal
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.api.routes.libraries import list_library_items
+from amby_api.core.config import get_settings
+from amby_api.schemas.library import derive_air_status
+from amby_api.services.auth import Principal
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -23,7 +23,7 @@ from movieclaw_db.models import (
     MediaSeason,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 #: 直接调路由函数时的主体（海报墙的收藏态按人算，必须显式给）
 _ADMIN = Principal(kind="admin", name="tester")
@@ -215,8 +215,8 @@ async def test_items_carry_viewer_favorite(db) -> None:
     收藏落在条目级哨兵单元上（电影 (0,0)、剧 (-1,-1)），与详情页 / 图廊 /
     Jellyfin 点的是同一份数据，所以这里按哨兵写库、从墙上读回。
     """
-    from movieclaw_api.services.playback import marks as playback_marks
-    from movieclaw_playback import state as playback_state
+    from amby_api.services.playback import marks as playback_marks
+    from amby_playback import state as playback_state
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -263,7 +263,7 @@ async def test_items_carry_viewer_favorite(db) -> None:
 
 async def test_items_sort_and_paging(db) -> None:
     """服务端排序 + 分页：按标题/最近入账各自有序，翻页不重不漏。"""
-    from movieclaw_api.api.routes.libraries import list_library_item_ids
+    from amby_api.api.routes.libraries import list_library_item_ids
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -335,7 +335,7 @@ async def test_gallery_follows_the_same_sort_as_the_wall(db) -> None:
     两面墙的 offset 口径必须一致——「回到上次位置」在两种形态下跳的是同一份
     排序里的同一个位置。
     """
-    from movieclaw_api.api.routes.libraries import list_library_gallery
+    from amby_api.api.routes.libraries import list_library_gallery
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -574,7 +574,7 @@ async def test_items_inventory_summary_uses_in_place_files_and_known_structure(d
 
 async def test_items_pinyin_order_and_index(db) -> None:
     """按标题排序走拼音序，A-Z 索引条的分档与 offset 与之同源。"""
-    from movieclaw_api.api.routes.libraries import list_library_item_index
+    from amby_api.api.routes.libraries import list_library_item_index
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -655,7 +655,7 @@ async def _seed_movies(session, library_id: int, titles: list[str]) -> list[int]
 
 async def test_random_sort_is_stable_within_a_day_and_reshuffles_the_next(db, monkeypatch) -> None:
     """「随便看看」：同一天内翻页不重不漏、轮询不换批；换了种子才换一批；order 参数被忽略。"""
-    from movieclaw_api.services.library import items as items_service
+    from amby_api.services.library import items as items_service
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -716,8 +716,8 @@ async def test_seen_filter_keeps_only_played_or_watching(db) -> None:
 
     没有它，度量档把空度量沉底而不是排除，取 20 条时看过的排完就轮到没播过的。
     """
-    from movieclaw_api.services.library.items import LibraryFilter
-    from movieclaw_db.models import PlaybackState
+    from amby_api.services.library.items import LibraryFilter
+    from amby_db.models import PlaybackState
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -766,8 +766,8 @@ async def test_manual_collection_accepts_a_sort_override(db) -> None:
 
     不给 sort 仍按拖出来的 position；跨库名单（没有单一库口径）忽略 sort。
     """
-    from movieclaw_api.services.library.collections import resolve_members
-    from movieclaw_db.models import Collection, CollectionItem, MediaMetadata
+    from amby_api.services.library.collections import resolve_members
+    from amby_db.models import Collection, CollectionItem, MediaMetadata
 
     async with db.session() as session:
         library = await LibraryRepository(session).create(
@@ -814,7 +814,7 @@ async def test_kind_wall_merges_libraries_of_one_kind(db) -> None:
     - 别的类型、勾了「从首页排除」的库、成员看不到的库都不算进来；
     - 排序与翻页与单库墙同一口径，概况里的数量与墙上的格数一致。
     """
-    from movieclaw_api.api.routes.libraries import (
+    from amby_api.api.routes.libraries import (
         get_library_kind_summary,
         list_library_kind_items,
     )
@@ -894,7 +894,7 @@ async def test_kind_wall_merges_libraries_of_one_kind(db) -> None:
         assert [r.title for r in tv.data] == ["某剧"]
 
         # 成员看不到的库不算进来（可见集合由 access.visible_library_ids 给出）
-        from movieclaw_api.services.library.items import kind_library_ids
+        from amby_api.services.library.items import kind_library_ids
 
         assert await kind_library_ids(session, "movie", {hd.id, kids.id, shows.id}) == {hd.id}
 
@@ -914,12 +914,12 @@ async def test_kind_genres_count_across_libraries(db) -> None:
     - 电视库里按电影类型刮削的条目，名字回落到电影表；
     - 每格的数与 ``/kinds/{kind}/items?g=`` 墙上的格数一致。
     """
-    from movieclaw_api.api.routes.libraries import (
+    from amby_api.api.routes.libraries import (
         get_library_kind_summary,
         list_library_kind_genres,
         list_library_kind_items,
     )
-    from movieclaw_api.services.library.items import LibraryFilter
+    from amby_api.services.library.items import LibraryFilter
 
     async with db.session() as session:
         repo = LibraryRepository(session)

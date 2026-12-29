@@ -1,9 +1,9 @@
 from copy import deepcopy
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.services.playback.plan import to_view
-from movieclaw_playback.capability import AudioSupport, ClientCapability, VideoSupport
-from movieclaw_playback.decide import (
+from amby_api.i18n import use_locale
+from amby_api.services.playback.plan import to_view
+from amby_playback.capability import AudioSupport, ClientCapability, VideoSupport
+from amby_playback.decide import (
     AudioTrack,
     MediaProfile,
     PlaybackPolicy,
@@ -69,9 +69,9 @@ def test_same_playback_decision_can_render_in_multiple_languages_without_mutatio
 
 
 def test_playback_start_error_preserves_its_nested_reference():
-    from movieclaw_api.exceptions import ServiceUnavailableException, exception_fields
-    from movieclaw_api.i18n.stored import reference
-    from movieclaw_api.services.playback.session import SessionStartError
+    from amby_api.exceptions import ServiceUnavailableException, exception_fields
+    from amby_api.i18n.stored import reference
+    from amby_api.services.playback.session import SessionStartError
 
     with use_locale("zh-Hans"):
         error = SessionStartError(reference("errors.playback.processStart", reason="No such file"))
@@ -86,8 +86,8 @@ def test_playback_start_error_preserves_its_nested_reference():
 
 
 def test_transcode_executor_classification_is_independent_of_reader_language():
-    from movieclaw_api.services.playback_activity import _delivery_view
-    from movieclaw_playback.decide import AudioPlan, VideoPlan
+    from amby_api.services.playback_activity import _delivery_view
+    from amby_playback.decide import AudioPlan, VideoPlan
 
     from .test_playback_activity import _fake_transcode
 

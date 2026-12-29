@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // ProbeShareFile probes a share-backed library file through a resolved CDN

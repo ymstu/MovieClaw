@@ -15,19 +15,19 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.download_progress as progress_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import reference, stored_message
-from movieclaw_api.services.download_health import (
+import amby_api.services.download_progress as progress_mod
+from amby_api.core.config import get_settings
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import reference, stored_message
+from amby_api.services.download_health import (
     landing_brake,
     landing_group_key,
     record_stalled,
 )
-from movieclaw_api.services.subscription.replacement import run_replacement_search
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.subscription.replacement import run_replacement_search
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DownloadAttemptStatus,
     MediaItem,
     RuleSet,
@@ -38,9 +38,9 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.models.downloader_client import ClientType, DownloaderClient
-from movieclaw_db.models.system_notice import NoticeStatus, SystemNotice
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.models.downloader_client import ClientType, DownloaderClient
+from amby_db.models.system_notice import NoticeStatus, SystemNotice
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -228,7 +228,7 @@ async def test_auto_replacement_brakes_while_landing_group_active(db, monkeypatc
             save_path="/download/剧集",
             units=[[1, 1]],
             quality={"resolution": "1080p"},
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             status=DownloadAttemptStatus.REPLACEMENT_PENDING,
             last_progress_at=utcnow() - timedelta(minutes=31),
             next_search_at=utcnow(),
@@ -240,7 +240,7 @@ async def test_auto_replacement_brakes_while_landing_group_active(db, monkeypatc
                 dedupe_key=landing_group_key(dl_id, "/download/剧集"),
                 severity="error",
                 source="downloader",
-                title="下载器「qb」的目录 /download/剧集 movieclaw 看不到",
+                title="下载器「qb」的目录 /download/剧集 amby 看不到",
                 message="x",
                 payload={
                     "group_key": landing_group_key(dl_id, "/download/剧集"),
@@ -258,7 +258,7 @@ async def test_auto_replacement_brakes_while_landing_group_active(db, monkeypatc
         searched.append(keyword)
         return SimpleNamespace(sites=[SimpleNamespace(error=None, site_name="站")], items=[])
 
-    import movieclaw_api.services.site_search as site_search
+    import amby_api.services.site_search as site_search
 
     monkeypatch.setattr(site_search, "search_all_sites", fake_search)
 
@@ -355,14 +355,14 @@ async def test_stalled_events_fold_by_subscription_and_units(db):
 async def test_landing_group_folds_under_path_probe_notice_both_orders(db):
     """路径体检红灯与目录级落点红灯是同一挂载故障的两个入口：无论谁先亮，
     后者都收编到前者下面，告警中心只显示一条。"""
-    from movieclaw_api.services.download_health import (
+    from amby_api.services.download_health import (
         adopt_landing_groups,
         paths_key,
         upsert_landing_group,
     )
-    from movieclaw_api.services.downloader_paths import probe_local_dir
-    from movieclaw_api.services.system_notice import upsert_notice
-    from movieclaw_db.models.system_notice import NoticeSeverity
+    from amby_api.services.downloader_paths import probe_local_dir
+    from amby_api.services.system_notice import upsert_notice
+    from amby_db.models.system_notice import NoticeSeverity
 
     async with db.session() as session:
         dl = DownloaderClient(name="qb", client_type=ClientType.QBITTORRENT, url="http://qb:8080")
@@ -405,7 +405,7 @@ async def test_landing_group_folds_under_path_probe_notice_both_orders(db):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("layout", ["nested", "second_root", "no_files"])
 async def test_ignored_landing_reports_mapped_watch_entry_once(db, monkeypatch, tmp_path, layout):
-    from movieclaw_db.models import ActivityType, ImportWatch, IngestEntry, IngestStatus
+    from amby_db.models import ActivityType, ImportWatch, IngestEntry, IngestStatus
 
     stale = utcnow() - timedelta(minutes=progress_mod._LANDING_GRACE_MINUTES + 5)
     sub_id, wanted_id = await _seed(
@@ -467,7 +467,7 @@ async def test_ignored_landing_reports_mapped_watch_entry_once(db, monkeypatch, 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("case", ["sibling", "unselected", "removed_rule", "restored"])
 async def test_ignored_landing_does_not_report_unrelated_entries(db, monkeypatch, tmp_path, case):
-    from movieclaw_db.models import ImportWatch, IngestEntry, IngestStatus
+    from amby_db.models import ImportWatch, IngestEntry, IngestStatus
 
     stale = utcnow() - timedelta(minutes=progress_mod._LANDING_GRACE_MINUTES + 5)
     sub_id, _ = await _seed(db, tmdb_id=1, title="剧A", info_hash="a" * 40, grabbed_at=stale)

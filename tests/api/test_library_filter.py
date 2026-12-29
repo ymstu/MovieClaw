@@ -14,17 +14,17 @@ from datetime import date
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.items import (
+from amby_api.core.config import get_settings
+from amby_api.services.library.items import (
     LibraryFilter,
     _wall_count,
     _wall_page_ids,
     build_library_index,
     build_library_wall,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -33,7 +33,7 @@ from movieclaw_db.models import (
     PlaybackState,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 #: 观看者哨兵：0 = 超管（与 playback_state 的成员维度约定一致）
 _ME = 0
@@ -319,7 +319,7 @@ async def test_pagination_holds_under_filter(db) -> None:
 
 
 async def _facets(session, library_id, **kw):
-    from movieclaw_api.services.library.items import build_library_facets
+    from amby_api.services.library.items import build_library_facets
 
     return await build_library_facets(session, library_id, "movie", member_id=_ME, **kw)
 
@@ -354,8 +354,8 @@ async def test_facet_labels_use_the_builtin_mapping(db) -> None:
 
 async def test_kind_genre_tiles_follow_the_reader_language(db) -> None:
     """首页「按类型找」色块的名字按读者语言给（App 直接显示服务端的 label）。"""
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.services.library.items import build_kind_genres
+    from amby_api.i18n import use_locale
+    from amby_api.services.library.items import build_kind_genres
 
     async with db.session() as session:
         library_id, _ = await _seed(session)
@@ -441,7 +441,7 @@ def test_filter_params_parsing() -> None:
     解析不出的取值静默丢弃而不是 422——筛选条件常出现在分享出去的链接里，
     老链接里的一个废值不该让整页打不开。
     """
-    from movieclaw_api.api.routes.libraries import _filter_params
+    from amby_api.api.routes.libraries import _filter_params
 
     got = _filter_params(g="16, 878 ,x", c="jp,kr", d="2010s,2020s", w="unwatched")
     assert got.genres == (16, 878)
@@ -462,10 +462,10 @@ def test_facets_endpoint_is_wired(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.api.routes import libraries as library_routes
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.api.routes import libraries as library_routes
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     async def _skip_scan(*_a, **_kw) -> None:
         """建库后的初次扫描与本用例无关。"""
@@ -800,7 +800,7 @@ async def test_title_index_buckets_chinese_by_pinyin_initial(db) -> None:
 
 
 async def _relax(session, library_id, filters):
-    from movieclaw_api.services.library.items import build_library_relax
+    from amby_api.services.library.items import build_library_relax
 
     return await build_library_relax(
         session, library_id, "movie", filters=filters, member_id=_ME
@@ -1045,7 +1045,7 @@ async def test_trashed_items_leave_the_wall(db) -> None:
     在此之前墙的成员查询完全不看文件状态：用户把最后一个文件移进回收站，
     库卡片的作品数减一、墙上那部片还摆着，同一个库两个数字。
     """
-    from movieclaw_db.models import FileState, LibraryFile
+    from amby_db.models import FileState, LibraryFile
 
     async with db.session() as session:
         library_id, ids = await _seed(session)
@@ -1107,7 +1107,7 @@ async def test_unfinished_movies_respect_watched_mark_during_rewatch(db) -> None
 
 async def test_unfinished_tv_uses_owned_units_and_scope(db) -> None:
     """看完 3/6 集不能消失；不同库/重复片源/收藏哨兵/回收站不改变完成范围。"""
-    from movieclaw_api.services.library.items import build_library_facets
+    from amby_api.services.library.items import build_library_facets
 
     async with db.session() as session:
         first = await LibraryRepository(session).create(name="剧集", kind="tv", root_paths=["/tv"])
@@ -1306,7 +1306,7 @@ async def test_actor_filter_combines_with_other_dimensions_and_paging(db) -> Non
 
 def test_actor_param_parsing() -> None:
     """去首尾空白；空串等于没给，不收窄。"""
-    from movieclaw_api.api.routes.libraries import _filter_params
+    from amby_api.api.routes.libraries import _filter_params
 
     assert _filter_params(actor="  张三 ").actor == "张三"
     assert _filter_params(actor="   ").is_empty
@@ -1335,9 +1335,9 @@ def test_actor_filter_over_http(tmp_path, monkeypatch) -> None:
 
     library_id, other_id = asyncio.run(_prepare())
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")

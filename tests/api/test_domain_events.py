@@ -16,19 +16,19 @@ from fastapi import BackgroundTasks
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.api.routes.libraries import (
+from amby_api.api.routes.libraries import (
     delete_library_file,
     delete_library_item,
     purge_library_file,
     restore_library_file,
 )
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.library.events import deletion_recorder
-from movieclaw_api.services.library.recycle import recycle_file
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events
+from amby_api.services.library.events import deletion_recorder
+from amby_api.services.library.recycle import recycle_file
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     DomainEvent,
     DownloaderClient,
     EventConsumer,
@@ -40,8 +40,8 @@ from movieclaw_db.models import (
     SubscriptionDownloadAttempt,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_sdk import events as sdk_events
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_sdk import events as sdk_events
 
 
 @pytest_asyncio.fixture
@@ -85,7 +85,7 @@ async def recorded(db, name: str | None = None) -> list[dict]:
 
 async def record_sources(session, rows: list[LibraryFile]) -> None:
     """像入库桥一样把来源记到下载领域（library-boundary.md §5）。"""
-    from movieclaw_api.services.download_sources import record_source
+    from amby_api.services.download_sources import record_source
 
     await session.flush()
     for row in rows:
@@ -129,7 +129,7 @@ async def seed_show(db, tmp_path: Path, *, info_hash: str = "packhash") -> dict:
                 info_hash=info_hash.upper(),
                 torrent_title="Test.Show.S01.1080p",
                 units=[[1, 1], [1, 2]],
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 hit_and_run=False,
                 last_progress_at=utcnow(),
             )
@@ -252,8 +252,8 @@ async def seed_shared_pack(
 
 
 async def test_relations_list_files_of_other_items_on_the_same_torrent(db, tmp_path) -> None:
-    from movieclaw_api.api.routes.download_sources import get_item_relations
-    from movieclaw_api.services.download_sources import item_relations
+    from amby_api.api.routes.download_sources import get_item_relations
+    from amby_api.services.download_sources import item_relations
 
     seeded = await seed_shared_pack(db, tmp_path, other_identified=True)
     async with db.session() as session:
@@ -268,7 +268,7 @@ async def test_relations_list_files_of_other_items_on_the_same_torrent(db, tmp_p
 
 async def test_failed_disk_delete_records_nothing(db, tmp_path, monkeypatch) -> None:
     # 磁盘删除失败的行保留台账：事件只描述真正删掉的，什么都没删就不发
-    import movieclaw_api.services.library.items as items_mod
+    import amby_api.services.library.items as items_mod
 
     seeded = await seed_show(db, tmp_path)
     await subscribe(db, sdk_events.LIBRARY_FILE_DELETED, sdk_events.LIBRARY_ITEM_DELETED)
@@ -333,7 +333,7 @@ async def test_rolled_back_recycle_leaves_no_event(db, tmp_path) -> None:
 
 # ---------------------------------------------------------------------- 订阅
 async def test_subscription_status_and_delete_events(db, tmp_path) -> None:
-    from movieclaw_api.services.subscription import SubscriptionService
+    from amby_api.services.subscription import SubscriptionService
 
     seeded = await seed_show(db, tmp_path)
     await subscribe(db, sdk_events.SUBSCRIPTION_STATUS_CHANGED, sdk_events.SUBSCRIPTION_DELETED)
@@ -353,15 +353,15 @@ async def test_subscription_status_and_delete_events(db, tmp_path) -> None:
 # ---------------------------------------------------------------------- 完整链路
 def test_plugin_receives_deletion_snapshot_end_to_end(tmp_path, monkeypatch) -> None:
     """真实应用：运行中挂载一个订阅删除事件的插件 → 调删除接口 → 插件拿到删除前的快照。"""
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_kernel import DURABLE_EVENTS, Entry, plugin
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
+    from amby_kernel import DURABLE_EVENTS, Entry, plugin
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'e2e.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -421,9 +421,9 @@ def test_system_events_are_open_to_third_party_plugins(event) -> None:
 
 # ---------------------------------------------------------------------- 下载、入库、订阅
 async def test_download_completed_is_recorded_once(db, tmp_path, monkeypatch) -> None:
-    import movieclaw_api.services.download_progress as progress
-    from movieclaw_db.models import WantedItem, WantedStatus
-    from movieclaw_downloader import TorrentStatus
+    import amby_api.services.download_progress as progress
+    from amby_db.models import WantedItem, WantedStatus
+    from amby_downloader import TorrentStatus
 
     seeded = await seed_show(db, tmp_path)
     await subscribe(db, sdk_events.DOWNLOAD_COMPLETED)
@@ -468,8 +468,8 @@ async def test_download_completed_is_recorded_once(db, tmp_path, monkeypatch) ->
 
 
 async def test_fulfilled_units_are_recorded(db, tmp_path) -> None:
-    from movieclaw_api.services.subscription import close_fulfilled_wanted
-    from movieclaw_db.models import WantedItem, WantedStatus
+    from amby_api.services.subscription import close_fulfilled_wanted
+    from amby_db.models import WantedItem, WantedStatus
 
     seeded = await seed_show(db, tmp_path)
     await subscribe(db, sdk_events.SUBSCRIPTION_FULFILLED)
@@ -497,10 +497,10 @@ async def test_fulfilled_units_are_recorded(db, tmp_path) -> None:
 async def test_subscription_created_event(db, monkeypatch) -> None:
     import httpx
 
-    from movieclaw_api.services.media_library import MediaLibraryService
-    from movieclaw_api.services.subscription import SubscriptionService
-    from movieclaw_media.models import MediaKind
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_api.services.media_library import MediaLibraryService
+    from amby_api.services.subscription import SubscriptionService
+    from amby_media.models import MediaKind
+    from amby_media.tmdb import TmdbClient
 
     movie = {
         "id": 100,

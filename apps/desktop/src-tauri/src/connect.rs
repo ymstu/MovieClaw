@@ -46,17 +46,17 @@ mod ai_settings_tests {
     use super::*;
     #[test]
     fn configured_server_settings_keep_the_deployment_prefix() {
-        assert_eq!(server_ai_settings_url("https://nas.example/movieclaw/").unwrap(), "https://nas.example/movieclaw/settings/llm");
+        assert_eq!(server_ai_settings_url("https://nas.example/amby/").unwrap(), "https://nas.example/amby/settings/llm");
         assert_eq!(server_ai_settings_url("http://nas.example:3000").unwrap(), "http://nas.example:3000/settings/llm");
         assert!(server_ai_settings_url("file:///C:/Windows").is_err());
         assert!(server_ai_settings_url("https://user:secret@nas.example").is_err());
     }
     #[test]
     fn catalog_links_limit_server_paths_and_public_hosts() {
-        let server = "http://nas.example:3000/movieclaw";
-        assert!(catalog_link_allowed(server, "http://nas.example:3000/movieclaw/settings/downloaders").is_ok());
+        let server = "http://nas.example:3000/amby";
+        assert!(catalog_link_allowed(server, "http://nas.example:3000/amby/settings/downloaders").is_ok());
         assert!(catalog_link_allowed(server, "https://www.youtube.com/watch?v=abc").is_ok());
-        for url in ["file:///C:/Windows", "javascript:alert(1)", "https://user:secret@youtube.com/watch", "https://youtube.com.evil.example/watch", "http://nas.example:3000/settings/downloaders", "http://nas.example:3000/movieclaw/api/v1/auth/logout"] {
+        for url in ["file:///C:/Windows", "javascript:alert(1)", "https://user:secret@youtube.com/watch", "https://youtube.com.evil.example/watch", "http://nas.example:3000/settings/downloaders", "http://nas.example:3000/amby/api/v1/auth/logout"] {
             assert!(catalog_link_allowed(server, url).is_err(), "{url}");
         }
     }
@@ -69,13 +69,13 @@ pub struct ConnectResult {
 }
 
 pub(crate) fn config_dir() -> PathBuf {
-    if let Some(path) = std::env::var_os("MOVIECLAW_DATA_DIR") {
+    if let Some(path) = std::env::var_os("AMBY_DATA_DIR") {
         let dir = PathBuf::from(path);
         let _ = fs::create_dir_all(&dir);
         return dir;
     }
     #[cfg(test)]
-    let base = std::env::temp_dir().join(format!("movieclaw-rust-tests-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("amby-rust-tests-{}", std::process::id()));
     #[cfg(all(windows, not(test)))]
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
@@ -84,7 +84,7 @@ pub(crate) fn config_dir() -> PathBuf {
     let base = std::env::var_os("HOME")
         .map(|h| PathBuf::from(h).join(".config"))
         .unwrap_or_else(|| PathBuf::from("."));
-    let dir = base.join("movieclaw-desktop");
+    let dir = base.join("amby-desktop");
     let _ = fs::create_dir_all(&dir);
     dir
 }
@@ -189,7 +189,7 @@ pub async fn probe_server(url: String) -> Result<ConnectResult, String> {
     let response = reqwest::Client::new()
         .get(format!("{normalized}/api/v1/health"))
         .header("Accept-Language", crate::i18n::active_locale().as_tag())
-        .header("X-MovieClaw-Timezone", crate::i18n::active_timezone())
+        .header("X-Amby-Timezone", crate::i18n::active_timezone())
         .timeout(std::time::Duration::from_secs(5))
         .send()
         .await;
@@ -235,8 +235,8 @@ mod tests {
             "http://127.0.0.1:3000"
         );
         assert_eq!(
-            normalize_server_url("https://EXAMPLE.com/movieclaw/").unwrap(),
-            "https://example.com/movieclaw"
+            normalize_server_url("https://EXAMPLE.com/amby/").unwrap(),
+            "https://example.com/amby"
         );
         for bad in [
             "",

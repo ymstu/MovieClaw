@@ -27,41 +27,41 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.library.thumbs as thumbs_mod
-import movieclaw_api.services.media_discover as discover_mod
-import movieclaw_api.services.media_probe as probe_mod
-import movieclaw_api.services.media_scrape as scrape_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.library import LibraryView
-from movieclaw_api.services import jobs
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.library import items as items_mod
-from movieclaw_api.services.library.config import LibraryConfigService
-from movieclaw_api.services.library.layout import IMAGE_EXTS, SCAN_VIDEO_EXTS
-from movieclaw_api.services.library.profile import (
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.library.thumbs as thumbs_mod
+import amby_api.services.media_discover as discover_mod
+import amby_api.services.media_probe as probe_mod
+import amby_api.services.media_scrape as scrape_mod
+from amby_api.core.config import get_settings
+from amby_api.schemas.library import LibraryView
+from amby_api.services import jobs
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.library import items as items_mod
+from amby_api.services.library.config import LibraryConfigService
+from amby_api.services.library.layout import IMAGE_EXTS, SCAN_VIDEO_EXTS
+from amby_api.services.library.profile import (
     capabilities_of,
     jellyfin_hidden_kinds,
     library_kind_options,
     profile_for,
 )
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.library.thumbs import (
+from amby_api.services.library.scan import scan_library
+from amby_api.services.library.thumbs import (
     build_backdrop,
     build_thumbnail,
     ensure_local_assets,
 )
-from movieclaw_api.services.library.watch import _is_relevant_event
-from movieclaw_api.services.media_probe import probe_image, probe_media
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import Library, LibraryFile, MediaItem, MediaMetadata, MediaSource
-from movieclaw_db.models.library_file import IdentitySource
-from movieclaw_jellyfin import catalog as jf_catalog
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.services.library.watch import _is_relevant_event
+from amby_api.services.media_probe import probe_image, probe_media
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import Library, LibraryFile, MediaItem, MediaMetadata, MediaSource
+from amby_db.models.library_file import IdentitySource
+from amby_jellyfin import catalog as jf_catalog
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _EXIF_ORIENTATION = 0x0112
 _EXIF_IFD = 0x8769
@@ -101,7 +101,7 @@ def _no_subprocess(*_args, **_kwargs):
 @pytest_asyncio.fixture
 async def db(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'photo.db'}")
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     get_settings.cache_clear()
     init_db(get_settings().database_url, echo=False)
     await run_migrations()
@@ -291,7 +291,7 @@ async def test_scan_photo_library_one_item_per_image(db, tmp_path) -> None:
 
 async def test_video_library_ignores_images(db, tmp_path, monkeypatch) -> None:
     """影视/其他库目录里的 jpg 是海报 sidecar，不是内容。"""
-    from movieclaw_api.services.media_probe import MediaSpec
+    from amby_api.services.media_probe import MediaSpec
 
     root = tmp_path / "media" / "home"
     root.mkdir(parents=True)
@@ -384,7 +384,7 @@ async def test_ensure_local_assets_for_photo_records_real_aspect(db, tmp_path, m
             root_paths=list(library.root_paths),
             generate_thumbnails=False,
         )
-    from movieclaw_api.services.media_scrape import assets_root
+    from amby_api.services.media_scrape import assets_root
 
     poster = assets_root() / str(item.id) / "poster.jpg"
     assert poster.is_file()
@@ -397,8 +397,8 @@ async def test_delete_then_recreate_same_root_keeps_every_photo(db, tmp_path) ->
     """删库后立刻用同一目录重建：SQLite 复用库 id，新库的本地条目键与旧条目同键。
     删库接口须等孤儿条目的数据库清理做完再放行，否则后台清理会删掉新库刚认领的
     条目（端到端模拟时暴露：外键报错 + 一批照片从墙上消失）。"""
-    from movieclaw_api.api.routes.libraries import delete_library
-    from movieclaw_api.services.media_scrape import cleanup_orphan_items
+    from amby_api.api.routes.libraries import delete_library
+    from amby_api.services.media_scrape import cleanup_orphan_items
 
     root = _make_photo_root(tmp_path)
     first = await _make_photo_library(db, root)
@@ -426,7 +426,7 @@ def test_photo_variants_fit_without_cropping(tmp_path) -> None:
     """瓦片与屏幕适配派生图：等比装进盒子、不裁切、不放大（照片的比例就是内容）。"""
     from io import BytesIO
 
-    from movieclaw_api.services.image_variants import _PRESETS, ImageVariant, _render_webp
+    from amby_api.services.image_variants import _PRESETS, ImageVariant, _render_webp
 
     photo = tmp_path / "wide.jpg"
     _save_jpeg(photo, (1600, 1000), orientation=6)  # 显示为 1000x1600 竖版
@@ -507,7 +507,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as c:
@@ -570,7 +570,7 @@ async def test_original_route_serves_images_by_visibility(client: TestClient, tm
     video_id = await _seed_photo(library_id, root / "clip.mp4")
     missing_id = await _seed_photo(library_id, root / "gone.jpg")
 
-    admin_cookie = client.cookies.get("movieclaw_session")
+    admin_cookie = client.cookies.get("amby_session")
     got = client.get(f"{_LIBS}/files/{photo_id}/original")
     assert got.status_code == 200, got.text
     assert got.headers["content-type"].startswith("image/jpeg")
@@ -605,5 +605,5 @@ async def test_original_route_serves_images_by_visibility(client: TestClient, tm
     # 未登录 401
     client.cookies.clear()
     assert client.get(f"{_LIBS}/files/{photo_id}/original").status_code == 401
-    client.cookies.set("movieclaw_session", admin_cookie)
+    client.cookies.set("amby_session", admin_cookie)
     assert client.get(f"{_LIBS}/files/{photo_id}/original").status_code == 200

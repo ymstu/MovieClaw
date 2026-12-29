@@ -2,8 +2,8 @@
  * 订阅首页（流媒体式版式）的纯展示逻辑：把订阅清单、整周预告、刚刚入库与下载快照
  * 压成页面四块要说的话——Hero「下一部到手的」、「刚刚入库」、「日程」、剧集 / 电影两排海报。
  *
- * 口径一比一移植自原生 App：apps/apple/MovieClaw/Features/Subscriptions/SubscriptionsHomeModel.swift
- * （单测对照 MovieClawTests/SubscriptionsHomeModelTests.swift → test/subscriptions-home.test.mjs）。
+ * 口径一比一移植自原生 App：apps/apple/Amby/Features/Subscriptions/SubscriptionsHomeModel.swift
+ * （单测对照 AmbyTests/SubscriptionsHomeModelTests.swift → test/subscriptions-home.test.mjs）。
  *
  * 版式按时间与意图拆，而不是按数据类型拆（2026-09-26 订阅页改版）：
  *   1. 什么刚到、现在就能看（Hero 的「刚刚入库」、刚刚入库行）——订阅的回报时刻；

@@ -1,9 +1,9 @@
 """Only system-seeded names carry translation provenance; names remain user data."""
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.schemas.subscription import RuleSetView
-from movieclaw_api.services.rule_sets import RuleSetService
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value
+from amby_api.schemas.subscription import RuleSetView
+from amby_api.services.rule_sets import RuleSetService
 
 from . import test_rule_set_scope as scope
 

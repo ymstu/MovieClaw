@@ -5,7 +5,7 @@
 "两年前收藏、昨晚看过一遍"的片会排到最前面。那不是用户理解的"最近收藏"。
 
 新增一列只在"由非收藏变收藏"时刷新的时间（写入点唯一：
-``movieclaw_playback.state.set_favorite``，网页的心与 Jellyfin 的心都走它）。
+``amby_playback.state.set_favorite``，网页的心与 Jellyfin 的心都走它）。
 
 存量回填成 ``updated_at``：那是当前能拿到的最好近似，且**不会比现在更差**
 ——今天的排序本来就是按它算的。

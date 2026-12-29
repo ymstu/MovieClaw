@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8766/docs/design/mockups/genre-directions/';
-const out = process.env.DEMO_SHOTS || '/tmp/movieclaw-genre-directions';
+const out = process.env.DEMO_SHOTS || '/tmp/amby-genre-directions';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1250},deviceScaleFactor:1});

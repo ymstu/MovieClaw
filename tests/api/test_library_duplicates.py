@@ -18,10 +18,10 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryDuplicateUnit,
@@ -31,9 +31,9 @@ from movieclaw_db.models import (
     Subscription,
     utcnow,
 )
-from movieclaw_db.models.job import Job, JobStatus
-from movieclaw_db.models.subscription import SubscriptionDownloadAttempt
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.models.job import Job, JobStatus
+from amby_db.models.subscription import SubscriptionDownloadAttempt
+from amby_db.repositories.library_repo import LibraryRepository
 
 SUB = {"kind": "subscription", "label": "订阅《X》自动投递", "detail": None}
 SCAN = {"kind": "scan", "label": "存量扫描发现（非本系统入库）", "detail": "手动扫描发现"}
@@ -54,9 +54,9 @@ async def db(tmp_path, monkeypatch):
 
 @pytest_asyncio.fixture
 async def client(db):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -413,8 +413,8 @@ async def _scan(db) -> dict:
     走真正的作业处理器而不是直接调服务：进度回写、结论落表、作业记录三件事
     都要真的发生——页面头上那行「上次扫描于 X」读的正是这条作业记录。
     """
-    from movieclaw_api.services import jobs
-    from movieclaw_api.services.library import duplicate_scan
+    from amby_api.services import jobs
+    from amby_api.services.library import duplicate_scan
 
     async with db.session() as session:
         created = await duplicate_scan.enqueue_duplicate_scan_job(session)
@@ -884,7 +884,7 @@ async def test_resolve_group_respects_batch_limit(client, db, tmp_path, monkeypa
     """一次清不完就报 remaining，让用户知道还要再按一次（与回收站批量同款）。"""
     await _seed(db, tmp_path)
     await _scan(db)
-    monkeypatch.setattr("movieclaw_api.api.routes.library_duplicates.BATCH_LIMIT", 2)
+    monkeypatch.setattr("amby_api.api.routes.library_duplicates.BATCH_LIMIT", 2)
     res = await client.post("/api/v1/libraries/duplicate-files/resolve-all", json={"tier": "safe"})
     assert res.status_code == 200, res.text
     data = res.json()["data"]
@@ -978,7 +978,7 @@ async def test_name_parsing_never_runs_on_the_event_loop(client, db, tmp_path, m
     """
     import threading
 
-    from movieclaw_api.services.library import quality as upgrade_mod
+    from amby_api.services.library import quality as upgrade_mod
 
     loop_thread = threading.get_ident()
     seen: list[int] = []
@@ -1005,8 +1005,8 @@ async def test_scan_responds_to_cancel_and_keeps_last_conclusions(client, db, tm
     还会把结论表整表删掉重建，与接管者的写并发打架——框架事后那句「丢弃本次
     执行结果」只丢作业结论，删表重建早就落库了。
     """
-    from movieclaw_api.services import jobs
-    from movieclaw_api.services.library import duplicate_scan
+    from amby_api.services import jobs
+    from amby_api.services.library import duplicate_scan
 
     ids = await _seed(db, tmp_path)
     await _scan(db)
@@ -1039,7 +1039,7 @@ async def test_failed_cleanup_keeps_the_unit_listed(client, db, tmp_path, monkey
     删了它，这个单元会从列表和摘要里一起消失，而文件一个没动：用户看到一句
     报错、刷新后条目没了、磁盘还是满的，只能重扫整库才找得回来。
     """
-    from movieclaw_api.services.library import duplicates as dup_mod
+    from amby_api.services.library import duplicates as dup_mod
 
     ids = await _seed(db, tmp_path)
     await _scan(db)
@@ -1087,7 +1087,7 @@ async def test_partial_failure_still_cleans_the_rest(client, db, tmp_path, monke
     失败要 rollback，rollback 让单元里所有行过期；不把它们刷回来，后面每个文件
     在读自己属性时都会再炸一次，整单元颗粒无收。
     """
-    from movieclaw_api.services.library import duplicates as dup_mod
+    from amby_api.services.library import duplicates as dup_mod
 
     ids = await _seed(db, tmp_path)
     await _scan(db)
@@ -1198,7 +1198,7 @@ async def test_unparsed_tv_episode_is_never_a_duplicate_unit(db, tmp_path):
     全落在 ``(条目, 2, 0)`` 上，被判成 1943 个可清重复。「按建议清理」一旦执行，
     删掉的是整整一季。``units.FileUnit`` 里 ``episode == 0`` 的含义是**无集号**。
     """
-    from movieclaw_api.services.library.duplicates import detect_duplicates
+    from amby_api.services.library.duplicates import detect_duplicates
 
     ids = await _seed(db, tmp_path)
     tv_root = tmp_path / "tv"
@@ -1249,7 +1249,7 @@ async def test_unparsed_tv_episode_is_never_a_duplicate_unit(db, tmp_path):
 @pytest.mark.asyncio
 async def test_stale_unparsed_episode_conclusion_cannot_be_executed(client, db, tmp_path):
     """部署前落下的旧结论行也不能执行——不能等下一轮扫描重建表，中间点一下就是删整季。"""
-    from movieclaw_api.services.library import duplicate_scan
+    from amby_api.services.library import duplicate_scan
 
     ids = await _seed(db, tmp_path)
     tv_root = tmp_path / "tv"
@@ -1314,7 +1314,7 @@ async def test_oversized_unit_does_not_block_the_whole_batch(client, db, tmp_pat
     行按 extra_bytes 降序来，排头那个只要比整批上限还大，旧写法会把 budget 一次
     吃成负数，后面几百个小单元全进 remaining——反复点也永远是「已移入回收站 0 个」。
     """
-    from movieclaw_api.services.library import duplicate_scan
+    from amby_api.services.library import duplicate_scan
 
     await _seed(db, tmp_path)
     await _scan(db)

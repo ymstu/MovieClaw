@@ -3,9 +3,9 @@
 import copy
 import re
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import reference, render_value
-from movieclaw_api.services.channel_hub import Binding, ChannelBindingError
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import reference, render_value
+from amby_api.services.channel_hub import Binding, ChannelBindingError
 
 from .test_channels_api import app_env, make_client  # noqa: F401
 

@@ -13,13 +13,13 @@ import os
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs, media_scrape
-from movieclaw_api.services.library import organize, scan, transfer
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, JobStatus, LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_api.services import jobs, media_scrape
+from amby_api.services.library import organize, scan, transfer
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, JobStatus, LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -33,7 +33,7 @@ async def db(tmp_path, monkeypatch):
         return None
 
     monkeypatch.setattr(
-        "movieclaw_api.services.media_server_notify.notify_media_server_refresh",
+        "amby_api.services.media_server_notify.notify_media_server_refresh",
         _noop_notify,
     )
     yield get_database()

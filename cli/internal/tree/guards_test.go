@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/cli/internal/overlay"
+	"github.com/amby/amby/cli/internal/overlay"
 	"github.com/spf13/cobra"
 )
 
@@ -214,7 +214,7 @@ var knownNonGenerated = []string{
 	"reels.clips.policy",
 	"reels.clips.stats",
 	"reels.clips.clear",
-	// MovieClaw Cloud 与 App 推送（docs/design/cloud-push.md）：连接要在官网批准、看配对码，
+	// Amby Cloud 与 App 推送（docs/design/cloud-push.md）：连接要在官网批准、看配对码，
 	// 推送通道、通知开关、App 登记都是设置页和 App 的事，命令行没有对应形态
 	"cloud.status",
 	"cloud.pairing.start",

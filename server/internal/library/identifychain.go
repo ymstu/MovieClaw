@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
 // The scan identification chain, mirroring library/scan.py::_identify:

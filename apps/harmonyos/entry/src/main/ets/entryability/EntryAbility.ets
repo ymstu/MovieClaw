@@ -57,7 +57,7 @@ export default class EntryAbility extends UIAbility {
     try {
       webview.WebviewController.customizeSchemes([new PluginWebSchemeConfig()]);
     } catch (error) {
-      hilog.warn(DOMAIN, 'MovieClaw', '注册插件网页协议失败：%{public}s', `${error}`);
+      hilog.warn(DOMAIN, 'Amby', '注册插件网页协议失败：%{public}s', `${error}`);
     }
     // App 全局深色（对应 iOS/Web 的暗色基调），不跟随系统外观
     this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
@@ -72,13 +72,13 @@ export default class EntryAbility extends UIAbility {
     AppIconStore.init(this.context);
     // 双地址选路的上次结论（冷启动先用上次的地址，登录后 configure 再核实）
     ServerRoutes.init(this.context);
-    // 底部页签栏样式：悬浮胶囊 / 经典贴底栏（设置里切换，同 movieclaw_ui 偏好文件）
+    // 底部页签栏样式：悬浮胶囊 / 经典贴底栏（设置里切换，同 amby_ui 偏好文件）
     TabBarStyle.init(this.context);
-    // 应用内语言（zh-Hans / zh-Hant / en；同 movieclaw_ui 偏好文件，首帧前异步读）
+    // 应用内语言（zh-Hans / zh-Hant / en；同 amby_ui 偏好文件，首帧前异步读）
     AppLanguage.init(this.context);
     // 折叠态（Pura X 阔折叠等）：记初值 + 挂监听；外屏方屏的方向处理靠它（见 common/FoldState）
     FoldState.shared().init();
-    // 第一次发给 AI 前的同意记录（同 movieclaw_ui 偏好文件）
+    // 第一次发给 AI 前的同意记录（同 amby_ui 偏好文件）
     AgentAIConsent.init(this.context);
     // 首次启动的隐私政策同意（应用市场合规·问题 1）：未同意前入口页不进业务流程
     PrivacyConsent.init(this.context);
@@ -115,7 +115,7 @@ export default class EntryAbility extends UIAbility {
       this.context.restoreWindowStage(new LocalStorage());
     }
     PlaybackTestProbe.handle(want);
-    hilog.info(DOMAIN, 'MovieClaw', '%{public}s', 'Ability onCreate');
+    hilog.info(DOMAIN, 'Amby', '%{public}s', 'Ability onCreate');
   }
 
   /** App 已在跑时又点了一条分享链接 / 深链 / 分布式流转 */
@@ -132,7 +132,7 @@ export default class EntryAbility extends UIAbility {
   /** 鸿蒙分布式跨端接续（手机 ↔ 平板 ↔ 折叠屏 ↔ 智慧屏任务中心/靠近流转）：打包当前播放进度或详情落点 */
   onContinue(wantParam: Record<string, Object>): AbilityConstant.OnContinueResult {
     const filled: boolean = ContinuationBridge.shared().fillContinueWant(wantParam);
-    hilog.info(DOMAIN, 'MovieClaw', '分布式接续 onContinue filled=%{public}s', `${filled}`);
+    hilog.info(DOMAIN, 'Amby', '分布式接续 onContinue filled=%{public}s', `${filled}`);
     return AbilityConstant.OnContinueResult.AGREE;
   }
 
@@ -159,7 +159,7 @@ export default class EntryAbility extends UIAbility {
     if (rawRoute !== undefined && rawRoute !== null) {
       route = `${rawRoute}`;
     }
-    hilog.info(DOMAIN, 'MovieClaw', '通知点按 tab=%{public}s route=%{public}s', tab, route);
+    hilog.info(DOMAIN, 'Amby', '通知点按 tab=%{public}s route=%{public}s', tab, route);
     NotifyRouter.shared().handOff(tab, route);
   }
 
@@ -178,7 +178,7 @@ export default class EntryAbility extends UIAbility {
       }
     }
     if (slug.length > 0) {
-      hilog.info(DOMAIN, 'MovieClaw', '分享深链 slug=%{public}s', slug);
+      hilog.info(DOMAIN, 'Amby', '分享深链 slug=%{public}s', slug);
       ShareRouter.shared().handOff(slug);
     }
   }
@@ -195,7 +195,7 @@ export default class EntryAbility extends UIAbility {
 
   /** 分布式流转接收端回调：与 onWindowStageCreate 走同一套页面挂载与沉浸式初始化 */
   onWindowStageRestore(windowStage: window.WindowStage): void {
-    hilog.info(DOMAIN, 'MovieClaw', '%{public}s', 'Ability onWindowStageRestore');
+    hilog.info(DOMAIN, 'Amby', '%{public}s', 'Ability onWindowStageRestore');
     this.loadMainStage(windowStage);
   }
 
@@ -210,19 +210,19 @@ export default class EntryAbility extends UIAbility {
       if (err.code) {
         PerfTelemetry.cancel('cold_start');
         PerfTelemetry.cancel('session_ready');
-        hilog.error(DOMAIN, 'MovieClaw', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
+        hilog.error(DOMAIN, 'Amby', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
         return;
       }
       EntryAbility.contentLoaded = true;
       // 首页内容装载完成 = 冷启动计时终点（car/tv/phone 同一口径，按入口页记维度）
       PerfTelemetry.end('cold_start', entryPage);
-      hilog.info(DOMAIN, 'MovieClaw', '%{public}s', 'Succeeded in loading the content.');
+      hilog.info(DOMAIN, 'Amby', '%{public}s', 'Succeeded in loading the content.');
       if (isCar || isTv) {
         // 车机 / TV 无状态栏/手势条避让问题，只统一窗口底色为深色
         windowStage.getMainWindow().then((mainWindow: window.Window): void => {
           mainWindow.setWindowBackgroundColor('#000000');
         }).catch((error: Object): void => {
-          hilog.warn(DOMAIN, 'MovieClaw', 'Car/TV setWindowBackgroundColor 失败：%{public}s', `${error}`)
+          hilog.warn(DOMAIN, 'Amby', 'Car/TV setWindowBackgroundColor 失败：%{public}s', `${error}`)
         });
         return;
       }
@@ -271,7 +271,7 @@ export default class EntryAbility extends UIAbility {
          */
         mainWindow.setSpecificSystemBarEnabled('navigationIndicator', true)
           .catch((error: Object): void => {
-            hilog.warn(DOMAIN, 'MovieClaw',
+            hilog.warn(DOMAIN, 'Amby',
               'setSpecificSystemBarEnabled(navigationIndicator) 失败：%{public}s', `${error}`);
           });
         /*
@@ -284,15 +284,15 @@ export default class EntryAbility extends UIAbility {
           navigationBarContentColor: '#FFFFFF',
           isNavigationBarLightIcon: true
         }).catch((error: Object): void => {
-          hilog.warn(DOMAIN, 'MovieClaw',
+          hilog.warn(DOMAIN, 'Amby',
             'setWindowSystemBarProperties 失败：%{public}s', `${error}`);
         });
         EntryAbility.publishInsets(mainWindow);
       }).catch((error: Object): void => {
-        hilog.warn(DOMAIN, 'MovieClaw', 'setWindowLayoutFullScreen 失败：%{public}s', `${error}`);
+        hilog.warn(DOMAIN, 'Amby', 'setWindowLayoutFullScreen 失败：%{public}s', `${error}`);
       });
     }).catch((error: Object): void => {
-      hilog.warn(DOMAIN, 'MovieClaw', 'getMainWindow 失败：%{public}s', `${error}`);
+      hilog.warn(DOMAIN, 'Amby', 'getMainWindow 失败：%{public}s', `${error}`);
     });
   }
 
@@ -308,7 +308,7 @@ export default class EntryAbility extends UIAbility {
         EntryAbility.applyAvoidArea(data.type, data.area);
       });
     } catch (error) {
-      hilog.warn(DOMAIN, 'MovieClaw', '挂 avoidAreaChange 失败：%{public}s', `${error}`);
+      hilog.warn(DOMAIN, 'Amby', '挂 avoidAreaChange 失败：%{public}s', `${error}`);
     }
   }
 
@@ -348,10 +348,10 @@ export default class EntryAbility extends UIAbility {
       EntryAbility.applyAvoidArea(window.AvoidAreaType.TYPE_CUTOUT,
         mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT));
       const insets: WindowInsets = WindowInsets.shared();
-      hilog.info(DOMAIN, 'MovieClaw', '避让区 top=%{public}d bottom=%{public}d cutout L/R=%{public}d/%{public}d',
+      hilog.info(DOMAIN, 'Amby', '避让区 top=%{public}d bottom=%{public}d cutout L/R=%{public}d/%{public}d',
         insets.top, insets.bottom, insets.cutoutLeft, insets.cutoutRight);
     } catch (error) {
-      hilog.warn(DOMAIN, 'MovieClaw', '读避让区失败：%{public}s', `${error}`);
+      hilog.warn(DOMAIN, 'Amby', '读避让区失败：%{public}s', `${error}`);
     }
   }
 

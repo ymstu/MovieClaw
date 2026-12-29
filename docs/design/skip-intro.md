@@ -232,7 +232,7 @@ c4a7e9d2f613 把它们排回待办。
 | 只放宽开头 60 秒，不加别的约束 | 300 | 2 段剧情（短匹配给长候选补了第二票） |
 | **v6：60 秒内 + 长候选只认长票 + 短候选门槛 0.85 + 贴邻** | 278 + 贴邻 133 | 未见剧情；4 段终点越界 3–5 秒（纪录片 B，电视台厂标的配乐延续到正片） |
 
-v6 的规则（`movieclaw_playback/skip_segments.py`）：
+v6 的规则（`amby_playback/skip_segments.py`）：
 
 1. 片头窗共享段的最短长度从 15 秒放到 6 秒（片尾窗不变）；
 2. **长候选只认长匹配的票**：≥15 秒的候选，判定与 v5 完全一致。华语剧 F E08
@@ -336,7 +336,7 @@ v6/v7 剩下的 10 处误跳：片尾越界 4 处（日本动画 A韩剧 A华语
 不同。剩下的片尾误跳（§2.10）也都是音频分不清的：片尾曲放完回到剧情（日本动画 A）、
 每集都响的配乐不是片尾（韩剧 A）。画面上的演职员表是直接证据。
 
-**做法**（`movieclaw_playback/credits.py`、`ocr.py`，服务端 `_refine_with_frames`）：整季音频识别
+**做法**（`amby_playback/credits.py`、`ocr.py`，服务端 `_refine_with_frames`）：整季音频识别
 之后，逐集在片尾附近抽几帧做文字识别：
 
 - **有音频片尾**：片尾里抽 3～5 帧。没有一帧演职员表、演职员表却出现在片尾之后 → 否决；
@@ -373,7 +373,7 @@ v6/v7 剩下的 10 处误跳：片尾越界 4 处（日本动画 A韩剧 A华语
 ### 2.13 画面文字定类型：广告与下集预告（算法 v9，2026-10-04）
 
 音频只能说「这段每集都有」，说不出它是什么，开头那些短段一直只能叫「其他」（跳过此段）。
-画面文字补上类型（`movieclaw_playback/segment_labels.py`），复用 §2.12 的抽帧缓存与 OCR：
+画面文字补上类型（`amby_playback/segment_labels.py`），复用 §2.12 的抽帧缓存与 OCR：
 
 - **广告**：国内平台的冠名广告都打「广告」角标。中文内容的「其他」段在 30%、70% 处抽两帧，
   四角各裁一块放大两倍识别，见到角标就标成 `ad`（跳过广告）。角标在 960 宽画面上只有约 20 像素，
@@ -463,7 +463,7 @@ NAS 慢好几倍，每段要解 6 个小窗。
 - **看片时收紧**（`playback_load`）：空闲按规格；有人直接播放（含直通会话）只留一路；**本机在转码就暂停**
   ——这台 CPU 没有硬件转码，4K 软转要吃满所有核。外置 Worker 上的转码不占本机 CPU，按直接播放算。
   收紧时已经在跑的那一路做完手上这一集再让出，不中途打断。暂停 / 恢复在任务中心各说一次。
-- **文字识别移出服务进程**：`python -m movieclaw_playback.ocr` 常驻工作进程（nice 10、单线程、各一份
+- **文字识别移出服务进程**：`python -m amby_playback.ocr` 常驻工作进程（nice 10、单线程、各一份
   模型），按需起、用完放回池里复用，出错或超时的进程杀掉换新；作业结束整个池关掉，模型不常驻内存。
   识别前后的 numpy 与纯 Python 处理原本在服务进程里占 GIL，会拖慢同时在跑的接口。
 
@@ -580,7 +580,7 @@ E1 的片尾起点（各约 1 秒）。这里复用了历史标注，不能算�
 隔集/倒序共 60 项测试，不依赖 NAS 或 `/tmp`；快照是兼容性基线，不是真值。
 
 ```sh
-git show cf19373b:src/movieclaw_playback/skip_segments.py > /tmp/skip-v9.py
+git show cf19373b:src/amby_playback/skip_segments.py > /tmp/skip-v9.py
 .venv/bin/python scripts/evaluate_skip_segments.py \
   --lab /Users/yipengfei/workspace/skip-intro-lab-cn \
   --baseline /tmp/skip-v9.py --output data/skip-review-765/corpus --workers 4
@@ -611,7 +611,7 @@ PYTHONPATH=src .venv/bin/python scripts/evaluate_skip_frames.py \
 | **开播提队**（播放会话里这一集没有片段） | 20 秒后排一份条目作业，**先算离正在看的那一集最近的 6 集** | 同上 | 同入库：先拿并发槽，一次最多 6 个文件；转码时同样暂停 |
 | **洗版换片源 / 删除** | 台账里记着算指纹时片源的大小，对不上就重算（原地换片源由下一次扫描作业收尾的挂钩接住，不会立刻触发）；文件删了识别记录随外键级联删除 | — | — |
 
-- 「重算这一季」只比已缓存的指纹，纯 CPU，在**独立子进程**里跑（`python -m movieclaw_playback.skip_segments`），
+- 「重算这一季」只比已缓存的指纹，纯 CPU，在**独立子进程**里跑（`python -m amby_playback.skip_segments`），
   不抢服务进程的 GIL；30 集约 1～2 秒，不读媒体文件；
 - 所有入口先查「有没有待办」再排作业，没有就什么都不做——任务中心不会冒出「处理 0 季」的空记录；
   同库 / 同条目已有作业在跑时请求会并进它，作业做完一轮会**再查一次**有没有运行期间新落位的集（最多 5 轮）；
@@ -656,7 +656,7 @@ PYTHONPATH=src .venv/bin/python scripts/evaluate_skip_frames.py \
 
 **落盘**（遵守 [cache-management.md](cache-management.md) 的登记规则）：
 - 指纹：`data/cache/audio-fingerprints/{file_id}.fp`（一行 JSON 元数据 + 片头窗 / 片尾窗的原始哈希），
-  路径是 Settings 字段 `audio_fingerprint_dir`（环境变量 `MOVIECLAW_AUDIO_FINGERPRINT_DIR`），
+  路径是 Settings 字段 `audio_fingerprint_dir`（环境变量 `AMBY_AUDIO_FINGERPRINT_DIR`），
   在 `services/storage/registry.py` 登记为 `cache.audio_fingerprints`：可清理、支持清孤儿、
   重建代价标 `expensive`（面板会二次确认）。清掉的后果：识别结果不丢，但之后这一季再来新集时要把旧集重读一遍；
 - 状态与结果：表 `media_segment`（迁移 `f7209d5d8e51`，只加表与带默认值的列，向前兼容；
@@ -775,13 +775,13 @@ PYTHONPATH=src .venv/bin/python scripts/evaluate_skip_frames.py \
 
 ## 8. 实现与验证
 
-**代码**：算法 `movieclaw_playback/skip_segments.py`（纯函数 + 子进程入口）；画面证据
-`movieclaw_playback/ocr.py`（PP-OCR 推理）、`credits.py`（演职员表修正片尾）、`segment_labels.py`
+**代码**：算法 `amby_playback/skip_segments.py`（纯函数 + 子进程入口）；画面证据
+`amby_playback/ocr.py`（PP-OCR 推理）、`credits.py`（演职员表修正片尾）、`segment_labels.py`
 （广告角标、下集预告）；服务
-`movieclaw_api/services/library/skip_segments.py`（指纹、整季识别、作业、让路、播放下发）；
-模型 `movieclaw_db/models/media_segment.py`；挂钩 `ingest.py`（两处）、`scan.py`（扫描作业收尾、
+`amby_api/services/library/skip_segments.py`（指纹、整季识别、作业、让路、播放下发）；
+模型 `amby_db/models/media_segment.py`；挂钩 `ingest.py`（两处）、`scan.py`（扫描作业收尾、
 暂缓补扫）、`watch.py`（监听触发的增量扫描）、`libraries.py`（开关变化）、`routes/playback.py`
-（会话下发与开播提队）、`movieclaw_jellyfin/routes/playback.py`（`/MediaSegments`）。
+（会话下发与开播提队）、`amby_jellyfin/routes/playback.py`（`/MediaSegments`）。
 
 **自动化测试**：`tests/playback/test_skip_segments.py`（算法，合成指纹，含子进程入口）、
 `test_credits.py` / `test_segment_labels.py`（合成帧观测，覆盖 §2.12 实片遇到的各类情况）、
@@ -818,7 +818,7 @@ PYTHONPATH=src .venv/bin/python scripts/evaluate_skip_frames.py \
 - 整库作业按开跑时的清单做会漏掉运行期间落位的集，改成做完一轮再查一次；
 - 条目作业（入库 / 开播提队）会把整季积压一次读完，加了 6 个文件的读取上限并交接给整库回填；
 - 「有人在看片」一开始把已经没有心跳的转码会话也算上，浏览器被杀后回填要多等两三分钟，加了 45 秒新鲜窗口。
-- 应用内更新的 overlay 是父进程启动后才加进 `sys.path` 的，识别子进程不显式继承就只看得到镜像里的旧代码（`No module named movieclaw_playback`）；子进程现在带着父进程的搜索路径启动，与 `video_cues` 的 worker 同款，并补了测试；
+- 应用内更新的 overlay 是父进程启动后才加进 `sys.path` 的，识别子进程不显式继承就只看得到镜像里的旧代码（`No module named amby_playback`）；子进程现在带着父进程的搜索路径启动，与 `video_cues` 的 worker 同款，并补了测试；
 - Jellyfin 的 `includeSegmentTypes` 没登记进已知查询键，换个大小写写法就失效；已登记，端到端里三种写法都验过；
 - 监听消费任务里每批多一次数据库查询会让 `test_watcher_passes_scope_to_scan` 收尾时卡死（取消落在 aiosqlite 查询中途）：本机单跑复现不出，靠干净工作树 + 干净 PATH 连跑对照才定位到。现在只在这一轮真有新文件入账时才查。
 

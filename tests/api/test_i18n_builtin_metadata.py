@@ -3,10 +3,10 @@
 import inspect
 import re
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.plugins.manifest import BUILTIN_GROUPS, BUILTIN_MANIFEST
-from movieclaw_api.plugins.presentation import BUILTIN_MESSAGE_KEYS, builtin_text, group_labels
-from movieclaw_api.plugins.scheduling import app_update_startup_check
+from amby_api.i18n import use_locale
+from amby_api.plugins.manifest import BUILTIN_GROUPS, BUILTIN_MANIFEST
+from amby_api.plugins.presentation import BUILTIN_MESSAGE_KEYS, builtin_text, group_labels
+from amby_api.plugins.scheduling import app_update_startup_check
 
 from .test_plugin_detail import app_env, start  # noqa: F401
 
@@ -63,8 +63,8 @@ def test_http_metadata_changes_only_display_fields_and_group_ids_stay_original(a
 
 
 def test_removed_official_plugin_uses_reader_metadata_and_keeps_switch_records(app_env):  # noqa: F811
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.services.plugin_switches import read_switches
+    from amby_api.core.config import get_settings
+    from amby_api.services.plugin_switches import read_switches
 
     with start() as client:
         removed = client.delete("/api/v1/app/plugins/telegram-channel/bundled")
@@ -86,8 +86,8 @@ def test_removed_official_plugin_uses_reader_metadata_and_keeps_switch_records(a
 
 def test_feature_defaults_match_their_catalog_sources():
     """功能卡的中文是回滚默认值：须与目录键同文，英文须有译文。"""
-    from movieclaw_api.i18n import messages
-    from movieclaw_api.plugins.features import FEATURES
+    from amby_api.i18n import messages
+    from amby_api.plugins.features import FEATURES
 
     chinese, english = messages("zh-Hans"), messages("en")
     for feature in FEATURES:

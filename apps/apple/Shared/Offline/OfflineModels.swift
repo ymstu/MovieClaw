@@ -242,8 +242,8 @@ nonisolated struct OfflineViewing: Codable, Sendable, Hashable {
 
 /// 离线下载的本机设置
 nonisolated enum OfflineSettings {
-    private static let cellularKey = "movieclaw.offline.allowCellular"
-    private static let profileKey = "movieclaw.offline.defaultProfile"
+    private static let cellularKey = "amby.offline.allowCellular"
+    private static let profileKey = "amby.offline.defaultProfile"
 
     /// 用蜂窝网络下载（默认关：只在 Wi-Fi 下）
     static var allowCellular: Bool {

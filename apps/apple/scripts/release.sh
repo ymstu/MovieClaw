@@ -26,12 +26,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 upload=0
-scheme=MovieClaw platform=iOS
+scheme=Amby platform=iOS
 for arg in "$@"; do
   case $arg in
     --upload) upload=1 ;;
-    --tv) scheme=MovieClawTV platform=tvOS ;;
-    --mac) scheme=MovieClawMac platform=macOS ;;
+    --tv) scheme=AmbyTV platform=tvOS ;;
+    --mac) scheme=AmbyMac platform=macOS ;;
     -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
     *) echo "未知参数：$arg（用 --help 看用法）" >&2; exit 64 ;;
   esac
@@ -53,7 +53,7 @@ command -v xcodegen >/dev/null || { echo "错误：需要 XcodeGen（brew instal
 # 每次都按 project.yml 重新生成，保证打包用的工程与仓库里的定义一致
 scripts/prepare-project.py
 
-settings="$(xcodebuild -project MovieClaw.xcodeproj -scheme "$scheme" -configuration Release \
+settings="$(xcodebuild -project Amby.xcodeproj -scheme "$scheme" -configuration Release \
   -clonedSourcePackagesDirPath "${MC_SPM:-$HOME/workspace/.mc-ios-spm}" -onlyUsePackageVersionsFromResolvedFile -showBuildSettings 2>/dev/null)"
 setting() { awk -v k="$1" '$1 == k && $2 == "=" { $1 = ""; $2 = ""; sub(/^ +/, ""); print; exit }' <<<"$settings"; }
 team="$(setting DEVELOPMENT_TEAM)"
@@ -79,7 +79,7 @@ echo "打包 $platform 版 $bundle_id $version（$build），团队 $team，提�
 
 # 归档。-allowProvisioningUpdates 让自动签名按需创建/更新发布证书与描述文件
 echo "归档中（完整日志：$out/$name-archive.log）…"
-if ! xcodebuild -project MovieClaw.xcodeproj -scheme "$scheme" -configuration Release \
+if ! xcodebuild -project Amby.xcodeproj -scheme "$scheme" -configuration Release \
   -destination "generic/platform=$platform" -archivePath "$archive" \
   -derivedDataPath "${MC_DERIVED:-$out/DerivedData}" \
   -clonedSourcePackagesDirPath "${MC_SPM:-$HOME/workspace/.mc-ios-spm}" -packageAuthorizationProvider netrc -onlyUsePackageVersionsFromResolvedFile \
@@ -94,7 +94,7 @@ fi
 # iOS 包要同时声明 iPhone 与 iPad（UIDeviceFamily 含 1 和 2）：设备族被改回去会悄悄丢掉 iPad，
 # 而 App Store 一旦上过支持 iPad 的版本就不能再撤掉 iPad，提前在这里拦住
 if [[ $platform == iOS ]]; then
-  families="$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$archive/Products/Applications/MovieClaw.app/Info.plist" 2>/dev/null | tr -d ' ' | grep -E '^[0-9]+$' | tr '\n' ',')"
+  families="$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$archive/Products/Applications/Amby.app/Info.plist" 2>/dev/null | tr -d ' ' | grep -E '^[0-9]+$' | tr '\n' ',')"
   if [[ $families != *1,* || $families != *2,* ]]; then
     echo "错误：归档里的 UIDeviceFamily 是「${families%,}」，应同时包含 1（iPhone）和 2（iPad）。检查 project.yml 的 TARGETED_DEVICE_FAMILY" >&2
     exit 1

@@ -1,15 +1,15 @@
-import { PlaybackSessionPort, SessionProgress } from '@movieclaw/playback';
+import { PlaybackSessionPort, SessionProgress } from '@amby/playback';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { jsonBoolValue } from '../api/JsonValue';
 import { PlaybackProgressRequest, PlaybackSessionView } from '../api/Models';
-import { MovieClawPlaybackGateway } from './MovieClawPlaybackGateway';
+import { AmbyPlaybackGateway } from './AmbyPlaybackGateway';
 
 /**
  * TV / 车机与服务端会话心跳、进度上报端口（严格实现 `PlaybackSessionPort`，支持自定义 `client` 与 `deviceId`）。
  */
 export class TvCarPlaybackSession implements PlaybackSessionPort {
-  private readonly api: MovieClawApi;
+  private readonly api: AmbyApi;
   private readonly view: PlaybackSessionView;
   private readonly mediaItemId: number;
   private readonly fileId: number;
@@ -19,7 +19,7 @@ export class TvCarPlaybackSession implements PlaybackSessionPort {
   private readonly deviceId: string;
 
   constructor(
-    api: MovieClawApi,
+    api: AmbyApi,
     view: PlaybackSessionView,
     mediaItemId: number,
     fileId: number,
@@ -75,6 +75,6 @@ export class TvCarPlaybackSession implements PlaybackSessionPort {
   }
 
   async close(): Promise<void> {
-    await new MovieClawPlaybackGateway(this.api, '').stop(this.view);
+    await new AmbyPlaybackGateway(this.api, '').stop(this.view);
   }
 }

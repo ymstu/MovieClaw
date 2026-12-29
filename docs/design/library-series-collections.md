@@ -16,7 +16,7 @@
 | TMDB 给了吗 | **给了，而且免费**：`belongs_to_collection` 在 `/movie/{id}` 的基础响应里，`fetch_media_profile` 已经拿到了 `data`，只是没读它 |
 | NFO 写系列吗 | **不写**。`write_full_nfo` 的标签是 title/originaltitle/year/tmdbid/uniqueid/plot/tagline/runtime/mpaa/premiered/ratings/genre/studio/country/director/actor，**没有 `<set>`**——而 Emby/Jellyfin/Kodi 认合集正是靠它 |
 | NFO 读系列吗 | **不读**。`read_entry_metadata` / `read_local_sidecar` 都没有解析 `<set>` |
-| 唯一碰系列的地方 | 发现页详情的实时链路（`movieclaw_media/service.py::_movie_collection`），拉 `collection/{id}` 渲染「系列电影」一行，**用完即弃** |
+| 唯一碰系列的地方 | 发现页详情的实时链路（`amby_media/service.py::_movie_collection`），拉 `collection/{id}` 渲染「系列电影」一行，**用完即弃** |
 
 结论：这三件事**全部是新增**，没有既有实现可以复用，也没有既有数据可以迁移。
 

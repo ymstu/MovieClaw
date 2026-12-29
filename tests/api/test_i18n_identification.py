@@ -4,13 +4,13 @@ from copy import deepcopy
 
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.api.deps import require_admin, require_login
-from movieclaw_api.app import create_app
-from movieclaw_api.i18n.stored import stored_fields
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.resolve import LocalEvidence, _Candidate, _to_user_candidate
-from movieclaw_db.models import FileSource, LibraryFile
-from movieclaw_media.models import MediaKind
+from amby_api.api.deps import require_admin, require_login
+from amby_api.app import create_app
+from amby_api.i18n.stored import stored_fields
+from amby_api.services.auth import Principal
+from amby_api.services.library.resolve import LocalEvidence, _Candidate, _to_user_candidate
+from amby_db.models import FileSource, LibraryFile
+from amby_media.models import MediaKind
 
 from . import test_library_organize as organize
 
@@ -89,7 +89,7 @@ async def test_unidentified_reason_and_candidate_evidence_follow_each_reader(db,
 
 
 async def test_root_reconciliation_keeps_reason_and_reference_together(db, tmp_path):
-    from movieclaw_api.services.library.scan import _merge_same_file_rows
+    from amby_api.services.library.scan import _merge_same_file_rows
 
     root = tmp_path / "movies"
     async with db.session() as session:

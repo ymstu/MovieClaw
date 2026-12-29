@@ -5,7 +5,7 @@ import { Permissions } from '../common/Permissions';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   CollectionPayload,
   CollectionView,
@@ -185,14 +185,14 @@ export struct CollectionDetailPage {
   /** 滚动视口高：图床浏览占满一屏的定高 */
   @State private wallViewportHeight: number = 0;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -220,7 +220,7 @@ export struct CollectionDetailPage {
   }
 
   private async reloadItems(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -231,7 +231,7 @@ export struct CollectionDetailPage {
 
   /** 拉一页（对应 iOS 海报墙的分页） */
   private async loadPage(offset: number): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.loadingMore) {
       return;
     }
@@ -286,7 +286,7 @@ export struct CollectionDetailPage {
 
   /** 拉一次首页行偏好（菜单里「显示在首页 / 从首页移除」要读它） */
   private async loadHomePrefs(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -449,7 +449,7 @@ export struct CollectionDetailPage {
 
   /** 图床浏览取数：合集成员的图廊，排序与海报墙同一档（同 iOS collectionGallery） */
   private fetchGallery(offset: number, limit: number): Promise<LibraryGalleryGroupView[]> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return Promise.resolve<LibraryGalleryGroupView[]>([]);
     }
@@ -468,7 +468,7 @@ export struct CollectionDetailPage {
   }
 
   private async saveRename(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null) {
       return;
@@ -489,7 +489,7 @@ export struct CollectionDetailPage {
   }
 
   private async openShare(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null) {
       return;
@@ -507,7 +507,7 @@ export struct CollectionDetailPage {
   }
 
   private async createShare(days: number, password: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null) {
       return;
@@ -528,7 +528,7 @@ export struct CollectionDetailPage {
   }
 
   private async revokeShare(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null) {
       return;
@@ -547,7 +547,7 @@ export struct CollectionDetailPage {
 
   /** 自定顺序下直接用墙上的名单；换了别的排序时先按自定顺序取一份（同 iOS openOrdering） */
   private async openOrdering(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null) {
       return;
@@ -580,7 +580,7 @@ export struct CollectionDetailPage {
   }
 
   private async dropOrdering(item: LibraryItemView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null || this.orderingBusy) {
       return;
@@ -599,7 +599,7 @@ export struct CollectionDetailPage {
   }
 
   private async saveOrdering(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null || this.orderingBusy || this.orderingItems.length === 0) {
       return;
@@ -623,7 +623,7 @@ export struct CollectionDetailPage {
    * 对应 iOS `toggleOnHome`：偏好没读到就先强制重拉，避免以空清单为底整份保存覆盖用户自定义的行。
    */
   private async toggleOnHome(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const client = AppModel.shared.client;
     const view: CollectionView | null = this.collection;
     if (api === null || client === null || view === null) {
@@ -721,7 +721,7 @@ export struct CollectionDetailPage {
   }
 
   private async performRemove(automatic: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null) {
       return;
@@ -736,7 +736,7 @@ export struct CollectionDetailPage {
   }
 
   private async unhideCollection(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     if (api === null || view === null) {
       return;
@@ -782,7 +782,7 @@ export struct CollectionDetailPage {
   }
 
   private async saveRules(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: CollectionView | null = this.collection;
     const filter: LibraryFilter | null = this.editingFilter;
     if (api === null || view === null || filter === null) {
@@ -804,7 +804,7 @@ export struct CollectionDetailPage {
     // 名单变了：图廊跟着整面重载（同 iOS membersEpoch）
     this.membersEpoch += 1;
     this.reloadItems();
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

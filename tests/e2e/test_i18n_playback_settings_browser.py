@@ -38,7 +38,7 @@ def wait_for(check):
 def test_playback_controls_and_worker_lifecycle(stack, browser, theme_id, width):  # noqa: F811
     from playwright.sync_api import expect
 
-    from movieclaw_api.services.playback.remote_worker import REMOTE_WORKER_PROTOCOL_VERSION
+    from amby_api.services.playback.remote_worker import REMOTE_WORKER_PROTOCOL_VERSION
 
     expect.set_options(timeout=30000)
     base = stack["base"]
@@ -325,7 +325,7 @@ def test_playback_controls_and_worker_lifecycle(stack, browser, theme_id, width)
     shot("automatic-address", address)
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+        with sqlite3.connect(stack["data"] / "amby.db") as database:
             return database.execute(
                 "SELECT namespace,value_json FROM app_setting WHERE namespace IN "
                 "('playback.policy','playback.remote_transcode','playback.worker_limits') "

@@ -15,11 +15,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const playbackPolicyNamespace = "playback.policy"
@@ -960,7 +960,7 @@ func describePlaybackUserAgent(ua string) (client, device string) {
 	if platform != "" {
 		device = browser + " · " + platform
 	}
-	return "MovieClaw Web", device
+	return "Amby Web", device
 }
 
 func (a *App) playbackUnitVisible(ctx context.Context, p *auth.Principal, itemID, season, episode int64) (bool, error) {

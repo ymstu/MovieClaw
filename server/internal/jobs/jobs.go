@@ -1,4 +1,4 @@
-// Package jobs implements MovieClaw's persistent background job ledger:
+// Package jobs implements Amby's persistent background job ledger:
 // dedupe/conflict policies, leases and heartbeats, resource locks, retry and
 // cancellation state transitions, event timeline and change notification.
 package jobs
@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 type Status string

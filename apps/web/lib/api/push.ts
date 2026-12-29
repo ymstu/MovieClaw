@@ -1,7 +1,7 @@
 import { request } from "@/lib/http";
 import type { AppLocale } from "@/lib/i18n/negotiate";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -61,7 +61,7 @@ export interface PushUncoveredApp {
 }
 
 export interface PushChannelsView {
-  /** Legacy compatibility field; MovieClaw Cloud is removed and this is always "disconnected". */
+  /** Legacy compatibility field; Amby Cloud is removed and this is always "disconnected". */
   cloud_state: "disconnected";
   channels: PushChannelView[];
   /** 空 = 没有缺口，页面不提示 */

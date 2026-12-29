@@ -1,5 +1,5 @@
-// 由 tools/gen_api_arkts.py 从 MovieClaw iOS 端 Models.swift 自动转译，勿手改。
-// 源文件：MovieClaw/apps/apple/MovieClaw/Core/API/Generated/Models.swift
+// 由 tools/gen_api_arkts.py 从 Amby iOS 端 Models.swift 自动转译，勿手改。
+// 源文件：Amby/apps/apple/Amby/Core/API/Generated/Models.swift
 // 字段名与服务器 JSON 逐字一致（snake_case），JSON.parse 后一次 as 即可用。
 import { JsonValue } from './JsonValue';
 
@@ -253,7 +253,7 @@ export interface AudioTrackView {
   is_default: boolean
 }
 
-/** 站点认证方式。与 ``movieclaw_tracker`` 的三种 AuthProvider 一一对应。 */
+/** 站点认证方式。与 ``amby_tracker`` 的三种 AuthProvider 一一对应。 */
 /** - ``COOKIE``：用户直接粘贴浏览器 cookie（最简单，见 CookieAuthProvider） */
 /** - ``APIKEY``：走站点 API 的密钥认证（如 M-Team，见 ApiKeyAuthProvider） */
 /** - ``CREDENTIAL``：用户名 + 密码，由程序模拟登录（见 CredentialAuthProvider） */
@@ -740,7 +740,7 @@ export interface CloudStatusView {
   health?: string | null
   health_message?: string | null
   cloud_url: string
-  /// 设置了 MOVIECLAW_CLOUD_URL
+  /// 设置了 AMBY_CLOUD_URL
   custom_cloud_url: boolean
   /// 连接时默认的服务器名称
   server_name: string
@@ -1391,7 +1391,7 @@ export interface DiscoveryTitlePageView {
 export interface DispatchPreviewView {
   /// 投递路由：监听导入目录 / 直接下载进库 / 下载器默认目录
   mode: string
-  /// movieclaw 视角的投递基底目录
+  /// amby 视角的投递基底目录
   path?: string | null
   /// 条目目录的完整路径预览（按生效的命名模板渲染）。前端展示「直接下载到 …」时必须用它，不要自己拼「标题 (年份)」——命名模板可全局/按库自定义，自己拼会与真实落点不一致
   entry_dir?: string | null
@@ -1686,7 +1686,7 @@ export interface DownloaderPayload {
   password?: string | null
   /// 默认保存目录（留空用下载器默认）
   save_path?: string | null
-  /// 路径映射（movieclaw 路径 → 下载器路径，视角一致时留空）
+  /// 路径映射（amby 路径 → 下载器路径，视角一致时留空）
   path_mappings?: PathMapping[] | null
   /// 是否启用（默认启用）
   enabled?: boolean | null
@@ -1725,7 +1725,7 @@ export interface DownloaderView {
   username?: string | null
   /// 提交下载时的默认保存目录
   save_path?: string | null
-  /// 路径映射 JSON 数组（movieclaw 路径 → 下载器路径），形如 [{"local":"/volume1/downloads","remote":"/downloads"}]
+  /// 路径映射 JSON 数组（amby 路径 → 下载器路径），形如 [{"local":"/volume1/downloads","remote":"/downloads"}]
   path_mappings?: PathMapping[] | null
   enabled: boolean
   /// 是否为默认下载器（一键下载不选目标时投给它）
@@ -2173,8 +2173,8 @@ export interface FileTorrentView {
   source: string
   /// 投递它的订阅
   subscription_id?: number | null
-  /// 是否 MovieClaw 投递的；不是或不知道时删种前要格外小心
-  owned_by_movieclaw?: boolean | null
+  /// 是否 Amby 投递的；不是或不知道时删种前要格外小心
+  owned_by_amby?: boolean | null
   /// 是否有 H&R 考核风险
   hit_and_run?: boolean | null
   /// 问到的文件里来自这个种子的
@@ -3223,7 +3223,7 @@ export interface LibraryPipelineView {
   kind: string
   is_default: boolean
   mode: string
-  /// 投递基底目录（movieclaw 视角）
+  /// 投递基底目录（amby 视角）
   path?: string | null
   /// 库主根（入库节点的落点）
   library_root?: string | null
@@ -3654,7 +3654,7 @@ export interface ManualDownloadTargetView {
   library_id?: number | null
   library_name?: string | null
   mode?: string | null
-  /// movieclaw 视角的实际投递目录
+  /// amby 视角的实际投递目录
   path?: string | null
   /// 条目目录的完整路径预览（按生效的命名模板渲染）；前端展示投递落点时用它，不要自己拼「标题 (年份)」
   entry_dir?: string | null
@@ -4463,12 +4463,12 @@ export interface PackagesView {
   pending: PackageRequestView[]
 }
 
-/** 一条路径映射：movieclaw 视角的目录前缀 → 下载器视角的对应前缀。 */
-/** 跨容器/跨主机部署时同一块盘两边挂载路径不同（movieclaw 看到 */
+/** 一条路径映射：amby 视角的目录前缀 → 下载器视角的对应前缀。 */
+/** 跨容器/跨主机部署时同一块盘两边挂载路径不同（amby 看到 */
 /** ``/data/downloads``，下载器容器里是 ``/downloads``），提交下载前 */
 /** 按最长前缀把保存目录翻译成下载器视角。视角一致的部署无需配置。 */
 export interface PathMapping {
-  /// movieclaw 上的路径前缀
+  /// amby 上的路径前缀
   local: string
   /// 下载器上的对应路径前缀
   remote: string
@@ -4476,7 +4476,7 @@ export interface PathMapping {
 
 /** 一条路径映射的可达性体检结论（services.downloader_paths.PathProbe）。 */
 export interface PathProbeView {
-  /// movieclaw 视角路径
+  /// amby 视角路径
   local: string
   /// 下载器视角路径
   remote: string
@@ -7627,8 +7627,8 @@ export interface TorrentRelationView {
   source: string
   site_id?: string | null
   torrent_id?: string | null
-  /// 是否由 MovieClaw 投递
-  owned_by_movieclaw?: boolean | null
+  /// 是否由 Amby 投递
+  owned_by_amby?: boolean | null
   /// 投递时观测到的 H&R 状态
   hit_and_run?: boolean | null
   /// 订阅下载记录的状态
@@ -8285,7 +8285,7 @@ export interface WorkerConfigPayload {
 }
 
 /** 人工认领请求：把条目钉到指定 TMDB 条目并恢复后台入库作业。 */
-export interface MovieclawApiApiRoutesImportWatchClaimPayload {
+export interface AmbyApiApiRoutesImportWatchClaimPayload {
   /// TMDB 条目 id（类型按规则先验：库类型或规则声明）
   tmdb_id: number
   /// 电影合集按文件认领：取 unresolved_files 里的一项；普通条目或只剩一个待认领文件时可省略
@@ -8293,7 +8293,7 @@ export interface MovieclawApiApiRoutesImportWatchClaimPayload {
 }
 
 /** 人工指定文件身份：把文件关联到 Discover 返回的影视条目。 */
-export interface MovieclawApiSchemasLibraryClaimPayload {
+export interface AmbyApiSchemasLibraryClaimPayload {
   /// Discover 返回的 TMDB 影视条目稳定引用，如 tmdb:tv:1396
   title_ref: string
   /// 季号；电影固定 0

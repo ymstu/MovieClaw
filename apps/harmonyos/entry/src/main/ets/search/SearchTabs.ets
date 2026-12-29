@@ -1,5 +1,5 @@
 import { JsonMap, jsonArrayValue, jsonAt, jsonBoolValue, jsonGet, jsonObjectValue, jsonStringValue } from '../api/JsonValue';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { SearchPresetListView } from '../api/Models';
 
 /**
@@ -242,7 +242,7 @@ export class SearchTab {
 
 /** 搜索标签的加载（对应 iOS `SearchTabs`）：管理员从服务端读取（设置里可排序/显隐/自建预设），成员与拉取失败时用内置默认 */
 export class SearchTabs {
-  static async visible(api: MovieClawApi | null, isAdmin: boolean): Promise<SearchTab[]> {
+  static async visible(api: AmbyApi | null, isAdmin: boolean): Promise<SearchTab[]> {
     if (!isAdmin || api === null) {
       return SearchTabs.defaultsVisible();
     }

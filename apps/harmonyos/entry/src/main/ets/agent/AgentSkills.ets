@@ -3,7 +3,7 @@ import { SkillView } from '../api/Models';
 
 /**
  * 技能显式调用的文本规则（对应 iOS `Features/Agent/AgentSkills.swift` 与 Web `lib/agent-skills.ts`，
- * 两个正则都是后端 `movieclaw_agent/skills.py` 的镜像）。
+ * 两个正则都是后端 `amby_agent/skills.py` 的镜像）。
  *
  * - 输入框里的 `/skill:名字` 占位符：行首或空白后出现，发送时由服务端展开成 `<skill>` 块；
  * - 轨迹回放时 user 消息已是展开后的形态，先还原成 token 形态（`toTokenForm`），

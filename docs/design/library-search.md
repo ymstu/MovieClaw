@@ -102,7 +102,7 @@ revision。后台复用持久化 JobDispatcher，分批读取、在线程中转�
 可加 `--benchmark-rounds 12` 在功能检查预热后连续测量 14 种输入的 12 轮耗时，
 报告包含中位数、P95、最慢值和所有样本，并逐次校验完整结果及排序没有改变。
 
-NAS 上曾捕获全量 GC 在名称匹配期间停顿约 323ms。生产 `movieclaw-api` 入口在创建
+NAS 上曾捕获全量 GC 在名称匹配期间停顿约 323ms。生产 `amby-api` 入口在创建
 Server、事件循环及数据库之前完成静态应用/路由装配并收集垃圾，再用
 [`gc.freeze()`](https://docs.python.org/3.12/library/gc.html#gc.freeze) 将已加载的模块、词库等
 长期驻留对象及静态路由结构移入永久代，避免反复扫描。自动 GC 保持启用，运行期新建对象仍正常回收。

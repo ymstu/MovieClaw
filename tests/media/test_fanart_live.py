@@ -13,7 +13,7 @@ import os
 
 import pytest
 
-from movieclaw_media.fanart import FanartAuthError, FanartClient, is_fanart_asset
+from amby_media.fanart import FanartAuthError, FanartClient, is_fanart_asset
 
 pytestmark = pytest.mark.integration
 

@@ -78,12 +78,12 @@ function createI18nEnv({ navigatorLanguages = ['en-US'], savedLocale = null, ext
   for (const rel of extraScripts) {
     vm.runInContext(fs.readFileSync(path.join(UI_DIR, rel), 'utf8'), context);
   }
-  return { context, window, storage, invokeCalls, docRoot, i18n: context.MovieClawI18n };
+  return { context, window, storage, invokeCalls, docRoot, i18n: context.AmbyI18n };
 }
 
 test('4-locale catalogs have 100% key parity, placeholder parity, and zero Han leakage in en/de/es', () => {
   const { window } = createI18nEnv();
-  const catalogs = window.MOVIECLAW_LOCALES;
+  const catalogs = window.AMBY_LOCALES;
   const zhKeys = Object.keys(catalogs['zh-Hans']).sort();
   assert.ok(zhKeys.length >= 900, `expected >=900 keys, got ${zhKeys.length}`);
 
@@ -110,7 +110,7 @@ test('4-locale catalogs have 100% key parity, placeholder parity, and zero Han l
 
 test('all 11 UI files have zero unmigrated Han literals and all static i18n keys exist', () => {
   const { window } = createI18nEnv();
-  const zh = window.MOVIECLAW_LOCALES['zh-Hans'];
+  const zh = window.AMBY_LOCALES['zh-Hans'];
   const jsFiles = [
     'i18n.js',
     'connect.js',
@@ -203,11 +203,11 @@ test('locale negotiation, fallback chain, ICU pluralization, and Intl formatters
   assert.equal(i18n.t('connect.discoveredCount', { count: 4 }), 'Se encontraron 4 servidores');
 
   // Fallback chain: de -> en -> zh-Hans
-  window.MOVIECLAW_LOCALES.en['__test.onlyEn'] = 'English fallback {name}';
-  window.MOVIECLAW_LOCALES['zh-Hans']['__test.onlyZh'] = 'Zh fallback {name}';
+  window.AMBY_LOCALES.en['__test.onlyEn'] = 'English fallback {name}';
+  window.AMBY_LOCALES['zh-Hans']['__test.onlyZh'] = 'Zh fallback {name}';
   i18n.setLocale('de');
-  assert.equal(i18n.t('__test.onlyEn', { name: 'MovieClaw' }), 'English fallback MovieClaw');
-  assert.equal(i18n.t('__test.onlyZh', { name: 'MovieClaw' }), 'Zh fallback MovieClaw');
+  assert.equal(i18n.t('__test.onlyEn', { name: 'Amby' }), 'English fallback Amby');
+  assert.equal(i18n.t('__test.onlyZh', { name: 'Amby' }), 'Zh fallback Amby');
 });
 
 test('HomeRows titles, localized director matching, and dynamic lookups react live to locale changes', () => {

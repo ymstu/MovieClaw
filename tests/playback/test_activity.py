@@ -1,4 +1,4 @@
-"""播放活动注册表（movieclaw_playback.activity）的单元测试。
+"""播放活动注册表（amby_playback.activity）的单元测试。
 
 覆盖：上报驱动的会话生命周期（开始/进度/停止/超时）、字节流计量与速率、
 上报与取流两条通路的关联（local_streamed 补判）。
@@ -11,8 +11,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from movieclaw_playback import activity
-from movieclaw_playback.events import ClientInfo
+from amby_playback import activity
+from amby_playback.events import ClientInfo
 
 CLIENT = ClientInfo(name="Infuse", device_name="客厅 Apple TV", device_id="dev-1", version="8.0")
 UNIT = (1, 0, 0)

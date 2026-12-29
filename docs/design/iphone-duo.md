@@ -313,7 +313,7 @@ Netflix 与同行：
 
 ### 10.1 测试
 
-- 单测 `MovieClawTests/IPhoneDuoLayoutTests`（22 项，连同 `PadSidebarRouterTests`）：版式档真值表、卡片列数与偶数列、
+- 单测 `AmbyTests/IPhoneDuoLayoutTests`（22 项，连同 `PadSidebarRouterTests`）：版式档真值表、卡片列数与偶数列、
   转屏开关、折痕排法（含不出屏）、横排 / 竖排标签栏的头像定位、合上时的路由。
 - Duo 模拟器外屏实拍：首页（系统竖排标签栏、底栏样式固定后无变化）、详情页（剧照铺到竖栏下）、片段页（横带避开竖排栏）、
   播放器用 `-mcSimulateFold tabletop|book` 假装有折痕核对两种排法。

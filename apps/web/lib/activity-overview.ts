@@ -73,13 +73,13 @@ export function deliveryDetail(delivery: PlaybackDelivery): string | null {
 
 /**
  * 客户端 · 设备名，如「Web · Safari · iPhone」：
- * - 自家客户端的「MovieClaw 」品牌前缀没有信息量，去掉；
+ * - 自家客户端的「Amby 」品牌前缀没有信息量，去掉；
  * - 设备名里已有某段以客户端名打头时不再重复（「Apple TV」+「Apple TV · tvOS 27.0」→
  *   「Apple TV · tvOS 27.0」，「iOS」+「iPhone · iOS 27.0」→「iPhone · iOS 27.0」）。
  */
 export function deviceLabel(client: string, deviceName: string, locale: AppLocale = requestLocale() ?? "zh-Hans"): string {
   const t = appTranslator(locale);
-  const name = client.startsWith("MovieClaw ") ? client.slice("MovieClaw ".length) : client;
+  const name = client.startsWith("Amby ") ? client.slice("Amby ".length) : client;
   if (!deviceName) return name || t("activity.overview.unknownDevice");
   const repeats = deviceName
     .split(" · ")

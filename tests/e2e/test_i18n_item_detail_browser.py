@@ -23,10 +23,10 @@ pytestmark = pytest.mark.integration
 def _prepare_media(stack, library_id, item_id):
     from sqlmodel import select
 
-    from movieclaw_api.services.library.subtitles import discover_external_subtitles
-    from movieclaw_api.services.media_probe import probe_media
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Library, LibraryFile, MediaMetadata
+    from amby_api.services.library.subtitles import discover_external_subtitles
+    from amby_api.services.media_probe import probe_media
+    from amby_db.engine import Database
+    from amby_db.models import Library, LibraryFile, MediaMetadata
 
     entry = stack["roots"]["movies"] / "Inception"
     entry.mkdir()

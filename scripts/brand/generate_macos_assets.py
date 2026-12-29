@@ -1,10 +1,10 @@
 """
-从 docs/brand 的母版生成 Mac 版 App（MovieClawMac）的图标。
+从 docs/brand 的母版生成 Mac 版 App（AmbyMac）的图标。
 
 用法（仓库根目录）：
     .venv/bin/python scripts/brand/generate_macos_assets.py
 
-产出：apps/apple/MovieClawMac/Assets.xcassets/AppIcon.appiconset/
+产出：apps/apple/AmbyMac/Assets.xcassets/AppIcon.appiconset/
     icon_{16,32,128,256,512}x{同}.png 与 @2x   mac idiom 全套 10 张，Contents.json 一并重写
 
 为什么不能直接用 iPhone 的满幅方图：iOS 由系统给图标套圆角，图本身是满幅不透明方块；macOS 不套，
@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 MASTER = ROOT / "docs/brand/masters/app-icon-1024.png"
-OUT = ROOT / "apps/apple/MovieClawMac/Assets.xcassets/AppIcon.appiconset"
+OUT = ROOT / "apps/apple/AmbyMac/Assets.xcassets/AppIcon.appiconset"
 
 CANVAS = 1024
 # macOS 图标网格：824 的圆角方块居中，半径 185（与 Apple 设计模板一致）

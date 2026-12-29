@@ -51,7 +51,7 @@ func TestRemovedRoutesAndEnvAreComplete(t *testing.T) {
 		}
 	}
 	for _, env := range RemovedEnvVars {
-		if !strings.HasPrefix(env, "MOVIECLAW_") && !strings.HasPrefix(env, "PLUGIN_") {
+		if !strings.HasPrefix(env, "AMBY_") && !strings.HasPrefix(env, "PLUGIN_") {
 			t.Errorf("unexpected removed env name %q", env)
 		}
 	}

@@ -9,13 +9,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from movieclaw_api.api.deps import require_login
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal, reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.api.deps import require_login
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal, reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -25,8 +25,8 @@ from movieclaw_db.models import (
     PlaybackState,
     WatchRecord,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_sdk.ops import OpsError
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_sdk.ops import OpsError
 
 BASE = "/api/v1/playback/sync"
 
@@ -36,7 +36,7 @@ def client(tmp_path, monkeypatch):
     for key, value in {
         "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path / 'sync.db'}",
         "SECRET_KEY_FILE": str(tmp_path / ".secret_key"),
-        "MOVIECLAW_DATA_DIR": str(tmp_path),
+        "AMBY_DATA_DIR": str(tmp_path),
         "SITE_CONFIGS_DIR": str(tmp_path / "sites"),
         "SCHEDULER_ENABLED": "false",
     }.items():
@@ -45,7 +45,7 @@ def client(tmp_path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="admin")
@@ -309,7 +309,7 @@ def test_invalid_records_hidden_libraries_and_source_contract(client):
     assert post(c, 0, [record(ids[0], season=1)])[0]["status"] == "mismatch"
 
     async def hide():
-        from movieclaw_db.models import Library
+        from amby_db.models import Library
 
         async with get_database().session() as s:
             library = (await s.execute(select(Library))).scalars().first()
@@ -324,7 +324,7 @@ def test_invalid_records_hidden_libraries_and_source_contract(client):
 
 def test_actual_host_ops_read_write_grants_are_separate(client):
     c, app, ids = client
-    from movieclaw_api.services.host_ops import HostOps
+    from amby_api.services.host_ops import HostOps
 
     # 使用真实网关凭据，不用测试身份覆盖绕过插件操作授权。
     app.dependency_overrides.clear()
@@ -359,7 +359,7 @@ def test_episode_units_hidden_member_data_and_content_limits(client):
     c, _, ids = client
 
     async def initial():
-        from movieclaw_db.models import Library
+        from amby_db.models import Library
 
         async with get_database().session() as s:
             lib = (await s.execute(select(Library))).scalars().first()
@@ -435,7 +435,7 @@ def test_watch_record_migration_upgrade_downgrade(tmp_path, monkeypatch):
 
     from alembic import command
 
-    from movieclaw_db.migrations import _build_config
+    from amby_db.migrations import _build_config
 
     path = tmp_path / "migration.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{path}")
@@ -573,7 +573,7 @@ def test_import_reidentify_cleanup_and_replay_keep_history(client, target_watch)
     async def cleanup():
         from sqlalchemy import delete
 
-        from movieclaw_api.services.media_scrape import cleanup_orphan_items
+        from amby_api.services.media_scrape import cleanup_orphan_items
 
         async with get_database().session() as s:
             await s.execute(delete(PlaybackState).where(PlaybackState.media_item_id == ids[0]))
@@ -595,8 +595,8 @@ def test_episode_reassignment_moves_all_members_and_keeps_source_keys(
     client, monkeypatch, without_state
 ):
     c, _, ids = client
-    from movieclaw_api.services import media_scrape
-    from movieclaw_api.services.media_library import MediaLibraryService
+    from amby_api.services import media_scrape
+    from amby_api.services.media_library import MediaLibraryService
 
     async def initial():
         async with get_database().session() as s:
@@ -605,7 +605,7 @@ def test_episode_reassignment_moves_all_members_and_keeps_source_keys(
             f = (
                 await s.execute(select(LibraryFile).where(LibraryFile.media_item_id == ids[0]))
             ).scalar_one()
-            from movieclaw_db.models import Library
+            from amby_db.models import Library
 
             library = await s.get(Library, f.library_id)
             library.kind = "tv"
@@ -688,7 +688,7 @@ def test_orphan_cleanup_retains_imported_facts_without_state(client):
     async def cleanup():
         from sqlalchemy import delete
 
-        from movieclaw_api.services.media_scrape import cleanup_orphan_items
+        from amby_api.services.media_scrape import cleanup_orphan_items
 
         async with get_database().session() as s:
             await s.execute(delete(LibraryFile).where(LibraryFile.media_item_id == ids[0]))
@@ -729,7 +729,7 @@ def unit_of(c, member, item, season=0, episode=0):
 
 def test_state_writes_resume_unwatch_favorite_without_events(client, monkeypatch):
     c, _, ids = client
-    from movieclaw_api import events
+    from amby_api import events
 
     published = []
 
@@ -828,7 +828,7 @@ def test_state_series_and_season_favorites_round_trip(client):
     c, _, _ = client
 
     async def seed():
-        from movieclaw_db.models import Library
+        from amby_db.models import Library
 
         async with get_database().session() as s:
             lib = (await s.execute(select(Library))).scalars().first()
@@ -874,7 +874,7 @@ def test_state_series_and_season_favorites_round_trip(client):
     assert unit_of(c, 2, show, 1, 1)["is_favorite"] is False  # 整剧收藏不落到集上
 
     # 落点与详情页的心同一份数据（marks 服务读的就是哨兵行）
-    from movieclaw_api.services.playback import marks
+    from amby_api.services.playback import marks
 
     async def read():
         async with get_database().session() as s:
@@ -897,9 +897,9 @@ def test_state_operation_is_a_grantable_host_op(client):
     c, app, ids = client
     import tomllib
 
-    from movieclaw_api.plugins import packages as pkg
-    from movieclaw_api.services.host_ops import HostOps
-    from movieclaw_api.services.plugin_packages import _operations
+    from amby_api.plugins import packages as pkg
+    from amby_api.services.host_ops import HostOps
+    from amby_api.services.plugin_packages import _operations
 
     # 插件包安装检查用的就是这份目录：声明该操作的包能通过 check_compat。
     text = (

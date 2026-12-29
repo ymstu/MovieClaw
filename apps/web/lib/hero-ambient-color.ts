@@ -7,7 +7,7 @@ import { withImageWidth } from "./image-width.ts";
 /**
  * 沉浸 Hero 的「氛围底色」取色：从当前那张剧照里取一个能当页面底色的主色。
  *
- * 移植自原生 App 的 ImmersiveHeroAmbientColor（apps/apple/MovieClaw/DesignSystem/ImmersiveHero.swift）：
+ * 移植自原生 App 的 ImmersiveHeroAmbientColor（apps/apple/Amby/DesignSystem/ImmersiveHero.swift）：
  * - 缩到 24×24 取样，每个像素按「饱和度² ×（亮度 + 0.25）」加权，色相按单位圆求平均
  *   （避免红色 0/1 两端相消）；灰黑白（亮度 ≤ 0.12 或色差 ≤ 0.04）不参与；
  * - 亮度统一压到 0.44 的深色档，饱和度夹在 0.28~0.72：上面的白字永远读得清；

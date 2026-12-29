@@ -227,7 +227,7 @@ test('ApiClient conditional GET semantics, isolation across servers/accounts/coo
       auth: req.headers['authorization'] || '',
       inm: req.headers['if-none-match'] || '',
       cookie: req.headers['cookie'] || '',
-      route: req.headers['x-movieclaw-route'] || '',
+      route: req.headers['x-amby-route'] || '',
     });
 
     if (req.url === '/api/v1/health') {
@@ -250,7 +250,7 @@ test('ApiClient conditional GET semantics, isolation across servers/accounts/coo
       return;
     }
     if (req.url === '/api/v1/share/demo') {
-      const unlocked = (req.headers['cookie'] || '').includes('movieclaw_share=ok');
+      const unlocked = (req.headers['cookie'] || '').includes('amby_share=ok');
       const etag = unlocked ? '"share-unlocked"' : '"share-locked"';
       if (req.headers['if-none-match'] === etag) {
         res.writeHead(304, { ETag: etag });
@@ -264,14 +264,14 @@ test('ApiClient conditional GET semantics, isolation across servers/accounts/coo
     if (req.url === '/api/v1/share/demo/unlock' && req.method === 'POST') {
       res.writeHead(200, {
         'Content-Type': 'application/json',
-        'Set-Cookie': 'movieclaw_share=ok; Path=/api/v1/share/demo',
+        'Set-Cookie': 'amby_share=ok; Path=/api/v1/share/demo',
       });
       res.end(JSON.stringify({ success: true, data: { ok: true } }));
       return;
     }
     if (req.url === '/api/v1/libraries' && req.method === 'GET') {
       const user = req.headers['authorization'] === 'Bearer tok-alice' ? 'alice' : 'bob';
-      const route = req.headers['x-movieclaw-route'] || 'login';
+      const route = req.headers['x-amby-route'] || 'login';
       if (etagMode === 'no-etag') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: { user, route, version: versionA } }));
@@ -708,7 +708,7 @@ test('RemoteImage cache pipeline isolates accounts/servers/logout and reports ac
     assert.equal(remoteImageStats().networkFetches, netFetchesBeforeThrow + 1, 'retry after corrupt disk eviction should re-fetch from network');
 
     // 7. Share-cookie protected image is never persisted to disk cache
-    cookieValue = 'movieclaw_share=secret';
+    cookieValue = 'amby_share=secret';
     const shareUrl = `${srv.origin}/share/1.jpg`;
     assert.notEqual(await cache.acquire(shareUrl, 360).task, null);
     assert.equal(ImageDiskCache.contains('http://srv-a|alice', shareUrl), false);

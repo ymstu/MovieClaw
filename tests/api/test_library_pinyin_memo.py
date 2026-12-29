@@ -17,17 +17,17 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.api.routes.libraries import list_library_item_index, list_library_items
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library import pinyin, pinyin_worker, sort_key
-from movieclaw_api.services.library import search_matching as matching
-from movieclaw_api.services.library.search_index import refresh_index_batch
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import LibraryFile, MediaItem
-from movieclaw_db.models.library_file import FileSource
-from movieclaw_db.repositories import LibraryRepository
+from amby_api.api.routes.libraries import list_library_item_index, list_library_items
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal
+from amby_api.services.library import pinyin, pinyin_worker, sort_key
+from amby_api.services.library import search_matching as matching
+from amby_api.services.library.search_index import refresh_index_batch
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import LibraryFile, MediaItem
+from amby_db.models.library_file import FileSource
+from amby_db.repositories import LibraryRepository
 
 _ADMIN = Principal(kind="admin", name="tester")
 _TITLES = ["三体", "漫长的季节", "爱很美味", "重庆森林", "9号秘事", "长安十二时辰"]
@@ -87,8 +87,8 @@ def no_in_process(monkeypatch):
 
 
 async def _search(query: str) -> list[str]:
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: _ADMIN
@@ -167,8 +167,8 @@ async def test_worker_matches_in_process_results(db, monkeypatch):
 def test_app_does_not_import_pypinyin():
     script = dedent("""
         import sys
-        from movieclaw_api.app import create_app
-        from movieclaw_api.services.library import items, search, search_index  # noqa: F401
+        from amby_api.app import create_app
+        from amby_api.services.library import items, search, search_index  # noqa: F401
         create_app()
         print(sys.modules.get("pypinyin") is None)
     """)

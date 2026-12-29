@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/pan115"
-	"github.com/movieclaw/movieclaw/server/internal/storageprov"
+	"github.com/amby/amby/server/internal/pan115"
+	"github.com/amby/amby/server/internal/storageprov"
 )
 
 type mockEntry struct {

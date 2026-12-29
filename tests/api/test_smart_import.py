@@ -5,9 +5,9 @@ import pytest
 from sqlmodel import select
 from tests.api.test_upgrade_verify import _add_upgrade_delivery, _seed, db  # noqa: F401
 
-from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-from movieclaw_db.models import Subscription, SubscriptionDownloadAttempt, WantedItem
-from movieclaw_matcher.smart import SmartPolicy
+from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+from amby_db.models import Subscription, SubscriptionDownloadAttempt, WantedItem
+from amby_matcher.smart import SmartPolicy
 
 
 @pytest.mark.parametrize(

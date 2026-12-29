@@ -7,9 +7,9 @@ import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 
 /** 侧栏折叠态的本地持久化 key（设备级偏好，不进后端 ui.preferences） */
-const SIDEBAR_COLLAPSED_KEY = "movieclaw.sidebar-collapsed";
+const SIDEBAR_COLLAPSED_KEY = "amby.sidebar-collapsed";
 /** 进设置前所在的工作台地址（含查询串），设置页「返回工作台」按原样回跳 */
-const SETTINGS_RETURN_KEY = "movieclaw.settings-return";
+const SETTINGS_RETURN_KEY = "amby.settings-return";
 
 import { FeedbackProvider } from "@/components/feedback";
 import { ChevronLeftIcon } from "@/components/icons";
@@ -17,7 +17,7 @@ import { PAGE_NAV_BUTTON_CLASS } from "@/components/page-nav";
 import { SearchCommand, type SearchSubmitOptions } from "@/components/search-command";
 import { Sidebar } from "@/components/sidebar";
 import { SubscribeEntryProvider } from "@/components/subscribe-entry";
-import { MovieclawMark } from "@/components/brand";
+import { AmbyMark } from "@/components/brand";
 import { useAppNavigationTracking, useBackNavigation } from "@/lib/back-navigation";
 import { BackdropProvider } from "@/lib/backdrop";
 import type { SearchScope, SearchVertical } from "@/lib/categories";
@@ -584,7 +584,7 @@ function MobileTopBar({
             className="flex h-11 shrink-0 items-center transition-opacity active:opacity-60"
           >
             {/* 全站统一用 M 标：M 标 24px 方正得下，全字标 ≈125px 宽会占掉近三分之一顶栏 */}
-            <MovieclawMark className="size-6" />
+            <AmbyMark className="size-6" />
           </button>
         ) : null}
         {/* 页面级控件塞在左侧与右侧搜索之间；min-w-0 让它在窄屏上自己收缩，

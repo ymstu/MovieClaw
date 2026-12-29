@@ -1,4 +1,4 @@
-# movieclaw 字幕支持计划：媒体库能力与 Jellyfin 适配的分层设计
+# amby 字幕支持计划：媒体库能力与 Jellyfin 适配的分层设计
 
 > 状态：**最终定稿 v4（2026-08-10），可实施**。
 > 版本轨迹：v1 定接口与台账；v2 补齐与 Jellyfin master 入库/播放两线的
@@ -20,7 +20,7 @@
 
 ## 0. 全景比对（结论压缩版，细节见各层章节）
 
-真 Jellyfin 字幕链路九环节 × movieclaw 现状：内封轨探测（环节 1）✅ 已有；
+真 Jellyfin 字幕链路九环节 × amby 现状：内封轨探测（环节 1）✅ 已有；
 外挂发现/命名解析/外挂探测/库选项下载（2-5）❌ 全无；默认轨选择（6）❌ 无；
 记忆选择（7）⚠️ **宣告未兑现**——UserDto 已输出
 `RememberSubtitleSelections: true` 但上报的轨序号被忽略；投递协商（8）与
@@ -40,19 +40,19 @@ Attachments/FallbackFont（转码与网页 libass 场景）、字幕管理五接
 
 | 能力 | 层 | 模块 | 为什么在这层 |
 |---|---|---|---|
-| 外挂字幕发现（同目录前缀匹配） | A 媒体库 | `movieclaw_api/services/library/` | "库里有什么"的事实，与谁来播放无关；控制台详情页同样要展示 |
+| 外挂字幕发现（同目录前缀匹配） | A 媒体库 | `amby_api/services/library/` | "库里有什么"的事实，与谁来播放无关；控制台详情页同样要展示 |
 | 文件名 token 解析（语言/旗标/标题） | A 媒体库 | 同上（纯函数） | 台账落库的一部分，入库时一次性完成 |
-| `external_subtitles` 台账列 | A 媒体库 | `movieclaw_db` | 与 `subtitle_streams`（内封）平行的库存事实 |
-| 字幕内容服务（编码归一 + 格式转换） | B 播放领域 | `movieclaw_playback/subtitles.py` | 网页播放器要 vtt 走同一函数（§8.5 早已点名） |
+| `external_subtitles` 台账列 | A 媒体库 | `amby_db` | 与 `subtitle_streams`（内封）平行的库存事实 |
+| 字幕内容服务（编码归一 + 格式转换） | B 播放领域 | `amby_playback/subtitles.py` | 网页播放器要 vtt 走同一函数（§8.5 早已点名） |
 | 轨引用中性模型（embedded/external/off） | B 播放领域 | 同上 | 记忆与选择的通用语言，不含任何协议方言 |
-| 默认音轨 / 字幕策略 | B 播放领域 | `movieclaw_playback/track_policy.py` | 音轨跟片子走（原声）、字幕跟人走（库语言），全端同一个结论（§3.4） |
-| 轨选择记忆（读写服务 + 存储） | B 播放领域 | `movieclaw_playback/state.py` + `playback_state` 表 | scrobble 同族语义，进度回报已在此层 |
-| 流编号 Index 分配与反解 | C Jellyfin 适配 | `movieclaw_jellyfin` | **Index 是 Jellyfin 方言**（合成序号），领域层禁止出现 |
-| MediaStream DTO / DisplayTitle / Codec 惯用名 | C Jellyfin 适配 | `movieclaw_jellyfin/catalog.py` | PascalCase 与拼串规则纯属协议形态 |
+| 默认音轨 / 字幕策略 | B 播放领域 | `amby_playback/track_policy.py` | 音轨跟片子走（原声）、字幕跟人走（库语言），全端同一个结论（§3.4） |
+| 轨选择记忆（读写服务 + 存储） | B 播放领域 | `amby_playback/state.py` + `playback_state` 表 | scrobble 同族语义，进度回报已在此层 |
+| 流编号 Index 分配与反解 | C Jellyfin 适配 | `amby_jellyfin` | **Index 是 Jellyfin 方言**（合成序号），领域层禁止出现 |
+| MediaStream DTO / DisplayTitle / Codec 惯用名 | C Jellyfin 适配 | `amby_jellyfin/catalog.py` | PascalCase 与拼串规则纯属协议形态 |
 | DeliveryMethod/DeliveryUrl（含 ApiKey） | C Jellyfin 适配 | 同上 | 投递协商是 Jellyfin 的 DeviceProfile 体系概念 |
-| 两条 Subtitles Stream 路由 | C Jellyfin 适配 | `movieclaw_jellyfin/routes/playback.py` | GUID 反解 + HTTP 形态，内容来自 B 层 |
+| 两条 Subtitles Stream 路由 | C Jellyfin 适配 | `amby_jellyfin/routes/playback.py` | GUID 反解 + HTTP 形态，内容来自 B 层 |
 | DefaultSubtitleStreamIndex（含 -1）翻译 | C Jellyfin 适配 | 同上 | 中性引用 ↔ Index/-1 的双向换算 |
-| 进度上报轨字段消费 | C Jellyfin 适配 | `movieclaw_jellyfin/routes/playstate.py` | Index → 中性引用换算后调 B 层落库 |
+| 进度上报轨字段消费 | C Jellyfin 适配 | `amby_jellyfin/routes/playstate.py` | Index → 中性引用换算后调 B 层落库 |
 
 依赖方向恒为 C → B → A（查询台账），反向引用禁止。未来网页播放器走
 `/api/playback/*` 直接消费 B 层（vtt 输出、默认轨、记忆），不碰 C 层——
@@ -224,7 +224,7 @@ v2 曾设计直接存 Jellyfin Index——那是方言渗入领域层，且有�
 **显式传 `member_id`**（协议层从设备/会话凭据解析身份后传入，本层不做
 身份判定）。
 
-读写服务落 `movieclaw_playback/state.py`（进度回报已在此层）：值变化才
+读写服务落 `amby_playback/state.py`（进度回报已在此层）：值变化才
 写（Progress 高频）；读出时校验引用仍有效（台账/内封轨还在），失效回落
 §3.4 选择策略。
 
@@ -244,7 +244,7 @@ v2 曾设计直接存 Jellyfin Index——那是方言渗入领域层，且有�
 存量由迁移 `f4823bbbae60` 订正：只把「换成 NULL 后旧代码放出来的结果完全
 一样」的值置回 NULL（旧规则冻结在迁移里），回退版本不受影响。
 
-### 3.4 默认音轨 / 字幕策略（`movieclaw_playback/track_policy.py`，2026-09-29 改造）
+### 3.4 默认音轨 / 字幕策略（`amby_playback/track_policy.py`，2026-09-29 改造）
 
 不经用户选择时放哪条音轨、开哪条字幕，全端（网页、App、Jellyfin 客户端、详情页展示）
 只在 `track_policy` 里算。原则是**音轨跟片子走，字幕跟人走**：
@@ -407,5 +407,5 @@ member_id 查记忆。
 | S3 | B+C | 中性轨引用 + playback_state 增列 + 记忆读写（按成员） + 默认轨策略 + DefaultSubtitleStreamIndex/上报消费 | 单测:策略排序矩阵（**含 forced 沉底、仅 forced 可选才选 forced**）、记忆往返（含 off/-1）、**成员隔离（甲记忆不串到乙）**、引用失效回落、悬空索引丢弃;手测:切轨重进沿用、关字幕重进仍关 |
 
 S1/S2 一起交付才有用户可见价值；S3 可独立后行。B 层全部函数不 import
-`movieclaw_jellyfin`（架构守护测试加一条断言）。合并前照例全绿：
+`amby_jellyfin`（架构守护测试加一条断言）。合并前照例全绿：
 `pytest`、`ruff check .`、`pnpm web:lint`、`pnpm web:typecheck`。

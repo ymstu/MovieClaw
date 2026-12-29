@@ -10,7 +10,7 @@
 
 import type { MediaActivityScope } from "@/lib/api/playback";
 
-const STORAGE_KEY = "movieclaw.activity.scope";
+const STORAGE_KEY = "amby.activity.scope";
 
 /** 读持久化的范围口径。没存过、存的值非法、或没有 localStorage 都回默认。 */
 export function loadActivityScope(): MediaActivityScope {

@@ -17,18 +17,18 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-import movieclaw_api.services.library.ingest as ingest_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import acquisition_ingest
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.download_sources import record_source
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.subtitle_gen import tasks as subtitle_tasks
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+import amby_api.services.library.ingest as ingest_mod
+from amby_api.core.config import get_settings
+from amby_api.services import acquisition_ingest
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.download_sources import record_source
+from amby_api.services.library.scan import scan_library
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.subtitle_gen import tasks as subtitle_tasks
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     ActivityType,
     ClientType,
     DownloadAttemptStatus,
@@ -48,12 +48,12 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.models.site_credential import AuthType, ConfigStatus
-from movieclaw_db.repositories.downloader_repo import DownloaderRepository
-from movieclaw_downloader import TorrentBrief
-from movieclaw_downloader.models import SubmitResult, TorrentFile, TorrentStatus
-from movieclaw_downloader.torrent import compute_info_hash
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.site_credential import AuthType, ConfigStatus
+from amby_db.repositories.downloader_repo import DownloaderRepository
+from amby_downloader import TorrentBrief
+from amby_downloader.models import SubmitResult, TorrentFile, TorrentStatus
+from amby_downloader.torrent import compute_info_hash
+from amby_media.tmdb import TmdbClient
 
 _TMDB_KEY = "0123456789abcdef0123456789abcdef"
 
@@ -340,16 +340,16 @@ def test_subtitle_upgrade_and_single_file_replace_end_to_end(tmp_path: Path, mon
         return list(briefs_state)
 
     monkeypatch.setattr(
-        "movieclaw_api.services.torrent_submit.get_site_access",
+        "amby_api.services.torrent_submit.get_site_access",
         lambda: SimpleNamespace(get=get_site),
     )
-    monkeypatch.setattr("movieclaw_api.services.torrent_submit.create_downloader", _FakeQbit)
+    monkeypatch.setattr("amby_api.services.torrent_submit.create_downloader", _FakeQbit)
     monkeypatch.setattr(
-        "movieclaw_api.services.subscription.smart_submission.create_downloader",
+        "amby_api.services.subscription.smart_submission.create_downloader",
         _FakeQbit,
         raising=False,
     )
-    monkeypatch.setattr("movieclaw_downloader.factory.create_downloader", _FakeQbit)
+    monkeypatch.setattr("amby_downloader.factory.create_downloader", _FakeQbit)
     monkeypatch.setattr(acquisition_ingest, "downloader_briefs", fake_briefs)
     monkeypatch.setattr(ingest_mod, "_stability", {})
     monkeypatch.setattr(ingest_mod, "_deferred", {})
@@ -357,11 +357,11 @@ def test_subtitle_upgrade_and_single_file_replace_end_to_end(tmp_path: Path, mon
     monkeypatch.setattr(ingest_mod, "_last_swept", {})
     monkeypatch.setattr(ingest_mod, "QUIET_SECONDS", 0)
 
-    import movieclaw_api.services.library.scan as scan_mod
-    import movieclaw_api.services.media_discover as discover_mod
-    from movieclaw_api.api.routes import libraries as lib_routes
-    from movieclaw_api.api.routes import subscriptions as sub_routes
-    from movieclaw_api.app import create_app
+    import amby_api.services.library.scan as scan_mod
+    import amby_api.services.media_discover as discover_mod
+    from amby_api.api.routes import libraries as lib_routes
+    from amby_api.api.routes import subscriptions as sub_routes
+    from amby_api.app import create_app
 
     monkeypatch.setattr(sub_routes, "get_tmdb_client", _fake_tmdb)
     monkeypatch.setattr(lib_routes, "get_tmdb_client", _fake_tmdb)
@@ -769,7 +769,7 @@ def test_subtitle_upgrade_and_single_file_replace_end_to_end(tmp_path: Path, mon
         ]
         loop.call(_run_watch_ingest)
 
-        # 旧空壳 S06E01 已移入 .movieclaw-trash/，S06E02 原样保留，再次体检两集全部达标！
+        # 旧空壳 S06E01 已移入 .amby-trash/，S06E02 原样保留，再次体检两集全部达标！
         assert not e01_initial.exists()
         assert e02_initial.exists()
         trash_res = client.get(

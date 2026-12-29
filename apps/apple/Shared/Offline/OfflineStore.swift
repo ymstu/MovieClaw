@@ -479,7 +479,7 @@ final class OfflineStore {
     /// 旧存档会解码失败，离线前刷一遍才稳；同一个 App 版本只做一次
     func refreshArchivedMetadataIfNeeded(api: APIClient) async {
         let version = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
-        let defaultsKey = "movieclaw.offline.metadataVersion.\(key ?? "")"
+        let defaultsKey = "amby.offline.metadataVersion.\(key ?? "")"
         guard key != nil, !items.isEmpty, UserDefaults.standard.string(forKey: defaultsKey) != version else { return }
         var complete = true
         for item in items.values {
@@ -511,7 +511,7 @@ final class OfflineStore {
 
 /// 本机存过哪些账号（存储页的「其他账号」、按实例号认服务器）
 nonisolated enum OfflineOwners {
-    private static let instanceKey = "movieclaw.offline.instanceIds"
+    private static let instanceKey = "amby.offline.instanceIds"
 
     static func scan() -> [OfflineOwner] {
         OfflineDisk.children(OfflineDisk.root).compactMap { dir in

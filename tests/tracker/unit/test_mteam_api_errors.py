@@ -12,10 +12,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from movieclaw_tracker import load_all_sites
-from movieclaw_tracker.exceptions import TrackerAuthError, TrackerParseError
-from movieclaw_tracker.registry import get_site_config
-from movieclaw_tracker.sites.custom.mteam import MTeamSite
+from amby_tracker import load_all_sites
+from amby_tracker.exceptions import TrackerAuthError, TrackerParseError
+from amby_tracker.registry import get_site_config
+from amby_tracker.sites.custom.mteam import MTeamSite
 
 
 @pytest.fixture(scope="module", autouse=True)

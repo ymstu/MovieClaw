@@ -8,8 +8,8 @@ import (
 )
 
 func TestAppConfigExternalURLAndRestart(t *testing.T) {
-	t.Setenv("MOVIECLAW_WEB_PORT", "")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "")
+	t.Setenv("AMBY_WEB_PORT", "")
+	t.Setenv("AMBY_CODE_SOURCE", "")
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
 	member := memberCookies(t, app)
@@ -93,8 +93,8 @@ func TestAppConfigExternalURLAndRestart(t *testing.T) {
 }
 
 func TestAppPortManagedSaveClearValidationAndRestart(t *testing.T) {
-	t.Setenv("MOVIECLAW_WEB_PORT", "")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "")
+	t.Setenv("AMBY_WEB_PORT", "")
+	t.Setenv("AMBY_CODE_SOURCE", "")
 	app := newAcceptanceTestApp(t)
 	admin := adminCookies(t, app)
 	portFile := app.Cfg.WebPortFile
@@ -120,7 +120,7 @@ func TestAppPortManagedSaveClearValidationAndRestart(t *testing.T) {
 		t.Fatalf("port file unexpectedly exists: %v", err)
 	}
 
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "baseline")
+	t.Setenv("AMBY_CODE_SOURCE", "baseline")
 	rec = doRequest(t, app, http.MethodGet, "/api/v1/app/config", "", nil, admin...)
 	if dataMap(t, rec)["web_port_configurable"] != true {
 		t.Fatalf("configurable flag=%v", dataMap(t, rec))
@@ -186,7 +186,7 @@ func TestAppPortManagedSaveClearValidationAndRestart(t *testing.T) {
 	}
 
 	// Saving the effective env port does not restart.
-	t.Setenv("MOVIECLAW_WEB_PORT", "8096")
+	t.Setenv("AMBY_WEB_PORT", "8096")
 	restartCodes = nil
 	rec = doRequest(t, app, http.MethodPut, "/api/v1/app/port", `{"port":8096}`, nil, admin...)
 	if rec.Code != http.StatusOK {
@@ -224,11 +224,11 @@ func TestAppPortManagedSaveClearValidationAndRestart(t *testing.T) {
 		t.Fatalf("save after rejected restarts=%v", restartCodes)
 	}
 
-	// Reset target respects MOVIECLAW_WEB_PORT.
+	// Reset target respects AMBY_WEB_PORT.
 	if err := os.Remove(portFile); err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
-	t.Setenv("MOVIECLAW_WEB_PORT", "18880")
+	t.Setenv("AMBY_WEB_PORT", "18880")
 	restartCodes = nil
 	rec = doRequest(t, app, http.MethodGet, "/api/v1/app/config", "", nil, admin...)
 	initial := dataMap(t, rec)

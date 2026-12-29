@@ -28,7 +28,7 @@ test('sidebar collapse keeps named navigation available and survives restart at 
 test('about exposes local build identity, attribution and selectable inert license text from settings and account', async ({page,request}) => {
   await openDesktop(page, request); await page.locator('[data-page="settings"]').click();
   await page.getByRole('button',{name:'开源许可与数据来源'}).click();
-  const dialog=page.getByRole('dialog',{name:'关于 MovieClaw'});
+  const dialog=page.getByRole('dialog',{name:'关于 Amby'});
   await expect(dialog).toContainText('版本 1.0.0 · 构建 aaaaaaaa');
   await expect(dialog).toContainText('未经 TMDB 认可或认证');
   await dialog.locator('summary').click(); await expect(dialog.locator('pre')).toContainText('GNU GENERAL PUBLIC LICENSE');
@@ -38,7 +38,7 @@ test('about exposes local build identity, attribution and selectable inert licen
   expect(Math.abs(bounds.x+bounds.width/2-viewport.width/2)).toBeLessThan(2);
   expect(Math.abs(bounds.y+bounds.height/2-viewport.height/2)).toBeLessThan(2);
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
-  await page.locator('#accountButton').click(); await page.getByRole('button',{name:'关于 MovieClaw',exact:true}).click();
+  await page.locator('#accountButton').click(); await page.getByRole('button',{name:'关于 Amby',exact:true}).click();
   await expect(dialog).toBeVisible(); await page.getByRole('button',{name:'关闭关于',exact:true}).click();
   await expect(dialog).toHaveCount(0);
 });

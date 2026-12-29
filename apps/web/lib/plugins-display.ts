@@ -5,7 +5,7 @@ import { formatList } from "./i18n/format.ts";
 /**
  * 「设置 → 插件」的展示口径（docs/design/plugin-kernel.md §10.2、plugin-page-tiers.md）。
  *
- * 概念：「插件」是总称。MovieClaw 自带的功能都是内置插件，插件页只展示官方插件（随应用提供、可用插件包
+ * 概念：「插件」是总称。Amby 自带的功能都是内置插件，插件页只展示官方插件（随应用提供、可用插件包
  * 替换）；其余是系统模块（应用运行所需，平时不展示，出问题才浮出）。
  * 第三方插件由插件包（.mcplugin）安装；本地插件是你在 data/plugins.yaml 里开启的自己的代码。
  *
@@ -140,7 +140,7 @@ export function sortPlugins(plugins: PluginInfo[]): PluginInfo[] {
   return [...attention, ...rest];
 }
 
-/** MovieClaw 自带的内置插件 */
+/** Amby 自带的内置插件 */
 export function isBuiltinPlugin(plugin: PluginInfo): boolean {
   return plugin.source === "builtin";
 }

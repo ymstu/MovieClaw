@@ -8,7 +8,7 @@
     "workerRequired": "需要转码 Worker 凭证，请在 Worker 应用里完成配对",
     "adminRequired": "该操作需要管理员权限",
     "interactiveRequired": "这个操作只能由人在网页或 App 里完成，命令行与转码器的凭证不能执行",
-    "credentialInteractive": "签发凭证只能由人在网页或 App 里完成，请用管理员账号登录 movieclaw 后操作",
+    "credentialInteractive": "签发凭证只能由人在网页或 App 里完成，请用管理员账号登录 amby 后操作",
     "searchPermission": "管理员未对你开放站点搜索，请联系管理员开启",
     "subscriptionPermission": "管理员未对你开放订阅功能，请联系管理员开启",
     "downloadPermission": "管理员未对你开放一键下载，请联系管理员开启",
@@ -48,10 +48,10 @@
   },
   "downloadPath": {
     "visible": "可见，目录有内容",
-    "empty": "目录存在但完全是空的——通常是容器启动时挂载没有生效（docker 会在这种情况下兜底建一个空目录，配置看起来完全正常）。重启 movieclaw 容器一般即可修复",
+    "empty": "目录存在但完全是空的——通常是容器启动时挂载没有生效（docker 会在这种情况下兜底建一个空目录，配置看起来完全正常）。重启 amby 容器一般即可修复",
     "notDirectory": "这个路径存在，但它是一个文件而不是目录，映射的本地侧写错了",
-    "missing": "movieclaw 侧根本没有这个目录：存放下载的卷没有挂载到 movieclaw，或者路径映射的本地侧写错了",
-    "unmapped": "下载器上报的这个目录没有被任何一条路径映射覆盖，movieclaw 无法把它翻译成自己能访问的位置"
+    "missing": "amby 侧根本没有这个目录：存放下载的卷没有挂载到 amby，或者路径映射的本地侧写错了",
+    "unmapped": "下载器上报的这个目录没有被任何一条路径映射覆盖，amby 无法把它翻译成自己能访问的位置"
   },
   "playback": {
     "fileOrItemRequired": "需要提供 file_id 或 media_item_id",
@@ -487,7 +487,7 @@
     "keyIdInvalid": "key_id 必须是 11 个 base64url 字符",
     "realtimeNoToken": "实时通知不需要 token、key_id、key",
     "keyInvalid": "key 必须是 32 字节密钥的 base64url",
-    "appSignInRequired": "只有 App 能登记推送：请在 MovieClaw App 里登录",
+    "appSignInRequired": "只有 App 能登记推送：请在 Amby App 里登录",
     "appOnly": "只有 App 能登记推送",
     "deviceMissing": "设备不存在或已被注销",
     "realtimeUnavailable": "这台设备没有实时通知",
@@ -497,7 +497,7 @@
     "testThrottled": "刚发过一条测试通知，请稍等几秒再试",
     "relayAlreadyAdded": "这个中继已经添加过了",
     "relayMissing": "中继不存在",
-    "relayTokenRequired": "这个中继需要令牌：在中继上运行 movieclaw-push token create --name 名称 创建",
+    "relayTokenRequired": "这个中继需要令牌：在中继上运行 amby-push token create --name 名称 创建",
     "relayTokenRejected": "中继不认这个令牌，请检查是否复制完整、是否已被吊销",
     "relayAddressInUse": "这个地址已经被另一个中继用了",
     "mediaMissing": "没有这部片",
@@ -701,7 +701,7 @@
   },
   "webhook": {
     "endpointMissing": "Webhook endpoint 不存在：{id}",
-    "signatureUnavailable": "仅自有协议（movieclaw 格式）的 endpoint 有签名密钥",
+    "signatureUnavailable": "仅自有协议（amby 格式）的 endpoint 有签名密钥",
     "eventsUnknown": "未知的订阅事件：{events}",
     "jellyfinEventsUnsupported": "以下事件没有 Jellyfin 对应物，jellyfin 格式 endpoint 不能订阅：{events}"
   },
@@ -834,7 +834,7 @@
   "downloaderInput": {
     "mappingAbsolute": "路径映射两端都必须是以 / 开头的绝对路径",
     "urlScheme": "下载器地址必须以 http:// 或 https:// 开头",
-    "mappingLocalDuplicate": "路径映射中 movieclaw 路径不能重复",
+    "mappingLocalDuplicate": "路径映射中 amby 路径不能重复",
     "mappingRemoteDuplicate": "路径映射中下载器路径不能重复",
     "savePathAbsolute": "保存目录必须是以 / 开头的绝对路径",
     "autoRouteIdentity": "智能入库必须提供媒体类型、TMDB ID 和标题",
@@ -885,7 +885,7 @@
   "cloud": {
     "notFound": "云端文件不存在",
     "magnetRequired": "缺少磁力链接",
-    "notReady": "云端资源尚未准备完成，请先在 MovieClaw 中播放一次",
+    "notReady": "云端资源尚未准备完成，请先在 Amby 中播放一次",
     "accountRequired": "请先选择可用的夸克账号",
     "invalidSelection": "请选择要下载的文件",
     "importFailed": "云端入库失败：{reason}",

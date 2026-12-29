@@ -1,4 +1,4 @@
-// Package procmetrics samples the MovieClaw process's own CPU and memory use.
+// Package procmetrics samples the Amby process's own CPU and memory use.
 package procmetrics
 
 import (

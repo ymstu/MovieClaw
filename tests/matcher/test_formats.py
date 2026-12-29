@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_enrich import enrich
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher.formats import DV_P5, is_dv_p5, matched_formats
+from amby_enrich import enrich
+from amby_enrich.models import TorrentAttrs
+from amby_matcher.formats import DV_P5, is_dv_p5, matched_formats
 
 # (标题, 站点 labelsNew, 是不是 Profile 5)
 REAL_SAMPLES = [

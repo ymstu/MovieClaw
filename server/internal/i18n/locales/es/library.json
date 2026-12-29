@@ -521,7 +521,7 @@
     "nameSeparator": ", ",
     "noWorkNeeded": "{parts}. Nada que organizar",
     "queued": "Esperando para organizar e importar en la biblioteca",
-    "upgradeActor": "Compensación tras actualizar MovieClaw",
+    "upgradeActor": "Compensación tras actualizar Amby",
     "sweepActor": "Revisión de importación supervisada",
     "listActor": "Lista de importación automática",
     "baselineIgnored": "Ya estaba en la carpeta de origen cuando entró en vigor la regla, por lo que se omitió según el ajuste «Omitir archivos existentes». Puedes restaurar su procesamiento desde la lista.",

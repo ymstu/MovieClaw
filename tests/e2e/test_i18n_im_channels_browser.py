@@ -204,7 +204,7 @@ def test_owned_im_binding_pairing_push_and_unlink(stack, browser, im_http, theme
     shot("test-sent")
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute("SELECT * FROM channel_account ORDER BY id").fetchall()
 
     before = stored()
@@ -336,7 +336,7 @@ def test_push_only_form_binding_without_an_ai_provider(stack, browser, im_http, 
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator(".toast-item")).to_have_count(0, timeout=15000)
     _snapshot(page, shots / f"{theme_id}-{width}-webhook-linked.png")
-    assert any(service == "feishu" and "MovieClaw" in text for service, text in gateway.sent)
+    assert any(service == "feishu" and "Amby" in text for service, text in gateway.sent)
     page.get_by_role("button", name="Send", exact=True).click()
     expect(page.locator(".toast-item")).to_contain_text("Sent to 1 account")
     assert any(

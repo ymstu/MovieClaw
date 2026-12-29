@@ -3,7 +3,7 @@
 
 Compiles the production transport/menu, button style, quality/speed choices and
 closure bindings with local controller/scrubber/volume doubles. The Swift fixture
-uses an unshown host; it never launches MovieClaw or interacts with the desktop.
+uses an unshown host; it never launches Amby or interacts with the desktop.
 This tests observation isolation, not native menu tracking or playback E2E.
 
 Run: python3 apps/apple/tests/mac_player_menu_regression.py
@@ -70,7 +70,7 @@ def instrument(source):
 
 
 def main():
-    controls = instrument((APPLE / "MovieClawMac/Player/MacPlayerControls.swift").read_text())
+    controls = instrument((APPLE / "AmbyMac/Player/MacPlayerControls.swift").read_text())
     preferences = (APPLE / "Shared/Player/PlayerPreferences.swift").read_text()
     choices = preferences[
         preferences.index("struct QualityOption:") : preferences.index("/// 倍速按片记")

@@ -30,7 +30,7 @@
 .venv/bin/python apps/apple/scripts/agent-companion-lab.py
 ```
 
-在 `apps/apple` 下通过 `xcodebuild test` 运行 `MovieClawTests/AgentCompanionTests`、`MovieClawTests/AgentLogicTests` 和 `MovieClawUITests/AgentCompanionUITests`。为 UI 测试设置 `TEST_RUNNER_MC_TEST_COMPANION=1`；减少动态效果场景需先在独立测试模拟器开启系统选项，再设 `TEST_RUNNER_MC_TEST_REDUCED_MOTION=1`。可用 `TEST_RUNNER_MC_SHOT_DIR` 指定截图目录。
+在 `apps/apple` 下通过 `xcodebuild test` 运行 `AmbyTests/AgentCompanionTests`、`AmbyTests/AgentLogicTests` 和 `AmbyUITests/AgentCompanionUITests`。为 UI 测试设置 `TEST_RUNNER_MC_TEST_COMPANION=1`；减少动态效果场景需先在独立测试模拟器开启系统选项，再设 `TEST_RUNNER_MC_TEST_REDUCED_MOTION=1`。可用 `TEST_RUNNER_MC_SHOT_DIR` 指定截图目录。
 
 场景覆盖：空草稿、打字、轻点宠物、发送、工具执行、流式回答、完成、失败后继续提问、主动停止、键盘位置、加号菜单、减少动态效果与后台恢复。长任务测试检查啃鱼后保持静止、低频眨眼后再次静止、身体位置不变、回到前台不重新啃鱼；错误测试检查表情停止后稳定，以及重新输入时恢复倾听。人工检查截图中的裁切、透明边缘、落脚位置及按钮遮挡。
 

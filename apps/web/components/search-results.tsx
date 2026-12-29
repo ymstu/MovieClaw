@@ -250,7 +250,7 @@ function initialView(posterPreset: boolean): ResultView {
 
 /**
  * 剧集完整度层级（越大越完整）：4=明确标注全集（"全N集"/COMPLETE 必置
- * complete=true，见 movieclaw_enrich.inference），3=整季包（有季无集，与
+ * complete=true，见 amby_enrich.inference），3=整季包（有季无集，与
  * matcher 的整季 pack 判定同口径），2=多集区间，1=单集，0=无季集信息
  * （电影或解析失败）。同层内再比季数（多季合集靠前）、做种数，见 sortVector。
  */
@@ -357,7 +357,7 @@ const SHEET_KEYS = [
 ] as const;
 type SheetKey = (typeof SHEET_KEYS)[number];
 
-// 语言值来自 movieclaw_enrich.lang_decl（BCP 47）；zh 是"中字"类泛称声明，
+// 语言值来自 amby_enrich.lang_decl（BCP 47）；zh 是"中字"类泛称声明，
 // 刻意不猜简繁。未收录的语言码直接展示原值
 const SUBTITLE_LANGUAGE_LABELS: Record<string, AppMessageKey> = {
   zh: "search.subtitle.chinese",

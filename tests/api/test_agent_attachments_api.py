@@ -16,10 +16,10 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from tests.api.test_agent import _StreamProtocol, configure_provider
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.agent_attachments import reset_agent_attachment_store
-from movieclaw_api.services.agent_sessions import reset_agent_session_store
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.core.config import get_settings
+from amby_api.services.agent_attachments import reset_agent_attachment_store
+from amby_api.services.agent_sessions import reset_agent_session_store
+from amby_llm.protocols import PROTOCOLS
 
 
 def png_bytes(width: int = 8, height: int = 8) -> bytes:
@@ -38,9 +38,9 @@ def client(tmp_path, monkeypatch):
     reset_agent_attachment_store()
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _StreamProtocol)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")

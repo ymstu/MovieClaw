@@ -16,9 +16,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from movieclaw_sdk import rpc
-from movieclaw_sdk.http import UnixHttp
-from movieclaw_sdk.services import SERVICES
+from amby_sdk import rpc
+from amby_sdk.http import UnixHttp
+from amby_sdk.services import SERVICES
 
 
 class Point(BaseModel):
@@ -139,7 +139,7 @@ async def test_streams_yield_items_and_carry_errors(proxy) -> None:
 
 def test_host_exports_match_the_contracts() -> None:
     """宿主导出的实现与契约逐个方法比对：参数名、默认值一致，契约里的方法一个不少。"""
-    from movieclaw_api.services.plugin_runtime import EXPORTS
+    from amby_api.services.plugin_runtime import EXPORTS
 
     assert set(EXPORTS) == set(SERVICES)
     for name, contract in SERVICES.items():

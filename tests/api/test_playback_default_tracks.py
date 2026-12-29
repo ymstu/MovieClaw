@@ -1,4 +1,4 @@
-"""默认轨策略的端到端（``movieclaw_playback.track_policy`` 接到各入口）。
+"""默认轨策略的端到端（``amby_playback.track_policy`` 接到各入口）。
 
 音轨跟片子走（TMDB 原始语言）、字幕跟人走（媒体库的元数据主语言）。这里测上下文真的从库里取到了、
 各入口用的是同一个结论：起播决策、进度上报的「是不是默认挑选」、详情页标的「默认」，
@@ -15,13 +15,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event, select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.playback.track_context import track_contexts
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.playback.track_context import track_contexts
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     Library,
@@ -29,8 +29,8 @@ from movieclaw_db.models import (
     MediaItem,
     MediaMetadata,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback.track_policy import TrackContext
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback.track_policy import TrackContext
 
 _PB = "/api/v1/playback"
 _ADMIN = {"username": "admin", "password": "Sup3rSecret!"}
@@ -59,9 +59,9 @@ def client(tmp_path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    monkeypatch.setattr("movieclaw_api.api.routes.playback.available_backends", lambda: ())
+    monkeypatch.setattr("amby_api.api.routes.playback.available_backends", lambda: ())
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)

@@ -7,11 +7,11 @@
 import { media } from '@kit.MediaKit';
 import { KeyCode } from '@kit.InputKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { PlaybackOwnership } from '@movieclaw/playback';
+import { PlaybackOwnership } from '@amby/playback';
 import { AppModel } from '../../common/AppModel';
 import { ImageUrls } from '../../common/ImageUrls';
 import { RemoteImage } from '../../common/RemoteImage';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   PlaybackMarksRequest,
   ReelEpisodeView,
@@ -57,7 +57,7 @@ export struct TvReelsPage {
   }
 
   private async loadInitial(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.loading = false;
       this.failed = true;
@@ -97,7 +97,7 @@ export struct TvReelsPage {
     if (!this.hasMore || this.loadingMore || this.index + 3 < this.items.length) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -303,7 +303,7 @@ export struct TvReelsPage {
   }
 
   private async toggleFavorite(item: ReelItemView): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -322,7 +322,7 @@ export struct TvReelsPage {
   }
 
   private async togglePlayed(item: ReelItemView): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

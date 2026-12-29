@@ -11,11 +11,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 type bootstrapStatus struct {
@@ -138,7 +138,7 @@ func featureList() []featureView {
 		{Key: "ingest-watch", Title: "自动入库", Description: "监听下载目录，下载完成后自动整理进媒体库", Entries: []string{"library.ingest-watch"}, SettingsHref: str("/settings/import-watch"), Switchable: true, Enabled: true},
 		{Key: "library-watch", Title: "媒体库实时监控", Description: "媒体库目录有变化时自动增量扫描；在每个媒体库的编辑里开关", Entries: []string{"library.watch"}, SettingsHref: str("/library/manage"), Switchable: true, Enabled: true},
 		{Key: "arrivals", Title: "新片到达通知", Description: "媒体库有新片入库时推送通知", Entries: []string{"push.arrivals"}, SettingsHref: str("/settings/notifications"), Switchable: true, Enabled: true},
-		{Key: "jellyfin-discovery", Title: "局域网发现", Description: "让 MovieClaw 各端 App 和 Infuse 等 Jellyfin 客户端在局域网里自动找到这台服务器", Entries: []string{"jellyfin.discovery"}, SettingsHref: nil, Switchable: true, Enabled: true},
+		{Key: "jellyfin-discovery", Title: "局域网发现", Description: "让 Amby 各端 App 和 Infuse 等 Jellyfin 客户端在局域网里自动找到这台服务器", Entries: []string{"jellyfin.discovery"}, SettingsHref: nil, Switchable: true, Enabled: true},
 	}
 }
 

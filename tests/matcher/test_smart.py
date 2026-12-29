@@ -1,15 +1,15 @@
 from datetime import datetime, timedelta
 from itertools import permutations, product
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import (
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import (
     QualitySnapshot,
     TorrentCandidate,
     compare_upgrade,
     covered_by_existing,
     provably_at_cutoff,
 )
-from movieclaw_matcher.smart import SmartPolicy, decide, is_upgrade, target_met
+from amby_matcher.smart import SmartPolicy, decide, is_upgrade, target_met
 
 NOW = datetime(2026, 10, 7, 12)
 POLICY = SmartPolicy(kind="tv", profile_revision=1, source="blu-ray")
@@ -92,7 +92,7 @@ def test_strict_minimum_never_relaxes_and_no_new_window_after_deadline():
 
 
 def test_target_quality_precedes_lower_quality_followed_series():
-    from movieclaw_matcher.smart import series_key
+    from amby_matcher.smart import series_key
 
     followed = candidate("a")
     high = candidate("b", "2160p", "Blu-ray", "B")
@@ -110,7 +110,7 @@ def test_upgrade_disabled_and_same_quality_stop():
 
 
 def test_predictor_deduplicates_mirrors_excludes_future_and_sparse_samples():
-    from movieclaw_matcher.smart import predict_window
+    from amby_matcher.smart import predict_window
 
     history = []
     for ep in range(1, 5):
@@ -134,7 +134,7 @@ def test_predictor_deduplicates_mirrors_excludes_future_and_sparse_samples():
 def test_series_unknown_fields_are_not_wildcards_and_success_beats_seed_count():
     from dataclasses import replace
 
-    from movieclaw_matcher.smart import series_key
+    from amby_matcher.smart import series_key
 
     one = candidate("one", group="A")
     known = replace(one, attrs=one.attrs.model_copy(update={"video_codec": "HEVC"}))
@@ -154,8 +154,8 @@ def test_series_unknown_fields_are_not_wildcards_and_success_beats_seed_count():
 def test_frozen_decision_replays_exactly_and_compares_three_strategies():
     from pydantic import TypeAdapter
 
-    from movieclaw_matcher import RuleSetSpec
-    from movieclaw_matcher.smart_replay import compare_decisions
+    from amby_matcher import RuleSetSpec
+    from amby_matcher.smart_replay import compare_decisions
 
     pool = [candidate()]
     inputs = {
@@ -194,8 +194,8 @@ def test_target_latch_stops_washing_but_does_not_block_inventory_gap_repair():
 def test_event_replay_has_independent_clocks_and_no_counterfactual_import_claims():
     from pydantic import TypeAdapter
 
-    from movieclaw_matcher import RuleSetSpec
-    from movieclaw_matcher.smart_replay_events import replay_events
+    from amby_matcher import RuleSetSpec
+    from amby_matcher.smart_replay_events import replay_events
 
     def arrival(at, value, ep):
         return {
@@ -260,8 +260,8 @@ def test_event_replay_has_independent_clocks_and_no_counterfactual_import_claims
 def test_event_replay_pause_preserves_anchor_and_explicit_extension_only():
     from pydantic import TypeAdapter
 
-    from movieclaw_matcher import RuleSetSpec
-    from movieclaw_matcher.smart_replay_events import replay_events
+    from amby_matcher import RuleSetSpec
+    from amby_matcher.smart_replay_events import replay_events
 
     events = [
         {"observed_at": NOW.isoformat(), "kind": "pause"},
@@ -283,7 +283,7 @@ def test_event_replay_pause_preserves_anchor_and_explicit_extension_only():
 def test_equal_quality_groups_have_deterministic_evidence_and_seed_tiebreaks():
     from dataclasses import replace
 
-    from movieclaw_matcher.smart import series_key
+    from amby_matcher.smart import series_key
 
     policy = POLICY.model_copy(update={"wait_seconds": 0})
     a = replace(candidate("z", group="A"), seeders=80)

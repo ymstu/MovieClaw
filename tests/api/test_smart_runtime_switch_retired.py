@@ -15,12 +15,12 @@ from sqlmodel import select
 from tests.api.test_smart_subscription import smart_sub
 from tests.api.test_subscription_pipeline import db  # noqa: F401
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.search import SearchResponse, SiteSearchStatus
-from movieclaw_api.services import site_search
-from movieclaw_api.services.subscription.wanted_search import search_wanted
-from movieclaw_db.migrations import _build_config
-from movieclaw_db.models import WantedItem
+from amby_api.core.config import get_settings
+from amby_api.schemas.search import SearchResponse, SiteSearchStatus
+from amby_api.services import site_search
+from amby_api.services.subscription.wanted_search import search_wanted
+from amby_db.migrations import _build_config
+from amby_db.models import WantedItem
 
 _BEFORE = "d7a25e81c4f0"
 _REVISION = "b4e8d2f61a37"

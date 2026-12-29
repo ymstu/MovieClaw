@@ -16,8 +16,8 @@ pytestmark = pytest.mark.integration
 
 
 async def _seed(database_url, root):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_db.engine import Database
+    from amby_db.models import (
         Library,
         LibraryFile,
         MediaItem,

@@ -293,10 +293,10 @@ async fn request(
     ensure_current(context)?;
     let mut req = CLIENT
         .request(method, format!("{}/api/v1{path}", context.server))
-        .header("User-Agent", concat!("MovieClaw-Windows/", env!("CARGO_PKG_VERSION"), " (Windows)"))
+        .header("User-Agent", concat!("Amby-Windows/", env!("CARGO_PKG_VERSION"), " (Windows)"))
         .header("Accept", "application/json")
         .header("Accept-Language", crate::i18n::active_locale().as_tag())
-        .header("X-MovieClaw-Timezone", crate::i18n::active_timezone());
+        .header("X-Amby-Timezone", crate::i18n::active_timezone());
     if let Some(token) = token {
         req = req.bearer_auth(token);
     }
@@ -387,7 +387,7 @@ async fn capabilities(context: &Context) -> Result<(Context, bool, bool), String
     let info = data(status, value)?;
     let initialized = info["initialized"]
         .as_bool()
-        .ok_or_else(|| fail(502, "INVALID_RESPONSE", crate::i18n::tr("auth.not_valid_movieclaw_server")))?;
+        .ok_or_else(|| fail(502, "INVALID_RESPONSE", crate::i18n::tr("auth.not_valid_amby_server")))?;
     let supports = info["native_device_kinds"]
         .as_array()
         .is_some_and(|v| v.iter().any(|kind| kind.as_str() == Some("windows")));
@@ -486,7 +486,7 @@ async fn removal_status(
     }
 }
 fn revocation_key(namespace: &str, id: &str) -> String {
-    format!("MovieClaw.Windows/revoke/{namespace}#{id}")
+    format!("Amby.Windows/revoke/{namespace}#{id}")
 }
 fn retry_revocations(context: Context) {
     tauri::async_runtime::spawn(async move {
@@ -1032,7 +1032,7 @@ mod tests {
             }
             let request = String::from_utf8(bytes).unwrap();
             assert!(request.starts_with("POST /api/v1/auth/device/login "));
-            assert!(request.to_ascii_lowercase().contains("user-agent: movieclaw-windows/"));
+            assert!(request.to_ascii_lowercase().contains("user-agent: amby-windows/"));
             assert!(!request.to_ascii_lowercase().contains("cookie:"));
             assert!(request.contains("\"kind\":\"windows\""));
             let body = r#"{"data":{"token":"private-device-token","session":{"username":"member","nickname":"成员","role":"member"}}}"#;
@@ -1778,7 +1778,7 @@ mod tests {
             let n = socket.read(&mut buffer).unwrap();
             let req = String::from_utf8_lossy(&buffer[..n]).to_ascii_lowercase();
             assert!(req.contains("accept-language: es\r\n"), "{req}");
-            assert!(req.contains("x-movieclaw-timezone: "), "{req}");
+            assert!(req.contains("x-amby-timezone: "), "{req}");
             let body = r#"{"code":"BAD_REQUEST","message":"La solicitud de vinculación fue rechazada.","message_key":"errors.auth.deviceDenied"}"#;
             socket
                 .write_all(

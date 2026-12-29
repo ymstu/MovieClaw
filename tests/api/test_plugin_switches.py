@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_kernel import State
+from amby_api.core.config import get_settings
+from amby_kernel import State
 
 PLUGINS = "/api/v1/app/plugins"
 OFFICIAL = "telegram-channel"
@@ -25,7 +25,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     yield tmp_path
     get_settings.cache_clear()
@@ -33,9 +33,9 @@ def env(tmp_path, monkeypatch):
 
 def make_client() -> tuple[object, TestClient]:
     get_settings.cache_clear()
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     who = Principal(kind="admin", name="tester", is_admin=True)
@@ -62,8 +62,8 @@ def saved(env) -> dict:
 
 
 def create_job(client: TestClient, job_type: str, *, dedupe: str) -> str:
-    from movieclaw_api.services.jobs import create_job as create
-    from movieclaw_db.engine import get_database
+    from amby_api.services.jobs import create_job as create
+    from amby_db.engine import get_database
 
     async def run() -> str:
         async with get_database().session() as session:
@@ -74,8 +74,8 @@ def create_job(client: TestClient, job_type: str, *, dedupe: str) -> str:
 
 
 def job_status(client: TestClient, job_id: str) -> str:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.job import Job
+    from amby_db.engine import get_database
+    from amby_db.models.job import Job
 
     async def run() -> str:
         async with get_database().session() as session:
@@ -161,8 +161,8 @@ def test_uninstall_restart_and_restore(env) -> None:
 
 
 def test_uninstall_with_purge_removes_data_settings_and_private_dir(env) -> None:
-    from movieclaw_api.plugins import settings_store
-    from movieclaw_api.plugins.keys import PLUGIN_DATA
+    from amby_api.plugins import settings_store
+    from amby_api.plugins.keys import PLUGIN_DATA
 
     app, client = make_client()
     with client:
@@ -218,8 +218,8 @@ def test_disable_rolls_back_when_the_kernel_fails(env, monkeypatch) -> None:
 
 
 def test_removed_bundled_package_stays_away_when_a_replacement_is_uninstalled(env) -> None:
-    from movieclaw_api.services import plugin_switches
-    from movieclaw_api.services.plugin_packages import _restore_bundled
+    from amby_api.services import plugin_switches
+    from amby_api.services.plugin_packages import _restore_bundled
 
     app, client = make_client()
     with client:

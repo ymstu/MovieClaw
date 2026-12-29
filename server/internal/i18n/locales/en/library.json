@@ -521,7 +521,7 @@
     "nameSeparator": ", ",
     "noWorkNeeded": "{parts}. Nothing to organize",
     "queued": "Waiting to organize into the library",
-    "upgradeActor": "MovieClaw upgrade catch-up",
+    "upgradeActor": "Amby upgrade catch-up",
     "sweepActor": "Watch import check",
     "listActor": "Automatic import list",
     "baselineIgnored": "Already in the source folder when the rule took effect, so it was skipped by the “Skip existing” setting. You can restore it from the list.",

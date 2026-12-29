@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,TypographyDashes,TypographyQuotes,TypographyEllipsis">
     <string name="about_datasourcebody">Metadaten und Bilder werden von deinem Server über Quellen wie TMDB (themoviedb.org) bezogen. Dieses Produkt nutzt die TMDB-API, ist jedoch nicht von TMDB unterstützt oder zertifiziert.</string>
     <string name="about_datasourcetitle">Datenquellen</string>
-    <string name="about_description">MovieClaw ist ein Client für deinen selbst gehosteten Server: Deine Medien, Konten und dein Wiedergabeverlauf bleiben auf deinem eigenen Server; die App überträgt keine Daten an Entwickler oder Dritte. Projektseite: github.com/movieclaw/movieclaw</string>
+    <string name="about_description">Amby ist ein Client für deinen selbst gehosteten Server: Deine Medien, Konten und dein Wiedergabeverlauf bleiben auf deinem eigenen Server; die App überträgt keine Daten an Entwickler oder Dritte. Projektseite: github.com/amby/amby</string>
     <string name="about_licensemissing">(Lizenztext fehlt: %1$s.txt)</string>
     <string name="about_opensourcebody">Die Wiedergabe nutzt AndroidX Media3 (ExoPlayer) und wird wie die unten aufgeführten Komponenten unter den jeweiligen Open-Source-Lizenzen mit der App ausgeliefert; du kannst den Quellcode gemäß den jeweiligen Lizenzen beziehen, ändern und ersetzen. Wähle eine Komponente für Quelladresse und Lizenztext.</string>
     <string name="about_opensourcetitle">Open-Source-Komponenten</string>
@@ -19,7 +19,7 @@
     <string name="accounts_loggedoutandswitched">Von „%1$s“ abgemeldet und zu „%2$s“ gewechselt</string>
     <string name="accounts_logout">Abmelden</string>
     <string name="accounts_logoutconfirmaction">Abmelden</string>
-    <string name="accounts_logoutconfirmbody">„%1$s“ wird auf diesem Fernseher und auf dem Server abgemeldet. Ist auf demselben Server noch ein weiteres Konto angemeldet, wechselt MovieClaw automatisch dorthin.</string>
+    <string name="accounts_logoutconfirmbody">„%1$s“ wird auf diesem Fernseher und auf dem Server abgemeldet. Ist auf demselben Server noch ein weiteres Konto angemeldet, wechselt Amby automatisch dorthin.</string>
     <string name="accounts_logoutconfirmtitle">Abmelden?</string>
     <string name="accounts_relogininaddaccount">Die Anmeldung von „%1$s“ ist abgelaufen. Bitte über „Konto hinzufügen“ erneut anmelden</string>
     <string name="accounts_whoiswatching">Wer schaut gerade?</string>
@@ -27,7 +27,7 @@
     <string name="air_airedrange">Ausgestrahlt · %1$s–%2$s</string>
     <string name="air_airedsingle">Ausgestrahlt · %1$s</string>
     <string name="air_airstoday">Heute</string>
-    <string name="air_alreadysubscribed">Diese Serie ist bereits abonniert; MovieClaw sucht laufend nach neuen Folgen.</string>
+    <string name="air_alreadysubscribed">Diese Serie ist bereits abonniert; Amby sucht laufend nach neuen Folgen.</string>
     <string name="air_arrivaldownloading">Wird geladen</string>
     <string name="air_arrivalexpectedat">Erwartet %1$s</string>
     <string name="air_arrivalorganizing">Wird sortiert</string>
@@ -91,7 +91,7 @@
     <string name="air_weekday_thu">Do</string>
     <string name="air_weekday_tue">Di</string>
     <string name="air_weekday_wed">Mi</string>
-    <string name="app_name">MovieClaw</string>
+    <string name="app_name">Amby</string>
     <string name="cards_seeall">Alle anzeigen</string>
     <string name="common_all">Alle</string>
     <string name="common_back">Zurück</string>
@@ -150,7 +150,7 @@
     <string name="detail_versionselectedres">Version · %1$s</string>
     <string name="detail_watchedatclock">Bei %1$s</string>
     <string name="detail_watchedatpercent">Bei %1$d %%</string>
-    <string name="dream_library">MovieClaw-Posterwand</string>
+    <string name="dream_library">Amby-Posterwand</string>
     <string name="format_hoursandminutes">%1$d Std. %2$d Min.</string>
     <string name="format_hoursandshortminutes">%1$d Std. %2$d Min.</string>
     <string name="format_hoursonly">%1$d Std.</string>
@@ -202,7 +202,7 @@
     <string name="media_kind_video">Video</string>
     <string name="oss_compose_name">Jetpack Compose &amp; AndroidX</string>
     <string name="oss_ffmpeg_name">FFmpeg 6.0.1 (Audio-Dekodierung)</string>
-    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; Build-Skript apps/android-core/native/ffmpeg/build.sh (https://github.com/movieclaw/movieclaw)</string>
+    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; Build-Skript apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)</string>
     <string name="oss_freetype_license">FreeType License (FTL)</string>
     <string name="oss_kotlin_name">Kotlin-Standardbibliothek &amp; kotlinx.coroutines</string>
     <string name="oss_kotlin_source">https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines</string>
@@ -275,18 +275,18 @@
     <string name="search_topresultssection">Beste Treffer</string>
     <string name="serverpicker_connect">Verbinden</string>
     <string name="serverpicker_connectdiscovered">Mit „%1$s“ im LAN verbinden · %2$s</string>
-    <string name="serverpicker_discovering">Suche nach MovieClaw im lokalen Netzwerk …</string>
+    <string name="serverpicker_discovering">Suche nach Amby im lokalen Netzwerk …</string>
     <string name="serverpicker_invalidaddress">Ungültiges Adressformat: Gib eine vollständige Adresse ein, z. B. http://192.168.0.100:3000</string>
     <string name="serverpicker_manualplaceholder">Adresse manuell eingeben, z. B. http://192.168.0.100:3000</string>
     <string name="serverpicker_nonefound">Kein Server im lokalen Netzwerk gefunden (bei Docker muss UDP-Port 7359 freigegeben sein)</string>
     <string name="serverpicker_recentservers">Frühere Server</string>
     <string name="serverpicker_searchagain">Erneut suchen</string>
-    <string name="serverpicker_subtitle">Die Serveradresse ist genau die URL aus der Adresszeile deines Browsers, wenn du MovieClaw öffnest.</string>
+    <string name="serverpicker_subtitle">Die Serveradresse ist genau die URL aus der Adresszeile deines Browsers, wenn du Amby öffnest.</string>
     <string name="session_login422">Dieser Server erkennt die Android-TV-App noch nicht: Die Serverversion ist veraltet. Aktualisiere den Server auf die neueste Version und melde dich erneut an (Fehler 422)</string>
     <string name="session_loginfailed">Anmeldung fehlgeschlagen</string>
     <string name="session_logoutunreachable">Von „%1$s“ abgemeldet. Der Server ist vorübergehend nicht erreichbar — wähle „Erneut versuchen“, sobald er wieder läuft, um zu einem anderen Konto zu wechseln</string>
     <string name="session_needspassword">Die Anmeldung von „%1$s“ ist abgelaufen. Bitte Passwort erneut eingeben</string>
-    <string name="session_notmovieclawserver">Diese Adresse ist erreichbar, aber kein MovieClaw-Server (gib die Adresse ein, mit der du MovieClaw im Browser öffnest)</string>
+    <string name="session_notambyserver">Diese Adresse ist erreichbar, aber kein Amby-Server (gib die Adresse ein, mit der du Amby im Browser öffnest)</string>
     <string name="session_servertoooldunknown">Die Serverversion ist zu alt; die App erfordert v%1$s oder neuer. Aktualisiere den Server zuerst im Web unter Einstellungen → Updates &amp; Wartung</string>
     <string name="session_servertoooldwithversion">Serverversion v%1$s ist zu alt; die App erfordert v%2$s oder neuer. Aktualisiere den Server zuerst im Web unter Einstellungen → Updates &amp; Wartung</string>
     <string name="session_unhealthystatus">Ungewöhnlicher Serverstatus: %1$s</string>
@@ -299,10 +299,10 @@
     <string name="signin_changeservershort">Ändern</string>
     <string name="signin_connecting">Verbinde …</string>
     <string name="signin_expiredprompt">Die Anmeldung von „%1$s“ ist abgelaufen. Bitte Passwort erneut eingeben.</string>
-    <string name="signin_formtitle">Bei MovieClaw anmelden</string>
+    <string name="signin_formtitle">Bei Amby anmelden</string>
     <string name="signin_newcode">Neuer Code</string>
     <string name="signin_password">Passwort</string>
-    <string name="signin_qrinstructions">Scanne den QR-Code rechts mit der Smartphone-Kamera oder dem Scanner in der MovieClaw-App und bestätige die Anmeldung. Alternativ öffne die Adresse unten in einem angemeldeten Browser und gib den Code ein — der Fernseher meldet sich mit dem bestätigenden Konto an.</string>
+    <string name="signin_qrinstructions">Scanne den QR-Code rechts mit der Smartphone-Kamera oder dem Scanner in der Amby-App und bestätige die Anmeldung. Alternativ öffne die Adresse unten in einem angemeldeten Browser und gib den Code ein — der Fernseher meldet sich mit dem bestätigenden Konto an.</string>
     <string name="signin_qrtitle">Mit dem Smartphone scannen und anmelden</string>
     <string name="signin_relogintitle">Erneut anmelden</string>
     <string name="signin_requestingcode">Kopplungscode wird vom Server angefordert …</string>

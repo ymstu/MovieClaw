@@ -19,9 +19,9 @@ stack = ai.stack
 
 
 async def _seed(database_url, library_id, folder, offset):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.engine import Database
+    from amby_db.models import FileSource, LibraryFile, MediaItem
+    from amby_db.repositories.library_repo import LibraryRepository
 
     database = Database(database_url)
     try:
@@ -160,7 +160,7 @@ def test_custom_home_rows_preserve_facts_and_preferences(stack, browser, theme_i
             time.sleep(0.1)
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute(
                 "SELECT json_extract(value_json,'$.home'), "
                 "json_extract(value_json,'$.nav'), json_extract(value_json,'$.sidebar') "

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/jobs"
 )
 
 // importWatchRule is the subset of ImportWatchView the tests assert on.

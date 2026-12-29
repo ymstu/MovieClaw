@@ -28,34 +28,34 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
-from movieclaw_api.api.routes import playback as routes_playback
-from movieclaw_api.api.routes import transcode_worker as routes_transcode_worker
-from movieclaw_api.api.routes.transcode_worker import put_transcode_artifact
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import media_extract
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.library.bluray import DISC_PLAYLIST_VERSION
-from movieclaw_api.services.playback import session as session_mod
-from movieclaw_api.services.playback.ffmpeg_args import (
+from amby_api.api.routes import playback as routes_playback
+from amby_api.api.routes import transcode_worker as routes_transcode_worker
+from amby_api.api.routes.transcode_worker import put_transcode_artifact
+from amby_api.core.config import get_settings
+from amby_api.services import media_extract
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.library.bluray import DISC_PLAYLIST_VERSION
+from amby_api.services.playback import session as session_mod
+from amby_api.services.playback.ffmpeg_args import (
     VAAPI_TONEMAP,
     TranscodeCommand,
     register_native_tonemap,
 )
-from movieclaw_api.services.playback.remote_signing import issue_remote_grant
-from movieclaw_api.services.playback.remote_worker import get_remote_worker_registry
-from movieclaw_api.services.playback.session import (
+from amby_api.services.playback.remote_signing import issue_remote_grant
+from amby_api.services.playback.remote_worker import get_remote_worker_registry
+from amby_api.services.playback.session import (
     get_session_manager,
     reset_session_manager,
 )
-from movieclaw_api.services.playback.signing import issue_stream_token, verify_stream_token
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
-from movieclaw_playback.hls_vod import SegmentPlan
-from movieclaw_playback.streaming import DisconnectAwareFileResponse
+from amby_api.services.playback.signing import issue_stream_token, verify_stream_token
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.hls_vod import SegmentPlan
+from amby_playback.streaming import DisconnectAwareFileResponse
 
 _PB = "/api/v1/playback"
 _ADMIN = {"username": "admin", "password": "Sup3rSecret!"}
@@ -83,9 +83,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_TRANSCODE_DIR", str(tmp_path / "transcodes"))
+    monkeypatch.setenv("AMBY_TRANSCODE_DIR", str(tmp_path / "transcodes"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     get_settings.cache_clear()
@@ -109,17 +109,17 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(session_mod, "build_hls_command", fake_build)
     # 硬件探测不能在测试里真去摸 /dev/dri
     monkeypatch.setattr(
-        "movieclaw_api.api.routes.playback.available_backends", lambda: ()
+        "amby_api.api.routes.playback.available_backends", lambda: ()
     )
     # 关键帧探测：测试用的是几百字节的假媒体，ffprobe 读不出关键帧会返回 None，
     # 引擎据此保守降级到转码档——那是引擎的正确行为，但会让这些端点用例测不到
     # 直通路径。给它一个正常 GOP 的值。
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.plan.probe_keyframe_interval",
+        "amby_api.services.playback.plan.probe_keyframe_interval",
         lambda path, duration: 4.0,
     )
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -364,9 +364,9 @@ def _hw_plan(**overrides) -> PlaybackPlan:
 
 def test_prefer_hevc_output_needs_every_condition(monkeypatch):
     """#1008：只把「已经定了硬件转码」的计划改成 HEVC，条件缺一不可。"""
-    from movieclaw_api.services.playback import plan as plan_mod
-    from movieclaw_api.services.playback.ffmpeg_args import register_hevc_encoder
-    from movieclaw_playback.capability import ClientCapability, VideoSupport
+    from amby_api.services.playback import plan as plan_mod
+    from amby_api.services.playback.ffmpeg_args import register_hevc_encoder
+    from amby_playback.capability import ClientCapability, VideoSupport
 
     prefer = plan_mod.prefer_hevc_output
     hevc_client = ClientCapability(
@@ -438,7 +438,7 @@ def test_profile_5_transcode_prefers_a_transcoder_whose_tonemap_reads_the_rpu(
 def test_profile_5_caveat_only_when_a_rpu_blind_local_gpu_does_the_tone_map(probed_vaapi_hdr):
     """P5 落到 VAAPI / QSV：片能放但整片偏绿，诊断的判定理由要说清原因与出路。认得 RPU 的
     （Mac 转码器、自检到 tonemap_cuda 的 NVENC）、退回软件 tonemapx 的、远程执行的，都不该提示。"""
-    from movieclaw_api.services.playback.ffmpeg_args import NVENC_TONEMAP, register_native_tonemap
+    from amby_api.services.playback.ffmpeg_args import NVENC_TONEMAP, register_native_tonemap
 
     def plan_for(dolby_vision):
         return PlaybackPlan(
@@ -478,8 +478,8 @@ def test_profile_5_session_on_a_local_gpu_tells_the_user_why_the_colors_are_off(
 ):
     """《空枪》（杜比视界 P5）在只有 VAAPI 的 NAS 上：能放，判定理由里写明为什么偏绿、怎么修；
     同样走 VAAPI 的普通 HDR10 不该有这句。"""
-    from movieclaw_api.services.playback import hwprobe
-    from movieclaw_api.services.playback import plan as plan_mod
+    from amby_api.services.playback import hwprobe
+    from amby_api.services.playback import plan as plan_mod
 
     backends = lambda: ("vaapi",)  # noqa: E731
     monkeypatch.setattr(hwprobe, "available_backends", backends)
@@ -538,8 +538,8 @@ def _seed_pgs(client: TestClient, tmp_path: Path, **kwargs) -> tuple[int, int]:
 
 
 def _only_backend(monkeypatch, name: str) -> None:
-    from movieclaw_api.services.playback import hwprobe
-    from movieclaw_api.services.playback import plan as plan_mod
+    from amby_api.services.playback import hwprobe
+    from amby_api.services.playback import plan as plan_mod
 
     backends = lambda: (name,)  # noqa: E731
     monkeypatch.setattr(hwprobe, "available_backends", backends)
@@ -696,8 +696,8 @@ def _hold_remote_burn_slot(monkeypatch, file_id: int, *, frees_hardware: bool) -
     ``frees_hardware``：``stop_for_file`` 让出旧会话之后，远程才算空闲。否则让出
     也没有能烧录的后端（旧会话并不是那台转码器）。
     """
-    from movieclaw_api.services.playback import hwprobe
-    from movieclaw_api.services.playback import plan as plan_mod
+    from amby_api.services.playback import hwprobe
+    from amby_api.services.playback import plan as plan_mod
 
     availability = {"value": False}
 
@@ -877,7 +877,7 @@ def test_direct_play_supports_range_requests(client, tmp_path):
 
 
 def _attempt_row(client, attempt_id):
-    from movieclaw_api.services.playback import qoe
+    from amby_api.services.playback import qoe
 
     async def load():
         async with get_database().session() as session:
@@ -1191,7 +1191,7 @@ def test_full_decode_client_gets_the_original_file_without_a_session(client, tmp
 def test_full_decode_mkv_session_carries_the_cached_video_cues(client, tmp_path, monkeypatch):
     """MKV 精简索引（playback-qoe.md §9.12）：缓存里有就随会话下发，没有就不带；
     两次都交给后台排队（生成这一集或下一集），开会话本身不等它。"""
-    from movieclaw_api.services.playback import video_cues
+    from amby_api.services.playback import video_cues
 
     scheduled: list[int] = []
     monkeypatch.setattr(video_cues, "schedule", lambda file: scheduled.append(file.id))
@@ -1219,7 +1219,7 @@ def _item_id_of(client: TestClient, file_id: int) -> int:
 
 def test_direct_play_bytes_are_metered_for_the_browser_session(client, tmp_path):
     """档 0 直出：取流字节记到活动页上这台浏览器的会话名下（与 Jellyfin 同一套登记）。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     activity.reset()
     file_id = seed(client, tmp_path, container="mp4")
@@ -1246,7 +1246,7 @@ def test_direct_play_bytes_are_metered_for_the_browser_session(client, tmp_path)
 
 def test_hls_segments_are_metered_per_session_and_released_on_stop(client, tmp_path):
     """转码会话共用一条计量器：分片字节累加，会话停止后计量器回收。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     activity.reset()
     file_id = seed(client, tmp_path, container="mkv")
@@ -1271,7 +1271,7 @@ def test_hls_segments_are_metered_per_session_and_released_on_stop(client, tmp_p
 def test_admin_end_playback_blocks_streams_and_new_sessions(client, tmp_path):
     """管理员结束播放后：直出取流与分片都拒绝、转码会话被停、开新会话被拒——
     否则播放器换条连接或把 404 当超时重开，结束就等于没结束。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     activity.reset()
     direct = seed(client, tmp_path, container="mp4")
@@ -1315,7 +1315,7 @@ def test_admin_end_playback_blocks_streams_and_new_sessions(client, tmp_path):
 
 def test_legacy_token_without_device_streams_without_metering(client, tmp_path):
     """升级前签出的 token 没有设备标识：照常取流，不登记活动。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     activity.reset()
     file_id = seed(client, tmp_path, container="mp4")
@@ -1329,7 +1329,7 @@ def test_legacy_token_without_device_streams_without_metering(client, tmp_path):
 
 def test_remote_only_backend_is_never_sent_to_local_ffmpeg(client, tmp_path, monkeypatch):
     """远程能力短暂不可用时，未授权的软件转码不能被静默启动。"""
-    from movieclaw_api.services.playback import hwprobe
+    from amby_api.services.playback import hwprobe
 
     monkeypatch.setattr(hwprobe, "available_backends", lambda: ("videotoolbox",))
     monkeypatch.setattr(routes_playback, "available_backends", lambda: ("videotoolbox",))
@@ -1351,7 +1351,7 @@ def test_quality_switch_releases_remote_worker_before_final_decision(
     client, tmp_path, monkeypatch
 ):
     """同一 Worker 只有一个槽位时，连续切画质仍应保持远程硬件转码。"""
-    from movieclaw_api.services.playback import hwprobe
+    from amby_api.services.playback import hwprobe
 
     availability = {"value": False}
 
@@ -1442,8 +1442,8 @@ def test_reopening_a_tone_mapped_title_frees_its_own_worker_slot_first(
     """杜比视界只能靠远程 Worker 色调映射：换字幕 / 换音轨重开会话时，这位成员自己的旧会话
     正占着唯一的槽位。不能判成「转码器正忙」把自己挡住（Android TV 实测换 PGS 字幕落错误页），
     要先让出来再决策。"""
-    from movieclaw_api.services.playback import hwprobe
-    from movieclaw_api.services.playback import plan as plan_mod
+    from amby_api.services.playback import hwprobe
+    from amby_api.services.playback import plan as plan_mod
 
     availability = {"value": False}
     backends = lambda: ("videotoolbox",) if availability["value"] else ()  # noqa: E731
@@ -1620,8 +1620,8 @@ def test_stored_disc_image_durations_are_healed_from_the_main_title(client, tmp_
     分母，记成 4 秒的那集一开播就被判成看完。读不出盘内结构的镜像保持原样。"""
     from tests.api.test_iso_source import _bluray_image
 
-    from movieclaw_api.services.library.disc_image_durations import heal_disc_image_durations
-    from movieclaw_api.services.playback import iso_source
+    from amby_api.services.library.disc_image_durations import heal_disc_image_durations
+    from amby_api.services.playback import iso_source
 
     iso_source.clear_cache()
     image, _, _ = _bluray_image(metadata=False)
@@ -1642,8 +1642,8 @@ def test_stored_disc_image_durations_are_healed_from_the_main_title(client, tmp_
 def test_incomplete_disc_image_does_not_heal_persistent_duration(client, tmp_path, monkeypatch):
     from tests.api.test_iso_source import _image_with_a_smaller_copy
 
-    from movieclaw_api.services.library.disc_image_durations import heal_disc_image_durations
-    from movieclaw_api.services.playback import iso_source
+    from amby_api.services.library.disc_image_durations import heal_disc_image_durations
+    from amby_api.services.playback import iso_source
 
     file_id = seed(
         client,
@@ -1674,9 +1674,9 @@ def test_failed_disc_image_fingerprint_blocks_duration_reparse(client, tmp_path,
     """主片审计已稳定失败且镜像未变时，随后片长校准不能在同次或下次启动又读整盘。"""
     from tests.api.test_iso_source import _bluray_image
 
-    import movieclaw_api.services.library.disc_image_durations as durations_mod
-    from movieclaw_api.services.library.bluray import disc_playlist_failure_record
-    from movieclaw_api.services.library.disc_image_durations import heal_disc_image_durations
+    import amby_api.services.library.disc_image_durations as durations_mod
+    from amby_api.services.library.bluray import disc_playlist_failure_record
+    from amby_api.services.library.disc_image_durations import heal_disc_image_durations
 
     image, _, _ = _bluray_image(metadata=False)
     file_id = seed(client, tmp_path, container="iso", data=image, duration_seconds=4)
@@ -1703,9 +1703,9 @@ def test_stored_disc_image_bit_rates_are_healed_without_reprobing(client, tmp_pa
     起播接口回给客户端的片源码率跟着变对。"""
     from tests.api.test_iso_source import _bluray_image
 
-    from movieclaw_api.services import media_probe
-    from movieclaw_api.services.library.disc_image_durations import heal_disc_image_durations
-    from movieclaw_api.services.playback import iso_source
+    from amby_api.services import media_probe
+    from amby_api.services.library.disc_image_durations import heal_disc_image_durations
+    from amby_api.services.playback import iso_source
 
     def no_subprocess(args, **_kwargs):
         raise AssertionError(f"自愈不该跑子进程：{args}")
@@ -1772,8 +1772,8 @@ def test_stored_disc_image_bit_rates_are_healed_without_reprobing(client, tmp_pa
 
 def test_stored_dolby_vision_files_get_their_profile_backfilled(client, tmp_path, monkeypatch):
     """dv_profile 是后加的列：存量杜比视界文件启动后补记（只读文件头），读不出的留空、不乱填"""
-    from movieclaw_api.services.library import dolby_vision_backfill as backfill
-    from movieclaw_api.services.media_probe import VideoColor
+    from amby_api.services.library import dolby_vision_backfill as backfill
+    from amby_api.services.media_probe import VideoColor
 
     p5 = seed(client, tmp_path, codec="hevc", hdr="Dolby Vision")
     unreadable = seed(client, tmp_path, codec="hevc", hdr="Dolby Vision")
@@ -1804,8 +1804,8 @@ def test_mislabeled_dolby_vision_rows_are_reclassified_to_their_base_layer(
 ):
     """入库时按杜比视界记了账、记录却与码流矛盾的旧行：启动后改按基础层记账。
     候选只有「不兼容基础层却有色彩标注」的行——真 P5 的色彩标注为空，一个都不读"""
-    from movieclaw_api.services.library import dolby_vision_backfill as backfill
-    from movieclaw_api.services.media_probe import VideoColor
+    from amby_api.services.library import dolby_vision_backfill as backfill
+    from amby_api.services.media_probe import VideoColor
 
     async def mark(file_id, **values):
         async with get_database().session() as session:
@@ -1955,7 +1955,7 @@ def test_request_without_target_is_rejected(client):
 def test_pgs_subtitle_served_as_binary_sup(client, tmp_path, monkeypatch):
     """.sup 是二进制位图流（含非法 UTF-8 字节）：必须逐字节原样下发。
     走文本管线（按编码解码再编码）会把它毁掉——libbitsub 直接解析失败。"""
-    from movieclaw_playback.subtitles import SubtitleRef
+    from amby_playback.subtitles import SubtitleRef
 
     file_id = seed(client, tmp_path)
     # 含 0xFF/0x00 的假位图数据：任何「按文本解码」的路径都会在这里露馅
@@ -1966,7 +1966,7 @@ def test_pgs_subtitle_served_as_binary_sup(client, tmp_path, monkeypatch):
         return SubtitleRef(path=sup, format="sup")
 
     monkeypatch.setattr(
-        "movieclaw_api.api.routes.playback.extract_embedded_subtitle_async",
+        "amby_api.api.routes.playback.extract_embedded_subtitle_async",
         fake_extract,
     )
     token = client.portal.call(
@@ -2293,7 +2293,7 @@ def lan_drive():
     ],
 )
 def test_relay_rule_only_targets_addresses_players_cannot_reach(url, relay):
-    from movieclaw_playback.streaming import strm_needs_relay
+    from amby_playback.streaming import strm_needs_relay
 
     assert strm_needs_relay(url) is relay
 
@@ -2316,7 +2316,7 @@ def test_lan_strm_is_relayed_with_range(client, tmp_path, lan_drive):
 def test_lan_strm_probe_and_relay_share_open_deadline(client, tmp_path, monkeypatch):
     import httpx
 
-    from movieclaw_playback import streaming
+    from amby_playback import streaming
 
     requests = []
 
@@ -2425,9 +2425,9 @@ def test_remote_poster_serves_the_small_card_of_this_jobs_item(client, tmp_path)
 
     from PIL import Image
 
-    from movieclaw_api.services import media_scrape
-    from movieclaw_db.models import MediaMetadata
-    from movieclaw_db.models.base import utcnow
+    from amby_api.services import media_scrape
+    from amby_db.models import MediaMetadata
+    from amby_db.models.base import utcnow
 
     file_id = seed(client, tmp_path, container="mkv")
 
@@ -2915,7 +2915,7 @@ def test_disc_folder_only_serves_whitelisted_files_of_this_disc(client, tmp_path
 def test_disc_with_upper_case_stream_names_is_served(client, tmp_path):
     """扩展名是 .M2TS 的盘：区分大小写的 NAS 上按小写拼路径就是 404。清单保留盘上的真实名字，
     取文件大小写不敏感；单剪辑直出与 concat 用的剪辑路径也按实际目录项解析。"""
-    from movieclaw_api.services.playback.disc_source import disc_source_for_file
+    from amby_api.services.playback.disc_source import disc_source_for_file
 
     file_id = client.portal.call(partial(_seed_disc, tmp_path))
 
@@ -3082,7 +3082,7 @@ async def _seed_disc(tmp_path: Path) -> int:
     """落一张两段剪辑的最小原盘（H.264，让 H.264-only 的浏览器能走 remux）。"""
     from tests.api.test_bluray_clpi import _clpi_with_ep_map
 
-    from movieclaw_api.services.library.bluray import disc_playlist_record, read_main_playlist
+    from amby_api.services.library.bluray import disc_playlist_record, read_main_playlist
 
     n = next(_seed_counter)
     disc = tmp_path / f"discs{n}" / "Movie (2020)"
@@ -3303,7 +3303,7 @@ async def test_partial_segment_response_follows_growth_until_complete(tmp_path):
     headers = dict(sent[0]["headers"])
     assert b"content-length" not in headers, "长度未知，必须分块传输"
     assert headers[b"cache-control"] == b"no-store"
-    assert headers[b"x-movieclaw-partial-segment"] == b"1"
+    assert headers[b"x-amby-partial-segment"] == b"1"
     assert headers[b"x-accel-buffering"] == b"no"
     bodies = [m for m in sent if m["type"] == "http.response.body"]
     assert b"".join(m["body"] for m in bodies) == b"FRAG1FRAG2"
@@ -3470,7 +3470,7 @@ def test_segment_cut_mid_response_is_registered_on_the_session(client, tmp_path,
     """分片送到一半客户端没了：按会话记下来；送完的不记。
 
     带设备标识的取流有活动页计量器，没有的（旧令牌、未识别文件）没有——两种都要登记。"""
-    from movieclaw_playback import activity
+    from amby_playback import activity
 
     activity.reset()
     file_id, session = _segment_session(client, tmp_path)
@@ -3559,7 +3559,7 @@ def test_whole_segment_upload_supersedes_a_half_written_partial(client, tmp_path
 
 def test_only_streaming_clients_get_partial_segments():
     """AVFoundation 或显式声明渐进解码的网页才能取半成品；普通 XHR 仍等整段。"""
-    from movieclaw_api.schemas.playback import ClientCapabilityIn
+    from amby_api.schemas.playback import ClientCapabilityIn
 
     ios = ClientCapabilityIn(native_hls=True, mse="none")
     web = ClientCapabilityIn(native_hls=False, mse="full")
@@ -3585,11 +3585,11 @@ def test_only_streaming_clients_get_partial_segments():
 def test_diagnostic_encoder_marks_vaapi_low_power():
     """诊断面板要看得出 VAAPI 用的是不是低功耗编码：同一块核显两种模式表现可能
     天差地别（issue #763），排查时第一眼就要知道。"""
-    from movieclaw_api.services.playback.ffmpeg_args import (
+    from amby_api.services.playback.ffmpeg_args import (
         VAAPI_LOW_POWER,
         register_encoder_options,
     )
-    from movieclaw_playback.decide import VideoPlan
+    from amby_playback.decide import VideoPlan
 
     session = SimpleNamespace(
         plan=SimpleNamespace(video=VideoPlan(action="transcode", codec="h264")),
@@ -3613,7 +3613,7 @@ def controlled_hardware_probe(monkeypatch):
     async def no_warmup():
         pass
 
-    monkeypatch.setattr("movieclaw_api.plugins.playback._warm_hardware_probe", no_warmup)
+    monkeypatch.setattr("amby_api.plugins.playback._warm_hardware_probe", no_warmup)
 
 
 @pytest.mark.parametrize("hdr", ["HDR10", "Dolby Vision"])
@@ -3623,7 +3623,7 @@ def test_vaapi_without_hdr_vpp_rejects_before_creating_a_broken_session(
     """SDR 编码通过、HDR VPP 被驱动拒绝：请求会话即降档，不让 TV 等 init 404。"""
     import subprocess
 
-    from movieclaw_api.services.playback import hwprobe
+    from amby_api.services.playback import hwprobe
 
     hwprobe.reset_probe_cache()
     monkeypatch.setattr(hwprobe.shutil, "which", lambda _n: "/usr/bin/ffmpeg")
@@ -3678,8 +3678,8 @@ def test_hdr_session_waits_for_initial_vaapi_tonemap_probe(
     from concurrent.futures import ThreadPoolExecutor
     from concurrent.futures import TimeoutError as FutureTimeout
 
-    from movieclaw_api.services.playback import hwprobe
-    from movieclaw_api.services.playback import plan as plan_mod
+    from amby_api.services.playback import hwprobe
+    from amby_api.services.playback import plan as plan_mod
 
     hdr_started = threading.Event()
     release_hdr = threading.Event()

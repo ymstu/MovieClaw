@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.library.sidecar import (
+from amby_api.services.library.sidecar import (
     SIDECAR_SKIP_EXTS,
     find_sidecars,
     sidecar_tail,

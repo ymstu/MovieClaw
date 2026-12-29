@@ -1,4 +1,4 @@
-"""模拟 movieclaw 的 SSE 端点，用来端到端验证搜索流、会话流与 Job 等待。
+"""模拟 amby 的 SSE 端点，用来端到端验证搜索流、会话流与 Job 等待。
 
 真环境跑这三条要接 PT 站点和大模型，CI 里不可能有；协议本身可以在这里
 完整走一遍：分帧、断流续传、终态退出码、行号快照 → 下载。
@@ -87,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/api/v1/health":
             return self.send_json(
-                json.dumps({"status": "ok", "service": "movieclaw-stub"}).encode()
+                json.dumps({"status": "ok", "service": "amby-stub"}).encode()
             )
         if path == "/api/v1/search/torrents/stream":
             self.start_sse()

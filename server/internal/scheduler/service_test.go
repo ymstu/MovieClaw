@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/internal/db"
 )
 
 func TestRunTaskSkipsOverlappingSameKey(t *testing.T) {

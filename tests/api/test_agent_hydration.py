@@ -14,15 +14,15 @@ import io
 
 from PIL import Image
 
-import movieclaw_api.services.agent_attachments as attachments_mod
-from movieclaw_api.services.agent_attachments import (
+import amby_api.services.agent_attachments as attachments_mod
+from amby_api.services.agent_attachments import (
     ATTACHMENT_NOTE_PREFIX,
     AgentAttachmentStore,
     compose_user_content,
     hydrate_images,
 )
-from movieclaw_api.services.agent_sessions import AgentSessionStore, dehydrate_message
-from movieclaw_llm import ChatMessage, ImagePart, ModelInfo, TextPart
+from amby_api.services.agent_sessions import AgentSessionStore, dehydrate_message
+from amby_llm import ChatMessage, ImagePart, ModelInfo, TextPart
 
 
 def png_bytes(width: int = 8, height: int = 8) -> bytes:
@@ -110,7 +110,7 @@ async def test_missing_file_degrades_to_placeholder(tmp_path) -> None:
     assert not any(isinstance(p, ImagePart) for p in hydrated.content)
     # 图全部降级后消息是纯文本：附件清单注文不得追加，否则 dehydrate 的
     # 「含图才剥注文」判据失效，注文会泄漏进压缩 replacement_history 落库
-    from movieclaw_api.services.agent_attachments import ATTACHMENT_NOTE_PREFIX
+    from amby_api.services.agent_attachments import ATTACHMENT_NOTE_PREFIX
 
     assert not any(t.startswith(ATTACHMENT_NOTE_PREFIX) for t in texts)
 
@@ -182,7 +182,7 @@ def test_dehydrate_keeps_user_typed_prefix_text_without_images() -> None:
 
 def test_store_writes_are_dehydrated_including_compaction(tmp_path) -> None:
     """三个写入口统一脱水：手动压缩不经 recorder 也不会把 base64 写进转录。"""
-    from movieclaw_agent import CompactionResult
+    from amby_agent import CompactionResult
 
     store = AgentSessionStore(tmp_path)
     sid = store.create().session_id

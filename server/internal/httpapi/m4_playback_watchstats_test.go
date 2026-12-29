@@ -34,7 +34,7 @@ func TestPlaybackWatchStatsAggregatesPeriodsAndFilters(t *testing.T) {
 	dayC := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -2)
 	cStart := dayC.Add(10*time.Hour + 30*time.Minute)
 	cLast := cStart.Add(2 * time.Hour)
-	insertPlaybackLog(t, app, 1, 1, "movie", "某电影", 0, 0, cStart, cLast, &cLast, 7_200_000, 0, 500_000, false, "MovieClaw iOS", "iPhone")
+	insertPlaybackLog(t, app, 1, 1, "movie", "某电影", 0, 0, cStart, cLast, &cLast, 7_200_000, 0, 500_000, false, "Amby iOS", "iPhone")
 
 	// Guest watching TV item 2 in the current period (counts plays, excluded from active members).
 	eStart := now.Add(-3 * time.Hour)
@@ -145,7 +145,7 @@ func TestPlaybackWatchStatsAggregatesPeriodsAndFilters(t *testing.T) {
 	c0 := byClient[0].(map[string]any)
 	c1 := byClient[1].(map[string]any)
 	c2 := byClient[2].(map[string]any)
-	if c0["client"] != "MovieClaw iOS" || c0["plays"].(float64) != 1 || c0["watched_ms"].(float64) != 7_200_000 ||
+	if c0["client"] != "Amby iOS" || c0["plays"].(float64) != 1 || c0["watched_ms"].(float64) != 7_200_000 ||
 		c1["client"] != "Infuse" || c1["plays"].(float64) != 1 || c1["watched_ms"].(float64) != 5_700_000 ||
 		c2["plays"].(float64) != 1 || c2["watched_ms"].(float64) != 120_000 || c2["client"] == "" {
 		t.Fatalf("by_client rows=%v", byClient)

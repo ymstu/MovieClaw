@@ -83,7 +83,7 @@ export class LocaleZhHans {
   "settings.classic_tabs_hint": "开 = 通用的整宽贴底栏；关 = 悬浮胶囊（默认）",
   "settings.icon": "图标",
   "settings.icon_hint": "选择应用内展示的图标（26 款设计）",
-  "settings.about": "关于 MovieClaw",
+  "settings.about": "关于 Amby",
   "settings.about_hint": "版本与开源许可",
   "offline.title": "下载",
   "offline.smart_title": "追剧智能预缓",

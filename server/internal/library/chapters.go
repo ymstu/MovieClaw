@@ -16,13 +16,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/procgroup"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/procgroup"
+	"github.com/amby/amby/server/internal/settings"
 )
 
-// Chapter image extraction mirrors src/movieclaw_api/services/library/chapters.py.
+// Chapter image extraction mirrors src/amby_api/services/library/chapters.py.
 const (
 	ChapterJobType     = "library.chapter_images"
 	ItemChapterJobType = "media.chapter_images"

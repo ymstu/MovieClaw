@@ -11,12 +11,12 @@ from datetime import timedelta
 import pytest
 from sqlmodel import SQLModel
 
-from movieclaw_cache import SwrCache
-from movieclaw_db.engine import dispose_db, init_db
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.models.cache_entry import CacheEntry
-from movieclaw_db.repositories.cache_repo import CacheRepository
-from movieclaw_db.stores import SqlCacheStore
+from amby_cache import SwrCache
+from amby_db.engine import dispose_db, init_db
+from amby_db.models.base import utcnow
+from amby_db.models.cache_entry import CacheEntry
+from amby_db.repositories.cache_repo import CacheRepository
+from amby_db.stores import SqlCacheStore
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# movieclaw Go 镜像冒烟（M6.3）：字幕运行时、健康检查/spec_hash、登录、静态前端
+# amby Go 镜像冒烟（M6.3）：字幕运行时、健康检查/spec_hash、登录、静态前端
 #
 # 用法：docker/image-smoke-test.sh <image>
 # 环境变量：
@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EXPECTED_SPEC_HASH="${EXPECTED_SPEC_HASH:-dc322d18334ee750}"
 EXPECTED_RUNTIME="$(tr -d '[:space:]' < "$SCRIPT_DIR/runtime-version" 2>/dev/null || true)"
 
-CONTAINER="movieclaw-smoke-$$"
+CONTAINER="amby-smoke-$$"
 cleanup() {
     docker rm -fv "$CONTAINER" >/dev/null 2>&1 || true
 }
@@ -35,16 +35,16 @@ fail() {
 }
 
 echo "==> [1/5] 字幕运行时自检（PGS → SRT）"
-docker run --rm --entrypoint /usr/local/bin/movieclaw-subtitle-smoke-test "$IMAGE"
+docker run --rm --entrypoint /usr/local/bin/amby-subtitle-smoke-test "$IMAGE"
 
 echo "==> [2/5] 检查运行镜像不含 Python / Node 与旧运行时"
 if docker run --rm --entrypoint sh "$IMAGE" -c 'command -v python3 >/dev/null 2>&1 || command -v node >/dev/null 2>&1'; then
     fail "运行镜像仍包含 Python 或 Node"
 fi
 if [[ -n "$EXPECTED_RUNTIME" ]]; then
-    ACTUAL_RUNTIME="$(docker run --rm --entrypoint cat "$IMAGE" /etc/movieclaw-runtime | tr -d '[:space:]')"
+    ACTUAL_RUNTIME="$(docker run --rm --entrypoint cat "$IMAGE" /etc/amby-runtime | tr -d '[:space:]')"
     if [[ "$ACTUAL_RUNTIME" != "$EXPECTED_RUNTIME" ]]; then
-        fail "/etc/movieclaw-runtime=${ACTUAL_RUNTIME}，期望 ${EXPECTED_RUNTIME}"
+        fail "/etc/amby-runtime=${ACTUAL_RUNTIME}，期望 ${EXPECTED_RUNTIME}"
     fi
 fi
 

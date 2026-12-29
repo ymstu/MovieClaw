@@ -1,5 +1,5 @@
 import { ClientCapabilityIn } from '../api/Models';
-import { MovieClawPlaybackGateway } from './MovieClawPlaybackGateway';
+import { AmbyPlaybackGateway } from './AmbyPlaybackGateway';
 
 /** 端口径：客户端标识 + 是否移动端 + 本机安装标识（device_id；空 = 不报） */
 export class DeviceProfile {
@@ -16,7 +16,7 @@ export class DeviceProfile {
 
 /**
  * 按端 × 按引擎的能力申报：
- * 编解码 / 容器 / HDR Vivid / Audio Vivid 能力与 MovieClawPlaybackGateway 同源；
+ * 编解码 / 容器 / HDR Vivid / Audio Vivid 能力与 AmbyPlaybackGateway 同源；
  * TV 与车机覆盖 client 标识与 is_mobile=false，并开放多声道环绕声直通。
  */
 export class DeviceCapability {
@@ -32,6 +32,6 @@ export class DeviceCapability {
   }
 
   static forProfile(profile: DeviceProfile, engine: string, pgsOverlay: boolean = false): ClientCapabilityIn {
-    return MovieClawPlaybackGateway.capability(engine, pgsOverlay, profile.isMobile);
+    return AmbyPlaybackGateway.capability(engine, pgsOverlay, profile.isMobile);
   }
 }

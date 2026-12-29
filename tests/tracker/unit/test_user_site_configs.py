@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_tracker.exceptions import SiteNotFoundError
-from movieclaw_tracker.registry import get_site_config, list_sites, load_all_sites
+from amby_tracker.exceptions import SiteNotFoundError
+from amby_tracker.registry import get_site_config, list_sites, load_all_sites
 
 _USER_SITE_YAML = """\
 site_id: mysite
@@ -165,14 +165,14 @@ def test_custom_class_never_imports_arbitrary_modules(tmp_path: Path, monkeypatc
 
 
 def test_builtin_site_classes_resolve_by_short_name_and_legacy_path(tmp_path: Path) -> None:
-    from movieclaw_tracker.sites.custom.mteam import MTeamSite
+    from amby_tracker.sites.custom.mteam import MTeamSite
 
     (tmp_path / "short.yaml").write_text(
         "site_id: shortmt\nframework: api\ncustom_class: mteam\n", encoding="utf-8"
     )
     (tmp_path / "legacy.yaml").write_text(
         "site_id: legacymt\nframework: api\n"
-        "custom_class: movieclaw_tracker.sites.custom.mteam.MTeamSite\n",
+        "custom_class: amby_tracker.sites.custom.mteam.MTeamSite\n",
         encoding="utf-8",
     )
     load_all_sites(tmp_path)
@@ -184,8 +184,8 @@ def test_builtin_site_classes_resolve_by_short_name_and_legacy_path(tmp_path: Pa
 
 
 def test_plugin_site_classes_and_data_packs(tmp_path: Path) -> None:
-    from movieclaw_tracker import registry
-    from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
+    from amby_tracker import registry
+    from amby_tracker.frameworks.nexusphp import NexusPHPSite
 
     class AcmeSite(NexusPHPSite):
         pass

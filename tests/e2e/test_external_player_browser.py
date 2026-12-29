@@ -138,7 +138,7 @@ def test_external_player_full_flow(stack) -> None:
             admin.reload()
             expect(admin.get_by_role("heading", name="某电影")).to_be_visible(timeout=60_000)
             expect(admin.get_by_role("button", name="用 IINA 打开")).to_be_visible()
-            pref = admin.evaluate("() => localStorage.getItem('movieclaw.player.external-player')")
+            pref = admin.evaluate("() => localStorage.getItem('amby.player.external-player')")
             assert pref == "iina"
 
             # 4. 剧集第二集卡片菜单：签发 S01E02

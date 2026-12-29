@@ -2,7 +2,7 @@
 
 The player now skips ads by itself and learns which shows you skip the intro on. Back on the remote no longer quits the app by surprise, and the app finds your server on the network more often.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.4.0. Remembering intros needs Server 0.41.0. The app offers this update itself, or download it from https://movieclaw.io/download/androidtv.apk.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.4.0. Remembering intros needs Server 0.41.0. The app offers this update itself, or download it from https://amby.io/download/androidtv.apk.
 
 ### Highlights
 
@@ -27,7 +27,7 @@ Every recognized ad or intro used to wait for you to press skip, episode after e
 - On Android 9 and older, such as the XGIMI H3S projector, the large artwork at the top of Home was covered by a near-white layer.
 - With Server 0.41.0: on TVs that claim Dolby Digital support but stall on it, such as some Xiaomi TVs, a video could fail at every quality step.
 
-Thanks to @jasonhorga. Full changes: [androidtv-v0.4.0 → androidtv-v0.5.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.4.0...androidtv-v0.5.0).
+Thanks to @jasonhorga. Full changes: [androidtv-v0.4.0 → androidtv-v0.5.0](https://github.com/amby/Amby/compare/androidtv-v0.4.0...androidtv-v0.5.0).
 
 ---
 
@@ -37,7 +37,7 @@ Thanks to @jasonhorga. Full changes: [androidtv-v0.4.0 → androidtv-v0.5.0](htt
 
 播放器现在会自动跳过广告，也会记住你在哪些剧里跳过片头。按遥控器返回键不会再一下子退出 App，App 在局域网里也更容易找到服务器。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.4.0 相同。记住片头需要服务器 0.41.0。App 会自己提示这次更新，也可以从 https://movieclaw.io/download/androidtv.apk 下载。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.4.0 相同。记住片头需要服务器 0.41.0。App 会自己提示这次更新，也可以从 https://amby.io/download/androidtv.apk 下载。
 
 ### 本版亮点
 
@@ -62,4 +62,4 @@ Thanks to @jasonhorga. Full changes: [androidtv-v0.4.0 → androidtv-v0.5.0](htt
 - Android 9 及更早的系统上（如极米 H3S 投影），首页顶部大图被一层近白色盖住的问题已修复。
 - 搭配服务器 0.41.0：在一些声称支持杜比数字、实际播放会卡住的电视上（如部分小米电视），片子可能每一档画质都播不了的问题已修复。
 
-感谢 @jasonhorga 的贡献。完整改动：[androidtv-v0.4.0 → androidtv-v0.5.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.4.0...androidtv-v0.5.0)。
+感谢 @jasonhorga 的贡献。完整改动：[androidtv-v0.4.0 → androidtv-v0.5.0](https://github.com/amby/Amby/compare/androidtv-v0.4.0...androidtv-v0.5.0)。

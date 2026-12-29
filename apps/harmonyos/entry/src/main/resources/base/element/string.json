@@ -2,19 +2,19 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "MovieClaw HarmonyOS client"
+      "value": "Amby HarmonyOS client"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "Browse and play your MovieClaw library"
+      "value": "Browse and play your Amby library"
     },
     {
       "name": "EntryAbility_label",
-      "value": "MovieClaw"
+      "value": "Amby"
     },
     {
       "name": "EntryFormAbility_desc",
-      "value": "MovieClaw 继续观看桌面卡片"
+      "value": "Amby 继续观看桌面卡片"
     },
     {
       "name": "EntryFormAbility_label",

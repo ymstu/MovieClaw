@@ -14,11 +14,11 @@
 
 ### 1.2 为什么选 pi 路线
 
-- 我们的 Agent 工具集**已经有完整的 read/bash/write/edit**（`movieclaw_agent/tools/`），
+- 我们的 Agent 工具集**已经有完整的 read/bash/write/edit**（`amby_agent/tools/`），
   pi 的「清单里给绝对路径、模型自己 read 正文」可以零新增工具落地；
   read 现成的 2000 行/50KB 分页天然处理长技能正文。
 - maka 那套（专用工具、窗口比例预算、能力门控、治理锁）解决的是「技能来源
-  多且不可信、数量大」的问题；movieclaw 是服务端部署，技能由管理员放进
+  多且不可信、数量大」的问题；amby 是服务端部署，技能由管理员放进
   `data/`，与站点 YAML 同一信任级，数量预期个位数——那些机制在这里是过度设计。
 - 渐进披露的预算特性两家相同：**正文永不常驻，system prompt 只有元数据**，
   N 个技能的常驻成本 ≈ N×(名字+描述)。
@@ -38,21 +38,21 @@
 
 | 层 | 位置 | 交付方式 |
 |---|---|---|
-| 系统内置 | `src/movieclaw_agent/builtin-skills/`（包内数据目录） | 随源码打包发版，产品自带的官方技能 |
+| 系统内置 | `src/amby_agent/builtin-skills/`（包内数据目录） | 随源码打包发版，产品自带的官方技能 |
 | 用户 | `AGENT_SKILLS_DIR`（默认 `./data/agent-skills`，新配置进 `core/config.py`） | 管理员放进 `data/` 卷即安装，对齐「运行期数据全落 data/」约定 |
 
 - 内置层路径从 `__file__` 反推（`Path(__file__).parent / "builtin-skills"`），
   与 `prompts._SOURCE_ROOT` 同一机制——**应用内更新的 overlay 生效时自动指向
   新版本的内置技能**，无需任何额外处理；打包上照抄 `spec.json` 的先例，在
   pyproject `[tool.setuptools.package-data]` 加一行
-  `movieclaw_agent = ["builtin-skills/**/*"]`（Docker 部署本就整棵 src 拷贝，
+  `amby_agent = ["builtin-skills/**/*"]`（Docker 部署本就整棵 src 拷贝，
   这行是给 wheel 形态兜底）；
 - 用户层用来**新增**自己的技能，也用来**覆盖**内置技能：同名时用户版生效、
   内置版不加载，并写一条中文 info 日志（见 §2.3）——想改官方技能的行为，
   复制一份到用户目录改即可，升级不会吞掉定制。
 
 ```
-src/movieclaw_agent/builtin-skills/     # 内置层（随版本走，用户不改）
+src/amby_agent/builtin-skills/     # 内置层（随版本走，用户不改）
 └── subtitle-workflow/
     ├── SKILL.md
     └── scripts/fix-encoding.sh
@@ -116,7 +116,7 @@ read 的那一刻现读，改技能即时生效。
 
 ### 3.1 渲染格式（pi 同款结构，指令改中文）
 
-新增 `movieclaw_agent/skills.py::build_skills_fragment(skills) -> str | None`：
+新增 `amby_agent/skills.py::build_skills_fragment(skills) -> str | None`：
 
 ```
 # 技能
@@ -190,10 +190,10 @@ description 写具体（「做什么 + 何时用」），这是技能作者的�
 
 | # | 改动 | 位置 |
 |---|---|---|
-| 1 | `AGENT_SKILLS_DIR` 配置（默认 `./data/agent-skills`） | `movieclaw_api/core/config.py` |
-| 2 | `Skill` dataclass（含 scope）+ `scan_skills()` + `discover_skills()`（两层合并、覆盖日志）+ `build_skills_fragment()`，frontmatter 解析（yaml），中文日志 | 新文件 `movieclaw_agent/skills.py`（纯库，不依赖 API 层） |
-| 3 | 内置技能目录（可先空建或放第一个官方技能）+ package-data 打包行 | `src/movieclaw_agent/builtin-skills/`、`pyproject.toml` |
-| 4 | `_agent_system_prompt()` 追加发现与注入 + read 门控依赖说明 | `movieclaw_api/api/routes/agent.py` |
+| 1 | `AGENT_SKILLS_DIR` 配置（默认 `./data/agent-skills`） | `amby_api/core/config.py` |
+| 2 | `Skill` dataclass（含 scope）+ `scan_skills()` + `discover_skills()`（两层合并、覆盖日志）+ `build_skills_fragment()`，frontmatter 解析（yaml），中文日志 | 新文件 `amby_agent/skills.py`（纯库，不依赖 API 层） |
+| 3 | 内置技能目录（可先空建或放第一个官方技能）+ package-data 打包行 | `src/amby_agent/builtin-skills/`、`pyproject.toml` |
+| 4 | `_agent_system_prompt()` 追加发现与注入 + read 门控依赖说明 | `amby_api/api/routes/agent.py` |
 | 5 | 单元测试：单目录规则 ×6（短路/递归/缺 description/`name` 回退/同层同名/symlink 跳过）、两层合并 ×3（用户覆盖内置 + info 日志/两层互不同名全量保留/缺失目录静默）、fragment 渲染（转义/空清单 None/超限警告） | `tests/agent/test_skills.py` |
 | 6 | API 测试：有技能时 system prompt 含清单、空目录不含；技能改动后新一轮生效 | `tests/api/test_agent_skills.py` |
 | 7 | 部署文档补技能目录与覆盖机制说明 | README 部署章节 |
@@ -275,7 +275,7 @@ description 写具体（「做什么 + 何时用」），这是技能作者的�
 ### 9.3 展开（服务端）
 
 落点 `_launch_user_message` 之前（与附件 compose 同层），新函数
-`expand_skill_invocations(content, skills) -> str`（放 `movieclaw_agent/skills.py`）：
+`expand_skill_invocations(content, skills) -> str`（放 `amby_agent/skills.py`）：
 
 1. **解析**：maka 同款正则（名字字符集放宽为 `[A-Za-z0-9._-]+` 以容忍
    大小写/下划线手误），首现序去重，**一条消息最多展开 8 个**（超出的
@@ -319,9 +319,9 @@ description 写具体（「做什么 + 何时用」），这是技能作者的�
 
 | # | 改动 | 位置 |
 |---|---|---|
-| 1 | `SKILL_TOKEN_RE` + `expand_skill_invocations()`（解析/匹配/读盘剥 frontmatter/截断/组装）+ 消息解析辅助（供 preview） | `movieclaw_agent/skills.py` |
-| 2 | `GET /api/v1/skills`（name/description/scope 列表）+ `_launch_user_message` 前接展开 + retry 链路确认幂等 | `movieclaw_api/api/routes/agent.py`、schemas |
-| 3 | `message_preview` 的 `[技能]` 占位 | `movieclaw_api/services/agent_sessions.py` |
+| 1 | `SKILL_TOKEN_RE` + `expand_skill_invocations()`（解析/匹配/读盘剥 frontmatter/截断/组装）+ 消息解析辅助（供 preview） | `amby_agent/skills.py` |
+| 2 | `GET /api/v1/skills`（name/description/scope 列表）+ `_launch_user_message` 前接展开 + retry 链路确认幂等 | `amby_api/api/routes/agent.py`、schemas |
+| 3 | `message_preview` 的 `[技能]` 占位 | `amby_api/services/agent_sessions.py` |
 | 4 | composer 加号菜单（图片/技能两入口）+ 光标处插 token；`lib/api/agent.ts` 加 listSkills | `apps/web/components/composer.tsx` 等 |
 | 5 | 会话页 user 气泡的技能 chip 解析与渲染 | `apps/web/lib/agent-conversations.tsx`、`agent-conversation-view.tsx` |
 | 6 | 测试：展开单元（命中/未命中透传/多 token 去重/上限/截断/幂等）、API（转录存展开文/preview 占位/skills 列表）、composer 交互 | `tests/agent`、`tests/api`、前端类型检查 |

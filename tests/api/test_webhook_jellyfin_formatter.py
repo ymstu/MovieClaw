@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from movieclaw_api.services.webhook.jellyfin_formatter import targets, variables
-from movieclaw_jellyfin.ids import episode_guid, item_guid, season_guid, user_guid_for
-from movieclaw_sdk.events import ClientRef, ItemFavorite, MediaRef, PlaybackStopped, UnitRef
+from amby_api.services.webhook.jellyfin_formatter import targets, variables
+from amby_jellyfin.ids import episode_guid, item_guid, season_guid, user_guid_for
+from amby_sdk.events import ClientRef, ItemFavorite, MediaRef, PlaybackStopped, UnitRef
 
 SERVER = {
     "id": "srv01",
-    "name": "MovieClaw",
+    "name": "Amby",
     "version": "0.5.0",
     "url": "http://mc.lan:3000",
     "username": "admin",

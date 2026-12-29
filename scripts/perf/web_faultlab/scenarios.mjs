@@ -197,7 +197,7 @@ export const scenarios = {
     route: env("DIRECT"),
     durationS: 25,
     localStorage: (route) => ({
-      "movieclaw.player.quality-by-title": JSON.stringify({ [itemOf(route)]: [720, Date.now()] }),
+      "amby.player.quality-by-title": JSON.stringify({ [itemOf(route)]: [720, Date.now()] }),
     }),
     expect: all(
       (r) => (r.sessionRequests[0]?.max_height === 720 ? null : "开会话没带记住的画质上限"),
@@ -209,8 +209,8 @@ export const scenarios = {
     route: env("HLS"),
     durationS: 20,
     localStorage: () => ({
-      "movieclaw.player.quality-by-title": JSON.stringify({ 1: [720, Date.now()] }),
-      "movieclaw.player.quality": "720",
+      "amby.player.quality-by-title": JSON.stringify({ 1: [720, Date.now()] }),
+      "amby.player.quality": "720",
     }),
     expect: (r) => (r.sessionRequests[0]?.max_height ? "画质上限串到了别的片 / 沿用了旧版全局值" : null),
   },

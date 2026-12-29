@@ -18,9 +18,9 @@ import { defineConfig } from 'wxt';
  * - key：固定公钥 → 扩展 ID 恒为 hhjihoefiocbpmnoohlkmeiaiplpadhj，
  *   无论用户从哪台机器「加载已解压的扩展程序」，ID 都不变（Chrome 由公钥推导 ID）。
  *   注意：改动此 key 会改变扩展 ID，Web 端 lib/extension-install.ts 里的常量须同步更新。
- * - web_accessible_resources：暴露 movieclaw-marker.json 标记文件，Web 后台通过
- *   fetch chrome-extension://<ID>/movieclaw-marker.json 是否成功来判断扩展已安装。
- *   matches 只能写具体域名或 <all_urls>，而 MovieClaw 是自部署、后台域名不可枚举，
+ * - web_accessible_resources：暴露 amby-marker.json 标记文件，Web 后台通过
+ *   fetch chrome-extension://<ID>/amby-marker.json 是否成功来判断扩展已安装。
+ *   matches 只能写具体域名或 <all_urls>，而 Amby 是自部署、后台域名不可枚举，
  *   故用 <all_urls>（代价是任意网页都能探测到本扩展的存在，属可接受的指纹开销）。
  *
  * Firefox（wxt zip -b firefox --mv3）：
@@ -38,9 +38,9 @@ export default defineConfig({
       ? {
           browser_specific_settings: {
             gecko: {
-              id: 'extension@movieclaw.io',
+              id: 'extension@amby.io',
               strict_min_version: '128.0',
-              // 扩展只把 Cookie 推送到用户自己部署的 MovieClaw 后端，不向开发者收集任何数据
+              // 扩展只把 Cookie 推送到用户自己部署的 Amby 后端，不向开发者收集任何数据
               data_collection_permissions: { required: ['none'] },
             },
           },
@@ -52,7 +52,7 @@ export default defineConfig({
     // 可选的站点权限：运行时按站点逐个申请，安装时零警告
     optional_host_permissions: ['*://*/*'],
     web_accessible_resources: [
-      { resources: ['movieclaw-marker.json'], matches: ['<all_urls>'] },
+      { resources: ['amby-marker.json'], matches: ['<all_urls>'] },
     ],
   }),
 });

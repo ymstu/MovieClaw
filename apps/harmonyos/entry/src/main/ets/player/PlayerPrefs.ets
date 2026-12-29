@@ -1,4 +1,4 @@
-import { SubtitleStyle } from '@movieclaw/player-engine';
+import { SubtitleStyle } from '@amby/player-engine';
 import { preferences } from '@kit.ArkData';
 import { Context } from '@kit.AbilityKit';
 
@@ -19,7 +19,7 @@ export class PlayerPrefs {
   /** EntryAbility.onCreate 里尽早调用 */
   static init(context: Context): void {
     if (PlayerPrefs.store === null) {
-      PlayerPrefs.ready = preferences.getPreferences(context, 'movieclaw_player_prefs')
+      PlayerPrefs.ready = preferences.getPreferences(context, 'amby_player_prefs')
         .then((store: preferences.Preferences): void => {
           PlayerPrefs.store = store;
         });

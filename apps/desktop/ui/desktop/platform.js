@@ -3,7 +3,7 @@
 (() => {
   const bridge = () => window.__TAURI__?.core;
   let current = null, lastSequence = 0;
-  const api = window.MovieClawPlatform = {
+  const api = window.AmbyPlatform = {
     status: null,
     start(player) {
       this.stop();
@@ -11,7 +11,7 @@
       const sequence = lastSequence = Math.max(lastSequence + 1, Date.now() * 1024);
       const state = current = { player, generation: player.generation, sequence,
         instanceId: 'playback-' + sequence, pending: false, ready: false };
-      const title = document.getElementById('playerTitle')?.textContent || 'MovieClaw';
+      const title = document.getElementById('playerTitle')?.textContent || 'Amby';
       bridge().invoke('begin_native_playback', { instanceId: state.instanceId, sequence, title })
         .then(status => {
           if (current !== state) return bridge().invoke('end_native_playback', { instanceId: state.instanceId, sequence });
@@ -76,7 +76,7 @@
       this.update();
     },
   };
-  window.addEventListener('movieclaw:playback-measurement', event => {
+  window.addEventListener('amby:playback-measurement', event => {
     if (event.detail.event === 'first_frame' && typeof Player !== 'undefined') api.start(Player);
     else if (event.detail.event === 'closed' || event.detail.event === 'ended') api.stop();
   });
@@ -85,8 +85,8 @@
     const video = document.getElementById('playerVideo');
     for (const event of ['pause', 'play', 'ratechange', 'seeked']) video?.addEventListener(event, () => api.update());
   });
-  window.__TAURI__?.event?.listen('movieclaw:media-command', event => api.command(event.payload)).catch(() => {});
-  window.__TAURI__?.event?.listen('movieclaw:window-scale-changed', () => {
+  window.__TAURI__?.event?.listen('amby:media-command', event => api.command(event.payload)).catch(() => {});
+  window.__TAURI__?.event?.listen('amby:window-scale-changed', () => {
     if (typeof Player !== 'undefined') { Player._mpvRectSig = null; Player.syncEmbeddedPlayerRect(); }
   }).catch(() => {});
 })();

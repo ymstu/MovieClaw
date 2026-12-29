@@ -1,8 +1,8 @@
-MovieClaw 许可证 / MovieClaw License
+Amby 许可证 / Amby License
 
-Copyright (c) 2026 MovieClaw
+Copyright (c) 2026 Amby
 
-MovieClaw 基于修改版的 Apache License 2.0 授权：在 Apache License 2.0（全文附后）
+Amby 基于修改版的 Apache License 2.0 授权：在 Apache License 2.0（全文附后）
 的基础上附加下列条件。附加条件与 Apache License 2.0 冲突时，以附加条件为准。
 
 一、免费使用范围
@@ -45,7 +45,7 @@ v0.27.0 及之前发布的版本以 MIT 许可证发布，仍适用 MIT 许可�
 v0.27.0 之后发布的版本。
 
 六、其他
-  1. 商业授权请发送邮件至 service@movieclaw.io 联系版权人。
+  1. 商业授权请发送邮件至 service@amby.io 联系版权人。
   2. 本软件包含的第三方组件适用其各自的许可证。
   3. 本许可证适用中华人民共和国法律。中英文版本不一致时，以中文版本为准。
 
@@ -53,7 +53,7 @@ v0.27.0 之后发布的版本。
 
 English Version
 
-MovieClaw is licensed under a modified version of the Apache License 2.0 (full
+Amby is licensed under a modified version of the Apache License 2.0 (full
 text below), with the following additional conditions. Where these conditions
 conflict with the Apache License 2.0, these conditions prevail.
 
@@ -111,7 +111,7 @@ remain under it. This license applies to versions released after v0.27.0.
 
 6. Miscellaneous
   a. For commercial licensing, email the copyright holder at
-     service@movieclaw.io.
+     service@amby.io.
   b. Third-party components included in this software remain under their own
      licenses.
   c. This license is governed by the laws of the People's Republic of China.

@@ -13,7 +13,7 @@
 > 订阅、入库等其他领域事件未来走同一条链路，报文相应引入信封/数据分层。
 >
 > 源起：issue #86（@kriskwok 提出）——Infuse 等播放器已通过 Jellyfin 兼容接口把播放
-> 进度/已看状态写进 MovieClaw，但 Yamtrack、Home Assistant、自建统计等外部服务无法
+> 进度/已看状态写进 Amby，但 Yamtrack、Home Assistant、自建统计等外部服务无法
 > 及时获知这些变化，只能读库或轮询，与内部表结构耦合。需要一个可选的、通用的
 > 事件 Webhook。
 >
@@ -27,7 +27,7 @@
 
 ## 0. 定位与硬决策
 
-定位一句话：**MovieClaw 内发生的领域事件（首发：播放与收藏），主动向用户配置的
+定位一句话：**Amby 内发生的领域事件（首发：播放与收藏），主动向用户配置的
 一个或多个 HTTP endpoint 推送 JSON；每个 endpoint 可选「自有协议」或「Jellyfin
 兼容」两种外发格式，前者面向新接入方，后者让已适配 Jellyfin Webhook 插件的下游
 免适配接入。架构上任何领域的事件都能以极小成本接入这条出站链路。**
@@ -49,7 +49,7 @@
 4. **推送绝不影响业务主链路**。同步签名 + `asyncio.create_task` fire-and-forget、
    任务强引用集合防 GC、异常全吞只记日志——完全对齐 `services/channel_push.py`
    的既有惯例。
-5. **出站必须走 `movieclaw_net.egress_transport`**，新增服务标签 `webhook` 并在
+5. **出站必须走 `amby_net.egress_transport`**，新增服务标签 `webhook` 并在
    `BUILTIN_EGRESS_SERVICES` 登记；endpoint 可逐个选择 `LAN`（内网直连，默认）或
    `WAN`（走代理）出口。
 6. **内部单位毫秒、时间 RFC3339 带时区、字段 snake_case**。ticks 只允许出现在
@@ -89,7 +89,7 @@
 | --- | --- | --- |
 | `playback.started` | 客户端上报开始播放（`record_playback_start`） | P1 |
 | `playback.stopped` | 客户端上报停止播放 | P1 |
-| `playback.completed` | 本次上报使 `played` 从 False 翻转为 True（阈值判定见 `movieclaw_playback/progress.py`） | P1 |
+| `playback.completed` | 本次上报使 `played` 从 False 翻转为 True（阈值判定见 `amby_playback/progress.py`） | P1 |
 | `playback.marked_played` | 手动标记已看（含整季/整剧级联，逐单元发） | P1 |
 | `playback.marked_unplayed` | 手动取消已看（同上） | P1 |
 | `item.favorited` | 收藏（电影/剧集/整季/整剧） | P1 |
@@ -106,7 +106,7 @@
 ① 领域侧写 builder（产出 `data` dict）；② 目录登记（事件名、分组、Jellyfin 映射
 或 None）；③ 产生点 commit 后调用 `emit_events([...])`。投递链路零改动。
 
-### 1.2 P1 触发点映射（`src/movieclaw_jellyfin/routes/playstate.py`）
+### 1.2 P1 触发点映射（`src/amby_jellyfin/routes/playstate.py`）
 
 legacy 别名路由与主路由共享同一批 handler，因此埋点共 8 处：
 
@@ -128,7 +128,7 @@ legacy 别名路由与主路由共享同一批 handler，因此埋点共 8 处�
 
 ### 1.3 统一信封 `OutboundEvent`
 
-定义在新叶子包 `src/movieclaw_events/`（不依赖任何协议包与服务层，任何域包可
+定义在新叶子包 `src/amby_events/`（不依赖任何协议包与服务层，任何域包可
 依赖它构造事件；ULID 生成器同包实现）：
 
 ```
@@ -145,8 +145,8 @@ OutboundEvent:
 
 ### 1.4 播放/收藏域的 `data` 结构
 
-builder 在 `src/movieclaw_playback/events.py`，JOIN `media_item` 一次取标识与
-标题；**不复用** `movieclaw_jellyfin/catalog.py` 的 `load_bundles`（避免领域层
+builder 在 `src/amby_playback/events.py`，JOIN `media_item` 一次取标识与
+标题；**不复用** `amby_jellyfin/catalog.py` 的 `load_bundles`（避免领域层
 反向依赖协议包，且它装载的内容远超所需）。
 
 `playback.*` 事件：
@@ -186,7 +186,7 @@ data:
 
 ### 1.5 订阅域的 `data` 结构（P3 定稿）
 
-builder 在 `src/movieclaw_api/services/subscription/events.py`，纯装配不查库。
+builder 在 `src/amby_api/services/subscription/events.py`，纯装配不查库。
 订阅域事件描述**已发生的外部动作**（种子已提交下载器 / 库存对账确认入库），
 不依赖当前事务落库，产生点与 IM 推送相邻调用（这是对硬决策 3 的域内澄清，
 不是偏离——「commit 之后」针对的是描述数据库状态的事件）。
@@ -207,7 +207,7 @@ data:
 两个事件 `jellyfin_type=None`——没有 Jellyfin 对应物，仅自有协议 endpoint
 可订阅（设置页自动禁用勾选）。
 
-## 2. 自有协议（`format: movieclaw`）
+## 2. 自有协议（`format: amby`）
 
 ### 2.1 报文
 
@@ -220,7 +220,7 @@ data:
   "event": "playback.completed",
   "occurred_at": "2026-08-04T20:30:00+08:00",
   "batch_id": null,
-  "server": { "id": "a1b2c3", "name": "MovieClaw", "version": "1.4.0" },
+  "server": { "id": "a1b2c3", "name": "Amby", "version": "1.4.0" },
   "data": {
     "media": {
       "type": "episode",
@@ -251,7 +251,7 @@ data:
   `playback.position_ms`、`playback.played`；收藏事件另有 `favorite`——覆盖
   issue 要求的全部稳定字段。
 - **便利字段**（尽力提供，内容可能随元数据刷新变化）：`media.item_id`
-  （MovieClaw 内部条目 ID，可用于回调 Jellyfin 兼容 API）、`media.title`、
+  （Amby 内部条目 ID，可用于回调 Jellyfin 兼容 API）、`media.title`、
   `media.year`、`media.imdb_id`、`media.episode_title`（单集标题，非剧集单元
   为 null）、`playback.duration_ms`、`playback.play_count`。
 - **可空对象**：`client` 整体可为 `null`（非播放器入口）。
@@ -261,10 +261,10 @@ data:
 ### 2.3 HTTP 头与签名
 
 ```
-X-MovieClaw-Event: playback.completed
-X-MovieClaw-Delivery: <event_id>          ← 重试不变，幂等去重键
-X-MovieClaw-Signature: sha256=<hex(HMAC-SHA256(secret, raw_body))>
-User-Agent: MovieClaw/<version>
+X-Amby-Event: playback.completed
+X-Amby-Delivery: <event_id>          ← 重试不变，幂等去重键
+X-Amby-Signature: sha256=<hex(HMAC-SHA256(secret, raw_body))>
+User-Agent: Amby/<version>
 ```
 
 secret 由服务端在创建 endpoint 时生成（`mcwh_` 前缀 + 32 字节随机 hex），签名对
@@ -284,10 +284,10 @@ secret 由服务端在创建 endpoint 时生成（`mcwh_` 前缀 + 32 字节随�
 Jellyfin Webhook 插件没有固定报文——它让用户粘贴 Handlebars 模板，用固定的
 **变量字典**渲染后 POST。因此免适配的兼容等式是：
 
-> MovieClaw 提供同名变量字典 + 渲染用户粘贴的同一段模板。
+> Amby 提供同名变量字典 + 渲染用户粘贴的同一段模板。
 
 下游文档里写「在 Jellyfin webhook 插件里粘贴这段模板」，用户把同一段粘进
-MovieClaw 即可。
+Amby 即可。
 
 ### 3.2 NotificationType 映射与去重
 
@@ -295,7 +295,7 @@ MovieClaw 即可。
 （设置页直接禁用勾选），未来 `subscription.*` 等无 Jellyfin 对应物的域天然只走
 自有格式。
 
-| MovieClaw 事件 | Jellyfin NotificationType | 备注 |
+| Amby 事件 | Jellyfin NotificationType | 备注 |
 | --- | --- | --- |
 | `playback.started` | `PlaybackStart` | |
 | `playback.stopped` | `PlaybackStop`（`PlayedToCompletion=false`） | |
@@ -316,7 +316,7 @@ Jellyfin 格式**只发一条** `PlaybackStop`（`PlayedToCompletion=true`）—
   `server_id` / `server_name` / `published_server_url`）、`ServerVersion`、
   `NotificationType`
 - Item：`ItemId`（**与 Jellyfin 兼容 API 对外的条目 ID 同源**，下游可回调
-  MovieClaw 的 Jellyfin API 查详情拉海报）、`ItemType`、`Name`、`Year`、
+  Amby 的 Jellyfin API 查详情拉海报）、`ItemType`、`Name`、`Year`、
   `RunTime` / `RunTimeTicks`、`Provider_tmdb` / `Provider_imdb`、
   `Timestamp` / `UtcTimestamp`
 - Episode：`SeriesName`、`SeasonNumber` / `SeasonNumber00`、
@@ -331,7 +331,7 @@ P1 不提供媒体流类变量（`Audio_0_*` / `Video_0_*` 等）。
 ### 3.4 最小 Handlebars 渲染器
 
 Python 无维护良好的 Handlebars 库（pybars3 已停滞），自实现最小子集
-（约 150 行纯函数，落在 `movieclaw_api/services/webhook/handlebars.py`）：
+（约 150 行纯函数，落在 `amby_api/services/webhook/handlebars.py`）：
 `{{Var}}` 插值 + 官方 5 个助手 `if_equals` / `if_exist` / `link_to` /
 `url_encode` / `json_encode` + `{{else}}`。这覆盖了下游文档模板的绝对主流写法；
 冷门语法按需求迭代。
@@ -340,7 +340,7 @@ Python 无维护良好的 Handlebars 库（pybars3 已停滞），自实现最�
 
 ### 4.1 设置 Schema
 
-`src/movieclaw_api/settings/webhook.py`，
+`src/amby_api/settings/webhook.py`，
 `@register_setting(namespace="webhook", title="事件 Webhook")`：
 
 | 字段 | 类型 | 说明 |
@@ -355,10 +355,10 @@ endpoint 结构：
 | `id` | str | 服务端生成（ULID） |
 | `name` | str | 显示名，如 "Yamtrack" |
 | `url` | str | 目标地址 |
-| `format` | `"movieclaw"` \| `"jellyfin"` | 外发格式 |
+| `format` | `"amby"` \| `"jellyfin"` | 外发格式 |
 | `enabled` | bool | 单端点开关 |
 | `events` | list[str] | 订阅的事件（目录中的精确事件名，多选） |
-| `secret` | str | 仅 movieclaw 格式；服务端生成，加密落库 |
+| `secret` | str | 仅 amby 格式；服务端生成，加密落库 |
 | `template` | str \| None | 仅 jellyfin 格式；用户粘贴的 Handlebars 模板 |
 | `headers` | dict[str, str] | 自定义请求头（jellyfin 格式下游鉴权用） |
 | `egress_scope` | `"lan"` \| `"wan"` | 出口，默认 lan |
@@ -369,7 +369,7 @@ secret 嵌套在列表里，需在 Schema 序列化钩子里用同一加密助�
 
 ### 4.2 管理 API
 
-路由文件 `src/movieclaw_api/api/routes/webhook.py`，
+路由文件 `src/amby_api/api/routes/webhook.py`，
 `APIRouter(prefix="/webhook", tags=["webhook"])`，统一 `require_login` +
 `ApiResponse` 规范：
 
@@ -394,14 +394,14 @@ secret 嵌套在列表里，需在 Schema 序列化钩子里用同一加密助�
   `im-push-section.tsx` / `downloader-config-section.tsx` 的既有形态：
   - endpoint 列表：名称、URL、格式徽标、启用开关、最近一次投递状态（绿/红点）；
   - 新建/编辑抽屉：URL、格式选择（选 jellyfin 时显示模板输入框 + 变量说明、
-    自定义 header，且事件多选中禁用无映射事件；选 movieclaw 时显示 secret
+    自定义 header，且事件多选中禁用无映射事件；选 amby 时显示 secret
     展示/复制/轮换）、事件多选（按目录分组渲染，组级全选）、出口选择；
   - 新建成功弹出 secret 明文并提示「仅显示一次」；
   - 每行「发送测试」按钮，展开可见最近投递记录列表。
 
 ## 5. 投递器
 
-`src/movieclaw_api/services/webhook/dispatcher.py`：
+`src/amby_api/services/webhook/dispatcher.py`：
 
 - 对外唯一入口 `emit_events(events: list[OutboundEvent]) -> None`：**领域无关**，
   任何产生点（协议层 handler、订阅服务等）commit 后调用。同步签名，内部
@@ -413,8 +413,8 @@ secret 嵌套在列表里，需在 Schema 序列化钩子里用同一加密助�
   发送 → 失败按 §2.4 重试 → 写环形缓冲。任何异常 `logger.exception` 吞掉，
   日志用中文写明「Webhook 推送失败：<endpoint 名> <原因>」。
 - formatter 接口：`format(event) -> (body: bytes, headers: dict)`，P1 实现
-  `MovieClawFormatter`，P2 实现 `JellyfinFormatter`。
-- 事件目录 `src/movieclaw_api/services/webhook/catalog.py`：事件名 → 分组 /
+  `AmbyFormatter`，P2 实现 `JellyfinFormatter`。
+- 事件目录 `src/amby_api/services/webhook/catalog.py`：事件名 → 分组 /
   Jellyfin 映射 / 是否默认订阅，目录同时供管理 API 下发给前端。
 
 安全边界：URL 由管理员配置（单管理员产品形态，SSRF 风险等级低），但仍然：
@@ -426,11 +426,11 @@ secret 嵌套在列表里，需在 Schema 序列化钩子里用同一加密助�
 
 | # | 步骤 | 验证 |
 | --- | --- | --- |
-| 1 | `movieclaw_events` 叶子包：`OutboundEvent` + ULID 生成 | 新建 `tests/events/`，单测覆盖 ULID 单调性与信封构造 |
-| 2 | `movieclaw_playback/events.py`：播放/收藏 builder | 新建 `tests/playback/`，单测覆盖电影/剧集/级联/收藏层级翻译（哨兵不外泄） |
+| 1 | `amby_events` 叶子包：`OutboundEvent` + ULID 生成 | 新建 `tests/events/`，单测覆盖 ULID 单调性与信封构造 |
+| 2 | `amby_playback/events.py`：播放/收藏 builder | 新建 `tests/playback/`，单测覆盖电影/剧集/级联/收藏层级翻译（哨兵不外泄） |
 | 3 | 领域函数返回值补 `newly_played` | 既有 `tests/jellyfin/test_protocol_units.py` 不回归 + 新增翻转判定单测 |
 | 4 | `settings/webhook.py` Schema + 嵌套 secret 加密 | 单测：落库密文、读取解密、导出打码 |
-| 5 | 事件目录 + dispatcher + `MovieClawFormatter` + 签名 + 重试 + 环形缓冲；`BUILTIN_EGRESS_SERVICES` 登记 `webhook` | `httpx.MockTransport` 单测：签名可验、重试次数、熔断路径、异常不外抛 |
+| 5 | 事件目录 + dispatcher + `AmbyFormatter` + 签名 + 重试 + 环形缓冲；`BUILTIN_EGRESS_SERVICES` 登记 `webhook` | `httpx.MockTransport` 单测：签名可验、重试次数、熔断路径、异常不外抛 |
 | 6 | `playstate.py` 8 处埋点（handler 注入 `RequestIdentity`），commit 后 emit | `tests/jellyfin/test_http_flow.py` 扩展：完整播放/收藏流断言各事件的产生与去重 |
 | 7 | 管理 API 5 个接口 | 路由测试：打码、一次性明文、测试发送、目录下发 |
 | 8 | 前端 `webhook-section.tsx` + 分区注册 | `pnpm web:lint` + `pnpm web:typecheck` |
@@ -482,12 +482,12 @@ emit 一行」的扩展承诺；产生点与通知事件调用相邻。
 
 | 设计章节 | 实现落点 |
 | --- | --- |
-| §1.3 统一信封 | `src/movieclaw_events/__init__.py`（OutboundEvent + 自实现 ULID） |
-| §1.4 播放/收藏 builder | `src/movieclaw_playback/events.py`；`state.py` 的 `record_playback_progress` 返回值扩展为 `(row, newly_played)`、`record_playback_start` 返回状态行 |
-| §1.2 埋点 | `src/movieclaw_jellyfin/routes/playstate.py`（8 处，handler 注入 `RequestIdentity`） |
-| §4.1 配置域 | `src/movieclaw_api/settings/webhook.py`（namespace `webhook`，endpoint secret 由模型校验/序列化钩子逐项加解密） |
-| §1.1 事件目录 / §5 投递器 | `src/movieclaw_api/services/webhook/`（catalog / formatter / dispatcher / deliveries） |
-| §4.2 管理 API | `src/movieclaw_api/api/routes/webhook.py` + `services/webhook_config.py` |
+| §1.3 统一信封 | `src/amby_events/__init__.py`（OutboundEvent + 自实现 ULID） |
+| §1.4 播放/收藏 builder | `src/amby_playback/events.py`；`state.py` 的 `record_playback_progress` 返回值扩展为 `(row, newly_played)`、`record_playback_start` 返回状态行 |
+| §1.2 埋点 | `src/amby_jellyfin/routes/playstate.py`（8 处，handler 注入 `RequestIdentity`） |
+| §4.1 配置域 | `src/amby_api/settings/webhook.py`（namespace `webhook`，endpoint secret 由模型校验/序列化钩子逐项加解密） |
+| §1.1 事件目录 / §5 投递器 | `src/amby_api/services/webhook/`（catalog / formatter / dispatcher / deliveries） |
+| §4.2 管理 API | `src/amby_api/api/routes/webhook.py` + `services/webhook_config.py` |
 | §4.3 设置页 | `apps/web/components/webhook-section.tsx` + `lib/api/webhook.ts`（P1 编辑卡中 jellyfin 格式禁用，注明「即将支持」） |
 | 出站服务标签 | `settings/network.py` `BUILTIN_EGRESS_SERVICES` 新增 `webhook` |
 | §3.4 Handlebars 渲染器（P2） | `services/webhook/handlebars.py`（变量 + 5 个官方助手 + `{{else}}` + 空白控制；未知语法中文报错进投递记录） |
@@ -499,7 +499,7 @@ emit 一行」的扩展承诺；产生点与通知事件调用相邻。
 ## 附录 A：消费端对接示例（自有协议）
 
 **校验签名（Python）**——对收到的原始请求体字节重算 HMAC 并与
-`X-MovieClaw-Signature` 比对：
+`X-Amby-Signature` 比对：
 
 ```python
 import hashlib, hmac
@@ -513,10 +513,10 @@ def verify(body: bytes, signature_header: str, secret: str) -> bool:
 
 ```yaml
 automation:
-  - alias: "MovieClaw 看完通知"
+  - alias: "Amby 看完通知"
     trigger:
       - platform: webhook
-        webhook_id: movieclaw            # endpoint URL 填 http://<HA>:8123/api/webhook/movieclaw
+        webhook_id: amby            # endpoint URL 填 http://<HA>:8123/api/webhook/amby
         allowed_methods: [POST]
         local_only: true
     condition:
@@ -532,5 +532,5 @@ automation:
             {% endif %}
 ```
 
-消费端务必按 `X-MovieClaw-Delivery`（= `event_id`）幂等去重：投递重试会带来
+消费端务必按 `X-Amby-Delivery`（= `event_id`）幂等去重：投递重试会带来
 重复请求，且事件到达顺序不保证。

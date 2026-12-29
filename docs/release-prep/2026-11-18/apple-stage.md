@@ -3,7 +3,7 @@
 ## Scope and baseline evidence
 
 - Server prerequisite verified: v0.51.0, SHA `395373eb3c79058ee8ce1b2077850b3c4c84ea5c`, release run `44211125388` success, published release `449383201`.
-- ASC queried on 2026-11-18 through the existing local Python helper and official API, selecting bundle ID `io.movieclaw.app`, app `6816792312`.
+- ASC queried on 2026-11-18 through the existing local Python helper and official API, selecting bundle ID `io.amby.app`, app `6816792312`.
 - Latest uploaded builds (complete 50-record result, no next page):
 
 | Platform | Version / build | ASC build ID | Processing / internal state |

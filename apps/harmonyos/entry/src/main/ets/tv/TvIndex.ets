@@ -70,7 +70,7 @@ struct TvIndex {
             .width(42)
             .height(42)
             .color(TvColors.textMuted)
-          Text('MovieClaw')
+          Text('Amby')
             .fontSize(TvType.footnote)
             .fontColor(TvColors.textFaint)
         }
@@ -240,7 +240,7 @@ struct TvIndex {
     }
     this.exitAsking = true;
     this.getUIContext().showAlertDialog({
-      title: '退出 MovieClaw',
+      title: '退出 Amby',
       message: '确定要退出应用吗？',
       autoCancel: true,
       onWillDismiss: (): void => {

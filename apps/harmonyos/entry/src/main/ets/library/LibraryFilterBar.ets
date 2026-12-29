@@ -2,7 +2,7 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { CollectionView, FacetValueView, LibraryFacetsView, LibraryRelaxView, RelaxSuggestionView } from '../api/Models';
 import { JsonValue } from '../api/JsonValue';
 import { LibraryFilter, facetLabel, facetPool, fetchWallFacets, fetchWallRelax } from './LibraryWall';
@@ -74,7 +74,7 @@ export struct LibraryFilterBar {
       // 静止态不为用户还没表达的意图付网络开销
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -649,7 +649,7 @@ export struct LibraryFilterEmptyState {
   }
 
   private async loadRelax(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

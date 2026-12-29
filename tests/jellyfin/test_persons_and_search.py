@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import jf_login
-from movieclaw_jellyfin.ids import item_guid, library_guid
+from amby_jellyfin.ids import item_guid, library_guid
 
 
 class TestPersons:

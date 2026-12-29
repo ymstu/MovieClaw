@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
-const trashDirName = ".movieclaw-trash"
+const trashDirName = ".amby-trash"
 const trashRetention = 7 * 24 * time.Hour
 
 type libraryFileRow struct {

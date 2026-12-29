@@ -1,9 +1,9 @@
-# MovieClaw（浏览器扩展）
+# Amby（浏览器扩展）
 
-配套 MovieClaw 主程序使用的极简 Chrome 扩展。核心作用：读取你正在浏览的站点的
+配套 Amby 主程序使用的极简 Chrome 扩展。核心作用：读取你正在浏览的站点的
 Cookie（含 httpOnly 会话 Cookie），用于主程序的站点模拟访问。
 
-> 普通用户无需从源码构建：在 MovieClaw 后台「设置 → 资源站点 → 浏览器扩展」页可直接下载
+> 普通用户无需从源码构建：在 Amby 后台「设置 → 资源站点 → 浏览器扩展」页可直接下载
 > 扩展安装包（zip），解压后按页面指引加载即可。后台页面会自动检测扩展是否已安装
 > （原理：manifest 固定了公钥 `key`，扩展 ID 恒定，Web 端探测其标记文件）。
 
@@ -44,7 +44,7 @@ pnpm ext:publish  # Chrome / Firefox 两份 zip 都发布到 apps/web/public/ext
 
 Chrome 包不能装进 Firefox（会提示「附加组件已损坏」）：它没有 Firefox MV3 必需的
 `browser_specific_settings.gecko.id`，后台也是 Firefox 不支持的 `service_worker`。
-请使用 `pnpm ext:zip:firefox` 产出的 `*-firefox.zip`（后台下载名 `movieclaw-extension-firefox.zip`）：
+请使用 `pnpm ext:zip:firefox` 产出的 `*-firefox.zip`（后台下载名 `amby-extension-firefox.zip`）：
 
 - 正式版 Firefox：`about:debugging` →「此 Firefox」→「临时载入附加组件」选择该 zip；重启后失效。
 - 开发者版 / Nightly / ESR：`about:config` 设 `xpinstall.signatures.required=false`，
@@ -63,11 +63,11 @@ Chrome 包不能装进 Firefox（会提示「附加组件已损坏」）：它�
 
 ## 后端同步
 
-1. 在 MovieClaw 后台「设置 → 资源站点 → 浏览器扩展」生成同步令牌（或 `POST /api/v1/extension/token`）。
+1. 在 Amby 后台「设置 → 资源站点 → 浏览器扩展」生成同步令牌（或 `POST /api/v1/extension/token`）。
 2. 弹窗顶栏齿轮 → 设置视图，填入后端地址与令牌，「测试连接」→「保存」（保存时一次性申请后端地址访问权限）。
 3. 在受支持且已登录的站点页面点扩展图标 →（首次）授权本站 →「立即同步」。
 
-后端接口一览（详见 `src/movieclaw_api/api/routes/extension.py`）：
+后端接口一览（详见 `src/amby_api/api/routes/extension.py`）：
 
 - `POST /api/v1/extension/cookies` —— 推送某域名 Cookie（需令牌）
 - `GET  /api/v1/extension/sites` —— 支持 cookie 同步的站点及状态（需令牌）
@@ -103,6 +103,6 @@ Firefox 容器标签页（Multi-Account Containers）的 Cookie 在独立 cookie
 ## 路线图
 
 - [x] 本地读取当前站点 Cookie。
-- [x] 与 MovieClaw 后端通信，一键同步 Cookie（令牌鉴权 + 域名映射 + 自动验证）。
+- [x] 与 Amby 后端通信，一键同步 Cookie（令牌鉴权 + 域名映射 + 自动验证）。
 - [x] 后台自动同步 —— 全局开关 + `chrome.cookies.onChanged` 防抖推送 + 启动/定时兜底。
 - [x] 弹窗内置设置视图 + 顶栏连接状态；每站点只做授权 + 立即同步。

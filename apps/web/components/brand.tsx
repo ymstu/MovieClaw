@@ -1,7 +1,7 @@
 /**
  * Netflix 主题的品牌标识（字标 + 字母标），参照 Netflix 品牌语言设计：
  *
- * - 字标 MOVIECLAW：厚重压缩的大写字母、纯 #e50914、紧字距——轮廓取自系统
+ * - 字标 AMBY：厚重压缩的大写字母、纯 #e50914、紧字距——轮廓取自系统
  *   Impact 字体（与 Netflix 字标同族的「重型压缩无衬线」气质），归一化到
  *   大写高 100 的坐标系后以路径内联，不依赖运行时字体加载。整词「顶线平直、
  *   基线拱起」：字母顶端统一锚在 y=0，按正弦弧逐字母纵向缩放（弧顶在词中央
@@ -36,10 +36,10 @@ const WORDMARK_LETTERS: { d: string; x: number }[] = [
   { x: 545.3, d: "M103 0Q97.2 50 91.5 99Q75.2 97.6 59 96.2Q54.5 73.8 51.1 45.5Q49.6 57.4 43.9 94.9Q27.8 93.6 11.6 92.3Q5.8 45.7 0 0Q12.7 0 25.3 0Q26.6 16.3 27.9 32.7Q29.2 48.5 30.6 64.4Q32.1 39.8 37.8 0Q51.4 0 64.9 0Q65.4 4.3 67.7 32Q69.1 50.4 70.5 69Q72.7 33.8 77.8 0Z" },
 ];
 
-/** MOVIECLAW 字标：viewBox 上留 3 个单位给 O/C 圆弧出挑，左右各留 1.5 气口。 */
-export function MovieclawWordmark({ className }: { className?: string }) {
+/** AMBY 字标：viewBox 上留 3 个单位给 O/C 圆弧出挑，左右各留 1.5 气口。 */
+export function AmbyWordmark({ className }: { className?: string }) {
   return (
-    <svg viewBox="-1.5 -3 651.3 104" className={className} role="img" aria-label="MovieClaw" fill="#e50914">
+    <svg viewBox="-1.5 -3 651.3 104" className={className} role="img" aria-label="Amby" fill="#e50914">
       {WORDMARK_LETTERS.map((l) => (
         <path key={l.x} d={l.d} transform={`translate(${l.x} 0)`} />
       ))}
@@ -58,9 +58,9 @@ export function MovieclawWordmark({ className }: { className?: string }) {
  * 落影形状沿斜边方向延长到黑渐变自然归零处（渐变轴垂直于斜边，12 个单位
  * 衰尽），楔形所有边界都落在零透明度等值线上，因此没有任何可见切边。
  */
-export function MovieclawMark({ className }: { className?: string }) {
+export function AmbyMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 110 160" className={className} role="img" aria-label="MovieClaw">
+    <svg viewBox="0 0 110 160" className={className} role="img" aria-label="Amby">
       <defs>
         {/* 侧条圆柱渐变：顶部压暗、底部提亮，模拟丝带受光的纵向明暗 */}
         <linearGradient id="mc-m-bar" x1="0" y1="0" x2="0" y2="1">

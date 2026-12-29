@@ -2,7 +2,7 @@
 
 A truncated synopsis on a detail page can now take focus and open a full-screen reading view. This release also keeps PGS image subtitles local when the playback path can display them. The Android TV interface remains Chinese.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.7.3. Install from https://movieclaw.io/download/androidtv.apk
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.7.3. Install from https://amby.io/download/androidtv.apk
 
 ### Highlights
 
@@ -16,7 +16,7 @@ Long-press an episode and choose **完整简介** to read past its four-line pre
 
 - **PGS subtitles stay local when possible**: Direct files and Blu-ray clips keep their original video while the player draws PGS subtitles. If the current path cannot display one, the subtitle menu offers explicit server burn-in and explains that it is slower and reduces picture quality.
 
-Thanks to @jasonhorga. Full changes: [androidtv-v0.7.3 → androidtv-v0.7.4](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.7.3...androidtv-v0.7.4).
+Thanks to @jasonhorga. Full changes: [androidtv-v0.7.3 → androidtv-v0.7.4](https://github.com/amby/Amby/compare/androidtv-v0.7.3...androidtv-v0.7.4).
 
 ---
 
@@ -26,7 +26,7 @@ Thanks to @jasonhorga. Full changes: [androidtv-v0.7.3 → androidtv-v0.7.4](htt
 
 详情页里被截断的简介现在可以接住焦点，并打开全屏阅读页。这一版也会在播放通路支持时由播放器本地显示 PGS 图形字幕。Android TV 界面仍是中文。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.7.3 相同。从 https://movieclaw.io/download/androidtv.apk 安装。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.7.3 相同。从 https://amby.io/download/androidtv.apk 安装。
 
 ### 本版亮点
 
@@ -40,4 +40,4 @@ Thanks to @jasonhorga. Full changes: [androidtv-v0.7.3 → androidtv-v0.7.4](htt
 
 - **能本地显示的 PGS 字幕不再转码**：直放文件和蓝光片段会保留原画面，由播放器绘制 PGS。当前通路显示不了时，字幕菜单会明确提供服务端压制，并说明速度更慢、画质会降低。
 
-感谢 @jasonhorga。完整改动：[androidtv-v0.7.3 → androidtv-v0.7.4](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.7.3...androidtv-v0.7.4)。
+感谢 @jasonhorga。完整改动：[androidtv-v0.7.3 → androidtv-v0.7.4](https://github.com/amby/Amby/compare/androidtv-v0.7.3...androidtv-v0.7.4)。

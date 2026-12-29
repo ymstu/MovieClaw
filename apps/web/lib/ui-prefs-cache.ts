@@ -20,7 +20,7 @@ import type { UiPreferences } from "@/lib/api/ui";
  *   - **账号切换时必须清除**，否则共享浏览器上换个账号登录会先闪出上一个人的
  *     导航顺序（清除点与背景缓存一致：登录成功、退出登录、401 跳登录页）。
  */
-export const UI_PREFS_CACHE_KEY = "movieclaw.ui-prefs";
+export const UI_PREFS_CACHE_KEY = "amby.ui-prefs";
 
 /** 读取上次缓存的偏好；无缓存 / 已损坏 / localStorage 不可用时返回 null。
  *  返回值是"生的"，调用方须自行补齐默认值。 */

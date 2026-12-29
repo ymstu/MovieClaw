@@ -9,17 +9,17 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import movieclaw_api.services.library as library_pkg
+import amby_api.services.library as library_pkg
 
 FORBIDDEN_MODULES = (
-    "movieclaw_api.services.subscription",
-    "movieclaw_api.services.download_",
-    "movieclaw_api.services.downloader",
-    "movieclaw_api.services.torrent_submit",
-    "movieclaw_api.services.push",
-    "movieclaw_api.services.acquisition_",
-    "movieclaw_api.services.manual_download",
-    "movieclaw_downloader",
+    "amby_api.services.subscription",
+    "amby_api.services.download_",
+    "amby_api.services.downloader",
+    "amby_api.services.torrent_submit",
+    "amby_api.services.push",
+    "amby_api.services.acquisition_",
+    "amby_api.services.manual_download",
+    "amby_downloader",
 )
 FORBIDDEN_NAMES = {
     "Subscription",

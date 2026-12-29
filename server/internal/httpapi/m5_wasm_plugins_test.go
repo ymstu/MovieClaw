@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/events"
+	"github.com/amby/amby/server/internal/events"
 )
 
 type m5WasmKey struct {
@@ -53,7 +53,7 @@ func m5WasmManifest(id, version string, wasm []byte, perms map[string]any) map[s
 		"api_version": 1,
 		"entrypoint":  "plugin.wasm",
 		"sha256":      hex.EncodeToString(sum[:]),
-		"publisher":   "MovieClaw Tests",
+		"publisher":   "Amby Tests",
 	}
 	if perms != nil {
 		m["permissions"] = perms

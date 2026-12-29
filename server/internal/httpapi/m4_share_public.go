@@ -18,17 +18,17 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (
-	shareCookieName       = "movieclaw_share"
-	shareTokenSalt        = "movieclaw.share.v1"
+	shareCookieName       = "amby_share"
+	shareTokenSalt        = "amby.share.v1"
 	shareVisitorMemberID  = -1
 	shareUnlockCookieTTL  = 7 * 24 * 3600
 	shareMaxSlugLength    = 32

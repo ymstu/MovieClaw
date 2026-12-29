@@ -12,7 +12,7 @@ args.output.parent.mkdir(parents=True, exist_ok=True)
 source = Path(__file__).parent
 with zipfile.ZipFile(args.output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
     for name in (
-        "movieclaw-plugin.toml",
+        "amby-plugin.toml",
         "watch_presence.py",
         "settings.html",
         "settings.js",

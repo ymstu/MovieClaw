@@ -15,11 +15,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n.stored import source_render
-from movieclaw_api.plugins import safe_mode
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.i18n.stored import source_render
+from amby_api.plugins import safe_mode
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 
 class _Settings:
@@ -133,7 +133,7 @@ def test_unreadable_state_counts_as_no_record(tmp_path) -> None:
 
 # ---------------------------------------------------------------------- 端到端
 PLUGIN = """
-from movieclaw_kernel import plugin
+from amby_kernel import plugin
 
 IMPORTED = True
 
@@ -149,7 +149,7 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'safe.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -172,8 +172,8 @@ def data_dir(tmp_path, monkeypatch):
 
 
 def open_notices(client) -> list:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import NoticeStatus, SystemNotice
+    from amby_db.engine import get_database
+    from amby_db.models import NoticeStatus, SystemNotice
 
     async def rows() -> list:
         async with get_database().session() as session:
@@ -192,9 +192,9 @@ def open_notices(client) -> list:
 
 
 def test_safe_mode_skips_local_plugins_until_the_user_exits(data_dir) -> None:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     # 上次启动带着 acme.crashy、10 秒前开始，没稳定也没正常停机（进程被它拖垮了）
     write_state(data_dir, {"pending": {"started_at": time.time() - 10, "plugins": ["acme.crashy"]}})

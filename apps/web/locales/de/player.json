@@ -302,6 +302,6 @@
     "cancel": "Vorbereitung abbrechen",
     "cancelled": "Cloud-Vorbereitung abgebrochen",
     "failed": "Cloud-Ressource konnte nicht vorbereitet werden",
-    "adminRequired": "Diese Cloud-Ressource ist noch nicht bereit. Bitte zuerst als Administrator einmal in MovieClaw abspielen."
+    "adminRequired": "Diese Cloud-Ressource ist noch nicht bereit. Bitte zuerst als Administrator einmal in Amby abspielen."
   }
 }

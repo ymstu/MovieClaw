@@ -18,20 +18,20 @@ import errno
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.api.routes.libraries import (
+from amby_api.api.routes.libraries import (
     preview_transfer,
     transfer_library_item,
 )
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.schemas.library import TransferPayload
-from movieclaw_api.services import jobs
-from movieclaw_api.services.library import acquisition
-from movieclaw_api.services.library import transfer as transfer_svc
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, JobStatus, LibraryFile, MediaItem, RuleSet, Subscription
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.schemas.library import TransferPayload
+from amby_api.services import jobs
+from amby_api.services.library import acquisition
+from amby_api.services.library import transfer as transfer_svc
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, JobStatus, LibraryFile, MediaItem, RuleSet, Subscription
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -55,7 +55,7 @@ def _no_media_server_notify(monkeypatch):
         return None
 
     monkeypatch.setattr(
-        "movieclaw_api.services.media_server_notify.notify_media_server_refresh", _noop
+        "amby_api.services.media_server_notify.notify_media_server_refresh", _noop
     )
 
 
@@ -318,8 +318,8 @@ async def _setup_video(db, tmp_path):
     另一段互不相干的录像——本地内容库一文件一条目，这个目录不是谁的条目
     目录。目标库也有一个同名的 ``2024旅行/``（换库不换分组习惯，很常见）。
     """
-    from movieclaw_api.services.library.local_identity import local_external_id
-    from movieclaw_media.models import MediaKind
+    from amby_api.services.library.local_identity import local_external_id
+    from amby_media.models import MediaKind
 
     source_root = tmp_path / "media" / "家庭A"
     target_root = tmp_path / "media" / "家庭B"
@@ -411,8 +411,8 @@ async def test_video_library_transfer_reanchors_local_identity(db, tmp_path) -> 
     条目（一张卡片下面躺着两个库里两段不相干的视频），刮削归属也还指着一个
     已经不存放它的库。
     """
-    from movieclaw_api.services.library.local_identity import local_external_id
-    from movieclaw_media.models import MediaKind
+    from amby_api.services.library.local_identity import local_external_id
+    from amby_media.models import MediaKind
 
     source_id, target_id, item_id, source_root, target_root = await _setup_video(db, tmp_path)
     async with get_database().session() as session:
@@ -447,7 +447,7 @@ async def test_transfer_carries_in_place_trashed_file(db, tmp_path) -> None:
     的无台账文件会被扫描重新收编（证伪版本借转移复活，回收机制的红线）。"""
     from sqlmodel import select
 
-    from movieclaw_db.models import FileState, utcnow
+    from amby_db.models import FileState, utcnow
 
     source_id, target_id, item_id, entry, target_root = await _setup(db, tmp_path)
     old_version = entry / "Season 01" / "旧版本.S01E01.mkv"

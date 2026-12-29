@@ -11,18 +11,18 @@ import time
 import zipfile
 from pathlib import Path
 
-BUNDLE = "io.movieclaw.HUAWEI"
-ASSET = "MovieClaw-HarmonyOS.hap"
+BUNDLE = "io.amby.HUAWEI"
+ASSET = "Amby-HarmonyOS.hap"
 
 
 def inspect(hap):
     with zipfile.ZipFile(hap) as archive:
         app = json.loads(archive.read("module.json"))["app"]
         if app.get("bundleName") != BUNDLE:
-            raise ValueError("HAP bundleName does not match MovieClaw")
+            raise ValueError("HAP bundleName does not match Amby")
         if app.get("debug") is not False or app.get("buildMode") != "release":
             raise ValueError("A debug HAP cannot be published")
-        for name in ("movieclaw_mpv", "mpv", "movieclaw_z"):
+        for name in ("amby_mpv", "mpv", "amby_z"):
             if f"libs/arm64-v8a/lib{name}.so" not in archive.namelist():
                 raise ValueError(f"Missing ARM64 player library: {name}")
         return app

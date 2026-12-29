@@ -27,7 +27,7 @@ func newM5FakePushRelay(t *testing.T, token string, handler func(messages []map[
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"protocol":1,"software":"mcpush-relay/1.2","aud":"mcpush","topics":["io.movieclaw.app"],"environments":["production","development"],"types":{"alert":{},"background":{}},"auth":{"mode":"static"},"max_batch":100,"limits":{"day":1000}}`))
+		_, _ = w.Write([]byte(`{"protocol":1,"software":"mcpush-relay/1.2","aud":"mcpush","topics":["io.amby.app"],"environments":["production","development"],"types":{"alert":{},"background":{}},"auth":{"mode":"static"},"max_batch":100,"limits":{"day":1000}}`))
 	})
 	mux.HandleFunc("/v1/push", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -118,7 +118,7 @@ func registerM5AlertDevice(t *testing.T, app *App, memberID int64, name, session
 	t.Helper()
 	deviceID, _ := insertPushDevice(t, app, memberID, "ios", name, sessionToken, false)
 	keyB64 := pushB64URL(bytes.Repeat([]byte{7}, 32))
-	body := fmt.Sprintf(`{"permission":"authorized","stream":false,"token":"%s","topic":"io.movieclaw.app","environment":"production","types":["alert"],"key_id":"ABCDEF12345","key":"%s"}`, pushToken, keyB64)
+	body := fmt.Sprintf(`{"permission":"authorized","stream":false,"token":"%s","topic":"io.amby.app","environment":"production","types":["alert"],"key_id":"ABCDEF12345","key":"%s"}`, pushToken, keyB64)
 	rec := doRequest(t, app, http.MethodPut, "/api/v1/push/me/registration", body, bearerHeader(sessionToken))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("register push status=%d body=%s", rec.Code, rec.Body.String())
@@ -522,7 +522,7 @@ func TestPushDispatcherHandlesResultCodesAndRetryExhaustion(t *testing.T) {
 
 func TestPushBuildMessageLevelsAndCollapse(t *testing.T) {
 	relevance := 1.5
-	msg := pushBuildMessage("tok", "io.movieclaw.app", "production", "sealed", "collapse-1", "passive", &relevance)
+	msg := pushBuildMessage("tok", "io.amby.app", "production", "sealed", "collapse-1", "passive", &relevance)
 	aps := msg["aps"].(map[string]any)
 	if _, ok := aps["sound"]; ok {
 		t.Fatalf("passive message should not have sound: %v", aps)
@@ -533,7 +533,7 @@ func TestPushBuildMessageLevelsAndCollapse(t *testing.T) {
 	if msg["collapse_id"] != "collapse-1" {
 		t.Fatalf("collapse_id=%v", msg["collapse_id"])
 	}
-	active := pushBuildMessage("tok", "io.movieclaw.app", "production", "sealed", "", "active", nil)
+	active := pushBuildMessage("tok", "io.amby.app", "production", "sealed", "", "active", nil)
 	if active["aps"].(map[string]any)["sound"] != "default" {
 		t.Fatalf("active aps=%v", active["aps"])
 	}

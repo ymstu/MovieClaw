@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func insertPlaybackLog(t *testing.T, app *App, memberID, itemID int64, kind, title string, season, episode int, started, lastSeen time.Time, ended *time.Time, watched, startPos, endPos int64, completed bool, client, deviceName string) int64 {
@@ -134,7 +134,7 @@ func TestPlaybackHistoryListPaginationVisibilityAndFallback(t *testing.T) {
 		activeStarted, now.Add(-10*time.Second), nil, 222_222, 0, 1_000_000, false, "Infuse", "TV")
 	memberStarted := now.Add(-4 * time.Hour)
 	insertPlaybackLog(t, app, 1, 1, "movie", "某电影", 0, 0,
-		memberStarted, now, ptrTime(now), 333_333, 0, 1_000_000, false, "MovieClaw Web", "Safari")
+		memberStarted, now, ptrTime(now), 333_333, 0, 1_000_000, false, "Amby Web", "Safari")
 
 	rec = doRequest(t, app, http.MethodGet, "/api/v1/playback/history?limit=200", "", nil, admin...)
 	if rec.Code != http.StatusOK {

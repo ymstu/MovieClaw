@@ -12,7 +12,7 @@ import { changeSmartWait, getSmartMemory, updateSmartMemory, type SubscriptionDe
 import { usePermissions } from "@/lib/permissions";
 import { smartWantedPresentation } from "@/lib/subscription-ui";
 
-const RAW_REQUESTED = "movieclaw:smart-raw-requested";
+const RAW_REQUESTED = "amby:smart-raw-requested";
 const AWAITING = ["awaiting_subtitles", "deadline_awaiting_subtitles"];
 
 function localTime(value: string, locale: AppLocale) {

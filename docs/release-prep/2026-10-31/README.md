@@ -20,7 +20,7 @@ Apple 三端共用 `MARKETING_VERSION`，所以工程里的版本号是 0.12.2�
 | 产品 | 上次 tag | 代码里现在的版本 | 原因 |
 |---|---|---|---|
 | Mac | `macos-v0.12.1` | 随工程变为 0.12.2，但不打 tag | 只有共用字符串表里播出日历的词条。Mac 界面没有播出日历。 |
-| Apple TV | `tvos-v0.12.1` | 同上 | 同上。`MovieClawTV` 没有新界面。 |
+| Apple TV | `tvos-v0.12.1` | 同上 | 同上。`AmbyTV` 没有新界面。 |
 | Windows | `windows-v0.1.2` | 仍是 0.1.2 | 只有 `Cargo.lock` 里 rustls 的锁文件。没有界面变化。 |
 | Mac 转码器 | `transcoder-v0.33.1` | 0.33.1 | 0 个文件。握手协议仍是 1。 |
 | 鸿蒙 | 无 | 1.0.0 / versionCode 1000000 | 没有可用的发布工作流配置。这一轮不首发。 |

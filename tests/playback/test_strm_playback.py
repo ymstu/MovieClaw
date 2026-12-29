@@ -16,18 +16,18 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services import media_extract
-from movieclaw_api.services.media_probe import probe_media
-from movieclaw_api.services.playback import strm_probe
-from movieclaw_api.services.playback.session import TranscodeSession, TranscodeSessionManager
-from movieclaw_api.services.playback.strm_probe import ensure_strm_spec, strm_container
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, FileState, LibraryFile
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
-from movieclaw_playback.keyframes import read_keyframe_index
-from movieclaw_playback.remote_range import RemoteRangeFile
-from movieclaw_playback.streaming import (
+from amby_api.services import media_extract
+from amby_api.services.media_probe import probe_media
+from amby_api.services.playback import strm_probe
+from amby_api.services.playback.session import TranscodeSession, TranscodeSessionManager
+from amby_api.services.playback.strm_probe import ensure_strm_spec, strm_container
+from amby_db.engine import get_database
+from amby_db.models import FileSource, FileState, LibraryFile
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.keyframes import read_keyframe_index
+from amby_playback.remote_range import RemoteRangeFile
+from amby_playback.streaming import (
     STRM_PROTOCOL_WHITELIST,
     media_input,
     resolve_strm,

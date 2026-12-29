@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/cli/internal/spec"
+	"github.com/amby/amby/cli/internal/spec"
 	"github.com/spf13/cobra"
 )
 
@@ -66,7 +66,7 @@ func Build(root *cobra.Command, doc spec.Spec) error {
 // groupAnnotation 标记「自动补出的中间组」。cobra 里组和命令是同一个类型，
 // 没有这个标记就分不清 `mclaw dl limits`（真命令，也带子命令）和
 // `mclaw dl`（纯粹的分组）。
-const groupAnnotation = "movieclaw.group"
+const groupAnnotation = "amby.group"
 
 // IsGroupOnly 判断一条命令是不是纯分组（自身不可调用）。
 func IsGroupOnly(cmd *cobra.Command) bool {

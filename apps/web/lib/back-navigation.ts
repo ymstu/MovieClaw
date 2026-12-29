@@ -5,7 +5,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
 /** Safari 尚未提供 Navigation API，用会话标记补足「本标签页发生过站内跳转」的判断。 */
-const INTERNAL_NAVIGATION_KEY = "movieclaw.internal-navigation";
+const INTERNAL_NAVIGATION_KEY = "amby.internal-navigation";
 
 interface NavigationEntryLike {
   index: number;

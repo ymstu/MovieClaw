@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/cli/internal/spec"
+	"github.com/amby/amby/cli/internal/spec"
 	"github.com/spf13/cobra"
 )
 

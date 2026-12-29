@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.import_watch_config import ImportWatchConfigService
-from movieclaw_api.services.library.routing import resolve_save_path
-from movieclaw_api.services.subscription.dispatch import preview_dispatch_route
-from movieclaw_api.services.subscription.health import pipeline_health
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_api.services.import_watch_config import ImportWatchConfigService
+from amby_api.services.library.routing import resolve_save_path
+from amby_api.services.subscription.dispatch import preview_dispatch_route
+from amby_api.services.subscription.health import pipeline_health
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -133,8 +133,8 @@ async def test_preview_entry_dir_follows_naming_template(db, tmp_path, monkeypat
     都自己拼 ``${title} (${year})``，用户一改模板预览就与真实落点对不上。
     改成后端下发 entry_dir 后，这里断言"改模板 → 预览跟着变"。
     """
-    from movieclaw_api.services import scrape_config
-    from movieclaw_api.settings.metadata import MetadataScrapeSetting
+    from amby_api.services import scrape_config
+    from amby_api.settings.metadata import MetadataScrapeSetting
 
     root = tmp_path / "movies"
     root.mkdir()
@@ -165,9 +165,9 @@ async def test_preview_entry_dir_prefers_persisted_item(db, tmp_path, monkeypatc
     手动下载弹窗传的是种子识别出来的标题，真实投递却是按 TMDB 身份建档后
     推导目录的——两者不一致时以条目为准，预览才等于真实落点。
     """
-    from movieclaw_api.services import scrape_config
-    from movieclaw_api.settings.metadata import MetadataScrapeSetting
-    from movieclaw_db.models import MediaItem
+    from amby_api.services import scrape_config
+    from amby_api.settings.metadata import MetadataScrapeSetting
+    from amby_db.models import MediaItem
 
     root = tmp_path / "movies"
     root.mkdir()

@@ -14,8 +14,8 @@ client = activity.client
 async def test_statistics_keep_counts_and_reader_independent_client_groups(
     client, named_like_fallback
 ):
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import PlaybackLog, PlaybackMetric, utcnow
+    from amby_db.engine import get_database
+    from amby_db.models import PlaybackLog, PlaybackMetric, utcnow
 
     movie_id, _ = await activity._seed_movie_in_library(
         title="原始作品", tmdb_id=881122, library_name="原始库"

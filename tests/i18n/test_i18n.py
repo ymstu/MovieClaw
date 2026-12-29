@@ -9,11 +9,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from movieclaw_api.exceptions import AppException, BadRequestException
-from movieclaw_api.handlers import register_exception_handlers
-from movieclaw_api.i18n import current_locale, negotiate, render, t, use_locale
-from movieclaw_api.i18n.format import absolute_time, month_day
-from movieclaw_api.i18n.middleware import LocaleMiddleware
+from amby_api.exceptions import AppException, BadRequestException
+from amby_api.handlers import register_exception_handlers
+from amby_api.i18n import current_locale, negotiate, render, t, use_locale
+from amby_api.i18n.format import absolute_time, month_day
+from amby_api.i18n.middleware import LocaleMiddleware
 
 CASES = json.loads(Path(__file__).with_name("negotiation.json").read_text())
 
@@ -134,7 +134,7 @@ async def test_context_reset_and_concurrent_requests():
 
 
 def test_legacy_fixed_messages_require_equal_english_translations(monkeypatch):
-    from movieclaw_api.i18n import stored
+    from amby_api.i18n import stored
 
     catalogs = {
         "zh-Hans": {

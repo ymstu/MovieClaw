@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# movieclaw 本地开发一键启动脚本
+# amby 本地开发一键启动脚本
 #
 # 用法：
 #   ./scripts/dev.sh          # 同时启动后端 (FastAPI) 和前端 (Next.js)
@@ -160,8 +160,8 @@ if [[ "$MODE" != "web" ]]; then
     # 注意：中文字符串内的变量必须用 ${} 花括号，macOS 自带的 bash 3.2
     # 解析多字节字符有 bug，$VAR 后面直接跟全角符号会把变量名解析错
     info "启动后端 FastAPI（端口 ${API_PORT}，代码改动自动重载）..."
-    # movieclaw-api 入口会读取 .env 中的 APP_HOST/APP_PORT/APP_RELOAD 配置
-    run_with_prefix api "$C_API" .venv/bin/movieclaw-api &
+    # amby-api 入口会读取 .env 中的 APP_HOST/APP_PORT/APP_RELOAD 配置
+    run_with_prefix api "$C_API" .venv/bin/amby-api &
     wait_and_print_urls "$API_PORT" &
 fi
 

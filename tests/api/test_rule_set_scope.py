@@ -18,17 +18,17 @@ import pytest_asyncio
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.library.routing import RoutingFacts
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.rule_sets import RuleSetService, scope_matches, validate_scope
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import SubscriptionActivity
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services.library.routing import RoutingFacts
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.rule_sets import RuleSetService, scope_matches, validate_scope
+from amby_api.services.subscription import SubscriptionService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import SubscriptionActivity
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _MOVIE = {"field": "kind", "op": "any_of", "values": ["movie"]}
 _TV = {"field": "kind", "op": "any_of", "values": ["tv"]}
@@ -247,7 +247,7 @@ async def test_explicit_rule_set_wins_over_scope(db) -> None:
 
 async def test_dispatch_preview_reports_picked_rule_set(db) -> None:
     """订阅弹窗与「模拟一单」的预检带出自动选组结论（与库路由同一时机）。"""
-    from movieclaw_api.services.subscription import preview_dispatch_route
+    from amby_api.services.subscription import preview_dispatch_route
 
     async with db.session() as session:
         rules = RuleSetService(session)
@@ -276,9 +276,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")

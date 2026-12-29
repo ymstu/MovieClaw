@@ -7,10 +7,10 @@ import time
 
 import pytest
 
-from movieclaw_api.services.reels import feed, segments
-from movieclaw_api.services.reels.feed import ReelCandidate, choose_file
-from movieclaw_api.services.reels.segments import ReelSegment
-from movieclaw_db.models import LibraryFile
+from amby_api.services.reels import feed, segments
+from amby_api.services.reels.feed import ReelCandidate, choose_file
+from amby_api.services.reels.segments import ReelSegment
+from amby_db.models import LibraryFile
 
 
 def _file(
@@ -161,7 +161,7 @@ def test_few_votes_are_pulled_toward_the_pool_mean():
 
 
 def _sized(item_id: int, megabytes: float) -> ReelCandidate:
-    from movieclaw_api.services.reels.picker import ByteRange
+    from amby_api.services.reels.picker import ByteRange
 
     size = int(megabytes * (1 << 20))
     segment = ReelSegment(item_id, 0, 45_000, "bitrate", 1.0, (ByteRange(0, size, "start"),), None)

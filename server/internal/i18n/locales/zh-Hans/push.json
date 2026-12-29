@@ -2,7 +2,7 @@
   "relay": {
     "scheme": "中继地址要以 http:// 或 https:// 开头",
     "query": "中继地址不能带 ? 或 # 后面的部分",
-    "invalidInfo": "不是 MovieClaw 推送中继（/v1/info 的格式不对）",
+    "invalidInfo": "不是 Amby 推送中继（/v1/info 的格式不对）",
     "network": "中继{reason}",
     "response": "中继返回 {reason}",
     "notJson": "中继的响应不是 JSON",

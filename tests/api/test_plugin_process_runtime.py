@@ -18,19 +18,19 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api import hooks
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events, plugin_runtime
-from movieclaw_api.services.plugin_isolation import isolation
+from amby_api import hooks
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events, plugin_runtime
+from amby_api.services.plugin_isolation import isolation
 
 PLUGIN = """
 import os
 
 from pydantic import BaseModel
 
-from movieclaw_api import hooks
-from movieclaw_sdk import plugin
+from amby_api import hooks
+from amby_sdk import plugin
 
 
 class Config(BaseModel):
@@ -70,8 +70,8 @@ async def apply(ctx) -> None:
 
 
 DRIVE_PLUGIN = """
-from movieclaw_sdk import plugin
-from movieclaw_sdk import drives as dv
+from amby_sdk import plugin
+from amby_sdk import drives as dv
 
 
 class Backend(dv.DriveBackend):
@@ -109,7 +109,7 @@ def app_client(tmp_path, monkeypatch, request):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'proc.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("MASTER_KEY", "must-not-leak")
     monkeypatch.setattr(plugin_runtime, "BACKOFF_MAX", 0.2)
@@ -137,7 +137,7 @@ def app_client(tmp_path, monkeypatch, request):
         cache_dir.parent.mkdir(parents=True)
         # An occupied path fails consistently, including when CI runs as root.
         cache_dir.touch()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as client:
@@ -237,7 +237,7 @@ def test_process_plugin_startup_failure_marks_the_entry_failed(tmp_path, monkeyp
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'bad.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -245,7 +245,7 @@ def test_process_plugin_startup_failure_marks_the_entry_failed(tmp_path, monkeyp
     (tmp_path / "plugins" / "broken.py").write_text(
         textwrap.dedent(
             """
-            from movieclaw_sdk import plugin
+            from amby_sdk import plugin
 
             @plugin("acme.broken", title="起不来")
             async def apply(ctx) -> None:
@@ -257,7 +257,7 @@ def test_process_plugin_startup_failure_marks_the_entry_failed(tmp_path, monkeyp
     (tmp_path / "plugins.yaml").write_text(
         "- id: acme.broken\n  local: true\n  runtime: process\n", encoding="utf-8"
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     try:
@@ -274,8 +274,8 @@ def test_process_plugin_startup_failure_marks_the_entry_failed(tmp_path, monkeyp
 QUIET_PLUGIN = """
 import asyncio
 
-from movieclaw_api.plugins.keys import PLUGIN_DATA
-from movieclaw_sdk import plugin
+from amby_api.plugins.keys import PLUGIN_DATA
+from amby_sdk import plugin
 
 
 @plugin("acme.quiet", title="只跑后台任务", inject=(PLUGIN_DATA,))
@@ -299,13 +299,13 @@ def test_plugins_without_exports_do_not_serve_and_dispose_on_sigterm(tmp_path, m
     """没有导出的插件不起服务；卸载是 SIGTERM，插件的清理照常执行（plugin-ipc-http.md §4.1）。"""
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import PluginData
+    from amby_db.engine import get_database
+    from amby_db.models import PluginData
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'quiet.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -315,7 +315,7 @@ def test_plugins_without_exports_do_not_serve_and_dispose_on_sigterm(tmp_path, m
         "- id: acme.quiet\n  local: true\n  module: acme_quiet\n  runtime: process\n",
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
 
@@ -344,7 +344,7 @@ def test_crash_loop_stops_restarting_and_reports(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'loop.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(plugin_runtime, "BACKOFF_MAX", 0.05)
     get_settings.cache_clear()
@@ -356,7 +356,7 @@ def test_crash_loop_stops_restarting_and_reports(tmp_path, monkeypatch) -> None:
             import asyncio
             import os
 
-            from movieclaw_sdk import plugin
+            from amby_sdk import plugin
 
             @plugin("acme.flaky", title="一跑就崩")
             async def apply(ctx) -> None:
@@ -372,7 +372,7 @@ def test_crash_loop_stops_restarting_and_reports(tmp_path, monkeypatch) -> None:
     (tmp_path / "plugins.yaml").write_text(
         "- id: acme.flaky\n  local: true\n  runtime: process\n", encoding="utf-8"
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     try:
@@ -395,10 +395,10 @@ JOBS_PLUGIN = """
 import os
 from pathlib import Path
 
-from movieclaw_api.pipeline import INGEST_STEPS, IngestStep
-from movieclaw_api.plugins.keys import SITE_DATA_PACKS
-from movieclaw_api.services.jobs import JOB_HANDLERS, JobBlocked, RegisteredJobHandler
-from movieclaw_sdk import plugin
+from amby_api.pipeline import INGEST_STEPS, IngestStep
+from amby_api.plugins.keys import SITE_DATA_PACKS
+from amby_api.services.jobs import JOB_HANDLERS, JobBlocked, RegisteredJobHandler
+from amby_sdk import plugin
 
 
 @plugin("acme.jobs", title="任务插件")
@@ -424,17 +424,17 @@ async def apply(ctx) -> None:
 def test_process_plugin_contributes_job_handlers_steps_and_site_packs(tmp_path, monkeypatch):
     from sqlmodel import select
 
-    from movieclaw_api import pipeline
-    from movieclaw_api.services import jobs
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Job, JobEvent, JobStatus
-    from movieclaw_tracker import get_site_config, load_all_sites
-    from movieclaw_tracker.exceptions import SiteNotFoundError
+    from amby_api import pipeline
+    from amby_api.services import jobs
+    from amby_db.engine import get_database
+    from amby_db.models import Job, JobEvent, JobStatus
+    from amby_tracker import get_site_config, load_all_sites
+    from amby_tracker.exceptions import SiteNotFoundError
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'jobs.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -450,7 +450,7 @@ def test_process_plugin_contributes_job_handlers_steps_and_site_packs(tmp_path, 
         "- id: acme.jobs\n  local: true\n  module: acme_jobs\n  runtime: process\n",
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
 
@@ -519,8 +519,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field
 
-from movieclaw_api.plugins.keys import PLUGIN_ROUTES
-from movieclaw_sdk import plugin
+from amby_api.plugins.keys import PLUGIN_ROUTES
+from amby_sdk import plugin
 
 
 class Settings(BaseModel):
@@ -566,13 +566,13 @@ async def apply(ctx) -> None:
 
 
 def test_process_plugin_routes_are_proxied_with_host_auth(tmp_path, monkeypatch) -> None:
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.services.auth import Principal
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'web.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(plugin_runtime, "BACKOFF_MAX", 0.2)
     get_settings.cache_clear()
@@ -583,7 +583,7 @@ def test_process_plugin_routes_are_proxied_with_host_auth(tmp_path, monkeypatch)
         "- id: acme.web\n  local: true\n  module: acme_web\n  runtime: process\n",
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     try:
@@ -602,7 +602,7 @@ def test_process_plugin_routes_are_proxied_with_host_auth(tmp_path, monkeypatch)
                 "/api/v1/plugins/acme.web/headers",
                 headers={
                     "Authorization": "Bearer mcp_secret",
-                    "Cookie": "movieclaw_session=secret",
+                    "Cookie": "amby_session=secret",
                     "X-Trace": "1",
                 },
             ).json()
@@ -686,8 +686,8 @@ def other_uid_cannot_connect(path: str, uid: int) -> bool:
 
 
 def test_diagnostics_tell_process_plugins_apart(app_client) -> None:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.services.auth import Principal
 
     app, client = app_client
     admin = Principal(kind="admin", name="t")
@@ -701,8 +701,8 @@ def test_diagnostics_tell_process_plugins_apart(app_client) -> None:
 
 @pytest.mark.parametrize("app_client", ["drive"], indirect=True)
 def test_drive_path_cache_cross_process(app_client, tmp_path):
-    from movieclaw_api.services.drives.registry import backend
-    from movieclaw_sdk import drives as dv
+    from amby_api.services.drives.registry import backend
+    from amby_sdk import drives as dv
 
     _, client = app_client
 
@@ -732,8 +732,8 @@ def test_drive_path_cache_cross_process(app_client, tmp_path):
 
 @pytest.mark.parametrize("app_client", ["drive-unwritable"], indirect=True)
 def test_drive_path_cache_unwritable_directory_keeps_plugin_running(app_client, caplog):
-    from movieclaw_api.services.drives.registry import backend
-    from movieclaw_sdk import drives as dv
+    from amby_api.services.drives.registry import backend
+    from amby_sdk import drives as dv
 
     _, client = app_client
 

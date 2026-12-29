@@ -34,8 +34,8 @@ def _snapshot(page, path):
 
 async def _seed(database_url):
     await history._seed_history(database_url)
-    from movieclaw_db.engine import Database
-    from movieclaw_db.repositories.search_history_repo import SearchHistoryRepository
+    from amby_db.engine import Database
+    from amby_db.repositories.search_history_repo import SearchHistoryRepository
 
     database = Database(database_url)
     try:
@@ -141,7 +141,7 @@ def test_english_palette_history_and_scopes(stack, browser, theme_name, width):
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     assert (
-        page.evaluate("JSON.parse(localStorage.getItem('movieclaw.search-palette-state')).mode")
+        page.evaluate("JSON.parse(localStorage.getItem('amby.search-palette-state')).mode")
         == "library"
     )
     page.keyboard.press("Control+k")

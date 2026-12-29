@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/scrapeconf"
 )
 
 // CloudMediaMeta is the subset of TMDB metadata used by the secondary

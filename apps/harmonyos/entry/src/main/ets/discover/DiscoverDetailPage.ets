@@ -8,7 +8,7 @@ import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ExternalMediaLink } from '../common/ExternalMediaLink';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   DiscoveredTitleDetailsView,
   DiscoveredTitleView,
@@ -95,7 +95,7 @@ export struct DiscoverDetailPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

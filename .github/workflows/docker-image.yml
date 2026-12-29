@@ -2,7 +2,7 @@
 # Docker 镜像发布流水线
 #
 # 在 amd64 / arm64 原生 runner 上分别构建，再合并为一个多架构 manifest，
-# 推送到 Docker Hub（docker.io/<DOCKERHUB_USERNAME>/movieclaw）。
+# 推送到 Docker Hub（docker.io/<DOCKERHUB_USERNAME>/amby）。
 #
 # 两个入口：
 #   1. release.yml 在发版产物构建成功后自动调用（workflow_call）——
@@ -42,7 +42,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/movieclaw
+  IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/amby
 
 jobs:
   # 每个架构在自己的原生 runner 上构建，先只按 digest 推送（不打标签），

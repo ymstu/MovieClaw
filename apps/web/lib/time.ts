@@ -4,7 +4,7 @@
  * 约定：所有需要展示时间的地方都走这里，不要在组件里散落 `new Date().toLocaleString()`
  * 之类的裸写法。好处：
  *   1. 解析口径统一 —— 后端时间统一为**带时区标记**的 ISO 串（naive UTC 序列化时补 +00:00，
- *      见 movieclaw_api/schemas/base.py），dayjs 会正确按 UTC 解析后转成
+ *      见 amby_api/schemas/base.py），dayjs 会正确按 UTC 解析后转成
  *      浏览器本地时区展示，避免"刚验证完却显示 8 小时前"这类时区错位。
  *   2. 中文文案统一 —— relativeTime 插件配 zh-cn locale，产出"几秒前 / 几分钟前 / 几天前"。
  *

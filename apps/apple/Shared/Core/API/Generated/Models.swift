@@ -485,7 +485,7 @@ nonisolated extension API {
         }
     }
 
-    /// 站点认证方式。与 ``movieclaw_tracker`` 的三种 AuthProvider 一一对应。
+    /// 站点认证方式。与 ``amby_tracker`` 的三种 AuthProvider 一一对应。
     /// - ``COOKIE``：用户直接粘贴浏览器 cookie（最简单，见 CookieAuthProvider）
     /// - ``APIKEY``：走站点 API 的密钥认证（如 M-Team，见 ApiKeyAuthProvider）
     /// - ``CREDENTIAL``：用户名 + 密码，由程序模拟登录（见 CredentialAuthProvider）
@@ -1439,7 +1439,7 @@ nonisolated extension API {
         var health: String?
         var healthMessage: String?
         var cloudUrl: String
-        /// 设置了 MOVIECLAW_CLOUD_URL
+        /// 设置了 AMBY_CLOUD_URL
         var customCloudUrl: Bool
         /// 连接时默认的服务器名称
         var serverName: String
@@ -2644,7 +2644,7 @@ nonisolated extension API {
     struct DispatchPreviewView: Codable, Hashable, Sendable {
         /// 投递路由：监听导入目录 / 直接下载进库 / 下载器默认目录
         var mode: String
-        /// movieclaw 视角的投递基底目录
+        /// amby 视角的投递基底目录
         var path: String?
         /// 条目目录的完整路径预览（按生效的命名模板渲染）。前端展示「直接下载到 …」时必须用它，不要自己拼「标题 (年份)」——命名模板可全局/按库自定义，自己拼会与真实落点不一致
         var entryDir: String?
@@ -3131,7 +3131,7 @@ nonisolated extension API {
         var password: String?
         /// 默认保存目录（留空用下载器默认）
         var savePath: String?
-        /// 路径映射（movieclaw 路径 → 下载器路径，视角一致时留空）
+        /// 路径映射（amby 路径 → 下载器路径，视角一致时留空）
         var pathMappings: [API.PathMapping]?
         /// 是否启用（默认启用）
         var enabled: Bool?
@@ -3195,7 +3195,7 @@ nonisolated extension API {
         var username: String?
         /// 提交下载时的默认保存目录
         var savePath: String?
-        /// 路径映射 JSON 数组（movieclaw 路径 → 下载器路径），形如 [{"local":"/volume1/downloads","remote":"/downloads"}]
+        /// 路径映射 JSON 数组（amby 路径 → 下载器路径），形如 [{"local":"/volume1/downloads","remote":"/downloads"}]
         var pathMappings: [API.PathMapping]?
         var enabled: Bool
         /// 是否为默认下载器（一键下载不选目标时投给它）
@@ -3526,7 +3526,7 @@ nonisolated extension API {
 
     /// 网盘的全局选项。
     struct DriveSettingsView: Codable, Hashable, Sendable {
-        /// 本地腾空后删除对应的下载任务（H&R、非 MovieClaw 投递的种子保留）
+        /// 本地腾空后删除对应的下载任务（H&R、非 Amby 投递的种子保留）
         var removeDownloadTasks: Bool
 
         enum CodingKeys: String, CodingKey {
@@ -4334,8 +4334,8 @@ nonisolated extension API {
         var source: String
         /// 投递它的订阅
         var subscriptionId: Int?
-        /// 是否 MovieClaw 投递的；不是或不知道时删种前要格外小心
-        var ownedByMovieclaw: Bool?
+        /// 是否 Amby 投递的；不是或不知道时删种前要格外小心
+        var ownedByAmby: Bool?
         /// 是否有 H&R 考核风险
         var hitAndRun: Bool?
         /// 问到的文件里来自这个种子的
@@ -4350,7 +4350,7 @@ nonisolated extension API {
             case title
             case source
             case subscriptionId = "subscription_id"
-            case ownedByMovieclaw = "owned_by_movieclaw"
+            case ownedByAmby = "owned_by_amby"
             case hitAndRun = "hit_and_run"
             case fileIds = "file_ids"
             case otherFileIds = "other_file_ids"
@@ -6091,7 +6091,7 @@ nonisolated extension API {
         var kind: String
         var isDefault: Bool
         var mode: String
-        /// 投递基底目录（movieclaw 视角）
+        /// 投递基底目录（amby 视角）
         var path: String?
         /// 库主根（入库节点的落点）
         var libraryRoot: String?
@@ -6811,7 +6811,7 @@ nonisolated extension API {
         var libraryId: Int?
         var libraryName: String?
         var mode: String?
-        /// movieclaw 视角的实际投递目录
+        /// amby 视角的实际投递目录
         var path: String?
         /// 条目目录的完整路径预览（按生效的命名模板渲染）；前端展示投递落点时用它，不要自己拼「标题 (年份)」
         var entryDir: String?
@@ -8240,12 +8240,12 @@ nonisolated extension API {
         }
     }
 
-    /// 一条路径映射：movieclaw 视角的目录前缀 → 下载器视角的对应前缀。
-    /// 跨容器/跨主机部署时同一块盘两边挂载路径不同（movieclaw 看到
+    /// 一条路径映射：amby 视角的目录前缀 → 下载器视角的对应前缀。
+    /// 跨容器/跨主机部署时同一块盘两边挂载路径不同（amby 看到
     /// ``/data/downloads``，下载器容器里是 ``/downloads``），提交下载前
     /// 按最长前缀把保存目录翻译成下载器视角。视角一致的部署无需配置。
     struct PathMapping: Codable, Hashable, Sendable {
-        /// movieclaw 上的路径前缀
+        /// amby 上的路径前缀
         var local: String
         /// 下载器上的对应路径前缀
         var remote: String
@@ -8258,7 +8258,7 @@ nonisolated extension API {
 
     /// 一条路径映射的可达性体检结论（services.downloader_paths.PathProbe）。
     struct PathProbeView: Codable, Hashable, Sendable {
-        /// movieclaw 视角路径
+        /// amby 视角路径
         var local: String
         /// 下载器视角路径
         var remote: String
@@ -13863,8 +13863,8 @@ nonisolated extension API {
         var source: String
         var siteId: String?
         var torrentId: String?
-        /// 是否由 MovieClaw 投递
-        var ownedByMovieclaw: Bool?
+        /// 是否由 Amby 投递
+        var ownedByAmby: Bool?
         /// 投递时观测到的 H&R 状态
         var hitAndRun: Bool?
         /// 订阅下载记录的状态
@@ -13884,7 +13884,7 @@ nonisolated extension API {
             case source
             case siteId = "site_id"
             case torrentId = "torrent_id"
-            case ownedByMovieclaw = "owned_by_movieclaw"
+            case ownedByAmby = "owned_by_amby"
             case hitAndRun = "hit_and_run"
             case status
             case units
@@ -15162,7 +15162,7 @@ nonisolated extension API {
     }
 
     /// 人工认领请求：把条目钉到指定 TMDB 条目并恢复后台入库作业。
-    struct MovieclawApiApiRoutesImportWatchClaimPayload: Codable, Hashable, Sendable {
+    struct AmbyApiApiRoutesImportWatchClaimPayload: Codable, Hashable, Sendable {
         /// TMDB 条目 id（类型按规则先验：库类型或规则声明）
         var tmdbId: Int
         /// 电影合集按文件认领：取 unresolved_files 里的一项；普通条目或只剩一个待认领文件时可省略
@@ -15175,7 +15175,7 @@ nonisolated extension API {
     }
 
     /// 人工指定文件身份：把文件关联到 Discover 返回的影视条目。
-    struct MovieclawApiSchemasLibraryClaimPayload: Codable, Hashable, Sendable {
+    struct AmbyApiSchemasLibraryClaimPayload: Codable, Hashable, Sendable {
         /// Discover 返回的 TMDB 影视条目稳定引用，如 tmdb:tv:1396
         var titleRef: String
         /// 季号；电影固定 0

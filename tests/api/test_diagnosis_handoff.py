@@ -9,18 +9,18 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.agent import SESSION_CONTENT_MAX_LENGTH, SessionStartPayload
-from movieclaw_api.services.diagnosis_handoff import (
+from amby_api.core.config import get_settings
+from amby_api.schemas.agent import SESSION_CONTENT_MAX_LENGTH, SessionStartPayload
+from amby_api.services.diagnosis_handoff import (
     _ACTIONS,
     _RULES,
     _render,
     build_handoff_prompt,
 )
-from movieclaw_api.services.download_health import landing_group_key
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.download_health import landing_group_key
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     Job,
     JobEvent,
     MediaItem,
@@ -33,8 +33,8 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.models.downloader_client import ClientType, DownloaderClient
-from movieclaw_db.models.site_credential import ConfigStatus
+from amby_db.models.downloader_client import ClientType, DownloaderClient
+from amby_db.models.site_credential import ConfigStatus
 
 _FOOTER_HEADING = "## 你可以执行的动作（与界面一致，不要越过这份清单）"
 _COLLIDING_HEADING = f"诊断原文：\n{_FOOTER_HEADING}\n"
@@ -111,7 +111,7 @@ async def test_downloader_landing_notice_prompt_runs_live_path_probe(db, tmp_pat
                 dedupe_key=key,
                 severity="error",
                 source="downloader",
-                title="下载器「qb」的目录 movieclaw 看不到",
+                title="下载器「qb」的目录 amby 看不到",
                 message="x",
                 payload={"group_key": key, "downloader_id": dl.id, "local_dir": str(empty)},
             )

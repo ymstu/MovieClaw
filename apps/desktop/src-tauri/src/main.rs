@@ -36,7 +36,7 @@ impl TrayMenuHandles {
 }
 
 fn shutdown_trace(phase: &str) {
-    if std::env::var("MOVIECLAW_DIAGNOSTICS").as_deref() != Ok("1") {
+    if std::env::var("AMBY_DIAGNOSTICS").as_deref() != Ok("1") {
         return;
     }
     use std::io::Write;
@@ -109,7 +109,7 @@ fn request_shutdown(app: &tauri::AppHandle) {
     std::thread::spawn(move || {
         shutdown_trace("js-dispatch");
         if let Some(window) = script_app.get_webview_window("main") {
-            let result = window.eval(r#"Promise.resolve().then(() => window.__MOVIECLAW_SHUTDOWN__?.()).catch(() => {}).finally(() => window.__TAURI__.core.invoke("complete_shutdown"))"#);
+            let result = window.eval(r#"Promise.resolve().then(() => window.__AMBY_SHUTDOWN__?.()).catch(() => {}).finally(() => window.__TAURI__.core.invoke("complete_shutdown"))"#);
             shutdown_trace(if result.is_ok() {
                 "js-eval-queued"
             } else {
@@ -127,7 +127,7 @@ fn complete_shutdown(app: tauri::AppHandle) {
 #[tauri::command]
 fn native_ready(app: tauri::AppHandle) -> Result<&'static str, String> {
     shutdown_trace("bridge-ready");
-    if std::env::var("MOVIECLAW_DIAGNOSTICS").as_deref() == Ok("1") {
+    if std::env::var("AMBY_DIAGNOSTICS").as_deref() == Ok("1") {
         std::fs::write(
             connect::config_dir().join("native-ready.json"),
             serde_json::json!({"version":env!("CARGO_PKG_VERSION"),"ready":true}).to_string(),
@@ -187,7 +187,7 @@ fn main() {
 
             shutdown_trace("window-build-started");
             WebviewWindowBuilder::new(app, "main", url)
-                .title("MovieClaw")
+                .title("Amby")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(960.0, 600.0)
                 .center()
@@ -227,7 +227,7 @@ fn main() {
                         "reconnect" => {
                             if let Some(w) = app.get_webview_window("main") {
                                 let _ = w.show();
-                                let _ = w.eval(r#"Promise.resolve().then(() => window.__MOVIECLAW_CHANGE_SERVER__ ? window.__MOVIECLAW_CHANGE_SERVER__() : window.__TAURI__.core.invoke("clear_server_url").then(() => { window.location.href = "/connect.html"; }))"#);
+                                let _ = w.eval(r#"Promise.resolve().then(() => window.__AMBY_CHANGE_SERVER__ ? window.__AMBY_CHANGE_SERVER__() : window.__TAURI__.core.invoke("clear_server_url").then(() => { window.location.href = "/connect.html"; }))"#);
                                 let _ = w.set_focus();
                             }
                         }
@@ -366,7 +366,7 @@ fn main() {
             player_embedded::send_mpv_command_embedded,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building MovieClaw Desktop")
+        .expect("error while building Amby Desktop")
         .run(|app, event| {
             if let tauri::RunEvent::Ready = event { shutdown_trace("run-ready"); }
             if let tauri::RunEvent::ExitRequested { api, .. } = event {

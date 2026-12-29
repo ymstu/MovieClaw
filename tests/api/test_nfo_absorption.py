@@ -18,20 +18,20 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.nfo as nfo_mod
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.api.routes.libraries import get_library_item
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.nfo import forget_parsed_nfo
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.media_scrape import scrape_media_item
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import MediaItem, MediaMetadata
-from movieclaw_db.repositories import MediaItemRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
+import amby_api.services.library.nfo as nfo_mod
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.api.routes.libraries import get_library_item
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal
+from amby_api.services.library.nfo import forget_parsed_nfo
+from amby_api.services.library.scan import scan_library
+from amby_api.services.media_scrape import scrape_media_item
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import MediaItem, MediaMetadata
+from amby_db.repositories import MediaItemRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _ADMIN = Principal(kind="admin", name="tester")
@@ -75,7 +75,7 @@ def _never(message: str):
 
 
 def _fake_tmdb():
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -219,7 +219,7 @@ async def test_mirrored_nfo_never_masks_new_tmdb_data(db, tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_no_nfo_is_recorded_so_backfill_converges(db, tmp_path) -> None:
     """条目目录里确实没有 NFO 时台账记空串——存量回填据此收敛，不反复重挑。"""
-    from movieclaw_api.services.library.nfo_backfill import backfill_nfo_absorption
+    from amby_api.services.library.nfo_backfill import backfill_nfo_absorption
 
     # 目录名 tmdbid 标记挂锚（没有 NFO 可读，正是本用例要的形态）
     root = tmp_path / "media" / "movies"
@@ -261,7 +261,7 @@ async def test_no_nfo_is_recorded_so_backfill_converges(db, tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_backfill_absorbs_legacy_entries(db, tmp_path) -> None:
     """升级前入库的条目（台账为 NULL）由回填任务补上吸收，一轮跑完即收敛。"""
-    from movieclaw_api.services.library.nfo_backfill import backfill_nfo_absorption
+    from amby_api.services.library.nfo_backfill import backfill_nfo_absorption
 
     _library_id, item_id, _nfo = await _seed(db, tmp_path, _RICH_NFO)
 
@@ -320,7 +320,7 @@ def _write_lock_free(db_path: Path) -> bool:
 
 def _spy_nfo_reads(monkeypatch, db_path: Path) -> list[bool]:
     """在读条目 NFO 的那一刻（线程池里）探一次写锁，结果按调用顺序记下。"""
-    import movieclaw_api.services.library.nfo_absorb as absorb_mod
+    import amby_api.services.library.nfo_absorb as absorb_mod
 
     original = absorb_mod._pick_entry_nfo
     probes: list[bool] = []
@@ -352,7 +352,7 @@ async def test_refresh_reads_nfo_without_holding_write_lock(db, tmp_path, monkey
 @pytest.mark.asyncio
 async def test_backfill_reads_nfo_without_holding_write_lock(db, tmp_path, monkeypatch) -> None:
     """NFO 回填一批多个条目：前一个条目写完要先提交，再去读下一个条目的 NFO。"""
-    from movieclaw_api.services.library.nfo_backfill import backfill_nfo_absorption
+    from amby_api.services.library.nfo_backfill import backfill_nfo_absorption
 
     _library_id, first_id, _nfo = await _seed(db, tmp_path, _RICH_NFO)
     second = tmp_path / "media" / "movies" / "另一部电影 (2020)"
@@ -402,9 +402,9 @@ def test_mirrored_episode_nfo_never_masks_new_tmdb_data(tmp_path) -> None:
     import asyncio
     from datetime import date
 
-    from movieclaw_api.services.library.nfo import write_episode_nfo
-    from movieclaw_api.services.library.nfo_absorb import absorb_episode_nfos, fingerprint_of
-    from movieclaw_db.models import LibraryFile, MediaEpisode
+    from amby_api.services.library.nfo import write_episode_nfo
+    from amby_api.services.library.nfo_absorb import absorb_episode_nfos, fingerprint_of
+    from amby_db.models import LibraryFile, MediaEpisode
 
     video = tmp_path / "Some.Show.S01E05.1080p.mkv"
     video.write_bytes(b"v")
@@ -441,8 +441,8 @@ def test_user_episode_nfo_still_wins(tmp_path) -> None:
     import asyncio
     from datetime import date
 
-    from movieclaw_api.services.library.nfo_absorb import absorb_episode_nfos
-    from movieclaw_db.models import LibraryFile, MediaEpisode
+    from amby_api.services.library.nfo_absorb import absorb_episode_nfos
+    from amby_db.models import LibraryFile, MediaEpisode
 
     video = tmp_path / "Some.Show.S01E05.1080p.mkv"
     video.write_bytes(b"v")
@@ -476,9 +476,9 @@ def test_unchanged_user_entry_nfo_reapplies_every_refresh(tmp_path) -> None:
     """
     import asyncio
 
-    from movieclaw_api.services.library.nfo_absorb import absorb_entry_nfo
-    from movieclaw_db.models import LibraryFile, MediaItem, MediaMetadata
-    from movieclaw_media.models import MediaKind
+    from amby_api.services.library.nfo_absorb import absorb_entry_nfo
+    from amby_db.models import LibraryFile, MediaItem, MediaMetadata
+    from amby_media.models import MediaKind
 
     entry = tmp_path / "某电影 (2020)"
     entry.mkdir()
@@ -521,7 +521,7 @@ async def test_mirror_never_overwrites_an_unabsorbed_nfo(db, tmp_path) -> None:
     条目，那一写等于拿纯 TMDB 内容盖掉用户用 TMM 刮的那份，且镜像会把指纹
     记进台账、回填从此再也挑不中它——文件没了、库里也没有。
     """
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets
+    from amby_api.services.media_scrape import mirror_media_dir_assets
 
     _library_id, item_id, nfo = await _seed(db, tmp_path, _RICH_NFO)
 

@@ -15,13 +15,13 @@ import pytest_asyncio
 from alembic import command
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import acquisition_ingest
-from movieclaw_api.services.acquisition_bridge import Acquisition
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import _build_config, run_migrations
-from movieclaw_db.models import (
+import amby_api.services.library.scan as scan_mod
+from amby_api.core.config import get_settings
+from amby_api.services import acquisition_ingest
+from amby_api.services.acquisition_bridge import Acquisition
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import _build_config, run_migrations
+from amby_db.models import (
     DownloaderClient,
     DownloadFileSource,
     FileSource,
@@ -33,9 +33,9 @@ from movieclaw_db.models import (
     SubscriptionDownloadAttempt,
     utcnow,
 )
-from movieclaw_db.repositories.library_file_repo import LibraryFileRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_matcher.seasons import SNAPSHOT_KEY, normalize_unit
+from amby_db.repositories.library_file_repo import LibraryFileRepository
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_matcher.seasons import SNAPSHOT_KEY, normalize_unit
 
 
 @pytest_asyncio.fixture
@@ -191,7 +191,7 @@ async def test_scan_records_source_torrent_of_inplace_downloads(db, tmp_path) ->
 
 async def test_scan_without_acquisition_records_no_source(db, tmp_path, monkeypatch) -> None:
     """没有获取领域（纯本地库）：扫描照常入账，只是不知道来源、不记来源。"""
-    from movieclaw_api.services.library import acquisition
+    from amby_api.services.library import acquisition
 
     monkeypatch.setattr(acquisition, "_bound", None)
     root = tmp_path / "media" / "tv"
@@ -352,7 +352,7 @@ def test_migration_backfills_source_torrent_from_attempts(tmp_path, monkeypatch)
 async def test_scan_commits_the_source_right_away(db, tmp_path, monkeypatch) -> None:
     """来源记录当场提交，不靠扫描后段顺带提交：没有 ffprobe 时补探整段跳过，
     之前就这样把最后一个文件的来源丢了（CI 上复现）。"""
-    from movieclaw_api.services import media_probe
+    from amby_api.services import media_probe
 
     monkeypatch.setattr(media_probe, "ffprobe_available", lambda: False)
     root = tmp_path / "media" / "tv"
@@ -411,8 +411,8 @@ async def test_download_roots_disambiguates_same_folder_episode_torrents_by_task
     db, tmp_path, monkeypatch
 ) -> None:
     """同名目录的多颗单集种子按下载器文件清单逐文件定 hash，不塌缩成同一颗（issue #1422）。"""
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_downloader.models import TorrentBrief
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_downloader.models import TorrentBrief
 
     root = tmp_path / "media" / "tv"
     shared = root / "Demo.Show.S01.2026.1080p-TEST"
@@ -504,8 +504,8 @@ async def test_download_roots_does_not_misattribute_when_peer_torrent_removed(
     db, tmp_path, monkeypatch
 ) -> None:
     """同目录的 E01 种子已被清掉、只剩 E02 仍在下载器时，E02 精确归 E02，E01 不会错挂到 E02。"""
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_downloader.models import TorrentBrief
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_downloader.models import TorrentBrief
 
     root = tmp_path / "media" / "tv"
     shared = root / "Demo.Show.S01.2026.1080p-TEST"
@@ -552,8 +552,8 @@ async def test_scan_inplace_same_folder_episode_torrents_records_exact_hashes(
     db, tmp_path, monkeypatch
 ) -> None:
     """端到端扫描：原地下载同名目录多集种子，每集落库的 download_file_source.info_hash 各自准确。"""
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_downloader.models import TorrentBrief
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_downloader.models import TorrentBrief
 
     root = tmp_path / "media" / "tv"
     shared = root / "Demo.Show.S01.2026.1080p-TEST"
@@ -620,8 +620,8 @@ async def test_download_roots_ambiguous_fail_closed_when_downloader_unavailable_
     db, tmp_path, monkeypatch
 ) -> None:
     """多 hash 同名内容根在下载器不可达/异常/无在场种子时宁可不归属，绝不回落到目录级塌缩。"""
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_downloader.models import TorrentBrief
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_downloader.models import TorrentBrief
 
     root = tmp_path / "media" / "tv"
     shared = root / "Demo.Show.S01.2026.1080p-TEST"
@@ -701,8 +701,8 @@ async def test_download_roots_same_file_replacement_prefers_newest_attempt(
     db, tmp_path, monkeypatch
 ) -> None:
     """同一文件先后被新旧两颗种子写入（换源）时，有文件清单证据取最新一次投递。"""
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_downloader.models import TorrentBrief
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_downloader.models import TorrentBrief
 
     root = tmp_path / "media" / "tv"
     shared = root / "Demo.Show.S01.2026.1080p-TEST"
@@ -737,9 +737,9 @@ async def test_download_roots_same_file_replacement_prefers_newest_attempt(
 
 async def test_download_roots_disc_paths_and_root_guard(db, tmp_path, monkeypatch) -> None:
     """BDMV / VIDEO_TS 原盘目录可正确映射到原盘根，退化路径 /BDMV/... 绝不污染根目录 '/'。"""
-    from movieclaw_api.services.acquisition_bridge import _disc_root_for
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_downloader.models import TorrentBrief
+    from amby_api.services.acquisition_bridge import _disc_root_for
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_downloader.models import TorrentBrief
 
     assert _disc_root_for(Path("/BDMV/index.bdmv")) is None
     assert _disc_root_for(Path("/VIDEO_TS/VIDEO_TS.IFO")) is None
@@ -848,8 +848,8 @@ async def test_download_roots_scopes_by_paths_and_caches_task_files(
     db, tmp_path, monkeypatch
 ) -> None:
     """只对命中待入账路径的同名内容根按需查下载器，并在 TTL 内复用 task_files 缓存。"""
-    from movieclaw_api.services.library.acquisition import TaskFile, TaskFiles
-    from movieclaw_downloader.models import TorrentBrief
+    from amby_api.services.library.acquisition import TaskFile, TaskFiles
+    from amby_downloader.models import TorrentBrief
 
     root = tmp_path / "media" / "tv"
     shared = root / "Demo.Show.S01.2026.1080p-TEST"

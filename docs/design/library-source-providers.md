@@ -26,7 +26,7 @@
 
 ## 2. 契约
 
-模块：`src/movieclaw_api/services/library/source_providers.py`
+模块：`src/amby_api/services/library/source_providers.py`
 
 | 名字 | 说明 |
 |---|---|
@@ -42,12 +42,12 @@
 ### 2.1 登记示例
 
 ```python
-from movieclaw_api.services.library.profile import IgnoreProfile, LibraryProfile
-from movieclaw_api.services.library.source_providers import (
+from amby_api.services.library.profile import IgnoreProfile, LibraryProfile
+from amby_api.services.library.source_providers import (
     LIBRARY_SOURCE_PROVIDERS,
     LibrarySourceProvider,
 )
-from movieclaw_media.models import MediaKind
+from amby_media.models import MediaKind
 
 PNOS_PROFILES = {
     MediaKind.MOVIE.value: LibraryProfile(
@@ -77,7 +77,7 @@ PROVIDER = LibrarySourceProvider(
         },
     },
     icon="fnos",
-    help="把飞牛影视里已整理好的媒体库映射成 movieclaw 的库",
+    help="把飞牛影视里已整理好的媒体库映射成 amby 的库",
 )
 
 # 插件 apply 里：ctx.registry(LIBRARY_SOURCE_PROVIDERS).add("fnos", PROVIDER, entry_id=...)

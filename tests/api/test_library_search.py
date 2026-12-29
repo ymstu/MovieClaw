@@ -11,11 +11,11 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import LibraryFile, MediaItem
-from movieclaw_db.repositories import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import LibraryFile, MediaItem
+from amby_db.repositories import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -37,9 +37,9 @@ async def client(db):
     与 db fixture 共用同一个事件循环，测试里才能直接用 db.session()
     造数据、再发 HTTP 请求验证接口。
     """
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -147,8 +147,8 @@ async def test_initials_title_ranks_before_cast_prefix(db, client, indexed) -> N
     旧的按库分组接口把相关度结果按标题拼音重排，「阿凡达」(a) 因此压过
     「三体」(s)；统一到相关度接口后，片名首字母准确命中必须排第一。
     """
-    from movieclaw_api.services.library.search_index import refresh_index_batch
-    from movieclaw_db.models.person import MediaItemPerson, Person
+    from amby_api.services.library.search_index import refresh_index_batch
+    from amby_db.models.person import MediaItemPerson, Person
 
     async with db.session() as session:
         lib = await LibraryRepository(session).create(
@@ -184,8 +184,8 @@ async def test_initials_title_ranks_before_cast_prefix(db, client, indexed) -> N
 
 
 async def _seed_advanced(db):
-    from movieclaw_db.models import MediaMetadata
-    from movieclaw_db.models.person import MediaItemPerson, Person
+    from amby_db.models import MediaMetadata
+    from amby_db.models.person import MediaItemPerson, Person
 
     await _seed(db)
     async with db.session() as session:
@@ -259,7 +259,7 @@ async def _ranked(client, query="", **params):
 )
 @pytest.mark.parametrize("indexed", [False, True])
 async def test_ranked_title_forms(db, client, query, indexed):
-    from movieclaw_api.services.library.search_index import refresh_index_batch
+    from amby_api.services.library.search_index import refresh_index_batch
 
     movie_id, _ = await _seed_advanced(db)
     if indexed:
@@ -277,7 +277,7 @@ async def test_ranked_title_forms(db, client, query, indexed):
 
 @pytest.mark.parametrize("indexed", [False, True])
 async def test_people_search_and_drilldown(db, client, indexed):
-    from movieclaw_api.services.library.search_index import refresh_index_batch
+    from amby_api.services.library.search_index import refresh_index_batch
 
     movie_id, person_id = await _seed_advanced(db)
     if indexed:
@@ -298,8 +298,8 @@ async def test_people_search_and_drilldown(db, client, indexed):
 async def test_index_rename_alias_update_and_delete(db, client):
     from sqlalchemy import text
 
-    from movieclaw_api.services.library.search_index import refresh_index_batch
-    from movieclaw_db.models.person import Person
+    from amby_api.services.library.search_index import refresh_index_batch
+    from amby_db.models.person import Person
 
     movie_id, person_id = await _seed_advanced(db)
     while await refresh_index_batch():
@@ -330,9 +330,9 @@ async def test_index_rename_alias_update_and_delete(db, client):
 
 
 async def test_hidden_library_rating_missing_and_provisional(db, client):
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_db.models import Library, Member
+    from amby_api.api.deps import require_login
+    from amby_api.services.auth import Principal
+    from amby_db.models import Library, Member
 
     movie_id, _ = await _seed_advanced(db)
     async with db.session() as session:
@@ -393,7 +393,7 @@ async def test_cursor_uses_current_person_department(db, client):
     """刮削更正人物身份后，后续页保留顺序，但展示当前的演员/导演关系。"""
     from sqlalchemy import text
 
-    from movieclaw_db.models.person import MediaItemPerson
+    from amby_db.models.person import MediaItemPerson
 
     _, person_id = await _seed_advanced(db)
     async with db.session() as session:
@@ -416,7 +416,7 @@ async def test_last_file_removed_during_search_returns_empty(db, client, monkeyp
     """模拟转移/清理恰在库存核验和海报聚合之间提交：不能因空库存返回 500。"""
     from sqlalchemy import delete
 
-    from movieclaw_api.services.library import search
+    from amby_api.services.library import search
 
     await _seed(db)
     original = search._aggregate_wall_views
@@ -432,9 +432,9 @@ async def test_last_file_removed_during_search_returns_empty(db, client, monkeyp
 
 
 async def test_cursor_owner_and_expiry(db, client):
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.services.auth import Principal
-    from movieclaw_api.services.library import search
+    from amby_api.api.deps import require_login
+    from amby_api.services.auth import Principal
+    from amby_api.services.library import search
 
     await _seed(db)
     first = await _ranked(client, "沙丘", limit=1)
@@ -476,7 +476,7 @@ async def test_ranked_invalid_input(client, params, status):
 
 
 async def test_ranked_requires_login(client):
-    from movieclaw_api.api.deps import require_login
+    from amby_api.api.deps import require_login
 
     client._transport.app.dependency_overrides.pop(require_login)
     response = await client.get("/api/v1/search/library", params={"q": "沙丘"})
@@ -500,7 +500,7 @@ async def test_exact_person_before_weak_title_and_exact_title_first(db, client):
 
 
 async def test_no_cross_alias_match_and_nonexistent_inventory(db, client):
-    from movieclaw_api.services.library.search_index import refresh_index_batch
+    from amby_api.services.library.search_index import refresh_index_batch
 
     movie_id, _ = await _seed_advanced(db)
     async with db.session() as session:
@@ -538,7 +538,7 @@ async def test_index_revision_preserves_concurrent_rename(db, client, monkeypatc
 
     from sqlalchemy import text
 
-    from movieclaw_api.services.library import search_index
+    from amby_api.services.library import search_index
 
     movie_id, _ = await _seed_advanced(db)
     started, resume = threading.Event(), threading.Event()
@@ -581,7 +581,7 @@ async def test_index_write_failure_rolls_back_claim(db, client):
     from sqlalchemy import text
     from sqlalchemy.exc import IntegrityError
 
-    from movieclaw_api.services.library.search_index import refresh_index_batch
+    from amby_api.services.library.search_index import refresh_index_batch
 
     await _seed_advanced(db)
     async with db.session() as session:
@@ -612,7 +612,7 @@ async def test_index_write_failure_rolls_back_claim(db, client):
 async def test_outdated_index_uses_current_names(db, client):
     from sqlalchemy import text
 
-    from movieclaw_api.services.library.search_index import refresh_index_batch
+    from amby_api.services.library.search_index import refresh_index_batch
 
     await _seed_advanced(db)
     while await refresh_index_batch():
@@ -628,7 +628,7 @@ async def test_outdated_index_uses_current_names(db, client):
 
 @pytest.mark.parametrize("query", ["cqsl", "chongqing", "重庆sl"])
 async def test_phrase_pinyin_and_numbers(db, client, query):
-    from movieclaw_api.services.library.search_index import refresh_index_batch
+    from amby_api.services.library.search_index import refresh_index_batch
 
     await _seed(db)
     async with db.session() as session:
@@ -643,7 +643,7 @@ async def test_phrase_pinyin_and_numbers(db, client, query):
 
 @pytest.mark.parametrize("indexed", [False, True])
 async def test_word_order_and_search_within_person_works(db, client, indexed):
-    from movieclaw_api.services.library.search_index import refresh_index_batch
+    from amby_api.services.library.search_index import refresh_index_batch
 
     movie_id, person_id = await _seed_advanced(db)
     async with db.session() as session:
@@ -667,8 +667,8 @@ async def test_word_order_and_search_within_person_works(db, client, indexed):
 @pytest.mark.parametrize("query", ["nl", "n", "ＮＬ", "n l"])
 async def test_short_query_best_name_preserves_indexed_results(db, client, query):
     """数据库内选最佳名称须保留原排名、别名证据及 JSON 中的特殊字符。"""
-    from movieclaw_api.services.library.search_index import refresh_index_batch
-    from movieclaw_db.models.person import MediaItemPerson, Person
+    from amby_api.services.library.search_index import refresh_index_batch
+    from amby_db.models.person import MediaItemPerson, Person
 
     await _seed_advanced(db)
     async with db.session() as session:
@@ -717,8 +717,8 @@ async def test_broad_person_query_reads_display_info_only_for_top_people(db, cli
     """关系/排名覆盖所有候选；人物头像只读取实际显示的前二十个人。"""
     from sqlalchemy import event
 
-    from movieclaw_api.services.library.search_index import refresh_index_batch
-    from movieclaw_db.models.person import MediaItemPerson, Person
+    from amby_api.services.library.search_index import refresh_index_batch
+    from amby_db.models.person import MediaItemPerson, Person
 
     movie_id, _ = await _seed_advanced(db)
     async with db.session() as session:
@@ -762,7 +762,7 @@ async def test_bulk_scalar_rows_preserves_types_order_and_empty_result(db):
     from sqlalchemy import and_
     from sqlmodel import select
 
-    from movieclaw_api.services.library.bulk import scalar_rows
+    from amby_api.services.library.bulk import scalar_rows
 
     await _seed_advanced(db)
     statement = (
@@ -797,8 +797,8 @@ async def test_initials_ties_rank_leads_before_bit_parts(db, client, indexed) ->
     主演李一桐（id 最大）被挤出人物行，她的作品也排在一串龙套作品后面。
     同档人物改按「担任主创的作品数」等本地分量排序。
     """
-    from movieclaw_api.services.library.search_index import refresh_index_batch
-    from movieclaw_db.models.person import MediaItemPerson, Person
+    from amby_api.services.library.search_index import refresh_index_batch
+    from amby_db.models.person import MediaItemPerson, Person
 
     bit_parts = [
         "刘奕铁",

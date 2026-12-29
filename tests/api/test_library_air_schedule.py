@@ -11,15 +11,15 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest_asyncio
 
-from movieclaw_api.api.routes.libraries import list_item_episodes
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.media_scrape import next_refresh_delay
-from movieclaw_api.services.subscription.matching import publish_calendar_date
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.api.routes.libraries import list_item_episodes
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal
+from amby_api.services.media_scrape import next_refresh_delay
+from amby_api.services.subscription.matching import publish_calendar_date
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     LibraryFile,
     MediaEpisode,
     MediaItem,
@@ -30,8 +30,8 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.tmdb import TmdbClient
 
 _ADMIN = Principal(kind="admin", name="tester")
 
@@ -40,7 +40,7 @@ _ADMIN = Principal(kind="admin", name="tester")
 async def db(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'air.db'}")
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     get_settings.cache_clear()
     reset_setting_store()
     init_db(get_settings().database_url, echo=False)
@@ -235,7 +235,7 @@ def _fake_tmdb(routes: dict) -> TmdbClient:
 async def test_new_season_reaches_calendar_before_premiere(db, tmp_path, monkeypatch) -> None:
     """没订阅的剧在季间空档刷新：3 天后再刷，期间 TMDB 公布的新季赶在首播前进库，
     详情页分集区有了第 2 季、日历出得来；之后转入在播档每天刷。"""
-    from movieclaw_api.services import media_discover, media_refresh
+    from amby_api.services import media_discover, media_refresh
 
     today = publish_calendar_date(utcnow())
     day = lambda offset: (today + timedelta(days=offset)).isoformat()  # noqa: E731

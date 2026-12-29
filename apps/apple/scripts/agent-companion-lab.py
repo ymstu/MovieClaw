@@ -116,8 +116,8 @@ def model_app():
 
 def seed_scroll_fixture(root):
     """只写隔离目录：长短段落、表格和代码混排，触发懒加载高度估算变化。"""
-    from movieclaw_api.services.agent_sessions import AgentSessionStore
-    from movieclaw_llm import ChatMessage
+    from amby_api.services.agent_sessions import AgentSessionStore
+    from amby_llm import ChatMessage
 
     store = AgentSessionStore(root / "data/sessions")
     store.create("outside-tap-fixture")
@@ -176,8 +176,8 @@ def seed_scroll_fixture(root):
 
 def seed_preview_fixture(root):
     """长按预览验收：普通整气泡与超过 1500 字的分截气泡。"""
-    from movieclaw_api.services.agent_sessions import AgentSessionStore
-    from movieclaw_llm import ChatMessage
+    from amby_api.services.agent_sessions import AgentSessionStore
+    from amby_llm import ChatMessage
 
     store = AgentSessionStore(root / "data/sessions")
     for name, count in [("whole", 3), ("split", 14)]:
@@ -211,15 +211,15 @@ def main():
         uvicorn.run(model_app(), host="127.0.0.1", port=args.port, log_level="warning")
         return
 
-    root = Path(tempfile.mkdtemp(prefix="movieclaw-moon-"))
+    root = Path(tempfile.mkdtemp(prefix="amby-moon-"))
     (root / "data").mkdir()
     if args.preview_fixture:
         seed_preview_fixture(root)
     if args.scroll_fixture:
         seed_scroll_fixture(root)
     if args.keyboard_fixture:
-        from movieclaw_api.services.agent_sessions import AgentSessionStore
-        from movieclaw_llm import ChatMessage
+        from amby_api.services.agent_sessions import AgentSessionStore
+        from amby_llm import ChatMessage
 
         store = AgentSessionStore(root / "data/sessions")
         store.create("keyboard-fixture")
@@ -275,7 +275,7 @@ def main():
                     sys.executable,
                     "-m",
                     "uvicorn",
-                    "movieclaw_api.main:app",
+                    "amby_api.main:app",
                     "--factory",
                     "--host",
                     "127.0.0.1",

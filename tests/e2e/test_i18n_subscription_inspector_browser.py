@@ -15,8 +15,8 @@ pytestmark = pytest.mark.integration
 
 
 async def _set_episode_evidence(database_url, subscription_id, source, count):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Subscription
+    from amby_db.engine import Database
+    from amby_db.models import Subscription
 
     database = Database(database_url)
     try:

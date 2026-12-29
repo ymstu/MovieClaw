@@ -98,8 +98,8 @@
   "diag.video.droppedFrames": "Verlorene Frames %1$s",
   "diag.video.softwareSuffix": " · Software",
   "diag.video.toneMapSuffix": " · HDR zu SDR",
-  "network.connectRefused.host": "„%1$s“ hat die Verbindung abgelehnt: falscher Port oder der Server läuft nicht. Stelle sicher, dass die Adresse genau mit der im Browser für MovieClaw übereinstimmt (einschließlich Port)",
-  "network.connectRefused.server": "Der Server hat die Verbindung abgelehnt: falscher Port oder der Server läuft nicht. Stelle sicher, dass die Adresse genau mit der im Browser für MovieClaw übereinstimmt (einschließlich Port)",
+  "network.connectRefused.host": "„%1$s“ hat die Verbindung abgelehnt: falscher Port oder der Server läuft nicht. Stelle sicher, dass die Adresse genau mit der im Browser für Amby übereinstimmt (einschließlich Port)",
+  "network.connectRefused.server": "Der Server hat die Verbindung abgelehnt: falscher Port oder der Server läuft nicht. Stelle sicher, dass die Adresse genau mit der im Browser für Amby übereinstimmt (einschließlich Port)",
   "network.connectTimeout.host": "Zeitüberschreitung beim Verbinden mit „%1$s“, keine Antwort vom Server: Prüfe Adresse und Port sowie ob der Server läuft; LAN-Adressen erfordern dasselbe Netzwerk",
   "network.connectTimeout.server": "Zeitüberschreitung beim Verbinden mit dem Server, keine Antwort: Prüfe Adresse und Port sowie ob der Server läuft; LAN-Adressen erfordern dasselbe Netzwerk",
   "network.decodeError": "Antwort des Servers konnte nicht gelesen werden: %1$s",
@@ -278,6 +278,6 @@
   "update.noOfficialRelease": "Keine offizielle Veröffentlichung für diesen Client gefunden",
   "update.noOfficialStableRelease": "Keine offizielle stabile Version für diesen Client gefunden",
   "update.officialHttpError": "Offizieller Release-Server meldete HTTP %1$d",
-  "update.serverUnsupported404": "Die MovieClaw-Version dieses Servers unterstützt noch keine App-Update-Prüfung. Prüfe, ob GitHub erreichbar ist, oder aktualisiere zuerst den Server",
+  "update.serverUnsupported404": "Die Amby-Version dieses Servers unterstützt noch keine App-Update-Prüfung. Prüfe, ob GitHub erreichbar ist, oder aktualisiere zuerst den Server",
   "update.unknownClient": "Unbekannter Client: %1$s"
 }

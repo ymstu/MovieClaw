@@ -4,7 +4,7 @@ from datetime import timedelta
 import pytest
 from tests.matcher.test_smart import NOW, candidate
 
-from movieclaw_matcher.smart import SmartPolicy, decide, series_key
+from amby_matcher.smart import SmartPolicy, decide, series_key
 
 POLICY = SmartPolicy(kind="tv", profile_revision=1, wait_seconds=21600)
 
@@ -157,8 +157,8 @@ def test_prediction_withdrawal_shortens_wait_when_latest_evidence_contradicts_it
 def test_chronological_evidence_waits_for_target_without_using_future_arrival():
     from pydantic import TypeAdapter
 
-    from movieclaw_matcher import RuleSetSpec, TorrentCandidate
-    from movieclaw_matcher.smart_replay_events import replay_events
+    from amby_matcher import RuleSetSpec, TorrentCandidate
+    from amby_matcher.smart_replay_events import replay_events
 
     events = []
     for episode in range(1, 7):

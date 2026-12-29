@@ -16,14 +16,14 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api import hooks
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events, plugin_packages, plugin_runtime
+from amby_api import hooks
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events, plugin_packages, plugin_runtime
 
 PLUGIN = """
-from movieclaw_api import hooks
-from movieclaw_api.plugins.keys import HOST_OPS, PLUGIN_DATA
-from movieclaw_sdk import plugin
+from amby_api import hooks
+from amby_api.plugins.keys import HOST_OPS, PLUGIN_DATA
+from amby_sdk import plugin
 
 import acme_dep  # 随包携带的依赖（vendor/）
 
@@ -93,7 +93,7 @@ def package(
                 operations=operations,
             )
         if manifest:
-            archive.writestr("movieclaw-plugin.toml", manifest)
+            archive.writestr("amby-plugin.toml", manifest)
         if source is None:
             source = textwrap.dedent(PLUGIN.format(version=version, extra=extra))
         archive.writestr("acme_pkg.py", source)
@@ -108,23 +108,23 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'pkg.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(plugin_runtime, "BACKOFF_MAX", 0.05)
     monkeypatch.setattr(plugin_packages, "GRACE_POLL", 0.1)
     get_settings.cache_clear()
     durable_events.reset_state()
     yield tmp_path
-    for name in [m for m in sys.modules if m.startswith("movieclaw_packages")]:
+    for name in [m for m in sys.modules if m.startswith("amby_packages")]:
         del sys.modules[name]
     durable_events.reset_state()
     get_settings.cache_clear()
 
 
 def start():
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -158,8 +158,8 @@ def chosen(client) -> int | None:
 
 
 def stored(client) -> dict | None:
-    from movieclaw_api.services.plugin_data import PluginStore
-    from movieclaw_db.engine import get_database
+    from amby_api.services.plugin_data import PluginStore
+    from amby_db.engine import get_database
 
     store = PluginStore(get_database(), "acme-pkg")
     return client.portal.call(lambda: store.get("loaded"))
@@ -174,8 +174,8 @@ def open_notice(client):
     """插件包 acme-pkg 未消退的回滚通知（没有返回 None）。"""
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import NoticeStatus, SystemNotice
+    from amby_db.engine import get_database
+    from amby_db.models import NoticeStatus, SystemNotice
 
     async def query():
         async with get_database().session() as session:
@@ -237,7 +237,7 @@ def test_install_upgrade_rollback_restart_and_uninstall(data_dir) -> None:
         assert chosen(client) == 1
         assert not (data_dir / "plugins" / "packages" / "acme-pkg" / "2.0.0").exists()
         # 回滚留下一条待处理事项，「去处理」落到插件管理页（网页、App、推送同一套映射）
-        from movieclaw_api.services.push.alerts import notice_path
+        from amby_api.services.push.alerts import notice_path
 
         notice = open_notice(client)
         assert notice is not None and "缺少配置" in notice.message
@@ -265,7 +265,7 @@ def test_install_upgrade_rollback_restart_and_uninstall(data_dir) -> None:
 
         from types import SimpleNamespace
 
-        from movieclaw_sdk.drives import DRIVE_PATH_CACHE
+        from amby_sdk.drives import DRIVE_PATH_CACHE
 
         service = app.state.kernel.service(DRIVE_PATH_CACHE)
         cache = service.scoped(SimpleNamespace(entry_id="acme-pkg"))
@@ -308,7 +308,7 @@ GOOD_MANIFEST = MANIFEST.format(
 )
 BAD_PACKAGES = {
     "not-zip": (b"not a zip", "不是有效的插件包"),
-    "no-manifest": (package(manifest=""), "缺少 movieclaw-plugin.toml"),
+    "no-manifest": (package(manifest=""), "缺少 amby-plugin.toml"),
     "traversal": (package(files={"../evil.py": "x"}), "不安全的路径"),
     # 内置条目里不带点的 id（带点的内置条目与插件包 id 格式本就不相交）
     "reserved-id": (package(entry_id="scheduler"), "已被内置插件或本地插件占用"),
@@ -339,7 +339,7 @@ def test_symlinks_are_rejected(data_dir) -> None:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr(
-            "movieclaw-plugin.toml",
+            "amby-plugin.toml",
             MANIFEST.format(
                 id="acme-pkg", version=1, runtime="process", sdk="^1.0", requires="", operations=""
             ),
@@ -391,7 +391,7 @@ def test_inline_runtime_needs_explicit_consent(data_dir) -> None:
         result = approve(client, "1.0.0", allow_inline=True).json()["data"]
         assert result["status"] == "active"
         assert "acme-pkg" not in plugin_runtime.sessions  # 没有起子进程
-        assert any(m.startswith("movieclaw_packages.acme_pkg") for m in sys.modules)
+        assert any(m.startswith("amby_packages.acme_pkg") for m in sys.modules)
         assert chosen(client) == 1
 
 
@@ -415,8 +415,8 @@ def test_inline_upgrade_and_reinstall_run_the_new_code(data_dir) -> None:
 
 
 REGISTRY_IN_INJECT = """
-from movieclaw_sdk import plugin
-from movieclaw_sdk.channels import IM_CHANNELS
+from amby_sdk import plugin
+from amby_sdk.channels import IM_CHANNELS
 
 
 @plugin("acme-pkg", title="包插件", inject=(IM_CHANNELS,))
@@ -439,8 +439,8 @@ def test_registry_written_into_inject_says_how_to_fix(data_dir, runtime) -> None
 
 
 WAITS_FOR_MISSING_SERVICE = """
-from movieclaw_kernel import ServiceKey, Stability
-from movieclaw_sdk import plugin
+from amby_kernel import ServiceKey, Stability
+from amby_sdk import plugin
 
 NEVER = ServiceKey("acme/never-provided", stability=Stability.EXPERIMENTAL)
 
@@ -463,7 +463,7 @@ def test_rollback_names_the_service_a_pending_package_waits_for(data_dir) -> Non
 
 def test_installed_legacy_dotted_id_keeps_loading_and_upgrading(data_dir, monkeypatch) -> None:
     """改格式前装上的带点 id（代码里写死了）照常加载、照常升级；只有新上传的被拒。"""
-    from movieclaw_api.plugins import packages as pkg
+    from amby_api.plugins import packages as pkg
 
     legacy = "acme.legacy"
     source = textwrap.dedent(PLUGIN.format(version=1, extra="pass")).replace("acme-pkg", legacy)
@@ -498,9 +498,9 @@ def test_installed_legacy_dotted_id_keeps_loading_and_upgrading(data_dir, monkey
 CALLBACK_PLUGIN = """
 from fastapi import APIRouter
 
-from movieclaw_api.plugins.keys import PLUGIN_ROUTES
-from movieclaw_sdk import plugin
-from movieclaw_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
+from amby_api.plugins.keys import PLUGIN_ROUTES
+from amby_sdk import plugin
+from amby_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
 
 
 @plugin("acme-pkg", title="包插件", inject=(PLUGIN_CALLBACKS, PLUGIN_ROUTES))

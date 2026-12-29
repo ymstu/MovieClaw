@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.library.scan import scanned_media_source
-from movieclaw_enrich import enrich
-from movieclaw_matcher import DISC_SOURCE
-from movieclaw_matcher.decision import source_tier
+from amby_api.services.library.scan import scanned_media_source
+from amby_enrich import enrich
+from amby_matcher import DISC_SOURCE
+from amby_matcher.decision import source_tier
 
 
 @pytest.mark.parametrize(

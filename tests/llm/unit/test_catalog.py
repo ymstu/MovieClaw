@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_llm.catalog import (
+from amby_llm.catalog import (
     DEFAULT_SHOWN,
     MAX_LISTED,
     build_catalog,
@@ -20,10 +20,10 @@ from movieclaw_llm.catalog import (
     sanitize_listing,
     visible_ids,
 )
-from movieclaw_llm.models import ModelInfo, ProviderPreset
-from movieclaw_llm.providers import list_presets
+from amby_llm.models import ModelInfo, ProviderPreset
+from amby_llm.providers import list_presets
 
-SNAPSHOT = Path(__file__).parents[3] / "src/movieclaw_llm/providers/catalog"
+SNAPSHOT = Path(__file__).parents[3] / "src/amby_llm/providers/catalog"
 
 
 def _raw(**over) -> dict:

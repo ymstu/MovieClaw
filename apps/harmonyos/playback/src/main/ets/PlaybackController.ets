@@ -1,5 +1,5 @@
 import { AUDIO_ONLY_SURFACE, DefaultEngineFactory, EngineEvent, EngineFactory, EngineFailure, EngineId,
-  EngineSource, EngineTrack, PlayerEngine, SubtitleStyle } from '@movieclaw/player-engine';
+  EngineSource, EngineTrack, PlayerEngine, SubtitleStyle } from '@amby/player-engine';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
 /** Every attempt acquires its own file descriptors. Close only after engine.release. */

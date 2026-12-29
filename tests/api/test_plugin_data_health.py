@@ -12,13 +12,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.keys import PLUGIN_DATA, PLUGIN_HEALTH
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.plugin_data import entity_scope
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import NoticeStatus, PluginData, SystemNotice
-from movieclaw_kernel import Entry, plugin
+from amby_api.core.config import get_settings
+from amby_api.plugins.keys import PLUGIN_DATA, PLUGIN_HEALTH
+from amby_api.services import durable_events
+from amby_api.services.plugin_data import entity_scope
+from amby_db.engine import get_database
+from amby_db.models import NoticeStatus, PluginData, SystemNotice
+from amby_kernel import Entry, plugin
 
 
 @pytest.fixture
@@ -26,13 +26,13 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'pd.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")

@@ -8,8 +8,8 @@ import sqlite3
 
 from alembic import command
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 
 def test_existing_items_survive_upgrade_and_rollback(tmp_path, monkeypatch):

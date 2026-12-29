@@ -8,16 +8,16 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.subscription.upgrade import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services.subscription.upgrade import (
     materialize_owned_wanted,
     run_upgrade_round,
     upgrading_counts,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     LibraryFile,
     MediaEpisode,
@@ -30,7 +30,7 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _WEBDL = {"resolution": "1080p", "media_source": "WEB-DL"}
 _REMUX = {"resolution": "1080p", "media_source": "Blu-ray", "remux": True}
@@ -51,7 +51,7 @@ async def db(tmp_path, monkeypatch):
 def kicked(monkeypatch):
     """拦截 kick_search_soon（真实实现会在事件循环里起后台搜索任务）。"""
     calls: list[bool] = []
-    from movieclaw_api.services.subscription import wanted_search
+    from amby_api.services.subscription import wanted_search
 
     monkeypatch.setattr(wanted_search, "kick_search_soon", lambda: calls.append(True))
     return calls

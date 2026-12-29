@@ -14,10 +14,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     Library,
@@ -85,10 +85,10 @@ def client(tmp_path: Path, monkeypatch):
 
     asyncio.run(_seed())
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.api.routes import libraries as library_routes
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.api.routes import libraries as library_routes
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     async def skip_initial_scan(*_args, **_kwargs) -> None:  # noqa: ANN002, ANN003
         """本文件只测合集，建库顺带的扫描跳过（扫描另有专项测试）。"""
@@ -493,7 +493,7 @@ def test_virtual_library_cover_reuses_shelf_renderer(client: TestClient, tmp_pat
     """四张封面与真实库使用同一渲染器，指定封面置前，素材变更使 ETag 失效。"""
     from PIL import Image
 
-    from movieclaw_api.services.library.cover import render_shelf_collage
+    from amby_api.services.library.cover import render_shelf_collage
 
     root = Path(get_settings().metadata_dir) / "images"
     paths = []
@@ -537,7 +537,7 @@ def test_virtual_library_cover_reuses_shelf_renderer(client: TestClient, tmp_pat
     created = _create(client, name="四张海报", item_ids=[1, 2, 3, 4, 5])
 
     async def choose_cover() -> None:
-        from movieclaw_db.models import Collection
+        from amby_db.models import Collection
 
         async with get_database().session() as session:
             row = await session.get(Collection, created["id"])
@@ -562,8 +562,8 @@ def test_virtual_library_cover_reuses_shelf_renderer(client: TestClient, tmp_pat
 
 def test_cover_checks_access_before_serving_cached_image(client: TestClient, monkeypatch) -> None:
     """旧 ETag 不能绕过私有合集或可见库权限；空的跨库合集也没有封面。"""
-    from movieclaw_api.api.routes import collections as routes
-    from movieclaw_api.services.library.access import ContentLimit
+    from amby_api.api.routes import collections as routes
+    from amby_api.services.library.access import ContentLimit
 
     private = _create(client, name="私有", item_ids=[1], visibility="private")
     shared = _create(client, name="共享", item_ids=[1])
@@ -584,8 +584,8 @@ def test_cover_checks_access_before_serving_cached_image(client: TestClient, mon
 
 def test_cover_forwards_viewer_scope_to_members(client: TestClient, monkeypatch) -> None:
     """拼贴素材与成员列表使用相同的身份、可见库和分级约束。"""
-    from movieclaw_api.api.routes import collections as routes
-    from movieclaw_api.services.library.access import ContentLimit
+    from amby_api.api.routes import collections as routes
+    from amby_api.services.library.access import ContentLimit
 
     created = _create(client, name="分级", item_ids=[1])
     limit = ContentLimit(max_age=12)

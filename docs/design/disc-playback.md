@@ -2,7 +2,7 @@
 
 > 状态：已实现（2026-09-13，阶段 0–5 一次交付）。起因：NAS 上《蜘蛛侠：英雄无归》
 > UHD 原盘在 Infuse 与 VidHub 均无法播放，根因是兼容层对 container=bluray 的
-> 条目一律 404。本文对照 Jellyfin 源码给出 movieclaw 的落法。
+> 条目一律 404。本文对照 Jellyfin 源码给出 amby 的落法。
 >
 > **实现与计划稿的差异**（§6 汇总）：新增台账列 `library_file.disc_playlist`
 > 落主播放列表清单（浏览/播放零磁盘 IO）；原盘章节取自 MPLS 的 PlayListMark；
@@ -14,7 +14,7 @@
 
 ## 0. 现状与两个根因
 
-**根因一：兼容层没有原盘分支。** `movieclaw_jellyfin/routes/playback.py` 的取流
+**根因一：兼容层没有原盘分支。** `amby_jellyfin/routes/playback.py` 的取流
 入口用 `path.is_file()` 判断，原盘的 `file_path` 是目录，直接 404；
 `catalog.py` 的 `media_source_dto` 又把它声明成 `VideoType=VideoFile`、
 `Container=bluray`、可直连，Infuse 才会去请求 `stream.bluray`。
@@ -91,7 +91,7 @@ NAS 上重探后奥本海默时长回到 10822 秒。
 
 ### 3.2 阶段 1：原盘播放源解析器（两条播放链路共用）
 
-新增 `src/movieclaw_api/services/playback/disc_source.py`（计划稿原拟放 `movieclaw_playback`，但它要读 `bluray.py`，依赖方向只能在 api 侧）：
+新增 `src/amby_api/services/playback/disc_source.py`（计划稿原拟放 `amby_playback`，但它要读 `bluray.py`，依赖方向只能在 api 侧）：
 
 ```python
 @dataclass(frozen=True)
@@ -199,7 +199,7 @@ def resolve_disc_source(file_path: str) -> DiscSource | None
   inpoint/outpoint）、`tests/jellyfin/test_disc_playback.py`（单剪辑 PlaybackInfo
   形态、`stream.m2ts` 206、多剪辑 TranscodingUrl 形态、损坏盘无可播源）、
   网页播放器开会话对原盘的 source_path/input_format 断言。
-- 实机：NAS 用 `movieclaw-nas-dev-deploy` 部署开发包，Infuse 与 VidHub 各验
+- 实机：NAS 用 `amby-nas-dev-deploy` 部署开发包，Infuse 与 VidHub 各验
   单剪辑《蜘蛛侠：英雄无归》（含 DV 是否点亮、音轨切换、拖动）、多剪辑
   《阿凡达》41 段（拖到段边界前后、总时长、结尾）；网页端同两张盘。
 - 不需要 bump `docker/runtime-version`：concat demuxer 是 jellyfin-ffmpeg 自带

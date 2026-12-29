@@ -18,19 +18,19 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import download_progress
-from movieclaw_api.services.download_progress import (
+from amby_api.core.config import get_settings
+from amby_api.services import download_progress
+from amby_api.services.download_progress import (
     _observed_units,
     _rescue_group,
     _unit_progress,
 )
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.matching import covered_units, evaluate_and_dispatch
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.matching import covered_units, evaluate_and_dispatch
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ActivityType,
     DownloadAttemptStatus,
     MediaItem,
@@ -41,12 +41,12 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_downloader import SubmitResult, TorrentStatus
-from movieclaw_downloader.models import TorrentFile
-from movieclaw_matcher.models import IdentityMatch
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_downloader import SubmitResult, TorrentStatus
+from amby_downloader.models import TorrentFile
+from amby_matcher.models import IdentityMatch
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _HASH = "59e5ba444a1fdc482c0e090764436cfc89f9691d"
@@ -276,7 +276,7 @@ def test_observed_units_translates_site_season(monkeypatch) -> None:
     不换算的话（本用例的第二个断言）13 个文件会被判成「13 集全缺」，
     写进 content_missing 后该来源被永久排除，订阅彻底废掉。
     """
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     mapping = SeasonMapping(
         blocks=(
@@ -291,7 +291,7 @@ def test_observed_units_translates_site_season(monkeypatch) -> None:
 
 def test_observed_units_relocates_first_season_absolute_episode() -> None:
     """issue #1224 B：下载核验把文件 S01E892 对到 TMDB S21E892。"""
-    from movieclaw_matcher.seasons import EpisodeRange, SeasonMapping
+    from amby_matcher.seasons import EpisodeRange, SeasonMapping
 
     mapping = SeasonMapping(
         episode_ranges=(
@@ -305,7 +305,7 @@ def test_observed_units_relocates_first_season_absolute_episode() -> None:
 
 
 def test_observed_units_accepts_labels_that_resolve_to_the_same_unit() -> None:
-    from movieclaw_matcher.seasons import EpisodeRange, SeasonMapping
+    from amby_matcher.seasons import EpisodeRange, SeasonMapping
 
     mapping = SeasonMapping(
         episode_ranges=(EpisodeRange(1, 1, 61), EpisodeRange(21, 892, 1088))
@@ -318,7 +318,7 @@ def test_observed_units_accepts_labels_that_resolve_to_the_same_unit() -> None:
 
 def test_unit_progress_translates_site_season() -> None:
     """详情页逐集进度条同一口径：站点 S02E01 的进度要落到 (1, 13)。"""
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     mapping = SeasonMapping(blocks=(SeasonBlock(site_season=2, season=1, start=13, end=25),))
     files = [
@@ -793,7 +793,7 @@ async def test_partial_unit_unresolved_replaces_snapshot_before_same_hash_retry(
     monkeypatch.setenv("SUBSCRIPTION_DISPATCH_DRY_RUN", "false")
     get_settings.cache_clear()
     monkeypatch.setattr(
-        import_module("movieclaw_api.services.subscription.dispatch"), "_submit_real", submit
+        import_module("amby_api.services.subscription.dispatch"), "_submit_real", submit
     )
     async with db.session() as session:
         item = (
@@ -995,7 +995,7 @@ def test_observed_units_does_not_shift_site_season_pilot() -> None:
 
     否则"包里有 E12"的错误结论会让核验放过真正缺的 E12。
     """
-    from movieclaw_matcher.seasons import SeasonBlock, SeasonMapping
+    from amby_matcher.seasons import SeasonBlock, SeasonMapping
 
     mapping = SeasonMapping(blocks=(SeasonBlock(site_season=2, season=1, start=13, end=25),))
     files = _files("Show.S02E00.Special.mkv", "Show.S02E01.mkv")

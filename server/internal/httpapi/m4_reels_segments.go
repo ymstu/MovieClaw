@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/procgroup"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/procgroup"
 )
 
 // Reels segment cache, container index selection and cover grabbing mirror
-// movieclaw_api.services.reels.segments.
+// amby_api.services.reels.segments.
 
 const (
 	reelAlgoVersion        = 1

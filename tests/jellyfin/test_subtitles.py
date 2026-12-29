@@ -14,9 +14,9 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from jellyfin.helpers import jf_login
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.models import LibraryFile
-from movieclaw_jellyfin.ids import item_guid
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.models import LibraryFile
+from amby_jellyfin.ids import item_guid
 
 # 电影主文件 stem = Inception.2010.2160p（conftest 播种）
 SIDECAR_NAME = "Inception.2010.2160p.chs.default.srt"
@@ -33,7 +33,7 @@ EMBEDDED_INDEX = 3
 @pytest.fixture
 def subtitle_env(seeded: dict, media_root: Path) -> dict:
     """播种外挂字幕：写 GBK sidecar 文件 + 台账 external_subtitles。"""
-    from movieclaw_api.core.config import get_settings
+    from amby_api.core.config import get_settings
 
     sidecar = media_root / "Inception (2010)" / SIDECAR_NAME
     sidecar.write_bytes(SRT_GBK.encode("gbk"))
@@ -87,7 +87,7 @@ def _playback_info(sclient: TestClient, token: str, guid: str) -> dict:
 
 def test_ai_subtitle_display_title_carries_marker() -> None:
     """AI 生成字幕（title="ai"）在轨列表里可辨识（subtitle-ai-translate.md §0）。"""
-    from movieclaw_jellyfin.catalog import _external_subtitle_stream
+    from amby_jellyfin.catalog import _external_subtitle_stream
 
     stream = _external_subtitle_stream(
         {"filename": "M.chs.ai.srt", "format": "srt", "language": "chi", "title": "ai"},
@@ -285,7 +285,7 @@ def test_reporting_the_default_tracks_is_not_a_choice(
 ) -> None:
     """客户端报上来的就是服务端给的默认轨（多数客户端每次进度都带着当前轨）：
     不是用户的选择，不落记忆——以后默认策略调整，这部片也跟得上。"""
-    from movieclaw_db.models import PlaybackState
+    from amby_db.models import PlaybackState
 
     token = jf_login(sclient)
     guid = item_guid(subtitle_env["movie"])

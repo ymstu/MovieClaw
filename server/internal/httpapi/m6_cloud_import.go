@@ -18,16 +18,16 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/nanshare"
-	"github.com/movieclaw/movieclaw/server/internal/panquark"
-	"github.com/movieclaw/movieclaw/server/internal/procgroup"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/nanshare"
+	"github.com/amby/amby/server/internal/panquark"
+	"github.com/amby/amby/server/internal/procgroup"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 const cloudPrepareJobType = "library.cloud_prepare"
@@ -601,7 +601,7 @@ func (a *App) ensureCloudPrepareWithOrigin(ctx context.Context, origin string, r
 }
 
 func cloudRequestOrigin(r *http.Request) string {
-	switch name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-MovieClaw-Client"))); name {
+	switch name := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Amby-Client"))); name {
 	case "cli", "web", "scheduler":
 		return name
 	}

@@ -24,17 +24,17 @@ import httpx
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.ingest as ingest_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import acquisition_ingest
-from movieclaw_api.services.download_sources import record_source
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.library.ingest as ingest_mod
+from amby_api.core.config import get_settings
+from amby_api.services import acquisition_ingest
+from amby_api.services.download_sources import record_source
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     LibraryFile,
     MediaItem,
     MediaMetadata,
@@ -45,8 +45,8 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.models import MediaKind
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.models import MediaKind
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -101,7 +101,7 @@ def _fake_tmdb():
         payload = _ROUTES.get(request.url.path)
         return httpx.Response(200 if payload else 404, json=payload or {})
 
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     return TmdbClient(_KEY, transport=httpx.MockTransport(handler))
 
@@ -122,7 +122,7 @@ async def db(tmp_path, monkeypatch):
 
 def _site_detail(monkeypatch, *, imdb_id: str | None):
     """站点详情页返回什么编号（None = 这个站点没标）。"""
-    import movieclaw_api.services.site_access as access_mod
+    import amby_api.services.site_access as access_mod
 
     class _Site:
         async def get_torrent_detail(self, target):
@@ -137,7 +137,7 @@ def _site_detail(monkeypatch, *, imdb_id: str | None):
 
 def _twin_probe(monkeypatch, twins: list[dict]):
     """TMDB 孪生探测的结果（不连网）。"""
-    from movieclaw_api.services.subscription import twins as twins_mod
+    from amby_api.services.subscription import twins as twins_mod
 
     async def probe(item):
         return list(twins)
@@ -267,7 +267,7 @@ async def test_scene_b1_user_can_still_grab_manually(db, monkeypatch) -> None:
 
     用户的显式选择高于一切自动裁决：手动选种通道刻意不经过这些反证。
     """
-    from movieclaw_api.services.subscription.manual_grab import grab_manual
+    from amby_api.services.subscription.manual_grab import grab_manual
 
     _site_detail(monkeypatch, imdb_id=None)
     _twin_probe(monkeypatch, [WALZ_TWIN])
@@ -319,8 +319,8 @@ async def test_scene_c_a_wrong_film_that_slips_through_leaves_a_trace_on_import(
     这时实测片长 88 分钟对上影片信息的 210 分钟——**照常入库**（万一是剪辑版
     呢），但在台账上留痕，供后续告警与人工复核定位。
     """
-    from movieclaw_db.models import RuleSet, Subscription
-    from movieclaw_downloader import TorrentBrief
+    from amby_db.models import RuleSet, Subscription
+    from amby_downloader import TorrentBrief
 
     movie_root, watch = tmp_path / "movies", tmp_path / "watch"
     watch.mkdir()
@@ -406,7 +406,7 @@ async def test_scene_c_a_wrong_film_that_slips_through_leaves_a_trace_on_import(
     entry.mkdir()
     (entry / "movie.mkv").write_bytes(b"video")
 
-    from movieclaw_db.models import ImportWatch
+    from amby_db.models import ImportWatch
 
     await ingest_mod._sweep_dir(
         ImportWatch(source_path=str(watch), strategy="hardlink", library_id=None, kind="movie"),
@@ -447,10 +447,10 @@ async def test_scene_d_correcting_the_identity_revives_the_original_subscription
     再把它抓回来（它还躺在下载器里且已完成，不拉黑就会秒"下载成功"→ 再入库
     → 再认错，无限循环）。
     """
-    import movieclaw_api.services.media_discover as discover_mod
-    from movieclaw_api.services.library.claim import claim_files
-    from movieclaw_api.services.subscription import close_fulfilled_wanted
-    from movieclaw_db.models import (
+    import amby_api.services.media_discover as discover_mod
+    from amby_api.services.library.claim import claim_files
+    from amby_api.services.subscription import close_fulfilled_wanted
+    from amby_db.models import (
         DownloadAttemptStatus,
         FileSource,
         RuleSet,
@@ -572,7 +572,7 @@ async def test_scene_d_the_blacklisted_torrent_is_not_grabbed_again(db, monkeypa
     只退回工单是不够的——种子还躺在下载器里且已完成，不拉黑就是
     "秒完成 → 再入库 → 再认错"的无限循环。
     """
-    from movieclaw_db.models import DownloadAttemptStatus, SubscriptionDownloadAttempt, utcnow
+    from amby_db.models import DownloadAttemptStatus, SubscriptionDownloadAttempt, utcnow
 
     _site_detail(monkeypatch, imdb_id=None)
     _twin_probe(monkeypatch, [])  # 假设 TMDB 上还没有孪生条目，歧义闸门不介入

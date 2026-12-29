@@ -10,11 +10,11 @@ import { requestLocale, type AppLocale } from "./i18n/negotiate.ts";
  * 与系统未知（null，不可比、安静）严格分离。
  */
 
-/** 「不确定，按最低档」哨兵（与后端 movieclaw_matcher.USER_LOWEST_SOURCE 同值） */
+/** 「不确定，按最低档」哨兵（与后端 amby_matcher.USER_LOWEST_SOURCE 同值） */
 export const USER_LOWEST_SOURCE = "user-lowest";
 
 /**
- * 原盘档（T6，与后端 movieclaw_matcher.DISC_SOURCE 同值）。由台账结构自动写入
+ * 原盘档（T6，与后端 amby_matcher.DISC_SOURCE 同值）。由台账结构自动写入
  * （BDMV / VIDEO_TS / ISO），**不在标注选项里**——用户不需要、也无法把一个
  * 非原盘文件说成原盘。这里只为把它显示成人话。
  */

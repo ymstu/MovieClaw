@@ -15,8 +15,8 @@ db = duplicates.db
 async def test_duplicate_scan_messages_keep_facts_and_raw_storage(client, db, tmp_path, populated):
     from sqlmodel import select
 
-    from movieclaw_api.services.library import duplicate_scan
-    from movieclaw_db.models import Job
+    from amby_api.services.library import duplicate_scan
+    from amby_db.models import Job
 
     if populated:
         await duplicates._seed(db, tmp_path)

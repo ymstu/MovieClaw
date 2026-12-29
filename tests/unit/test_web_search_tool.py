@@ -9,11 +9,11 @@ import inspect
 
 import pytest
 
-from movieclaw_agent.tools.web_search import TOOL_NAME, make_web_search_tool
-from movieclaw_agent.web_search import WebSearchError, WebSearchHit
-from movieclaw_api.api.routes import agent as agent_routes
-from movieclaw_api.services import agent_toolkit, channel_agent
-from movieclaw_api.services.web_search_config import attach_web_search_tool
+from amby_agent.tools.web_search import TOOL_NAME, make_web_search_tool
+from amby_agent.web_search import WebSearchError, WebSearchHit
+from amby_api.api.routes import agent as agent_routes
+from amby_api.services import agent_toolkit, channel_agent
+from amby_api.services.web_search_config import attach_web_search_tool
 
 _KEY = "super-secret-token-9876"
 
@@ -51,7 +51,7 @@ class _Fake:
 
 @pytest.fixture(autouse=True)
 def _no_pace(monkeypatch):
-    monkeypatch.setattr("movieclaw_agent.tools.web_search.MIN_INTERVAL_SECONDS", 0)
+    monkeypatch.setattr("amby_agent.tools.web_search.MIN_INTERVAL_SECONDS", 0)
 
 
 def test_builtin_agent_tools_omit_web_search_until_a_provider_is_attached(tmp_path, monkeypatch):

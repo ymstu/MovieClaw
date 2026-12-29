@@ -3,9 +3,9 @@ package overlay
 import (
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/flagx"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
-	"github.com/movieclaw/movieclaw/cli/internal/wait"
+	"github.com/amby/amby/cli/internal/flagx"
+	"github.com/amby/amby/cli/internal/output"
+	"github.com/amby/amby/cli/internal/wait"
 	"github.com/spf13/cobra"
 )
 

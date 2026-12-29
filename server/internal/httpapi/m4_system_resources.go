@@ -5,7 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/procmetrics"
+	"github.com/amby/amby/server/internal/procmetrics"
 )
 
 type processResourceSampler interface {

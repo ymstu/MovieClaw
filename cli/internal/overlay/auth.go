@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/config"
-	"github.com/movieclaw/movieclaw/cli/internal/discover"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
-	"github.com/movieclaw/movieclaw/cli/internal/spec"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/config"
+	"github.com/amby/amby/cli/internal/discover"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
+	"github.com/amby/amby/cli/internal/spec"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -44,17 +44,17 @@ func NewLoginCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "配对本机并保存授权",
-		Long: `把这台机器配对到 movieclaw，并保存授权。
+		Long: `把这台机器配对到 amby，并保存授权。
 
 示例：
 
     mclaw login                                      # 先在局域网里找一遍
     mclaw login --server http://192.168.1.10:3000    # 直接指定
 
-不带 --server 时会广播查找同一局域网内的 movieclaw，找到后请你确认。跨网段、
+不带 --server 时会广播查找同一局域网内的 amby，找到后请你确认。跨网段、
 VPN，或 Docker 部署没映射 UDP 7359 时找不到，自己给地址即可。
 
-随后命令会显示一个批准链接和一段配对码：在登录着 movieclaw 的浏览器里打开
+随后命令会显示一个批准链接和一段配对码：在登录着 amby 的浏览器里打开
 链接，核对配对码后批准（打不开链接时，到网页或 App 的「设置 → 设备」手动
 输入配对码）。令牌的身份就是批准它的那个账号——成员也能批准自己的命令行。
 配对成功后服务器地址会记入当前上下文，之后的命令无需再指定 --server。`,
@@ -67,13 +67,13 @@ VPN，或 Docker 部署没映射 UDP 7359 时找不到，自己给地址即可�
 			return runLogin(s, nameFlag)
 		},
 	}
-	cmd.Flags().StringVar(&serverFlag, "server", "", "movieclaw 服务器地址，如 http://192.168.1.10:3000")
+	cmd.Flags().StringVar(&serverFlag, "server", "", "amby 服务器地址，如 http://192.168.1.10:3000")
 	cmd.Flags().StringVar(&nameFlag, "name", "", "本机在网页设备列表里的名字，默认 mclaw@<主机名>")
 	return cmd
 }
 
 func runLogin(s *Settings, clientName string) error {
-	// 环境变量的优先级高于凭证文件（api.TokenFor），所以带着 MOVIECLAW_TOKEN 配对
+	// 环境变量的优先级高于凭证文件（api.TokenFor），所以带着 AMBY_TOKEN 配对
 	// 会得到一个「配对成功了，但身份还是老的」的结果——新令牌确实写进了凭证文件，
 	// 只是每次请求都被环境变量遮住。这种失败没有任何报错，用户查不出来，
 	// 所以宁可在这里停下。
@@ -90,7 +90,7 @@ func runLogin(s *Settings, clientName string) error {
 		return clierr.Usagef("非交互环境无法完成配对：配对需要有人在浏览器里批准").
 			WithHint("请在有终端的机器上执行 mclaw login；无人值守场景（定时任务 / CI / 容器）" +
 				"改为在网页「设置 → 设备 → 手工创建令牌」建一枚，" +
-				"再用 MOVIECLAW_SERVER 和 MOVIECLAW_TOKEN 两个环境变量注入")
+				"再用 AMBY_SERVER 和 AMBY_TOKEN 两个环境变量注入")
 	}
 
 	target, err := resolveOrDiscover(s)
@@ -135,7 +135,7 @@ func runLogin(s *Settings, clientName string) error {
 	deviceCode := stringField(grant, "device_code", "")
 	if userCode == "" || deviceCode == "" {
 		return clierr.New("服务器返回的配对回执缺少必要字段").
-			WithHint("服务器版本可能过旧，请升级 movieclaw")
+			WithHint("服务器版本可能过旧，请升级 amby")
 	}
 	// 优先给带配对码的链接：打开即显示这一条请求，不用再手抄配对码。
 	// 老版本服务端没有这个字段，退回不带码的批准页。
@@ -231,7 +231,7 @@ func NewLogoutCommand() *cobra.Command {
 服务端注销是尽力而为（docs/design/login-devices.md §6）：服务器连不上时照样
 删除本地令牌，并提示你到网页「设置 → 设备」里手动注销。
 
-令牌来自环境变量 MOVIECLAW_TOKEN 时，这条命令不会动它，也不会在服务端注销
+令牌来自环境变量 AMBY_TOKEN 时，这条命令不会动它，也不会在服务端注销
 它——那枚令牌可能是 Agent 或 CI 在用；unset 之后才算真正断开。`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -258,7 +258,7 @@ func NewLogoutCommand() *cobra.Command {
 				}
 			}
 			// 删文件删不掉环境变量。不说破的话，用户会以为 logout 之后就断了，
-			// 而下一条命令照样带着 MOVIECLAW_TOKEN 跑通。
+			// 而下一条命令照样带着 AMBY_TOKEN 跑通。
 			if os.Getenv(config.EnvToken) != "" {
 				output.Info("注意：环境变量 %s 仍然设置着，后续命令会继续用它授权。", config.EnvToken)
 				output.Info("      要在本终端里真的断开，执行：unset %s", config.EnvToken)
@@ -277,7 +277,7 @@ const revokeTimeout = 5 * time.Second
 // 调用方决定。
 //
 // 令牌必须显式传入、不走环境变量：要注销的是本地凭证文件里的那一枚，
-// MOVIECLAW_TOKEN 可能属于 Agent 或 CI，绝不能被顺手注销。
+// AMBY_TOKEN 可能属于 Agent 或 CI，绝不能被顺手注销。
 func revokeToken(s *Settings, server, token string) error {
 	timeout := s.Timeout
 	if timeout <= 0 || timeout > revokeTimeout {
@@ -439,7 +439,7 @@ func resolveOrDiscover(s *Settings) (string, error) {
 		return "", err
 	}
 
-	output.Info("未指定服务器地址，正在局域网内查找 movieclaw…")
+	output.Info("未指定服务器地址，正在局域网内查找 amby…")
 	result := discoverServers()
 	if len(result.Confirmed) == 0 {
 		return "", noServerError(err, result)
@@ -459,10 +459,10 @@ func noServerError(cause error, result discovery) error {
 		return cause
 	}
 	if len(result.Unreachable) > 0 {
-		return clierr.Usagef("局域网里找到了 movieclaw，但它自报的地址连不上：%s",
+		return clierr.Usagef("局域网里找到了 amby，但它自报的地址连不上：%s",
 			strings.Join(result.Unreachable, "、")).
 			WithHint("桥接网络部署下服务端还不知道宿主地址：" +
-				"在浏览器里用局域网地址打开一次 MovieClaw 让它记住，" +
+				"在浏览器里用局域网地址打开一次 Amby 让它记住，" +
 				"或到网页「设置 → 网络与维护」填写对外访问地址，" +
 				"或直接用 mclaw login --server http://<主机>:<端口> 指定")
 	}
@@ -477,7 +477,7 @@ type discovery struct {
 	Unreachable []string
 }
 
-// discoverServers 广播查找，并逐个确认「这确实是 movieclaw」。
+// discoverServers 广播查找，并逐个确认「这确实是 amby」。
 //
 // 确认这一步不能省：局域网里的真 Jellyfin 会应答同一句问询，直接拿它的地址
 // 去配对只会得到一串看不懂的 404。
@@ -492,10 +492,10 @@ var discoverServers = func() discovery {
 	}
 	var result discovery
 	for _, candidate := range candidates {
-		// 候选地址按可信度排好：第一个确认是 movieclaw 的就是它
+		// 候选地址按可信度排好：第一个确认是 amby 的就是它
 		confirmed := false
 		for _, address := range candidate.Candidates {
-			name, ok := probeMovieclaw(address)
+			name, ok := probeAmby(address)
 			if !ok {
 				continue
 			}
@@ -515,8 +515,8 @@ var discoverServers = func() discovery {
 	return result
 }
 
-// probeMovieclaw 打一次 /health，确认对面是 movieclaw 而不是别的服务。
-func probeMovieclaw(address string) (string, bool) {
+// probeAmby 打一次 /health，确认对面是 amby 而不是别的服务。
+func probeAmby(address string) (string, bool) {
 	client, err := api.New(address, 3*time.Second, false)
 	if err != nil {
 		return "", false
@@ -526,7 +526,7 @@ func probeMovieclaw(address string) (string, bool) {
 		return "", false
 	}
 	service := stringField(health, "service", "")
-	return service, service == "movieclaw"
+	return service, service == "amby"
 }
 
 // chooseServer 让用户确认发现结果：一台问 Y/n，多台列出来选。
@@ -554,7 +554,7 @@ func chooseServer(found []discover.Server) (string, error) {
 
 func displayName(server discover.Server) string {
 	if server.Name == "" {
-		return "movieclaw"
+		return "amby"
 	}
 	return server.Name
 }

@@ -22,11 +22,11 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem, utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem, utcnow
+from amby_db.repositories.library_repo import LibraryRepository
 
 _ITEMS = 300
 _FILES_PER_ITEM = 60  # 1.8 万文件，与 issue 里的动画库同量级
@@ -51,9 +51,9 @@ async def db(tmp_path, monkeypatch):
 
 @pytest_asyncio.fixture
 async def client(db):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="管理员")
@@ -225,7 +225,7 @@ async def test_file_level_filters_use_uncorrelated_subquery(db) -> None:
     """
     from sqlalchemy import func, select
 
-    from movieclaw_api.services.library.items import LibraryFilter, _facet_scope
+    from amby_api.services.library.items import LibraryFilter, _facet_scope
 
     library_id = await _seed_big_library(db)
     for probe in (

@@ -6,7 +6,7 @@ import { DeviceText, GrantText } from '../common/DeviceText';
 import { PairingScan } from '../common/PairingCode';
 import { Haptics } from '../common/Haptics';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { DeviceRequestView } from '../api/Models';
 
 /**
@@ -100,7 +100,7 @@ export struct DeviceApprovalDialog {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -164,7 +164,7 @@ export struct DeviceApprovalDialog {
    * 不合法就地把话说清楚，不发无谓的请求。
    */
   private async lookup(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -210,7 +210,7 @@ export struct DeviceApprovalDialog {
   }
 
   private async decide(approve: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: DeviceRequestView | null = this.request;
     if (api === null || view === null || this.busy) {
       return;

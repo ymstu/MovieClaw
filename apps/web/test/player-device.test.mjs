@@ -33,7 +33,7 @@ test("设备标识首次生成后持久化，再次读取拿到同一个", () =>
   try {
     const first = getPlayerDeviceId();
     assert.match(first, /^[A-Za-z0-9_-]{8,64}$/);
-    assert.equal(store["movieclaw.player.device-id"], first);
+    assert.equal(store["amby.player.device-id"], first);
     resetPlayerDeviceIdForTests();
     assert.equal(getPlayerDeviceId(), first);
   } finally {
@@ -42,12 +42,12 @@ test("设备标识首次生成后持久化，再次读取拿到同一个", () =>
 });
 
 test("存储里被写坏的值不采用，重新生成", () => {
-  const store = { "movieclaw.player.device-id": "bad value with spaces" };
+  const store = { "amby.player.device-id": "bad value with spaces" };
   const restore = withStorage(store);
   try {
     const id = getPlayerDeviceId();
     assert.notEqual(id, "bad value with spaces");
-    assert.equal(store["movieclaw.player.device-id"], id);
+    assert.equal(store["amby.player.device-id"], id);
   } finally {
     restore();
   }
@@ -69,11 +69,11 @@ test("活动页范围口径：默认按我的浏览范围，只记住「全部�
   try {
     assert.equal(loadActivityScope(), "visible");
     saveActivityScope("all");
-    assert.equal(store["movieclaw.activity.scope"], "all");
+    assert.equal(store["amby.activity.scope"], "all");
     assert.equal(loadActivityScope(), "all");
     saveActivityScope("visible");
-    assert.equal("movieclaw.activity.scope" in store, false);
-    store["movieclaw.activity.scope"] = "garbage";
+    assert.equal("amby.activity.scope" in store, false);
+    store["amby.activity.scope"] = "garbage";
     assert.equal(loadActivityScope(), "visible");
   } finally {
     restore();

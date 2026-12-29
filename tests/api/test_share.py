@@ -25,22 +25,22 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import share as share_service
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.library.access import visible_library_ids
-from movieclaw_api.services.playback.signing import (
+from amby_api.core.config import get_settings
+from amby_api.services import share as share_service
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.library.access import visible_library_ids
+from amby_api.services.playback.signing import (
     STREAM_TOKEN_TTL_S,
     issue_stream_token,
     verify_stream_token,
 )
-from movieclaw_api.services.playback_activity import _member_names
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import LibraryFile, MediaItem
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.models.media_share import MediaShare
+from amby_api.services.playback_activity import _member_names
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import LibraryFile, MediaItem
+from amby_db.models.base import utcnow
+from amby_db.models.media_share import MediaShare
 
 _AUTH = "/api/v1/auth"
 _LIBS = "/api/v1/libraries"
@@ -61,7 +61,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -264,13 +264,13 @@ async def test_password_unlock_and_throttle(client: TestClient) -> None:
     ok = client.post(f"{_SHARE}/{slug}/unlock", json={"password": "k7pw2m"})
     assert ok.status_code == 200, ok.text
     set_cookie = ok.headers["set-cookie"]
-    assert "movieclaw_share=" in set_cookie
+    assert "amby_share=" in set_cookie
     assert f"Path=/api/v1/share/{slug}" in set_cookie
     assert "HttpOnly" in set_cookie
-    cookie = ok.cookies.get("movieclaw_share")
+    cookie = ok.cookies.get("amby_share")
     assert cookie
 
-    client.cookies.set("movieclaw_share", cookie)
+    client.cookies.set("amby_share", cookie)
     unlocked_probe = client.get(f"{_SHARE}/{slug}").json()["data"]
     assert unlocked_probe["unlocked"] is True
     assert unlocked_probe["media_item_id"] == item
@@ -288,7 +288,7 @@ async def test_password_unlock_and_throttle(client: TestClient) -> None:
     client.post(f"{_AUTH}/login", json=_ADMIN)
     assert client.delete(f"{_LIBS}/{lib}/items/{item}/share").status_code == 200
     _anonymous(client)
-    client.cookies.set("movieclaw_share", cookie)
+    client.cookies.set("amby_share", cookie)
     assert client.get(f"{_SHARE}/{slug}").status_code == 404
     assert client.get(f"{_SHARE}/{slug}/item").status_code == 404
 
@@ -356,7 +356,7 @@ async def test_share_start_session_returns_timing_and_runs_background_tasks(
     """分享起播必须转传响应和后台任务，普通 CI 也守住 #613 的回归。"""
     from tests.api.test_playback_stream import CAPABILITY, _seed
 
-    from movieclaw_api.services.playback import qoe
+    from amby_api.services.playback import qoe
 
     file_id = await _seed(tmp_path, container="mp4")
     async with get_database().session() as session:
@@ -430,7 +430,7 @@ async def test_shared_item_view_projection(client: TestClient) -> None:
     assert "/images/proxy" not in resp.text.replace(f"/share/{slug}/images/proxy", "")
 
     # 站内地址的改写规则：三类相对地址改走分享通道，认不出的置空
-    from movieclaw_api.api.routes.shares import _rewrite_url
+    from amby_api.api.routes.shares import _rewrite_url
 
     rw = lambda u: _rewrite_url(u, slug, lib, item)  # noqa: E731
     assert rw(f"/images/assets/{item}/poster.jpg?v=1") == (
@@ -464,7 +464,7 @@ async def test_stream_token_bound_to_share(client: TestClient) -> None:
     item = await _seed_item(lib, "沙丘 2", 693134)
     slug = _create_share(client, lib, item, expires_in_days=1)["data"]["slug"]
 
-    from movieclaw_api.api.routes.playback import _share_stream_kwargs
+    from amby_api.api.routes.playback import _share_stream_kwargs
 
     async with get_database().session() as session:
         row = await share_service.get_by_slug(session, slug)
@@ -531,7 +531,7 @@ async def test_visitor_progress_is_live_only(client: TestClient) -> None:
     overview = client.get("/api/v1/playback/activity").text
     assert "分享访客" in overview
     async with get_database().session() as session:
-        from movieclaw_db.models import PlaybackState
+        from amby_db.models import PlaybackState
 
         rows = (await session.execute(PlaybackState.__table__.select())).all()
         assert rows == []

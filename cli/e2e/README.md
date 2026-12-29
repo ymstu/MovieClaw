@@ -12,12 +12,12 @@ go build -o /tmp/mclaw ./cmd/mclaw
 `--input -` 读 stdin）、七种退出码、帮助文案、长任务与作业等待。
 
 ```bash
-# 先起一个后端并配好凭证（mclaw login，或注入 MOVIECLAW_TOKEN）
-MCLAW=/tmp/mclaw MOVIECLAW_SERVER=http://127.0.0.1:8799 ./e2e/live.sh
+# 先起一个后端并配好凭证（mclaw login，或注入 AMBY_TOKEN）
+MCLAW=/tmp/mclaw AMBY_SERVER=http://127.0.0.1:8799 ./e2e/live.sh
 ```
 
-跑之前需要一个可用凭证：要么 `MOVIECLAW_CONFIG_DIR` 指向已 `mclaw login`
-过的目录，要么直接 `MOVIECLAW_TOKEN=<令牌>`。脚本会创建几个媒体库（名字带
+跑之前需要一个可用凭证：要么 `AMBY_CONFIG_DIR` 指向已 `mclaw login`
+过的目录，要么直接 `AMBY_TOKEN=<令牌>`。脚本会创建几个媒体库（名字带
 随机后缀，可重复跑），不会删任何东西。
 
 ## 2. 对着协议桩：`sse.sh`

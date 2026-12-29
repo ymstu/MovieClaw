@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.keys import SITE_CLASSES, SITE_DATA_PACKS
-from movieclaw_kernel import Entry, plugin
+from amby_api.core.config import get_settings
+from amby_api.plugins.keys import SITE_CLASSES, SITE_DATA_PACKS
+from amby_kernel import Entry, plugin
 
 
 @pytest.fixture
@@ -21,12 +21,12 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'sites.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -35,7 +35,7 @@ def app_client(tmp_path, monkeypatch):
     with TestClient(app) as client:
         yield app, client
     get_settings.cache_clear()
-    from movieclaw_tracker import load_all_sites
+    from amby_tracker import load_all_sites
 
     load_all_sites()
 
@@ -47,8 +47,8 @@ def catalog(client) -> dict[str, dict]:
 
 
 def test_plugin_contributed_site_appears_and_goes_away(app_client, tmp_path: Path) -> None:
-    from movieclaw_tracker import get_site_config
-    from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
+    from amby_tracker import get_site_config
+    from amby_tracker.frameworks.nexusphp import NexusPHPSite
 
     app, client = app_client
 

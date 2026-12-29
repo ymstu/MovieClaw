@@ -22,19 +22,19 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_mcp.catalog import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_mcp.catalog import (
     TOOL_NAME_PATTERN,
     Operation,
     operation_index,
     operations_by_domain,
     tools_by_name,
 )
-from movieclaw_mcp.dispatch import MAX_RESULT_BYTES, build_request, call_operation
-from movieclaw_mcp.tools import build_tools, resolve_tool
+from amby_mcp.dispatch import MAX_RESULT_BYTES, build_request, call_operation
+from amby_mcp.tools import build_tools, resolve_tool
 
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
 _MCP = "/api/v1/mcp"
@@ -56,7 +56,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -302,8 +302,8 @@ def test_excluded_tools_never_reach_the_wire(client: TestClient) -> None:
 
 def test_stale_exclusions_are_ignored_and_reported() -> None:
     """升级后工具改名：失配的排除项静默忽略（端点不坏），视图里单独报出来。"""
-    from movieclaw_api.api.routes.mcp import _to_view
-    from movieclaw_api.settings.mcp import McpEndpoint
+    from amby_api.api.routes.mcp import _to_view
+    from amby_api.settings.mcp import McpEndpoint
 
     endpoint = McpEndpoint(
         id="e1", slug="s", name="n", services=["jobs"],
@@ -553,7 +553,7 @@ async def test_oversized_results_are_truncated_with_a_hint(monkeypatch) -> None:
         return {"success": True, "data": [{"name": "x" * 200} for _ in range(500)]}
 
     monkeypatch.setattr(
-        "movieclaw_mcp.dispatch.auth_service.issue_mcp_token",
+        "amby_mcp.dispatch.auth_service.issue_mcp_token",
         lambda _endpoint_id: _async_value("token"),
     )
     result = await call_operation(app, "e1", _stub_operation("/api/v1/stub"), {}, timeout=5)
@@ -580,7 +580,7 @@ async def test_business_errors_come_back_as_readable_tool_errors(monkeypatch) ->
         )
 
     monkeypatch.setattr(
-        "movieclaw_mcp.dispatch.auth_service.issue_mcp_token",
+        "amby_mcp.dispatch.auth_service.issue_mcp_token",
         lambda _endpoint_id: _async_value("token"),
     )
     result = await call_operation(app, "e1", _stub_operation("/api/v1/stub"), {}, timeout=5)

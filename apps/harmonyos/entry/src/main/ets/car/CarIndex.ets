@@ -75,7 +75,7 @@ struct CarIndex {
             .width(42)
             .height(42)
             .color(CarColors.textMuted)
-          Text('MovieClaw')
+          Text('Amby')
             .fontSize(CarType.footnote)
             .fontColor(CarColors.textFaint)
         }
@@ -233,7 +233,7 @@ struct CarIndex {
     }
     this.exitAsking = true;
     this.getUIContext().showAlertDialog({
-      title: '退出 MovieClaw',
+      title: '退出 Amby',
       message: '确定要退出应用吗？',
       autoCancel: true,
       onWillDismiss: (): void => {

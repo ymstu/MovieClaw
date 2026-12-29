@@ -1,7 +1,7 @@
 #!/bin/sh
-# movieclaw CLI（mclaw）安装脚本（docs/design/device-auth.md §6.4）
+# amby CLI（mclaw）安装脚本（docs/design/device-auth.md §6.4）
 #
-#     curl -fsSL https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/install-cli.sh | sh
+#     curl -fsSL https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.sh | sh
 #
 # mclaw 是一个静态二进制：下载、解压、放进 PATH，就这三步。不需要 Python、
 # 不需要 Node、不需要包管理器——CLI 要装在 NAS、软路由、同事的机器和 CI 里，
@@ -12,10 +12,10 @@
 # 都能连」的前提是 mclaw 首先得被找得到。
 set -eu
 
-REPO="movieclaw/movieclaw"
-VERSION="${MOVIECLAW_CLI_VERSION:-latest}"
-# 国内网络可用 MOVIECLAW_DOWNLOAD_BASE 换成 GitHub 加速镜像
-BASE="${MOVIECLAW_DOWNLOAD_BASE:-https://github.com/$REPO/releases}"
+REPO="amby/amby"
+VERSION="${AMBY_CLI_VERSION:-latest}"
+# 国内网络可用 AMBY_DOWNLOAD_BASE 换成 GitHub 加速镜像
+BASE="${AMBY_DOWNLOAD_BASE:-https://github.com/$REPO/releases}"
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -98,10 +98,10 @@ else
 fi
 
 say ""
-say "下一步：把这台机器配对到你的 movieclaw"
+say "下一步：把这台机器配对到你的 amby"
 say "  mclaw login"
 say ""
 say "它会先在局域网里找一遍；找不到（跨网段、VPN，或服务端关了 Jellyfin"
-say "兼容层）就自己给地址：mclaw login --server http://<你的 movieclaw 地址>:3000"
+say "兼容层）就自己给地址：mclaw login --server http://<你的 amby 地址>:3000"
 say ""
 say "命令会显示一段配对码，到网页「设置 → 设备」核对后批准即可。"

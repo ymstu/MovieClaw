@@ -267,14 +267,14 @@ async fn run(
                         }
                     } else if value["event"] == "end-file" {
                         state.lock().unwrap().insert("end_file".into(), value);
-                    } else if value["event"] == "client-message" && value["args"][0] == "movieclaw-input" {
+                    } else if value["event"] == "client-message" && value["args"][0] == "amby-input" {
                         {
                             let mut data = state.lock().unwrap();
                             let count = data.get("input_events").and_then(Value::as_u64).unwrap_or(0);
                             data.insert("input_events".into(), json!(count.saturating_add(1)));
                         }
                         if let Some(app) = &app {
-                            let _ = app.emit("movieclaw:player-input", json!({ "instanceId": instance, "args": value["args"] }));
+                            let _ = app.emit("amby:player-input", json!({ "instanceId": instance, "args": value["args"] }));
                         }
                     }
                 }
@@ -292,7 +292,7 @@ mod tests {
     #[tokio::test]
     async fn stopped_session_cancels_connect_and_rejects_commands() {
         let session = Session::start(
-            format!(r"\\.\pipe\movieclaw-missing-{}", std::process::id()),
+            format!(r"\\.\pipe\amby-missing-{}", std::process::id()),
             1,
             None,
         );
@@ -307,7 +307,7 @@ mod tests {
     #[tokio::test]
     async fn rejects_process_and_file_access_commands() {
         let session = Session::start(
-            format!(r"\\.\pipe\movieclaw-denied-{}", std::process::id()),
+            format!(r"\\.\pipe\amby-denied-{}", std::process::id()),
             2,
             None,
         );
@@ -334,7 +334,7 @@ mod tests {
         use std::sync::atomic::{AtomicU32, Ordering};
         static ID: AtomicU32 = AtomicU32::new(0);
         format!(
-            r"\\.\pipe\movieclaw-actor-test-{}-{}",
+            r"\\.\pipe\amby-actor-test-{}-{}",
             std::process::id(),
             ID.fetch_add(1, Ordering::SeqCst)
         )
@@ -535,8 +535,8 @@ mod tests {
             }
         }
         let runtime = PathBuf::from(
-            std::env::var_os("MOVIECLAW_MPV_RUNTIME")
-                .expect("Windows real IPC test needs MOVIECLAW_MPV_RUNTIME"),
+            std::env::var_os("AMBY_MPV_RUNTIME")
+                .expect("Windows real IPC test needs AMBY_MPV_RUNTIME"),
         );
         let exe = if runtime.is_dir() {
             runtime.join("mpv.exe")
@@ -546,7 +546,7 @@ mod tests {
         assert!(exe.is_file(), "pinned mpv.exe missing");
         let pipe = test_pipe();
         let dir = std::env::temp_dir().join(format!(
-            "movieclaw-real-ipc-{}-{}",
+            "amby-real-ipc-{}-{}",
             std::process::id(),
             pipe.rsplit('-').next().unwrap()
         ));
@@ -723,7 +723,7 @@ mod tests {
             &session,
             vec![
                 json!("script-message"),
-                json!("movieclaw-input"),
+                json!("amby-input"),
                 json!("space"),
             ],
         )

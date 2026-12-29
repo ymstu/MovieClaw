@@ -16,10 +16,10 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 from tests.api.test_domain_events import seed_shared_pack, seed_show
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import download_tasks, durable_events, jobs
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services import download_tasks, durable_events, jobs
+from amby_db.engine import get_database
+from amby_db.models import (
     DownloadFileSource,
     JobStatus,
     LibraryFile,
@@ -43,7 +43,7 @@ class FakeDownloader:
 
         class Adapter:
             async def get_torrent(self, info_hash, *, include_files=True):
-                from movieclaw_downloader import TorrentStatus
+                from amby_downloader import TorrentStatus
 
                 if info_hash in fake.missing:
                     return None
@@ -58,7 +58,7 @@ class FakeDownloader:
 
             async def delete_torrent(self, info_hash, *, delete_files=False):
                 if fake.fail_delete:
-                    from movieclaw_downloader import DownloaderException
+                    from amby_downloader import DownloaderException
 
                     raise DownloaderException("下载器拒绝了请求")
                 fake.deleted.append((info_hash, delete_files))
@@ -84,12 +84,12 @@ def client(tmp_path, monkeypatch, downloader):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'remove.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import reset_auth_state
+    from amby_api.app import create_app
+    from amby_api.services.auth import reset_auth_state
 
     reset_auth_state()
     app = create_app()
@@ -220,7 +220,7 @@ def test_collection_torrent_shared_with_another_movie_is_refused(client, tmp_pat
 @pytest.mark.parametrize(
     ("values", "reason"),
     [
-        ({"owned_by_movieclaw": False}, "不是 MovieClaw 投递的种子"),
+        ({"owned_by_amby": False}, "不是 Amby 投递的种子"),
         ({"hit_and_run": True}, "H&R"),
     ],
 )
@@ -278,7 +278,7 @@ async def split_into_two_reposts() -> None:
                 info_hash="d" * 40,
                 torrent_title=attempt.torrent_title,
                 units=[[1, 2]],
-                owned_by_movieclaw=True,
+                owned_by_amby=True,
                 hit_and_run=False,
                 last_progress_at=attempt.last_progress_at,
             )

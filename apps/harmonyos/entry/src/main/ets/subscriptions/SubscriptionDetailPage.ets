@@ -7,7 +7,7 @@ import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { Formatters } from '../common/Formatters';
 import { Permissions } from '../common/Permissions';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   ActivityView,
   DispatchPreviewView,
@@ -156,14 +156,14 @@ export struct SubscriptionDetailPage {
     this.stopSilentPoll();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async load(silent: boolean = false): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -209,7 +209,7 @@ export struct SubscriptionDetailPage {
   }
 
   private async loadActivities(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -227,7 +227,7 @@ export struct SubscriptionDetailPage {
 
   /** 在途种子的实时下载快照（纯读；无在途时不请求） */
   private async refreshDownloads(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null || !this.hasInFlight(detail)) {
       return;
@@ -261,7 +261,7 @@ export struct SubscriptionDetailPage {
     if (!this.isAdmin() || this.ruleSets.length > 0) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -317,7 +317,7 @@ export struct SubscriptionDetailPage {
         return;
       }
       this.forecastPolls++;
-      const api: MovieClawApi | null = this.api();
+      const api: AmbyApi | null = this.api();
       if (api === null) {
         return;
       }
@@ -524,7 +524,7 @@ export struct SubscriptionDetailPage {
 
   /** 智能决策动作（同 iOS `change`）：立即下载候选或延长等待；成功或版本冲突都重读，下次点击用最新版本 */
   private async changeSmartWait(wanted: WantedView, payload: SmartWaitPayload): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.smartBusy) {
       return;
     }
@@ -607,7 +607,7 @@ export struct SubscriptionDetailPage {
 
   /** 立即搜索缺的资源（对应 iOS 的「立即搜索」） */
   private async searchNow(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -652,7 +652,7 @@ export struct SubscriptionDetailPage {
   }
 
   private async toggleFollow(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null || this.busy) {
       return;
@@ -704,7 +704,7 @@ export struct SubscriptionDetailPage {
   }
 
   private async cancelSubscription(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -841,7 +841,7 @@ export struct SubscriptionDetailPage {
 
   /** 调整订阅：季结构走 title-preview（幂等），库列表仅管理员 */
   private async loadAdjustData(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null) {
       return;
@@ -866,7 +866,7 @@ export struct SubscriptionDetailPage {
 
   /** 调整订阅：选库即预演「下载会落到哪、能否自动入库」（同 iOS `DispatchPreviewNote(adjusting: true)`） */
   private async loadAdjustDispatch(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null || !this.isAdmin()) {
       this.adjustDispatch = null;
@@ -900,7 +900,7 @@ export struct SubscriptionDetailPage {
   }
 
   private async saveAdjust(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null || this.sheetBusy) {
       return;
@@ -948,7 +948,7 @@ export struct SubscriptionDetailPage {
 
   /** 减季后的清理（同 iOS `SeasonCleanupContent` 的确认） */
   private async confirmSeasonCleanup(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.sheetBusy) {
       return;
     }
@@ -989,7 +989,7 @@ export struct SubscriptionDetailPage {
   }
 
   private async loadRemovalPreview(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1002,7 +1002,7 @@ export struct SubscriptionDetailPage {
 
   /** 管理员取消订阅：连带删下载任务 / 删媒体库文件（对应 iOS `confirmRemoval`） */
   private async confirmRemoval(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.sheetBusy) {
       return;
     }
@@ -1034,7 +1034,7 @@ export struct SubscriptionDetailPage {
   }
 
   private async switchRule(rule: RuleSetView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null || this.sheetBusy) {
       return;
@@ -1496,7 +1496,7 @@ export struct SubscriptionDetailPage {
   }
 
   private async setTracking(state: string): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

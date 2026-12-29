@@ -29,7 +29,7 @@ def register_pair(client):
             "/api/v1/auth/me",
             headers={
                 "Accept-Language": language,
-                "X-MovieClaw-Timezone": timezone,
+                "X-Amby-Timezone": timezone,
             },
         )
         assert response.status_code == 200
@@ -49,8 +49,8 @@ def test_same_event_uses_device_language_and_explicit_member_language_for_im(
         messages.extend(items)
         return []
 
-    monkeypatch.setattr("movieclaw_api.services.push.im.owners", lambda: {0})
-    monkeypatch.setattr("movieclaw_api.services.push.im.deliver", deliver)
+    monkeypatch.setattr("amby_api.services.push.im.owners", lambda: {0})
+    monkeypatch.setattr("amby_api.services.push.im.deliver", deliver)
     response = client.post("/api/v1/push/me/test", headers={"Accept-Language": "en"})
     assert response.status_code == 200
     payloads = {
@@ -65,10 +65,10 @@ def test_same_event_uses_device_language_and_explicit_member_language_for_im(
 def test_builder_cache_keeps_device_timezones_separate_and_resets_context(client, world):
     from datetime import datetime
 
-    from movieclaw_api.i18n import current_locale, current_timezone
-    from movieclaw_api.i18n.format import absolute_time
-    from movieclaw_api.services.push.notify import AlertContent, prepare
-    from movieclaw_db.engine import get_database
+    from amby_api.i18n import current_locale, current_timezone
+    from amby_api.i18n.format import absolute_time
+    from amby_api.services.push.notify import AlertContent, prepare
+    from amby_db.engine import get_database
 
     cloud._connect(client, world)
     keys = register_pair(client)

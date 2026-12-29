@@ -11,9 +11,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     # 配置存储是进程级单例：不换新会沿用同进程前面测试的配置（如 Webhook 地址），
     # 诊断里平白多出消费者
@@ -35,9 +35,9 @@ def env(tmp_path, monkeypatch):
 
 def make_admin_client() -> tuple[object, TestClient]:
     get_settings.cache_clear()
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -65,7 +65,7 @@ def test_plugins_endpoint_lists_every_entry_and_contract(env) -> None:
         assert by_id["core.database"]["group"] == "基础"
         assert by_id["boost.sentinel"]["group"] == "资源站点与下载"
         # 插件页分层（docs/design/plugin-page-tiers.md）：内置插件只有官方插件与系统模块两层，
-        # 自动入库、AI 字幕这些是 MovieClaw 本身的能力，归系统；非内置不分层
+        # 自动入库、AI 字幕这些是 Amby 本身的能力，归系统；非内置不分层
         assert {p["tier"] for p in body["plugins"] if p["source"] == "builtin"} == {
             "official",
             "system",
@@ -102,7 +102,7 @@ def _plugin_notices(client: TestClient) -> list[dict]:
 
 
 def test_failed_plugin_raises_a_notice_and_recovery_resolves_it(env, monkeypatch) -> None:
-    from movieclaw_plugins.weixin.weixin_channel import driver
+    from amby_plugins.weixin.weixin_channel import driver
 
     real_init = driver.WeixinDriver.__init__
 
@@ -132,7 +132,7 @@ def test_failed_plugin_raises_a_notice_and_recovery_resolves_it(env, monkeypatch
 
 
 def test_patch_file_disables_only_disableable_plugins(env, monkeypatch, caplog) -> None:
-    from movieclaw_api.services import lan_discovery
+    from amby_api.services import lan_discovery
 
     started: list[int] = []
 
@@ -170,8 +170,8 @@ def test_malformed_patch_file_is_ignored_with_a_warning(env, caplog) -> None:
 
 
 def test_durable_section_and_dead_letter_actions(env) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import DomainEvent, EventDeadLetter
+    from amby_db.engine import get_database
+    from amby_db.models import DomainEvent, EventDeadLetter
 
     _, client = make_admin_client()
     with client:

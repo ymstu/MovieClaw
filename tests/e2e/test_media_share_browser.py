@@ -161,7 +161,7 @@ def stack(tmp_path_factory):
         env={
             **os.environ,
             "NEXT_DIST_DIR": ".next-e2e",
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         },
         stdout=web_log,
         stderr=subprocess.STDOUT,
@@ -421,7 +421,7 @@ def test_media_share_full_flow(stack) -> None:  # noqa: PLR0915
         visitor.set_viewport_size({"width": 1280, "height": 800})
 
         # 解锁 Cookie：HttpOnly、Path 收窄到这一条分享的接口
-        unlock_cookie = next(c for c in visitor_ctx.cookies() if c["name"] == "movieclaw_share")
+        unlock_cookie = next(c for c in visitor_ctx.cookies() if c["name"] == "amby_share")
         assert unlock_cookie["httpOnly"] is True
         assert unlock_cookie["path"] == f"/api/v1/share/{slug}"
         # 分享凭据打不开任何既有业务接口
@@ -477,7 +477,7 @@ def test_media_share_full_flow(stack) -> None:  # noqa: PLR0915
             admin, f"/playback/resume?media_item_id={movie_id}&season_number=0&episode_number=0"
         )
         assert admin_resume["position_ms"] == 0, "访客的进度不能写进超管的观看状态"
-        assert "movieclaw_session" not in {c["name"] for c in visitor_ctx.cookies()}
+        assert "amby_session" not in {c["name"] for c in visitor_ctx.cookies()}
         share = api_json(admin, f"/libraries/{movie_lib}/items/{movie_id}/share")
         assert share["view_count"] >= 1 and share["last_accessed_at"]
 

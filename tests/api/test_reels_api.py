@@ -18,15 +18,15 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.media_probe import VideoColor
-from movieclaw_api.services.reels import feed as reels_feed
-from movieclaw_api.services.reels import segments
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.media_probe import VideoColor
+from amby_api.services.reels import feed as reels_feed
+from amby_api.services.reels import segments
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -37,8 +37,8 @@ from movieclaw_db.models import (
     PlaybackState,
     ReelEvent,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback.container_index import ContainerIndex, KeyframePoint, TrackInfo
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback.container_index import ContainerIndex, KeyframePoint, TrackInfo
 
 _ADMIN = {"username": "admin", "password": "Sup3rSecret!"}
 
@@ -84,7 +84,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_REELS_CACHE_DIR", str(tmp_path / "reels-cache"))
+    monkeypatch.setenv("AMBY_REELS_CACHE_DIR", str(tmp_path / "reels-cache"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     get_settings.cache_clear()
@@ -100,7 +100,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(reels_feed, "_fill_pool_in_background", lambda **_k: None)
     _luma_plan.clear()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -314,8 +314,8 @@ def test_text_subtitle_comes_with_a_clip_window(client, tmp_path, monkeypatch):
     assert f"start_ms={max(0, start - 10_000)}" in url and f"end_ms={end + 5_000}" in url
 
     # 这个地址真能取到字幕：走窗口抽取（这里替换成现成的产物），也能按 vtt 给叠加层
-    from movieclaw_api.api.routes import playback as playback_routes
-    from movieclaw_playback.subtitles import SubtitleRef
+    from amby_api.api.routes import playback as playback_routes
+    from amby_playback.subtitles import SubtitleRef
 
     product = tmp_path / "window.srt"
     product.write_text("1\n00:30:01,000 --> 00:30:02,000\n窗口里这句\n", encoding="utf-8")

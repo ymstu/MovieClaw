@@ -30,7 +30,7 @@ import { SubscribeCenter } from '../subscriptions/SubscribeCenter';
 import { SubscribeSheetContent } from '../subscriptions/SubscribeSheet';
 import { AgentComposerStore } from '../agent/AgentQuickInput';
 import { ServerAddress } from '../common/ServerAddress';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { OfflineStore } from '../offline/OfflineStore';
 import { OfflineDownloader } from '../offline/OfflineDownloader';
 import { OfflineViewingUploader } from '../offline/OfflineViewings';
@@ -170,7 +170,7 @@ export struct MainTabsPage {
       if (subIndex >= 0) {
         this.tabsController.changeIndex(subIndex);
       }
-      const api: MovieClawApi | null = this.model.api;
+      const api: AmbyApi | null = this.model.api;
       if (api !== null && kw.length > 0) {
         api.subscriptionsList().then((subs): void => {
           for (const sub of subs) {
@@ -201,7 +201,7 @@ export struct MainTabsPage {
         }, 0);
         return;
       }
-      const api: MovieClawApi | null = this.model.api;
+      const api: AmbyApi | null = this.model.api;
       if (api !== null) {
         api.playbackUpNext(1).then((res): void => {
           if (res.items.length > 0) {
@@ -428,7 +428,7 @@ export struct MainTabsPage {
       return;
     }
     const server: ServerAddress | null = this.model.server;
-    const api: MovieClawApi | null = this.model.api;
+    const api: AmbyApi | null = this.model.api;
     if (server === null || api === null) {
       return;
     }

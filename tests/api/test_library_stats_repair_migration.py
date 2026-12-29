@@ -7,8 +7,8 @@ import sqlite3
 from alembic import command
 from alembic.script import ScriptDirectory
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 
 def test_repair_migration_restores_missing_episode_count(tmp_path, monkeypatch) -> None:

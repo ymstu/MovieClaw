@@ -14,10 +14,10 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.media_probe import MediaSpec
-from movieclaw_api.services.playback import strm_probe
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events
+from amby_api.services.media_probe import MediaSpec
+from amby_api.services.playback import strm_probe
 
 pytestmark = pytest.mark.strm_prefetch
 
@@ -30,7 +30,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'prefetch.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -47,9 +47,9 @@ def env(tmp_path, monkeypatch):
 
 
 def make_client():
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     who = Principal(kind="admin", name="tester", is_admin=True)
@@ -67,9 +67,9 @@ def wait_for(predicate, timeout: float = 20.0) -> None:
 
 
 async def seed(root, episodes: int) -> dict:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, FileState, LibraryFile, MediaItem
+    from amby_db.repositories.library_repo import LibraryRepository
 
     root.mkdir(parents=True, exist_ok=True)
     async with get_database().session() as session:
@@ -119,8 +119,8 @@ async def seed(root, episodes: int) -> dict:
 
 
 async def _legacy_item_job(media_item_id: int) -> None:
-    from movieclaw_api.services import jobs
-    from movieclaw_db.engine import get_database
+    from amby_api.services import jobs
+    from amby_db.engine import get_database
 
     async with get_database().session() as session:
         await jobs.create_job(
@@ -252,8 +252,8 @@ def test_disable_uninstall_and_restore(env) -> None:
 async def seed_extra_show(
     root, library_id: int, *, tmdb_id: int, prefix: str, episodes: int
 ) -> int:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, FileState, LibraryFile, MediaItem
 
     async with get_database().session() as session:
         show = MediaItem(
@@ -290,7 +290,7 @@ async def seed_extra_show(
 def test_on_demand_only_skips_startup_and_files_added_and_full_mode_resumes(
     env, monkeypatch
 ) -> None:
-    import movieclaw_api.services.library.scan as scan_mod
+    import amby_api.services.library.scan as scan_mod
 
     monkeypatch.setattr(scan_mod, "probe_media", lambda *_a, **_k: None)
     tmp, probed = env
@@ -454,7 +454,7 @@ def test_on_demand_round_seconds_reschedules_only_when_jumps_remain(monkeypatch)
     import asyncio
     from types import SimpleNamespace
 
-    from movieclaw_plugins.strm_prefetch import strm_prefetch as mod
+    from amby_plugins.strm_prefetch import strm_prefetch as mod
 
     class FakeContext:
         def __init__(self, config: mod.Config) -> None:
@@ -561,7 +561,7 @@ def test_next_jump_serializes_concurrent_jumps_without_losing_targets() -> None:
     import asyncio
     from types import SimpleNamespace
 
-    from movieclaw_plugins.strm_prefetch import strm_prefetch as mod
+    from amby_plugins.strm_prefetch import strm_prefetch as mod
 
     class FakeContext:
         def __init__(self) -> None:
@@ -706,7 +706,7 @@ def test_next_jump_paginates_beyond_200_episodes() -> None:
     import asyncio
     from types import SimpleNamespace
 
-    from movieclaw_plugins.strm_prefetch import strm_prefetch as mod
+    from amby_plugins.strm_prefetch import strm_prefetch as mod
 
     class FakeContext:
         def __init__(self) -> None:

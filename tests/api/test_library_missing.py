@@ -5,13 +5,13 @@ from __future__ import annotations
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.api.routes.libraries import clear_missing, list_missing
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.library import MissingClearPayload
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem, utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.api.routes.libraries import clear_missing, list_missing
+from amby_api.core.config import get_settings
+from amby_api.schemas.library import MissingClearPayload
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem, utcnow
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -127,8 +127,8 @@ async def test_clear_missing_per_item_and_all(db) -> None:
 async def test_clear_unidentified_bulk(db) -> None:
     """批量忽略：给待识别行打忽略标记（不删行，扫描才认得出"别再问"），
     已识别的台账不受影响。"""
-    from movieclaw_api.api.routes.libraries import clear_unidentified, list_unidentified
-    from movieclaw_api.schemas.library import UnidentifiedClearPayload
+    from amby_api.api.routes.libraries import clear_unidentified, list_unidentified
+    from amby_api.schemas.library import UnidentifiedClearPayload
 
     async with db.session() as session:
         library_id, _, _ = await _seed(session)
@@ -171,7 +171,7 @@ async def test_unidentified_list_excludes_missing_files(db) -> None:
     口径必须与库卡片角标 ``stats_unidentified_count`` 一致（后者一直只算
     在位），否则同一件事两个数，用户没法判断该信哪个。
     """
-    from movieclaw_api.api.routes.libraries import list_unidentified
+    from amby_api.api.routes.libraries import list_unidentified
 
     async with db.session() as session:
         library_id, _, _ = await _seed(session)

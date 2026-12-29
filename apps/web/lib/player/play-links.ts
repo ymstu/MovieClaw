@@ -81,7 +81,7 @@ export function lockedFileForUnit(
   return unitKey === entryUnitKey ? lockedFileId : undefined;
 }
 
-const RETURN_KEY = "movieclaw.player.return-to";
+const RETURN_KEY = "amby.player.return-to";
 
 /** 进播放页前记下「从哪来」。只收站内路径——防开放跳转。 */
 export function rememberPlayerReturnPath(path: string): void {

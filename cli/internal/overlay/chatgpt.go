@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/clierr"
 	"github.com/spf13/cobra"
 )
 
@@ -43,7 +43,7 @@ func NewLLMGroup() *cobra.Command {
 		},
 	}
 	login.Flags().StringVar(&name, "name", "ChatGPT", "新增模型接入的名称")
-	login.Flags().StringVar(&appName, "app-name", "MovieClaw", "授权页面显示的实际应用名称")
+	login.Flags().StringVar(&appName, "app-name", "Amby", "授权页面显示的实际应用名称")
 	login.Flags().IntVar(&providerID, "provider", 0, "重新授权已有 ChatGPT 接入的 ID")
 	login.Flags().BoolVar(&noOpen, "no-open", false, "只显示登录地址，由用户在本机浏览器打开")
 	chatgpt.AddCommand(login)

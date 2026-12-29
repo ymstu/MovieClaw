@@ -4,7 +4,7 @@ import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   DuplicateFileView,
   DuplicateFilesData,
@@ -108,7 +108,7 @@ export struct DuplicatesContent {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -128,7 +128,7 @@ export struct DuplicatesContent {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -205,7 +205,7 @@ export struct DuplicatesContent {
 
   private async keepFile(item: DuplicateItemView, unit: DuplicateUnitView,
     file: DuplicateFileView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -230,7 +230,7 @@ export struct DuplicatesContent {
   /** 按季保留某个版本：省得同一版本横跨几十集时点几十次 */
   private async keepVersion(item: DuplicateItemView, season: DuplicateSeasonView,
     version: DuplicateVersionView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -253,7 +253,7 @@ export struct DuplicatesContent {
 
   /** 全保留：这一季不做去重 */
   private async keepAll(item: DuplicateItemView, season: DuplicateSeasonView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -296,7 +296,7 @@ export struct DuplicatesContent {
   }
 
   private async keepGroup(group: DuplicateGroupView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }
@@ -336,7 +336,7 @@ export struct DuplicatesContent {
   }
 
   private async scan(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }

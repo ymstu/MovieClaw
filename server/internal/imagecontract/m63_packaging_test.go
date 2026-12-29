@@ -35,16 +35,16 @@ func TestM63DockerfileGoMultiStageContract(t *testing.T) {
 		"FROM --platform=$BUILDPLATFORM golang:",
 		"ARG TARGETARCH",
 		"CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH",
-		"-X github.com/movieclaw/movieclaw/server/internal/buildinfo.Version=$VERSION",
-		"COPY --from=go-builder /out/movieclaw ./bin/movieclaw",
+		"-X github.com/amby/amby/server/internal/buildinfo.Version=$VERSION",
+		"COPY --from=go-builder /out/amby ./bin/amby",
 		"COPY --from=web-builder /out/web ./web",
-		"COPY docker/runtime-version /etc/movieclaw-runtime",
+		"COPY docker/runtime-version /etc/amby-runtime",
 		"COPY docker/entrypoint.sh /entrypoint.sh",
-		"COPY docker/nginx.conf.template /etc/movieclaw/nginx.conf.template",
+		"COPY docker/nginx.conf.template /etc/amby/nginx.conf.template",
 		"jellyfin-ffmpeg7",
 		"tesseract-ocr",
-		"COPY --from=seconv-dist /out /opt/movieclaw/seconv",
-		"movieclaw-subtitle-smoke-test",
+		"COPY --from=seconv-dist /out /opt/amby/seconv",
+		"amby-subtitle-smoke-test",
 	} {
 		if !strings.Contains(raw, want) {
 			t.Errorf("Dockerfile missing %q", want)
@@ -80,12 +80,12 @@ func TestM63ImageAndReleaseScriptsContract(t *testing.T) {
 
 	smoke := readRepoFile(t, "docker/image-smoke-test.sh")
 	for _, want := range []string{
-		"movieclaw-subtitle-smoke-test",
+		"amby-subtitle-smoke-test",
 		"/api/v1/health",
 		"spec_hash",
 		"/api/v1/auth/bootstrap",
 		"/api/v1/auth/login",
-		"/etc/movieclaw-runtime",
+		"/etc/amby-runtime",
 		"/library/1",
 	} {
 		if !strings.Contains(smoke, want) {
@@ -127,7 +127,7 @@ func TestM63WorkflowContracts(t *testing.T) {
 	}
 	releaseWorkflow := readRepoFile(t, ".github/workflows/release.yml")
 	for _, want := range []string{
-		"movieclaw-linux-amd64.tar.gz", "movieclaw-linux-arm64.tar.gz",
+		"amby-linux-amd64.tar.gz", "amby-linux-arm64.tar.gz",
 		"manifest.json", "manifest.json.sig", "build-release-artifacts.sh",
 	} {
 		if !strings.Contains(releaseWorkflow, want) {

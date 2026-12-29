@@ -23,7 +23,7 @@ nonisolated struct SavedServer: Codable, Hashable, Sendable, Identifiable {
 
 /// 服务器记录的读写与增删（纯函数部分有单元测试）
 nonisolated enum SavedServers {
-    private static let key = "movieclaw.savedServers"
+    private static let key = "amby.savedServers"
 
     /// 存储：iPhone 上是 `UserDefaults`。Apple TV 上存进全家共用的钥匙串（`KeychainBlob`）——
     /// `UserDefaults` 在电视上按系统用户分开，账号列表若跟着分开，「谁在看」就只能看到自己登录过的账号
@@ -133,7 +133,7 @@ nonisolated struct SavedAccount: Identifiable, Hashable, Sendable {
 /// （`AppModel.revalidate`）：不必先等「测服务器 + 问身份」两个来回才出界面。校验得到 401 照常回登录页。
 /// 退出、移除账号时一并删除。
 nonisolated enum SessionCache {
-    private static let key = "movieclaw.sessionCache"
+    private static let key = "amby.sessionCache"
 
     private static func entry(_ server: ServerAddress, _ username: String) -> String {
         "\(server.origin.absoluteString)#\(username.lowercased())"

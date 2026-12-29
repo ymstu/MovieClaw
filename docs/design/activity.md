@@ -52,7 +52,7 @@ URL 只用一个 `view` 参数承载视角：带合法状态值即任务视角�
 异步活动放在同一处，但不篡改各领域的事实源：
 
 - 后台 Job：`job` 表是事实源，承担排队、执行、恢复、取消、重试和事件时间线；
-- 下载任务：qBittorrent / Transmission 是事实源，MovieClaw 只读取实时快照；
+- 下载任务：qBittorrent / Transmission 是事实源，Amby 只读取实时快照；
 - 订阅任务：`wanted_item` 表表达业务工单，通过 infohash 与下载器任务关联；
 - 手动下载：`manual_download_intent` 在入库前提供媒体身份，入库后随意图消费而消失。
 
@@ -109,7 +109,7 @@ URL 只用一个 `view` 参数承载视角：带合法状态值即任务视角�
 任务来源不再作为同级导航，下载任务、Web / CLI / Agent / Scheduler 后台作业都沿同一
 阅读路径展示。需要处理的任务脱离普通时间顺序置顶；其余进行中任务进入“现在”时间线，
 历史按本地日期分组，最近一组默认展开、较早日期折叠。下载器的历史做种仍不展示，避免一次
-读取上千条与 MovieClaw 无关的存量种子。
+读取上千条与 Amby 无关的存量种子。
 
 历史是页面唯一内容时直接承接选项卡，不额外绘制分区顶线；只有前面确实出现“需要处理”或
 “现在”时才用顶线分隔。文件明细折叠后必须从时间线网格中完全移除高度，不能留下空白轨道。
@@ -271,7 +271,7 @@ SSE + 15 秒低频轮询，两者分别遵守自己的更新节奏。页面不�
 
 观看视角两段数据、两个事实源，全部只读投影，不新增状态表、不做迁移：
 
-- **正在播放 / 正在下载**：`movieclaw_playback.activity` 的进程内实时注册表。
+- **正在播放 / 正在下载**：`amby_playback.activity` 的进程内实时注册表。
   播放器上报提供"谁在看什么、看到哪、是否暂停"，取流响应
   （DisconnectAwareFileResponse 的 byte_sink）提供"传了多少字节、多快"，两条通路
   以设备 device_id 关联。会话超过 5 分钟无上报且无活跃流即过期；进程重启清空，
@@ -293,7 +293,7 @@ CPU 工作还跑在事件循环上，同进程的其他请求一起停顿——2
 ### 两条播放入口、一份上报逻辑
 
 网页播放器（`POST /playback/progress`）与 Jellyfin 协议（`/Sessions/Playing*`、
-legacy `PlayingItems`）都汇到 `movieclaw_api/services/playback/watch.py`：落
+legacy `PlayingItems`）都汇到 `amby_api/services/playback/watch.py`：落
 `playback_state`、发 webhook、刷新实时注册表三件事只在这一处做。协议路由只负责
 把自己的形态翻译成 `ClientInfo` 与播放单元（解 GUID、换算轨序号、读 PositionTicks）。
 曾经只有 Jellyfin 路由接了实时注册表，网页端播放在活动页上完全不可见（2026-09
@@ -302,7 +302,7 @@ legacy `PlayingItems`）都汇到 `movieclaw_api/services/playback/watch.py`：�
 网页端没有设备凭据，设备标识由前端生成一个稳定的浏览器 id 存在 localStorage
 （`lib/player/device.ts`，语义对齐 Jellyfin 客户端的 DeviceId），随进度上报与开会话
 请求一起带上，服务端加 `web-` 前缀与 Jellyfin 设备 id 隔开。客户端名固定
-`MovieClaw Web`，设备名从 User-Agent 推浏览器与平台（「Safari · iPhone」）。取流
+`Amby Web`，设备名从 User-Agent 推浏览器与平台（「Safari · iPhone」）。取流
 token 也带这个标识：档 0 直出按 Range 连接登记字节流（与 Jellyfin 取流同一套，
 停止上报能主动停止读盘），HLS 会话整场共用一条计量器（分片是几秒一个的小请求，
 逐请求登记会让连接数与速率在分片间隙反复归零），会话停止时回收。网页会话不在
@@ -413,10 +413,10 @@ token 也带这个标识：档 0 直出按 Range 连接登记字节流（与 Jel
   作品榜与播放方式一行）；同一行两块等高、内容顶对齐，留白在卡片里而不是卡片外。
   不做面板内滚动，也不画空行占位——空行看起来像数据缺失。
   前三块的值都是观看时长，避免同一页里时长条与场次条混排。「按播放方式」来自
-  MovieClaw 网页与各 App 上报的播放质量指标（直连 / 重封装 / 硬件 / 软件转码），只有
+  Amby 网页与各 App 上报的播放质量指标（直连 / 重封装 / 硬件 / 软件转码），只有
   场次没有时长，与场次同口径（不足一分钟的不算），故障注入实验台的实验不算（曾经算，
   30 天里七成指标行是实验，「直连」场次比总场次还多）；Jellyfin 客户端恒为直连，面板上
-  写明只统计 MovieClaw 自家的播放；
+  写明只统计 Amby 自家的播放；
 - **钻取**：点成员名把整个切片收到该成员（`member_id`），指标卡、主图、其余面板一起
   变，与「播放记录」的成员筛选共用工具栏里的同一个下拉；
 - **时段热力图**：星期 × 小时的观看时长（`by_hour`，浏览器时区），回答「家里什么

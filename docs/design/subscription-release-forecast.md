@@ -123,7 +123,7 @@ NAS 真实数据回放（2026-10，341 集，各站常规同步按 6 小时、�
 投递时复用既有 `subscription_activity(type=grabbed)`，在 payload 中冻结：
 
 - `resource_publish_time`：站点标注的资源发布时间；
-- `resource_first_seen_at`：`site_torrent.created_at`，即 MovieClaw 首次索引时间；
+- `resource_first_seen_at`：`site_torrent.created_at`，即 Amby 首次索引时间；
 - `submitted_at`：成功提交下载器的时间；
 - `units`：本资源覆盖的季集号，一个整季包据此映射到每一集。
 
@@ -177,7 +177,7 @@ Asia/Shanghai，与浏览器时区可能不同，“是不是今天”由服务�
 排队抢回，撞上时起播相关接口慢 10–100 倍，而一整天的重算一次都没改变结论。
 
 - **SQL 预筛**：`site_torrent.match_text` 是主标题、副标题、NER 中外文片名各自归一化
-  后的拼接（口径定义在 `movieclaw_matcher.identity.match_text`）。身份匹配的别名路线
+  后的拼接（口径定义在 `amby_matcher.identity.match_text`）。身份匹配的别名路线
   （覆盖率、短别名整词、季名组合）命中时，归一化后的别名一定是它的子串，所以按
   “别名子串或外部 ID 相等”在 SQLite 里预筛是命中的必要条件：结论与逐行细查完全一致
   （`tests/matcher/test_identity_prefilter.py`、`tests/api/test_release_forecast_prefilter.py`

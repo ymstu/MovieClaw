@@ -17,7 +17,7 @@
   （与在途工单同一批 infohash）。
 
 为什么不走 API / 真管线：订阅创建要打 TMDB、投递要真站点真下载器，几百条根本
-跑不起来；而压测关心的是**读路径**。这里直接用 ``movieclaw_db.models`` 的 ORM
+跑不起来；而压测关心的是**读路径**。这里直接用 ``amby_db.models`` 的 ORM
 模型落库（与服务层同一套字段默认值与约束），行的形态按服务层的真实写法来：
 
 - 订阅 = 期望集合 E 的定义：``selected_seasons`` + ``follow_future``；工单 = E 的
@@ -49,7 +49,7 @@
 用法::
 
     PYTHONPATH=src python scripts/perf/seed_subscriptions_dataset.py \\
-        --db <lab>/data/movieclaw.db --qbt-json <lab>/origin/qbt-torrents.json
+        --db <lab>/data/amby.db --qbt-json <lab>/origin/qbt-torrents.json
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import create_engine, event, func
 from sqlmodel import Session, select
 
-from movieclaw_db.models import (
+from amby_db.models import (
     ActivityType,
     DownloadAttemptStatus,
     Library,
@@ -1371,7 +1371,7 @@ def materialize(session: Session, planner: Planner, rule_set_id: int) -> dict:
                             "resolution": "1080p" if plan.kind == "tv" else "2160p",
                             "source": "WEB-DL",
                         },
-                        owned_by_movieclaw=True,
+                        owned_by_amby=True,
                         purpose="download",
                         status=attempt_status,
                         last_downloader_state="downloading"
@@ -1695,7 +1695,7 @@ def _qbt_row(
         "save_path": save_path,
         "content_path": f"{save_path}/{name}",
         "added_on": int(added.replace(tzinfo=UTC).timestamp()),
-        "category": "movieclaw",
+        "category": "amby",
         "tags": "",
         "tracker": "https://tracker.example.invalid/announce",
     }
@@ -1703,8 +1703,8 @@ def _qbt_row(
 
 async def refresh_library_stats(db_path: str) -> None:
     """用后端自己的 LibraryRepository.refresh_stats 重算各库统计（与扫描收尾同一实现）。"""
-    from movieclaw_db.engine import init_db
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.engine import init_db
+    from amby_db.repositories.library_repo import LibraryRepository
 
     database = init_db(f"sqlite+aiosqlite:///{db_path}")
     async with database.session() as session:

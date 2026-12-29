@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.library import cover
+from amby_api.services.library import cover
 
 #: 库内容版本（替代 library.stats_refreshed_at）；用例改它模拟「库内容变了」
 CONTENT = {"version": 1}
@@ -424,10 +424,10 @@ async def test_selection_prefers_items_added_before_today(
     """真实 SQLite：今天零点前入库的优先、今天入库的只补位；同一入库时间按 id 定序。"""
     from datetime import datetime
 
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.migrations import run_migrations
-    from movieclaw_db.models import FileSource, Library, LibraryFile, MediaItem, MediaMetadata
+    from amby_api.core.config import get_settings
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.migrations import run_migrations
+    from amby_db.models import FileSource, Library, LibraryFile, MediaItem, MediaMetadata
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'cover.db'}")
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))

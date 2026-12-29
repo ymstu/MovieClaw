@@ -1,6 +1,6 @@
 """自托管实时通知（cloud-push.md §4.1）的端到端测试。
 
-不连 MovieClaw Cloud、不配任何中继：Android App 登记成实时通知设备，推送写进它的发件箱，
+不连 Amby Cloud、不配任何中继：Android App 登记成实时通知设备，推送写进它的发件箱，
 从 ``GET /push/me/stream`` 补发 + 实时送出，``POST /push/me/ack`` 之后不再补发。
 
 TestClient 会等响应体结束才返回，所以把单条连接的最长时间缩到一两秒：连接到点正常结束，
@@ -21,10 +21,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
@@ -41,7 +41,7 @@ def client(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    from movieclaw_api.services.push import channels, engine, me, outbox
+    from amby_api.services.push import channels, engine, me, outbox
 
     channels.reset_runtime()
     me.reset_state()
@@ -49,7 +49,7 @@ def client(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     monkeypatch.setattr(outbox, "MAX_CONNECTION_S", 1.5)
     monkeypatch.setattr(outbox, "HEARTBEAT_S", 0.4)
     monkeypatch.setattr(outbox, "POLL_S", 0.1)
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post(f"{_AUTH}/bootstrap", json=_ADMIN)
@@ -116,7 +116,7 @@ def _notify(
     client: TestClient, members: set[int], title: str, event: str = "subscription.fulfilled"
 ) -> None:
     """在应用的事件循环里推一条（和业务代码一样走 notify）。"""
-    from movieclaw_api.services.push.notify import AlertContent, notify
+    from amby_api.services.push.notify import AlertContent, notify
 
     async def build(_session, _member_id: int) -> AlertContent:  # type: ignore[no-untyped-def]
         return AlertContent(
@@ -132,8 +132,8 @@ def _notify(
 def _rows(client: TestClient) -> list:
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import PushOutbox
+    from amby_db.engine import get_database
+    from amby_db.models import PushOutbox
 
     async def go() -> list:
         async with get_database().session() as session:
@@ -298,8 +298,8 @@ def test_stream_replays_then_streams_live_with_heartbeat(client: TestClient, mon
     _wait(lambda: len(_rows(client)) == 2)
     first, second = (r.id for r in _rows(client))
 
-    from movieclaw_api.services.push import outbox
-    from movieclaw_api.services.push.notify import AlertContent, notify
+    from amby_api.services.push import outbox
+    from amby_api.services.push.notify import AlertContent, notify
 
     original_stream = outbox.stream
     clock = SimpleNamespace(now=0.0, advance=False)
@@ -408,9 +408,9 @@ def test_test_push_goes_through_outbox(client: TestClient) -> None:
 
 
 def test_pruning_and_clear_on_disable(client: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    from movieclaw_api.services.push import outbox
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import PushOutbox, utcnow
+    from amby_api.services.push import outbox
+    from amby_db.engine import get_database
+    from amby_db.models import PushOutbox, utcnow
 
     monkeypatch.setattr(outbox, "MAX_PENDING", 3)
     bearer = _app_login(client, _ADMIN, installation="inst-vivo-1", name="vivo")
@@ -494,7 +494,7 @@ def _statuses(frames: list[dict]) -> list[dict]:
 
 def _fake_downloads(monkeypatch, items: list[dict]) -> list[int]:  # type: ignore[no-untyped-def]
     """下载器读数换成固定的；返回调用计数（读了几次下载器）。"""
-    from movieclaw_api.services import download_tasks
+    from amby_api.services import download_tasks
 
     calls = [0]
 
@@ -510,9 +510,9 @@ def _seed_today(client: TestClient) -> None:
     """两个库：全员可见的剧集库（今天入库 3 集、2 部），只给选定成员的库（今天 1 部电影）。"""
     from datetime import timedelta as _td
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem, utcnow
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile, MediaItem, utcnow
+    from amby_db.repositories.library_repo import LibraryRepository
 
     async def go() -> None:
         async with get_database().session() as session:
@@ -640,7 +640,7 @@ def test_status_first_frame_visibility_and_shared_snapshot(client: TestClient, m
 def test_status_pushes_count_changes_now_and_throttles_progress(
     client: TestClient, monkeypatch
 ) -> None:  # type: ignore[no-untyped-def]
-    from movieclaw_api.services.push import status
+    from amby_api.services.push import status
 
     monkeypatch.setattr(status, "REFRESH_S", 0.05)
     monkeypatch.setattr(status, "PROGRESS_EVERY_S", 60.0)
@@ -668,7 +668,7 @@ def test_status_pushes_count_changes_now_and_throttles_progress(
 
 
 def test_status_throttle_and_summary_units() -> None:
-    from movieclaw_api.services.push import status
+    from amby_api.services.push import status
 
     def data(progress: float, active: int = 1) -> dict:
         return {

@@ -7,7 +7,7 @@ Browse and watch with an interface that follows your system language.
 
 The GitHub release contains release notes only. Installation requires the corresponding TestFlight build.
 
-Full changes: [tvos-v0.10.0 → tvos-v0.11.0](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.10.0...tvos-v0.11.0).
+Full changes: [tvos-v0.10.0 → tvos-v0.11.0](https://github.com/amby/Amby/compare/tvos-v0.10.0...tvos-v0.11.0).
 
 ---
 
@@ -22,4 +22,4 @@ Full changes: [tvos-v0.10.0 → tvos-v0.11.0](https://github.com/movieclaw/Movie
 
 GitHub 发布页仅提供版本说明，安装仍需对应的 TestFlight 构建。
 
-完整改动：[tvos-v0.10.0 → tvos-v0.11.0](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.10.0...tvos-v0.11.0)。
+完整改动：[tvos-v0.10.0 → tvos-v0.11.0](https://github.com/amby/Amby/compare/tvos-v0.10.0...tvos-v0.11.0)。

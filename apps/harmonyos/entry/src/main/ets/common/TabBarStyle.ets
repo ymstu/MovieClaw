@@ -7,13 +7,13 @@ import { WindowInsets } from './WindowInsets';
  * （通用的整宽底栏）两套并存，设置里一个开关即时切换。
  *
  * `@ObservedV2` + `@Trace`：MainTabsPage 与设置页开关持有同一单例，改了内存值
- * 两边当场重建，不用重启。preferences 落盘（复用 `movieclaw_ui` 偏好文件，同
+ * 两边当场重建，不用重启。preferences 落盘（复用 `amby_ui` 偏好文件，同
  * AppIconStore / AgentAIConsent），重启后保留。
  */
 @ObservedV2
 export class TabBarStyle {
   private static instance: TabBarStyle | null = null;
-  private static readonly storeName: string = 'movieclaw_ui';
+  private static readonly storeName: string = 'amby_ui';
   private static readonly key: string = 'tab_bar_floating';
   /** 偏好打开的完成信号（同 AppIconStore.ready 的坑：不等它读到的是默认值） */
   private static ready: Promise<void> | null = null;

@@ -1,0 +1,43 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "generatesSymbol": false,
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amby 需要访问局域网，用于自动发现并连接你自己部署的 Amby 服务器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amby 需要访问局域网，用于自动发现并连接你自己部署的 Amby 服务器。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amby uses your local network to discover and connect to your self-hosted Amby server."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amby verwendet dein lokales Netzwerk, um deinen selbst gehosteten Amby-Server zu finden und sich damit zu verbinden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amby usa tu red local para descubrir tu servidor Amby autoalojado y conectarse a él."
+          }
+        }
+      },
+      "comment": "System permission explanation; Amby is an untranslated product name."
+    }
+  },
+  "version": "1.0"
+}

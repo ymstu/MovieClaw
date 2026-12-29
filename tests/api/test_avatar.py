@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 # 一张 1x1 的合法 PNG（透明像素），用于模拟上传的真实图片字节。
 _PNG_1X1 = base64.b64decode(
@@ -40,9 +40,9 @@ def client(tmp_path: Path, media_dir: Path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 头像上传/读取需要管理员登录，这里用依赖覆盖绕过（鉴权本身在 test_auth 覆盖）
@@ -105,7 +105,7 @@ def test_reject_bad_uploads(client: TestClient):
     assert client.post(_BASE, files={"file": ("x.svg", svg, "image/svg+xml")}).status_code == 400
     assert client.post(_BASE, files={"file": ("x.png", b"", "image/png")}).status_code == 400
 
-    from movieclaw_api.services import avatar as avatar_media
+    from amby_api.services import avatar as avatar_media
 
     big = b"x" * (avatar_media.MAX_AVATAR_BYTES + 1)
     resp = client.post(_BASE, files={"file": ("big.png", big, "image/png")})

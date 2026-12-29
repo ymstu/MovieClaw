@@ -1,7 +1,7 @@
 import { request } from "@/lib/http";
 import type { ScheduleShape, TriggerType } from "@/lib/scheduled-tasks";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;

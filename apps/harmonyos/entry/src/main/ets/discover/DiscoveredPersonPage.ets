@@ -7,7 +7,7 @@ import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { ShellChrome } from '../common/ShellChrome';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { DiscoveredPersonDetailsView, DiscoveredTitleView, SubscriptionView } from '../api/Models';
 import { PersonParams, PersonHeaderCard } from './PersonDetailPage';
 import { DiscoverDetailParams } from './DiscoverDetailPage';
@@ -53,7 +53,7 @@ export struct DiscoveredPersonPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -72,7 +72,7 @@ export struct DiscoveredPersonPage {
   }
 
   /** 订阅索引（对应 iOS `SubscriptionIndex.shared`，这里按页拉取；无订阅权限或失败都不打蓝标） */
-  private async loadSubscriptions(api: MovieClawApi): Promise<void> {
+  private async loadSubscriptions(api: AmbyApi): Promise<void> {
     if (!Permissions.fromSession(AppModel.shared.session).canSubscribe) {
       return;
     }

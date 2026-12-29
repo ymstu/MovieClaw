@@ -19,9 +19,9 @@ SCRIPT = dedent("""
         "TMDB_API_KEY": "test-key-not-used",
     })
     from fastapi.testclient import TestClient
-    from movieclaw_api.app import create_app
-    from movieclaw_mcp.catalog import operations_by_domain
-    from movieclaw_mcp.dispatch import build_request
+    from amby_api.app import create_app
+    from amby_mcp.catalog import operations_by_domain
+    from amby_mcp.dispatch import build_request
 
     steps = {}
     with TestClient(create_app()) as c:

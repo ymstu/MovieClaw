@@ -2,7 +2,7 @@
 
 Blu-ray discs now play straight from the disc on your TV, with all their audio tracks, lossless sound and image subtitles. Picking an audio or subtitle track also plays the one you picked.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.2.2. Playing Blu-ray straight from the disc needs Server 0.39.0 or later, which requires a Docker image update. Download from https://movieclaw.io/download/androidtv.apk and install it over the current app.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.2.2. Playing Blu-ray straight from the disc needs Server 0.39.0 or later, which requires a Docker image update. Download from https://amby.io/download/androidtv.apk and install it over the current app.
 
 ### Highlights
 
@@ -19,7 +19,7 @@ Blu-ray folders and ISOs used to be converted by the server: one audio track at 
 - A film could start with the wrong audio track while the menu showed the right one ticked.
 - With Server 0.39.0, some films marked Dolby Vision but carrying an HDR10 picture (often "DV HDR10+ Hybrid" releases) should no longer look green or purple on Dolby Vision TVs.
 
-Full changes: [androidtv-v0.2.2 → androidtv-v0.3.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.2.2...androidtv-v0.3.0).
+Full changes: [androidtv-v0.2.2 → androidtv-v0.3.0](https://github.com/amby/Amby/compare/androidtv-v0.2.2...androidtv-v0.3.0).
 
 ---
 
@@ -29,7 +29,7 @@ Full changes: [androidtv-v0.2.2 → androidtv-v0.3.0](https://github.com/moviecl
 
 蓝光原盘现在在电视上直接读盘播放，所有音轨、无损音频和图形字幕都在。选音轨和字幕时，放出来的也就是你选的那条。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.2.2 相同。直接播放蓝光原盘需要服务器 0.39.0 或更新版本（这个服务器版本需要更新 Docker 镜像）。从 https://movieclaw.io/download/androidtv.apk 下载，覆盖安装。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.2.2 相同。直接播放蓝光原盘需要服务器 0.39.0 或更新版本（这个服务器版本需要更新 Docker 镜像）。从 https://amby.io/download/androidtv.apk 下载，覆盖安装。
 
 ### 本版亮点
 
@@ -46,4 +46,4 @@ Full changes: [androidtv-v0.2.2 → androidtv-v0.3.0](https://github.com/moviecl
 - 起播时放错音轨、菜单却勾着正确那条的问题已修复。
 - 搭配服务器 0.39.0，部分标着杜比视界、实际是 HDR10 画面的片子（常见于「DV HDR10+ Hybrid」版本），在杜比视界电视上应该不会再偏绿或偏紫。
 
-完整改动：[androidtv-v0.2.2 → androidtv-v0.3.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.2.2...androidtv-v0.3.0)。
+完整改动：[androidtv-v0.2.2 → androidtv-v0.3.0](https://github.com/amby/Amby/compare/androidtv-v0.2.2...androidtv-v0.3.0)。

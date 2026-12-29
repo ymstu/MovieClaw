@@ -66,7 +66,7 @@ test.describe('connect.html 4-locale negotiation, CSP, and live language switchi
 test.describe('pre-login language switching and Accept-Language error localization', () => {
   test.use({ locale: 'de-DE' });
 
-  test('preserves typed credentials across language switches and sends Accept-Language + X-MovieClaw-Timezone on login', async ({ page, request }) => {
+  test('preserves typed credentials across language switches and sends Accept-Language + X-Amby-Timezone on login', async ({ page, request }) => {
     await openDesktop(page, request, {
       authenticated: false,
       nativeAuth: true,
@@ -91,7 +91,7 @@ test.describe('pre-login language switching and Accept-Language error localizati
     await expect(page.locator('#loginUser')).toHaveValue('alice');
     await expect(page.locator('#loginPass')).toHaveValue('wrong-secret');
 
-    // Submit again and verify server receives Accept-Language: es + X-MovieClaw-Timezone
+    // Submit again and verify server receives Accept-Language: es + X-Amby-Timezone
     await page.locator('#loginBtn').click();
     await expect(page.locator('#loginError')).toHaveText('Contraseña incorrecta, inténtalo de nuevo');
 
@@ -179,7 +179,7 @@ test.describe('post-login 4-locale rendering, live in-app switching, server pref
       await page.setViewportSize({ width: 1280, height: 800 });
     }
 
-    // Verify PUT /ui/preferences synced language preference to server and Accept-Language + X-MovieClaw-Timezone were sent
+    // Verify PUT /ui/preferences synced language preference to server and Accept-Language + X-Amby-Timezone were sent
     const srv = await state(request);
     const prefSaves = srv.requests.filter(r => r.path === '/ui/preferences' && r.method === 'PUT');
     expect(prefSaves.map(r => r.body.language)).toEqual(['de', 'es', 'zh-Hans', 'en']);

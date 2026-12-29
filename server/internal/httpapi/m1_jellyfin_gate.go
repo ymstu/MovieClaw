@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // jellyfinRouteTemplates lists the Jellyfin routes registered by this server in
@@ -274,7 +274,7 @@ func jellyfinIsPublic(method, rest string) bool {
 	return false
 }
 
-// parseJFAuthorization mirrors movieclaw_jellyfin.authhdr: a MediaBrowser/Emby
+// parseJFAuthorization mirrors amby_jellyfin.authhdr: a MediaBrowser/Emby
 // header with comma-separated key=value pairs (quoted commas preserved).
 func parseJFAuthorization(header string) (client, device, deviceID, version, token string) {
 	header = strings.TrimSpace(header)

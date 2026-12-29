@@ -124,7 +124,7 @@ def test_provider_setup_errors_and_chatgpt_pairing(
         page.set_viewport_size({"width": width, "height": 1000})
 
     def stored(provider_id):
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute(
                 "SELECT last_error, last_error_ref, api_key FROM llm_provider WHERE id=?",
                 (provider_id,),

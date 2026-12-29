@@ -1,12 +1,12 @@
 # ChatGPT 订阅接入
 
-使用 OpenAI 官方 Sign in with ChatGPT 的开源 / 自部署通路，将符合资格的 Plus / Pro 订阅接入 MovieClaw。API Key 接入继续保留，两种接入可以同时存在。
+使用 OpenAI 官方 Sign in with ChatGPT 的开源 / 自部署通路，将符合资格的 Plus / Pro 订阅接入 Amby。API Key 接入继续保留，两种接入可以同时存在。
 
 ## 使用
 
 在 Web 的「模型接入」选择 ChatGPT 订阅（预览），按页面提示使用电脑助手完成官方授权。订阅的添加、重新授权、连接测试和删除均在 Web / 电脑助手管理；iOS 只读取服务器已配置的模型，不包含订阅添加、登录、重新授权或用量管理入口。
 
-使用包含此功能的 `mclaw`：先执行 `mclaw login` 配对自己的 MovieClaw 服务器，然后执行：
+使用包含此功能的 `mclaw`：先执行 `mclaw login` 配对自己的 Amby 服务器，然后执行：
 
 ```sh
 mclaw llm chatgpt login
@@ -14,7 +14,7 @@ mclaw llm chatgpt login
 
 浏览器打开 OpenAI 官方授权页，允许使用订阅后终端确认连接结果。网页显示等待、连接验证及失败状态。连接完成后，Web 和 iOS 的现有对话框、AI 设定均可选择服务器返回的模型。
 
-重新授权已有接入使用 `--provider <ID>`；新增账号省略该参数。每个账号是独立供应商实例，可以分别选择。授权页面显示的应用名称默认 MovieClaw；衍生应用应通过 `--app-name` 使用自己的真实名称。
+重新授权已有接入使用 `--provider <ID>`；新增账号省略该参数。每个账号是独立供应商实例，可以分别选择。授权页面显示的应用名称默认 Amby；衍生应用应通过 `--app-name` 使用自己的真实名称。
 
 模型能力优先读取账号目录中的 `supported_reasoning_levels`、`input_modalities` 与上下文窗口，不再只识别本地已知型号。公共 Responses 不支持的档位不进入菜单；例如 Codex 的 `ultra` 包含自动任务委派，不作为普通推理强度透传。旧接入缺少能力声明时，按已核实的官方预设恢复菜单；测试连接会刷新账号目录并保存能力，无需重新登录。
 
@@ -52,7 +52,7 @@ OpenAI 的开源通路要求 `http://127.0.0.1:<port>/auth/callback`，不能把
 
 iOS 生产界面测试使用隔离服务器创建接入，验证其详情只读、供应商添加菜单不包含订阅，以及快捷输入框展开后仍可选择服务器模型和思考强度。测试不在用户服务器创建或删除供应商，也不发送真实模型请求。
 
-本分支已合入 MovieClaw v0.38.0 / iOS 0.8.0，并重新生成原生 SDK。ModelInfo 的新增协议能力字段保持旧服务器缺字段时可解码；编辑自定义模型时完整保留这些字段。
+本分支已合入 Amby v0.38.0 / iOS 0.8.0，并重新生成原生 SDK。ModelInfo 的新增协议能力字段保持旧服务器缺字段时可解码；编辑自定义模型时完整保留这些字段。
 
 ## 维护者反馈与真实账号验证（2026-10-13）
 
@@ -60,7 +60,7 @@ iOS 生产界面测试使用隔离服务器创建接入，验证其详情只读�
 
 再次授权保留账号/订阅权限的具体错误，带账号提示，拒收的新授权会尝试撤销。服务端令牌刷新统一按 provider ID 加锁并保存；模型发现也使用同一持久化通路。接入名称禁止斜杠。已连接邮箱、预览说明、授权等待与失败状态均在 Web 显示。
 
-账号本人曾在先前测试版本完成官方授权并确认使用成功；当前版本已移除 iOS 内授权入口，沿用服务器保存的接入。升级至 0.38.0 后再次验证：已保存令牌包含 `chatgpt.tokens.use.direct`，默认模型连接测试为 active；使用公开 Responses 和 `store=false` / `stream=true`，`gpt-6.1-sol` 在 `high` 档完成 `movieclaw` namespace 内 `qa_echo` 的强制调用，回传工具结果后返回 `QA OK`，两轮均收到完成事件。测试只调用独立 QA 回显函数。
+账号本人曾在先前测试版本完成官方授权并确认使用成功；当前版本已移除 iOS 内授权入口，沿用服务器保存的接入。升级至 0.38.0 后再次验证：已保存令牌包含 `chatgpt.tokens.use.direct`，默认模型连接测试为 active；使用公开 Responses 和 `store=false` / `stream=true`，`gpt-6.1-sol` 在 `high` 档完成 `amby` namespace 内 `qa_echo` 的强制调用，回传工具结果后返回 `QA OK`，两轮均收到完成事件。测试只调用独立 QA 回显函数。
 
 本次真实请求接受 `include: reasoning.encrypted_content`，但回显用例没有返回推理条目，因此不把它作为加密推理条目回放的实测证据。指定工具使用「只提供所选函数 + required」；公共 API 不接受在 `tool_choice` 中添加 `namespace` 字段。
 

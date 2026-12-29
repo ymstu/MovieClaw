@@ -130,7 +130,7 @@ def stack(tmp_path_factory):
         "PYTHONPATH": f"{REPO / 'src'}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
         "MC_SUP_DELAY_FILE": str(delay_file),
         "MC_SUP_READ_LOG": str(read_log),
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": str(data / "subs"),
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": str(data / "subs"),
         "APP_ENV": "local",
         "APP_RELOAD": "false",
         "APP_PORT": str(api_port),
@@ -155,7 +155,7 @@ def stack(tmp_path_factory):
         env={
             **os.environ,
             "NEXT_DIST_DIR": ".next-e2e",
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         },
         stdout=web_log,
         stderr=subprocess.STDOUT,

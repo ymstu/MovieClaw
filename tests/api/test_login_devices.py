@@ -14,10 +14,10 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
@@ -36,7 +36,7 @@ def client(tmp_path, monkeypatch):
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         assert c.post(f"{_AUTH}/bootstrap", json=_ADMIN).status_code == 200
@@ -279,7 +279,7 @@ def test_two_people_on_one_phone_each_get_a_device(client: TestClient) -> None:
 def test_web_login_is_a_device_and_logout_revokes_it(client: TestClient) -> None:
     client.cookies.clear()
     assert client.post(f"{_AUTH}/login", json=_ADMIN).status_code == 200
-    cookie = client.cookies.get("movieclaw_session")
+    cookie = client.cookies.get("amby_session")
     assert cookie.startswith("mclaw_")
     me = client.get(f"{_AUTH}/me").json()["data"]
     assert me["device"]["kind"] == "web"
@@ -287,17 +287,17 @@ def test_web_login_is_a_device_and_logout_revokes_it(client: TestClient) -> None
     assert client.post(f"{_AUTH}/logout").status_code == 200
     # Cookie 被人拷走过也没用：退出即在服务端作废
     stolen = TestClient(client.app, headers={"Accept-Language": "zh-Hans"})
-    stolen.cookies.set("movieclaw_session", cookie)
+    stolen.cookies.set("amby_session", cookie)
     assert stolen.get(f"{_AUTH}/me").status_code == 401
 
 
 def test_legacy_signed_session_still_works_and_counts_as_a_person(client: TestClient) -> None:
     """升级前签发的签名会话 Cookie 仍被接受直至自然过期，并且能管理设备。"""
-    from movieclaw_api.services import auth as auth_service
+    from amby_api.services import auth as auth_service
 
     token, _ = client.portal.call(auth_service.issue_session_token, "admin")
     legacy = TestClient(client.app, headers={"Accept-Language": "zh-Hans"})
-    legacy.cookies.set("movieclaw_session", token)
+    legacy.cookies.set("amby_session", token)
     me = legacy.get(f"{_AUTH}/me").json()["data"]
     assert me["username"] == "admin" and me["device"] is None
     assert legacy.get(f"{_AUTH}/devices").status_code == 200
@@ -308,7 +308,7 @@ def test_cli_token_smuggled_into_the_cookie_is_rejected(client: TestClient) -> N
     client.post(f"{_AUTH}/login", json=_ADMIN)
     cli_token = _pair_cli(client)
     smuggled = TestClient(client.app, headers={"Accept-Language": "zh-Hans"})
-    smuggled.cookies.set("movieclaw_session", cli_token)
+    smuggled.cookies.set("amby_session", cli_token)
     assert smuggled.get(f"{_AUTH}/me").status_code == 401
 
 
@@ -464,8 +464,8 @@ def test_renaming_a_device(client: TestClient) -> None:
 
 def test_jellyfin_players_are_listed_and_revocable(client: TestClient) -> None:
     """Infuse 这类播放器的凭证仍在自己的表里，但在「我的设备」里一起管理。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import JellyfinDevice
+    from amby_db.engine import get_database
+    from amby_db.models import JellyfinDevice
 
     async def seed() -> None:
         async with get_database().session() as session:
@@ -501,9 +501,9 @@ def test_cleaning_up_devices_unused_for_days(client: TestClient) -> None:
 
     from sqlalchemy import update
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import JellyfinDevice, LoginDevice
-    from movieclaw_db.models.base import utcnow
+    from amby_db.engine import get_database
+    from amby_db.models import JellyfinDevice, LoginDevice
+    from amby_db.models.base import utcnow
 
     client.post(f"{_AUTH}/login", json=_ADMIN)
     _create_member(client)
@@ -579,7 +579,7 @@ def test_cleaning_up_devices_unused_for_days(client: TestClient) -> None:
 
 def test_app_playback_is_revocable_from_the_activity_page(client: TestClient) -> None:
     """App 的播放挂在登录设备名下：活动页「注销此设备」即作废它的令牌。"""
-    from movieclaw_api.services.playback.watch import web_device_id
+    from amby_api.services.playback.watch import web_device_id
 
     data = _app_login(client, _ADMIN)
     row_id = int(data["device"]["id"].removeprefix("ld-"))
@@ -597,12 +597,12 @@ def test_logging_in_again_in_the_same_browser_retires_the_old_session(client: Te
     「我的设备」里不会多出一行再也用不到、却仍然有效的会话。"""
     client.cookies.clear()
     client.post(f"{_AUTH}/login", json=_ADMIN)
-    first = client.cookies.get("movieclaw_session")
+    first = client.cookies.get("amby_session")
     client.post(f"{_AUTH}/login", json=_ADMIN)
-    second = client.cookies.get("movieclaw_session")
+    second = client.cookies.get("amby_session")
     assert first != second
     stale = TestClient(client.app, headers={"Accept-Language": "zh-Hans"})
-    stale.cookies.set("movieclaw_session", first)
+    stale.cookies.set("amby_session", first)
     assert stale.get(f"{_AUTH}/me").status_code == 401
     webs = [d for d in client.get(f"{_AUTH}/devices").json()["data"] if d["kind"] == "web"]
     assert len(webs) == 2  # 建号那次（bootstrap）的会话 + 现在这一枚

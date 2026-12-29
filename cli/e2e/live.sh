@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 对着真 movieclaw 服务器跑一遍 CLI，逐条断言退出码与输出形态。
+# 对着真 amby 服务器跑一遍 CLI，逐条断言退出码与输出形态。
 # 用法见 e2e/README.md。需要 MCLAW（二进制路径）与一个可用凭证。
 set -u
 M=${MCLAW:-mclaw}
@@ -52,12 +52,12 @@ ck 2 "缺少必填参数 → 2" $M library create --name 只有名字
 ck 2 "路径参数类型不对 → 2" $M library get 不是数字
 ck 2 "JSON 字面量标志内容非法 → 2" $M library create --name X --kind movie --root-paths-json 不是json
 ck 1 "业务错误（资源不存在）→ 1" $M library get 99999
-ck 3 "凭证无效 → 3" env MOVIECLAW_TOKEN=bad-token $M auth me
+ck 3 "凭证无效 → 3" env AMBY_TOKEN=bad-token $M auth me
 ck 4 "连不上服务器 → 4" $M --server http://127.0.0.1:1 library list
 ck 4 "地址缺 http:// → 4" $M --server 127.0.0.1:8799 library list
-ck 2 "未指定服务器 → 2" env -u MOVIECLAW_SERVER MOVIECLAW_CONFIG_DIR="$BASE/empty" $M library list
+ck 2 "未指定服务器 → 2" env -u AMBY_SERVER AMBY_CONFIG_DIR="$BASE/empty" $M library list
 ck 5 "破坏性操作缺 --yes → 5" $M library delete 1
-ck 2 "download 无搜索快照 → 2" env MOVIECLAW_CONFIG_DIR="$BASE/empty" $M download 3
+ck 2 "download 无搜索快照 → 2" env AMBY_CONFIG_DIR="$BASE/empty" $M download 3
 ck 2 "download 行号不是整数 → 2" $M download abc
 ck 2 "download 行号与 --url 并用 → 2" $M download 1 --url http://x
 ck 2 "--sort 取值非法 → 2" $M search torrents 测试 --sort 不存在

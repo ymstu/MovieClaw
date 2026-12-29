@@ -14,7 +14,7 @@ import UIKit
 /// - 令牌失效（被注销、改了密码）时删掉这一条，账号快照保留，用户点它只需重新输密码；
 /// - Apple TV 上存进全家共用的那份钥匙串（`KeychainScope`）：一个人登录一次，「谁在看」里全家都能用。
 nonisolated enum TokenVault {
-    private static let service = "io.movieclaw.app.tokens"
+    private static let service = "io.amby.app.tokens"
 
     static func save(_ token: String, server: ServerAddress, username: String) {
         let query = baseQuery(server, username)
@@ -64,10 +64,10 @@ nonisolated enum TokenVault {
         ])
     }
 
-    /// 改用设备令牌之前的版本把会话 Cookie 备份在钥匙串里（`io.movieclaw.app.cookies`）并存在
+    /// 改用设备令牌之前的版本把会话 Cookie 备份在钥匙串里（`io.amby.app.cookies`）并存在
     /// `HTTPCookieStorage`。那些 Cookie 在服务端仍是有效凭证，新版本不再使用，启动时清掉，不在本机留着
     static func removeLegacyCookies() {
-        SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "io.movieclaw.app.cookies"] as CFDictionary)
+        SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "io.amby.app.cookies"] as CFDictionary)
         HTTPCookieStorage.shared.removeCookies(since: .distantPast)
     }
 }
@@ -75,7 +75,7 @@ nonisolated enum TokenVault {
 /// 本机的 App 安装标识：登录时报给服务端，同一台设备同一个人重新登录时替换旧令牌，而不是在
 /// 「我的设备」里越积越多。存钥匙串（`ThisDeviceOnly`）：卸载重装后通常还在，换手机不会跟过去。
 nonisolated enum InstallationID {
-    private static let service = "io.movieclaw.app.installation"
+    private static let service = "io.amby.app.installation"
 
     static let value: String = {
         // Apple TV 上全家共用一份：同一台电视换了系统用户还是同一台设备

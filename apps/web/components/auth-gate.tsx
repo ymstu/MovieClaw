@@ -214,7 +214,7 @@ function StartupStatus({
           className="solid-popover w-full max-w-[420px] rounded-2xl border border-white/[0.1] bg-[rgba(13,15,21,0.88)] p-6 shadow-2xl backdrop-blur-xl"
         >
           <p className="text-sub font-semibold uppercase tracking-[0.18em] text-[var(--text-faint)]">
-            MovieClaw
+            Amby
           </p>
           <>
             <h1 className="mt-2 text-title font-semibold text-[var(--text)]">{t("auth.startup.failed")}</h1>

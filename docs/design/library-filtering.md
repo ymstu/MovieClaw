@@ -22,7 +22,7 @@
 | 收窄 | **无**。只有全局搜索按标题匹配 | — |
 | 分区 | 待识别 / 忽略 / 缺失 / 复核——都是**运维**分区，不是内容分区 | `library-detail-view.tsx` |
 | 聚合 | 全局收藏页（`/library/favorites`），一种排序，无筛选 | `favorites-view.tsx` |
-| 合集 | **无**。TMDB 系列只在详情页「系列作品」露出；发现页的「片单」是站外发现，不是我的库 | `movieclaw_media/service.py:702` |
+| 合集 | **无**。TMDB 系列只在详情页「系列作品」露出；发现页的「片单」是站外发现，不是我的库 | `amby_media/service.py:702` |
 
 **问题定义**：库过千部以后，海报墙是一条**只能从头翻的走廊**。用户心里真实的问题是
 "今晚有 90 分钟，想看部评分高的老港片"、"孩子能看什么"、"我那些 4K 片都在哪"，
@@ -176,7 +176,7 @@
 
 - **URL 是筛选态的唯一事实源**：`?g=16,878&d=2010s&c=JP&w=unwatched&sort=rating`。
   可分享、可加书签、前进后退符合直觉；服务端渲染的首屏也拿得到。
-- **localStorage 只记排序偏好**（沿用 `movieclaw.library.wall-sort`），**不记筛选**——
+- **localStorage 只记排序偏好**（沿用 `amby.library.wall-sort`），**不记筛选**——
   上次筛的条件在下次打开时还在，是本类产品最经典的困惑来源（"我的片怎么少了一半"）。
   排序是偏好，筛选是意图；偏好该记，意图不该记。
 - **位置记忆按筛选态分 scope**：`wallRecallScope("library:12")` → 追加筛选指纹
@@ -316,9 +316,9 @@ N 也比看上去小：**系列合集整类跳过**（自动生成的那几十�
 
 ### 4.4 下游：Jellyfin BoxSet
 
-`movieclaw_jellyfin` 已有 `CollectionType` 与 `CollectionFolder` 的映射
+`amby_jellyfin` 已有 `CollectionType` 与 `CollectionFolder` 的映射
 （`catalog.py`）。合集映射成 Jellyfin 的 **BoxSet**，让 Emby / Jellyfin 客户端
-也能看见同一批合集——这是"movieclaw 作为上游生产者、把整理好的结构交给下游播放器"
+也能看见同一批合集——这是"amby 作为上游生产者、把整理好的结构交给下游播放器"
 （library.md 1.5 第 5 条）在浏览层的延续。
 
 **协议侧的层级与产品侧不同**：网页端合集挂在库下面，协议侧走 Jellyfin 惯例的
@@ -597,7 +597,7 @@ v1 **只做"从本库现有取值里选"**（候选来自库内实际出现过�
 
 ### F1 筛选骨架（服务端唯一收窄点）✅ 已实施
 
-**后端**（`src/movieclaw_api/`）
+**后端**（`src/amby_api/`）
 
 | 文件 | 改动 |
 |---|---|
@@ -642,7 +642,7 @@ v1 **只做"从本库现有取值里选"**（候选来自库内实际出现过�
 
 | 层 | 改动 |
 |---|---|
-| db | **新增** `movieclaw_db/models/collection.py`（`collection` / `collection_item`，字段见 6.4）+ 一次 alembic 迁移（纯新增，向前兼容） |
+| db | **新增** `amby_db/models/collection.py`（`collection` / `collection_item`，字段见 6.4）+ 一次 alembic 迁移（纯新增，向前兼容） |
 | service | **新增** `services/library/collections.py`：规则求值复用筛选的 `LibraryFilter`；列表页复用 `_aggregate_wall_views` |
 | routes | **新增** `api/routes/collections.py`（增删改查 + `/items` + `apply-to-library`） |
 | web | **新增** `components/library-collections-view.tsx`（2:3 网格）、`components/save-as-collection-dialog.tsx`；单库页加 `作品 / 合集` 视图切换与顶栏合集 chip 行 |

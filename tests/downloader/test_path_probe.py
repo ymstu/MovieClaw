@@ -1,13 +1,13 @@
 """下载器路径体检的判定口径。
 
-核心诉求：把「movieclaw 看不到下载文件」这个症状拆成互斥、可自动判定的几种
+核心诉求：把「amby 看不到下载文件」这个症状拆成互斥、可自动判定的几种
 根因，每种对应不同的修复动作。尤其是 EMPTY 与 MISSING 必须分开——前者重启
 容器就好，后者要改配置或挂卷。
 """
 
 from __future__ import annotations
 
-from movieclaw_api.services.downloader_paths import (
+from amby_api.services.downloader_paths import (
     PathState,
     diagnose_landing,
     probe_local_dir,

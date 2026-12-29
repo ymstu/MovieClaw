@@ -9,8 +9,8 @@ client = auth.client
 def test_library_collection_and_favorites_gallery_labels_follow_the_reader(client):
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Library, LibraryFile, MediaItem, MediaMetadata
+    from amby_db.engine import get_database
+    from amby_db.models import Library, LibraryFile, MediaItem, MediaMetadata
 
     auth._bootstrap(client)
 
@@ -89,7 +89,7 @@ def test_library_collection_and_favorites_gallery_labels_follow_the_reader(clien
 
 
 def test_episode_gallery_label_keeps_the_episode_name():
-    from movieclaw_api.i18n import t, use_locale
+    from amby_api.i18n import t, use_locale
 
     for locale, expected in (("en", "Episode 2 · 自定义集名"), ("zh-Hans", "第 2 集 · 自定义集名")):
         with use_locale(locale):

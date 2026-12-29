@@ -12,9 +12,9 @@ db = services.db
 
 
 def test_new_lifecycle_history_follows_the_reader_and_keeps_the_same_record(client, monkeypatch):
-    from movieclaw_api.services import media_discover
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import SubscriptionActivity
+    from amby_api.services import media_discover
+    from amby_db.engine import get_database
+    from amby_db.models import SubscriptionActivity
 
     monkeypatch.setattr(media_discover, "get_tmdb_client", subscriptions._fake_tmdb)
     response = client.post(
@@ -83,11 +83,11 @@ def test_new_lifecycle_history_follows_the_reader_and_keeps_the_same_record(clie
 async def test_all_creation_schedule_shapes_keep_the_original_chinese(db, monkeypatch):
     from datetime import UTC, datetime, timedelta
 
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.i18n.stored import render_value
-    from movieclaw_api.services.subscription import core
-    from movieclaw_db.models import MediaItem, WantedItem
-    from movieclaw_media.models import MediaKind
+    from amby_api.i18n import use_locale
+    from amby_api.i18n.stored import render_value
+    from amby_api.services.subscription import core
+    from amby_db.models import MediaItem, WantedItem
+    from amby_media.models import MediaKind
 
     from .test_subscription_service import _service
 
@@ -159,7 +159,7 @@ async def test_all_creation_schedule_shapes_keep_the_original_chinese(db, monkey
 
 
 def test_route_rule_and_episode_floor_references_remain_nested(client, monkeypatch, tmp_path):
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     monkeypatch.setattr(media_discover, "get_tmdb_client", subscriptions._fake_tmdb)
 

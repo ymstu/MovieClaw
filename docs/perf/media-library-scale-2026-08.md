@@ -189,7 +189,7 @@ Python 拼音排序          423.8 ms   ← 87%
 > ⚠️ **本节结论在初版报告里是「P0，改一行 `pool_size=1`」。后续验证表明那个
 > 建议是错的，此处保留完整推理与推翻它的证据。**
 
-`movieclaw_db/engine.py:71` 用 SQLAlchemy 默认池（`pool_size=5` +
+`amby_db/engine.py:71` 用 SQLAlchemy 默认池（`pool_size=5` +
 `max_overflow=10`）。**现象确实存在**：同一批 79 个海报墙请求，只改并发度：
 
 | 并发 | 墙钟 | 单请求 P50 |
@@ -352,7 +352,7 @@ poster_url = f"/images/assets/{rel}?v={asset_version(rel)}"
 `asset_version()` 里是 `(assets_root() / rel_path).stat().st_mtime`——**同步
 阻塞调用，在 async 事件循环里，每个条目一次**。
 
-本地 SSD 上实测 60 次共 0.48 ms（热）/ 3.77 ms（冷），可以忽略。但 movieclaw
+本地 SSD 上实测 60 次共 0.48 ms（热）/ 3.77 ms（冷），可以忽略。但 amby
 的目标用户大量把 `data/` 放在**网络挂载**上（SMB/CIFS/NFS，项目自己在
 `Library.realtime_watch` 的注释里就点名了这个场景）。那里每次 `stat` 是一次
 网络往返，按 5 ms 算，一页 60 格就是 **300 ms，而且是阻塞事件循环的 300 ms**
@@ -548,15 +548,15 @@ B1 落地后单次成本已降一个数量级（`/items?sort=title` 682 → 46 m
 
 ```bash
 # 1. 建库并灌数据（约 6 秒）
-python -c "import asyncio; from movieclaw_db.engine import init_db; \
-  from movieclaw_db.migrations import run_migrations; \
-  init_db('sqlite+aiosqlite:///./data/movieclaw.db'); \
+python -c "import asyncio; from amby_db.engine import init_db; \
+  from amby_db.migrations import run_migrations; \
+  init_db('sqlite+aiosqlite:///./data/amby.db'); \
   asyncio.run(run_migrations())"
-python scripts/perf/seed_library_dataset.py --db data/movieclaw.db
-python scripts/perf/seed_poster_assets.py --db data/movieclaw.db
+python scripts/perf/seed_library_dataset.py --db data/amby.db
+python scripts/perf/seed_poster_assets.py --db data/amby.db
 
 # 2. 起后端 + 前端（前端要 next build 产物，dev server 的数字没有参考价值）
-python -m movieclaw_api.main &
+python -m amby_api.main &
 (cd apps/web && npm ci && npx next build && npx next start &)
 
 # 3. 初始化管理员后跑两条测量线

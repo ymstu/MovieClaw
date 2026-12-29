@@ -55,7 +55,7 @@ def _bucket(name: str) -> str:
     if "/media/" in name:
         suffix = "." + name.rsplit(".", 1)[-1] if "." in name.rsplit("/", 1)[-1] else "（目录）"
         return f"…/media/*{suffix}"
-    for db in ("movieclaw.db-wal", "movieclaw.db-shm", "movieclaw.db"):
+    for db in ("amby.db-wal", "amby.db-shm", "amby.db"):
         if name.endswith(db):
             return db
     return name

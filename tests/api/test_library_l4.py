@@ -17,23 +17,23 @@ import pytest_asyncio
 from sqlmodel import select
 from tests.api.test_bluray_clpi import _mpls
 
-import movieclaw_api.services.library.bluray as bluray_mod
-import movieclaw_api.services.library.items as items_mod
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.library.watch as watch_mod
-import movieclaw_api.services.media_discover as discover_mod
-import movieclaw_api.services.media_probe as probe_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.bluray import DISC_PLAYLIST_VERSION
-from movieclaw_api.services.library.nfo import write_entry_nfo, write_full_nfo
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.media_probe import MediaSpec
-from movieclaw_api.services.media_server_notify import notify_media_server_refresh
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.tmdb import TmdbClient
+import amby_api.services.library.bluray as bluray_mod
+import amby_api.services.library.items as items_mod
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.library.watch as watch_mod
+import amby_api.services.media_discover as discover_mod
+import amby_api.services.media_probe as probe_mod
+from amby_api.core.config import get_settings
+from amby_api.services.library.bluray import DISC_PLAYLIST_VERSION
+from amby_api.services.library.nfo import write_entry_nfo, write_full_nfo
+from amby_api.services.library.scan import scan_library
+from amby_api.services.media_probe import MediaSpec
+from amby_api.services.media_server_notify import notify_media_server_refresh
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -150,7 +150,7 @@ def test_full_nfo_refresh_alignment(tmp_path) -> None:
     """完整 NFO 的刷新对齐语义（2026-08-04 翻转）：有档案即重写，无档案不降级。"""
     from datetime import UTC, datetime
 
-    from movieclaw_db.models import MediaMetadata
+    from amby_db.models import MediaMetadata
 
     item = MediaItem(
         kind="movie",
@@ -215,8 +215,8 @@ def test_episode_nfo_refresh_alignment(tmp_path) -> None:
     """分集 NFO 对齐重写；骨架档案行（无简介无日期）不覆盖第三方成果。"""
     from datetime import date
 
-    from movieclaw_api.services.library.nfo import write_episode_nfo
-    from movieclaw_db.models import MediaEpisode
+    from amby_api.services.library.nfo import write_episode_nfo
+    from amby_db.models import MediaEpisode
 
     video = tmp_path / "S01E01.mkv"
     video.write_bytes(b"x")
@@ -299,14 +299,14 @@ async def test_media_server_notify(monkeypatch) -> None:
     get_settings.cache_clear()
     # 实现走统一出口层（transport=egress_transport(...)），假客户端收下即弃
     monkeypatch.setattr(
-        "movieclaw_api.services.media_server_notify.httpx.AsyncClient",
+        "amby_api.services.media_server_notify.httpx.AsyncClient",
         lambda timeout, transport=None: _FakeClient(ok=True),
     )
     assert await notify_media_server_refresh() is True
     assert calls[-1] == ("http://emby:8096/Library/Refresh", "tok123")
 
     monkeypatch.setattr(
-        "movieclaw_api.services.media_server_notify.httpx.AsyncClient",
+        "amby_api.services.media_server_notify.httpx.AsyncClient",
         lambda timeout, transport=None: _FakeClient(ok=False),
     )
     assert await notify_media_server_refresh() is False  # 失败不抛

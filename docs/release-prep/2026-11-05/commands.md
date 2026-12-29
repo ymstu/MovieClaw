@@ -10,24 +10,24 @@ SHA=$(git rev-parse origin/main)
 git show -s --oneline "$SHA"
 
 for tag in macos-v0.12.4 tvos-v0.12.4 androidtv-v0.7.3; do
-  gh api repos/movieclaw/MovieClaw/git/refs -f ref="refs/tags/$tag" -f sha="$SHA"
+  gh api repos/amby/Amby/git/refs -f ref="refs/tags/$tag" -f sha="$SHA"
 done
 ```
 
 等 `macos-v0.12.4`、`tvos-v0.12.4`、`androidtv-v0.7.3` 的 Release 都已转正，再打服务器 tag：
 
 ```bash
-gh api repos/movieclaw/MovieClaw/git/refs -f ref="refs/tags/v0.48.0" -f sha="$SHA"
+gh api repos/amby/Amby/git/refs -f ref="refs/tags/v0.48.0" -f sha="$SHA"
 ```
 
 核对：
 
 ```bash
-gh release view v0.48.0 --repo movieclaw/MovieClaw --json tagName,isDraft,name
-gh release view macos-v0.12.4 --repo movieclaw/MovieClaw --json isDraft,name
-gh release view tvos-v0.12.4 --repo movieclaw/MovieClaw --json isDraft,name
-gh release view androidtv-v0.7.3 --repo movieclaw/MovieClaw --json isDraft,name
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh release view v0.48.0 --repo amby/Amby --json tagName,isDraft,name
+gh release view macos-v0.12.4 --repo amby/Amby --json isDraft,name
+gh release view tvos-v0.12.4 --repo amby/Amby --json isDraft,name
+gh release view androidtv-v0.7.3 --repo amby/Amby --json isDraft,name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 预期：服务器是 latest，三个 App 不是 latest，四个都 `isDraft=false`。

@@ -37,8 +37,8 @@ _TRIGGER = {"kind": "subscription", "id": 1, "label": "《测试》订阅洗版"
 
 async def _seed(db_path: Path, movie_lib: int, tv_lib: int, movies: Path, tv: Path) -> dict:
     """直接写后端的 sqlite：条目、集名、四条待回收台账行（文件真实放在回收站目录里）。"""
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.models import (
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.models import (
         FileSource,
         FileState,
         LibraryFile,
@@ -89,7 +89,7 @@ async def _seed(db_path: Path, movie_lib: int, tv_lib: int, movies: Path, tv: Pa
                 kept: bool = False,
                 **kw,
             ):
-                trash_dir = root / ".movieclaw-trash"
+                trash_dir = root / ".amby-trash"
                 trash_dir.mkdir(exist_ok=True)
                 path = trash_dir / name
                 path.write_bytes(b"x" * size)
@@ -290,7 +290,7 @@ def test_recycle_bin_tab(stack) -> None:  # noqa: PLR0915, F811
         expect(tip).to_contain_text(
             str(roots["movies"] / "九门.2025.1080p.WEB-DL.H264.AAC-XXX.mkv")
         )
-        expect(tip).to_contain_text(str(roots["movies"] / ".movieclaw-trash"))
+        expect(tip).to_contain_text(str(roots["movies"] / ".amby-trash"))
         page.wait_for_timeout(400)  # 等淡入结束，截图才不是半透明
         page.screenshot(path=str(shots / "15-recycle-path.png"))
         page.keyboard.press("Escape")
@@ -333,7 +333,7 @@ def test_recycle_bin_tab(stack) -> None:  # noqa: PLR0915, F811
         expect(page.get_by_role("heading", name="回收站是空的")).to_be_visible()
         page.screenshot(path=str(shots / "14-recycle-empty.png"), full_page=True)
         assert not (
-            roots["movies"] / ".movieclaw-trash" / "九门.2025.1080p.WEB-DL.H264.AAC-XXX.mkv"
+            roots["movies"] / ".amby-trash" / "九门.2025.1080p.WEB-DL.H264.AAC-XXX.mkv"
         ).exists()
         expect(page.get_by_role("tab", name=re.compile(r"^回收站\s*\d+$"))).to_have_count(0)
 

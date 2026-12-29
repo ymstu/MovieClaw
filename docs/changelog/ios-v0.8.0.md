@@ -2,7 +2,7 @@
 
 You can now download movies and episodes to your iPhone and watch them with no signal: on a plane, on the subway, or when the server at home is down. Without a connection, the Library tab switches to what's on your phone, and what you watch there syncs back once you reconnect.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.7.0. Downloading to iPhone needs Server 0.38.0 or later. That server version requires a Docker image update. On older servers, the download options don't appear. Install from TestFlight, or sideload the unsigned IPA from https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.8.0. It's no longer attached to the server release.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.7.0. Downloading to iPhone needs Server 0.38.0 or later. That server version requires a Docker image update. On older servers, the download options don't appear. Install from TestFlight, or sideload the unsigned IPA from https://github.com/amby/Amby/releases/tag/ios-v0.8.0. It's no longer attached to the server release.
 
 ### Highlights
 
@@ -50,7 +50,7 @@ Without a connection to your server, you used to see nothing at all. Now, when y
 - Downloads aren't included in iPhone backups. After moving to a new iPhone or restoring from a backup, download them again.
 - If you go back to 0.7.0, downloaded files may stay on your iPhone and use space without being visible. Delete them in Me → Downloads before downgrading.
 
-Full changes: [ios-v0.7.0 → ios-v0.8.0](https://github.com/movieclaw/MovieClaw/compare/ios-v0.7.0...ios-v0.8.0).
+Full changes: [ios-v0.7.0 → ios-v0.8.0](https://github.com/amby/Amby/compare/ios-v0.7.0...ios-v0.8.0).
 
 ---
 
@@ -60,7 +60,7 @@ Full changes: [ios-v0.7.0 → ios-v0.8.0](https://github.com/movieclaw/MovieClaw
 
 现在可以把电影和剧集下载到 iPhone，没有信号也能看：在飞机上、地铁里，或者家里服务器停了的时候。没有连接时，「媒体库」页签会换成手机上的内容；离线看的进度，连上后会同步回服务器。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.7.0 相同。下载到 iPhone 需要服务器 0.38.0 或更新版本。这个服务器版本需要更新 Docker 镜像。更旧的服务器上不会出现下载入口。从 TestFlight 安装，或到 https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.8.0 下载未签名 IPA 侧载。IPA 不再附在服务器的 Release 上。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.7.0 相同。下载到 iPhone 需要服务器 0.38.0 或更新版本。这个服务器版本需要更新 Docker 镜像。更旧的服务器上不会出现下载入口。从 TestFlight 安装，或到 https://github.com/amby/Amby/releases/tag/ios-v0.8.0 下载未签名 IPA 侧载。IPA 不再附在服务器的 Release 上。
 
 ### 本版亮点
 
@@ -108,4 +108,4 @@ Full changes: [ios-v0.7.0 → ios-v0.8.0](https://github.com/movieclaw/MovieClaw
 - 下载的片子不进 iPhone 备份；换新 iPhone 或从备份恢复后需要重新下载。
 - 如果退回 0.7.0，已下载的文件可能仍留在 iPhone 上占用空间，但看不到。退回前请先在「我的 → 下载」里删除。
 
-完整改动：[ios-v0.7.0 → ios-v0.8.0](https://github.com/movieclaw/MovieClaw/compare/ios-v0.7.0...ios-v0.8.0)。
+完整改动：[ios-v0.7.0 → ios-v0.8.0](https://github.com/amby/Amby/compare/ios-v0.7.0...ios-v0.8.0)。

@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.reels.picker import (
+from amby_api.services.reels.picker import (
     INFORMATIVE_SPREAD,
     MAX_S,
     MIN_S,
     pick_segment,
 )
-from movieclaw_playback.container_index import ContainerIndex, KeyframePoint
+from amby_playback.container_index import ContainerIndex, KeyframePoint
 
 
 def _index(

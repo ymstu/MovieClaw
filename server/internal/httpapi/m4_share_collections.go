@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 func (a *App) collectionForShare(w http.ResponseWriter, r *http.Request, locale string) (*collectionRow, bool) {

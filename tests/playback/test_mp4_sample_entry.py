@@ -10,7 +10,7 @@ import os
 import struct
 from pathlib import Path
 
-from movieclaw_playback.mp4_sample_entry import (
+from amby_playback.mp4_sample_entry import (
     _patch_cache,
     apply_byte_patches,
     hev1_to_hvc1_patches,

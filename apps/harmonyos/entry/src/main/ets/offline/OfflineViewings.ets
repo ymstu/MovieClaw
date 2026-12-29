@@ -1,5 +1,5 @@
 import { util } from '@kit.ArkTS';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { OfflineDisk } from './OfflineDisk';
 import { OfflineStore } from './OfflineStore';
 import {
@@ -20,13 +20,13 @@ import { PlaybackViewingRecordIn, PlaybackViewingsRequest } from '../api/Models'
 export class OfflineViewingRecorder {
   private record: OfflineViewing;
   private readonly ownerKey: string;
-  private readonly api: MovieClawApi | null;
+  private readonly api: AmbyApi | null;
   /** 上一次计时的时刻（在播时才累计观看时长） */
   private lastTickAt: number = -1;
   private lastSaveAt: number = 0;
 
   constructor(unit: OfflineUnit, startPositionMs: number, durationMs: number | null,
-    api: MovieClawApi | null) {
+    api: AmbyApi | null) {
     const key: string | null = OfflineStore.shared.key();
     this.ownerKey = key !== null ? key : '';
     this.api = api;
@@ -95,7 +95,7 @@ export class OfflineViewingRecorder {
   }
 
   /**
-   * 本机续播点与服务端同一套阈值（movieclaw_playback/progress.py `resolve_progress`）：
+   * 本机续播点与服务端同一套阈值（amby_playback/progress.py `resolve_progress`）：
    * 不足 5% 不记续播点、超过 90% 或离结尾 1 秒内算看完、短于 5 分钟的片过了开头就算看完。
    * 不同口径的话，离线时显示「继续 0:12」，连上之后服务端却说没看过
    */
@@ -134,7 +134,7 @@ export class OfflineViewingUploader {
   private inFlight: boolean = false;
   private again: boolean = false;
 
-  flush(api: MovieClawApi, ownerKey: string): void {
+  flush(api: AmbyApi, ownerKey: string): void {
     if (this.inFlight) {
       this.again = true;
       return;
@@ -153,7 +153,7 @@ export class OfflineViewingUploader {
     });
   }
 
-  private async send(api: MovieClawApi, ownerKey: string): Promise<void> {
+  private async send(api: AmbyApi, ownerKey: string): Promise<void> {
     const dir: string = OfflineDisk.viewingsDir(ownerKey);
     const records: OfflineViewing[] = [];
     const names: string[] = OfflineDisk.children(dir);

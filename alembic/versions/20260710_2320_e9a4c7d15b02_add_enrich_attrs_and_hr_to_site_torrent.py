@@ -1,7 +1,7 @@
 """add enrich attrs and hr to site_torrent
 
 新增三列，均可空、无需回填（NULL 有明确语义）：
-- attrs: 数据扩充层（movieclaw_enrich）产出的结构化属性 JSON；NULL=尚未扩充
+- attrs: 数据扩充层（amby_enrich）产出的结构化属性 JSON；NULL=尚未扩充
 - enrich_version: 产出 attrs 的提取器版本；应用启动时据此重算过期行
 - hit_and_run: H&R 考核标记三态；NULL=站点不提供/未适配
 

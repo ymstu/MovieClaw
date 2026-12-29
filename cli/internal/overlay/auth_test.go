@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/config"
-	"github.com/movieclaw/movieclaw/cli/internal/discover"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/config"
+	"github.com/amby/amby/cli/internal/discover"
+	"github.com/amby/amby/cli/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -29,33 +29,33 @@ type discardWriter struct{}
 
 func (discardWriter) Write(p []byte) (int, error) { return len(p), nil }
 
-// TestProbeRejectsNonMovieclaw 是自动发现里最要紧的一道闸：局域网里的真
+// TestProbeRejectsNonAmby 是自动发现里最要紧的一道闸：局域网里的真
 // Jellyfin 会应答同一句问询，直接拿它的地址去配对只会得到一串看不懂的 404。
-func TestProbeRejectsNonMovieclaw(t *testing.T) {
+func TestProbeRejectsNonAmby(t *testing.T) {
 	jellyfin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok","service":"jellyfin"}`))
 	}))
 	defer jellyfin.Close()
-	if _, ok := probeMovieclaw(jellyfin.URL); ok {
-		t.Error("真 Jellyfin 被当成了 movieclaw")
+	if _, ok := probeAmby(jellyfin.URL); ok {
+		t.Error("真 Jellyfin 被当成了 amby")
 	}
 
 	real := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok","service":"movieclaw"}`))
+		_, _ = w.Write([]byte(`{"status":"ok","service":"amby"}`))
 	}))
 	defer real.Close()
-	name, ok := probeMovieclaw(real.URL)
-	if !ok || name != "movieclaw" {
-		t.Errorf("movieclaw 没被认出来：name=%q ok=%v", name, ok)
+	name, ok := probeAmby(real.URL)
+	if !ok || name != "amby" {
+		t.Errorf("amby 没被认出来：name=%q ok=%v", name, ok)
 	}
 }
 
 // TestProbeRejectsUnreachable 校验发现到但连不上的地址被丢掉——Docker 桥接
 // 部署下服务端自报的可能是容器内网段，拿到手也用不了。
 func TestProbeRejectsUnreachable(t *testing.T) {
-	if _, ok := probeMovieclaw("http://192.0.2.1:3000"); ok {
+	if _, ok := probeAmby("http://192.0.2.1:3000"); ok {
 		t.Error("连不上的地址不该通过确认")
 	}
 }
@@ -107,7 +107,7 @@ func TestChooseServerMultipleAsksForIndex(t *testing.T) {
 
 // TestDisplayNameFallsBack 校验服务器没配名字时不显示空白。
 func TestDisplayNameFallsBack(t *testing.T) {
-	if got := displayName(discover.Server{Address: "http://x"}); got != "movieclaw" {
+	if got := displayName(discover.Server{Address: "http://x"}); got != "amby" {
 		t.Errorf("缺省名不对：%q", got)
 	}
 }
@@ -139,8 +139,8 @@ func TestResolveOrDiscoverPrefersExplicitServer(t *testing.T) {
 // TestResolveOrDiscoverFallsBackToLAN 校验哪儿都没配时退回自动发现。
 func TestResolveOrDiscoverFallsBackToLAN(t *testing.T) {
 	quiet(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_SERVER", "")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_SERVER", "")
 
 	previous := discoverServers
 	discoverServers = func() discovery {
@@ -162,8 +162,8 @@ func TestResolveOrDiscoverFallsBackToLAN(t *testing.T) {
 // 「怎么手工给地址」和「为什么可能找不到」——只说一半用户就得自己猜。
 func TestResolveOrDiscoverExplainsBothCauses(t *testing.T) {
 	quiet(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_SERVER", "")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_SERVER", "")
 
 	previous := discoverServers
 	discoverServers = func() discovery { return discovery{} }
@@ -177,7 +177,7 @@ func TestResolveOrDiscoverExplainsBothCauses(t *testing.T) {
 	if !strings.Contains(cliErr.Message, "局域网内也没有找到") {
 		t.Errorf("没说明自动查找也失败了：%q", cliErr.Message)
 	}
-	for _, want := range []string{"--server", "MOVIECLAW_SERVER", "UDP 7359"} {
+	for _, want := range []string{"--server", "AMBY_SERVER", "UDP 7359"} {
 		if !strings.Contains(cliErr.Hint, want) {
 			t.Errorf("提示里缺少 %q：%s", want, cliErr.Hint)
 		}
@@ -188,8 +188,8 @@ func TestResolveOrDiscoverExplainsBothCauses(t *testing.T) {
 // 直接报错，不去猜一台机器给他。
 func TestResolveOrDiscoverKeepsContextError(t *testing.T) {
 	quiet(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_SERVER", "")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_SERVER", "")
 
 	called := false
 	previous := discoverServers
@@ -209,8 +209,8 @@ func TestResolveOrDiscoverKeepsContextError(t *testing.T) {
 // 结果被单独说明：桥接部署下最常见，咽下去只报「没找到」会让用户查错方向。
 func TestUnreachableDiscoveryIsReportedNotSwallowed(t *testing.T) {
 	quiet(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_SERVER", "")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_SERVER", "")
 
 	previous := discoverServers
 	discoverServers = func() discovery {
@@ -235,15 +235,15 @@ func TestUnreachableDiscoveryIsReportedNotSwallowed(t *testing.T) {
 // 环境变量授权与配对流的相互作用
 // ---------------------------------------------------------------------------
 
-// TestLoginRefusesWhenEnvTokenPresent 校验带着 MOVIECLAW_TOKEN 配对会被拦下。
+// TestLoginRefusesWhenEnvTokenPresent 校验带着 AMBY_TOKEN 配对会被拦下。
 //
 // 这是环境变量授权最隐蔽的一个坑：配对本身会成功，令牌也确实写进了凭证文件，
 // 但每次请求都被优先级更高的环境变量遮住——用户看到的是「我明明刚配对成功，
 // 身份却还是老的」，且全程没有任何报错。
 func TestLoginRefusesWhenEnvTokenPresent(t *testing.T) {
 	quiet(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_TOKEN", "mclaw_环境变量里的令牌")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_TOKEN", "mclaw_环境变量里的令牌")
 
 	called := false
 	previous := discoverServers
@@ -255,7 +255,7 @@ func TestLoginRefusesWhenEnvTokenPresent(t *testing.T) {
 	if !asCliError(err, &cliErr) || cliErr.ExitCode != clierr.Usage {
 		t.Fatalf("应当以用法错误退出：%v", err)
 	}
-	if !strings.Contains(cliErr.Message, "MOVIECLAW_TOKEN") {
+	if !strings.Contains(cliErr.Message, "AMBY_TOKEN") {
 		t.Errorf("没点名是哪个环境变量在遮蔽：%q", cliErr.Message)
 	}
 	if !strings.Contains(cliErr.Hint, "unset") {
@@ -268,12 +268,12 @@ func TestLoginRefusesWhenEnvTokenPresent(t *testing.T) {
 
 // TestLoginEnvGuardRunsBeforeTTYCheck 校验 env 令牌的拦截发生在 TTY 判断之前。
 //
-// 顺序有实际意义：容器和 CI 里两个条件同时成立，此时「你设了 MOVIECLAW_TOKEN，
+// 顺序有实际意义：容器和 CI 里两个条件同时成立，此时「你设了 AMBY_TOKEN，
 // 直接用就行」才是对的下一步，而「去有终端的机器上配对」是白跑一趟。
 func TestLoginEnvGuardRunsBeforeTTYCheck(t *testing.T) {
 	quiet(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_TOKEN", "mclaw_令牌")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_TOKEN", "mclaw_令牌")
 
 	previous := stdinIsTTY
 	stdinIsTTY = func() bool { return false }
@@ -294,8 +294,8 @@ func TestLoginEnvGuardRunsBeforeTTYCheck(t *testing.T) {
 // 这条提示曾经指向一个没有创建按钮的页面，照做走不通。
 func TestLoginNonTTYPointsAtManualToken(t *testing.T) {
 	quiet(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_TOKEN", "")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_TOKEN", "")
 
 	previous := stdinIsTTY
 	stdinIsTTY = func() bool { return false }
@@ -306,7 +306,7 @@ func TestLoginNonTTYPointsAtManualToken(t *testing.T) {
 	if !asCliError(err, &cliErr) || cliErr.ExitCode != clierr.Usage {
 		t.Fatalf("应当以用法错误退出：%v", err)
 	}
-	for _, want := range []string{"手工创建令牌", "MOVIECLAW_SERVER", "MOVIECLAW_TOKEN"} {
+	for _, want := range []string{"手工创建令牌", "AMBY_SERVER", "AMBY_TOKEN"} {
 		if !strings.Contains(cliErr.Hint, want) {
 			t.Errorf("提示里缺少 %q：%s", want, cliErr.Hint)
 		}
@@ -345,7 +345,7 @@ func pairingServer(t *testing.T, grant, token string, revokeStatus int) *fakePai
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.URL.Path == "/api/v1/health":
-			_, _ = w.Write([]byte(`{"status":"ok","service":"movieclaw"}`))
+			_, _ = w.Write([]byte(`{"status":"ok","service":"amby"}`))
 		case r.URL.Path == "/api/v1/auth/device/authorize":
 			_ = json.NewDecoder(r.Body).Decode(&fake.authorize)
 			_, _ = w.Write([]byte(`{"success":true,"code":"OK","message":"","data":` + grant + `}`))
@@ -372,7 +372,7 @@ func pairingServer(t *testing.T, grant, token string, revokeStatus int) *fakePai
 // 自己指定（要预置旧令牌的用例得先写进去）。
 func startPairing(t *testing.T, server string) error {
 	t.Helper()
-	t.Setenv("MOVIECLAW_TOKEN", "")
+	t.Setenv("AMBY_TOKEN", "")
 	previousTTY, previousSleep := stdinIsTTY, sleep
 	stdinIsTTY = func() bool { return true }
 	sleep = func(time.Duration) {}
@@ -384,7 +384,7 @@ func startPairing(t *testing.T, server string) error {
 // 系统架构与版本；给人的是带配对码的链接；成功后说清令牌是谁的身份。
 func TestLoginReportsDeviceAndEchoesApprover(t *testing.T) {
 	stderr := captureStderr(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
 	fake := pairingServer(t,
 		`{"user_code":"MCLW-7F3K","device_code":"dc-1","interval":1,"expires_in":60,
 		  "verification_uri":"http://nas/settings/devices",
@@ -461,7 +461,7 @@ func TestLoginRevokesPreviousLocalToken(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			quiet(t)
-			t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
+			t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
 			fake := pairingServer(t, grant, token, tc.status)
 			if err := config.SaveToken(fake.URL, "mclaw_old"); err != nil {
 				t.Fatal(err)
@@ -484,7 +484,7 @@ func TestLoginRevokesPreviousLocalToken(t *testing.T) {
 // 没有批准者）照样能配对，链接退回不带码的批准页。
 func TestLoginFallsBackForOlderServer(t *testing.T) {
 	stderr := captureStderr(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
 	fake := pairingServer(t,
 		`{"user_code":"MCLW-7F3K","device_code":"dc-1","interval":1,"expires_in":60,
 		  "verification_uri":"http://nas/settings/devices"}`,
@@ -535,8 +535,8 @@ func revokeServer(t *testing.T, status int, body string) (string, *string) {
 // 且注销的是凭证文件里那一枚——环境变量里的令牌可能是 Agent 或 CI 在用，不能动。
 func TestLogoutRevokesLocalTokenOnServer(t *testing.T) {
 	stderr := captureStderr(t)
-	t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-	t.Setenv("MOVIECLAW_TOKEN", "mclaw_env")
+	t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMBY_TOKEN", "mclaw_env")
 	server, auth := revokeServer(t, http.StatusOK,
 		`{"success":true,"code":"OK","message":"已注销「mclaw@test」","data":null}`)
 	if err := config.SaveToken(server, "mclaw_local"); err != nil {
@@ -556,7 +556,7 @@ func TestLogoutRevokesLocalTokenOnServer(t *testing.T) {
 	if strings.Contains(out, "可能仍然有效") {
 		t.Errorf("服务端已经注销了，不该再让用户去网页跑一趟：\n%s", out)
 	}
-	if !strings.Contains(out, "unset MOVIECLAW_TOKEN") {
+	if !strings.Contains(out, "unset AMBY_TOKEN") {
 		t.Errorf("环境变量还在时要说破：\n%s", out)
 	}
 }
@@ -586,8 +586,8 @@ func TestLogoutWorksWhenServerCannotRevoke(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stderr := captureStderr(t)
-			t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-			t.Setenv("MOVIECLAW_TOKEN", "")
+			t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+			t.Setenv("AMBY_TOKEN", "")
 			server := tc.server(t)
 			if err := config.SaveToken(server, "mclaw_local"); err != nil {
 				t.Fatal(err)
@@ -624,13 +624,13 @@ func TestStatusShowsCurrentDevice(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			quiet(t)
-			t.Setenv("MOVIECLAW_CONFIG_DIR", t.TempDir())
-			t.Setenv("MOVIECLAW_TOKEN", "mclaw_x")
+			t.Setenv("AMBY_CONFIG_DIR", t.TempDir())
+			t.Setenv("AMBY_TOKEN", "mclaw_x")
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				switch r.URL.Path {
 				case "/api/v1/health":
-					_, _ = w.Write([]byte(`{"status":"ok","service":"movieclaw"}`))
+					_, _ = w.Write([]byte(`{"status":"ok","service":"amby"}`))
 				case "/api/v1/auth/me":
 					_, _ = w.Write([]byte(`{"success":true,"code":"OK","message":"","data":{"username":"alice","nickname":"Alice"}}`))
 				case "/api/v1/auth/devices/current":

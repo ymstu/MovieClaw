@@ -25,9 +25,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 
@@ -37,8 +37,8 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from movieclaw_sdk import plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS,
     AccountInfo,
     Capabilities,
@@ -166,7 +166,7 @@ _SEARCH = {"沙丘": 693134, "奥本海默": 872585, "盗梦空间": 27205}
 
 
 def _fake_tmdb():
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -247,17 +247,17 @@ def _initial_state() -> dict:
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch):
-    import movieclaw_api.services.library.scan as scan_mod
-    import movieclaw_api.services.media_discover as discover_mod
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.services.drives import gateway, sources
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    import amby_api.services.library.scan as scan_mod
+    import amby_api.services.media_discover as discover_mod
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.services.drives import gateway, sources
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'drives.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     tmdb = _fake_tmdb()
@@ -287,7 +287,7 @@ def client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -356,8 +356,8 @@ async def _ledger(library_id: int) -> dict[str, dict]:
     """台账（含副本）：网盘文件 id → 行的要点。"""
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile, LibraryFileReplica
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile, LibraryFileReplica
 
     async with get_database().session() as session:
         rows = (
@@ -396,14 +396,14 @@ def ledger(client: TestClient, library_id: int) -> dict[str, dict]:
 
 
 def _scan(client: TestClient, library_id: int, **kwargs):
-    from movieclaw_api.services.library.scan import scan_library
+    from amby_api.services.library.scan import scan_library
 
     return call(client, scan_library, library_id, **kwargs)
 
 
 def test_mounting_a_folder_imports_its_videos_by_name(client, tmp_path):
-    from movieclaw_api.services.drives import sources
-    from movieclaw_api.services.library.cloud import CLOUD_DIR_NAME
+    from amby_api.services.drives import sources
+    from amby_api.services.library.cloud import CLOUD_DIR_NAME
 
     view = _create_library(client, tmp_path)
     [folder] = view["cloud_folders"]
@@ -483,7 +483,7 @@ def test_recheck_follows_deletes_moves_additions_and_restores(client, tmp_path):
 
 
 def test_local_scans_leave_cloud_only_rows_alone(client, tmp_path):
-    from movieclaw_api.services.drives import gateway
+    from amby_api.services.drives import gateway
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -509,9 +509,9 @@ def test_local_scans_leave_cloud_only_rows_alone(client, tmp_path):
     async def expire():
         from datetime import timedelta
 
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import LibraryCloudFolder
-        from movieclaw_db.models.base import utcnow
+        from amby_db.engine import get_database
+        from amby_db.models import LibraryCloudFolder
+        from amby_db.models.base import utcnow
 
         async with get_database().session() as session:
             folder = await session.get(LibraryCloudFolder, view["cloud_folders"][0]["id"])
@@ -544,14 +544,14 @@ def _feed(client: TestClient, *events: dict) -> None:
 
 
 def _sync(client: TestClient, library_id: int) -> None:
-    from movieclaw_api.services.library import cloud
+    from amby_api.services.library import cloud
 
     call(client, cloud.poll_drive_changes)
     _wait_idle(client, library_id)
 
 
 def test_change_feed_marks_deletions_and_lists_only_the_changed_dir(client, tmp_path):
-    from movieclaw_api.services.library import cloud
+    from amby_api.services.library import cloud
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -596,7 +596,7 @@ def test_change_feed_marks_deletions_and_lists_only_the_changed_dir(client, tmp_
     assert inception["path"] == str(
         tmp_path
         / "staging"
-        / ".movieclaw-cloud"
+        / ".amby-cloud"
         / str(client.account_id)  # type: ignore[attr-defined]
         / "影视/电影/盗梦空间 (2010)/Inception.2010.mkv"
     )
@@ -607,7 +607,7 @@ def test_change_feed_marks_deletions_and_lists_only_the_changed_dir(client, tmp_
 
 
 def test_change_feed_skips_own_uploads_and_lists_only_where_things_changed(client, tmp_path):
-    from movieclaw_api.services.drives import gateway
+    from amby_api.services.drives import gateway
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -725,8 +725,8 @@ def test_change_feed_lists_the_whole_folder_when_it_cannot_tell_where(client, tm
 
 def _mount_ops_caller(client: TestClient, entry_id: str, permissions: tuple[str, ...]):
     """运行中挂一个只拿宿主操作入口的插件，返回它的 OpsClient（同 test_host_ops）。"""
-    from movieclaw_api.plugins.keys import HOST_OPS
-    from movieclaw_kernel import Entry, plugin
+    from amby_api.plugins.keys import HOST_OPS
+    from amby_kernel import Entry, plugin
 
     holder: dict = {}
 
@@ -743,7 +743,7 @@ def _mount_ops_caller(client: TestClient, entry_id: str, permissions: tuple[str,
 def test_scan_with_cloud_paths_lists_only_those_subtrees(client, tmp_path):
     """插件把新片转存进网盘后点名子目录扫描（#987）：只列点名的子树，判缺失只在子树里，
     不动挂着的文件夹的报告与列举时间，也不遍历本地、不补探存量规格。"""
-    from movieclaw_api.services.drives import gateway
+    from amby_api.services.drives import gateway
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -791,7 +791,7 @@ def test_scan_with_cloud_paths_lists_only_those_subtrees(client, tmp_path):
     # 子树里的相对路径接上了子目录前缀：台账路径、网盘路径与整树列举入账的一致
     assert inception["path"] == str(
         staging
-        / ".movieclaw-cloud"
+        / ".amby-cloud"
         / str(client.account_id)
         / "影视/电影/盗梦空间 (2010)"
         / "Inception.2010.mkv"
@@ -810,8 +810,8 @@ def test_scan_with_cloud_paths_lists_only_those_subtrees(client, tmp_path):
 
     # 新目录记进了文件夹：之后这个目录里的操作动态能认出来
     async def dir_ids():
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import LibraryCloudFolder
+        from amby_db.engine import get_database
+        from amby_db.models import LibraryCloudFolder
 
         async with get_database().session() as session:
             return (await session.get(LibraryCloudFolder, folder["id"])).dir_ids
@@ -936,11 +936,11 @@ def test_editing_without_drive_fields_keeps_the_drive_setup(client, tmp_path):
 def test_cloud_files_get_specs_probed_in_the_background_within_budget(
     client, tmp_path, monkeypatch
 ):
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_api.services.drives.sources import SERVER_USER_AGENT
-    from movieclaw_api.services.library import cloud
-    from movieclaw_api.services.media_probe import MediaSpec
-    from movieclaw_api.services.playback import strm_probe
+    from amby_api.services.drives import gateway
+    from amby_api.services.drives.sources import SERVER_USER_AGENT
+    from amby_api.services.library import cloud
+    from amby_api.services.media_probe import MediaSpec
+    from amby_api.services.playback import strm_probe
 
     view = _create_library(client, tmp_path)
     probed: list[tuple[str, tuple[str, ...]]] = []
@@ -969,8 +969,8 @@ def test_cloud_files_get_specs_probed_in_the_background_within_budget(
     async def unprobe():
         from sqlmodel import update
 
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.models import LibraryFile
+        from amby_db.engine import get_database
+        from amby_db.models import LibraryFile
 
         async with get_database().session() as session:
             await session.execute(update(LibraryFile).values(video_codec=None))
@@ -982,7 +982,7 @@ def test_cloud_files_get_specs_probed_in_the_background_within_budget(
 
 
 def test_importing_a_large_tree_lists_once_and_counts_everything(client, tmp_path, request):
-    from movieclaw_api.services.drives import gateway
+    from amby_api.services.drives import gateway
 
     if request.node.callspec.params["client"] != "inline":
         pytest.skip("规模用例只在主进程跑一遍（插件跨进程只多一次列举调用的序列化）")
@@ -1044,9 +1044,9 @@ def test_deleting_a_cloud_item_deletes_the_drive_file_first(client, tmp_path):
 
 
 async def _trash_and_restore(file_id: int) -> tuple[str, str, bool]:
-    from movieclaw_api.services.library.recycle import recycle_file, restore_file
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile
+    from amby_api.services.library.recycle import recycle_file, restore_file
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile
 
     async with get_database().session() as session:
         row = await session.get(LibraryFile, file_id)
@@ -1063,10 +1063,10 @@ async def _trash_and_restore(file_id: int) -> tuple[str, str, bool]:
 async def _trash_due(file_id: int) -> None:
     from datetime import timedelta
 
-    from movieclaw_api.services.library.recycle import recycle_file
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile
-    from movieclaw_db.models.base import utcnow
+    from amby_api.services.library.recycle import recycle_file
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile
+    from amby_db.models.base import utcnow
 
     async with get_database().session() as session:
         row = await session.get(LibraryFile, file_id)
@@ -1084,8 +1084,8 @@ async def _trash_due(file_id: int) -> None:
 def test_recycle_bin_keeps_cloud_files_until_purge_and_guards_bulk_purges(
     client, tmp_path, monkeypatch
 ):
-    from movieclaw_api.services.drives import deletes
-    from movieclaw_api.services.library import recycle
+    from amby_api.services.drives import deletes
+    from amby_api.services.library import recycle
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -1114,7 +1114,7 @@ def test_recycle_bin_keeps_cloud_files_until_purge_and_guards_bulk_purges(
 
 
 def test_transferring_a_cloud_item_moves_the_row_and_is_not_reimported(client, tmp_path):
-    from movieclaw_api.services.library.scan import scan_library
+    from amby_api.services.library.scan import scan_library
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -1201,8 +1201,8 @@ async def _scan_job_payloads() -> tuple[dict, dict, list[int]]:
     """最近一个扫描任务：(结论, 进度, 各条任务事件的 JSON 大小)。"""
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.job import Job, JobEvent
+    from amby_db.engine import get_database
+    from amby_db.models.job import Job, JobEvent
 
     async with get_database().session() as session:
         job = (
@@ -1227,7 +1227,7 @@ async def _scan_job_payloads() -> tuple[dict, dict, list[int]]:
 
 def test_mass_import_failures_keep_job_records_small(client, tmp_path, request, monkeypatch):
     """#909：每个文件都入账失败时，进度事件不能每次带上全部报错（单条曾 6 MB、一个任务 11 GB）。"""
-    import movieclaw_api.services.library.cloud as cloud_mod
+    import amby_api.services.library.cloud as cloud_mod
 
     if request.node.callspec.params["client"] != "inline":
         pytest.skip("只看任务记录体积，与插件跑在哪个进程无关")
@@ -1259,10 +1259,10 @@ def test_upload_and_cloud_scan_claim_one_ledger_row(client, tmp_path, monkeypatc
     """快照之后核验、落账前核验、纳管先落账：都应认回订阅入库行。"""
     from sqlmodel import select
 
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile, LibraryFileReplica
-    from movieclaw_db.repositories.library_cloud_repo import LibraryCloudRepository
+    from amby_api.services.drives import gateway
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile, LibraryFileReplica
+    from amby_db.repositories.library_cloud_repo import LibraryCloudRepository
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -1365,9 +1365,9 @@ def test_purging_duplicate_alias_keeps_shared_cloud_file(client, tmp_path, survi
     """历史双账 → 留一个 → 到期清理：假网盘里唯一的文件必须还在。"""
     from sqlalchemy import text
 
-    from movieclaw_api.services.library import recycle
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile, LibraryFileReplica
+    from amby_api.services.library import recycle
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile, LibraryFileReplica
 
     library_id = _create_library(client, tmp_path)["id"]
     original = ledger(client, library_id)["f-dune"]
@@ -1398,7 +1398,7 @@ def test_purging_duplicate_alias_keeps_shared_cloud_file(client, tmp_path, survi
                     size_bytes=original["size"],
                 )
             )
-            from movieclaw_db.repositories.library_cloud_repo import LibraryCloudRepository
+            from amby_db.repositories.library_cloud_repo import LibraryCloudRepository
 
             survivor = await LibraryCloudRepository(session).replica_of(original["id"])
             survivor.state = survivor_state
@@ -1426,7 +1426,7 @@ def test_purging_duplicate_alias_keeps_shared_cloud_file(client, tmp_path, survi
     assert ledger(client, library_id)["f-dune"]["id"] == original["id"]
     assert ledger(client, library_id)["f-dune"]["state"] == "in_place"
 
-    from movieclaw_api.services.drives import sources
+    from amby_api.services.drives import sources
 
     assert sources.cloud_file(original["path"]).remote_id == "f-dune"
     # 全部引用都被用户明确删除时正常删网盘文件；同一 id 只传给插件一次。
@@ -1444,13 +1444,13 @@ def test_upload_verification_cannot_take_deleting_owner(
     """删除已标记且远端响应未返回时，核验不能接管即将消失的文件。"""
     from types import SimpleNamespace
 
-    from movieclaw_api.services import jobs
-    from movieclaw_api.services.drives import gateway, uploads
-    from movieclaw_api.services.library.recycle import purge_due_files
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, Library, LibraryFile
-    from movieclaw_db.repositories.library_cloud_repo import LibraryCloudRepository
-    from movieclaw_sdk import drives as dv
+    from amby_api.services import jobs
+    from amby_api.services.drives import gateway, uploads
+    from amby_api.services.library.recycle import purge_due_files
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, Library, LibraryFile
+    from amby_db.repositories.library_cloud_repo import LibraryCloudRepository
+    from amby_sdk import drives as dv
 
     payload = b"media"
     _edit_state(
@@ -1504,7 +1504,7 @@ def test_upload_verification_cannot_take_deleting_owner(
         if method == "stat":
             return remote
         if method == "delete":
-            from movieclaw_db.models.base import utcnow
+            from amby_db.models.base import utcnow
 
             repo, stale = cached
             assert stale.state == "verified"  # 删除标记提交前读取的 ORM 快照
@@ -1583,10 +1583,10 @@ def test_upload_verification_cannot_take_deleting_owner(
 
 def test_delete_rechecks_owner_after_reading_plan(client, tmp_path, monkeypatch):
     """删除计划读取后、标记前已经被上传认领：旧计划不得发出网盘删除。"""
-    from movieclaw_api.services.drives.deletes import delete_cloud_copies
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile
-    from movieclaw_db.repositories.library_cloud_repo import LibraryCloudRepository
+    from amby_api.services.drives.deletes import delete_cloud_copies
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile
+    from amby_db.repositories.library_cloud_repo import LibraryCloudRepository
 
     library_id = _create_library(client, tmp_path)["id"]
     original = ledger(client, library_id)["f-dune"]
@@ -1641,8 +1641,8 @@ def test_keeping_a_strm_never_trashes_the_cloud_file_it_may_point_to(client, tmp
     时不清理带网盘副本的那一行——否则到期清理（小批量不触发护栏）会删掉 strm 唯一能
     播的网盘文件。反过来留实体、清掉 strm 指针照常可以。
     """
-    from movieclaw_api.services.library import recycle
-    from movieclaw_api.services.library.duplicates import detect_duplicates
+    from amby_api.services.library import recycle
+    from amby_api.services.library.duplicates import detect_duplicates
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]
@@ -1661,7 +1661,7 @@ def test_keeping_a_strm_never_trashes_the_cloud_file_it_may_point_to(client, tmp
             report = await detect_duplicates(session, media_item_id=cloud["media_item_id"])
         return {f.row.id for d in report.items for s in d.seasons for u in s.units for f in u.files}
 
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     assert call(client, unit_files) == {cloud["id"], pointer["id"]}
 
@@ -1713,7 +1713,7 @@ def test_purge_never_deletes_a_cloud_file_a_strm_of_the_same_episode_may_need(cl
     不在这次删除里的 strm，就不删网盘上的文件。strm 先清掉之后，同一份网盘文件照常删；
     没有 strm 的网盘文件从头到尾照常删。
     """
-    from movieclaw_api.services.library import recycle
+    from amby_api.services.library import recycle
 
     view = _create_library(client, tmp_path)
     library_id = view["id"]

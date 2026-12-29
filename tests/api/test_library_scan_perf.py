@@ -13,16 +13,16 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import LibraryFile, MediaItem, MediaItemPerson
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.tmdb import TmdbClient
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal
+from amby_api.services.library.scan import scan_library
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import LibraryFile, MediaItem, MediaItemPerson
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.tmdb import TmdbClient
 
 _ADMIN = Principal(kind="admin", name="tester")
 
@@ -136,7 +136,7 @@ async def test_prefetch_failure_falls_back_to_serial(db, tmp_path, monkeypatch) 
 
     预取只是把往返提前，绝不能成为新的失败点：拉不到就当没预取过。
     """
-    from movieclaw_api.services.media_library import MediaLibraryService
+    from amby_api.services.media_library import MediaLibraryService
 
     async def _boom(self, kind, tmdb_id):
         raise RuntimeError("模拟预取阶段网络抖动")
@@ -176,7 +176,7 @@ async def test_library_wall_query_count_is_flat(db, tmp_path) -> None:
     """
     from sqlalchemy import event
 
-    from movieclaw_api.api.routes.libraries import list_library_items
+    from amby_api.api.routes.libraries import list_library_items
 
     counts = []
     for count in (_MOVIES, _MOVIES * 3):

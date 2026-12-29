@@ -15,12 +15,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.webhook import deliveries, delivery
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import DomainEvent, EventConsumer
-from movieclaw_sdk.events import (
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events
+from amby_api.services.webhook import deliveries, delivery
+from amby_db.engine import get_database
+from amby_db.models import DomainEvent, EventConsumer
+from amby_sdk.events import (
     PLAYBACK_PROGRESS,
     SUBSCRIPTION_FULFILLED,
     MediaRef,
@@ -64,9 +64,9 @@ def world(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
         delivery, "egress_transport", lambda service, **kw: httpx.MockTransport(receiver)
     )
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -87,7 +87,7 @@ def wait_for(predicate, timeout: float = 10.0) -> None:  # type: ignore[no-untyp
 
 
 def publish(client: TestClient, event, payload) -> None:  # type: ignore[no-untyped-def]
-    from movieclaw_api import events
+    from amby_api import events
 
     async def run() -> None:
         await events.publish_now(event, lambda: payload)
@@ -121,7 +121,7 @@ def configure(client: TestClient, events: list[str], *, enabled: bool = True) ->
     endpoint = {
         "name": "家里的 Home Assistant",
         "url": "http://ha.lan/hook",
-        "format": "movieclaw",
+        "format": "amby",
         "enabled": True,
         "events": events,
     }
@@ -152,7 +152,7 @@ def test_configured_endpoint_gets_events_retried_and_caught_up(world) -> None:  
     import hmac
 
     raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
-    assert second["headers"]["x-movieclaw-signature"] == (
+    assert second["headers"]["x-amby-signature"] == (
         "sha256=" + hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
     )
 

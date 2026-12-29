@@ -69,12 +69,12 @@ export function languageName(language: string): string {
 
 /**
  * 语言单例：@ObservedV2 + @Trace（同 TabBarStyle），设置页切换后所有正在读 t() 的
- * @ComponentV2 页面当场重建。preferences 落盘复用 movieclaw_ui 偏好文件，重启保留。
+ * @ComponentV2 页面当场重建。preferences 落盘复用 amby_ui 偏好文件，重启保留。
  */
 @ObservedV2
 export class AppLanguage {
   private static instance: AppLanguage | null = null;
-  private static readonly storeName: string = 'movieclaw_ui';
+  private static readonly storeName: string = 'amby_ui';
   private static readonly prefKey: string = 'app_language';
   /** 偏好打开的完成信号（同 TabBarStyle.ready：不等它读到的是默认值） */
   private static ready: Promise<void> | null = null;

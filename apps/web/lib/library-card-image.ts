@@ -6,7 +6,7 @@ import type { LibraryItem } from "@/lib/api/libraries";
 
 export type LibraryCardImageMode = "poster" | "thumb";
 
-export const LIBRARY_CARD_IMAGE_STORAGE_KEY = "movieclaw.library.card-image";
+export const LIBRARY_CARD_IMAGE_STORAGE_KEY = "amby.library.card-image";
 
 export function libraryCardImageKey(libraryId: number): string {
   return `${LIBRARY_CARD_IMAGE_STORAGE_KEY}:${libraryId}`;

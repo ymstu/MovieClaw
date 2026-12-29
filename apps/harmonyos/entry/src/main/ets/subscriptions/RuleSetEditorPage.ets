@@ -3,7 +3,7 @@ import { GlassButtonModifier, GlassTone, GlassSwitchModifier } from '../common/G
 import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { RuleSetPayload, RuleSetView } from '../api/Models';
 import { JsonValue } from '../api/JsonValue';
 import {
@@ -165,7 +165,7 @@ export struct RuleSetEditorBody {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -174,7 +174,7 @@ export struct RuleSetEditorBody {
       return;
     }
     this.loaded = true;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -511,7 +511,7 @@ export struct RuleSetEditorBody {
   }
 
   private async submit(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy) {
       return;
     }

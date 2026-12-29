@@ -3,20 +3,20 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "movieclaw"
+name = "amby"
 version = "0.54.0"
 description = "Best-practice Python HTTP service template powered by FastAPI."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MovieClaw License (Apache-2.0 with non-commercial conditions)" }
+license = { text = "Amby License (Apache-2.0 with non-commercial conditions)" }
 authors = [
-  { name = "MovieClaw" }
+  { name = "Amby" }
 ]
 dependencies = [
   "babel>=2.17,<3.0",
   "pyicumessageformat>=1.0,<2.0",
   "fastapi>=0.116.0,<1.0.0",
-  # FastAPI 的传递依赖，显式声明是因为 movieclaw_playback.streaming 继承了
+  # FastAPI 的传递依赖，显式声明是因为 amby_playback.streaming 继承了
   # FileResponse（复用它的响应头、Range 解析和 multipart 生成）。Starlette 不保证
   # 私有方法跨小版本稳定：1.11.2 重写 FileResponse 内部后旧的覆盖写法全部发空
   # body（2026-12-20 CI 全线失败）；镜像构建没有锁文件，会直接装到最新版。
@@ -38,7 +38,7 @@ dependencies = [
   "tenacity>=9.0.0,<10.0.0",
   "pyyaml>=6.0,<7.0",
   # 0.0.45（2026-09-21）起 datetime 列默认映射为 UTCDateTime、拒绝写入不带时区的
-  # 值，而 movieclaw_db 的 utcnow() 按设计返回 naive UTC（SQLite 读回会丢 tzinfo，
+  # 值，而 amby_db 的 utcnow() 按设计返回 naive UTC（SQLite 读回会丢 tzinfo，
   # 见 models/base.py），升上去所有写库都会失败。放开上限前须先把时间列显式标成
   # NaiveDatetime 或全量改 aware
   "sqlmodel>=0.0.22,<0.0.45",
@@ -50,7 +50,7 @@ dependencies = [
   # 锁定 3.x —— 4.0 截至目前仍是 alpha 预发布，官方明确不建议用于生产。
   "apscheduler>=3.11.0,<4.0.0",
   # 敏感配置字段的落库加密：用 Fernet（AES-128-CBC + HMAC 的认证加密）保护
-  # api_key/password/token 等密文，主密钥由 movieclaw_db.crypto 管理。
+  # api_key/password/token 等密文，主密钥由 amby_db.crypto 管理。
   "cryptography>=43.0.0,<46.0.0",
   # 每站请求限流：asyncio 原生漏桶（AsyncLimiter），对 PT 站点的"礼貌硬下限"。
   "aiolimiter>=1.2.0,<2.0.0",
@@ -63,19 +63,19 @@ dependencies = [
   "itsdangerous>=2.2.0,<3.0.0",
   # 媒体库实时监控（L4）：库根路径文件事件驱动增量扫描，替代大部分定期对账。
   "watchdog>=6.0.0,<7.0.0",
-  # 下载服务层（movieclaw_downloader）的两个下载器客户端。均为同步 requests
+  # 下载服务层（amby_downloader）的两个下载器客户端。均为同步 requests
   # 实现，适配器内用 asyncio.to_thread 包装成 async。
   # qbittorrent-api 用日历版本号（YYYY.M.PATCH），按年份上限约束。
   "qbittorrent-api>=2025.1.0,<2027.0.0",
   "transmission-rpc>=7.0.0,<8.0.0",
   # 微信绑定二维码：纯 Python 生成 SVG（不引 pillow），前端 <img> 直接渲染。
   "qrcode>=8.0,<9.0",
-  # LLM 接入层（movieclaw_llm）：官方 openai SDK 作为唯一协议客户端，
+  # LLM 接入层（amby_llm）：官方 openai SDK 作为唯一协议客户端，
   # 通过自定义 base_url 覆盖所有 OpenAI 兼容端点（含阿里云百炼 compatible-mode）。
   "openai>=2.45.0,<3.0.0",
   # 工具调用参数的 JSON Schema 校验：校验失败作为 tool result 回喂模型而非中断 agent loop。
   "jsonschema>=4.23.0,<5.0.0",
-  # 种子名抽取小模型的推理三件套（movieclaw_enrich.inference）：
+  # 种子名抽取小模型的推理三件套（amby_enrich.inference）：
   # onnxruntime 跑 int8 模型（CPU 单条约 3ms），tokenizers 只做分词（比拖整个
   # transformers 轻两个数量级），模型文件本体从 GitHub Release 下载、不进包。
   "onnxruntime>=1.19,<2.0",
@@ -90,7 +90,7 @@ dependencies = [
   "pypinyin>=0.53.0,<1.0.0",
   # 媒体库搜索的繁简归一化：只生成派生检索文本，不改写标题与身份别名。
   "opencc-python-reimplemented>=0.1.7,<0.2.0",
-  # 字幕服务（movieclaw_playback.subtitles，docs/design/jellyfin-subtitle.md §5）：
+  # 字幕服务（amby_playback.subtitles，docs/design/jellyfin-subtitle.md §5）：
   # pysubs2 做格式解析与 srt↔vtt 转换（SubtitleEdit 的 Python 对应物）；
   # charset-normalizer 探测 GBK/BIG5 等中文编码后统一转 UTF-8 输出。
   "pysubs2>=1.7.0,<2.0.0",
@@ -116,7 +116,7 @@ dev = [
 ]
 
 [project.scripts]
-movieclaw-api = "movieclaw_api.main:run"
+amby-api = "amby_api.main:run"
 # mclaw 不在这里：CLI 是独立的 Go 二进制（cli/），随 Release 分发，
 # 装它不再需要 Python 环境（docs/design/cli-go-migration.md）。
 
@@ -127,18 +127,18 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-# 基线 spec：构建期由 movieclaw_api.export_openapi 现场导出。服务端运行期读它
+# 基线 spec：构建期由 amby_api.export_openapi 现场导出。服务端运行期读它
 # 渲染 Agent 的 mclaw 工具描述，Go CLI 在自己的构建期把同一份嵌进二进制。
-movieclaw_api = ["data/spec.json", "locales/**/*.json", "services/playback/fixtures/*.hevc"]
+amby_api = ["data/spec.json", "locales/**/*.json", "services/playback/fixtures/*.hevc"]
 # 内置技能层（docs/design/agent-skills.md）：Docker 部署整棵 src 拷贝本就带上，
 # 这行给 wheel 形态兜底。
-movieclaw_agent = ["builtin-skills/**/*"]
+amby_agent = ["builtin-skills/**/*"]
 # 随应用携带的插件包（docs/design/plugin-channels.md §7）：清单是加载与打包的依据
-movieclaw_plugins = ["*/movieclaw-plugin.toml"]
+amby_plugins = ["*/amby-plugin.toml"]
 # 网页主题的 CSS 契约表（docs/design/theme-plugins.md §4.4）
-movieclaw_sdk = ["theme_css.json"]
+amby_sdk = ["theme_css.json"]
 # LLM 供应商预设与公共模型目录快照（docs/design/llm-model-catalog.md §9.1）
-movieclaw_llm = ["providers/presets/*.yaml", "providers/catalog/*.json"]
+amby_llm = ["providers/presets/*.yaml", "providers/catalog/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -147,7 +147,7 @@ addopts = "-q"
 asyncio_mode = "auto"
 # 通过的用例当场删掉自己的 tmp_path，只留失败现场：一套 API 用例每轮会建几十个
 # 各 1.5 MB 的隔离库，默认还会保留最近几轮。临时根目录收进仓库内 .tmp-pytest/
-# 见 tests/conftest.py（CI 想换位置可覆盖 MOVIECLAW_TEST_TMP）。
+# 见 tests/conftest.py（CI 想换位置可覆盖 AMBY_TEST_TMP）。
 # 清理发生在用例的 teardown，用例自己打的补丁可能还没还原：Linux 的 shutil.rmtree
 # 按 fd 调 os.scandir，补丁 os.scandir 的包装器要放过整数参数。
 tmp_path_retention_policy = "failed"
@@ -164,7 +164,7 @@ src = ["src", "tests"]
 # ml/ 是离线训练脚本（不随服务部署、不进运行时），不作为合并门禁的检查对象；
 # builtin-skills/ 是内置 Agent 技能（含第三方原样引入的脚本，如 Anthropic 的
 # skill-creator），是数据不是本项目代码，保持原封不动、不做风格检查
-extend-exclude = ["ml", "src/movieclaw_agent/builtin-skills"]
+extend-exclude = ["ml", "src/amby_agent/builtin-skills"]
 
 [tool.ruff.lint]
 select = [
@@ -178,7 +178,7 @@ select = [
 
 # 系统提示词文件：提示词正文的自然段落不按代码行宽折行（折行会改变提示词内容）
 [tool.ruff.lint.per-file-ignores]
-"src/movieclaw_agent/prompts.py" = ["E501"]
+"src/amby_agent/prompts.py" = ["E501"]
 # iOS 开发脚本：内嵌到 NAS 上执行的 SQL / Python 源码串与中文报表格式串，拆行反而难读
 "apps/apple/scripts/devlab.py" = ["E501"]
 "apps/apple/scripts/gen_api.py" = ["E501"]

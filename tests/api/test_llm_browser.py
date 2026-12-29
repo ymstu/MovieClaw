@@ -1,4 +1,4 @@
-"""模型接入的浏览器流程；需运行 Web 开发服务并设置 MOVIECLAW_WEB_TEST_URL。
+"""模型接入的浏览器流程；需运行 Web 开发服务并设置 AMBY_WEB_TEST_URL。
 
 浏览器的 API 请求转发给真实 FastAPI TestClient，配置保存在临时数据库；
 模型请求经过真实 OpenAI SDK 与本机 HTTP 上游，无需外部账号。
@@ -13,16 +13,16 @@ from urllib.parse import urlsplit
 import pytest
 from tests.api.test_llm import client, model_gateway  # noqa: F401
 
-from movieclaw_llm.protocols import PROTOCOLS
-from movieclaw_llm.protocols.openai_responses import OpenAIResponsesProtocol
+from amby_llm.protocols import PROTOCOLS
+from amby_llm.protocols.openai_responses import OpenAIResponsesProtocol
 
 
 @pytest.mark.integration
 @pytest.mark.parametrize("width", [1440, 390])
 def test_model_setup_in_browser(client, model_gateway, monkeypatch, tmp_path, width):  # noqa: F811
-    web_url = os.environ.get("MOVIECLAW_WEB_TEST_URL")
+    web_url = os.environ.get("AMBY_WEB_TEST_URL")
     if not web_url:
-        pytest.skip("设置 MOVIECLAW_WEB_TEST_URL 后运行浏览器验证")
+        pytest.skip("设置 AMBY_WEB_TEST_URL 后运行浏览器验证")
     playwright = pytest.importorskip("playwright.sync_api")
     c, _ = client
     gateway_url, upstream = model_gateway

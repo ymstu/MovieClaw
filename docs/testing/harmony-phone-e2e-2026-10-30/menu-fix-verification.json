@@ -1,8 +1,8 @@
 {
   "appHapSha256": "67ba7bf35faea5f319ba2505453c59ce80e7e79512cbfe2b72166b801d7dc6e6",
   "reference": [
-    "apps/apple/MovieClaw/Features/Player/PlayerMenus.swift",
-    "apps/apple/MovieClaw/Features/Player/PlayerControls.swift"
+    "apps/apple/Amby/Features/Player/PlayerMenus.swift",
+    "apps/apple/Amby/Features/Player/PlayerControls.swift"
   ],
   "changes": [
     "compact headers and settings rows with trailing icons",

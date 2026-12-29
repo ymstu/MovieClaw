@@ -11,8 +11,8 @@ from typing import get_args
 from fastapi.routing import APIRoute
 from pydantic import BaseModel as PydanticBaseModel
 
-from movieclaw_api.app import create_app
-from movieclaw_api.schemas.base import BaseModel, normalize_utc_iso, utc_isoformat
+from amby_api.app import create_app
+from amby_api.schemas.base import BaseModel, normalize_utc_iso, utc_isoformat
 
 _SAMPLE_NAIVE_UTC = datetime(2026, 8, 14, 11, 12, 52, 123456)
 
@@ -108,7 +108,7 @@ def test_every_rest_response_datetime_has_timezone() -> None:
 
 def test_routes_do_not_bypass_central_datetime_serializer() -> None:
     """SSE/手写 JSON 也必须走公共 helper，禁止在路由里裸调 isoformat。"""
-    routes_dir = Path(__file__).parents[2] / "src/movieclaw_api/api/routes"
+    routes_dir = Path(__file__).parents[2] / "src/amby_api/api/routes"
     violations: list[str] = []
     for path in routes_dir.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

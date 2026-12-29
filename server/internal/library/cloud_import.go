@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/panquark"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/panquark"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (
@@ -29,8 +29,8 @@ const (
 	cloudProviderQuark        = "quark"
 	cloudSourceTypeMagnet     = "magnet"
 	CloudSourceTypeQuarkShare = "quark_share"
-	cloudDefaultTransferPath  = "/MovieClaw/云下载"
-	cloudDefaultOrganizePath  = "/MovieClaw/整理"
+	cloudDefaultTransferPath  = "/Amby/云下载"
+	cloudDefaultOrganizePath  = "/Amby/整理"
 	cloudPlaybackPathPrefix   = "/api/v1/playback/cloud/"
 )
 

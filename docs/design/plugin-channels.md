@@ -8,7 +8,7 @@
 插件体系第三阶段之后，「内置插件」只是一层生命周期外壳。以微信通道为例：
 
 - 内核管它的启动顺序、关停、失败隔离、能否关闭——但它在 `plugins/delivery.py` 里只有 8 行；
-- 真正的业务代码（约 1500 行）是主程序的普通代码：协议客户端在 `movieclaw_channel/weixin/`，
+- 真正的业务代码（约 1500 行）是主程序的普通代码：协议客户端在 `amby_channel/weixin/`，
   粘合层在 `services/weixin_channel.py`，绑定接口在 `api/routes/channels.py`，主动推送在
   `services/channel_push.py` 里直接 `get_weixin_channel()`；
 - 关掉 `channel.weixin` 后设置页的 `GET /channels/weixin/accounts` 直接 500（已实测）；
@@ -63,7 +63,7 @@
 插件往注册表贡献一个 `ChannelDriver`。贡献 id 即通道 id：内置的是 `weixin` / `telegram` / `discord` /
 `feishu`，第三方自动带插件 id 前缀（如 `acme-wecom:wecom`），与现有注册表规则一致。插件包 id 不含点。
 
-SDK 类型放在 `movieclaw_sdk.channels`（插件只 import 这里）：
+SDK 类型放在 `amby_sdk.channels`（插件只 import 这里）：
 
 ```python
 class ChannelDriver:
@@ -120,8 +120,8 @@ class ChannelDriver:
 
 ## 6. 通道中枢（主程序）
 
-- `movieclaw_api/channels/`：`hub.py`（账号启停、绑定流程、推送扇出）、`agent.py`（AI 助手对接，
-  合并 `weixin_channel.py` 与 `im_channel.py` 的重复部分）；复用 `movieclaw_channel` 的
+- `amby_api/channels/`：`hub.py`（账号启停、绑定流程、推送扇出）、`agent.py`（AI 助手对接，
+  合并 `weixin_channel.py` 与 `im_channel.py` 的重复部分）；复用 `amby_channel` 的
   dispatcher / manager / pusher，并把它们挪进中枢包（它们本来就与平台无关）。
 - 通道列表 = 注册表现取：插件关掉、卸载、装上，中枢跟着增减，不需要重启。
   通道插件不在了，它的账号保留在库里，设置页显示「通道插件未启用」，不再 500。
@@ -151,18 +151,18 @@ class ChannelDriver:
 
 ## 7. 随应用携带的插件包
 
-- 目录 `src/movieclaw_plugins/<名字>/`，每个都是完整的插件包（带 `movieclaw-plugin.toml`），
+- 目录 `src/amby_plugins/<名字>/`，每个都是完整的插件包（带 `amby-plugin.toml`），
   与第三方插件包同一套清单、同一个加载器；来源记为 builtin，出现在「设置 → 插件 → 内置」。
 - 随应用携带的包受信任：不走批准，按决定在主进程里运行；清单里的 `runtime` 只对动态安装生效。
 - **同 id 动态安装即替换**：装一个与随带包同 id 的插件包（例如新版微信通道），它替换随带版本
   （中枢里的账号照常、不用重新绑定）；卸载后随带版本自动回来。插件页标「已替换内置版本」。
-- 代码约束（测试守）：随带插件包只能 import `movieclaw_sdk` 与 SDK 承诺提供的第三方库
+- 代码约束（测试守）：随带插件包只能 import `amby_sdk` 与 SDK 承诺提供的第三方库
   （`httpx`、`cryptography`、`pydantic`、`websockets`，清单在 `tests/api/test_bundled_plugins.py`），
-  不能 import `movieclaw_api` 等主程序内部。通道注册表 `IM_CHANNELS` 因此定义在 `movieclaw_sdk.channels`。
-- 实现（H4）：`plugins/bundled.py` 扫描 `src/movieclaw_plugins/*/movieclaw-plugin.toml`，按规范模块名
-  `movieclaw_plugins.<目录>.<入口>` 导入、作为内置条目启动；被同 id 插件包替换的跳过（安全模式下插件包不加载，
+  不能 import `amby_api` 等主程序内部。通道注册表 `IM_CHANNELS` 因此定义在 `amby_sdk.channels`。
+- 实现（H4）：`plugins/bundled.py` 扫描 `src/amby_plugins/*/amby-plugin.toml`，按规范模块名
+  `amby_plugins.<目录>.<入口>` 导入、作为内置条目启动；被同 id 插件包替换的跳过（安全模式下插件包不加载，
   随带版本照常）。插件包卸载或首装失败撤销后，`_restore_bundled` 把随带版本挂回来。
-- 网络出口（H5）：Telegram / Discord / 飞书要按「设置 → 网络」走代理，SDK 提供 `movieclaw_sdk.net`
+- 网络出口（H5）：Telegram / Discord / 飞书要按「设置 → 网络」走代理，SDK 提供 `amby_sdk.net`
   （`http_transport(service)` / `await proxy_url(service)`）。主进程里直接用主程序的出口层；独立进程里向宿主
   询问（约 30 秒复查），宿主只回答插件自己的服务名（条目 id 最后一段），代理地址里的账号密码不会泄给别的插件。
   「客户端 + 适配器」的驱动骨架（`AdapterDriver` / `ChannelContext`）也放进 SDK，四个通道共用。
@@ -171,7 +171,7 @@ class ChannelDriver:
 
 ## 8. 示例第三方通道
 
-`src/movieclaw_agent/builtin-skills/movieclaw-plugin-dev/references/examples/ntfy-channel/`：ntfy 双向通道（订阅一个 topic 收消息、往另一个 topic 发回复），
+`src/amby_agent/builtin-skills/amby-plugin-dev/references/examples/ntfy-channel/`：ntfy 双向通道（订阅一个 topic 收消息、往另一个 topic 发回复），
 表单绑定（服务器地址、收 / 发 topic、可选令牌），不需要任何平台账号。用途：
 
 - 证明第三方只靠 SDK 就能接一个可对话、能收推送的新通道；
@@ -185,7 +185,7 @@ class ChannelDriver:
 | H2 | 网页通用通道设置页（列表、表单 / 配对码 / 扫码三种绑定对话框、推送开关）切到新接口；旧绑定接口改成转给中枢的兼容层（已发布的 App 在用） | 网页单测 + 浏览器走查 + 旧接口兼容测试 |
 | H2b | iPhone / Mac App「IM 推送」页改用通用接口（能显示第三方通道），发版后删兼容层 | App 单测 + 模拟器走查 |
 | H3 | 运行器支持 `im-channels`（桩、账号句柄回调、取消调用）+ ntfy 示例插件 | 进程内 / 进程外各跑一遍：绑定、对话（假 LLM）、推送、停账号 |
-| H4 | 随带插件包机制 + 同 id 替换；微信迁成 `movieclaw_plugins/weixin`（只依赖 SDK） | import 约束测试；CI 打包微信 → 动态安装替换随带版本 → 假 iLink 服务器跑通扫码绑定、对话、推送；卸载恢复 |
+| H4 | 随带插件包机制 + 同 id 替换；微信迁成 `amby_plugins/weixin`（只依赖 SDK） | import 约束测试；CI 打包微信 → 动态安装替换随带版本 → 假 iLink 服务器跑通扫码绑定、对话、推送；卸载恢复 |
 | H5 | Telegram / Discord / 飞书 迁成随带插件包 | 同上，各自的假服务器测试 |
 | H6 | NAS 验收 | 已绑定账号迁移后照常收发；ntfy 示例真实对话；微信包动态安装后真实微信对话（需要用户配合扫码 / 发消息） |
 
@@ -193,7 +193,7 @@ class ChannelDriver:
 
 ## 10. 验收标准
 
-1. `movieclaw_plugins/weixin` 不 import 任何主程序内部模块；
+1. `amby_plugins/weixin` 不 import 任何主程序内部模块；
 2. 把它打成 `.mcplugin` 动态安装（替换随带版本），扫码绑定、AI 对话、图片、正在输入、主动推送全部正常；
 3. ntfy 示例插件以第三方身份安装（进程外），能绑定、对话、收推送；
 4. 关掉 / 卸载任何通道插件，设置页与推送都不报错，账号保留，重新装上后自动恢复；

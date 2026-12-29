@@ -12,7 +12,7 @@ async function thenRefreshThemes<T>(result: Promise<T>): Promise<T> {
   return value;
 }
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -662,7 +662,7 @@ export async function dismissDeadLetter(id: number): Promise<void> {
 // ---------------------------------------------------------------------------
 // 插件通用设置（docs/design/plugin-phase4.md §3）
 
-/** JSON Schema 子集里的一个字段（movieclaw_sdk/config_schema.py） */
+/** JSON Schema 子集里的一个字段（amby_sdk/config_schema.py） */
 export interface SchemaField {
   type: string | string[];
   title?: string;
@@ -725,7 +725,7 @@ export async function savePluginSettings(
 
 // ---------------------------------------------------------------------------
 // 插件市场（设置 → 插件 → 插件市场；services/plugin_market.py）
-// 数据来自 movieclaw-plugins 仓库的签名索引；安装 = 服务器下载核对后放进待批准，批准沿用上面那套。
+// 数据来自 amby-plugins 仓库的签名索引；安装 = 服务器下载核对后放进待批准，批准沿用上面那套。
 // ---------------------------------------------------------------------------
 
 export type MarketCategory = "storage" | "downloader" | "messaging" | "sites" | "library" | "tools";

@@ -15,12 +15,12 @@ from fastapi.testclient import TestClient
 
 # 任务是靠导入注册的（lifespan 启动时统一导入各领域包）：这里显式导入对账任务
 # 所在模块，注册表里才有 library_reconcile 可播种、可列出
-import movieclaw_api.services.library.scan  # noqa: E402, F401
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.repositories.scheduled_task_repo import ScheduledTaskRepository
-from movieclaw_scheduler.registry import iter_tasks
+import amby_api.services.library.scan  # noqa: E402, F401
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.repositories.scheduled_task_repo import ScheduledTaskRepository
+from amby_scheduler.registry import iter_tasks
 
 
 @pytest.fixture
@@ -49,9 +49,9 @@ def client(tmp_path: Path, monkeypatch):
 
     asyncio.run(_seed())
 
-    from movieclaw_api.api.deps import require_admin
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_admin] = lambda: Principal(kind="admin", name="tester")

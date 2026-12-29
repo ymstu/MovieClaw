@@ -5,7 +5,7 @@ import { formatList } from "./i18n/format.ts";
 /**
  * 种子搜索的一级分类。
  *
- * 值与后端 movieclaw_tracker 的 TorrentCategory 枚举**逐一对应**（movie/tv/…），
+ * 值与后端 amby_tracker 的 TorrentCategory 枚举**逐一对应**（movie/tv/…），
  * 搜索时作为 `category` 查询参数原样传给后端；label 仅用于前端展示。
  * 顺序即 UI 里分类标签的排列顺序，把最常用的电影/剧集放在前面。
  */

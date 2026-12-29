@@ -7,10 +7,10 @@ import json
 import socket
 import threading
 
-from movieclaw_transcoder_app import discovery
+from amby_transcoder_app import discovery
 
 NATIVE = {
-    "type": "movieclaw.discovery",
+    "type": "amby.discovery",
     "addresses": ["http://192.168.1.5:3000"],
     "name": "客厅 NAS",
 }
@@ -24,7 +24,7 @@ class TestParseReply:
 
     def test_native_reply_with_empty_address_list_still_parses(self):
         parsed = discovery.parse_reply(
-            json.dumps({"type": "movieclaw.discovery", "addresses": [], "name": "x"}).encode()
+            json.dumps({"type": "amby.discovery", "addresses": [], "name": "x"}).encode()
         )
         assert parsed == ([], "x", True)
 
@@ -82,7 +82,7 @@ class Responder(threading.Thread):
             probe = data.decode("utf-8", "replace")
             self.received.append(probe)
             reply = None
-            if probe.lower() == "who is movieclawserver?":
+            if probe.lower() == "who is ambyserver?":
                 reply = NATIVE if self.native is not None else self.jellyfin
             elif probe.lower() == "who is jellyfinserver?":
                 reply = JELLYFIN if self.jellyfin is not None else self.native

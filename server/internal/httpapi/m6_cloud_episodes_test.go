@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/amby/amby/server/internal/auth"
 )
 
 func TestCloudTVShareImportAutoDetectsEpisodes(t *testing.T) {

@@ -26,8 +26,8 @@ if "mpv_ohos_interrupt_hook" in src or "SetRendererInterruptCallback" in src:
 orig = src
 
 HOOK = '''
-// MovieClaw patch: 音频焦点中断要接到嵌入方（PlaybackGuard）。
-// 导出函数指针而不是弱符号：libmovieclaw_mpv.so 在 init 时赋值，
+// Amby patch: 音频焦点中断要接到嵌入方（PlaybackGuard）。
+// 导出函数指针而不是弱符号：libamby_mpv.so 在 init 时赋值，
 // dlopen 场景下函数指针不依赖跨 .so 的未定义符号解析。
 __attribute__((visibility("default")))
 void (*mpv_ohos_interrupt_hook)(int type, int hint) = NULL;
@@ -57,7 +57,7 @@ src = src.replace(
     """    OH_AudioRenderer_OnWriteDataCallback callback = audio_on_write_callback;
     OH_AudioStreamBuilder_SetRendererWriteDataCallback(p->builder, callback, ao);
 
-    // MovieClaw patch: 注册焦点中断回调（来电 / 其他应用抢占）
+    // Amby patch: 注册焦点中断回调（来电 / 其他应用抢占）
     OH_AudioStreamBuilder_SetRendererInterruptCallback(p->builder,
                                                        audio_interrupt_callback, ao);
 """)

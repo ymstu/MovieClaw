@@ -200,7 +200,7 @@ export function LibraryCollectionDetailView({
     setSortPref,
     toggleSortReversed,
     sortReady,
-  ] = useWallSortPref(`movieclaw.collection.wall-sort:${collectionId}`);
+  ] = useWallSortPref(`amby.collection.wall-sort:${collectionId}`);
   const defaultSort = defaultSortOf(collection, locale);
   const direction =
     sortPref === "default"

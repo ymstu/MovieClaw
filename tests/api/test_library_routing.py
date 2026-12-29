@@ -19,21 +19,21 @@ import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.library.routing import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services.library.routing import (
     RoutingFacts,
     evaluate,
     gather_facts,
     route,
     validate_match_rules,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import MediaItem, MediaMetadata
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.library import extract_genre_ids, extract_origin_countries
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import MediaItem, MediaMetadata
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.library import extract_genre_ids, extract_origin_countries
+from amby_media.tmdb import TmdbClient
 
 # 常用条件速记：动画（genre 16）/ 日韩（JP/KR）
 _ANIME = {"field": "genres", "op": "any_of", "values": [16]}
@@ -220,7 +220,7 @@ async def test_gather_facts_prefers_metadata(db, monkeypatch) -> None:
         await session.commit()
         # 刮削档案在库：不发起任何 TMDB 请求（打桩成一调用就炸）
         monkeypatch.setattr(
-            "movieclaw_api.services.media_discover.get_tmdb_client",
+            "amby_api.services.media_discover.get_tmdb_client",
             lambda: (_ for _ in ()).throw(AssertionError("不应触网")),
         )
         facts = await gather_facts(session, item)
@@ -234,7 +234,7 @@ async def test_gather_facts_tmdb_fallback_and_failure(db, monkeypatch) -> None:
         # 无档案 → TMDB 轻量详情兜底（电影口径 production_countries 同函数覆盖）
         payload = {"genres": [{"id": 16, "name": "动画"}], "origin_country": ["KR"]}
         monkeypatch.setattr(
-            "movieclaw_api.services.media_discover.get_tmdb_client",
+            "amby_api.services.media_discover.get_tmdb_client",
             lambda: _tmdb_client(payload),
         )
         facts = await gather_facts(session, item)
@@ -242,7 +242,7 @@ async def test_gather_facts_tmdb_fallback_and_failure(db, monkeypatch) -> None:
 
         # TMDB 不可达 → None（route 落默认库），不抛出
         monkeypatch.setattr(
-            "movieclaw_api.services.media_discover.get_tmdb_client",
+            "amby_api.services.media_discover.get_tmdb_client",
             lambda: _tmdb_client(None),
         )
         assert await gather_facts(session, item) is None
@@ -275,9 +275,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")

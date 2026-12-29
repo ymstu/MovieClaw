@@ -130,8 +130,8 @@ function createRuntime(overrides = {}, fileStubs = {}, timers = globalThis) {
 
     function importModule(name) {
       if (Object.hasOwn(kits, name)) { return kits[name]; }
-      if (name === '@movieclaw/player-engine') { return load('player_engine/Index.ets'); }
-      if (name === '@movieclaw/playback') { return load('playback/Index.ets'); }
+      if (name === '@amby/player-engine') { return load('player_engine/Index.ets'); }
+      if (name === '@amby/playback') { return load('playback/Index.ets'); }
       if (name.startsWith('.')) { return load(path.resolve(path.dirname(resolved), `${name}.ets`)); }
       throw new Error(`Unmocked module: ${name}`);
     }
@@ -192,7 +192,7 @@ describe('Blocking #1: Car mini-player dual-engine surface & background audio li
     let mpvCallback = null;
     let intervalCalls = 0;
     const { load } = createRuntime({
-      'libmovieclaw_mpv.so': {
+      'libamby_mpv.so': {
         createEngine: () => 42,
         initEngine: async (_h, opts, cb) => { initOptions = opts; mpvCallback = cb; },
         destroyEngine: async () => {},
@@ -428,7 +428,7 @@ describe('Blocking #1: Car mini-player dual-engine surface & background audio li
 });
 
 describe('Blocking #2: LiveViewBridge async race and ensureEnabled probe caching', () => {
-  const fakeCtx = { abilityInfo: { bundleName: 'com.movieclaw.app', name: 'EntryAbility' } };
+  const fakeCtx = { abilityInfo: { bundleName: 'com.amby.app', name: 'EntryAbility' } };
 
   test('stopDownload racing in-flight syncDownload prevents orphaned LiveView', async () => {
     const probeGate = gate();

@@ -12,8 +12,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_kernel import State
+from amby_api.core.config import get_settings
+from amby_kernel import State
 
 # 全部内置插件都要在跑（含随带的网盘规格预探，测试默认停用它，见 tests/conftest.py）
 pytestmark = pytest.mark.strm_prefetch
@@ -29,7 +29,7 @@ def make_client(tmp_path, monkeypatch):
     def factory(*, scheduler: bool = True):
         monkeypatch.setenv("SCHEDULER_ENABLED", "true" if scheduler else "false")
         get_settings.cache_clear()
-        from movieclaw_api.app import create_app
+        from amby_api.app import create_app
 
         app = create_app()
         created.append(app)
@@ -50,16 +50,16 @@ def test_all_builtin_plugins_start_and_singletons_are_ready(make_client) -> None
         assert {k: v for k, v in states.items() if v is not State.ACTIVE} == {}
         assert "app-update.startup-check" in states
 
-        from movieclaw_api.services import jobs
-        from movieclaw_api.services.agent_runs import get_agent_run_registry
-        from movieclaw_api.services.cloud.service import get_cloud_service
-        from movieclaw_api.services.playback.remote_worker import get_remote_worker_registry
-        from movieclaw_api.services.playback.session import get_session_manager
-        from movieclaw_api.services.site_access import get_site_access
-        from movieclaw_api.settings.store import get_setting_store
-        from movieclaw_db.crypto import get_secret_box
-        from movieclaw_db.engine import get_database
-        from movieclaw_scheduler import get_scheduler
+        from amby_api.services import jobs
+        from amby_api.services.agent_runs import get_agent_run_registry
+        from amby_api.services.cloud.service import get_cloud_service
+        from amby_api.services.playback.remote_worker import get_remote_worker_registry
+        from amby_api.services.playback.session import get_session_manager
+        from amby_api.services.site_access import get_site_access
+        from amby_api.settings.store import get_setting_store
+        from amby_db.crypto import get_secret_box
+        from amby_db.engine import get_database
+        from amby_scheduler import get_scheduler
 
         for getter in (
             get_database,
@@ -121,7 +121,7 @@ def test_scheduler_switch_only_affects_scheduler_and_its_dependents(make_client)
 
 
 def test_non_critical_failure_degrades_instead_of_aborting(make_client, monkeypatch) -> None:
-    from movieclaw_plugins.weixin.weixin_channel import driver
+    from amby_plugins.weixin.weixin_channel import driver
 
     def broken(self) -> None:
         raise ConnectionError("weixin gateway down")
@@ -139,8 +139,8 @@ def test_non_critical_failure_degrades_instead_of_aborting(make_client, monkeypa
 
 
 def test_critical_failure_aborts_startup_and_releases(make_client, monkeypatch) -> None:
-    from movieclaw_api.services import network_egress
-    from movieclaw_kernel import KernelStartupError
+    from amby_api.services import network_egress
+    from amby_kernel import KernelStartupError
 
     async def broken():
         raise RuntimeError("egress config corrupted")

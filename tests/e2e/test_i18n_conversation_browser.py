@@ -265,7 +265,7 @@ def test_conversation_tools_rewrite_fork_rename_and_delete(stack, browser, strea
             base + "/api/v1/sessions/" + sid, headers={"Accept-Language": "zh-Hans"}
         )
         assert response.json()["data"]["session"]["title"] == raw
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as connection:
+        with sqlite3.connect(stack["data"] / "amby.db") as connection:
             assert (
                 connection.execute("SELECT title FROM agent_session WHERE id=?", (sid,)).fetchone()[
                     0

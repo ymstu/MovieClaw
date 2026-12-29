@@ -2,12 +2,12 @@
  * TV 欢迎流程（US1）：局域网发现 / 手动地址 → 登录（密码 / 配对码 + 二维码）→ 记住账号。
  *
  * 发现协议（逐项对齐 Android TV 端 ServerDiscovery.kt / docs/design/lan-discovery.md）：
- * - 后端监听 UDP 7359，收到「who is MovieClawServer?」单播回
- *   `{"type":"movieclaw.discovery","name","addresses":[...]}`；
+ * - 后端监听 UDP 7359，收到「who is AmbyServer?」单播回
+ *   `{"type":"amby.discovery","name","addresses":[...]}`；
  * - 兼容旧服务器再问一句「who is JellyfinServer?」（回 `{"Address","Name","Id"}`）；
  * - 逐个单播扫本机所在 /24（Docker 桥接下发广播进不了容器，单播能经端口映射转进去）；
  * - 应答地址不一定可用（容器内网 IP / 公网域名），逐个试 `/api/v1/health`，
- *   第一个 status === 'ok' 的才算 MovieClaw——顺带排除局域网里真正的 Jellyfin。
+ *   第一个 status === 'ok' 的才算 Amby——顺带排除局域网里真正的 Jellyfin。
  *
  * 配对登录：authDeviceAuthorize 取配对码 → 屏显大号配对码 + ScanKit 生成二维码 →
  * 轮询 authDeviceToken 兑换令牌 → authMe 补全身份 → TokenVault 落库 → switchAccount 激活。
@@ -20,7 +20,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { image } from '@kit.ImageKit';
 import { AppModel, SignInResult } from '../../common/AppModel';
 import { ApiClient } from '../../api/ApiClient';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   DeviceAuthorizeRequest,
   DeviceAuthorizeView,
@@ -69,7 +69,7 @@ class TvDiscoveryReply {
 class TvServerDiscovery {
   static readonly port: number = 7359;
   static readonly defaultPort: number = 3000;
-  static readonly query: string = 'who is MovieClawServer?';
+  static readonly query: string = 'who is AmbyServer?';
   static readonly legacyQuery: string = 'who is JellyfinServer?';
   static readonly maxHosts: number = 1024;
 
@@ -129,7 +129,7 @@ class TvServerDiscovery {
     const host: string = address.hostLabel;
     const candidates: string[] = [`http://${host}:${TvServerDiscovery.defaultPort}`, `http://${host}`, `https://${host}`];
     for (const candidate of candidates) {
-      if (await TvServerDiscovery.isMovieClaw(candidate)) {
+      if (await TvServerDiscovery.isAmby(candidate)) {
         return ServerAddress.parse(candidate);
       }
     }
@@ -144,7 +144,7 @@ class TvServerDiscovery {
     } catch (error) {
       return null;
     }
-    if (payload.type === 'movieclaw.discovery') {
+    if (payload.type === 'amby.discovery') {
       const addresses: string[] = [];
       if (payload.addresses !== undefined && payload.addresses !== null) {
         for (const item of payload.addresses) {
@@ -153,11 +153,11 @@ class TvServerDiscovery {
           }
         }
       }
-      const name: string = typeof payload.name === 'string' && payload.name.length > 0 ? payload.name : 'MovieClaw';
+      const name: string = typeof payload.name === 'string' && payload.name.length > 0 ? payload.name : 'Amby';
       return new TvDiscoveryReply(addresses, name, source, true);
     }
     if (typeof payload.Address === 'string' && payload.Address.length > 0) {
-      const name: string = typeof payload.Name === 'string' && payload.Name.length > 0 ? payload.Name : 'MovieClaw';
+      const name: string = typeof payload.Name === 'string' && payload.Name.length > 0 ? payload.Name : 'Amby';
       return new TvDiscoveryReply([payload.Address], name, source, false);
     }
     return null;
@@ -199,7 +199,7 @@ class TvServerDiscovery {
       }
       const first: TvDiscoveryReply | undefined = ordered[0];
       out.push(new TvDiscoveryReply(addresses,
-        first === undefined ? 'MovieClaw' : first.name, source, first === undefined ? false : first.native));
+        first === undefined ? 'Amby' : first.name, source, first === undefined ? false : first.native));
     }
     return out;
   }
@@ -307,15 +307,15 @@ class TvServerDiscovery {
       candidates.push(fallback);
     }
     for (const candidate of candidates) {
-      if (await TvServerDiscovery.isMovieClaw(candidate)) {
+      if (await TvServerDiscovery.isAmby(candidate)) {
         return candidate;
       }
     }
     return null;
   }
 
-  /** `GET /api/v1/health` 短超时探测，status === 'ok' 才算 MovieClaw */
-  private static async isMovieClaw(origin: string): Promise<boolean> {
+  /** `GET /api/v1/health` 短超时探测，status === 'ok' 才算 Amby */
+  private static async isAmby(origin: string): Promise<boolean> {
     try {
       const client: ApiClient = new ApiClient(origin, null);
       const health: HealthResponse = await client.rawGet<HealthResponse>('/health', 2500);
@@ -541,7 +541,7 @@ export struct TvWelcome {
         platform: `HarmonyOS ${deviceInfo.osFullName}`,
         client_version: '0.1.0'
       };
-      const view: DeviceAuthorizeView = await new MovieClawApi(client).authDeviceAuthorize(request);
+      const view: DeviceAuthorizeView = await new AmbyApi(client).authDeviceAuthorize(request);
       this.deviceCode = view.device_code;
       this.pairing.userCode = view.user_code;
       this.pairing.verifyUrl = view.verification_uri_complete;
@@ -603,7 +603,7 @@ export struct TvWelcome {
     try {
       const client: ApiClient = new ApiClient(this.origin, null);
       const request: DeviceTokenRequest = { device_code: this.deviceCode };
-      const view: DeviceTokenView | null = await new MovieClawApi(client).authDeviceToken(request);
+      const view: DeviceTokenView | null = await new AmbyApi(client).authDeviceToken(request);
       if (view !== null) {
         await this.adoptPairedToken(view.token);
         return;
@@ -620,7 +620,7 @@ export struct TvWelcome {
   private async adoptPairedToken(token: string): Promise<void> {
     try {
       const client: ApiClient = new ApiClient(this.origin, token);
-      const me: SessionView = await new MovieClawApi(client).authMe();
+      const me: SessionView = await new AmbyApi(client).authMe();
       await TokenVault.save(token, this.origin, me.username);
       await AppModel.shared.switchAccount(me.username, ServerAddress.trusted(this.origin));
     } catch (error) {
@@ -674,7 +674,7 @@ export struct TvWelcome {
   @Builder
   private discoverBody(): void {
     Column({ space: TvMetrics.cardGap }) {
-      Text('连接到 MovieClaw')
+      Text('连接到 Amby')
         .fontSize(TvType.welcomeTitle)
         .fontWeight(FontWeight.Bold)
         .fontColor(TvColors.text)

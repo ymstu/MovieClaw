@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APPLE = ROOT / "apps" / "apple"
 LAB = Path(os.environ.get("MC_PERF_BENCH", Path.home() / "workspace" / ".mc-perf-bench"))
 RESULTS = LAB / "results"
-BUNDLE = "io.movieclaw.app"
+BUNDLE = "io.amby.app"
 DEVICE = os.environ.get("MC_PERF_SIM", "MC-Perf")
 
 SCENARIOS = {
@@ -83,7 +83,7 @@ def simctl(*args: str, check: bool = True) -> str:
 
 
 def app_path(label: str) -> Path:
-    return LAB / "builds" / label / "MovieClaw.app"
+    return LAB / "builds" / label / "Amby.app"
 
 
 def data_dir() -> Path:
@@ -108,9 +108,9 @@ def cmd_build(ns: argparse.Namespace) -> None:
     command = [
         "xcodebuild",
         "-project",
-        "MovieClaw.xcodeproj",
+        "Amby.xcodeproj",
         "-scheme",
-        "MovieClaw",
+        "Amby",
         "-configuration",
         "Debug",
         "-destination",
@@ -136,7 +136,7 @@ def cmd_build(ns: argparse.Namespace) -> None:
         shutil.rmtree(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(
-        derived / "Build/Products/Debug-iphonesimulator/MovieClaw.app", target, symlinks=True
+        derived / "Build/Products/Debug-iphonesimulator/Amby.app", target, symlinks=True
     )
     print(f"已编译：{target}")
 

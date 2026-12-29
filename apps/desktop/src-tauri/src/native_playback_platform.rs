@@ -425,7 +425,7 @@ pub fn shutdown(app: &tauri::AppHandle) {
 }
 
 pub fn diagnostic_probe(app: tauri::AppHandle) {
-    if std::env::var("MOVIECLAW_PLATFORM_SMOKE").as_deref() != Ok("1")
+    if std::env::var("AMBY_PLATFORM_SMOKE").as_deref() != Ok("1")
         || PROBE_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst)
     {
         return;
@@ -581,7 +581,7 @@ pub fn window_changed(window: &tauri::Window) {
                     );
                 }
             }
-            let _ = window.emit("movieclaw:window-scale-changed", ());
+            let _ = window.emit("amby:window-scale-changed", ());
         });
         if result.is_err() {
             WINDOW_CHANGE_QUEUED.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -737,7 +737,7 @@ fn make_controls(
             _ => return Ok(()),
         };
         let _ = handle.emit(
-            "movieclaw:media-command",
+            "amby:media-command",
             serde_json::json!({"instanceId":instance,"sequence":sequence,"action":action}),
         );
         Ok(())
@@ -748,7 +748,7 @@ fn make_controls(
         PlaybackPositionChangeRequestedEventArgs>::new(move |_, args| {
         let Some(args) = args.as_ref() else { return Ok(()); };
         let position = args.RequestedPlaybackPosition()?.Duration.max(0) / 10_000;
-        let _ = handle.emit("movieclaw:media-command", serde_json::json!({"instanceId":instance,"sequence":sequence,"action":"seek","positionMs":position}));
+        let _ = handle.emit("amby:media-command", serde_json::json!({"instanceId":instance,"sequence":sequence,"action":"seek","positionMs":position}));
         Ok(())
     })) { Ok(token) => token, Err(error) => { let _ = value.RemoveButtonPressed(button_token); let _ = value.SetIsEnabled(false); return Err(error); } };
     let controls = MediaControls {

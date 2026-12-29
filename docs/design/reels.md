@@ -25,7 +25,7 @@ Disney+ Verts（2026-03）、Netflix Clips（2026-04，横过手机直接看）�
 
 ## 3. 挑哪一段（服务端，零解码）
 
-实现：`movieclaw_playback/container_index.py`（读索引）+ `services/reels/picker.py`（挑点）。
+实现：`amby_playback/container_index.py`（读索引）+ `services/reels/picker.py`（挑点）。
 
 **只读索引，不解码、不通读文件**：
 
@@ -368,7 +368,7 @@ impression / first_frame / leave / complete / continue / open / fullscreen / det
 - 收藏落整部、已看电影标整部 / 剧集标这一集（`/playback/marks`），已看按真实进度画圈、看完绿色实心。分享：超管弹
   详情页同一个分享链接弹窗；成员把「《片名》（年份） 第 N 季第 N 集」交系统分享面板，没有就复制。
 - 画质：原画 / 1080p / 720p / 480p，只对没切的条目出现（预切本身是 1080p）。网页分不清在家 / 外网，只记一个值
-  （`movieclaw.reels.quality`），默认原画；选了当前这条从刚才的位置按新上限重开会话（`max_height`）。限了画质却开不成
+  （`amby.reels.quality`），默认原画；选了当前这条从刚才的位置按新上限重开会话（`max_height`）。限了画质却开不成
   （转码路数满、要开启软件转码、服务端拒绝）这一条先按原画开并提示一句，同 iOS。
 - 字幕：文字轨用片段字幕文件（只抽片段前后一小段，文件时间）交正片播放器的字幕层（`SubtitleLayer`）画：srt 让服务端
   转 VTT、ass 交 JASSUB（带内嵌字体）；字幕层与 `<video>` 放在同一个框里，按视频框定位、一起淡出。图形字幕只在限了
@@ -403,7 +403,7 @@ impression / first_frame / leave / complete / continue / open / fullscreen / det
   控制条（进度、播放、声音、片段内时间、画质、全屏）在画面底部，鼠标停住 2.5 秒连同光标一起收起；字幕在控制条
   出现时让到它上面。
 - 放完：倒数 3 秒自动接下一条（坐着看更像自己片库的「频道」），可「播下一条」可「取消」；放不出的也这样跳过。
-  「自动连播」默认开，关了记在本机（`movieclaw.reels.autoplay`）。手机仍是放完停住、点一下重播（同 iOS）。
+  「自动连播」默认开，关了记在本机（`amby.reels.autoplay`）。手机仍是放完停住、点一下重播（同 iOS）。
 
 ## 7. 二期候选
 

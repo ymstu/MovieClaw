@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/events"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/events"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (

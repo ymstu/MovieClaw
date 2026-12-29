@@ -10,7 +10,7 @@ import { Permissions } from '../common/Permissions';
 import { DeviceText } from '../common/DeviceText';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { LoginDeviceView } from '../api/Models';
 import { DeviceRenameDialog } from './DeviceRenameDialog';
 
@@ -172,7 +172,7 @@ export struct DeviceGroupListPage {
   @Local private renameTarget: LoginDeviceView | null = null;
   @Local private renameDialogId: number = -1;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -231,7 +231,7 @@ export struct DeviceGroupListPage {
   }
 
   private async load(silent: boolean = false): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -277,7 +277,7 @@ export struct DeviceGroupListPage {
   }
 
   private async revoke(device: LoginDeviceView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busyId.length > 0) {
       return;
     }
@@ -647,7 +647,7 @@ export struct DeviceDetailPage {
   @Local private busy: boolean = false;
   @Local private renameDialogId: number = -1;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -672,7 +672,7 @@ export struct DeviceDetailPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -775,7 +775,7 @@ export struct DeviceDetailPage {
 
   private async revoke(): Promise<void> {
     const device: LoginDeviceView | null = this.device;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (device === null || api === null || this.busy) {
       return;
     }

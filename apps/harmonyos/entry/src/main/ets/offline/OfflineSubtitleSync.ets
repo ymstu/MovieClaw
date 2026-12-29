@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   LibraryFileView,
   LibraryItemDetailView,
@@ -52,7 +52,7 @@ export class OfflineSubtitleSync {
   }
 
   /** 详情页联网刷新后调用：按本机已下载单元逐个比对，外挂文字轨有变化才后台拉清单补齐 */
-  syncForDetail(detail: LibraryItemDetailView, api: MovieClawApi | null): void {
+  syncForDetail(detail: LibraryItemDetailView, api: AmbyApi | null): void {
     if (api === null) {
       return;
     }
@@ -82,12 +82,12 @@ export class OfflineSubtitleSync {
   }
 
   /** 后台触发一次字幕补齐（同账号同文件实例去重，不重复请求） */
-  sync(unit: OfflineUnit, ownerKey: string, api: MovieClawApi): void {
+  sync(unit: OfflineUnit, ownerKey: string, api: AmbyApi): void {
     this.startTask(unit, ownerKey, api);
   }
 
   /** 本机起播前限时等待补齐（默认最多等 2 秒；超时立刻返回放行起播、后台继续收尾） */
-  async syncWaiting(unit: OfflineUnit, ownerKey: string, api: MovieClawApi | null,
+  async syncWaiting(unit: OfflineUnit, ownerKey: string, api: AmbyApi | null,
     timeoutMs: number = 2000): Promise<void> {
     if (api === null || !unit.playable || timeoutMs <= 0) {
       return;
@@ -109,7 +109,7 @@ export class OfflineSubtitleSync {
     }
   }
 
-  private startTask(unit: OfflineUnit, ownerKey: string, api: MovieClawApi): Promise<void> | null {
+  private startTask(unit: OfflineUnit, ownerKey: string, api: AmbyApi): Promise<void> | null {
     if (!unit.playable) {
       return null;
     }
@@ -202,7 +202,7 @@ export class OfflineSubtitleSync {
     return target.length > 0 && target === base;
   }
 
-  private async runSync(unit: OfflineUnit, ownerKey: string, api: MovieClawApi): Promise<void> {
+  private async runSync(unit: OfflineUnit, ownerKey: string, api: AmbyApi): Promise<void> {
     if (!OfflineSubtitleSync.isOwnerActive(ownerKey)) {
       return;
     }

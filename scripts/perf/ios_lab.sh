@@ -52,8 +52,8 @@ die() { printf '\033[1;31m[ios-lab] %s\033[0m\n' "$*" >&2; exit 1; }
 # 后端的全部路径与开关都经环境变量指到实验室目录（config.py 的 Settings 字段）
 backend_env() {
   export PYTHONPATH="$REPO/src"
-  export MOVIECLAW_DATA_DIR="$DATA"
-  export DATABASE_URL="sqlite+aiosqlite:///$DATA/movieclaw.db"
+  export AMBY_DATA_DIR="$DATA"
+  export DATABASE_URL="sqlite+aiosqlite:///$DATA/amby.db"
   export METADATA_DIR="$DATA/metadata"
   export IMAGE_CACHE_DIR="$DATA/cache/images"
   export MEDIA_DIR="$DATA/uploads"
@@ -81,7 +81,7 @@ is_ours() {  # is_ours <名字> <命令行特征>
 
 pattern_of() {
   case "$1" in
-    backend) echo "movieclaw_api.main" ;;
+    backend) echo "amby_api.main" ;;
     origin) echo "fake_image_origin.py" ;;
     netem-lan) echo "netem_proxy.py --profile lan" ;;
     netem-wan) echo "netem_proxy.py --profile wan" ;;
@@ -147,7 +147,7 @@ start_backend() {
       TMDB_API_KEY=00000000000000000000000000000000
     fi
     export TMDB_API_KEY
-    launch backend "$LOGS/backend.log" "$PY" -m movieclaw_api.main
+    launch backend "$LOGS/backend.log" "$PY" -m amby_api.main
   )
   local deadline=$((SECONDS + 90))
   until [[ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$BACKEND_PORT/api/v1/health" || true)" == 200 ]]; do
@@ -182,7 +182,7 @@ stop_one() {  # stop_one <名字>
   rm -f "$RUN/$name.pid"
 }
 
-access_log() { echo "$DATA/logs/movieclaw-$(date +%F).log"; }
+access_log() { echo "$DATA/logs/amby-$(date +%F).log"; }
 
 # —— 命令 ——————————————————————————————————————————————————————————————
 
@@ -192,7 +192,7 @@ cmd_stop() {
 }
 
 cmd_start() {
-  [[ -f "$DATA/movieclaw.db" ]] || die "实验室还没有数据，先运行：$0 reset"
+  [[ -f "$DATA/amby.db" ]] || die "实验室还没有数据，先运行：$0 reset"
   mkdir -p "$RUN" "$LOGS"
   start_origin
   start_backend
@@ -204,7 +204,7 @@ cmd_start() {
   账号：admin / perf-lab-2026    member / perf-lab-2026
   直连压测口：http://127.0.0.1:$BACKEND_PORT
   访问日志：$(access_log)
-           （行格式：时间 | INFO | movieclaw_api.access | method=GET path=/api/v1/... status_code=200 duration_ms=12.34 message=request completed）
+           （行格式：时间 | INFO | amby_api.access | method=GET path=/api/v1/... status_code=200 duration_ms=12.34 message=request completed）
   进程日志：$LOGS/{backend,origin,netem-lan,netem-wan}.log
 EOF
 }
@@ -222,7 +222,7 @@ cmd_status() {
   done
   if [[ -d "$LAB" ]]; then
     printf '  实验室目录 %s：%s（数据库 %s，图片缓存 %s，底图池 %s）\n' "$LAB" "$(du -sh "$LAB" | cut -f1)" \
-      "$(du -sh "$DATA/movieclaw.db" 2>/dev/null | cut -f1)" "$(du -sh "$DATA/cache/images" 2>/dev/null | cut -f1 || echo 0)" \
+      "$(du -sh "$DATA/amby.db" 2>/dev/null | cut -f1)" "$(du -sh "$DATA/cache/images" 2>/dev/null | cut -f1 || echo 0)" \
       "$(du -sh "$LAB/origin-pool" 2>/dev/null | cut -f1)"
     printf '  访问日志：%s\n' "$(access_log)"
   fi
@@ -241,19 +241,19 @@ cmd_reset() {
   rm -rf "$LAB"
   mkdir -p "$DATA" "$RUN" "$LOGS" "$LAB/origin" "$LAB/bench"
 
-  say "1/9 迁移：alembic upgrade head（DATABASE_URL=$DATA/movieclaw.db）"
+  say "1/9 迁移：alembic upgrade head（DATABASE_URL=$DATA/amby.db）"
   (backend_env && cd "$REPO" && "$PY" -m alembic -c alembic.ini upgrade head >"$LOGS/alembic.log" 2>&1) \
     || { tail -n 20 "$LOGS/alembic.log"; die "迁移失败"; }
   say "2/9 关闭 Jellyfin 兼容层（不去抢 UDP 7359）"
   (backend_env && cd "$LAB" && "$PY" "$PERF/ios_lab.py" prepare-settings)
   say "3/9 媒体库：seed_library_dataset.py --profile home"
-  "$PY" -W ignore::DeprecationWarning "$PERF/seed_library_dataset.py" --db "$DATA/movieclaw.db" \
+  "$PY" -W ignore::DeprecationWarning "$PERF/seed_library_dataset.py" --db "$DATA/amby.db" \
     --profile home | tail -n 16
   say "4/9 订阅：seed_subscriptions_dataset.py"
-  (backend_env && "$PY" "$PERF/seed_subscriptions_dataset.py" --db "$DATA/movieclaw.db" \
+  (backend_env && "$PY" "$PERF/seed_subscriptions_dataset.py" --db "$DATA/amby.db" \
     --qbt-json "$LAB/origin/qbt-torrents.json")
   say "5/9 本地海报：seed_poster_assets.py"
-  "$PY" "$PERF/seed_poster_assets.py" --db "$DATA/movieclaw.db" --assets "$DATA/metadata/images"
+  "$PY" "$PERF/seed_poster_assets.py" --db "$DATA/amby.db" --assets "$DATA/metadata/images"
   say "6/9 假图床底图池"
   "$PY" "$PERF/fake_image_origin.py" --pool-dir "$LAB/origin-pool" --build-pool
   say "7/9 临时启动后端，经 API 初始化账号与配置"
@@ -261,7 +261,7 @@ cmd_reset() {
   start_backend
   "$PY" "$PERF/ios_lab.py" setup
   say "8/9 观看数据：seed_watch_state.py"
-  (backend_env && "$PY" "$PERF/seed_watch_state.py" --db "$DATA/movieclaw.db" \
+  (backend_env && "$PY" "$PERF/seed_watch_state.py" --db "$DATA/amby.db" \
     --metadata-dir "$DATA/metadata" --pool-dir "$LAB/origin-pool" --member member)
   say "9/9 数据集统计"
   "$PY" "$PERF/ios_lab.py" stats
@@ -294,7 +294,7 @@ main() {
     bench) cmd_bench "$@" ;;
     verify) "$PY" "$PERF/ios_lab.py" verify "$@" ;;
     stats) "$PY" "$PERF/ios_lab.py" stats "$@" ;;
-    logs) tail -F "$(access_log)" | grep --line-buffered 'movieclaw_api.access' ;;
+    logs) tail -F "$(access_log)" | grep --line-buffered 'amby_api.access' ;;
     *) sed -n '2,32p' "$0"; exit 1 ;;
   esac
 }

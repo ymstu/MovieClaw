@@ -6,8 +6,8 @@ import (
 )
 
 func TestPlaybackActivityRegistrySemantics(t *testing.T) {
-	clientA := playbackClientInfo{Name: "MovieClaw Web", DeviceName: "Chrome", DeviceID: "dev1"}
-	clientB := playbackClientInfo{Name: "MovieClaw iOS", DeviceName: "iPhone", DeviceID: "dev2"}
+	clientA := playbackClientInfo{Name: "Amby Web", DeviceName: "Chrome", DeviceID: "dev1"}
+	clientB := playbackClientInfo{Name: "Amby iOS", DeviceName: "iPhone", DeviceID: "dev2"}
 	unitA := playbackUnitKey{ItemID: 1, Season: 0, Episode: 0}
 	unitB := playbackUnitKey{ItemID: 2, Season: 1, Episode: 1}
 

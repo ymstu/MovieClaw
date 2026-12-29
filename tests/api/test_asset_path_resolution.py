@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import media_scrape
+from amby_api.core.config import get_settings
+from amby_api.services import media_scrape
 
 
 @pytest.fixture(autouse=True)

@@ -1,5 +1,5 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { SkipSegments } from '@movieclaw/playback';
+import { SkipSegments } from '@amby/playback';
 import { DeviceCapability } from '../../playback/DeviceCapability';
 import { PlayRequest } from '../../playback/PlayRequest';
 import { TvPlayPhase, TvPlaybackHost } from '../../tv/playback/TvPlaybackHost';
@@ -21,7 +21,7 @@ export class CarPlayback {
   private static host: TvPlaybackHost | null = null;
 
   static begin(request: PlayRequest): TvPlaybackHost {
-    hilog.info(0x0000, 'MovieClawCar', 'PLAYBACK_BEGIN item=%{public}d', request.itemId);
+    hilog.info(0x0000, 'AmbyCar', 'PLAYBACK_BEGIN item=%{public}d', request.itemId);
     CarPlayback.end();
     const host: TvPlaybackHost = new TvPlaybackHost(request, DeviceCapability.carClient);
     CarPlayback.host = host;

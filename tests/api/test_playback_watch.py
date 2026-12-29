@@ -15,13 +15,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem, MediaSeason
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem, MediaSeason
+from amby_db.repositories.library_repo import LibraryRepository
 
 _PB = "/api/v1/playback"
 _ADMIN = {"username": "admin", "password": "Sup3rSecret!"}
@@ -44,17 +44,17 @@ def client(tmp_path, monkeypatch):
     reset_auth_state()
     # 硬件探测不能在测试里真去摸 /dev/dri
     monkeypatch.setattr(
-        "movieclaw_api.api.routes.playback.available_backends", lambda: ()
+        "amby_api.api.routes.playback.available_backends", lambda: ()
     )
     # 关键帧探测：假媒体读不出关键帧会返回 None，换了非默认音轨（要重封装）的用例
     # 就被保守降到转码档、要求同意——测不到记忆轨。给它一个正常 GOP 的值
     # （同 test_playback_stream）。
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.plan.probe_keyframe_interval",
+        "amby_api.services.playback.plan.probe_keyframe_interval",
         lambda path, duration: 4.0,
     )
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -312,8 +312,8 @@ def test_judging_reported_tracks_adds_no_queries(client, tmp_path):
     不因带不带轨、报的是不是默认轨而变。"""
     from sqlalchemy import event
 
-    from movieclaw_api.services.library.search_index import close_search_index
-    from movieclaw_api.services.server_addresses import address_book
+    from amby_api.services.library.search_index import close_search_index
+    from amby_api.services.server_addresses import address_book
 
     # 只统计播放心跳；名称索引、访问地址簿首次读取这类独立后台读写不能混进这三次请求的 SQL 条数。
     client.portal.call(close_search_index)

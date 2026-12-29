@@ -27,7 +27,7 @@ Docker 镜像的构建和分发都很重，而实际频繁变动的只有前端�
 /app/src          ← 后端基线            /app/data/updates/
 /app/web          ← 前端基线              versions/
 /app/models/…     ← 模型基线                v0.2.0/
-/usr/local/lib/movieclaw/mclaw               backend/   (src/ alembic/ alembic.ini
+/usr/local/lib/amby/mclaw               backend/   (src/ alembic/ alembic.ini
 /entrypoint.sh                                          + bin/mclaw-linux-{amd64,arm64})
                                              web/       (standalone 产物)
                                              manifest.json
@@ -37,7 +37,7 @@ Docker 镜像的构建和分发都很重，而实际频繁变动的只有前端�
 
 核心原则：**更新不覆盖镜像内文件，只改变进程的启动指向。**
 
-- 后端：`PYTHONPATH=<current>/backend/src python -m movieclaw_api.main`
+- 后端：`PYTHONPATH=<current>/backend/src python -m amby_api.main`
 - 前端：`node <current>/web/apps/web/server.js`
 - CLI：`/usr/local/bin/mclaw` 是软链，指向 `<current>/backend/bin/mclaw-linux-<arch>`
 - 无 overlay 或 overlay 不兼容/损坏时，指向回镜像内基线路径。
@@ -57,9 +57,9 @@ Docker 镜像的构建和分发都很重，而实际频繁变动的只有前端�
 - 产物：`app-backend.tar.gz` 里带 `bin/mclaw-linux-amd64` 与 `bin/mclaw-linux-arm64`，
   容器按 `uname -m` 各取所需。**刻意不按架构拆包**——拆了就要在更新器里引入
   平台判定、产物也变成分架构的，为省一个二进制（gzip 后约 3MB）不值。
-- 指向：镜像基线在 `/usr/local/lib/movieclaw/mclaw`，`/usr/local/bin/mclaw`
+- 指向：镜像基线在 `/usr/local/lib/amby/mclaw`，`/usr/local/bin/mclaw`
   只是软链；entrypoint 解析启动指向时一并改指，`docker exec … mclaw` 与
-  Agent（读 `MOVIECLAW_CLI_BIN`）因此永远拿到同一份。
+  Agent（读 `AMBY_CLI_BIN`）因此永远拿到同一份。
 - 同版保证：产物里的二进制内嵌的是**本次发布现场导出**的 spec，与后端严格同版，
   不再依赖运行期的 spec 偏斜刷新去追平命令面。
 
@@ -82,7 +82,7 @@ Docker 镜像的构建和分发都很重，而实际频繁变动的只有前端�
 
 - **应用版本**（频繁发）：`pyproject.toml` 的 `version`，Release tag 形如 `v0.2.0`。
 - **运行时版本**（依赖变了才 bump）：镜像内烧入整数
-  `ENV MOVIECLAW_RUNTIME_VERSION=1`。凡是改动 pyproject dependencies、Node 大版本、
+  `ENV AMBY_RUNTIME_VERSION=1`。凡是改动 pyproject dependencies、Node 大版本、
   系统包（ffmpeg 等）、entrypoint 契约，就 +1 并同步发布新镜像。
 
 Release 的 `manifest.json` 声明 `requires_runtime: N`。更新前后端比对：
@@ -92,7 +92,7 @@ Release 的 `manifest.json` 声明 `requires_runtime: N`。更新前后端比对
 
 用显式整数而不是依赖清单哈希：哈希无法表达「这次依赖变动向后兼容」的人工判断，
 且整数对用户的报错信息更友好。配套 CI 守卫：PR 改了 `pyproject.toml` 的
-dependencies 段或 Dockerfile 关键行而没 bump `MOVIECLAW_RUNTIME_VERSION`，CI 失败。
+dependencies 段或 Dockerfile 关键行而没 bump `AMBY_RUNTIME_VERSION`，CI 失败。
 
 ## Release 产物与 CI
 
@@ -102,14 +102,14 @@ dependencies 段或 Dockerfile 关键行而没 bump `MOVIECLAW_RUNTIME_VERSION`�
    standalone 产物 + `.next/static` + `public`（含扩展 zip）。纯 JS 跨架构通用
    （sharp 已随 `images.unoptimized` 移除，产物内不得包含任何原生二进制——CI 校验）。
 2. 打包 `app-backend.tar.gz`：`src/` + `alembic/` + `alembic.ini`，
-   **并预置 CI 现场导出的 `movieclaw_api/data/spec.json`**（运行期硬依赖，
+   **并预置 CI 现场导出的 `amby_api/data/spec.json`**（运行期硬依赖，
    预置进产物同时保证「存在」与「与代码同版」，与镜像内现场导出同一思路）。
 3. 生成 `manifest.json`：`{ version, requires_runtime, min_model, sha256: {文件: 哈希}, changelog }`。
 4. 三个文件作为 Release assets 上传。模型更新维持现有独立 Release 通道。
 
 产物布局的硬性约束（见下节「Agent 源码感知」的依赖）：`backend/` 内部必须保持
 仓库的相对布局——`src/`、`alembic/`、`alembic.ini` 的相对位置不变，因为
-`movieclaw_db/migrations.py` 靠 `Path(__file__).resolve().parents[2]` 定位 alembic。
+`amby_db/migrations.py` 靠 `Path(__file__).resolve().parents[2]` 定位 alembic。
 
 ## entrypoint 改造
 
@@ -118,7 +118,7 @@ entrypoint 烧在镜像里、无法应用内更新，因此它的逻辑必须**�
 
 1. **解析启动指向**：`current` 链接存在、manifest 完整、`requires_runtime` 与镜像
    匹配、且未被标记为 bad → 从 overlay 拉起前后端；否则从镜像基线拉起。
-   把生效来源导出为环境变量（如 `MOVIECLAW_CODE_ROOT`、`MOVIECLAW_OVERLAY_VERSION`），
+   把生效来源导出为环境变量（如 `AMBY_CODE_ROOT`、`AMBY_OVERLAY_VERSION`），
    供后端与 Agent 感知。
 2. **失败兜底**：先启动后端并限时直连健康检查，后端就绪后才启动前端，再验证
    完整的前端反代链路；overlay 版本连续 2 次在启动宽限内退出、或启动超时仍未
@@ -144,7 +144,7 @@ entrypoint 烧在镜像里、无法应用内更新，因此它的逻辑必须**�
 
 ## 后端更新服务与 UI
 
-新增 `movieclaw_api/services/app_update.py`：
+新增 `amby_api/services/app_update.py`：
 
 - **检查**：GitHub API 查最新 Release（直连失败降级到配置的加速镜像），
   比对当前版本与 `requires_runtime`，返回可更新性 + changelog。仓库里还有各客户端
@@ -176,7 +176,7 @@ alembic 迁移是单向的（硬约束），回退到旧代码后新 schema 可�
 关键洞察：**每次切换版本前的自动备份，恰好是「离开某版本时」的数据快照**——
 更新 vX → vY 前备的那份库，就是 vX 能完美运行的数据。机制三件套：
 
-1. **备份边车**：每份 `updates/backup/movieclaw-v<ver>-<时间戳>.db` 配同名
+1. **备份边车**：每份 `updates/backup/amby-v<ver>-<时间戳>.db` 配同名
    `.json`，记录 `from_version`（离开的版本）与 `alembic_rev`（当时的迁移位置）。
    版本目录内另存 `release-info.json`（changelog / 安装时间），回退选择器离线
    展示每个候选版本的更新说明。
@@ -239,7 +239,7 @@ overlay 读取镜像自带的版本号和迁移脚本来匹配基线的快照。
    快照之后的写入保留在留档库，外部下载、文件移动等副作用需另行核对。
 
 可在隔离环境用 `git archive v0.51.0 src alembic alembic.ini docker/entrypoint.sh
-docker/resolve-web-port.sh` 解到临时目录。将该目录作为 `MOVIECLAW_E2E_V051_ROOT`，
+docker/resolve-web-port.sh` 解到临时目录。将该目录作为 `AMBY_E2E_V051_ROOT`，
 运行 `pytest tests/e2e/test_app_update_snapshot_process.py`。用例通过回环服务提供测试签名清单、
 更新产物和 Transmission RPC，执行真实更新、进程退出、迁移和回退，并验证数据库恢复后、
 切换启动指向前进程中断时，重启能保住原版本及其数据。
@@ -255,23 +255,23 @@ overlay 生效后，**必须保证 Agent 看到的是当前实际运行的代码
 
 现状盘点（关键机制已经就位）：
 
-- `movieclaw_agent/prompts.py:62`：`_SOURCE_ROOT = Path(__file__).resolve().parents[1]`
+- `amby_agent/prompts.py:62`：`_SOURCE_ROOT = Path(__file__).resolve().parents[1]`
   ——从模块自身位置反推。后端进程以 overlay 的 `src` 为 PYTHONPATH 启动时，
   `__file__` 就在 overlay 内，`_SOURCE_ROOT` **自动**指向 overlay，无需改动。
   这正是当初「从本文件位置反推而不是写死路径」注释所预期的部署形态。
-- `movieclaw_db/migrations.py:13`：同理自动跟随，前提是产物保持相对布局（已列为
+- `amby_db/migrations.py:13`：同理自动跟随，前提是产物保持相对布局（已列为
   CI 硬性约束）。
 - mclaw 工具的 spec 从运行中代码同版加载（`services/mclaw_tool`），自动跟随。
 
 需要显式补充的三点：
 
 1. **环境段增补运行形态**：`build_system_prompt` 的环境段除源码路径外，
-   增加一行运行形态说明（读 entrypoint 导出的 `MOVIECLAW_OVERLAY_VERSION`）：
+   增加一行运行形态说明（读 entrypoint 导出的 `AMBY_OVERLAY_VERSION`）：
    overlay 生效时明确告知「当前运行 overlay 版本 vX，源码根目录为 <overlay 路径>；
    镜像内 `/app/src` 是旧的基线备份，查阅源码一律以前者为准」。不加这一句，
    模型用 bash 探索文件系统时可能撞见 `/app/src` 并误读旧代码。
 2. **禁止任何对 `/app/src`、`/app/web` 的硬编码**：代码评审基线——所有需要
-   定位源码/资源的地方一律 `__file__` 反推或读 `MOVIECLAW_CODE_ROOT`，
+   定位源码/资源的地方一律 `__file__` 反推或读 `AMBY_CODE_ROOT`，
    本计划落地时全库巡检一遍（已知的 `tracker/registry.py`、`llm/providers/registry.py`
    均为 `__file__` 相对，合规）。
 3. **bash 工具的 cwd**：Agent bash 的 workdir 与源码根无关（数据目录），
@@ -280,11 +280,11 @@ overlay 生效后，**必须保证 Agent 看到的是当前实际运行的代码
 
 ## 模型独立更新
 
-`MOVIECLAW_NER_DIR` 已是环境变量。更新流程：下载新模型到
+`AMBY_NER_DIR` 已是环境变量。更新流程：下载新模型到
 `/app/data/models/torrent-ner-vN/` → 校验 → 更新指针（data 卷上的配置或链接）→
-exit 43 全量重启（MOVIECLAW_NER_DIR 是 entrypoint 解析后导出的具体版本目录，
+exit 43 全量重启（AMBY_NER_DIR 是 entrypoint 解析后导出的具体版本目录，
 必须重新走一遍 resolve 才会指向新模型）。entrypoint 解析时若 data 卷有生效模型指针则导出其路径为
-`MOVIECLAW_NER_DIR`，否则用镜像内置。manifest 的 `min_model` 声明代码对模型的
+`AMBY_NER_DIR`，否则用镜像内置。manifest 的 `min_model` 声明代码对模型的
 最低版本要求，防止偏斜。
 
 ## 已知边界（文档中向用户说明）
@@ -306,8 +306,8 @@ exit 43 全量重启（MOVIECLAW_NER_DIR 是 entrypoint 解析后导出的具体
 - 验证：打测试 tag，下载产物在本机按目标布局解包，直接拉起前后端成功。
 
 **M2 — entrypoint overlay 解析（地基，要最稳）**
-- 解析 current / 兼容比对 / 失败兜底 / exit 43；导出 `MOVIECLAW_CODE_ROOT`、
-  `MOVIECLAW_OVERLAY_VERSION`；镜像烧入 `MOVIECLAW_RUNTIME_VERSION`。
+- 解析 current / 兼容比对 / 失败兜底 / exit 43；导出 `AMBY_CODE_ROOT`、
+  `AMBY_OVERLAY_VERSION`；镜像烧入 `AMBY_RUNTIME_VERSION`。
 - 验证：容器测试矩阵——无 overlay（基线启动）；有效 overlay（新版启动，
   重建容器后仍是新版）；损坏 overlay / runtime 不匹配 / 连续启动失败（均回落基线）。
 

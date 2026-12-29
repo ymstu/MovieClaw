@@ -14,12 +14,12 @@ import pytest
 import pytest_asyncio
 from PIL import Image
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_api.settings import MetadataScrapeSetting
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_api.settings import MetadataScrapeSetting
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     MediaItem,
     MediaItemPerson,
     MediaMetadata,
@@ -43,7 +43,7 @@ async def db(tmp_path, monkeypatch):
 
 
 def _apply_setting(**fields) -> MetadataScrapeSetting:
-    import movieclaw_api.services.scrape_config as cfg
+    import amby_api.services.scrape_config as cfg
 
     setting = MetadataScrapeSetting(**fields)
     cfg._current_scrape = setting
@@ -89,8 +89,8 @@ async def _movie_with_cast(session, *, tmdb_id: int, cast: list[str], director: 
 @pytest.mark.asyncio
 async def test_avatars_download_once_per_person_and_serve_locally(db, monkeypatch):
     """两部片共用一位演员：头像只下一次、只存一份；接口给本地地址。"""
-    from movieclaw_api.services.media_scrape import AssetTally, download_item_assets
-    from movieclaw_api.services.people_images import avatar_url, people_root
+    from amby_api.services.media_scrape import AssetTally, download_item_assets
+    from amby_api.services.people_images import avatar_url, people_root
 
     _apply_setting()
     async with db.session() as session:
@@ -99,7 +99,7 @@ async def test_avatars_download_once_per_person_and_serve_locally(db, monkeypatc
         )
         second = await _movie_with_cast(session, tmdb_id=2, cast=["/aa1.jpg"], director=None)
     proxy = _Proxy()
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: proxy)
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: proxy)
 
     tally = AssetTally()
     await download_item_assets(first, tally=tally)
@@ -125,8 +125,8 @@ async def test_avatars_download_once_per_person_and_serve_locally(db, monkeypatc
 
 @pytest.mark.asyncio
 async def test_person_route_serves_with_width(db, tmp_path):
-    from movieclaw_api.api.routes.images import get_person_avatar
-    from movieclaw_api.services.people_images import people_root
+    from amby_api.api.routes.images import get_person_avatar
+    from amby_api.services.people_images import people_root
 
     target = people_root() / "original" / "aa" / "aa1.jpg"
     target.parent.mkdir(parents=True)
@@ -136,14 +136,14 @@ async def test_person_route_serves_with_width(db, tmp_path):
     small = await get_person_avatar("original/aa/aa1.jpg", w=300, _principal=None)
     with Image.open(small.path) as image:
         assert image.width == 360  # 300 向上取到 360 档
-    from movieclaw_api.exceptions import NotFoundException
+    from amby_api.exceptions import NotFoundException
 
     with pytest.raises(NotFoundException):
         await get_person_avatar("../../../etc/passwd", w=None, _principal=None)
 
 
 def test_quality_presets_drive_sizes_and_inferred_choice(monkeypatch):
-    from movieclaw_api.services.scrape_config import (
+    from amby_api.services.scrape_config import (
         effective_asset_sizes,
         effective_image_quality,
         effective_profile_size,
@@ -175,7 +175,7 @@ def test_quality_presets_drive_sizes_and_inferred_choice(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_storage_estimate_orders_presets(db):
-    from movieclaw_api.services.image_estimate import estimate_image_storage
+    from amby_api.services.image_estimate import estimate_image_storage
 
     _apply_setting()
     async with db.session() as session:
@@ -196,7 +196,7 @@ async def test_storage_estimate_orders_presets(db):
 
 @pytest.mark.asyncio
 async def test_media_brief_prefers_local_assets(db):
-    from movieclaw_api.schemas.subscription import MediaBrief
+    from amby_api.schemas.subscription import MediaBrief
 
     _apply_setting()
     item = MediaItem(
@@ -210,8 +210,8 @@ async def test_media_brief_prefers_local_assets(db):
 
 @pytest.mark.asyncio
 async def test_push_image_prefers_local_asset(db, tmp_path):
-    from movieclaw_api.services.channel_push import local_push_image, tmdb_push_image_url
-    from movieclaw_api.services.media_scrape import assets_root
+    from amby_api.services.channel_push import local_push_image, tmdb_push_image_url
+    from amby_api.services.media_scrape import assets_root
 
     async with db.session() as session:
         item = MediaItem(

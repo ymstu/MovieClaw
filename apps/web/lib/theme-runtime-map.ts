@@ -14,7 +14,7 @@ export const THEME_RUNTIME_MODULES = {
   "react/jsx-runtime": "react-jsx-runtime.js",
   "next/link": "next-link.js",
   "next/navigation": "next-navigation.js",
-  "@movieclaw/theme-sdk": "sdk.js",
+  "@amby/theme-sdk": "sdk.js",
 } as const;
 
 export function themeImportMap(): { imports: Record<string, string> } {

@@ -7,7 +7,7 @@ import SwiftUI
 //   1. 什么刚到、现在就能看（Hero 的「刚刚入库」、刚刚入库行）——订阅的回报时刻；
 //   2. 下一个什么时候到（Hero 的倒计时、日程）——期待感；
 //   3. 我在追哪些（剧集 / 电影海报行）——清单本身，最不急，放在最后。
-// 视图层只负责排版；判定口径全部收在这里，便于单测（MovieClawTests/SubscriptionsHomeModelTests）。
+// 视图层只负责排版；判定口径全部收在这里，便于单测（AmbyTests/SubscriptionsHomeModelTests）。
 
 // MARK: - 语气（状态色）
 

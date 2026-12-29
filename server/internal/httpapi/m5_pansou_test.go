@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/pluginhost"
 )
 
 func TestPanSouSearchStatusSettingsAndToggle(t *testing.T) {

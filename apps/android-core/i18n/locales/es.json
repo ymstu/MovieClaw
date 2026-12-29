@@ -98,8 +98,8 @@
   "diag.video.droppedFrames": "Fotogramas perdidos %1$s",
   "diag.video.softwareSuffix": " · Software",
   "diag.video.toneMapSuffix": " · HDR a SDR",
-  "network.connectRefused.host": "«%1$s» rechazó la conexión: el puerto es incorrecto o el servidor no está en ejecución. Asegúrate de que la dirección coincida exactamente con la que usas para abrir MovieClaw en el navegador (incluido el puerto)",
-  "network.connectRefused.server": "El servidor rechazó la conexión: el puerto es incorrecto o el servidor no está en ejecución. Asegúrate de que la dirección coincida exactamente con la que usas para abrir MovieClaw en el navegador (incluido el puerto)",
+  "network.connectRefused.host": "«%1$s» rechazó la conexión: el puerto es incorrecto o el servidor no está en ejecución. Asegúrate de que la dirección coincida exactamente con la que usas para abrir Amby en el navegador (incluido el puerto)",
+  "network.connectRefused.server": "El servidor rechazó la conexión: el puerto es incorrecto o el servidor no está en ejecución. Asegúrate de que la dirección coincida exactamente con la que usas para abrir Amby en el navegador (incluido el puerto)",
   "network.connectTimeout.host": "Se agotó el tiempo al conectar con «%1$s» sin respuesta: comprueba que la dirección y el puerto sean correctos y que el servidor esté en ejecución; las direcciones LAN requieren estar en la misma red",
   "network.connectTimeout.server": "Se agotó el tiempo al conectar con el servidor sin respuesta: comprueba que la dirección y el puerto sean correctos y que el servidor esté en ejecución; las direcciones LAN requieren estar en la misma red",
   "network.decodeError": "No se pudo interpretar la respuesta del servidor: %1$s",
@@ -278,6 +278,6 @@
   "update.noOfficialRelease": "No hay publicaciones oficiales para este cliente",
   "update.noOfficialStableRelease": "No hay ninguna versión estable oficial para este cliente",
   "update.officialHttpError": "El servidor oficial devolvió HTTP %1$d",
-  "update.serverUnsupported404": "La versión de MovieClaw de este servidor aún no admite consultar actualizaciones de la app. Comprueba si la red puede acceder a GitHub o actualiza primero el servidor",
+  "update.serverUnsupported404": "La versión de Amby de este servidor aún no admite consultar actualizaciones de la app. Comprueba si la red puede acceder a GitHub o actualiza primero el servidor",
   "update.unknownClient": "Cliente desconocido: %1$s"
 }

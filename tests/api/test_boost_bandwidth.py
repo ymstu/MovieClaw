@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from movieclaw_api.services.boost_bandwidth import (
+from amby_api.services.boost_bandwidth import (
     _BASELINE_MIN_SAMPLES,
     _ENVELOPE_FLOOR,
     _PER_TASK_FLOOR,

@@ -1,5 +1,5 @@
 # ruff: noqa: F811
-"""隔离真实下载器协议测试。显式运行 MOVIECLAW_SMART_LAB=1 pytest ... -m integration。"""
+"""隔离真实下载器协议测试。显式运行 AMBY_SMART_LAB=1 pytest ... -m integration。"""
 
 from __future__ import annotations
 
@@ -27,24 +27,24 @@ from tests.api.test_subscription_pipeline import (
     db,  # noqa: F401
 )
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.subscription.smart_profiles import save_profile
-from movieclaw_api.services.subscription.smart_scheduler import recover_submissions
-from movieclaw_db.crypto import init_secret_box, reset_secret_box
-from movieclaw_db.models import ClientType, LibraryFile, SubscriptionDownloadAttempt, utcnow
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_db.repositories.downloader_repo import DownloaderRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_downloader.factory import create_downloader
-from movieclaw_downloader.models import DownloaderConfig
-from movieclaw_matcher.smart import SmartPreferences
-from movieclaw_media.models import MediaKind
+from amby_api.core.config import get_settings
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.subscription.smart_profiles import save_profile
+from amby_api.services.subscription.smart_scheduler import recover_submissions
+from amby_db.crypto import init_secret_box, reset_secret_box
+from amby_db.models import ClientType, LibraryFile, SubscriptionDownloadAttempt, utcnow
+from amby_db.models.site_credential import ConfigStatus
+from amby_db.repositories.downloader_repo import DownloaderRepository
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_downloader.factory import create_downloader
+from amby_downloader.models import DownloaderConfig
+from amby_matcher.smart import SmartPreferences
+from amby_media.models import MediaKind
 
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
-        os.environ.get("MOVIECLAW_SMART_LAB") != "1", reason="需要显式启用隔离下载器实验"
+        os.environ.get("AMBY_SMART_LAB") != "1", reason="需要显式启用隔离下载器实验"
     ),
 ]
 
@@ -62,7 +62,7 @@ def bencode(value):
 
 
 async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_path, monkeypatch):
-    name = f"movieclaw-smart-lab-{uuid4().hex[:10]}"
+    name = f"amby-smart-lab-{uuid4().hex[:10]}"
     seed = tmp_path / "seed"
     seed.mkdir()
     downloads = tmp_path / "downloads"
@@ -181,17 +181,17 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
             return SimpleNamespace(download_torrent=download_torrent)
 
         monkeypatch.setattr(
-            "movieclaw_api.services.torrent_submit.get_site_access",
+            "amby_api.services.torrent_submit.get_site_access",
             lambda: SimpleNamespace(get=get_site),
         )
         monkeypatch.setattr(
-            "movieclaw_api.services.media_discover.get_tmdb_client",
+            "amby_api.services.media_discover.get_tmdb_client",
             lambda: _fake_tmdb(
                 {**_TV_ROUTES, "/3/search/tv": {"results": [_TV_ROUTES["/3/tv/200"]]}}
             ),
         )
         monkeypatch.setattr(
-            "movieclaw_api.services.library.scan.get_tmdb_client",
+            "amby_api.services.library.scan.get_tmdb_client",
             lambda: _fake_tmdb(
                 {**_TV_ROUTES, "/3/search/tv": {"results": [_TV_ROUTES["/3/tv/200"]]}}
             ),
@@ -214,7 +214,7 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
                     raise TimeoutError("injected after real acceptance")
                 return result
 
-        monkeypatch.setattr("movieclaw_api.services.torrent_submit.create_downloader", LoseResponse)
+        monkeypatch.setattr("amby_api.services.torrent_submit.create_downloader", LoseResponse)
         async with db.session() as session:
             library = await LibraryRepository(session).create(
                 name="实验剧集库", kind="tv", root_paths=[str(downloads)]
@@ -259,10 +259,10 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
             return SimpleNamespace(download_torrent=offline)
 
         monkeypatch.setattr(
-            "movieclaw_api.services.torrent_submit.get_site_access",
+            "amby_api.services.torrent_submit.get_site_access",
             lambda: SimpleNamespace(get=offline_site),
         )
-        from movieclaw_db.models import Subscription
+        from amby_db.models import Subscription
 
         async with db.session() as session:
             paused = await session.get(Subscription, sub_id)
@@ -296,8 +296,8 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
                 f"{url}/api/v2/auth/login", data={"username": "admin", "password": password}
             )
             assert len((await client.get(f"{url}/api/v2/torrents/info")).json()) == 1
-        from movieclaw_api.services.download_progress import check_download_progress
-        from movieclaw_api.services.library.scan import scan_library
+        from amby_api.services.download_progress import check_download_progress
+        from amby_api.services.library.scan import scan_library
 
         await check_download_progress()
         # 下载已由真实客户端确认完成；推进文件静默时间，避免测试空等五分钟。
@@ -331,7 +331,7 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
         bad_video.write_bytes(content)
         torrent_bytes = seed_torrent(bad_video)
         monkeypatch.setattr(
-            "movieclaw_api.services.torrent_submit.get_site_access",
+            "amby_api.services.torrent_submit.get_site_access",
             lambda: SimpleNamespace(get=get_site),
         )
         async with db.session() as session:
@@ -371,8 +371,8 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
             assert all(Path(path).exists() for path in old_paths)
 
         # 真正的 18 集整包只补 16—18，HTTP webseed 提供测试自制文件。
-        from movieclaw_api.services.torrent_submit import submit_torrent
-        from movieclaw_downloader.torrent import compute_info_hash
+        from amby_api.services.torrent_submit import submit_torrent
+        from amby_downloader.torrent import compute_info_hash
 
         pack_name = "Cold.Hunt.S01"
         pack_dir = seed / pack_name
@@ -408,7 +408,7 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
                     session,
                     site_id="testsite",
                     download_url="https://test.invalid/pack",
-                    tags=["movieclaw-sub"],
+                    tags=["amby-sub"],
                     select_units={(1, 16), (1, 17), (1, 18)},
                     known_seasons=[1],
                     selection_owner="pack-owner",
@@ -421,7 +421,7 @@ async def test_real_qbittorrent_timeout_recovery_download_and_import(db, tmp_pat
                 session,
                 site_id="testsite",
                 download_url="https://test.invalid/pack",
-                tags=["movieclaw-sub"],
+                tags=["amby-sub"],
                 select_units={(1, 16), (1, 17), (1, 18)},
                 known_seasons=[1],
                 selection_owner="pack-owner",
@@ -453,9 +453,9 @@ async def test_real_qbittorrent_pack_missing_episode_narrows_instead_of_looping(
 
     E02 退回重找、不再无限对账；E01 由恢复任务在同一个暂停任务上选文件并真实下完。
     """
-    from movieclaw_downloader.torrent import compute_info_hash
+    from amby_downloader.torrent import compute_info_hash
 
-    name = f"movieclaw-smart-lab-{uuid4().hex[:10]}"
+    name = f"amby-smart-lab-{uuid4().hex[:10]}"
     seed = tmp_path / "seed"
     pack_dir = seed / "Test.Show.S01"
     pack_dir.mkdir(parents=True)
@@ -534,7 +534,7 @@ async def test_real_qbittorrent_pack_missing_episode_narrows_instead_of_looping(
             return SimpleNamespace(download_torrent=download_torrent)
 
         monkeypatch.setattr(
-            "movieclaw_api.services.torrent_submit.get_site_access",
+            "amby_api.services.torrent_submit.get_site_access",
             lambda: SimpleNamespace(get=get_site),
         )
         async with db.session() as session:

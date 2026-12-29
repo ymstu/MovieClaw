@@ -185,7 +185,7 @@
     "trialRemoveFailed": "{reason}; removing the failed trial task failed: {error}",
     "outOfScopeOldUntouched": "The linked units left the subscription scope; the old downloader task was left as is",
     "outOfScopeReplacementStopped": "The linked units left the subscription scope; the replacement is no longer watched",
-    "oldPreexisting": "The old task existed before MovieClaw submitted it, so the user’s task is kept",
+    "oldPreexisting": "The old task existed before Amby submitted it, so the user’s task is kept",
     "oldHitAndRun": "The old task may be subject to H&R or its status is unknown, so it wasn’t deleted automatically",
     "oldNoDownloader": "The old task’s downloader couldn’t be confirmed, so it wasn’t deleted automatically",
     "oldDownloaderGone": "The old downloader no longer exists, so the task can’t be deleted automatically",

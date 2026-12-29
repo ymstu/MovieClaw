@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$InstallerPath)
 $ErrorActionPreference = 'Stop'
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
 $sevenZip = (Get-Command 7z -ErrorAction Stop).Source
-$inspection = Join-Path ([IO.Path]::GetTempPath()) "movieclaw-offline-$([guid]::NewGuid().ToString('N'))"
+$inspection = Join-Path ([IO.Path]::GetTempPath()) "amby-offline-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory $inspection | Out-Null
 try {
     & $sevenZip x $installer "-o$inspection" '*WebView2*' -r -y | Out-Null
@@ -20,6 +20,6 @@ try {
     $resolvedInspection = (Resolve-Path -LiteralPath $inspection).Path
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
     if (-not $resolvedInspection.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
-        [IO.Path]::GetFileName($resolvedInspection) -notmatch '^movieclaw-offline-[a-f0-9]{32}$') { throw 'Inspection cleanup path escaped the temporary directory' }
+        [IO.Path]::GetFileName($resolvedInspection) -notmatch '^amby-offline-[a-f0-9]{32}$') { throw 'Inspection cleanup path escaped the temporary directory' }
     Remove-Item -LiteralPath $resolvedInspection -Recurse -Force
 }

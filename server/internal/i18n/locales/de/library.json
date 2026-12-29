@@ -521,7 +521,7 @@
     "nameSeparator": ", ",
     "noWorkNeeded": "{parts}. Keine Organisation erforderlich",
     "queued": "Wartet auf automatisches Organisieren und Importieren in die Mediathek",
-    "upgradeActor": "MovieClaw-Update-Nachlauf",
+    "upgradeActor": "Amby-Update-Nachlauf",
     "sweepActor": "Prüfung des überwachten Imports",
     "listActor": "Liste für den automatischen Import",
     "baselineIgnored": "War bei Aktivierung der Regel bereits im Quellordner vorhanden und wurde gemäß „Vorhandene Dateien überspringen“ ausgelassen. Du kannst die Verarbeitung in der Liste wiederherstellen.",

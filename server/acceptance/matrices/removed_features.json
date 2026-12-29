@@ -3,7 +3,7 @@
   "baseline": "v0.54.0 main@eef01afc8",
   "purpose": "Removed-feature contract for the pure-Go rewrite (M0). Strict entries must be absent from the frozen OpenAPI spec, schema/fields, env/config, and server routes. Pending entries are contract ambiguities to reconcile in docs/rewrite-go/contract-delta.md before M0 sign-off.",
   "feature_scope": {
-    "ner": "NER seed-title parsing model (movieclaw_enrich/onnxruntime/tokenizers). Basic rule parsing stays; release title parsing keeps deterministic rules only.",
+    "ner": "NER seed-title parsing model (amby_enrich/onnxruntime/tokenizers). Basic rule parsing stays; release title parsing keeps deterministic rules only.",
     "asr": "Local ASR speech-recognition subtitle generation (sherpa-onnx/SenseVoice/VAD). Existing subtitle translation and PGS conversion stay; no audio ASR candidate or retranscribe flag.",
     "pp_ocr": "PP-OCR screen text recognition for intro/outro/credits. Audio-based skip-segment detection stays; PGS subtitle conversion via seconv/Tesseract stays.",
     "plugins": "Old .mcplugin/Python plugin ecosystem is incompatible. Built-in 3 plugins (qBittorrent, Transmission, STRM prefetch) become Go built-ins; third-party plugins use WASM (wazero) with a language-neutral protocol."
@@ -15,14 +15,14 @@
         "path": "/api/v1/app/update/model/check",
         "operationId": "app.update.model-check",
         "feature": "ner",
-        "evidence": "src/movieclaw_api/api/routes/app_update.py: /model/check returns ModelUpdateCheckView; NER model update route."
+        "evidence": "src/amby_api/api/routes/app_update.py: /model/check returns ModelUpdateCheckView; NER model update route."
       },
       {
         "method": "POST",
         "path": "/api/v1/app/update/model/apply",
         "operationId": "app.update.model-apply",
         "feature": "ner",
-        "evidence": "src/movieclaw_api/api/routes/app_update.py: /model/apply starts NER model update."
+        "evidence": "src/amby_api/api/routes/app_update.py: /model/apply starts NER model update."
       }
     ],
     "operation_ids": [
@@ -38,19 +38,19 @@
         "schema": "UpdateStatusView",
         "field": "model_tag",
         "feature": "ner",
-        "evidence": "src/movieclaw_api/schemas/app_update.py: current NER model release tag."
+        "evidence": "src/amby_api/schemas/app_update.py: current NER model release tag."
       },
       {
         "schema": "PendingUpdateView",
         "field": "model_tag",
         "feature": "ner",
-        "evidence": "src/movieclaw_api/schemas/app_update.py: pending NER model update tag."
+        "evidence": "src/amby_api/schemas/app_update.py: pending NER model update tag."
       },
       {
         "schema": "GenStartPayload",
         "field": "retranscribe",
         "feature": "asr",
-        "evidence": "src/movieclaw_api/schemas/subtitle_gen.py: re-run audio transcription instead of reusing ASR output."
+        "evidence": "src/amby_api/schemas/subtitle_gen.py: re-run audio transcription instead of reusing ASR output."
       }
     ],
     "query_parameters": [
@@ -60,7 +60,7 @@
         "name": "retranscribe",
         "in": "query",
         "feature": "asr",
-        "evidence": "src/movieclaw_api/api/routes/subtitle_gen.py: gen_preview(retranscribe=...)."
+        "evidence": "src/amby_api/api/routes/subtitle_gen.py: gen_preview(retranscribe=...)."
       }
     ],
     "semantic_values": [
@@ -88,29 +88,29 @@
   },
   "env": [
     {
-      "name": "MOVIECLAW_MODELS_DIR",
+      "name": "AMBY_MODELS_DIR",
       "feature": "ner",
-      "evidence": "src/movieclaw_api/core/config.py: models_dir (NER model install pointer)."
+      "evidence": "src/amby_api/core/config.py: models_dir (NER model install pointer)."
     },
     {
-      "name": "MOVIECLAW_NER_DIR",
+      "name": "AMBY_NER_DIR",
       "feature": "ner",
-      "evidence": "src/movieclaw_enrich/inference.py, docker/entrypoint.sh, app_update.py."
+      "evidence": "src/amby_enrich/inference.py, docker/entrypoint.sh, app_update.py."
     },
     {
-      "name": "MOVIECLAW_ASR_DIR",
+      "name": "AMBY_ASR_DIR",
       "feature": "asr",
-      "evidence": "src/movieclaw_api/core/config.py: asr_model_dir; subtitle_gen/asr.py."
+      "evidence": "src/amby_api/core/config.py: asr_model_dir; subtitle_gen/asr.py."
     },
     {
-      "name": "MOVIECLAW_OCR_DIR",
+      "name": "AMBY_OCR_DIR",
       "feature": "pp_ocr",
-      "evidence": "src/movieclaw_api/core/config.py: ocr_model_dir; playback/ocr.py; skip_segments.py."
+      "evidence": "src/amby_api/core/config.py: ocr_model_dir; playback/ocr.py; skip_segments.py."
     },
     {
-      "name": "MOVIECLAW_VAD_DIR",
+      "name": "AMBY_VAD_DIR",
       "feature": "asr",
-      "evidence": "src/movieclaw_api/services/subtitle_gen/sync.py: optional silero VAD model path. AMBIGUOUS: VAD is also used by subtitle sync quality gate; reconcile in contract-delta."
+      "evidence": "src/amby_api/services/subtitle_gen/sync.py: optional silero VAD model path. AMBIGUOUS: VAD is also used by subtitle sync quality gate; reconcile in contract-delta."
     }
   ],
   "storage": {
@@ -118,7 +118,7 @@
       {
         "key": "models",
         "feature": "ner/asr/pp_ocr",
-        "evidence": "src/movieclaw_api/services/storage/registry.py: data/models (NER, VAD, PP-OCR). Remove from storage registry; existing data dir may remain untouched on disk for rollback."
+        "evidence": "src/amby_api/services/storage/registry.py: data/models (NER, VAD, PP-OCR). Remove from storage registry; existing data dir may remain untouched on disk for rollback."
       }
     ]
   },
@@ -126,7 +126,7 @@
     {
       "key": "settings.updates.modelScope",
       "feature": "ner",
-      "evidence": "src/movieclaw_api/services/app_update.py MODEL_SCOPE"
+      "evidence": "src/amby_api/services/app_update.py MODEL_SCOPE"
     },
     {
       "key": "settings.storage.directories.models",
@@ -189,7 +189,7 @@
       }
     ],
     "removed_protocols": [
-      "Python in-process plugin runtime (movieclaw_kernel / movieclaw_sdk Python runner)",
+      "Python in-process plugin runtime (amby_kernel / amby_sdk Python runner)",
       "Process-isolated Python plugin runtime (HTTP/IPC over Unix socket)",
       "Python .mcplugin package upload/dependency installer",
       "Local trusted Python plugins from data/plugins/plugins.yaml"
@@ -216,11 +216,11 @@
       "/api/v1/app/update/model/apply",
       "app.update.model-check",
       "app.update.model-apply",
-      "MOVIECLAW_MODELS_DIR",
-      "MOVIECLAW_NER_DIR",
-      "MOVIECLAW_ASR_DIR",
-      "MOVIECLAW_OCR_DIR",
-      "MOVIECLAW_VAD_DIR"
+      "AMBY_MODELS_DIR",
+      "AMBY_NER_DIR",
+      "AMBY_ASR_DIR",
+      "AMBY_OCR_DIR",
+      "AMBY_VAD_DIR"
     ],
     "notes": "Token scan is a coarse M0 guard for Go server source/config. It intentionally does not scan docs/tests/acceptance or upstream Python/Web/client/CLI. JSON matching is token-substring, so openapi.json is excluded because it is checked structurally by contract_guard instead."
   },
@@ -240,7 +240,7 @@
     {
       "id": "AMB-003",
       "title": "ASR/VAD boundary",
-      "detail": "ASR generation is removed, but silero VAD is used by subtitle sync quality detection and timing calibration. Decide whether MOVIECLAW_VAD_DIR/silero stays (energy fallback remains) or VAD is removed; update subtitle tests and storage/models entry accordingly.",
+      "detail": "ASR generation is removed, but silero VAD is used by subtitle sync quality detection and timing calibration. Decide whether AMBY_VAD_DIR/silero stays (energy fallback remains) or VAD is removed; update subtitle tests and storage/models entry accordingly.",
       "owner": "coordinator/dev"
     },
     {

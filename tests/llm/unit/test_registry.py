@@ -2,8 +2,8 @@
 
 import pytest
 
-from movieclaw_llm.exceptions import LlmRoutingError
-from movieclaw_llm.providers import get_preset, list_presets
+from amby_llm.exceptions import LlmRoutingError
+from amby_llm.providers import get_preset, list_presets
 
 
 def test_builtin_presets_loaded():

@@ -634,7 +634,7 @@ function DetailStat({
 }
 
 /**
- * 路径映射对照表：一条映射一行，左列是 MovieClaw 看到的路径，右列是下载器看到的
+ * 路径映射对照表：一条映射一行，左列是 Amby 看到的路径，右列是下载器看到的
  * 同一个位置，中间箭头表达"翻译"方向。跨容器部署时两边对同一块盘叫不同名字，
  * 这张表就是核对"投递时路径会被翻成什么"的地方——比一行分号串好读得多。
  */
@@ -1004,7 +1004,7 @@ function DownloaderForm({
   // 出于安全后端不回传密码，编辑时留空需重新填写（未开鉴权则保持留空）
   const [password, setPassword] = useState("");
   const [savePath, setSavePath] = useState(downloader?.save_path ?? "");
-  // 路径映射：跨容器部署时 movieclaw 与下载器看同一块盘的两个名字。
+  // 路径映射：跨容器部署时 amby 与下载器看同一块盘的两个名字。
   // 体检跳转带建议时预填一行本机侧（右侧留给用户按下载器视角补齐）
   const [mappings, setMappings] = useState<PathMapping[]>(
     withSuggestedMapping(downloader?.path_mappings ?? [], suggestMapping),
@@ -1025,7 +1025,7 @@ function DownloaderForm({
   const mappingsComplete = mappings.every(
     (m) => m.local.trim().length > 0 && m.remote.trim().startsWith("/"),
   );
-  // 两端各自查重（尾部斜杠归一后比较）：同一 movieclaw 路径两条映射翻译结果
+  // 两端各自查重（尾部斜杠归一后比较）：同一 amby 路径两条映射翻译结果
   // 看遍历顺序，两条映射指向同一下载器路径同样是错配
   const normPath = (p: string) => p.trim().replace(/\/+$/, "") || "/";
   const localPaths = mappings.map((m) => normPath(m.local)).filter((p) => p !== "/");

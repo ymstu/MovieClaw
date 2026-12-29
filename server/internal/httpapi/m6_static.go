@@ -58,7 +58,7 @@ func (a *App) staticFrontendRequest(r *http.Request) bool {
 }
 
 func staticWebDir() string {
-	raw := strings.TrimSpace(os.Getenv("MOVIECLAW_WEB_DIR"))
+	raw := strings.TrimSpace(os.Getenv("AMBY_WEB_DIR"))
 	if raw == "" {
 		return ""
 	}
@@ -68,7 +68,7 @@ func staticWebDir() string {
 	return raw
 }
 
-// serveStatic hosts the static frontend (MOVIECLAW_WEB_DIR) from the Go
+// serveStatic hosts the static frontend (AMBY_WEB_DIR) from the Go
 // process so startup/shutdown and health supervision stay in sync with the
 // API. Unknown non-API routes fall back to index.html for client-side routing;
 // missing asset paths keep the normal 404 behavior.

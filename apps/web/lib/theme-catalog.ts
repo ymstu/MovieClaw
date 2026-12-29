@@ -26,7 +26,7 @@ export interface CatalogTheme {
 }
 
 /** 首帧快照的 localStorage 键：layout.tsx 的防闪烁脚本按它写 data-glass / theme-color / modulepreload */
-export const THEME_CATALOG_CACHE_KEY = "movieclaw.themes";
+export const THEME_CATALOG_CACHE_KEY = "amby.themes";
 
 let themes: CatalogTheme[] | null = readSnapshot();
 /** 本次页面生命周期里是否已从服务端拉到过（快照不算） */

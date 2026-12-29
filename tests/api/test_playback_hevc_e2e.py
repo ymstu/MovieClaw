@@ -26,7 +26,7 @@ from tests.api.test_playback_e2e import (
     wait_for_segments,
 )
 
-from movieclaw_api.services.playback.ffmpeg_args import register_hevc_encoder
+from amby_api.services.playback.ffmpeg_args import register_hevc_encoder
 
 pytestmark = [
     pytest.mark.integration,
@@ -47,8 +47,8 @@ HEVC_BROWSER = {
 
 @pytest.fixture
 def fake_vaapi(client, tmp_path, monkeypatch):  # noqa: F811
-    from movieclaw_api.api.routes import playback as routes_playback
-    from movieclaw_api.services.playback import plan as plan_mod
+    from amby_api.api.routes import playback as routes_playback
+    from amby_api.services.playback import plan as plan_mod
 
     real = shutil.which("ffmpeg")
     bin_dir = tmp_path / "fakebin"
@@ -164,7 +164,7 @@ def test_hevc_that_cannot_start_falls_back_to_h264_on_the_server(
     # Python 替身冷启动可能超过生产 ffmpeg 的 300 ms 快速失败窗口；此用例要验证
     # 窗口内退出后的回退，不把解释器启动速度当成产品行为。
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.session.VOD_FAST_FAIL_WINDOW_S", 5.0
+        "amby_api.services.playback.session.VOD_FAST_FAIL_WINDOW_S", 5.0
     )
     monkeypatch.setenv("FAKE_HEVC_FAIL", "start")
     file_id = _mpeg2_file(client, tmp_path)

@@ -1,7 +1,7 @@
-# MovieClaw libmpv（dex2oat/mpv OHOS 移植）交叉编译与集成
+# Amby libmpv（dex2oat/mpv OHOS 移植）交叉编译与集成
 
 把 https://github.com/dex2oat/mpv （mpv 的 OpenHarmony 移植，被 HosPlayer 使用）编译成
-单文件 `libmpv.so` 并内嵌进 MovieClaw 鸿蒙端，替代/并列系统 `AVPlayer`。
+单文件 `libmpv.so` 并内嵌进 Amby 鸿蒙端，替代/并列系统 `AVPlayer`。
 
 ## 架构
 
@@ -9,7 +9,7 @@
 ArkTS PlayerPage (几乎不动)
    └─ PlayerEngine = media.AVPlayer | MpvPlayer   ← 鸭子类型，签名逐一对齐
         └─ MpvPlayer.ets                           ← 状态机/事件映射（本目录 ../player/）
-             └─ libmovieclaw_mpv.so (player_engine/src/main/cpp/mpv_napi.cpp, NAPI 桥)
+             └─ libamby_mpv.so (player_engine/src/main/cpp/mpv_napi.cpp, NAPI 桥)
                   └─ libmpv.so (player_engine/libs/arm64-v8a/, 本脚本产物)
                         ├─ vo_gpu + --gpu-context=ohos (EGL/GLES3, fork 的 video/out/context_ohos.c)
                         ├─ hwdec=ohcodec-copy (buffer 模式硬解, fork hwdec_ohcodec.c + ffmpeg hwcontext_oh)
@@ -75,7 +75,7 @@ pip3 install jinja2 jsonschema
 - **SONAME 改写** `libmpv.so.2 → libmpv.so`：meson 版本化命名与 HAP 打包名不符，
   NEEDED 解析不到 → 整个 NAPI 模块加载失败（症状：`does not provide an export name`）。
 - **zlib 改挂私有名**：应用 ndk namespace 里没有 libz.so.1 →
-  `patchelf --replace-needed libz.so.1 libmovieclaw_z.so` + 把 zlib 一起打包
+  `patchelf --replace-needed libz.so.1 libamby_z.so` + 把 zlib 一起打包
   （症状：`MUSL-LDSO: load libz.so failed`）。
 - needs `brew install patchelf`。
 

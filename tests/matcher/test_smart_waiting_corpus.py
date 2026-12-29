@@ -9,11 +9,11 @@ from random import Random
 import pytest
 from pydantic import TypeAdapter
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import MediaIdentity, TorrentCandidate, match_identity
-from movieclaw_matcher.smart import SmartPolicy, decide, eligible, quality_vector
-from movieclaw_matcher.smart_replay import replay_decision
-from movieclaw_matcher.smart_waiting import utc
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import MediaIdentity, TorrentCandidate, match_identity
+from amby_matcher.smart import SmartPolicy, decide, eligible, quality_vector
+from amby_matcher.smart_replay import replay_decision
+from amby_matcher.smart_waiting import utc
 
 FIXTURES = Path(__file__).parents[1] / "fixtures/smart_waiting"
 # 预期品质来自人工检查样本中的实际档位；目标始终为 4K WEB-DL。

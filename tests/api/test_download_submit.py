@@ -13,15 +13,15 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-import movieclaw_api.api.routes.downloaders as downloaders_route
-import movieclaw_api.services.downloader_config as downloader_config_service
-import movieclaw_api.services.torrent_submit as torrent_submit_service
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.site_access import SiteUnavailableError
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import Library, ManualDownloadIntent, MediaItem
-from movieclaw_downloader import DownloaderInfo
-from movieclaw_downloader.models import DownloadRequest, SubmitResult
+import amby_api.api.routes.downloaders as downloaders_route
+import amby_api.services.downloader_config as downloader_config_service
+import amby_api.services.torrent_submit as torrent_submit_service
+from amby_api.core.config import get_settings
+from amby_api.services.site_access import SiteUnavailableError
+from amby_db.engine import get_database
+from amby_db.models import Library, ManualDownloadIntent, MediaItem
+from amby_downloader import DownloaderInfo
+from amby_downloader.models import DownloadRequest, SubmitResult
 
 # 每次提交收到的 DownloadRequest，供断言"种子字节/目录/标签传对了"
 _captured_requests: list[DownloadRequest] = []
@@ -82,9 +82,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(torrent_submit_service, "create_downloader", _FakeDownloader)
     monkeypatch.setattr(torrent_submit_service, "get_site_access", lambda: _FakeSiteAccess())
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -126,8 +126,8 @@ def test_submit_success(client) -> None:
     req = _captured_requests[-1]
     assert req.torrent_bytes == _SUBMIT["download_url"].encode()
     assert req.save_path == "/downloads/movies"
-    assert req.category == "movieclaw"
-    assert req.tags == ["movieclaw-manual"]
+    assert req.category == "amby"
+    assert req.tags == ["amby-manual"]
 
 
 def test_submit_drops_the_ingest_downloader_listing_cache(client) -> None:
@@ -135,7 +135,7 @@ def test_submit_drops_the_ingest_downloader_listing_cache(client) -> None:
     「还在下载」挂起 5 分钟（秒完成 / 已存在 / 辅种）。"""
     import time
 
-    from movieclaw_api.services import acquisition_ingest
+    from amby_api.services import acquisition_ingest
 
     _add_default_downloader(client)
     acquisition_ingest._briefs_cache = (time.monotonic(), [])
@@ -170,7 +170,7 @@ def test_submit_with_library_derives_save_path(client) -> None:
 
 def test_translate_save_path() -> None:
     """路径映射翻译：最长前缀优先、分隔符边界安全、未命中原样放行。"""
-    from movieclaw_api.services.torrent_submit import translate_save_path
+    from amby_api.services.torrent_submit import translate_save_path
 
     mappings = [
         {"local": "/data", "remote": "/mnt/data"},
@@ -193,8 +193,8 @@ def test_translate_save_path() -> None:
 
 
 def test_translate_to_local_and_mapping_covers() -> None:
-    """反向翻译（下载器视角 → movieclaw 视角）与覆盖判定。"""
-    from movieclaw_api.services.torrent_submit import mapping_covers, translate_to_local
+    """反向翻译（下载器视角 → amby 视角）与覆盖判定。"""
+    from amby_api.services.torrent_submit import mapping_covers, translate_to_local
 
     mappings = [{"local": "/data/downloads", "remote": "/downloads"}]
     assert translate_to_local("/downloads/watch", mappings) == "/data/downloads/watch"
@@ -375,7 +375,7 @@ def test_dispatch_preview_routes_and_warnings(client) -> None:
 def test_downloader_payload_rejects_duplicate_mapping(client) -> None:
     """映射两端各自不允许重复（尾斜杠归一后比较），重复 422。"""
     base = {"name": "重复映射", "client_type": "qbittorrent", "url": "http://192.168.1.10:8080"}
-    # movieclaw 路径重复（/data/ 与 /data 视为同一个）
+    # amby 路径重复（/data/ 与 /data 视为同一个）
     r = client.post(
         "/api/v1/downloaders",
         json={
@@ -420,8 +420,8 @@ def test_submit_without_any_downloader(client) -> None:
 
 def test_resolve_target_returns_existing_route_preview(client, monkeypatch) -> None:
     """手动下载预检：唯一身份后复用订阅的收藏范围/监听目录预检结论。"""
-    import movieclaw_api.services.subscription as subscription_service
-    from movieclaw_api.services.torrent_submit import ManualTargetResolution
+    import amby_api.services.subscription as subscription_service
+    from amby_api.services.torrent_submit import ManualTargetResolution
 
     async def resolve_target(**kwargs):
         assert kwargs["kind"] == "movie" and kwargs["title"] == "测试电影"
@@ -464,9 +464,9 @@ def test_resolve_target_returns_existing_route_preview(client, monkeypatch) -> N
 
 def test_resolve_target_accepts_a_confirmed_candidate(client, monkeypatch) -> None:
     """歧义候选由用户确认后，可继续复用同一套自动路由预检。"""
-    import movieclaw_api.services.subscription as subscription_service
-    from movieclaw_api.services.library.resolve import ResolveCandidate
-    from movieclaw_api.services.torrent_submit import ManualTargetResolution
+    import amby_api.services.subscription as subscription_service
+    from amby_api.services.library.resolve import ResolveCandidate
+    from amby_api.services.torrent_submit import ManualTargetResolution
 
     async def resolve_target(**kwargs):
         return ManualTargetResolution(
@@ -527,8 +527,8 @@ def _watch_preview(library_name: str = "国内电影") -> dict:
 
 def test_resolve_target_falls_back_to_search_hint_candidates(client, monkeypatch) -> None:
     """种子标题识别失败时，按用户的搜索词给出候选（电影剧集混排、带海报）。"""
-    from movieclaw_api.services.library.resolve import ResolveCandidate
-    from movieclaw_api.services.torrent_submit import HintCandidate, ManualTargetResolution
+    from amby_api.services.library.resolve import ResolveCandidate
+    from amby_api.services.torrent_submit import HintCandidate, ManualTargetResolution
 
     async def resolve_target(**kwargs):
         # 自动收敛留下一条歧义候选：它排在前面，搜索词里的同一条目不重复出现
@@ -564,7 +564,7 @@ def test_resolve_target_falls_back_to_search_hint_candidates(client, monkeypatch
 
 def test_resolve_target_without_identity_uses_hint_only(client, monkeypatch) -> None:
     """种子没解析出身份时不再直接放弃：跳过自动收敛，只按搜索词给候选。"""
-    from movieclaw_api.services.torrent_submit import HintCandidate
+    from amby_api.services.torrent_submit import HintCandidate
 
     async def resolve_target(**kwargs):
         raise AssertionError("身份缺失时不应发起自动收敛")
@@ -583,8 +583,8 @@ def test_resolve_target_without_identity_uses_hint_only(client, monkeypatch) -> 
 
 def test_resolve_target_confirms_hint_candidate_of_other_kind(client, monkeypatch) -> None:
     """确认搜索词候选：按候选自己的类型路由（种子把剧误判成电影也能纠正），回显 TMDB 标题。"""
-    import movieclaw_api.services.subscription as subscription_service
-    from movieclaw_api.services.torrent_submit import HintCandidate, ManualTargetResolution
+    import amby_api.services.subscription as subscription_service
+    from amby_api.services.torrent_submit import HintCandidate, ManualTargetResolution
 
     async def resolve_target(**kwargs):
         return ManualTargetResolution(tmdb_id=None, candidates=[])
@@ -620,7 +620,7 @@ def test_resolve_target_confirms_hint_candidate_of_other_kind(client, monkeypatc
 
 def test_resolve_target_rejects_selection_outside_candidates(client, monkeypatch) -> None:
     """候选按（类型, ID）校验：同号不同类型的条目不能冒充候选。"""
-    from movieclaw_api.services.torrent_submit import HintCandidate
+    from amby_api.services.torrent_submit import HintCandidate
 
     async def hint_candidates(hint):
         return [HintCandidate(tmdb_id=5, kind="tv", title="繁花", year=2023, poster_url=None)]
@@ -645,10 +645,10 @@ def test_resolve_target_requires_some_clue(client) -> None:
 
 def test_auto_route_submits_to_watch_and_anchors_info_hash(client, monkeypatch) -> None:
     """真实提交时服务端重新路由，并用 infohash 保存监听导入可认领的身份。"""
-    import movieclaw_api.services.library.routing as routing_service
-    import movieclaw_api.services.media_discover as media_discover_service
-    from movieclaw_api.services.library.routing import RouteDecision
-    from movieclaw_api.services.media_library import MediaLibraryService
+    import amby_api.services.library.routing as routing_service
+    import amby_api.services.media_discover as media_discover_service
+    from amby_api.services.library.routing import RouteDecision
+    from amby_api.services.media_library import MediaLibraryService
 
     _add_default_downloader(client)
     selected_downloader_id = _add_default_downloader(
@@ -736,8 +736,8 @@ def test_anchor_sweeps_stale_orphan_intents(client) -> None:
     """
     from datetime import timedelta
 
-    from movieclaw_api.services.torrent_submit import _INTENT_STALE_AFTER, anchor_manual_download
-    from movieclaw_db.models import utcnow
+    from amby_api.services.torrent_submit import _INTENT_STALE_AFTER, anchor_manual_download
+    from amby_db.models import utcnow
 
     async def run() -> set[str]:
         async with get_database().session() as session:
@@ -774,7 +774,7 @@ def test_anchor_sweeps_stale_orphan_intents(client) -> None:
 
 def test_anchor_backfills_new_task_identity_columns_on_legacy_row(client) -> None:
     """重复提交旧版锚时补真实任务名和落点，但保持首次媒体/库归属。"""
-    from movieclaw_api.services.torrent_submit import anchor_manual_download
+    from amby_api.services.torrent_submit import anchor_manual_download
 
     async def run() -> ManualDownloadIntent:
         async with get_database().session() as session:

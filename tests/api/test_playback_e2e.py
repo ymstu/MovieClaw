@@ -20,17 +20,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.playback.session import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.playback.session import (
     get_session_manager,
     reset_session_manager,
 )
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
 
 pytestmark = [
     pytest.mark.integration,
@@ -62,7 +62,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'e2e.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
-    monkeypatch.setenv("MOVIECLAW_TRANSCODE_DIR", str(tmp_path / "transcodes"))
+    monkeypatch.setenv("AMBY_TRANSCODE_DIR", str(tmp_path / "transcodes"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     get_settings.cache_clear()
@@ -72,10 +72,10 @@ def client(tmp_path, monkeypatch):
     reset_session_manager()
     # 本机不一定有显卡；固定走软件路径，让用例在任何机器上结论一致
     monkeypatch.setattr(
-        "movieclaw_api.api.routes.playback.available_backends", lambda: ()
+        "amby_api.api.routes.playback.available_backends", lambda: ()
     )
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as c:
         c.post("/api/v1/auth/bootstrap", json=_ADMIN)
@@ -233,8 +233,8 @@ def test_mkv_remux_stream_is_decodable_end_to_end(client, tmp_path):
 
 def test_hevc_source_transcodes_and_is_decodable(client, tmp_path):
     """HEVC 在只认 H.264 的浏览器上 → 转码档。产物必须真的是 H.264。"""
-    from movieclaw_api.settings import PlaybackPolicySetting
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.settings import PlaybackPolicySetting
+    from amby_api.settings.store import get_setting_store
 
     async def _enable_software():
         await get_setting_store().set(
@@ -258,8 +258,8 @@ def test_declared_truehd_is_transcoded_not_copied_into_segments(client, tmp_path
     """#884：Android 申报能解 TrueHD，片子却要转码——TrueHD 原样复制进 fMP4 时 ffmpeg 写头报
     「Experimental feature」退出、一个分片都出不来。真实链路上走一遍：分片要出来、音轨是
     E-AC-3。"""
-    from movieclaw_api.settings import PlaybackPolicySetting
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.settings import PlaybackPolicySetting
+    from amby_api.settings.store import get_setting_store
 
     async def _enable_software():
         await get_setting_store().set(PlaybackPolicySetting(software_transcode_enabled=True))
@@ -358,8 +358,8 @@ def test_seek_starts_the_stream_later_in_the_file(client, tmp_path):
 def test_stopping_a_session_keeps_a_reusable_cache(client, tmp_path):
     """会话结束不再清盘：目录连同台账留给下一次同指纹会话认领（§B），
     第二次开会话直接命中、起播段免转；「存储」页一键清空仍能把它删掉。"""
-    from movieclaw_api.services.playback.cache import MANIFEST_NAME
-    from movieclaw_api.services.storage import service as storage_service
+    from amby_api.services.playback.cache import MANIFEST_NAME
+    from amby_api.services.storage import service as storage_service
 
     path = make_media(tmp_path / "m", "cleanup", codec="h264", container="mkv")
     file_id = client.portal.call(partial(_seed, path, codec="h264", container="mkv"))

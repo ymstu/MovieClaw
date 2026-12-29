@@ -15,15 +15,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
 
 EXAMPLES = (
     Path(__file__).resolve().parents[2]
     / "src"
-    / "movieclaw_agent"
+    / "amby_agent"
     / "builtin-skills"
-    / "movieclaw-plugin-dev"
+    / "amby-plugin-dev"
     / "references"
     / "examples"
 )
@@ -34,7 +34,7 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'pack.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     shutil.copytree(EXAMPLES / "site_pack", tmp_path / "plugins" / "site_pack")
@@ -47,9 +47,9 @@ def app_client(tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -60,7 +60,7 @@ def app_client(tmp_path, monkeypatch):
     for name in [m for m in sys.modules if m == PACKAGE or m.startswith(PACKAGE + ".")]:
         del sys.modules[name]
     get_settings.cache_clear()
-    from movieclaw_tracker import load_all_sites
+    from amby_tracker import load_all_sites
 
     load_all_sites()
 
@@ -72,8 +72,8 @@ def catalog(client) -> dict[str, dict]:
 
 
 def test_site_pack_adds_sites_and_user_configs_still_win(app_client, tmp_path) -> None:
-    from movieclaw_tracker import get_site_config
-    from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
+    from amby_tracker import get_site_config
+    from amby_tracker.frameworks.nexusphp import NexusPHPSite
 
     app, client = app_client
     kernel = app.state.kernel

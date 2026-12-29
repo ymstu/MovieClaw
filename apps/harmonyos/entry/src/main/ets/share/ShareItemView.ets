@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls } from '../common/ImageUrls';
 import { libraryBytes } from '../library/LibraryShared';
@@ -179,7 +179,7 @@ export struct ShareItemView {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -576,7 +576,7 @@ export struct ShareItemView {
           this.onBack();
         })
       }
-      Text('MOVIECLAW')
+      Text('AMBY')
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
         .fontColor('rgba(255,255,255,0.7)')

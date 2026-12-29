@@ -1,4 +1,4 @@
-# MovieClaw Go 重写验收资产（`server/acceptance/`）
+# Amby Go 重写验收资产（`server/acceptance/`）
 
 本目录是纯 Go 重写（v0.54.0，基线 `main@eef01afc8`）的测试侧验收基线：契约/鉴权/Jellyfin 矩阵守护、确定性种子与假外部服务夹具、Python 参考 vs Go 候选差分 harness、4C8G 性能门槛，以及 M0 静态总控。
 
@@ -63,7 +63,7 @@ python3 server/acceptance/fake_upstream.py --port 18080 --log /tmp/fake-upstream
 
 # 种子库只读检查
 python3 server/acceptance/seed_db_probe.py \
-  --db /path/to/disposable/data/movieclaw.db \
+  --db /path/to/disposable/data/amby.db \
   --manifest server/acceptance/fixtures/seed_manifest.json \
   --schema server/contracts/schema-baseline.sql
 
@@ -84,11 +84,11 @@ python3 server/acceptance/m4_e2e_probe.py \
   --report /tmp/m4-e2e.json
 ```
 
-默认账号来自 `fixtures/seed_manifest.json`：`admin / s3cret-pass`，成员 `family / family-pass-1`。Cookie 名默认 `movieclaw_session`，可用 `--cookie-name` 覆盖。Jellyfin 登录默认使用 `admin / s3cret-pass`。
+默认账号来自 `fixtures/seed_manifest.json`：`admin / s3cret-pass`，成员 `family / family-pass-1`。Cookie 名默认 `amby_session`，可用 `--cookie-name` 覆盖。Jellyfin 登录默认使用 `admin / s3cret-pass`。
 
 ## M6.5 长稳 soak 与 M6.6 切换/更新演练
 
-M6.5 soak 的完整 NAS 一次性环境搭建、运行与门槛说明见 `soak/README.md`；脚本只对一次性容器/数据目录运行，禁止指向生产 `movieclaw-go` 或生产数据卷。M6.6 两个演练脚本同样只接受一次性容器名、端口与工作目录，并在结束时清理容器（`--keep` 可保留现场）：
+M6.5 soak 的完整 NAS 一次性环境搭建、运行与门槛说明见 `soak/README.md`；脚本只对一次性容器/数据目录运行，禁止指向生产 `amby-go` 或生产数据卷。M6.6 两个演练脚本同样只接受一次性容器名、端口与工作目录，并在结束时清理容器（`--keep` 可保留现场）：
 
 ```bash
 # Python v0.54 -> Go -> Python 切换/回滚（需要 NAS 上已有一次性 seed-ready.db 与匹配 .secret_key）
@@ -96,15 +96,15 @@ python3 server/acceptance/m6_switch_drill.py \
   --work-dir /tmp/m6-switch-work \
   --seed-db /path/to/seed-ready.db \
   --secret-key /path/to/data/.secret_key \
-  --go-image ymstu/movieclaw:v1.0.0 \
-  --python-image movieclaw/movieclaw:latest \
+  --go-image ymstu/amby:v1.0.0 \
+  --python-image amby/amby:latest \
   --port 7310 --report /tmp/m6-switch.json
 
 # 基线 -> 签名 overlay -> 自动/人工回滚 -> 恢复备份（需要本机构建好的新版本 linux/amd64 二进制）
 python3 server/acceptance/m6_update_drill.py \
   --work-dir /tmp/m6-update-work \
-  --go-image ymstu/movieclaw:v1.0.0 \
-  --good-binary /path/to/movieclaw-1.0.1 \
+  --go-image ymstu/amby:v1.0.0 \
+  --good-binary /path/to/amby-1.0.1 \
   --port 7311 --report /tmp/m6-update.json
 ```
 

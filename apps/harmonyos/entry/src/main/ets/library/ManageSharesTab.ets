@@ -3,7 +3,7 @@ import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { Formatters } from '../common/Formatters';
 import { ImageUrls } from '../common/ImageUrls';
 import { RemoteImage } from '../common/RemoteImage';
@@ -57,7 +57,7 @@ export struct ManageSharesTab {
     }, 30000);
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -77,7 +77,7 @@ export struct ManageSharesTab {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -128,7 +128,7 @@ export struct ManageSharesTab {
   }
 
   private async revoke(share: ShareView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busyId !== 0) {
       return;
     }

@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from movieclaw_llm import (
+from amby_llm import (
     ChatMessage,
     ChatRequest,
     LlmProviderConfig,
@@ -17,9 +17,9 @@ from movieclaw_llm import (
     ModelSettings,
     ThinkingControl,
 )
-from movieclaw_llm.protocols.openai_chat import OpenAIChatProtocol
-from movieclaw_llm.providers import get_preset
-from movieclaw_llm.thinking import resolve_thinking_level, thinking_body_fragment
+from amby_llm.protocols.openai_chat import OpenAIChatProtocol
+from amby_llm.providers import get_preset
+from amby_llm.thinking import resolve_thinking_level, thinking_body_fragment
 
 EFFORT_MODEL = ModelInfo(
     id="kimi-k3",
@@ -38,7 +38,7 @@ PLAIN_MODEL = ModelInfo(id="deepseek-chat", supports_thinking=True)
 
 
 def test_deepseek_effort_and_off_use_different_native_parameters():
-    from movieclaw_llm.providers import get_preset
+    from amby_llm.providers import get_preset
 
     model = next(m for m in get_preset("deepseek").models if m.id == "deepseek-flash")
     assert thinking_body_fragment("off", model, model.id) == {"thinking": {"type": "disabled"}}

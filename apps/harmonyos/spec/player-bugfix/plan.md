@@ -11,10 +11,10 @@
 **Language/Version**: ArkTS（API 12+，ArkUI State Management V2）
 **Primary Dependencies**: `@kit.MediaKit`（AVPlayer）、libmpv 原生桥（`cpp/mpv_napi.cpp` + `MpvPlayer.ets`）、`@ohos.window`、`@kit.ArkData`（preferences）
 **State Management**: 增量修复，沿用项目现有 V2（`@ComponentV2` + `@Local`）；不引入 V1
-**Storage**: preferences（`movieclaw_player_prefs`，已有 PlayerPrefs 封装）
+**Storage**: preferences（`amby_player_prefs`，已有 PlayerPrefs 封装）
 **Testing**: `devecocli build` + 模拟器 UI 验证（`arkts_check` 静态检查辅助）
 **Target Platform**: HarmonyOS（手机 / 模拟器）
-**Project Type**: 已有鸿蒙应用（MovieClaw 客户端）
+**Project Type**: 已有鸿蒙应用（Amby 客户端）
 **Performance Goals**: 任意时刻至多 1 个活跃播放引擎实例；旋转屏幕播放位置保持 ±2s
 **Constraints**: 不得改变现有视觉布局与既有功能行为（spec FR-009）；精准修改，不动无关代码
 **Scale/Scope**: 涉及 5 个源文件：`PlayerPage.ets`（5299 行）、`ReelsPage.ets`（1420 行）、`PlayerPrefs.ets`、`PlaybackSection.ets`，可能微调 `MpvPlayer.ets`（无计划变更，仅在需要时）

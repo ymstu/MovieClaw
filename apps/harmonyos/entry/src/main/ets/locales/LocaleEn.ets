@@ -83,7 +83,7 @@ export class LocaleEn {
   "settings.classic_tabs_hint": "On = full-width docked bar; Off = floating capsule (default)",
   "settings.icon": "App Icon",
   "settings.icon_hint": "Choose in-app icon style (26 designs)",
-  "settings.about": "About MovieClaw",
+  "settings.about": "About Amby",
   "settings.about_hint": "Version and open-source licenses",
   "offline.title": "Downloads",
   "offline.smart_title": "Smart Binge Cache",

@@ -8,7 +8,7 @@
     "workerRequired": "Zugangsdaten eines Transkodier-Workers sind erforderlich. Schließe die Kopplung in der Worker-App ab.",
     "adminRequired": "Administratorrechte sind erforderlich",
     "interactiveRequired": "Führe diese Aktion im Web oder in der App aus. Zugangsdaten von Kommandozeile und Transcoder können sie nicht ausführen.",
-    "credentialInteractive": "Melde dich im Web oder in der App als Administrator bei MovieClaw an, um Zugangsdaten auszustellen.",
+    "credentialInteractive": "Melde dich im Web oder in der App als Administrator bei Amby an, um Zugangsdaten auszustellen.",
     "searchPermission": "Bitte deinen Administrator, die Tracker-Suche für dein Konto freizuschalten",
     "subscriptionPermission": "Bitte deinen Administrator, Abos für dein Konto freizuschalten",
     "downloadPermission": "Bitte deinen Administrator, Ein-Klick-Downloads für dein Konto freizuschalten",
@@ -48,10 +48,10 @@
   },
   "downloadPath": {
     "visible": "Sichtbar; das Verzeichnis enthält Dateien",
-    "empty": "Das Verzeichnis existiert, ist aber komplett leer. Meist hat das Einhängen beim Start des Containers nicht gegriffen (Docker legt in diesem Fall ein leeres Verzeichnis an, sodass die Konfiguration unauffällig wirkt). Ein Neustart des MovieClaw-Containers behebt das in der Regel.",
+    "empty": "Das Verzeichnis existiert, ist aber komplett leer. Meist hat das Einhängen beim Start des Containers nicht gegriffen (Docker legt in diesem Fall ein leeres Verzeichnis an, sodass die Konfiguration unauffällig wirkt). Ein Neustart des Amby-Containers behebt das in der Regel.",
     "notDirectory": "Dieser Pfad existiert, ist aber eine Datei und kein Verzeichnis. Korrigiere die lokale Seite der Pfadzuordnung.",
-    "missing": "Dieses Verzeichnis existiert auf der MovieClaw-Seite nicht. Entweder ist das Download-Volume nicht in MovieClaw eingebunden oder die lokale Seite der Pfadzuordnung ist falsch.",
-    "unmapped": "Keine Pfadzuordnung deckt das vom Downloader gemeldete Verzeichnis ab. MovieClaw kann es keinem zugänglichen Speicherort zuordnen."
+    "missing": "Dieses Verzeichnis existiert auf der Amby-Seite nicht. Entweder ist das Download-Volume nicht in Amby eingebunden oder die lokale Seite der Pfadzuordnung ist falsch.",
+    "unmapped": "Keine Pfadzuordnung deckt das vom Downloader gemeldete Verzeichnis ab. Amby kann es keinem zugänglichen Speicherort zuordnen."
   },
   "playback": {
     "fileOrItemRequired": "Gib file_id oder media_item_id an",
@@ -487,7 +487,7 @@
     "keyIdInvalid": "key_id muss aus 11 base64url-Zeichen bestehen",
     "realtimeNoToken": "Echtzeit-Benachrichtigungen benötigen weder token noch key_id oder key",
     "keyInvalid": "key muss ein base64url-kodierter 32-Byte-Schlüssel sein",
-    "appSignInRequired": "Nur Apps können Push-Benachrichtigungen registrieren. Melde dich in der MovieClaw-App an.",
+    "appSignInRequired": "Nur Apps können Push-Benachrichtigungen registrieren. Melde dich in der Amby-App an.",
     "appOnly": "Nur Apps können Push-Benachrichtigungen registrieren",
     "deviceMissing": "Dieses Gerät existiert nicht oder wurde widerrufen",
     "realtimeUnavailable": "Dieses Gerät unterstützt keine Echtzeit-Benachrichtigungen",
@@ -497,7 +497,7 @@
     "testThrottled": "Es wurde gerade erst eine Testbenachrichtigung gesendet. Warte ein paar Sekunden und versuche es erneut.",
     "relayAlreadyAdded": "Dieses Relay wurde bereits hinzugefügt",
     "relayMissing": "Dieses Relay existiert nicht",
-    "relayTokenRequired": "Dieses Relay erfordert ein Token. Führe auf dem Relay movieclaw-push token create --name NAME aus, um eins zu erstellen.",
+    "relayTokenRequired": "Dieses Relay erfordert ein Token. Führe auf dem Relay amby-push token create --name NAME aus, um eins zu erstellen.",
     "relayTokenRejected": "Das Relay hat dieses Token abgelehnt. Prüfe, ob es vollständig kopiert wurde und nicht widerrufen ist.",
     "relayAddressInUse": "Diese Adresse wird bereits von einem anderen Relay verwendet",
     "mediaMissing": "Dieser Titel existiert nicht",
@@ -701,7 +701,7 @@
   },
   "webhook": {
     "endpointMissing": "Webhook-Endpunkt {id} existiert nicht",
-    "signatureUnavailable": "Nur Endpunkte mit dem movieclaw-Protokoll besitzen einen Signaturschlüssel",
+    "signatureUnavailable": "Nur Endpunkte mit dem amby-Protokoll besitzen einen Signaturschlüssel",
     "eventsUnknown": "Unbekannte abonnierte Ereignisse: {events}",
     "jellyfinEventsUnsupported": "Für diese Ereignisse gibt es kein Jellyfin-Pendant; ein Endpunkt im Jellyfin-Format kann sie nicht abonnieren: {events}"
   },
@@ -834,7 +834,7 @@
   "downloaderInput": {
     "mappingAbsolute": "Beide Seiten einer Pfadzuordnung müssen absolute Pfade sein, die mit / beginnen",
     "urlScheme": "Die Adresse des Downloaders muss mit http:// oder https:// beginnen",
-    "mappingLocalDuplicate": "In Pfadzuordnungen darf kein MovieClaw-Pfad doppelt vorkommen",
+    "mappingLocalDuplicate": "In Pfadzuordnungen darf kein Amby-Pfad doppelt vorkommen",
     "mappingRemoteDuplicate": "In Pfadzuordnungen darf kein Downloader-Pfad doppelt vorkommen",
     "savePathAbsolute": "Das Speicherverzeichnis muss ein absoluter Pfad sein, der mit / beginnt",
     "autoRouteIdentity": "Für den intelligenten Import sind Medientyp, TMDB-ID und Titel erforderlich",
@@ -885,7 +885,7 @@
   "cloud": {
     "notFound": "Cloud-Datei nicht gefunden",
     "magnetRequired": "Magnet-Link fehlt",
-    "notReady": "Diese Cloud-Ressource ist noch nicht bereit. Bitte zuerst einmal in MovieClaw abspielen.",
+    "notReady": "Diese Cloud-Ressource ist noch nicht bereit. Bitte zuerst einmal in Amby abspielen.",
     "accountRequired": "Bitte zuerst ein verfügbares Quark-Konto auswählen",
     "invalidSelection": "Bitte eine Datei zum Herunterladen auswählen",
     "importFailed": "Cloud-Import fehlgeschlagen: {reason}",

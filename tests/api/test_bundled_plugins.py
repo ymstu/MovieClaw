@@ -25,13 +25,13 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins import bundled
+from amby_api.core.config import get_settings
+from amby_api.plugins import bundled
 
 #: 随带插件包能 import 的第三方库（SDK 承诺提供的运行环境）
 ALLOWED = {
-    "movieclaw_sdk",
-    "movieclaw_kernel",
+    "amby_sdk",
+    "amby_kernel",
     "httpx",
     "cryptography",
     "pydantic",
@@ -73,12 +73,12 @@ def test_bundled_packages_only_depend_on_the_sdk(package) -> None:
 
 @pytest.mark.parametrize("package", list(bundled.bundled().values()), ids=lambda p: p.id)
 def test_bundled_packages_pass_package_validation(package) -> None:
-    from movieclaw_api.plugins import packages as pkg
+    from amby_api.plugins import packages as pkg
 
     manifest, _archive = pkg.read_archive(pack(package.path))
     assert manifest.plugin.id == package.id
     # 内置条目与本地插件以外的 id 都可以被插件包占用：随带插件包的 id 本来就要能被替换
-    from movieclaw_api.services.plugin_packages import _operations
+    from amby_api.services.plugin_packages import _operations
 
     # 申请的宿主操作要在操作目录里（预探插件要列待探、探一个文件）
     pkg.check_compat(manifest, reserved=set(), operations=_operations())
@@ -150,12 +150,12 @@ def ilink():
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    from movieclaw_api.services import channel_agent
+    from amby_api.services import channel_agent
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'b.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
 
@@ -168,9 +168,9 @@ def env(tmp_path, monkeypatch):
 
 
 def make_client() -> TestClient:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     get_settings.cache_clear()
     app = create_app()
@@ -202,9 +202,9 @@ def inbound(fake: FakeILink, text: str, seq: int) -> None:
 
 
 def test_weixin_package_replaces_the_bundled_one_and_uninstall_restores_it(env, ilink) -> None:
-    from movieclaw_api.services.channel_hub import get_hub
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_api.services.channel_hub import get_hub
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     fake, gateway = ilink
     with make_client() as client:
@@ -287,7 +287,7 @@ def test_weixin_package_replaces_the_bundled_one_and_uninstall_restores_it(env, 
 def provided(client) -> set[str]:
     """随带插件包提供的东西：消息通道 id、下载器类型值（包目录名与它们一致），或后台任务类型
     （任务类型前缀即插件 id，换成包目录名的写法）。"""
-    from movieclaw_sdk.jobs import JOB_HANDLERS
+    from amby_sdk.jobs import JOB_HANDLERS
 
     channels = client.get("/api/v1/channels").json()["data"]["channels"]
     types = client.get("/api/v1/downloaders/types").json()["data"]
@@ -338,12 +338,12 @@ def test_legacy_id_replacement_package_still_replaces_the_renamed_bundled_one(
     """改名前装上的替换包（id 是旧的 channel.telegram，代码里写死了）照样顶替改名后的随带版本。"""
     import shutil
 
-    from movieclaw_api.plugins import packages as pkg
+    from amby_api.plugins import packages as pkg
 
     package = bundled.bundled()["telegram-channel"]
     legacy = tmp_path / "legacy-telegram"
     shutil.copytree(package.path, legacy, ignore=shutil.ignore_patterns("__pycache__"))
-    for path in [legacy / "movieclaw-plugin.toml", *legacy.rglob("*.py")]:
+    for path in [legacy / "amby-plugin.toml", *legacy.rglob("*.py")]:
         path.write_text(
             path.read_text("utf-8").replace('"telegram-channel"', '"channel.telegram"'), "utf-8"
         )
@@ -385,12 +385,12 @@ def test_rows_under_old_bundled_ids_move_to_the_new_ids(env) -> None:
     """改名前留下的待处理事项、插件数据、消费进度，启动时跟到新 id 上。"""
     from sqlalchemy import text
 
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     with make_client() as client:
 
         async def seed() -> None:
-            from movieclaw_db.models import PluginData, SystemNotice
+            from amby_db.models import PluginData, SystemNotice
 
             async with get_database().session() as session:
                 session.add(

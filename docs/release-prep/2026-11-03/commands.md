@@ -9,20 +9,20 @@ git fetch origin main
 SHA=$(git rev-parse origin/main)
 git show -s --oneline "$SHA"
 
-gh api repos/movieclaw/MovieClaw/git/refs -f ref="refs/tags/ios-v0.12.4" -f sha="$SHA"
+gh api repos/amby/Amby/git/refs -f ref="refs/tags/ios-v0.12.4" -f sha="$SHA"
 ```
 
 等 `ios-v0.12.4` 的 Release 已转正，再打服务器 tag：
 
 ```bash
-gh api repos/movieclaw/MovieClaw/git/refs -f ref="refs/tags/v0.47.1" -f sha="$SHA"
+gh api repos/amby/Amby/git/refs -f ref="refs/tags/v0.47.1" -f sha="$SHA"
 ```
 
 核对：
 
 ```bash
-gh release view v0.47.1 --repo movieclaw/MovieClaw --json tagName,isDraft,isLatest,name
-gh release view ios-v0.12.4 --repo movieclaw/MovieClaw --json isDraft,isLatest
+gh release view v0.47.1 --repo amby/Amby --json tagName,isDraft,isLatest,name
+gh release view ios-v0.12.4 --repo amby/Amby --json isDraft,isLatest
 ```
 
 预期：服务器 `isLatest=true`，iPhone `isLatest=false`，两个都 `isDraft=false`。

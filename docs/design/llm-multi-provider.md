@@ -13,7 +13,7 @@
 
 | 层 | 现状 | 本次改动 |
 |---|---|---|
-| `movieclaw_llm.LlmRouter` | 早已支持多实例：`实例名/模型id` 精确路由、裸 id 按目录归属、`default` 走默认实例 | 裸 id 命中多个实例时记一条中文日志 |
+| `amby_llm.LlmRouter` | 早已支持多实例：`实例名/模型id` 精确路由、裸 id 按目录归属、`default` 走默认实例 | 裸 id 命中多个实例时记一条中文日志 |
 | `llm_provider` 表 | 单例（全表至多一行） | 多行；加 `name`（唯一，路由键）。`default_model` 退化为连接测试模型（目录第一个，服务层自动填） |
 | AI 设定 | 无 | `LlmDefaultsSetting`（app_setting 的 `llm.defaults` 域）：`agent_model` / `subtitle_model` |
 | `/llm/*` 接口 | `GET/PUT/DELETE /llm/provider` | `/llm/providers` 列表 + 按 id 增删改 / verify；`GET/PUT /llm/defaults`；`GET /llm/models` |

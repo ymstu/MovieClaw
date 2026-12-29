@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-// Jellyfin transcode negotiation and URL contract (mirrors movieclaw_jellyfin.transcode).
+// Jellyfin transcode negotiation and URL contract (mirrors amby_jellyfin.transcode).
 
 const (
 	jfDefaultAudioCodecs        = "aac,eac3,ac3,mp3,opus"

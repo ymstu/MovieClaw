@@ -1,4 +1,4 @@
-"""用画面演职员表修正片尾（movieclaw_playback.credits）。
+"""用画面演职员表修正片尾（amby_playback.credits）。
 
 用合成的帧观测把本轮实片核对遇到的情况逐一固定下来：黑底演职员表（美剧 A）、
 压在剧情上的演职员表（美剧 C）、片尾后的出品公司标志、演职员表中间的黑场
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_playback import credits as C
+from amby_playback import credits as C
 
 DURATION = 3000.0
 

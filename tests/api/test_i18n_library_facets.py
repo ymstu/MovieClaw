@@ -9,7 +9,7 @@ client = auth.client
 
 
 def test_facets_and_relaxation_translate_without_changing_the_filter(client):
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     auth._bootstrap(client)
 
@@ -58,9 +58,9 @@ def test_facets_and_relaxation_translate_without_changing_the_filter(client):
 
 
 def test_builtin_collection_name_translates_and_custom_names_remain_original(client):
-    from movieclaw_api.services.library.collections import ensure_builtin_collections
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import Collection
+    from amby_api.services.library.collections import ensure_builtin_collections
+    from amby_db.engine import get_database
+    from amby_db.models import Collection
 
     auth._bootstrap(client)
 
@@ -101,9 +101,9 @@ def test_builtin_collection_name_translates_and_custom_names_remain_original(cli
 
 
 def test_facet_catalog_covers_dynamic_dimension_keys():
-    from movieclaw_api.i18n import messages
-    from movieclaw_api.i18n.media_labels import country_label
-    from movieclaw_api.services.library.items import _DIM_MESSAGE_KEYS
+    from amby_api.i18n import messages
+    from amby_api.i18n.media_labels import country_label
+    from amby_api.services.library.items import _DIM_MESSAGE_KEYS
 
     for locale in ("en", "zh-Hans"):
         assert set(_DIM_MESSAGE_KEYS.values()) <= messages(locale).keys()

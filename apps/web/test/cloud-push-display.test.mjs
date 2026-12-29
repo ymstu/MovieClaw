@@ -46,9 +46,9 @@ test("通道细节：地址 · 鉴权方式 · Bundle ID，缺的段不写", () 
     channelDetails({
       url: "https://push.home.example",
       auth_mode: "static",
-      topics: ["com.yi.movieclaw"],
+      topics: ["com.yi.amby"],
     }),
-    "https://push.home.example\u00a0· 令牌\u00a0· com.yi.movieclaw",
+    "https://push.home.example\u00a0· 令牌\u00a0· com.yi.amby",
   );
   assert.equal(
     channelDetails({ url: "http://192.168.1.2:8080", auth_mode: null, topics: [] }),
@@ -193,7 +193,7 @@ test("通知页：收不到的设备逐台一句，测试按钮说清发给几�
   );
   assert.ok(attentionLine({ device_name: "iPad", status: "no_channel", status_text: "" }).startsWith("iPad："));
   assert.equal(testTargetHint(2), "发给你的 2 台设备");
-  assert.equal(testTargetHint(0), "还没有能收到通知的设备：用 MovieClaw App 登录后会出现");
+  assert.equal(testTargetHint(0), "还没有能收到通知的设备：用 Amby App 登录后会出现");
   assert.equal(testTargetHint(2, 1), "发给你的 2 台设备和 1 个 IM 账号");
   assert.equal(testTargetHint(0, 1), "发给你的 1 个 IM 账号");
 });

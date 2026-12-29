@@ -1,7 +1,7 @@
 """Seed a disposable local database for Web/iPhone device acceptance.
 
 Run after starting an isolated API with DATABASE_URL pointing at this database:
-  python tests/e2e/seed_devices.py /tmp/movieclaw-device-summary/test.db
+  python tests/e2e/seed_devices.py /tmp/amby-device-summary/test.db
 Login: admin / device-test-pass. Never use this on a normal instance.
 """
 
@@ -20,14 +20,14 @@ from urllib.request import Request, urlopen
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.models.login_device import LoginDevice
+from amby_db.models.base import utcnow
+from amby_db.models.login_device import LoginDevice
 
 
 async def seed(path: Path) -> None:
-    if not str(path.resolve()).startswith("/tmp/movieclaw-device-summary/") and not str(
+    if not str(path.resolve()).startswith("/tmp/amby-device-summary/") and not str(
         path.resolve()
-    ).startswith("/private/tmp/movieclaw-device-summary/"):
+    ).startswith("/private/tmp/amby-device-summary/"):
         raise ValueError("Only the disposable device acceptance database is allowed")
     body = json.dumps({"username": "admin", "password": "device-test-pass"}).encode()
     request = Request(

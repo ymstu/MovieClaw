@@ -1,6 +1,6 @@
 /**
  * 播放失败之后下一步做什么（与 iOS App 的 `FailurePolicy` 同一套规则，
- * apps/apple/MovieClaw/Features/Player/PlaybackRouting.swift；设计见 docs/design/player-engine.md §3、
+ * apps/apple/Amby/Features/Player/PlaybackRouting.swift；设计见 docs/design/player-engine.md §3、
  * docs/design/web-player.md §6.3 的 2026-10-01 补记）。纯函数，表驱动单测在 test/player-failure-policy.test.mjs。
  *
  * 2026-10-01 之前网页的规则是「出问题就降档」：断线、取流报错、长时间缺粮都走降档回路，

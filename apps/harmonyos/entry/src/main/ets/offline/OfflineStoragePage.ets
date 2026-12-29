@@ -850,7 +850,7 @@ export struct OfflineCapacityCard {
           }
           .width('100%')
         } else {
-          Text(`MovieClaw 下载 ${OfflineDownloader.formatBytes(this.store.doneBytes)}`)
+          Text(`Amby 下载 ${OfflineDownloader.formatBytes(this.store.doneBytes)}`)
             .fontSize(13)
             .fontColor(Theme.textMuted)
         }

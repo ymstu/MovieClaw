@@ -1,6 +1,6 @@
 import Foundation
 
-/// 发现模块手写的接口里两端共用的部分（iPhone 的头像压缩上传留在 MovieClaw/Features/Discover/DiscoverAPI.swift）
+/// 发现模块手写的接口里两端共用的部分（iPhone 的头像压缩上传留在 Amby/Features/Discover/DiscoverAPI.swift）
 nonisolated extension APIClient {
     /// 上游（TMDB / 豆瓣）不可达时，取后端给的下一步提示（错误体 `details[0].hint`，
     /// 如「到「设置 → 网络」为 TMDB 配置代理或镜像地址…」），对应 Web `toErrorInfo`。

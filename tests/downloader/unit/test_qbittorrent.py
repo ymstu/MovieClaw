@@ -10,15 +10,15 @@ from types import SimpleNamespace
 import pytest
 import qbittorrentapi
 
-from movieclaw_downloader.exceptions import (
+from amby_downloader.exceptions import (
     DownloaderAuthError,
     DownloaderConnectError,
     DownloaderDeleteError,
     DownloaderSubmitError,
 )
-from movieclaw_downloader.models import DownloaderConfig, DownloaderType, DownloadRequest
-from movieclaw_downloader.torrent import compute_info_hash
-from movieclaw_plugins.qbittorrent.qbittorrent_downloader.client import QBittorrentDownloader
+from amby_downloader.models import DownloaderConfig, DownloaderType, DownloadRequest
+from amby_downloader.torrent import compute_info_hash
+from amby_plugins.qbittorrent.qbittorrent_downloader.client import QBittorrentDownloader
 
 TORRENT_BYTES = (
     b"d4:infod6:lengthi1024e4:name8:test.mkv12:piece lengthi16384e6:pieces20:"
@@ -264,7 +264,7 @@ class TestLimits:
 
     async def test_set_limits_roundtrip(self):
         """写入后读回：None 限速落成 0（不限），队列上限进 app 偏好。"""
-        from movieclaw_downloader.models import DownloaderLimits
+        from amby_downloader.models import DownloaderLimits
 
         fake = FakeQbtClient()
         downloader = make_downloader(fake)
@@ -290,7 +290,7 @@ class TestLimits:
     async def test_set_limits_skips_alt_speed_when_unchanged(self):
         """备用限速状态未变时不得调用 set_speed_limits_mode：
         qbittorrent-api 在 qB < 4.4.0 上此场景会误调不存在的端点返回 404。"""
-        from movieclaw_downloader.models import DownloaderLimits
+        from amby_downloader.models import DownloaderLimits
 
         fake = FakeQbtClient()
         fake._alt_mode = "0"
@@ -388,7 +388,7 @@ class TestSharedClient:
 
     @pytest.fixture(autouse=True)
     def _isolate_registry(self, monkeypatch):
-        from movieclaw_plugins.qbittorrent.qbittorrent_downloader import client as module
+        from amby_plugins.qbittorrent.qbittorrent_downloader import client as module
 
         monkeypatch.setattr(module, "_shared_clients", {})
         created: list[dict] = []
@@ -416,7 +416,7 @@ class TestSharedClient:
         assert len(self.created) == 1
 
     async def test_changed_credentials_replace_stale_client(self):
-        from movieclaw_plugins.qbittorrent.qbittorrent_downloader import client as module
+        from amby_plugins.qbittorrent.qbittorrent_downloader import client as module
 
         QBittorrentDownloader(CONFIG)._client()
         changed = DownloaderConfig(

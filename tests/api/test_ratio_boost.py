@@ -15,7 +15,7 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.services.ratio_boost import (
+from amby_api.services.ratio_boost import (
     _EMA_WINDOW_SECONDS,
     admission_headroom,
     apply_observation,
@@ -34,7 +34,7 @@ from movieclaw_api.services.ratio_boost import (
     stop_loss_reason,
     turnover_seconds,
 )
-from movieclaw_db.models import BoostTaskState, RatioBoostTask, SiteTorrent, TorrentSource
+from amby_db.models import BoostTaskState, RatioBoostTask, SiteTorrent, TorrentSource
 
 _NOW = datetime(2026, 8, 17, 12, 0, 0)
 _GIB = 1024**3
@@ -807,9 +807,9 @@ class TestHandOverIfClaimed:
 
 @pytest_asyncio.fixture
 async def db(tmp_path, monkeypatch):
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.migrations import run_migrations
+    from amby_api.core.config import get_settings
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.migrations import run_migrations
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'boost.db'}")
     get_settings.cache_clear()
@@ -836,8 +836,8 @@ class _FakeDownloader:
 @pytest.mark.asyncio
 async def test_reclaim_moves_data_and_hands_over(db) -> None:
     """「刷流先抢、订阅后到」的接管：迁目录 + 台账转出 + 标记 reclaimed。"""
-    from movieclaw_api.services.torrent_submit import _reclaim_boost_task
-    from movieclaw_downloader.models import SubmitResult
+    from amby_api.services.torrent_submit import _reclaim_boost_task
+    from amby_downloader.models import SubmitResult
 
     # downloader_id 置空：测试库没有下载器配置行，接管逻辑也不依赖它
     task = _task(downloader_id=None)
@@ -863,8 +863,8 @@ async def test_reclaim_moves_data_and_hands_over(db) -> None:
 @pytest.mark.asyncio
 async def test_reclaim_leaves_user_torrents_alone(db) -> None:
     """已存在的任务不是刷流的（用户自己加的）：不迁目录、不标 reclaimed。"""
-    from movieclaw_api.services.torrent_submit import _reclaim_boost_task
-    from movieclaw_downloader.models import SubmitResult
+    from amby_api.services.torrent_submit import _reclaim_boost_task
+    from amby_downloader.models import SubmitResult
 
     async with db.session() as session:
         fake = _FakeDownloader()
@@ -882,8 +882,8 @@ async def test_reclaim_leaves_user_torrents_alone(db) -> None:
 @pytest.mark.asyncio
 async def test_reclaim_move_failure_keeps_boost_ownership(db) -> None:
     """迁移失败不接管：台账保持 active（由认领转出兜底），提交结果原样返回。"""
-    from movieclaw_api.services.torrent_submit import _reclaim_boost_task
-    from movieclaw_downloader.models import SubmitResult
+    from amby_api.services.torrent_submit import _reclaim_boost_task
+    from amby_downloader.models import SubmitResult
 
     task = _task(downloader_id=None)
     async with db.session() as session:
@@ -906,12 +906,12 @@ async def test_reclaim_move_failure_keeps_boost_ownership(db) -> None:
 @pytest.mark.asyncio
 async def test_hourly_buckets_accumulate_and_windows_aggregate(db) -> None:
     """同一小时内多个 tick 累进同一桶；窗口聚合给出上传量与平均在池体积。"""
-    from movieclaw_api.services.ratio_boost import (
+    from amby_api.services.ratio_boost import (
         _record_stats,
         _SiteTickObs,
         collect_boost_stats,
     )
-    from movieclaw_db.models import AuthType, RatioBoostStat, SiteCredential, utcnow
+    from amby_db.models import AuthType, RatioBoostStat, SiteCredential, utcnow
 
     now = utcnow()
     async with db.session() as session:
@@ -959,8 +959,8 @@ async def test_hourly_buckets_accumulate_and_windows_aggregate(db) -> None:
 async def test_task_samples_upsert_within_hour(db) -> None:
     """每任务小时采样：同一小时后写覆盖先写（行值 = 该小时最后一次观测的
     累计量），跨小时另起新桶——相邻桶差分即得产出曲线。"""
-    from movieclaw_api.services.ratio_boost import _record_task_samples
-    from movieclaw_db.models import RatioBoostTaskSample, utcnow
+    from amby_api.services.ratio_boost import _record_task_samples
+    from amby_db.models import RatioBoostTaskSample, utcnow
 
     now = utcnow().replace(minute=10)
     # downloader_id 置空：测试库没有下载器配置行，采样逻辑也不依赖它
@@ -1005,8 +1005,8 @@ async def test_task_samples_upsert_within_hour(db) -> None:
 async def test_swarm_samples_capture_fresh_torrents(db) -> None:
     """候选控制组采样：发布 48h 内且观测到 S/L 的种子入小时桶（无论刷流
     收不收），同一小时覆盖不重复；旧种/无 S/L 观测的不采。"""
-    from movieclaw_db.models import SiteTorrentSwarmSample, utcnow
-    from movieclaw_db.repositories.torrent_repo import (
+    from amby_db.models import SiteTorrentSwarmSample, utcnow
+    from amby_db.repositories.torrent_repo import (
         TorrentObservation,
         TorrentRepository,
     )
@@ -1051,8 +1051,8 @@ async def test_swarm_samples_capture_fresh_torrents(db) -> None:
 @pytest.mark.asyncio
 async def test_stat_windows_exclude_old_buckets(db) -> None:
     """8 天前的桶不进 7 天窗口；昨天的桶进 7 天窗口但不进 24 小时窗口。"""
-    from movieclaw_api.services.ratio_boost import collect_boost_stats
-    from movieclaw_db.models import AuthType, RatioBoostStat, SiteCredential, utcnow
+    from amby_api.services.ratio_boost import collect_boost_stats
+    from amby_db.models import AuthType, RatioBoostStat, SiteCredential, utcnow
 
     now = utcnow()
     async with db.session() as session:
@@ -1111,8 +1111,8 @@ class _FakePool:
 
 async def _seed_pool(db, *tasks: RatioBoostTask, boost_enabled: bool = False) -> int:
     """建一台下载器与 demo 站点配置（保留期 3 天），写入任务；返回下载器 id。"""
-    from movieclaw_db.models import DownloaderClient
-    from movieclaw_db.models.site_credential import AuthType, SiteCredential
+    from amby_db.models import DownloaderClient
+    from amby_db.models.site_credential import AuthType, SiteCredential
 
     async with db.session() as session:
         downloader = DownloaderClient(name="qb", client_type="qbittorrent", url="http://x")
@@ -1162,7 +1162,7 @@ class TestProtectedUntil:
 @pytest.mark.asyncio
 async def test_cleanup_deletes_due_and_schedules_protected(db) -> None:
     """已过保留期 / 没下完的立即连数据删；保留期内的只标记；别的站点不碰。"""
-    from movieclaw_api.services.ratio_boost import cleanup_boost_pool
+    from amby_api.services.ratio_boost import cleanup_boost_pool
 
     due = _task(info_hash=_hash(1), torrent_id="1", created_at=_NOW - timedelta(days=5))
     fresh = _task(info_hash=_hash(2), torrent_id="2", created_at=_NOW - timedelta(hours=10))
@@ -1192,7 +1192,7 @@ async def test_cleanup_deletes_due_and_schedules_protected(db) -> None:
 
 @pytest.mark.asyncio
 async def test_cleanup_force_deletes_protected_too(db) -> None:
-    from movieclaw_api.services.ratio_boost import cleanup_boost_pool
+    from amby_api.services.ratio_boost import cleanup_boost_pool
 
     fresh = _task(info_hash=_hash(5), created_at=_NOW - timedelta(hours=10))
     await _seed_pool(db, fresh)
@@ -1209,7 +1209,7 @@ async def test_cleanup_force_deletes_protected_too(db) -> None:
 @pytest.mark.asyncio
 async def test_cleanup_failure_is_marked_for_retry(db) -> None:
     """下载器不可达：不能记成已删（预算账会虚假平衡），记下清理请求等下一轮巡检。"""
-    from movieclaw_api.services.ratio_boost import cleanup_boost_pool
+    from amby_api.services.ratio_boost import cleanup_boost_pool
 
     due = _task(info_hash=_hash(6), created_at=_NOW - timedelta(days=5))
     await _seed_pool(db, due)
@@ -1231,7 +1231,7 @@ async def test_cleanup_failure_is_marked_for_retry(db) -> None:
 async def test_tick_deletes_scheduled_once_hold_expires(db) -> None:
     """巡检兑现清理请求：到点的删、没到点的继续等，不论站点刷流开没开；
     站点配置已删时按请求时算好的到期时刻删（不能因保留天数丢失而误判）。"""
-    from movieclaw_api.services.ratio_boost import _process_cleanup_requests
+    from amby_api.services.ratio_boost import _process_cleanup_requests
 
     expired = _task(
         info_hash=_hash(7),
@@ -1269,7 +1269,7 @@ async def test_tick_deletes_scheduled_once_hold_expires(db) -> None:
 
 @pytest.mark.asyncio
 async def test_pool_overview_counts_by_site(db) -> None:
-    from movieclaw_api.services.ratio_boost import boost_pool_overview
+    from amby_api.services.ratio_boost import boost_pool_overview
 
     due = _task(info_hash=_hash(10), torrent_id="10", created_at=_NOW - timedelta(days=5))
     fresh = _task(
@@ -1293,9 +1293,9 @@ async def test_pool_overview_counts_by_site(db) -> None:
 @pytest.mark.asyncio
 async def test_service_cleanup_turns_boost_off_first(db) -> None:
     """默认先关刷流：不关的话引擎几分钟内就会重新拉新种，清了等于白清。"""
-    from movieclaw_api.services.site_config import SiteConfigService
-    from movieclaw_db.models.base import utcnow
-    from movieclaw_db.models.site_credential import SiteCredential
+    from amby_api.services.site_config import SiteConfigService
+    from amby_db.models.base import utcnow
+    from amby_db.models.site_credential import SiteCredential
 
     # 服务层用真实时钟：入池 1 小时，保留期内只标记，不会去连下载器
     fresh = _task(info_hash=_hash(12), created_at=utcnow() - timedelta(hours=1))
@@ -1313,7 +1313,7 @@ async def test_service_cleanup_turns_boost_off_first(db) -> None:
 @pytest.mark.asyncio
 async def test_site_delete_keeps_tasks_scheduled_for_cleanup(db) -> None:
     """删站点配置只放生未请求清理的任务；已请求清理的留在台账等到期删除。"""
-    from movieclaw_api.services.ratio_boost import release_site_tasks
+    from amby_api.services.ratio_boost import release_site_tasks
 
     keep = _task(info_hash=_hash(13), torrent_id="13")
     scheduled = _task(info_hash=_hash(14), torrent_id="14", cleanup_after=_NOW)
@@ -1334,8 +1334,8 @@ async def test_site_delete_keeps_tasks_scheduled_for_cleanup(db) -> None:
 async def _seed_downloaders_and_site(db, *, boost_downloader: str | None) -> dict[str, int]:
     """建默认下载器 main 与刷流机 seedbox（均可用）、一个开着刷流的 demo 站点；
     boost_downloader 为站点选定的下载器名（None=未选定）。返回 {名称: id}。"""
-    from movieclaw_db.models import DownloaderClient
-    from movieclaw_db.models.site_credential import AuthType, ConfigStatus, SiteCredential
+    from amby_db.models import DownloaderClient
+    from amby_db.models.site_credential import AuthType, ConfigStatus, SiteCredential
 
     async with db.session() as session:
         rows = {
@@ -1364,8 +1364,8 @@ async def _seed_downloaders_and_site(db, *, boost_downloader: str | None) -> dic
 
 
 async def _resolve_boost_downloader(db) -> int | None:
-    from movieclaw_api.services.ratio_boost import _boost_downloader
-    from movieclaw_db.models.site_credential import SiteCredential
+    from amby_api.services.ratio_boost import _boost_downloader
+    from amby_db.models.site_credential import SiteCredential
 
     async with db.session() as session:
         cred = (await session.execute(select(SiteCredential))).scalars().one()
@@ -1389,8 +1389,8 @@ async def test_boost_downloader_uses_site_choice(db) -> None:
 @pytest.mark.asyncio
 async def test_boost_downloader_unavailable_never_falls_back_to_default(db) -> None:
     """选定那台连接失败/停用时暂停准入，绝不改投默认下载器（隔离是选它的初衷）。"""
-    from movieclaw_db.models import DownloaderClient
-    from movieclaw_db.models.site_credential import ConfigStatus
+    from amby_db.models import DownloaderClient
+    from amby_db.models.site_credential import ConfigStatus
 
     ids = await _seed_downloaders_and_site(db, boost_downloader="seedbox")
     async with db.session() as session:
@@ -1410,8 +1410,8 @@ async def test_boost_downloader_unavailable_never_falls_back_to_default(db) -> N
 @pytest.mark.asyncio
 async def test_deleting_boost_downloader_turns_site_boost_off(db) -> None:
     """删除站点选定的刷流下载器：该站刷流关闭，不改投默认下载器（隔离不被悄悄破坏）。"""
-    from movieclaw_api.services.downloader_config import DownloaderConfigService
-    from movieclaw_db.models.site_credential import SiteCredential
+    from amby_api.services.downloader_config import DownloaderConfigService
+    from amby_db.models.site_credential import SiteCredential
 
     ids = await _seed_downloaders_and_site(db, boost_downloader="seedbox")
     async with db.session() as session:
@@ -1426,8 +1426,8 @@ async def test_deleting_boost_downloader_turns_site_boost_off(db) -> None:
 @pytest.mark.asyncio
 async def test_deleting_other_downloader_leaves_boost_alone(db) -> None:
     """删的不是刷流下载器：站点刷流不受影响。"""
-    from movieclaw_api.services.downloader_config import DownloaderConfigService
-    from movieclaw_db.models.site_credential import SiteCredential
+    from amby_api.services.downloader_config import DownloaderConfigService
+    from amby_db.models.site_credential import SiteCredential
 
     ids = await _seed_downloaders_and_site(db, boost_downloader="seedbox")
     async with db.session() as session:
@@ -1442,9 +1442,9 @@ async def test_deleting_other_downloader_leaves_boost_alone(db) -> None:
 @pytest.mark.asyncio
 async def test_set_ratio_boost_validates_and_keeps_downloader(db) -> None:
     """开启时选定下载器；不存在/已停用的拒绝；不传则保持原选择。"""
-    from movieclaw_api.exceptions import BadRequestException
-    from movieclaw_api.services.site_config import SiteConfigService
-    from movieclaw_db.models import DownloaderClient
+    from amby_api.exceptions import BadRequestException
+    from amby_api.services.site_config import SiteConfigService
+    from amby_db.models import DownloaderClient
 
     ids = await _seed_downloaders_and_site(db, boost_downloader=None)
     async with db.session() as session:

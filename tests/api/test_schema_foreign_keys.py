@@ -15,9 +15,9 @@ import sqlite3
 from alembic import command
 from sqlmodel import SQLModel
 
-import movieclaw_db.models  # noqa: F401 -- 注册全部表到 SQLModel.metadata
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+import amby_db.models  # noqa: F401 -- 注册全部表到 SQLModel.metadata
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 
 def test_migrated_schema_has_every_model_foreign_key(tmp_path, monkeypatch) -> None:

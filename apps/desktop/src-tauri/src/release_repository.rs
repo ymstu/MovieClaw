@@ -12,10 +12,10 @@ mod tests {
 
     #[test]
     fn release_channel_accepts_explicit_github_owner_and_repository() {
-        for value in ["movieclaw/MovieClaw", "community-owner/MovieClaw-Windows", "owner/repo_name.git"] {
+        for value in ["amby/Amby", "community-owner/Amby-Windows", "owner/repo_name.git"] {
             assert!(valid_repository(value), "{value}");
         }
-        for value in ["", "MovieClaw", "/repo", "owner/", "-owner/repo", "owner-/repo",
+        for value in ["", "Amby", "/repo", "owner/", "-owner/repo", "owner-/repo",
             "owner/../repo", "owner/..", "owner/.", "owner/repo?token=x", "https://github.com/owner/repo", "owner/repo\n"] {
             assert!(!valid_repository(value), "{value}");
         }

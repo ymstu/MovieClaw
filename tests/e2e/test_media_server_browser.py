@@ -21,8 +21,8 @@ search_provider = drives.search_provider
 PLUGIN = """
 from pydantic import BaseModel, Field, SecretStr
 
-from movieclaw_sdk import plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS, AccountInfo, Capabilities, DirectLink, DriveBackend, Login, LoginResult,
     RemoteDir, RemoteFile, RemoteTree,
 )

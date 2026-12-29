@@ -16,7 +16,7 @@ interface WelcomeQuote {
   year: number;
 }
 
-function movieclawQuotes(): WelcomeQuote[] {
+function ambyQuotes(): WelcomeQuote[] {
   return [
     { line: '毕竟，明天又是新的一天。', original: 'After all, tomorrow is another day.', film: '乱世佳人', year: 1939 },
     { line: '我会给他一个无法拒绝的条件。', original: "I'm gonna make him an offer he can't refuse.", film: '教父', year: 1972 },
@@ -66,7 +66,7 @@ export struct WelcomePage {
   prefillUsername: string = '';
 
   @State private showForm: boolean = false;
-  @State private quotes: WelcomeQuote[] = movieclawQuotes();
+  @State private quotes: WelcomeQuote[] = ambyQuotes();
   @State private quoteIndex: number = 0;
   @State private addressInput: string = '';
   @State private usernameInput: string = '';
@@ -205,7 +205,7 @@ export struct WelcomePage {
         .width('100%')
         .layoutWeight(1)
 
-        // 页脚：品牌联合声明（MovieClaw × AI × 鸿蒙 携手），复用全局 AppFooter
+        // 页脚：品牌联合声明（Amby × AI × 鸿蒙 携手），复用全局 AppFooter
         AppFooter({ topSpace: 24 })
       }
       .width('100%')
@@ -218,7 +218,7 @@ export struct WelcomePage {
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
-  /** 片名：MovieClaw（Claw 斜体）+ 一道细线 + 副题 */
+  /** 片名：Amby（Claw 斜体）+ 一道细线 + 副题 */
   @Builder
   Masthead() {
     Column({ space: 14 }) {

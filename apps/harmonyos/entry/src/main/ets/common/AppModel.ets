@@ -3,7 +3,7 @@ import { util } from '@kit.ArkTS';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { Context } from '@kit.AbilityKit';
 import { ApiClient, ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   AccountView,
   BootstrapStatus,
@@ -23,17 +23,17 @@ import { ImageDiskCache } from './ImageDiskCache';
 /** 偏好存储键。集中定义避免散落的字符串拼错。 */
 class SessionKeys {
   /** 安装标识：同一台设备重新登录时替换旧凭证 */
-  static readonly installationId: string = 'movieclaw.installation_id';
+  static readonly installationId: string = 'amby.installation_id';
   /** 会话快照 JSON：冷启动先渲染它，/auth/me 校验通过后刷新 */
-  static readonly sessionJson: string = 'movieclaw.session_json';
+  static readonly sessionJson: string = 'amby.session_json';
   /** 上一次用的服务器 origin（`activate` 时写） */
-  static readonly lastServer: string = 'movieclaw.last_server';
+  static readonly lastServer: string = 'amby.last_server';
   /** 旧格式：单账号时代明文存的服务器地址（迁移用，迁完就删） */
-  static readonly legacyOrigin: string = 'movieclaw.origin';
+  static readonly legacyOrigin: string = 'amby.origin';
   /** 旧格式：单账号时代明文存的令牌（迁移用，迁完就删） */
-  static readonly legacyToken: string = 'movieclaw.token';
+  static readonly legacyToken: string = 'amby.token';
   /** 上一次切走的账号（双击头像页签据此切回来），形如 `{"origin":..,"username":..}` */
-  static readonly previousAccount: string = 'movieclaw.previous_account';
+  static readonly previousAccount: string = 'amby.previous_account';
 }
 
 /**
@@ -191,7 +191,7 @@ export class AppModel {
 
   @Trace session: SessionView | null = null;
   @Trace client: ApiClient | null = null;
-  @Trace api: MovieClawApi | null = null;
+  @Trace api: AmbyApi | null = null;
 
   private constructor() {
   }
@@ -206,7 +206,7 @@ export class AppModel {
 
   private async openStore(context: Context): Promise<void> {
     try {
-      this.store = await preferences.getPreferences(context, 'movieclaw_session');
+      this.store = await preferences.getPreferences(context, 'amby_session');
     } catch (error) {
       // 偏好读写失败不致命：内存态照常工作，重启后要重新登录
       this.store = null;
@@ -302,7 +302,7 @@ export class AppModel {
   }
 
   /**
-   * 旧格式迁移：单账号时代把 origin/token 明文存在偏好里（`movieclaw.origin` / `movieclaw.token`）。
+   * 旧格式迁移：单账号时代把 origin/token 明文存在偏好里（`amby.origin` / `amby.token`）。
    * 启动时若发现本机还没有新格式的记录、但旧键还在，就用旧令牌问一次服务器：
    * 认得就把账号补进关键资产与快照（用户无感升级），认不得就清掉旧键让他重新登录。
    */
@@ -314,7 +314,7 @@ export class AppModel {
     }
     const address: ServerAddress = ServerAddress.trusted(origin);
     try {
-      const session: SessionView = await new MovieClawApi(new ApiClient(origin, token, 5000)).authMe();
+      const session: SessionView = await new AmbyApi(new ApiClient(origin, token, 5000)).authMe();
       await TokenVault.save(token, origin, session.username);
       this.server = address;
       this.activate(address, session, token);
@@ -354,7 +354,7 @@ export class AppModel {
 
     const probeClient: ApiClient =
       new ApiClient(address.origin, savedToken.length > 0 ? savedToken : null, 5000);
-    const probeApi: MovieClawApi = new MovieClawApi(probeClient);
+    const probeApi: AmbyApi = new AmbyApi(probeClient);
     // 有已存令牌时直奔 /auth/me，省掉 healthCheck -> authBootstrapStatus 两次多余的串行 TLS 握手
     if (savedToken.length > 0) {
       try {
@@ -404,7 +404,7 @@ export class AppModel {
    * 401 由 `sessionExpired` 打回登录页；连不上时什么也不做（对应 iOS `revalidate`）。
    */
   async revalidate(): Promise<void> {
-    const api: MovieClawApi | null = this.api;
+    const api: AmbyApi | null = this.api;
     const current: SessionView | null = this.session;
     if (api === null || current === null) {
       return;
@@ -430,7 +430,7 @@ export class AppModel {
    */
   async signIn(rawOrigin: string, username: string, password: string): Promise<string> {
     const address: ServerAddress = ServerAddress.parse(rawOrigin);
-    const probeApi: MovieClawApi = new MovieClawApi(new ApiClient(address.origin, null));
+    const probeApi: AmbyApi = new AmbyApi(new ApiClient(address.origin, null));
     const health: HealthResponse = await probeApi.healthCheck();
     if (health.status !== 'ok') {
       throw new Error(`服务器状态异常：${health.status}`);
@@ -447,7 +447,7 @@ export class AppModel {
   /** 全新服务器：用欢迎页填的账号创建超级管理员并直接进入（对应 iOS `createAdmin`） */
   async createAdmin(rawOrigin: string, username: string, password: string): Promise<void> {
     const address: ServerAddress = ServerAddress.parse(rawOrigin);
-    const bootApi: MovieClawApi = new MovieClawApi(new ApiClient(address.origin, null));
+    const bootApi: AmbyApi = new AmbyApi(new ApiClient(address.origin, null));
     await bootApi.authBootstrapCreate({ username: username, password: password });
     await this.deviceLogin(address, username, password);
   }
@@ -460,7 +460,7 @@ export class AppModel {
    */
   private async deviceLogin(address: ServerAddress, username: string, password: string): Promise<void> {
     const installationId: string = await this.ensureInstallationId();
-    const bootApi: MovieClawApi = new MovieClawApi(new ApiClient(address.origin, null));
+    const bootApi: AmbyApi = new AmbyApi(new ApiClient(address.origin, null));
     const request: DeviceLoginRequest = {
       username: username,
       password: password,
@@ -499,7 +499,7 @@ export class AppModel {
       return;
     }
     const list: AccountView[] =
-      await new MovieClawApi(new ApiClient(address.origin, token)).authAccountsList();
+      await new AmbyApi(new ApiClient(address.origin, token)).authAccountsList();
     const next: SavedServer[] = SavedServers.replacingAccounts(this.savedServers, address, list);
     this.savedServers = next;
     await SavedServers.save(next);
@@ -515,7 +515,7 @@ export class AppModel {
       throw new Error('这台服务器上没有这个账号的登录，需要重新输密码');
     }
     try {
-      const session: SessionView = await new MovieClawApi(new ApiClient(address.origin, saved)).authMe();
+      const session: SessionView = await new AmbyApi(new ApiClient(address.origin, saved)).authMe();
       const changesServer: boolean = this.server === null || this.server.origin !== address.origin;
       this.pendingNotice = `已切换到「${session.nickname}」` + (changesServer ? ` · ${address.hostLabel}` : '');
       this.activate(address, session, saved);
@@ -678,7 +678,7 @@ export class AppModel {
         continue;
       }
       try {
-        const session: SessionView = await new MovieClawApi(new ApiClient(address.origin, saved)).authMe();
+        const session: SessionView = await new AmbyApi(new ApiClient(address.origin, saved)).authMe();
         this.activate(address, session, saved);
         return session;
       } catch (error) {
@@ -735,7 +735,7 @@ export class AppModel {
     this.server = address;
     this.token = token;
     this.client = new ApiClient(address.origin, token);
-    this.api = new MovieClawApi(this.client);
+    this.api = new AmbyApi(this.client);
     /*
      * 内外双地址选连：拉地址簿 → 探活选一个生效地址；路由切换时只换 origin
      * 重建客户端（令牌不变）。图片与流地址经 AppModel.origin() 自动跟随。
@@ -749,7 +749,7 @@ export class AppModel {
       }
       this.client = new ApiClient(origin, this.token);
       this.client.routeKind = kind;
-      this.api = new MovieClawApi(this.client);
+      this.api = new AmbyApi(this.client);
     };
     ServerRoutes.shared().configure(address.origin, this.api);
     this.session = session;
@@ -819,7 +819,7 @@ export class AppModel {
   /** 服务端注销这枚令牌（尽力而为，5 秒超时；对应 iOS `revokeDevice`） */
   private static async revokeDevice(origin: string, token: string): Promise<void> {
     try {
-      await new MovieClawApi(new ApiClient(origin, token)).authDevicesRevokeCurrent();
+      await new AmbyApi(new ApiClient(origin, token)).authDevicesRevokeCurrent();
     } catch (error) {
       // 连不上就算了：本机照样退干净
     }

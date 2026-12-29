@@ -1,4 +1,4 @@
-"""局域网自动发现（movieclaw_api.services.lan_discovery）。
+"""局域网自动发现（amby_api.services.lan_discovery）。
 
 重点场景：Docker 桥接部署下探测到的是容器内网 IP，此时应改用浏览器访问时
 学到的局域网地址或「外部访问地址」，而不是把 172.x 回给客户端。
@@ -12,9 +12,9 @@ import logging
 
 import pytest
 
-from movieclaw_api.services import lan_discovery
-from movieclaw_api.settings import AppServerSetting
-from movieclaw_api.settings.schemas import JellyfinCompatSetting
+from amby_api.services import lan_discovery
+from amby_api.settings import AppServerSetting
+from amby_api.settings.schemas import JellyfinCompatSetting
 
 
 class _FakeStore:
@@ -90,7 +90,7 @@ async def test_docker_bridge_prefers_learned_lan_origin(env):
 
 async def test_docker_bridge_falls_back_to_external_url(env, caplog):
     env(probe="172.17.0.3", external="http://192.168.1.10:3000/")
-    with caplog.at_level(logging.WARNING, logger="movieclaw_api.lan_discovery"):
+    with caplog.at_level(logging.WARNING, logger="amby_api.lan_discovery"):
         address = await lan_discovery._resolve_address("192.168.1.50", 3000, "")
     assert address == "http://192.168.1.10:3000"
     assert not caplog.records
@@ -98,7 +98,7 @@ async def test_docker_bridge_falls_back_to_external_url(env, caplog):
 
 async def test_docker_bridge_without_config_still_answers_with_warning(env, caplog):
     env(probe="172.17.0.3")
-    with caplog.at_level(logging.WARNING, logger="movieclaw_api.lan_discovery"):
+    with caplog.at_level(logging.WARNING, logger="amby_api.lan_discovery"):
         address = await lan_discovery._resolve_address("192.168.1.50", 3000, "")
     assert address == "http://172.17.0.3:3000"
     assert "外部访问地址" in caplog.text
@@ -126,16 +126,16 @@ async def test_jellyfin_reply_respects_compat_switch(env):
 # ---------------------------------------------------------------------------
 
 
-async def test_movieclaw_reply_lists_all_candidates(env):
+async def test_amby_reply_lists_all_candidates(env):
     env(
         probe="192.168.1.10",
         external="https://movie.example.com/",
         origins=["http://192.168.1.10:3000", "http://10.0.0.2:3300"],
         compat=JellyfinCompatSetting(enabled=False, server_id="abc", server_name="客厅 NAS"),
     )
-    reply = await lan_discovery.movieclaw_reply("192.168.1.50", 3000)
+    reply = await lan_discovery.amby_reply("192.168.1.50", 3000)
     assert reply == {
-        "type": "movieclaw.discovery",
+        "type": "amby.discovery",
         "version": 1,
         "instance_id": "abc",
         "name": "客厅 NAS",
@@ -154,18 +154,18 @@ async def test_movieclaw_reply_lists_all_candidates(env):
     }
 
 
-async def test_movieclaw_reply_leaves_out_container_address(env, caplog):
+async def test_amby_reply_leaves_out_container_address(env, caplog):
     """桥接、什么都没学到：地址列表为空（App 用来源 IP 自己拼），但仍应答并告警。"""
     env(probe="172.17.0.3")
-    with caplog.at_level(logging.WARNING, logger="movieclaw_api.lan_discovery"):
-        reply = await lan_discovery.movieclaw_reply("192.168.1.50", 3000)
+    with caplog.at_level(logging.WARNING, logger="amby_api.lan_discovery"):
+        reply = await lan_discovery.amby_reply("192.168.1.50", 3000)
     assert reply is not None and reply["addresses"] == []
     assert "外部访问地址" in caplog.text
 
 
-async def test_movieclaw_reply_skipped_when_unroutable(env):
+async def test_amby_reply_skipped_when_unroutable(env):
     env(probe=None)
-    assert await lan_discovery.movieclaw_reply("192.168.1.50", 3000) is None
+    assert await lan_discovery.amby_reply("192.168.1.50", 3000) is None
 
 
 # ---------------------------------------------------------------------------
@@ -238,9 +238,9 @@ async def test_udp_listener_answers_both_queries(env):
 
     client, _ = await loop.create_datagram_endpoint(_Client, remote_addr=("127.0.0.1", port))
     try:
-        client.sendto(b"who is MovieClawServer?")
+        client.sendto(b"who is AmbyServer?")
         mine = json.loads(await asyncio.wait_for(received.get(), 2))
-        assert mine["type"] == "movieclaw.discovery"
+        assert mine["type"] == "amby.discovery"
         assert mine["addresses"] == ["http://192.168.1.10:3000"]
         client.sendto(b"Who is JellyfinServer?")
         theirs = json.loads(await asyncio.wait_for(received.get(), 2))

@@ -6,7 +6,7 @@
 
 - 上一正式版：`v0.50.0` / `4afc18515964c89de8e38f71cdc77c40515710ed`。
 - 实测候选代码：`c2c1d7d29ef67f323da9ac9eacbe1d7fac525760`；后续若只补本目录文档，运行时代码相同。
-- 通过 `git archive v0.50.0` 将受版本管理的纯源码导出到独立临时目录；没有创建或重建 git worktree，没有切分支，没有复制 `.env` / 凭据。子进程导入路径已核对为导出目录，`movieclaw_api.__version__` 为 `0.50.0`。
+- 通过 `git archive v0.50.0` 将受版本管理的纯源码导出到独立临时目录；没有创建或重建 git worktree，没有切分支，没有复制 `.env` / 凭据。子进程导入路径已核对为导出目录，`amby_api.__version__` 为 `0.50.0`。
 - 两侧使用同一全新 Python 3.11.16 venv、仓库依赖、公开 NER 模型、相同 12 node IDs、`-n 4 --dist loadfile --timeout=180 --tb=short --show-capture=no`，各用独立临时数据目录。
 - 两侧逐项结果完全一致：**9 failed / 3 passed**。这 12 项没有发现候选代码相对正式版新增的确定性失败。
 - 原始全量使用共享 Python 3.14.6 环境，结果 **8823 passed / 12 failed / 20 skipped / 7 xfailed**。不能将新环境的十二项重验冒充全量重跑或全量通过。
@@ -42,9 +42,9 @@
 
 ## 原始证据位置
 
-技术会话的原始文件位于独立临时目录 `/private/tmp/movieclaw-release-20261118-a8LBTT/`：`python-full.log`、`baseline-failures.xml` / `.log`、`current-failures.xml` / `.log`、`python311-isolation.log`、`pr-ci-baseline.log`。原始服务日志含测试用签名 URL，不直接贴聊天或提交；公开交接只保留结果、测试名、Git blob 与必要错误类别。
+技术会话的原始文件位于独立临时目录 `/private/tmp/amby-release-20261118-a8LBTT/`：`python-full.log`、`baseline-failures.xml` / `.log`、`current-failures.xml` / `.log`、`python311-isolation.log`、`pr-ci-baseline.log`。原始服务日志含测试用签名 URL，不直接贴聊天或提交；公开交接只保留结果、测试名、Git blob 与必要错误类别。
 
-独立审查证据为 `/private/tmp/movieclaw-independent-audit-ueni545m/REPORT.md` 及其 `candidate-synthetic-jellyfin.log` / `baseline-synthetic-jellyfin.log`、`*-relay-listener-2.log`。审查未改发布工作树或生产代码；其额外受控输入诊断不能重写原始 12 项结果。
+独立审查证据为 `/private/tmp/amby-independent-audit-ueni545m/REPORT.md` 及其 `candidate-synthetic-jellyfin.log` / `baseline-synthetic-jellyfin.log`、`*-relay-listener-2.log`。审查未改发布工作树或生产代码；其额外受控输入诊断不能重写原始 12 项结果。
 
 ## 本 PR Linux CI 的实际结果与四条 error annotations
 

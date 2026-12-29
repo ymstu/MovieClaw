@@ -1,7 +1,7 @@
 # 局域网自动发现协议
 
-各端 App 首次连接时在局域网里找 MovieClaw 服务器。服务端实现在
-`src/movieclaw_api/services/lan_discovery.py`，监听 **UDP 7359**。
+各端 App 首次连接时在局域网里找 Amby 服务器。服务端实现在
+`src/amby_api/services/lan_discovery.py`，监听 **UDP 7359**。
 
 ## 为什么不用 mDNS / Bonjour
 
@@ -16,7 +16,7 @@ host 网络 / 裸机有用，而这两种部署下现有的 7359 单播本来就
 
 | 询问 | 谁应答 |
 |---|---|
-| `who is MovieClawServer?` | 自家协议。核心功能，不受「Jellyfin 兼容」开关影响 |
+| `who is AmbyServer?` | 自家协议。核心功能，不受「Jellyfin 兼容」开关影响 |
 | `who is JellyfinServer?` | Jellyfin 兼容，只在兼容开关打开时应答 |
 
 两条都发，是为了兼容 v0.40.0 及更早的服务器（只认 Jellyfin 的询问）。服务端按
@@ -29,16 +29,16 @@ host 网络 / 裸机有用，而这两种部署下现有的 7359 单播本来就
 
 ```json
 {
-  "type": "movieclaw.discovery",
+  "type": "amby.discovery",
   "version": 1,
   "instance_id": "9f2c…",
-  "name": "MovieClaw",
+  "name": "Amby",
   "server_version": "0.41.0",
   "addresses": ["http://192.168.1.10:3300", "https://movie.example.com"]
 }
 ```
 
-- `type` 固定为 `movieclaw.discovery`，客户端靠它区分自家应答与 Jellyfin 应答；
+- `type` 固定为 `amby.discovery`，客户端靠它区分自家应答与 Jellyfin 应答；
   `version` 是协议版本，加字段不升版本，客户端忽略不认识的字段。
 - `instance_id` 与 `GET /api/v1/health` 的 `instance_id` 是同一个值，可用来给同一台
   服务器的多条应答去重。

@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from movieclaw_api.services.library.sort_key import (
+from amby_api.services.library.sort_key import (
     INITIALS,
     title_initial,
     title_sort_key,

@@ -11,7 +11,7 @@ type RemovedRoute struct {
 // RemovedRoutes is the frozen list of endpoints removed with NER seed parsing,
 // local ASR subtitle generation, PP-OCR screen-text recognition, the legacy
 // Python/.mcplugin ecosystem, the AI/LLM/Agent/MCP/IM-channel features, and
-// MovieClaw Cloud (cloud connection + official push channel).
+// Amby Cloud (cloud connection + official push channel).
 // See docs/rewrite-go/contract-delta.md.
 var RemovedRoutes = []RemovedRoute{
 	{"GET", "/api/v1/app/plugins", "app.plugins.list"},
@@ -129,7 +129,7 @@ var RemovedRoutes = []RemovedRoute{
 	{"POST", "/api/v1/sessions", "session.start"},
 	{"POST", "/api/v1/sessions/{session_id}/stop", "session.stop"},
 	{"GET", "/api/v1/skills", "skills.list"},
-	// MovieClaw Cloud connection and official push channel removed.
+	// Amby Cloud connection and official push channel removed.
 	{"GET", "/api/v1/cloud", "cloud.status"},
 	{"POST", "/api/v1/cloud/disconnect", "cloud.disconnect"},
 	{"POST", "/api/v1/cloud/notices/{notice_id}/dismiss", "cloud.notices.dismiss"},
@@ -143,15 +143,15 @@ var RemovedRoutes = []RemovedRoute{
 // RemovedEnvVars are environment variables belonging to removed features. The
 // Go server never reads them.
 var RemovedEnvVars = []string{
-	"MOVIECLAW_OCR_DIR",
-	"MOVIECLAW_ASR_DIR",
-	"MOVIECLAW_VAD_DIR",
-	"MOVIECLAW_SUBTITLE_GEN_CACHE_DIR",
-	"MOVIECLAW_MODELS_DIR",
-	"MOVIECLAW_NER_DIR",
-	"MOVIECLAW_CLOUD_URL",
-	"MOVIECLAW_SAFE_MODE",
-	"MOVIECLAW_PLUGIN_UID",
+	"AMBY_OCR_DIR",
+	"AMBY_ASR_DIR",
+	"AMBY_VAD_DIR",
+	"AMBY_SUBTITLE_GEN_CACHE_DIR",
+	"AMBY_MODELS_DIR",
+	"AMBY_NER_DIR",
+	"AMBY_CLOUD_URL",
+	"AMBY_SAFE_MODE",
+	"AMBY_PLUGIN_UID",
 	"PLUGIN_CATALOG_URL",
 	"PLUGIN_CATALOG_ALLOW_UNSIGNED",
 }

@@ -123,7 +123,7 @@ def audit(package):
                 f"{executable.relative_to(package)} requires unbundled DLLs: {missing}"
             )
         inventory[str(executable.relative_to(package))] = dependencies
-    if "movieclaw-desktop.exe" not in inventory or not any(
+    if "amby-desktop.exe" not in inventory or not any(
         name.endswith("mpv.exe") for name in inventory
     ):
         raise ValueError("The package must include the application and mpv")

@@ -1,6 +1,6 @@
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { createEngine, initEngine, destroyEngine, command, setProperty, getProperty, tracks, MpvEvent } from 'libmovieclaw_mpv.so';
+import { createEngine, initEngine, destroyEngine, command, setProperty, getProperty, tracks, MpvEvent } from 'libamby_mpv.so';
 import { AUDIO_ONLY_SURFACE, EngineEvent, EngineFailure, EngineSource, EngineTrack, PlayerEngine, SubtitleStyle } from './PlayerEngine';
 
 interface NativeTrack {

@@ -221,7 +221,7 @@ test("队列：发成功的删掉，遇到失败就停，留到下次补发", as
   );
   assert.equal(sent, 1);
   assert.equal(calls, 2);
-  const rest = JSON.parse(storage.getItem("movieclaw.player.report-queue"));
+  const rest = JSON.parse(storage.getItem("amby.player.report-queue"));
   assert.deepEqual(rest.map((r) => r.payload.attempt_id), ["a-2"]);
 });
 
@@ -237,7 +237,7 @@ test("队列：同一编号只留最新一份；发送途中进队的新记录�
     2,
   );
   assert.equal(sent, 1);
-  const rest = JSON.parse(storage.getItem("movieclaw.player.report-queue"));
+  const rest = JSON.parse(storage.getItem("amby.player.report-queue"));
   assert.deepEqual(rest.map((r) => r.payload.attempt_id), ["a-2"]);
 });
 
@@ -248,8 +248,8 @@ test("异常退出：标记 30 秒没刷新才补报（别的标签页还在播�
   clearActive(storage, "a-2");
   assert.equal(recoverAbnormalExits(storage, ACTIVE_STALE_MS - 1), 0);
   assert.equal(recoverAbnormalExits(storage, ACTIVE_STALE_MS + 1), 1);
-  const queue = JSON.parse(storage.getItem("movieclaw.player.report-queue"));
+  const queue = JSON.parse(storage.getItem("amby.player.report-queue"));
   assert.equal(queue[0].payload.attempt_id, "a-1");
   assert.equal(queue[0].payload.outcome, "abnormal_exit");
-  assert.equal(storage.keys().some((k) => k.startsWith("movieclaw.player.active.")), false);
+  assert.equal(storage.keys().some((k) => k.startsWith("amby.player.active.")), false);
 });

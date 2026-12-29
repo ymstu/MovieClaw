@@ -114,7 +114,7 @@
   <p class="note">入口：设置 →「通知与集成」组 →「MCP 服务」，紧挨「模型接入」。仅管理员可见（成员无此分区，后端一律 403）。</p>
   <header class="h">
     <span class="icon-chip">🔌</span>
-    <div><h1>MCP 服务</h1><p class="sub">把 movieclaw 的能力开放给外部 AI 客户端，按需组合工具目录</p></div>
+    <div><h1>MCP 服务</h1><p class="sub">把 amby 的能力开放给外部 AI 客户端，按需组合工具目录</p></div>
   </header>
   <div class="hr"></div>
 
@@ -350,12 +350,12 @@
     <button data-t="t2">配置文件（Cursor 等）</button>
     <button data-t="t3">cURL 自检</button>
   </div>
-  <pre id="t1" class="snip">claude mcp add --transport http movieclaw \
+  <pre id="t1" class="snip">claude mcp add --transport http amby \
   https://movie.example.com/mcp/home-assistant \
   --header "Authorization: Bearer mcp_a1b2c3d4…"</pre>
   <pre id="t2" class="snip" hidden>{
   "mcpServers": {
-    "movieclaw": {
+    "amby": {
       "type": "http",
       "url": "https://movie.example.com/mcp/home-assistant",
       "headers": { "Authorization": "Bearer mcp_a1b2c3d4…" }

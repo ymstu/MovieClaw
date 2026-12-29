@@ -12,17 +12,17 @@ import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
 
-import movieclaw_api.api.routes.sites as sites_routes
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import ConflictException
-from movieclaw_api.services import SiteConfigService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models.site_credential import AuthType, ConfigStatus
-from movieclaw_db.repositories.cookie_repo import CookieRepository
-from movieclaw_db.repositories.credential_repo import CredentialRepository
-from movieclaw_db.repositories.profile_repo import ProfileRepository
-from movieclaw_tracker import load_all_sites
+import amby_api.api.routes.sites as sites_routes
+from amby_api.core.config import get_settings
+from amby_api.exceptions import ConflictException
+from amby_api.services import SiteConfigService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models.site_credential import AuthType, ConfigStatus
+from amby_db.repositories.cookie_repo import CookieRepository
+from amby_db.repositories.credential_repo import CredentialRepository
+from amby_db.repositories.profile_repo import ProfileRepository
+from amby_tracker import load_all_sites
 
 # 假验证成功时落库的资料快照（模拟真实 verify_site 拉到的 UserProfile）
 _FAKE_PROFILE = {
@@ -63,9 +63,9 @@ def client(tmp_path, monkeypatch):
     # 用假验证替换真实网络验证
     monkeypatch.setattr(sites_routes, "verify_site", _fake_verify_site)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 本文件只测站点配置业务，登录鉴权用依赖覆盖绕过（鉴权本身在 test_auth 覆盖）
@@ -436,8 +436,8 @@ def test_sync_stats_empty_before_any_sync(client: TestClient) -> None:
 
 def test_sync_stats_reports_counts_and_cursor(client: TestClient) -> None:
     """种子入库、游标回写后，端点应按站点返回计数与同步节奏。"""
-    from movieclaw_db.models.site_torrent import TorrentSource
-    from movieclaw_db.repositories.torrent_repo import (
+    from amby_db.models.site_torrent import TorrentSource
+    from amby_db.repositories.torrent_repo import (
         TorrentObservation,
         TorrentRepository,
     )
@@ -478,7 +478,7 @@ def test_sync_stats_reports_counts_and_cursor(client: TestClient) -> None:
 
 async def test_sync_stats_view_handles_count_without_cursor(db) -> None:
     """只有快照残留、游标缺失时（from_parts 的另一分支），视图应给出可用默认值。"""
-    from movieclaw_api.schemas.site import SiteSyncStatsView
+    from amby_api.schemas.site import SiteSyncStatsView
 
     view = SiteSyncStatsView.from_parts(5, None)
     assert view.torrent_count == 5
@@ -490,8 +490,8 @@ async def test_bulk_upsert_batches_existing_row_lookup(db) -> None:
     """批量同步只做批次级查询，不能随种子数逐条 SELECT 而拖死事件循环。"""
     from sqlalchemy import event
 
-    from movieclaw_db.models.site_torrent import TorrentSource
-    from movieclaw_db.repositories.torrent_repo import (
+    from amby_db.models.site_torrent import TorrentSource
+    from amby_db.repositories.torrent_repo import (
         TorrentObservation,
         TorrentRepository,
     )
@@ -542,7 +542,7 @@ async def test_torrent_sync_offloads_page_enrichment(monkeypatch) -> None:
     """整页 NER 扩充必须在线程池执行，不能阻塞 FastAPI 的健康检查。"""
     import threading
 
-    import movieclaw_api.services.torrent_sync as torrent_sync
+    import amby_api.services.torrent_sync as torrent_sync
 
     caller_thread = threading.get_ident()
     worker_threads: list[int] = []
@@ -567,8 +567,8 @@ async def test_torrent_sync_offloads_page_enrichment(monkeypatch) -> None:
 
 
 def test_friendly_error_categorizes_common_failures() -> None:
-    from movieclaw_api.services.verification import friendly_error
-    from movieclaw_tracker.exceptions import (
+    from amby_api.services.verification import friendly_error
+    from amby_tracker.exceptions import (
         TrackerAuthError,
         TrackerNetworkError,
         TrackerParseError,
@@ -591,7 +591,7 @@ def _http_status_error(code: int) -> httpx.HTTPStatusError:
 
 def test_friendly_error_distinguishes_status_codes() -> None:
     """5xx（含 Cloudflare 521）是站点故障，绝不能提示用户去检查凭据。"""
-    from movieclaw_api.services.verification import friendly_error
+    from amby_api.services.verification import friendly_error
 
     msg_521 = friendly_error(_http_status_error(521))
     assert "站点服务器暂时不可用" in msg_521
@@ -607,8 +607,8 @@ def test_friendly_error_distinguishes_status_codes() -> None:
 
 def test_transient_error_classification() -> None:
     """瞬时/非瞬时分流：决定同步失败时「退避重试」还是「作废会话重认证」。"""
-    from movieclaw_api.services.verification import is_transient_error
-    from movieclaw_tracker.exceptions import (
+    from amby_api.services.verification import is_transient_error
+    from amby_tracker.exceptions import (
         TrackerAuthError,
         TrackerNetworkError,
         TrackerParseError,
@@ -636,7 +636,7 @@ def test_transient_error_classification() -> None:
 
 def test_adapt_interval_backs_off_on_consecutive_failures() -> None:
     """失败退避：首次失败原速重试（可能只是抖动），连续失败指数放疏、封顶 MAX。"""
-    from movieclaw_api.services.torrent_sync import (
+    from amby_api.services.torrent_sync import (
         _MAX_INTERVAL,
         _adapt_interval,
     )
@@ -656,7 +656,7 @@ def test_adapt_interval_backs_off_on_consecutive_failures() -> None:
 def test_adapt_interval_pinned_for_boost_sites() -> None:
     """刷流站点钉在最快节奏：成功时无论冷热都回 MIN（抢免费新种拼发现速度）；
     失败退避不受钉住影响（对挂掉的站高频重试没有意义）。"""
-    from movieclaw_api.services.torrent_sync import _MIN_INTERVAL, _adapt_interval
+    from amby_api.services.torrent_sync import _MIN_INTERVAL, _adapt_interval
 
     kw = {"new_count": 0, "full_page": False, "pinned": True}
     # 冷站本会放疏到小时级，钉住后仍回 MIN
@@ -669,7 +669,7 @@ def test_adapt_interval_pinned_for_boost_sites() -> None:
 async def test_expire_cursor_marks_immediate_due(db) -> None:
     """开启刷流时游标标记立即到期：next_sync_at 置 NULL，下一个 tick 即同步；
     游标不存在时返回 False，不隐式建游标（t0 语义归 ensure_cursor）。"""
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
+    from amby_db.repositories.torrent_repo import TorrentRepository
 
     async with get_database().session() as session:
         repo = TorrentRepository(session)
@@ -690,7 +690,7 @@ async def test_expire_cursor_marks_immediate_due(db) -> None:
 
 async def test_cursor_tracks_failure_streak_and_last_success(db) -> None:
     """游标失败台账：失败不动 last_success_at、累计 consecutive_failures；成功双双复位。"""
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
+    from amby_db.repositories.torrent_repo import TorrentRepository
 
     async with get_database().session() as session:
         repo = TorrentRepository(session)
@@ -735,8 +735,8 @@ async def test_reverify_success_resets_sync_cursor(db, monkeypatch) -> None:
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    import movieclaw_api.services.verification as verification
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
+    import amby_api.services.verification as verification
+    from amby_db.repositories.torrent_repo import TorrentRepository
 
     await _make_active_with_failures(db, "mteam", failures=4)
 
@@ -801,7 +801,7 @@ async def _noop_invalidate(site_id: str) -> None:
 
 async def _make_active_with_failures(db, site_id: str, failures: int):
     """造一个 ACTIVE 站点并把游标预置为已连续失败 N 次，返回凭据快照。"""
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
+    from amby_db.repositories.torrent_repo import TorrentRepository
 
     async with db.session() as session:
         service = SiteConfigService(session)
@@ -820,9 +820,9 @@ async def _make_active_with_failures(db, site_id: str, failures: int):
 
 async def test_breaker_trips_on_repeated_nontransient_failures(db, monkeypatch) -> None:
     """第 10 次非瞬时失败（解析类）触发熔断：凭据转 FAILED，原因说明如何恢复。"""
-    import movieclaw_api.services.torrent_sync as torrent_sync
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
-    from movieclaw_tracker.exceptions import TrackerParseError
+    import amby_api.services.torrent_sync as torrent_sync
+    from amby_db.repositories.torrent_repo import TorrentRepository
+    from amby_tracker.exceptions import TrackerParseError
 
     cred = await _make_active_with_failures(db, "mteam", failures=9)
     monkeypatch.setattr(
@@ -844,8 +844,8 @@ async def test_breaker_trips_on_repeated_nontransient_failures(db, monkeypatch) 
 
 async def test_breaker_ignores_transient_failures(db, monkeypatch) -> None:
     """瞬时失败（网络类）即使连续 10+ 次也不熔断：站点自愈后应自动恢复同步。"""
-    import movieclaw_api.services.torrent_sync as torrent_sync
-    from movieclaw_tracker.exceptions import TrackerNetworkError
+    import amby_api.services.torrent_sync as torrent_sync
+    from amby_tracker.exceptions import TrackerNetworkError
 
     cred = await _make_active_with_failures(db, "mteam", failures=20)
     monkeypatch.setattr(
@@ -868,9 +868,9 @@ async def test_auth_failure_trips_breaker_fast(db, monkeypatch) -> None:
     """
     from sqlmodel import select
 
-    import movieclaw_api.services.torrent_sync as torrent_sync
-    from movieclaw_db.models import NoticeStatus, SystemNotice
-    from movieclaw_tracker.exceptions import TrackerAuthError
+    import amby_api.services.torrent_sync as torrent_sync
+    from amby_db.models import NoticeStatus, SystemNotice
+    from amby_tracker.exceptions import TrackerAuthError
 
     cred = await _make_active_with_failures(db, "mteam", failures=1)
     monkeypatch.setattr(
@@ -898,9 +898,9 @@ async def test_auth_failure_trips_breaker_fast(db, monkeypatch) -> None:
 
 async def test_first_auth_failure_leaves_selfheal_chance(db, monkeypatch) -> None:
     """首次认证失败不熔断：可能只是共享会话过期，下一轮重建会话即可自愈。"""
-    import movieclaw_api.services.torrent_sync as torrent_sync
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
-    from movieclaw_tracker.exceptions import TrackerAuthError
+    import amby_api.services.torrent_sync as torrent_sync
+    from amby_db.repositories.torrent_repo import TorrentRepository
+    from amby_tracker.exceptions import TrackerAuthError
 
     cred = await _make_active_with_failures(db, "mteam", failures=0)
     monkeypatch.setattr(
@@ -919,9 +919,9 @@ async def test_first_auth_failure_leaves_selfheal_chance(db, monkeypatch) -> Non
 
 async def test_breaker_not_tripped_below_threshold(db, monkeypatch) -> None:
     """非瞬时失败但未达阈值：只累计失败数与退避，不动凭据状态。"""
-    import movieclaw_api.services.torrent_sync as torrent_sync
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
-    from movieclaw_tracker.exceptions import TrackerParseError
+    import amby_api.services.torrent_sync as torrent_sync
+    from amby_db.repositories.torrent_repo import TorrentRepository
+    from amby_tracker.exceptions import TrackerParseError
 
     cred = await _make_active_with_failures(db, "mteam", failures=3)
     monkeypatch.setattr(
@@ -939,7 +939,7 @@ async def test_breaker_not_tripped_below_threshold(db, monkeypatch) -> None:
 
 
 async def _cursor_error(db, site_id: str) -> str:
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
+    from amby_db.repositories.torrent_repo import TorrentRepository
 
     async with db.session() as session:
         cursor = await TorrentRepository(session).get_cursor(site_id)

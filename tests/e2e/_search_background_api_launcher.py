@@ -10,10 +10,10 @@ import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-import movieclaw_api.services.site_search as site_search
-from movieclaw_api.app import create_app
-from movieclaw_tracker.exceptions import TrackerParseError
-from movieclaw_tracker.models import SearchQuery, SearchResult, TorrentListItem
+import amby_api.services.site_search as site_search
+from amby_api.app import create_app
+from amby_tracker.exceptions import TrackerParseError
+from amby_tracker.models import SearchQuery, SearchResult, TorrentListItem
 
 SITES = ("fast", "slow", "flaky")
 search_log: dict[str, list[str]] = {site_id: [] for site_id in SITES}
@@ -120,9 +120,9 @@ async def release_slow():
 if os.environ.get("E2E_SEARCH_I18N"):
     from tests.api.test_subscription_pipeline import _fake_tmdb
 
-    from movieclaw_api.api.routes import discover, subscriptions
-    from movieclaw_api.services import title_discovery
-    from movieclaw_media import MediaSearchItem, MediaSource
+    from amby_api.api.routes import discover, subscriptions
+    from amby_api.services import title_discovery
+    from amby_media import MediaSearchItem, MediaSource
 
     class _TitleProvider:
         def __init__(self, source):
@@ -155,7 +155,7 @@ if os.environ.get("E2E_SEARCH_I18N"):
     async def seed_library():
         from tests.api.test_library_search import _seed_advanced
 
-        from movieclaw_db.engine import get_database
+        from amby_db.engine import get_database
 
         await _seed_advanced(get_database())
         return {"ok": True}

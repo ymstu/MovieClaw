@@ -17,11 +17,11 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-import movieclaw_api.services.auth as auth_service
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+import amby_api.services.auth as auth_service
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "s3cret-pass"}
@@ -37,7 +37,7 @@ def _make_client(tmp_path, monkeypatch, *, name: str, peer=None):  # type: ignor
     reset_secret_box()
     reset_auth_state()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     kwargs = {"client": peer} if peer else {}
     return TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}, **kwargs)
@@ -446,7 +446,7 @@ def test_cli_token_is_not_restricted_by_client_type(client: TestClient) -> None:
 
 def test_worker_token_is_accepted_by_the_transcode_control_plane(client: TestClient) -> None:
     """形态上限的另一半：转码器凭证进不了业务接口，但必须进得了转码控制面。"""
-    from movieclaw_api.api.deps import resolve_worker_principal
+    from amby_api.api.deps import resolve_worker_principal
 
     token = _pair(client, client_type="worker", name="Yi的Mac-mini")
 
@@ -466,7 +466,7 @@ def test_worker_token_is_accepted_by_the_transcode_control_plane(client: TestCli
 
 def test_revoking_a_transcoder_drops_its_live_connection(client: TestClient) -> None:
     """注销转码器要当场断开它的连接，而不是等它下次重连才发现被踢了。"""
-    from movieclaw_api.services.playback.remote_worker import get_remote_worker_registry
+    from amby_api.services.playback.remote_worker import get_remote_worker_registry
 
     _pair(client, client_type="worker", name="Yi的Mac-mini")
     device = _paired_devices(client)[0]
@@ -609,7 +609,7 @@ def test_transcode_scoped_manual_token_serves_a_headless_worker(client: TestClie
     改造前手工令牌的类型是 manual，转码控制面只认 worker，照文档操作的用户
     根本连不上。
     """
-    from movieclaw_api.api.deps import resolve_worker_principal
+    from amby_api.api.deps import resolve_worker_principal
 
     token = client.post(
         f"{_AUTH}/tokens", json={"name": "headless-worker", "scope": "transcode"}
@@ -646,7 +646,7 @@ def test_manual_token_creation_requires_a_person(client: TestClient) -> None:
 def test_transcoder_shows_connected_while_its_control_link_is_up(client: TestClient) -> None:
     """转码器只在握手时验一次凭证、之后靠长连接心跳在线：设备列表的「已连接」以连接为准，
     不能按最近验签时间判断——否则连着的转码器 5 分钟后就显示成离线。"""
-    from movieclaw_api.services.playback.remote_worker import REMOTE_WORKER_PROTOCOL_VERSION
+    from amby_api.services.playback.remote_worker import REMOTE_WORKER_PROTOCOL_VERSION
 
     token = _pair(client, client_type="worker", name="Yi的Mac-mini")
     assert client.put("/api/v1/transcode-worker/config", json={"enabled": True}).status_code == 200
@@ -710,7 +710,7 @@ def test_worker_rejections_stay_in_the_protocol_wording_whatever_the_language(
 @pytest.mark.parametrize("paired", [True, False])
 def test_worker_rename_updates_only_its_paired_device(client: TestClient, paired: bool) -> None:
     """同一凭证改名重连后仍是原设备；手工令牌的管理名称保留。"""
-    from movieclaw_api.services.playback.remote_worker import REMOTE_WORKER_PROTOCOL_VERSION
+    from amby_api.services.playback.remote_worker import REMOTE_WORKER_PROTOCOL_VERSION
 
     token = (
         _pair(client, client_type="worker", name="old-mac")
@@ -745,10 +745,10 @@ def test_worker_messages_refresh_last_seen(client: TestClient) -> None:
     """心跳也算活跃：「最近活跃」跟得上转码器真实的在线时间，而不是停在握手那一刻。"""
     from datetime import timedelta
 
-    from movieclaw_api.services import login_devices
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models.base import utcnow
-    from movieclaw_db.models.login_device import LoginDevice
+    from amby_api.services import login_devices
+    from amby_db.engine import get_database
+    from amby_db.models.base import utcnow
+    from amby_db.models.login_device import LoginDevice
 
     _pair(client, client_type="worker", name="Yi的Mac-mini")
     row_id = int(_paired_devices(client)[0]["id"].removeprefix("ld-"))
@@ -761,7 +761,7 @@ def test_worker_messages_refresh_last_seen(client: TestClient) -> None:
             await session.commit()
         login_devices.reset_state()  # 清掉进程内的节流，模拟一分钟以后的下一条心跳
         await login_devices.touch_id(
-            row_id, ip="192.168.1.60", user_agent="MovieClawTranscoder/1.0"
+            row_id, ip="192.168.1.60", user_agent="AmbyTranscoder/1.0"
         )
 
     client.portal.call(age_and_touch)
@@ -772,9 +772,9 @@ def test_worker_messages_refresh_last_seen(client: TestClient) -> None:
 
 def test_worker_limits_sync_web_and_mac_persist_across_rename_and_reconnect(client):
     """HTTP 网页修改 → WS 推送；Mac 修改 → HTTP 读取；重连不让本机旧值覆盖。"""
-    from movieclaw_api.services.playback.remote_worker import get_remote_worker_registry
-    from movieclaw_api.settings.remote_transcode import WorkerLimitsSetting
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.services.playback.remote_worker import get_remote_worker_registry
+    from amby_api.settings.remote_transcode import WorkerLimitsSetting
+    from amby_api.settings.store import get_setting_store
 
     token = _pair(client, client_type="worker", name="mac")
     device_id = int(_paired_devices(client)[0]["id"].removeprefix("ld-"))
@@ -834,7 +834,7 @@ def test_worker_limits_sync_web_and_mac_persist_across_rename_and_reconnect(clie
 
 
 def test_worker_config_is_scoped_and_telemetry_does_not_write_settings(client, monkeypatch):
-    from movieclaw_api.settings.store import get_setting_store
+    from amby_api.settings.store import get_setting_store
 
     tokens = [_pair(client, client_type="worker", name=f"mac-{i}") for i in range(2)]
     devices = _paired_devices(client)

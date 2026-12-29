@@ -1,7 +1,7 @@
 """插件协议的 OpenAPI 文档与代码一致（docs/design/plugin-ipc-http.md §9）。
 
 文档是非 Python 插件照着实现的依据，必须跟着契约走：改了契约就要
-``python -m movieclaw_sdk.protocol_spec --write`` 刷新后一起提交。
+``python -m amby_sdk.protocol_spec --write`` 刷新后一起提交。
 """
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ from __future__ import annotations
 import inspect
 import json
 
-from movieclaw_sdk import protocol_spec, rpc
-from movieclaw_sdk.runner import Runner
-from movieclaw_sdk.services import SERVICES
+from amby_sdk import protocol_spec, rpc
+from amby_sdk.runner import Runner
+from amby_sdk.services import SERVICES
 
-HINT = "插件协议文档与代码不一致：运行 python -m movieclaw_sdk.protocol_spec --write 后一起提交"
+HINT = "插件协议文档与代码不一致：运行 python -m amby_sdk.protocol_spec --write 后一起提交"
 
 
 def test_documents_match_the_code() -> None:

@@ -5,18 +5,18 @@
 - 结构变了（多字段、改说明以外的任何变化），版本却没变 → 失败；
 - 破坏性变化（删掉契约、删字段、改字段类型、新增必填字段）而主版本没升 → 失败。
 
-改了契约并按规则升了版本后，用 ``python -m movieclaw_sdk.surface --write`` 刷新快照一起提交。
+改了契约并按规则升了版本后，用 ``python -m amby_sdk.surface --write`` 刷新快照一起提交。
 """
 
 from __future__ import annotations
 
 import json
 
-from movieclaw_sdk.surface import SNAPSHOT, surface
+from amby_sdk.surface import SNAPSHOT, surface
 
 HINT = (
     "改了开放契约：按规则升版本（破坏性变化升主版本），"
-    "再运行 python -m movieclaw_sdk.surface --write"
+    "再运行 python -m amby_sdk.surface --write"
 )
 
 
@@ -99,7 +99,7 @@ def test_breaking_rules() -> None:
 def test_changed_payload_without_a_version_bump_fails(monkeypatch) -> None:
     import copy
 
-    from movieclaw_sdk import surface as module
+    from amby_sdk import surface as module
 
     current = module.surface()
     changed = copy.deepcopy(current)
@@ -130,11 +130,11 @@ def test_i18n_contract_fields_are_optional_for_existing_publishers():
     """The minor versions preserve construction without localization metadata."""
     import dataclasses
 
-    from movieclaw_db.models.scheduled_task import TriggerType
-    from movieclaw_scheduler import TaskDefinition
-    from movieclaw_sdk.events import RunFinished
-    from movieclaw_sdk.events.subscription import SubscriptionAwaitingSubtitles
-    from movieclaw_sdk.events.system import AlertRaised, AlertResolved
+    from amby_db.models.scheduled_task import TriggerType
+    from amby_scheduler import TaskDefinition
+    from amby_sdk.events import RunFinished
+    from amby_sdk.events.subscription import SubscriptionAwaitingSubtitles
+    from amby_sdk.events.system import AlertRaised, AlertResolved
 
     for model, fields in [
         (RunFinished, ["error_ref"]),

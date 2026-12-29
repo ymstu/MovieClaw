@@ -93,7 +93,7 @@ test("画质只记一个值，默认原画；记坏了、读不到存储都回�
     saveReelsQuality(null);
     assert.equal(loadReelsQuality(), null);
     assert.equal(store.size, 0, "选回原画就删掉这条");
-    store.set("movieclaw.reels.quality", "999");
+    store.set("amby.reels.quality", "999");
     assert.equal(loadReelsQuality(), null);
   });
   assert.equal(loadReelsQuality(), null, "没有 window（SSR）也不抛");

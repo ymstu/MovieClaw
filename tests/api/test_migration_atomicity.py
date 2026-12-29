@@ -17,8 +17,8 @@ from pathlib import Path
 
 from alembic import command
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 _BEFORE = "e2b4c6d8f901"  # 事故迁移的前一版
 _REVISION = "f3c5d7e9a102"  # add persistent jobs：建完 job 表后还要建索引和另外三张表
@@ -29,7 +29,7 @@ _SRC = Path(__file__).resolve().parents[2] / "src"
 _KILL_MID_MIGRATION = f"""
 import os, signal
 from alembic import command, op
-from movieclaw_db.migrations import _build_config
+from amby_db.migrations import _build_config
 
 def _die(*_args, **_kwargs):
     os.kill(os.getpid(), signal.SIGKILL)
@@ -80,7 +80,7 @@ def test_each_migration_reports_progress(tmp_path, monkeypatch) -> None:
     database = tmp_path / "progress.db"
     progress = tmp_path / "migration-progress"
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{database}")
-    monkeypatch.setenv("MOVIECLAW_MIGRATION_PROGRESS_FILE", str(progress))
+    monkeypatch.setenv("AMBY_MIGRATION_PROGRESS_FILE", str(progress))
     get_settings.cache_clear()
     started = int(time.time())
 

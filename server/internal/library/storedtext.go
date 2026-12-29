@@ -3,7 +3,7 @@ package library
 import (
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 // Stored message rendering: ledger JSON keeps a Chinese rollback value next to

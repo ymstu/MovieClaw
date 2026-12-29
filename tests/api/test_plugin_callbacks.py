@@ -1,7 +1,7 @@
 """插件回调端点（docs/design/plugin-callbacks.md §4）。
 
 真实应用 + 一个本地插件（进程内 / 独立进程两种运行方式）：插件登记端点、经自己的接口发密钥；
-模拟外部平台按地址调进来——平台自己追加的查询参数、请求头原样到插件，MovieClaw 的登录 Cookie
+模拟外部平台按地址调进来——平台自己追加的查询参数、请求头原样到插件，Amby 的登录 Cookie
 被剥掉，插件的答复原样回出去；没登记 / 作废 / 方法不对 / 超限 / 超时各回预期状态码；
 验证失败计数、连续失败发待处理事项、换地址与作废。
 """
@@ -11,17 +11,17 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events, plugin_runtime
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events, plugin_runtime
 
 PLUGIN = """
 import asyncio
 
 from fastapi import APIRouter
 
-from movieclaw_api.plugins.keys import PLUGIN_ROUTES
-from movieclaw_sdk import plugin
-from movieclaw_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
+from amby_api.plugins.keys import PLUGIN_ROUTES
+from amby_sdk import plugin
+from amby_sdk.callbacks import PLUGIN_CALLBACKS, CallbackResponse
 
 
 @plugin("acme-hooks", title="回调示例", inject=(PLUGIN_CALLBACKS, PLUGIN_ROUTES))
@@ -72,16 +72,16 @@ def app_env(tmp_path, monkeypatch, request):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'hooks.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setattr(plugin_runtime, "BACKOFF_MAX", 0.2)
-    from movieclaw_api import spec_state
+    from amby_api import spec_state
 
     monkeypatch.setattr(spec_state, "routes_changed", lambda app: None)
     get_settings.cache_clear()
     durable_events.reset_state()
     # 配置存储是进程级单例：同一 worker 里先跑的用例配过外部访问地址的话会串进来
-    from movieclaw_api.settings.store import reset_setting_store
+    from amby_api.settings.store import reset_setting_store
 
     reset_setting_store()
     (tmp_path / "plugins").mkdir()
@@ -96,9 +96,9 @@ def app_env(tmp_path, monkeypatch, request):
 
 
 def start() -> TestClient:
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -129,7 +129,7 @@ def test_outside_platform_calls_reach_the_plugin_as_sent(app_env) -> None:
         assert (reply.status_code, reply.text) == (200, "ok!")
 
         # 原样转交：方法、子路径、查询参数、平台的请求头与 Authorization；登录 Cookie 被剥掉
-        client.cookies.set("movieclaw_session", "admin-session")
+        client.cookies.set("amby_session", "admin-session")
         reply = client.post(
             f"{url}/events/push?x=1&x=2",
             content=b"hello",
@@ -182,8 +182,8 @@ def test_outside_platform_calls_reach_the_plugin_as_sent(app_env) -> None:
 def test_repeated_verification_failures_raise_a_notice_until_it_works_again(app_env) -> None:
     from sqlalchemy import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import NoticeStatus, SystemNotice
+    from amby_db.engine import get_database
+    from amby_db.models import NoticeStatus, SystemNotice
 
     async def notice() -> SystemNotice | None:
         async with get_database().session() as session:
@@ -221,10 +221,10 @@ def test_disabled_plugin_answers_503_and_keeps_its_address(app_env) -> None:
 def test_callback_keys_are_masked_in_logs() -> None:
     import logging
 
-    from movieclaw_api.core.logging import RedactingFormatter
+    from amby_api.core.logging import RedactingFormatter
 
     record = logging.LogRecord(
-        "movieclaw_api.access",
+        "amby_api.access",
         logging.INFO,
         __file__,
         1,
@@ -238,7 +238,7 @@ def test_callback_keys_are_masked_in_logs() -> None:
 
 
 def test_the_hooks_route_stays_out_of_the_api_catalog() -> None:
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     paths = create_app().openapi()["paths"]
     assert not [p for p in paths if p.startswith("/api/v1/hooks")]

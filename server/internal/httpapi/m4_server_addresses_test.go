@@ -91,7 +91,7 @@ func loginAtHost(t *testing.T, app *App, username, password, host string) []*htt
 }
 
 func TestServerAddressesLearnConfigureAddRemoveAndAuth(t *testing.T) {
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "")
+	t.Setenv("AMBY_CODE_SOURCE", "")
 	app := newAcceptanceTestApp(t)
 	admin := loginAtHost(t, app, "admin", "s3cret-pass", "localhost")
 	member := loginAtHost(t, app, "family", "family-pass-1", "localhost")
@@ -134,7 +134,7 @@ func TestServerAddressesLearnConfigureAddRemoveAndAuth(t *testing.T) {
 	}, admin...); rec.Code != http.StatusOK {
 		t.Fatalf("me wan status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	doRequestWithHost(t, app, http.MethodGet, "/api/v1/auth/me", "", "movieclaw:3000", nil, admin...)
+	doRequestWithHost(t, app, http.MethodGet, "/api/v1/auth/me", "", "amby:3000", nil, admin...)
 	doRequestWithHost(t, app, http.MethodGet, "/api/v1/auth/me", "", "127.0.0.1:8000", nil, admin...)
 
 	rec = adminDo(http.MethodGet, "/api/v1/server/addresses", "")

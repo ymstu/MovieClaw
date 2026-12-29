@@ -1,6 +1,6 @@
 # 产品内 Agent 集成 mclaw：独立工具设计（tool 描述 + 提示词思路）
 
-> 背景：movieclaw_agent 已有 bash/read/write/edit 四个基础工具，P1 已完成
+> 背景：amby_agent 已有 bash/read/write/edit 四个基础工具，P1 已完成
 > 工作区自动授权。**集成方式定为：新增一个独立的 `mclaw` 工具**——不在 bash
 > 描述上捎带，而是让模型在「选工具」这一层就看见一个明确的产品操作入口，
 > 工具描述本身携带一级服务目录（有哪些 router/命令族可用）。
@@ -22,8 +22,8 @@
 1. **选择面清晰**：模型决定「用什么做这件事」时看的是工具列表。独立的
    `mclaw` 工具让「操作产品 → 选 mclaw」一步成立，不需要模型先想到 bash
    再想起里面装了个 CLI；bash 回归纯粹的通用 shell 定位。
-2. **令牌隔离（安全升级）**：MOVIECLAW_TOKEN 只注入 mclaw 工具的子进程，
-   **不再进 bash 的环境**——bash 里 `env`/`echo $MOVIECLAW_TOKEN` 从此拿不到
+2. **令牌隔离（安全升级）**：AMBY_TOKEN 只注入 mclaw 工具的子进程，
+   **不再进 bash 的环境**——bash 里 `env`/`echo $AMBY_TOKEN` 从此拿不到
    凭证，泄漏面从「整个 shell」收窄到「一个不透传环境的专用工具」。
 3. **硬闸位点**：递归禁令（不允许在工具里调用 `session start/retry/follow`）从提示词
    软约束升级为工具 handler 里的代码硬闸，模型绕不过去。
@@ -33,10 +33,10 @@
 ## 1. 工具定义（评审点 ①：参数面与执行语义）
 
 ```python
-# movieclaw_agent/tools/mclaw.py
+# amby_agent/tools/mclaw.py
 def make_mclaw_tool(
     workdir: Path,
-    extra_env: dict[str, str],      # MOVIECLAW_SERVER / MOVIECLAW_TOKEN（只给本工具）
+    extra_env: dict[str, str],      # AMBY_SERVER / AMBY_TOKEN（只给本工具）
     service_map: str,               # 一级服务目录文本，由 API 层从 spec 渲染后传入
 ) -> AgentTool: ...
 ```
@@ -90,10 +90,10 @@ def make_mclaw_tool(
 description = 静态协议文本 + 动态服务目录（`service_map` 拼接）。全文如下：
 
 ```text
-movieclaw 的官方命令行工具。用于从 TMDB 和豆瓣发现实时热点、最新、热映/在播、
+amby 的官方命令行工具。用于从 TMDB 和豆瓣发现实时热点、最新、热映/在播、
 热门和高分电影/剧集，搜索并下载 PT 资源，持续订阅追更并自动整理入库，管理本地
 媒体库；也可查看任务进度，以及配置资源站点、下载器、规则、消息渠道、AI 模型、
-网络和应用更新。查询或变更 movieclaw 产品状态都用本工具完成（不要通过 bash
+网络和应用更新。查询或变更 amby 产品状态都用本工具完成（不要通过 bash
 调用，bash 环境没有授权）。授权已自动配置，永远不需要 login。
 
 可用服务（按用户意图选一级目录；参数细节用 --help 现查，如 args="sub --help"）：
@@ -200,8 +200,8 @@ def get_agent_tools(cli_env: dict[str, str]) -> list[AgentTool]:
     ]
 ```
 
-`render_service_map()` 放 `movieclaw_api/services/mclaw_tool.py`：数据源为
-`movieclaw_api.services.spec_catalog.load_spec()`（自动发现开放域）+
+`render_service_map()` 放 `amby_api/services/mclaw_tool.py`：数据源为
+`amby_api.services.spec_catalog.load_spec()`（自动发现开放域）+
 `_DOMAIN_LINES`（人工维护用户语义与关键入口），进程内缓存一次；`DOMAIN_HELP`
 同时承载 `mclaw --help` 的域级短简介，并作为新域运行期的安全回落。
 
@@ -211,7 +211,7 @@ def get_agent_tools(cli_env: dict[str, str]) -> list[AgentTool]:
 |---|---|---|
 | 工具 handler 硬闸 | `make_mclaw_tool` | `session start/retry/follow`（递归）、`login/logout`、`--server` |
 | 服务端硬闸 | `session.start/retry/stop` 路由 | 持 `agent:` 身份令牌开始、继续或重试会话，以及停止自身会话 |
-| 令牌收窄 | 只注入 mclaw 工具子进程 | bash 里 `env` 再也看不到 MOVIECLAW_TOKEN |
+| 令牌收窄 | 只注入 mclaw 工具子进程 | bash 里 `env` 再也看不到 AMBY_TOKEN |
 
 服务端硬闸实现（同前版设计）：
 
@@ -225,11 +225,11 @@ async def start_session(payload, identity: Principal = Depends(require_login), .
 
 | 改动 | 文件 | 性质 |
 |---|---|---|
-| mclaw 工具（schema/描述/handler/硬闸/退出码标注） | `movieclaw_agent/tools/mclaw.py`（新） | 核心 |
+| mclaw 工具（schema/描述/handler/硬闸/退出码标注） | `amby_agent/tools/mclaw.py`（新） | 核心 |
 | 截断工具函数抽公用 | `tools/bash.py` → `tools/_output.py` | 小重构 |
 | bash 撤销 extra_env | `tools/bash.py`、`tools/__init__.py` | revert |
-| 服务目录渲染器 | `movieclaw_api/services/mclaw_tool.py`（新） | 渲染自 spec |
-| 装配 + 递归服务端硬闸 | `movieclaw_api/api/routes/agent.py` | 两处小改 |
+| 服务目录渲染器 | `amby_api/services/mclaw_tool.py`（新） | 渲染自 spec |
+| 装配 + 递归服务端硬闸 | `amby_api/api/routes/agent.py` | 两处小改 |
 
 测试：
 1. **description 快照测试**：完整工具描述（含渲染目录）全文快照——描述是
@@ -237,7 +237,7 @@ async def start_session(payload, identity: Principal = Depends(require_login), .
 2. **目录同步守护**：service_map 覆盖的域集合 == spec 非 hidden 域集合；
 3. **硬闸测试**：`session start/retry/follow`、`login` 与 `--server` 返回拒绝
    文本且未起子进程；服务端 agent 令牌开始会话/发送消息或停止自身会话 → 400；
-4. **令牌隔离测试**：bash 子进程 `echo $MOVIECLAW_TOKEN` 为空，mclaw 工具
+4. **令牌隔离测试**：bash 子进程 `echo $AMBY_TOKEN` 为空，mclaw 工具
    子进程能成功调用（e2e：真实 uvicorn + 真实 mclaw）；
 5. **退出码标注测试**：构造 5/7 退出码场景，断言工具结果含对应中文解读；
 6. **golden 任务（人工）**：「我的订阅有哪些」（只读）、「订阅沙丘2」

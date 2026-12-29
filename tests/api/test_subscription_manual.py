@@ -13,21 +13,21 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.rule_sets import RuleSetService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.manual_grab import grab_manual
-from movieclaw_api.services.subscription.matching import FUTURE_GRACE, publish_calendar_date
-from movieclaw_api.services.subscription.wanted_search import _postpone_open_wanted
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import SubscriptionActivity, WantedItem, WantedStatus
-from movieclaw_db.models.base import utcnow
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.rule_sets import RuleSetService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.manual_grab import grab_manual
+from amby_api.services.subscription.matching import FUTURE_GRACE, publish_calendar_date
+from amby_api.services.subscription.wanted_search import _postpone_open_wanted
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import SubscriptionActivity, WantedItem, WantedStatus
+from amby_db.models.base import utcnow
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 

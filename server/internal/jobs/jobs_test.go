@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/db"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/db"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func newTestStore(t *testing.T) *Store {

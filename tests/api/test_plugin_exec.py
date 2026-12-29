@@ -1,7 +1,7 @@
 """非 Python 插件（exec 运行时，docs/design/plugin-ipc-http.md §9）：Go 写的 A2A 桥驱动 AI 助手。
 
 插件源码在插件开发技能的示例里（references/examples/go-a2a-bridge）。二进制来源依次是：环境变量
-``MOVIECLAW_GO_A2A_BIN``、本机 ``go build``；都没有就跳过（CI 的 Python 作业没有 Go 工具链）。
+``AMBY_GO_A2A_BIN``、本机 ``go build``；都没有就跳过（CI 的 Python 作业没有 Go 工具链）。
 
 真实应用生命周期 + 确定性的假大模型：宿主经可信启动器拉起 Go 进程，
 Go 进程经网关报就绪、调 ``agent`` 服务，宿主把用户请求反代给它。
@@ -20,24 +20,24 @@ from fastapi.testclient import TestClient
 from tests.api.test_agent import configure_provider
 from tests.api.test_plugin_agent import _EchoProtocol, gate
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import durable_events, plugin_runtime
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.core.config import get_settings
+from amby_api.services import durable_events, plugin_runtime
+from amby_llm.protocols import PROTOCOLS
 
 SOURCE = (
     Path(__file__).resolve().parents[2]
-    / "src/movieclaw_agent/builtin-skills/movieclaw-plugin-dev/references/examples/go-a2a-bridge"
+    / "src/amby_agent/builtin-skills/amby-plugin-dev/references/examples/go-a2a-bridge"
 )
 ENTRY = "go-a2a"
 
 
 @pytest.fixture(scope="module")
 def binary(tmp_path_factory) -> Path:
-    given = os.environ.get("MOVIECLAW_GO_A2A_BIN")
+    given = os.environ.get("AMBY_GO_A2A_BIN")
     if given:
         return Path(given)
     if shutil.which("go") is None:
-        pytest.skip("没有 Go 工具链，也没有指定 MOVIECLAW_GO_A2A_BIN")
+        pytest.skip("没有 Go 工具链，也没有指定 AMBY_GO_A2A_BIN")
     out = tmp_path_factory.mktemp("go") / "bridge"
     subprocess.run(
         ["go", "build", "-o", str(out), "."],
@@ -53,21 +53,21 @@ def app_client(binary, tmp_path, monkeypatch, caplog):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'exec.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("AGENT_SESSIONS_DIR", str(tmp_path / "agent-sessions"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
-    from movieclaw_api.services.agent_attachments import reset_agent_attachment_store
-    from movieclaw_api.services.agent_sessions import reset_agent_session_store
+    from amby_api.services.agent_attachments import reset_agent_attachment_store
+    from amby_api.services.agent_sessions import reset_agent_session_store
 
     reset_agent_session_store()
     reset_agent_attachment_store()
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _EchoProtocol)
     # 大模型路由是进程级单例，配置指纹不变就复用已建好的客户端：换一个新的，
     # 免得沿用同一进程里前面测试建的（另一个假协议）
-    from movieclaw_api.services import llm_config
-    from movieclaw_llm import LlmRouter
+    from amby_api.services import llm_config
+    from amby_llm import LlmRouter
 
     monkeypatch.setattr(llm_config, "_runtime_router", LlmRouter())
     gate.set()
@@ -80,9 +80,9 @@ def app_client(binary, tmp_path, monkeypatch, caplog):
         "  grants: ['agent:mclaw']\n",
         encoding="utf-8",
     )
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -143,7 +143,7 @@ def test_go_plugin_bridges_a2a_to_the_agent(app_client) -> None:
 
 
 def test_go_plugin_keeps_the_guards_and_exits_cleanly(app_client) -> None:
-    from movieclaw_api.services import auth as auth_service
+    from amby_api.services import auth as auth_service
 
     app, client = app_client
     url = f"/api/v1/plugins/{ENTRY}"

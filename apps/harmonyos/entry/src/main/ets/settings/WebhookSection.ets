@@ -4,7 +4,7 @@ import { AppNavBar } from '../common/AppNavBar';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import {
   DeliveryView,
@@ -28,7 +28,7 @@ class HookFormat {
 }
 
 const FORMATS: HookFormat[] = [
-  new HookFormat('movieclaw', '自有协议（HMAC 签名）'),
+  new HookFormat('amby', '自有协议（HMAC 签名）'),
   new HookFormat('jellyfin', 'Jellyfin 兼容（模板渲染）')
 ];
 
@@ -82,7 +82,7 @@ export struct WebhookSection {
   @Local private formId: string = '';
   @Local private formName: string = '';
   @Local private formUrl: string = '';
-  @Local private formFormat: string = 'movieclaw';
+  @Local private formFormat: string = 'amby';
   @Local private formEnabled: boolean = true;
   @Local private formEvents: string[] = [];
   @Local private formSaving: boolean = false;
@@ -99,7 +99,7 @@ export struct WebhookSection {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -108,7 +108,7 @@ export struct WebhookSection {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -137,7 +137,7 @@ export struct WebhookSection {
    * 后端是整体覆盖，所以增删改任何一项都要把其余带上，否则会被清掉。
    */
   private async submit(endpoints: WebhookEndpointView[], enabled: boolean): Promise<WebhookConfigView | null> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return null;
     }
@@ -206,7 +206,7 @@ export struct WebhookSection {
   }
 
   private async test(endpoint: WebhookEndpointView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -258,7 +258,7 @@ export struct WebhookSection {
 
   /** 方法名不能叫 `rotate`——会和 ArkUI 组件内置的 `rotate` 属性撞名 */
   private async rotateSecret(endpoint: WebhookEndpointView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -323,7 +323,7 @@ export struct WebhookSection {
     this.formId = '';
     this.formName = '';
     this.formUrl = '';
-    this.formFormat = 'movieclaw';
+    this.formFormat = 'amby';
     this.formEnabled = true;
     this.formEvents = [];
     this.formError = '';
@@ -335,7 +335,7 @@ export struct WebhookSection {
     this.formId = endpoint.id;
     this.formName = endpoint.name;
     this.formUrl = endpoint.url;
-    this.formFormat = endpoint.format.length > 0 ? endpoint.format : 'movieclaw';
+    this.formFormat = endpoint.format.length > 0 ? endpoint.format : 'amby';
     this.formEnabled = endpoint.enabled;
     this.formEvents = endpoint.events.slice();
     this.formError = '';

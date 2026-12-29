@@ -24,8 +24,8 @@ pytestmark = history_stack.pytestmark
 
 async def _seed_history(database_url):
     """只播种历史与空结果快照，不访问真实影视来源或 PT 站。"""
-    from movieclaw_db.engine import Database
-    from movieclaw_db.repositories.search_history_repo import SearchHistoryRepository
+    from amby_db.engine import Database
+    from amby_db.repositories.search_history_repo import SearchHistoryRepository
 
     db = Database(database_url)
     try:

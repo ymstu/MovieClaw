@@ -9,11 +9,11 @@ import pytest
 from tests.api.test_llm import _PAYLOAD, _FakeProtocol, client  # noqa: F401
 from tests.llm.unit.test_openai_chat import make_protocol
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.llm import error_reference
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_llm import LlmConnectError
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.i18n import use_locale
+from amby_api.i18n.llm import error_reference
+from amby_api.i18n.stored import render_value
+from amby_llm import LlmConnectError
+from amby_llm.protocols import PROTOCOLS
 
 
 @pytest.mark.parametrize(

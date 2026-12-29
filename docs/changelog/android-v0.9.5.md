@@ -2,7 +2,7 @@
 
 Library home rows and poster walls can now distinguish titles you have not started from titles you started but have not finished. This release also corrects subtitle handling after HLS route changes. The Android interface remains Chinese.
 
-> ✅ Works with MovieClaw Server 0.33.0 or later, the same as 0.9.4. The new **未看完 (Unfinished)** condition requires Server 0.47.0 or later. Install from https://movieclaw.io/download/android.apk
+> ✅ Works with Amby Server 0.33.0 or later, the same as 0.9.4. The new **未看完 (Unfinished)** condition requires Server 0.47.0 or later. Install from https://amby.io/download/android.apk
 
 ### Highlights
 
@@ -16,7 +16,7 @@ Choose **未看完** while customizing a library home row to include movies you 
 - Embedded text subtitles remain visible through the subtitle overlay on affected HLS playback paths instead of disappearing.
 - The old **取消压制，播放器本地渲染** action implied that the player would always resume local rendering. It is now **取消压制并关闭字幕**, and it turns subtitles off and remembers that choice.
 
-Thanks to @o1xhack. Full changes: [android-v0.9.4 → android-v0.9.5](https://github.com/movieclaw/MovieClaw/compare/android-v0.9.4...android-v0.9.5).
+Thanks to @o1xhack. Full changes: [android-v0.9.4 → android-v0.9.5](https://github.com/amby/Amby/compare/android-v0.9.4...android-v0.9.5).
 
 ---
 
@@ -26,7 +26,7 @@ Thanks to @o1xhack. Full changes: [android-v0.9.4 → android-v0.9.5](https://gi
 
 资料库首页行和海报墙现在能区分「从没开始看」与「已经开始、但还没看完」。这一版也修正了 HLS 通路切换后的字幕处理。Android 界面仍是中文。
 
-> ✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用，与 0.9.4 相同。新的「未看完」条件需要服务器 0.47.0 或更新版本。从 https://movieclaw.io/download/android.apk 安装。
+> ✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用，与 0.9.4 相同。新的「未看完」条件需要服务器 0.47.0 或更新版本。从 https://amby.io/download/android.apk 安装。
 
 ### 本版亮点
 
@@ -40,4 +40,4 @@ Thanks to @o1xhack. Full changes: [android-v0.9.4 → android-v0.9.5](https://gi
 - 受影响的 HLS 播放通路中，内封文字字幕会继续由字幕层显示，不会再消失。
 - 原来的「取消压制，播放器本地渲染」会让人误以为播放器一定能恢复本地显示。现在入口改为「取消压制并关闭字幕」，执行后会关闭字幕并记住这次选择。
 
-感谢 @o1xhack。完整改动：[android-v0.9.4 → android-v0.9.5](https://github.com/movieclaw/MovieClaw/compare/android-v0.9.4...android-v0.9.5)。
+感谢 @o1xhack。完整改动：[android-v0.9.4 → android-v0.9.5](https://github.com/amby/Amby/compare/android-v0.9.4...android-v0.9.5)。

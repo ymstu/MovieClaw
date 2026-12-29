@@ -1,9 +1,9 @@
 """Library job messages keep a Chinese rollback value and render in the reader's language."""
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import localize_fields, stored_fields
-from movieclaw_api.services.library import batch_transfer, transfer
-from movieclaw_api.services.library.organize import render_organize_errors
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import localize_fields, stored_fields
+from amby_api.services.library import batch_transfer, transfer
+from amby_api.services.library.organize import render_organize_errors
 
 
 def test_transfer_errors_render_per_reader():

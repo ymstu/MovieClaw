@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-movieclaw CLI（mclaw）Windows 安装脚本（docs/design/device-auth.md §6.4）。
+amby CLI（mclaw）Windows 安装脚本（docs/design/device-auth.md §6.4）。
 
 .DESCRIPTION
 在 PowerShell 里一行装好：
 
-    irm https://raw.githubusercontent.com/movieclaw/movieclaw/main/scripts/install-cli.ps1 | iex
+    irm https://raw.githubusercontent.com/amby/amby/main/scripts/install-cli.ps1 | iex
 
 mclaw 是一个静态二进制，装它不需要 Python、Node 或任何包管理器。
 
-装到 %LOCALAPPDATA%\Programs\movieclaw 并把该目录加进用户级 PATH：
+装到 %LOCALAPPDATA%\Programs\amby 并把该目录加进用户级 PATH：
 Windows 没有 /usr/local/bin 这种「所有进程都读得到」的目录，用户级 PATH 是
 不要管理员权限就能让新开的终端、计划任务与 GUI 应用都找到命令的做法。
 
@@ -21,13 +21,13 @@ GitHub 加速镜像地址，国内网络可用。
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = $env:MOVIECLAW_CLI_VERSION,
-    [string]$DownloadBase = $env:MOVIECLAW_DOWNLOAD_BASE
+    [string]$Version = $env:AMBY_CLI_VERSION,
+    [string]$DownloadBase = $env:AMBY_DOWNLOAD_BASE
 )
 
 $ErrorActionPreference = 'Stop'
 
-$repo = 'movieclaw/movieclaw'
+$repo = 'amby/amby'
 if (-not $Version) { $Version = 'latest' }
 if (-not $DownloadBase) { $DownloadBase = "https://github.com/$repo/releases" }
 
@@ -87,7 +87,7 @@ try {
     $binary = Join-Path $tmp 'mclaw.exe'
     if (-not (Test-Path $binary)) { throw '压缩包里没有 mclaw.exe' }
 
-    $installDir = Join-Path $env:LOCALAPPDATA 'Programs\movieclaw'
+    $installDir = Join-Path $env:LOCALAPPDATA 'Programs\amby'
     New-Item -ItemType Directory -Path $installDir -Force | Out-Null
     Copy-Item -Path $binary -Destination (Join-Path $installDir 'mclaw.exe') -Force
     Write-Host "✓ 已安装到 $installDir\mclaw.exe"
@@ -106,10 +106,10 @@ try {
 }
 
 Write-Host ''
-Write-Host '下一步：把这台机器配对到你的 movieclaw'
+Write-Host '下一步：把这台机器配对到你的 amby'
 Write-Host '  mclaw login'
 Write-Host ''
 Write-Host '它会先在局域网里找一遍；找不到（跨网段、VPN，或服务端关了 Jellyfin'
-Write-Host '兼容层）就自己给地址：mclaw login --server http://<你的 movieclaw 地址>:3000'
+Write-Host '兼容层）就自己给地址：mclaw login --server http://<你的 amby 地址>:3000'
 Write-Host ''
 Write-Host '命令会显示一段配对码，到网页「设置 → 设备」核对后批准即可。'

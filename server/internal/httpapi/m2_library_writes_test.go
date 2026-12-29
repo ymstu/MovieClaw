@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
+	"github.com/amby/amby/server/internal/jobs"
 )
 
 func multipartUpload(t *testing.T, app *App, target, field, filename string, data []byte, cookies ...*http.Cookie) *httptest.ResponseRecorder {

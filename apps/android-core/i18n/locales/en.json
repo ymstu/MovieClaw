@@ -98,8 +98,8 @@
   "diag.video.droppedFrames": "Dropped frames %1$s",
   "diag.video.softwareSuffix": " · Software",
   "diag.video.toneMapSuffix": " · HDR to SDR",
-  "network.connectRefused.host": "\"%1$s\" refused the connection: wrong port or the server is not running. Make sure the address matches what you use to open MovieClaw in a browser (including the port)",
-  "network.connectRefused.server": "The server refused the connection: wrong port or the server is not running. Make sure the address matches what you use to open MovieClaw in a browser (including the port)",
+  "network.connectRefused.host": "\"%1$s\" refused the connection: wrong port or the server is not running. Make sure the address matches what you use to open Amby in a browser (including the port)",
+  "network.connectRefused.server": "The server refused the connection: wrong port or the server is not running. Make sure the address matches what you use to open Amby in a browser (including the port)",
   "network.connectTimeout.host": "Timed out connecting to \"%1$s\" with no response: make sure the address and port are correct and the server is running; LAN addresses require this device to be on the same network",
   "network.connectTimeout.server": "Timed out connecting to the server with no response: make sure the address and port are correct and the server is running; LAN addresses require this device to be on the same network",
   "network.decodeError": "Could not read the server response: %1$s",
@@ -278,6 +278,6 @@
   "update.noOfficialRelease": "No official releases found for this client",
   "update.noOfficialStableRelease": "No official stable release found for this client",
   "update.officialHttpError": "Official release server returned HTTP %1$d",
-  "update.serverUnsupported404": "This server's MovieClaw version does not yet proxy app updates. Check whether this network can reach GitHub, or update the server first",
+  "update.serverUnsupported404": "This server's Amby version does not yet proxy app updates. Check whether this network can reach GitHub, or update the server first",
   "update.unknownClient": "Unknown client: %1$s"
 }

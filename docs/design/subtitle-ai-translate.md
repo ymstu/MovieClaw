@@ -15,7 +15,7 @@
 > 前置：[jellyfin-subtitle.md](jellyfin-subtitle.md)（外挂字幕台账/发现/
 > 输出/播放控制已全量落地）——本设计是它的**生产端**，只造文件，
 > 消费端零改动。
-> 关联：movieclaw_llm（LLM 接入层）、[metadata.md](metadata.md)（影片
+> 关联：amby_llm（LLM 接入层）、[metadata.md](metadata.md)（影片
 > 元数据是风格 prompt 的素材）。
 
 ## 0. 核心裁决：产物就做成外挂字幕文件
@@ -29,7 +29,7 @@
    吃到，生成机制不需要碰 B/C 层任何一行代码；
 2. **文件即资产**：跟着视频走（搬库/整理同迁）、用户可用任何工具编辑
    修正、迁回真 Jellyfin/Emby 或换任何播放器都仍然可用——不锁在
-   movieclaw 的数据库里；
+   amby 的数据库里；
 3. **回退零成本**：不满意删文件即可，下轮扫描台账自动消失；重新生成
    就是覆盖写同名文件；
 4. **与"库存事实"模型自洽**：台账（external_subtitles）的语义是"目录里
@@ -40,7 +40,7 @@
 放进 title 段：简中 `Movie.2024.ai-chs.chi.srt`、英语
 `Movie.2024.ai.eng.srt`、简中+英语双语
 `Movie.2024.ai-bilingual-chs-eng.chi.srt`。这既让 Jellyfin/Plex/Kodi 等按
-`chi/eng` 识别主语言，也让 MovieClaw 能显示 AI 类型和双语组合；同一语言
+`chi/eng` 识别主语言，也让 Amby 能显示 AI 类型和双语组合；同一语言
 组合重生成覆盖同名文件，不同组合则各自保留为独立外挂。
 
 ## 1. 三级来源瀑布
@@ -225,7 +225,7 @@ Pedersen 的 FAR 字幕质量评估模型（JoSTrans 2017，学术界通行框�
   与分用途用量；日志携带 job、用途、块号和重试次数，Agent 日志与字幕日志可区分；
 - 术语阶段和翻译首批等待期间每 10 秒发布心跳。百分比仍只按校验通过的块
   计算，不伪造进度；明细额外给出活动块、最长等待、最近完成、限流和格式重试；
-- LLM 调用经 `movieclaw_llm.router`（供应商/模型由现有 LLM 设置域
+- LLM 调用经 `amby_llm.router`（供应商/模型由现有 LLM 设置域
   决定），限流与重试沿用接入层语义，`LlmRateLimitError` 退避续跑。
   其余模型错误按类型给出明确结局，不再落成「发生未知错误」：连不上或供应商 5xx
   （`LlmConnectError` / `LlmServerError`，SDK 自带两次重试之后）→ 任务进入等待重试，
@@ -341,7 +341,7 @@ Pedersen 的 FAR 字幕质量评估模型（JoSTrans 2017，学术界通行框�
 预检、发起生成与后台任务只查这份结论，不在请求里起子进程——此前每次预检
 现场探测，语言待确认时逐语言再探 11 遍，一次请求串行 24 个子进程，NAS 上
 撞穿 iOS/网页的 20 秒超时。安装语言包、更换 seconv 或修改
-`MOVIECLAW_PGS_OCR_ENGINE` 后需重启 MovieClaw 才会重新检测，缺组件的提示会写明这一点。OCR 结果
+`AMBY_PGS_OCR_ENGINE` 后需重启 Amby 才会重新检测，缺组件的提示会写明这一点。OCR 结果
 先缓存在 `data/cache/subtitle_gen/`；通过完整度检查后，另存为视频同目录的
 `<stem>.pgs-ocr.<语言>.srt` 外挂，再进入同步检测和翻译。即使后续 AI 失败，
 这份耗时得到的识别字幕仍可复用、预览和校准，
@@ -365,12 +365,12 @@ OCR 语言表示“PGS 图片中的文字语言”，与最终翻译目标无关
 
 | 能力 | 层 | 模块 |
 |---|---|---|
-| 选源打分、内封抽取、翻译管线、任务编排 | A 媒体库（生产端服务） | `movieclaw_api/services/subtitle_gen/` |
-| LLM 调用 | LLM 接入层 | `movieclaw_llm.router`（现成） |
+| 选源打分、内封抽取、翻译管线、任务编排 | A 媒体库（生产端服务） | `amby_api/services/subtitle_gen/` |
+| LLM 调用 | LLM 接入层 | `amby_llm.router`（现成） |
 | 字幕解析/写出 | 复用 | pysubs2（已入依赖） |
 | 发现/台账/输出/播放控制 | 已建成 | **零改动**——sidecar 落盘即被消费 |
 
-翻译管线不 import `movieclaw_jellyfin` / `movieclaw_playback`——它是
+翻译管线不 import `amby_jellyfin` / `amby_playback`——它是
 纯生产端，与播放两层互不感知（守护测试同款断言）。
 
 ## 8. ASR 远期（P3，只定接口位）
@@ -415,7 +415,7 @@ OCR 语言表示“PGS 图片中的文字语言”，与最终翻译目标无关
 
 ## 12. 实施状态（2026-08-11）
 
-**G1 + G2 已全量落地**（`src/movieclaw_api/services/subtitle_gen/` 六模块 +
+**G1 + G2 已全量落地**（`src/amby_api/services/subtitle_gen/` 六模块 +
 管理区五接口 + 控制台详情页入口），并已加入多目标语言、双语输出、PGS OCR
 外挂留存和规范化文件名；P3（ASR + L3 分段对齐）按定稿单独
 设计后实施。相对设计的实施期决策：

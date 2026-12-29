@@ -9,8 +9,8 @@ from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.middleware import ForegroundPressureMiddleware
-from movieclaw_api.services import foreground
+from amby_api.middleware import ForegroundPressureMiddleware
+from amby_api.services import foreground
 
 
 @pytest.fixture(autouse=True)

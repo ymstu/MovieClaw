@@ -11,9 +11,9 @@ from tests.api.test_llm import _FakeProtocol
 from tests.api.test_llm import client as client
 from tests.llm.unit.test_chatgpt import signed_identity
 
-from movieclaw_api.services import chatgpt_auth
-from movieclaw_llm.chatgpt import PLAN_SCOPE
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.services import chatgpt_auth
+from amby_llm.chatgpt import PLAN_SCOPE
+from amby_llm.protocols import PROTOCOLS
 
 
 @pytest.mark.parametrize(
@@ -45,7 +45,7 @@ def test_authorization_code_exchange_and_account_catalog(client, monkeypatch):
     query = parse_qs(urlparse(flow["authorize_url"]).query)
     assert query["ext_agent_host_id"] == [f"urn:uuid:{host_uuid}"]
     assert query["client_id"] == ["dynamic_agent_client"]
-    assert query["agent_name_hint"] == ["MovieClaw"]
+    assert query["agent_name_hint"] == ["Amby"]
     token, keys = signed_identity(nonce=query["nonce"][0])
 
     def handle(request):
@@ -139,7 +139,7 @@ def test_delete_clears_local_credentials_and_reports_unconfirmed_revocation(
     c, _ = client
     monkeypatch.setitem(PROTOCOLS, "openai_chatgpt", _FakeProtocol)
     revoke = AsyncMock(return_value=False)
-    monkeypatch.setattr("movieclaw_api.services.llm_config.revoke_credentials", revoke)
+    monkeypatch.setattr("amby_api.services.llm_config.revoke_credentials", revoke)
     created = c.post(
         "/api/v1/llm/providers",
         json={
@@ -186,8 +186,8 @@ def test_chatgpt_tokens_cannot_be_forwarded_to_custom_endpoint(client):
 def test_connection_refresh_updates_saved_account_capabilities_without_relogin(client, monkeypatch):
     from tests.llm.unit.test_chatgpt import credentials
 
-    from movieclaw_llm.chatgpt import account_model_catalog
-    from movieclaw_llm.models import ProviderInfo
+    from amby_llm.chatgpt import account_model_catalog
+    from amby_llm.models import ProviderInfo
 
     class AccountProtocol(_FakeProtocol):
         async def test_connection(self):
@@ -230,7 +230,7 @@ def test_connection_refresh_updates_saved_account_capabilities_without_relogin(c
 def test_probe_never_sends_oauth_bundle_or_uses_proxy(client, monkeypatch):
     from tests.llm.unit.test_chatgpt import credentials
 
-    from movieclaw_api.services import network_config
+    from amby_api.services import network_config
 
     c, _ = client
     monkeypatch.setitem(PROTOCOLS, "openai_chatgpt", _FakeProtocol)
@@ -395,10 +395,10 @@ def test_rejected_grants_keep_specific_error_and_are_revoked(client, monkeypatch
 def test_discovery_persists_refresh_rotation_after_instance_rename(client, monkeypatch):
     from tests.llm.unit.test_chatgpt import credentials
 
-    from movieclaw_db.crypto import get_secret_box
-    from movieclaw_llm.chatgpt import ChatGPTCredentials
-    from movieclaw_llm.models import ChatResponse
-    from movieclaw_llm.protocols import openai_chatgpt
+    from amby_db.crypto import get_secret_box
+    from amby_llm.chatgpt import ChatGPTCredentials
+    from amby_llm.models import ChatResponse
+    from amby_llm.protocols import openai_chatgpt
 
     class AccountProtocol(openai_chatgpt.OpenAIChatGPTProtocol):
         async def chat(self, request, model_id):

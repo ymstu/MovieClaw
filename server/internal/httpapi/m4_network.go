@@ -17,13 +17,13 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/pyjson"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
-	"github.com/movieclaw/movieclaw/server/internal/sites"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/pyjson"
+	"github.com/amby/amby/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/sites"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
 const (
@@ -64,7 +64,7 @@ var networkBuiltinServices = []struct {
 	{"image", "settings.network.services.imageLabel", "settings.network.services.imageHint"},
 	{"fanart", "settings.network.services.fanartLabel", "settings.network.services.fanartHint"},
 	{"webhook", "settings.network.services.webhookLabel", "settings.network.services.webhookHint"},
-	{"movieclaw_push", "settings.network.services.movieclawPushLabel", "settings.network.services.movieclawPushHint"},
+	{"amby_push", "settings.network.services.ambyPushLabel", "settings.network.services.ambyPushHint"},
 	{"pypi", "settings.network.services.pypiLabel", "settings.network.services.pypiHint"},
 	{"github", "settings.network.services.githubLabel", "settings.network.services.githubHint"},
 }
@@ -161,7 +161,7 @@ func (a *App) loadNetworkEgressSetting(ctx context.Context) (networkEgressSettin
 func filterProxyServices(list []string) []string {
 	out := make([]string, 0, len(list))
 	for _, service := range list {
-		if service == "douban" || service == "movieclaw_cloud" {
+		if service == "douban" || service == "amby_cloud" {
 			continue
 		}
 		out = append(out, service)
@@ -453,7 +453,7 @@ func (a *App) handleNetworkConfigPut(w http.ResponseWriter, r *http.Request) {
 	deduped := map[string]bool{}
 	services := make([]string, 0, len(proxyServices))
 	for _, s := range proxyServices {
-		if s == "douban" || s == "movieclaw_cloud" || deduped[s] {
+		if s == "douban" || s == "amby_cloud" || deduped[s] {
 			continue
 		}
 		deduped[s] = true
@@ -641,7 +641,7 @@ func (a *App) networkProbeTarget(ctx context.Context, service string) (string, m
 			headers["api-key"] = key
 		}
 		return "https://webservice.fanart.tv/v3/movies/550", headers, nil
-	case "movieclaw_push":
+	case "amby_push":
 		channels, err := a.loadPushChannels(ctx)
 		if err != nil {
 			return "", nil, err
@@ -675,7 +675,7 @@ func (a *App) networkProbeTarget(ctx context.Context, service string) (string, m
 		probeURL := strings.TrimRight(a.Cfg.UpdateAPIBaseURL, "/") + "/repos/" + a.Cfg.UpdateRepo + "/releases?per_page=1"
 		headers := map[string]string{
 			"Accept":     "application/vnd.github+json",
-			"User-Agent": "movieclaw-updater",
+			"User-Agent": "amby-updater",
 		}
 		if a.Update != nil {
 			if prefs, err := a.Update.LoadPrefs(ctx); err == nil {
@@ -754,7 +754,7 @@ func (a *App) classifyNetworkProbe(ctx context.Context, service string, status i
 		default:
 			return httpResult("settings.network.responses.http", map[string]any{"status": status})
 		}
-	case "movieclaw_push":
+	case "amby_push":
 		if status == 200 {
 			return httpResult("settings.network.responses.push", nil)
 		}

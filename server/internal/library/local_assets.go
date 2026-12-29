@@ -20,8 +20,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/procgroup"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/procgroup"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 const (

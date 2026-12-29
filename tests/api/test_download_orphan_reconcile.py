@@ -15,14 +15,14 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import download_progress
-from movieclaw_api.services.download_progress import _reconcile_orphaned_group
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services import download_progress
+from amby_api.services.download_progress import _reconcile_orphaned_group
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ActivityType,
     DownloadAttemptStatus,
     SubscriptionActivity,
@@ -30,11 +30,11 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_downloader import TorrentStatus
-from movieclaw_downloader.models import TorrentFile
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_downloader import TorrentStatus
+from amby_downloader.models import TorrentFile
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _HASH = "59e5ba444a1fdc482c0e090764436cfc89f9691d"

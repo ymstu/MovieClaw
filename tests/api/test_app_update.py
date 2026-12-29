@@ -20,19 +20,19 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.services import app_update
-from movieclaw_api.settings.schemas import AppUpdatePrefsSetting
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.i18n.stored import render_value
+from amby_api.services import app_update
+from amby_api.settings.schemas import AppUpdatePrefsSetting
 
 
 @pytest.fixture
 def updates_dir(tmp_path, monkeypatch):
     """把更新目录隔离到临时目录，并模拟 Docker entrypoint 环境。"""
     updates = tmp_path / "updates"
-    monkeypatch.setenv("MOVIECLAW_UPDATES_DIR", str(updates))
-    monkeypatch.setenv("MOVIECLAW_RUNTIME_VERSION", "1")
+    monkeypatch.setenv("AMBY_UPDATES_DIR", str(updates))
+    monkeypatch.setenv("AMBY_RUNTIME_VERSION", "1")
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'app.db'}")
     get_settings.cache_clear()
     app_update.reset_progress_for_tests()
@@ -81,8 +81,8 @@ def _make_manifest(
     ``revisions``：产物迁移目录里声明的迁移号（安装前要核对它认不认识现库）。"""
     backend = _tar_bytes(
         {
-            "src/movieclaw_api/main.py": b"# main",
-            "src/movieclaw_api/data/spec.json": b"{}",
+            "src/amby_api/main.py": b"# main",
+            "src/amby_api/data/spec.json": b"{}",
             "alembic.ini": b"[alembic]",
             "alembic/env.py": b"# env",
             **{
@@ -161,7 +161,7 @@ def test_apply_switches_current_and_prunes(updates_dir, tmp_path):
     assert current.is_symlink()
     assert Path(current).resolve().name == "v0.2.0"
     assert (current / "manifest.json").is_file()
-    assert (current / "backend" / "src" / "movieclaw_api" / "main.py").is_file()
+    assert (current / "backend" / "src" / "amby_api" / "main.py").is_file()
     assert (current / "web" / "apps" / "web" / "server.js").is_file()
     # 首次更新没有 previous
     assert not (updates_dir / "previous").exists()
@@ -210,7 +210,7 @@ def test_apply_clears_bad_markers_and_backs_up_db(updates_dir, tmp_path):
 
     assert not (state / "bad-0.2.0").exists()
     assert not (state / "failures-0.2.0").exists()
-    backups = list((updates_dir / "backup").glob("movieclaw-*.db"))
+    backups = list((updates_dir / "backup").glob("amby-*.db"))
     assert len(backups) == 1
     # 备份是可打开的完整数据库，数据在
     check = sqlite3.connect(backups[0])
@@ -234,7 +234,7 @@ def test_apply_prune_keeps_running_version(updates_dir, tmp_path, monkeypatch):
     app_update._apply_downloaded(_make_manifest(tmp_path / "d1", "0.2.0"), tmp_path / "d1")
     app_update._apply_downloaded(_make_manifest(tmp_path / "d2", "0.3.0"), tmp_path / "d2")
     # 模拟 entrypoint 因 v0.3.0 坏而回落运行 v0.2.0
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.2.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.2.0")
 
     app_update._apply_downloaded(_make_manifest(tmp_path / "d3", "0.4.0"), tmp_path / "d3")
     assert Path(updates_dir / "current").resolve().name == "v0.4.0"
@@ -266,7 +266,7 @@ def test_apply_rejects_path_traversal(updates_dir, tmp_path):
 
 def test_apply_rejects_incomplete_layout(updates_dir, tmp_path):
     manifest = _make_manifest(tmp_path / "dl", "0.2.0")
-    incomplete = _tar_bytes({"src/movieclaw_api/main.py": b"# main"})  # 缺 alembic/spec
+    incomplete = _tar_bytes({"src/amby_api/main.py": b"# main"})  # 缺 alembic/spec
     (tmp_path / "dl" / "app-backend.tar.gz").write_bytes(incomplete)
     manifest["files"]["app-backend.tar.gz"] = {
         "sha256": hashlib.sha256(incomplete).hexdigest(),
@@ -324,7 +324,7 @@ def rollback_db(updates_dir, tmp_path, monkeypatch):
     versions = image / "alembic" / "versions"
     versions.mkdir(parents=True)
     (versions / "live.py").write_text('revision = "rev-live"\n', encoding="utf-8")
-    monkeypatch.setenv("MOVIECLAW_APP_ROOT", str(image))
+    monkeypatch.setenv("AMBY_APP_ROOT", str(image))
     return db
 
 
@@ -333,7 +333,7 @@ def test_rollback_swaps_current_and_previous(
 ):
     app_update._apply_downloaded(_make_manifest(tmp_path / "d1", "0.2.0"), tmp_path / "d1")
     app_update._apply_downloaded(_make_manifest(tmp_path / "d2", "0.3.0"), tmp_path / "d2")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
     app_update.reset_progress_for_tests()  # 直调 _apply_downloaded 会停在 applying 态
 
     app_update.rollback()
@@ -345,7 +345,7 @@ def test_rollback_swaps_current_and_previous(
         app_update.rollback()
 
     # 再次回退 = 撤销回退，切回新版（真实场景中重启后进度自然复位）
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.2.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.2.0")
     app_update.reset_progress_for_tests()
     app_update.rollback()
     assert Path(updates_dir / "current").resolve().name == "v0.3.0"
@@ -360,7 +360,7 @@ def test_legacy_rollback_also_rejects_incompatible_previous(
     app_update._apply_downloaded(newer, tmp_path / "new")
     db = Path(get_settings().database_url.split(":///", 1)[1])
     _make_db(db, "rev-live")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
     app_update.reset_progress_for_tests()
 
     with pytest.raises(BadRequestException) as rejected:
@@ -376,7 +376,7 @@ def test_rollback_without_previous_falls_back_to_baseline(
     updates_dir, tmp_path, no_restart, monkeypatch, rollback_db
 ):
     app_update._apply_downloaded(_make_manifest(tmp_path / "d1", "0.2.0"), tmp_path / "d1")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.2.0")  # 正在运行该 overlay
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.2.0")  # 正在运行该 overlay
     app_update.reset_progress_for_tests()
     app_update.rollback()
     assert not (updates_dir / "current").exists()
@@ -393,7 +393,7 @@ def test_rollback_skips_unusable_previous(
     state = updates_dir / "state"
     state.mkdir(exist_ok=True)
     (state / "bad-0.2.0").touch()  # previous(v0.2.0) 被标坏
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
     app_update.reset_progress_for_tests()
 
     assert app_update.build_status().has_previous is False
@@ -421,7 +421,7 @@ def test_status_exposes_previous_version(updates_dir, tmp_path, monkeypatch):
     """有可回退目标时，状态里给出具体版本号——回退 UI 要向用户明示落点。"""
     app_update._apply_downloaded(_make_manifest(tmp_path / "d1", "0.2.0"), tmp_path / "d1")
     app_update._apply_downloaded(_make_manifest(tmp_path / "d2", "0.3.0"), tmp_path / "d2")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
 
     status = app_update.build_status()
     assert status.has_previous is True
@@ -490,7 +490,7 @@ def test_status_exposes_inactive_overlay(updates_dir, tmp_path, monkeypatch):
     state = updates_dir / "state"
     state.mkdir(exist_ok=True)
     (state / "bad-0.3.0").touch()
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.2.0")  # 回落运行 v0.2.0
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.2.0")  # 回落运行 v0.2.0
 
     status = app_update.build_status()
     assert status.inactive_overlay_version == "0.3.0"
@@ -521,10 +521,10 @@ def test_prune_stale_overlays_cleans_leftovers_after_image_upgrade(
     state = updates_dir / "state"
     state.mkdir(exist_ok=True)
     (state / "bad-0.2.0").touch()
-    backup = updates_dir / "backup" / "movieclaw-v0.2.0-20260802-133527.db"
+    backup = updates_dir / "backup" / "amby-v0.2.0-20260802-133527.db"
     backup.parent.mkdir(parents=True, exist_ok=True)
     backup.touch()
-    monkeypatch.setenv("MOVIECLAW_RUNTIME_VERSION", "3")  # 模拟升级后的新镜像
+    monkeypatch.setenv("AMBY_RUNTIME_VERSION", "3")  # 模拟升级后的新镜像
 
     asyncio.run(app_update.prune_stale_overlays())
 
@@ -544,7 +544,7 @@ def test_prune_stale_overlays_keeps_matching_future_and_broken(updates_dir, monk
     broken.mkdir(parents=True)
     (broken / "manifest.json").write_text("not json", encoding="utf-8")
     app_update._atomic_symlink(future, updates_dir / "current")
-    monkeypatch.setenv("MOVIECLAW_RUNTIME_VERSION", "3")
+    monkeypatch.setenv("AMBY_RUNTIME_VERSION", "3")
 
     asyncio.run(app_update.prune_stale_overlays())
 
@@ -555,7 +555,7 @@ def test_prune_stale_overlays_keeps_matching_future_and_broken(updates_dir, monk
 def test_prune_stale_overlays_noop_outside_docker(updates_dir, monkeypatch):
     """源码部署（无 runtime 环境变量）没有 overlay 机制，不做任何清理。"""
     stale = _write_overlay_dir(updates_dir, "0.1.0", requires=1)
-    monkeypatch.delenv("MOVIECLAW_RUNTIME_VERSION")
+    monkeypatch.delenv("AMBY_RUNTIME_VERSION")
     asyncio.run(app_update.prune_stale_overlays())
     assert stale.is_dir()
 
@@ -564,7 +564,7 @@ def test_overlay_state_reason_distinguishes_runtime_direction(updates_dir, monke
     """runtime 落后 → 引导升级镜像；runtime 超前的残留 → 明说已停用，不再误导升级。"""
     stale = _write_overlay_dir(updates_dir, "0.3.0", requires=1)
     future = _write_overlay_dir(updates_dir, "9.9.9", requires=9)
-    monkeypatch.setenv("MOVIECLAW_RUNTIME_VERSION", "3")
+    monkeypatch.setenv("AMBY_RUNTIME_VERSION", "3")
     _version, usable, reason = app_update._overlay_state(stale)
     assert (
         usable is False
@@ -596,7 +596,7 @@ def _make_backup(updates_dir: Path, version: str, rev: str, stamp: str) -> Path:
     """按真实命名与边车格式伪造一份「离开 version 时」的备份。"""
     backup_dir = updates_dir / "backup"
     backup_dir.mkdir(parents=True, exist_ok=True)
-    backup = backup_dir / f"movieclaw-v{version}-{stamp}.db"
+    backup = backup_dir / f"amby-v{version}-{stamp}.db"
     _make_db(backup, rev)
     sidecar = {"from_version": version, "alembic_rev": rev, "taken_at": "2026-08-01T10:00:00"}
     backup.with_name(backup.name + ".json").write_text(json.dumps(sidecar), encoding="utf-8")
@@ -607,7 +607,7 @@ def test_backup_writes_sidecar_with_version_and_rev(updates_dir, tmp_path):
     db = Path(get_settings().database_url.split(":///", 1)[1])
     _make_db(db, "rev-abc")
     app_update._backup_database(updates_dir)
-    backups = list((updates_dir / "backup").glob("movieclaw-*.db"))
+    backups = list((updates_dir / "backup").glob("amby-*.db"))
     assert len(backups) == 1
     sidecar = json.loads(backups[0].with_name(backups[0].name + ".json").read_text("utf-8"))
     assert sidecar["from_version"] == app_update.__version__
@@ -623,7 +623,7 @@ def test_rollback_options_classifies_schema_action(updates_dir, tmp_path, monkey
 
     for i, ver in enumerate(("0.2.0", "0.3.0", "0.4.0", "0.5.0")):
         app_update._apply_downloaded(_make_manifest(tmp_path / f"d{i}", ver), tmp_path / f"d{i}")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.5.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.5.0")
 
     (updates_dir / "backup").mkdir(exist_ok=True)
     for old in (updates_dir / "backup").glob("*"):
@@ -649,7 +649,7 @@ def test_rollback_to_specific_version_swaps_links(
 ):
     for i, ver in enumerate(("0.2.0", "0.3.0", "0.4.0")):
         app_update._apply_downloaded(_make_manifest(tmp_path / f"d{i}", ver), tmp_path / f"d{i}")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.4.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.4.0")
     app_update.reset_progress_for_tests()
 
     message = app_update.rollback_to("0.2.0", restore_backup=False)
@@ -666,7 +666,7 @@ def test_rollback_to_with_restore_stages_pending(updates_dir, tmp_path, monkeypa
     _make_db(db, "rev-live")
     for i, ver in enumerate(("0.2.0", "0.3.0")):
         app_update._apply_downloaded(_make_manifest(tmp_path / f"d{i}", ver), tmp_path / f"d{i}")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
     app_update.reset_progress_for_tests()
     backup = _make_backup(updates_dir, "0.2.0", "rev-old", "20260801-100000")
 
@@ -681,7 +681,7 @@ def test_rollback_to_restore_requires_backup(
 ):
     for i, ver in enumerate(("0.2.0", "0.3.0")):
         app_update._apply_downloaded(_make_manifest(tmp_path / f"d{i}", ver), tmp_path / f"d{i}")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
     app_update.reset_progress_for_tests()
     for old in (updates_dir / "backup").glob("*"):
         old.unlink()
@@ -695,7 +695,7 @@ def test_rollback_to_baseline_unlinks_current(
     updates_dir, tmp_path, monkeypatch, no_restart, rollback_db
 ):
     app_update._apply_downloaded(_make_manifest(tmp_path / "d", "0.2.0"), tmp_path / "d")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.2.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.2.0")
     (updates_dir / "previous").symlink_to((updates_dir / "current").resolve())
     app_update.reset_progress_for_tests()
 
@@ -712,14 +712,14 @@ def test_baseline_rollback_pairs_database_and_boot_links(
     updates_dir, tmp_path, monkeypatch, no_restart, failure
 ):
     root = tmp_path / "image"
-    package = root / "src" / "movieclaw_api"
+    package = root / "src" / "amby_api"
     package.mkdir(parents=True)
     (package / "__init__.py").write_text('__version__ = "0.2.0"\n', encoding="utf-8")
     migrations = root / "alembic" / "versions"
     migrations.mkdir(parents=True)
     (migrations / "old.py").write_text('revision = "rev-old"\n', encoding="utf-8")
-    monkeypatch.setenv("MOVIECLAW_APP_ROOT", str(root))
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_APP_ROOT", str(root))
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
     db = Path(get_settings().database_url.split(":///", 1)[1])
     _make_db(db, "rev-live")
     app_update._apply_downloaded(_make_manifest(tmp_path / "d", "0.3.0"), tmp_path / "d")
@@ -768,7 +768,7 @@ def test_execute_pending_restore_swaps_db(
     for ver in ("0.2.0", "0.3.0"):
         download = tmp_path / ver
         app_update._apply_downloaded(_make_manifest(download, ver), download)
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.3.0")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.3.0")
     app_update.reset_progress_for_tests()
     _make_backup(updates_dir, "0.2.0", "rev-old", "20260801-100000")
     app_update.rollback_to("0.2.0", restore_backup=True)
@@ -807,7 +807,7 @@ def test_execute_pending_restore_swaps_db(
     assert not (updates_dir / "state" / "restore-pending.json").exists()
     # 换库前把现库（rev-new）又归档了一份：恢复操作自身不是数据的单向门
     archived = [
-        b for b in (updates_dir / "backup").glob("movieclaw-*.db")
+        b for b in (updates_dir / "backup").glob("amby-*.db")
         if app_update._read_alembic_rev(b) == "rev-live"
     ]
     assert archived
@@ -875,7 +875,7 @@ def test_prune_backups_keeps_restore_sources(updates_dir, tmp_path):
     _os.utime(old_restore_source, (stale, stale))  # 比 5 份池子里的都老
 
     app_update._prune_backups(updates_dir, {"0.2.0"})
-    remaining = {b.name for b in (updates_dir / "backup").glob("movieclaw-*.db")}
+    remaining = {b.name for b in (updates_dir / "backup").glob("amby-*.db")}
     assert old_restore_source.name in remaining  # 0.2.0 目录还在 → 恢复源保留
     assert len(remaining) == 6  # 最近 5 份 + 1 份恢复源
 
@@ -887,7 +887,7 @@ def test_rollback_on_baseline_rejected(updates_dir, no_restart):
 
 
 def test_rollback_rejected_outside_docker(updates_dir, monkeypatch, no_restart):
-    monkeypatch.delenv("MOVIECLAW_RUNTIME_VERSION")
+    monkeypatch.delenv("AMBY_RUNTIME_VERSION")
     with pytest.raises(BadRequestException, match="不支持"):
         app_update.rollback()
 
@@ -898,8 +898,8 @@ def test_rollback_rejected_outside_docker(updates_dir, monkeypatch, no_restart):
 
 
 def test_build_status_reflects_env(updates_dir, monkeypatch):
-    monkeypatch.setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-    monkeypatch.setenv("MOVIECLAW_OVERLAY_VERSION", "0.2.0")
+    monkeypatch.setenv("AMBY_CODE_SOURCE", "overlay")
+    monkeypatch.setenv("AMBY_OVERLAY_VERSION", "0.2.0")
     state = updates_dir / "state"
     state.mkdir(parents=True)
     (state / "bad-0.1.5").touch()
@@ -912,8 +912,8 @@ def test_build_status_reflects_env(updates_dir, monkeypatch):
 
 
 def test_build_status_dev_mode(updates_dir, monkeypatch):
-    monkeypatch.delenv("MOVIECLAW_RUNTIME_VERSION")
-    monkeypatch.delenv("MOVIECLAW_CODE_SOURCE", raising=False)
+    monkeypatch.delenv("AMBY_RUNTIME_VERSION")
+    monkeypatch.delenv("AMBY_CODE_SOURCE", raising=False)
     status = app_update.build_status()
     assert status.code_source == "dev"
     assert status.can_update is False
@@ -921,7 +921,7 @@ def test_build_status_dev_mode(updates_dir, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_start_update_rejected_outside_docker(updates_dir, monkeypatch):
-    monkeypatch.delenv("MOVIECLAW_RUNTIME_VERSION")
+    monkeypatch.delenv("AMBY_RUNTIME_VERSION")
     with pytest.raises(BadRequestException, match="不支持应用内更新"):
         await app_update.start_update()
 
@@ -934,7 +934,7 @@ async def test_start_update_rejected_outside_docker(updates_dir, monkeypatch):
 @pytest.fixture
 def models_dir(tmp_path, monkeypatch, updates_dir):
     models = tmp_path / "models"
-    monkeypatch.setenv("MOVIECLAW_MODELS_DIR", str(models))
+    monkeypatch.setenv("AMBY_MODELS_DIR", str(models))
     get_settings.cache_clear()
     return models
 
@@ -956,7 +956,7 @@ def test_model_tag_ordering_and_latest_release():
 def test_current_model_tag_reads_release_tag_file(tmp_path, monkeypatch):
     model = tmp_path / "ner"
     model.mkdir()
-    monkeypatch.setenv("MOVIECLAW_NER_DIR", str(model))
+    monkeypatch.setenv("AMBY_NER_DIR", str(model))
     assert app_update._current_model_tag() is None
     (model / ".release-tag").write_text("torrent-ner-v1\n")
     assert app_update._current_model_tag() == "torrent-ner-v1"
@@ -989,12 +989,12 @@ def test_install_model_files_switches_pointer_and_prunes(models_dir, tmp_path):
 
 
 def test_install_model_files_protects_active_dir(models_dir, tmp_path, monkeypatch):
-    """当前进程正在用的模型目录（MOVIECLAW_NER_DIR）不被清理：
+    """当前进程正在用的模型目录（AMBY_NER_DIR）不被清理：
     距重启生效有约 11 秒窗口，删了会让窗口内的 NER 推理失败。"""
     active = models_dir / "torrent-ner-v1"
     active.mkdir(parents=True)
     (active / "model.int8.onnx").write_bytes(b"old")
-    monkeypatch.setenv("MOVIECLAW_NER_DIR", str(active))
+    monkeypatch.setenv("AMBY_NER_DIR", str(active))
 
     dl = tmp_path / "dl"
     dl.mkdir()
@@ -1024,7 +1024,7 @@ def test_install_model_files_rejects_bad_checksum(models_dir, tmp_path):
 
 @pytest.mark.asyncio
 async def test_start_model_update_rejected_outside_docker(models_dir, monkeypatch):
-    monkeypatch.delenv("MOVIECLAW_RUNTIME_VERSION")
+    monkeypatch.delenv("AMBY_RUNTIME_VERSION")
     with pytest.raises(BadRequestException, match="不支持应用内更新模型"):
         await app_update.start_model_update()
 
@@ -1162,7 +1162,7 @@ async def test_check_update_finds_latest_stable_release_by_tag(updates_dir, monk
 
     仓库里还有各客户端单独发的 Release，整页列表会越来越大，不常发的模型
     也会被挤出第一页。"""
-    repo = "/repos/movieclaw/movieclaw"
+    repo = "/repos/amby/amby"
     manifest = _make_manifest(updates_dir / "dl", version="0.37.0")
     calls: list[str] = []
     routes = {
@@ -1194,7 +1194,7 @@ async def test_check_update_finds_latest_stable_release_by_tag(updates_dir, monk
 @pytest.mark.asyncio
 async def test_model_release_found_by_tag_number(updates_dir, monkeypatch):
     """模型 tag 按编号数值比较（v10 > v9），预发布的跳过。"""
-    repo = "/repos/movieclaw/movieclaw"
+    repo = "/repos/amby/amby"
     calls: list[str] = []
     routes = {
         f"{repo}/git/matching-refs/tags/torrent-ner-v": _refs(
@@ -1218,7 +1218,7 @@ async def test_model_release_found_by_tag_number(updates_dir, monkeypatch):
 @pytest.mark.asyncio
 async def test_falls_back_to_release_list_when_proxy_lacks_tag_lookup(updates_dir, monkeypatch):
     """自建反代只放行 /releases 时（tag 查询 404），退回整页列表，照常找到版本。"""
-    repo = "/repos/movieclaw/movieclaw"
+    repo = "/repos/amby/amby"
     calls: list[str] = []
     routes = {
         f"{repo}/releases?per_page=100": [
@@ -1536,7 +1536,7 @@ async def test_startup_check_runs_after_delay(updates_dir, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_startup_check_skipped_outside_docker(updates_dir, monkeypatch):
-    monkeypatch.delenv("MOVIECLAW_RUNTIME_VERSION")
+    monkeypatch.delenv("AMBY_RUNTIME_VERSION")
     app_update.start_startup_check()
     assert app_update._startup_check_task is None
 
@@ -1549,7 +1549,7 @@ async def test_startup_check_skipped_outside_docker(updates_dir, monkeypatch):
 @pytest.fixture
 def update_state(monkeypatch):
     """把快照读写替换成内存实例，免去建库与配置存储单例的初始化。"""
-    from movieclaw_api.settings.schemas import AppUpdateStateSetting
+    from amby_api.settings.schemas import AppUpdateStateSetting
 
     state = AppUpdateStateSetting()
 
@@ -1654,8 +1654,8 @@ async def test_record_model_check_requires_installable(update_state):
 def test_update_progress_uses_reader_language_without_changing_facts(updates_dir):
     from copy import deepcopy
 
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.i18n.stored import reference
+    from amby_api.i18n import use_locale
+    from amby_api.i18n.stored import reference
 
     progress = app_update._Progress()
     with use_locale("en"):
@@ -1694,7 +1694,7 @@ def test_update_progress_uses_reader_language_without_changing_facts(updates_dir
 
 
 def test_exit_history_is_localized_at_read_time_and_never_rewritten(updates_dir):
-    from movieclaw_api.i18n import use_locale
+    from amby_api.i18n import use_locale
 
     path = updates_dir / "state/last-exit.json"
     path.parent.mkdir(parents=True)

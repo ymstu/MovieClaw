@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import (
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import (
     RuleSetSpec,
     TorrentCandidate,
     UpgradeSource,
@@ -17,7 +17,7 @@ from movieclaw_matcher import (
     quality_label,
     subtitle_satisfied,
 )
-from movieclaw_matcher.smart import SmartPolicy, decide, is_upgrade, verified_target_met
+from amby_matcher.smart import SmartPolicy, decide, is_upgrade, verified_target_met
 
 NOW = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)
 

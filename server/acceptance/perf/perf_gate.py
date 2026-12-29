@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""4C8G HTTP latency/resource gate for the MovieClaw Go rewrite (stdlib only).
+"""4C8G HTTP latency/resource gate for the Amby Go rewrite (stdlib only).
 
 Measures the latency tests in ``perf/thresholds.json`` against a running seeded
 backend using a real admin login, evaluates absolute p50/p95 ceilings, optional
@@ -170,7 +170,7 @@ def build_report(
     *,
     admin_user: str = "admin",
     admin_password: str = "s3cret-pass",
-    cookie_name: str = "movieclaw_session",
+    cookie_name: str = "amby_session",
     timeout: float = 120.0,
     rounds_override: int | None = None,
     warmup_override: int | None = None,
@@ -324,7 +324,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--admin-user", default="admin")
     parser.add_argument("--admin-password", default="s3cret-pass")
-    parser.add_argument("--cookie-name", default="movieclaw_session")
+    parser.add_argument("--cookie-name", default="amby_session")
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--rounds", type=int, default=None)
     parser.add_argument("--warmup", type=int, default=None)

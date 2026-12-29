@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.library.chapters import _filter_chains as chapter_chains
-from movieclaw_api.services.library.thumbs import TONEMAP_FILTER, build_filter_chains
-from movieclaw_api.services.media_probe import VideoColor, _dv_info
+from amby_api.services.library.chapters import _filter_chains as chapter_chains
+from amby_api.services.library.thumbs import TONEMAP_FILTER, build_filter_chains
+from amby_api.services.media_probe import VideoColor, _dv_info
 
 _SCALE = "scale='min(1280,iw)':-2"
 
@@ -61,7 +61,7 @@ def test_dv_info_marks_backward_compatible_base_layer():
 
 def test_probe_spec_carries_the_dolby_vision_profile_into_the_ledger():
     """播放决策按 profile 分直通 / 基础层 / 转码：探测结论要把它带进台账"""
-    from movieclaw_api.services.media_probe import _parse_probe
+    from amby_api.services.media_probe import _parse_probe
 
     def payload(side_data):
         return {
@@ -192,7 +192,7 @@ def test_tonemap_matches_playback_chain():
     此前截图用的是上游 `tonemap=hable`（desat 默认 2），播放用的是
     `tonemapx=...:desat=0`，注释却写着「观感一致」。
     """
-    from movieclaw_api.services.playback.ffmpeg_args import _SOFTWARE_TONEMAP
+    from amby_api.services.playback.ffmpeg_args import _SOFTWARE_TONEMAP
 
     assert TONEMAP_FILTER == _SOFTWARE_TONEMAP
 
@@ -244,7 +244,7 @@ def _video_with(record_profile, compat, *, matrix=None, transfer=None, primaries
 
 def test_profile_5_record_over_a_ycbcr_hdr_vui_is_its_base_layer():
     """记录写 P5、VUI 写 BT.2020 YCbCr PQ：基础层是 YCbCr，认定为 HDR10，记录原样留在台账"""
-    from movieclaw_api.services.media_probe import _parse_probe
+    from amby_api.services.media_probe import _parse_probe
 
     hybrid = _video_with(5, 0, matrix="bt2020nc", transfer="smpte2084", primaries="bt2020")
     spec = _parse_probe({"format": {"duration": "60"}, "streams": [hybrid]})
@@ -255,7 +255,7 @@ def test_profile_5_record_over_a_ycbcr_hdr_vui_is_its_base_layer():
 
 
 def test_genuine_profile_5_and_compatible_profiles_stay_dolby_vision():
-    from movieclaw_api.services.media_probe import _parse_probe
+    from amby_api.services.media_probe import _parse_probe
 
     genuine = _video_with(5, 0)  # IPT 没有 VUI 码点，真 P5 什么都不写
     assert _parse_probe({"format": {}, "streams": [genuine]}).hdr == "Dolby Vision"
@@ -269,7 +269,7 @@ def test_genuine_profile_5_and_compatible_profiles_stay_dolby_vision():
 def test_mislabeled_dolby_vision_frames_tonemap_without_the_rpu():
     """记录不可信的片：RPU 套在 YCbCr 上整片发绿，抓帧关掉 apply_dovi；
     它的基础层能直接看，给降级链"""
-    from movieclaw_api.services.library.thumbs import TONEMAP_FILTER_IGNORING_DV
+    from amby_api.services.library.thumbs import TONEMAP_FILTER_IGNORING_DV
 
     color = VideoColor(hdr="HDR10", dv_profile=5, dv_backward_compatible=False)
     assert color.dv_ignored and not color.needs_dv_metadata

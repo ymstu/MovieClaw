@@ -1,10 +1,10 @@
 # 推送密文格式
 
-> 本文是正式版本；云端仓库（movieclaw-cloud）的 `docs/protocol/push-payload.md` 是同步维护的副本，两边改动要同步。
+> 本文是正式版本；云端仓库（amby-cloud）的 `docs/protocol/push-payload.md` 是同步维护的副本，两边改动要同步。
 
 推送内容端到端加密：实例加密，只有登录过这台实例的设备能解密。推送中继和云端从头到尾不接触密钥，只看得到密文。本文规定加密格式、密钥管理、各推送类型的明文结构、`collapse_id` 的生成方法和通知扩展的行为。
 
-中继如何转发见公开仓库 [movieclaw/MovieClaw-Push 的 `docs/protocol.md`](https://github.com/movieclaw/MovieClaw-Push/blob/main/docs/protocol.md)。
+中继如何转发见公开仓库 [amby/Amby-Push 的 `docs/protocol.md`](https://github.com/amby/Amby-Push/blob/main/docs/protocol.md)。
 
 ## 1. 密钥
 
@@ -102,7 +102,7 @@ collapse_id = base64url( HMAC-SHA256(collapse_key, "<对象类型>:<对象 ID>")
 ## 6. 通知扩展的行为
 
 1. 从 `userInfo["e"]` 取密文，按 `key_id` 在共享钥匙串里找密钥；
-2. 解密、校验 `type`；失败（没有这把密钥、认证失败、格式不对）就保留中继填的通用文案（「MovieClaw」「你有一条新通知」）；
+2. 解密、校验 `type`；失败（没有这把密钥、认证失败、格式不对）就保留中继填的通用文案（「Amby」「你有一条新通知」）；
 3. 设置标题、副标题、正文、分组（`threadIdentifier`）、类别（`categoryIdentifier`）、声音；按 `source` 决定要不要在副标题标出服务器或账号（内容类不标：点开时 App 会自动切到对应的服务器和账号）；
 4. 有 `image` 时从「实例地址 + `image`」下载配图，超时 5 秒，失败就不带图。地址自带签名（只含一张图片地址和过期时间），通知扩展不需要 App 的登录令牌；签名在密文里，中继和苹果看不到。不直接用 TMDB 图床：国内经常连不上，还会把手机 IP 暴露给 TMDB。只开放局域网的实例，手机在外网时收到的通知不带图；
 5. 点开时按 `open` 跳转，必要时先切换到对应的服务器和账号。
@@ -116,7 +116,7 @@ key       = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f（�
 key_id    = k7Qm2xP9Hn4
 nonce     = 000102030405060708090a0b（十六进制）
 aad       = v1.k7Qm2xP9Hn4
-plaintext = {"v":1,"type":"alert","title":"流浪地球 2 已入库","body":"4K · HDR · 已添加到「电影」","image":"/api/push/images/abc123","open":"movieclaw://library/items/123","thread":"library","category":"library.added","sound":"default","server":{"id":"s1","name":"客厅 NAS"},"account":{"id":"u7","name":"爸爸"},"sent_at":1767225600}
+plaintext = {"v":1,"type":"alert","title":"流浪地球 2 已入库","body":"4K · HDR · 已添加到「电影」","image":"/api/push/images/abc123","open":"amby://library/items/123","thread":"library","category":"library.added","sound":"default","server":{"id":"s1","name":"客厅 NAS"},"account":{"id":"u7","name":"爸爸"},"sent_at":1767225600}
 ```
 
 （明文 341 字节，以上 JSON 原样、无多余空白。向量里的 `image`、`open` 只是示例数据，取值形式以第 3.1 节为准。）

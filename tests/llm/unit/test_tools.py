@@ -1,6 +1,6 @@
 """validate_tool_call：校验通过 / 各类失败均返回可回喂模型的中文描述。"""
 
-from movieclaw_llm import ToolCall, ToolDefinition, validate_tool_call
+from amby_llm import ToolCall, ToolDefinition, validate_tool_call
 
 SEARCH_TOOL = ToolDefinition(
     name="search",

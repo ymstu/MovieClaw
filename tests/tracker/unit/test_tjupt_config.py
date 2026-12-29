@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 from parsel import Selector
 
-from movieclaw_tracker import load_all_sites
-from movieclaw_tracker.frameworks.nexusphp import NexusPHPSite
-from movieclaw_tracker.registry import get_site_config
-from movieclaw_tracker.selectors import NexusPHPSelectors
+from amby_tracker import load_all_sites
+from amby_tracker.frameworks.nexusphp import NexusPHPSite
+from amby_tracker.registry import get_site_config
+from amby_tracker.selectors import NexusPHPSelectors
 
 
 def test_tjupt_yaml_loads_credential_configuration() -> None:

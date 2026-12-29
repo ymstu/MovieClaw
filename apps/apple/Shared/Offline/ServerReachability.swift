@@ -29,13 +29,13 @@ nonisolated enum ReachabilityOutcome: Sendable {
 
     /// 所有 /api/v1 响应都带 spec 指纹头（middleware.py）：没有它的是门户页、反向代理的错误页、外地同 IP 的别的设备
     static func of(_ response: HTTPURLResponse) -> ReachabilityOutcome {
-        response.value(forHTTPHeaderField: "x-movieclaw-spec-hash") != nil ? .success : .hard
+        response.value(forHTTPHeaderField: "x-amby-spec-hash") != nil ? .success : .hard
     }
 }
 
 /// 通知：服务器连通性从不可达/离线恢复到可用（供本机副本播放中途自动补齐此前因断网跳过的字幕，#1387）。
 nonisolated extension Notification.Name {
-    static let serverReachabilityRecovered = Notification.Name("MovieClaw.serverReachabilityRecovered")
+    static let serverReachabilityRecovered = Notification.Name("Amby.serverReachabilityRecovered")
 }
 
 /// 连通性判断与离线模式（docs/design/offline-download.md §2）。

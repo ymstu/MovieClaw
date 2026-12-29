@@ -25,13 +25,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import Library, Member, RuleSet
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import Library, Member, RuleSet
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -99,8 +99,8 @@ def env(tmp_path: Path, monkeypatch):
     get_settings.cache_clear()
 
     async def _seed() -> dict:
-        from movieclaw_api.services.media_library import MediaLibraryService
-        from movieclaw_api.services.subscription import SubscriptionService
+        from amby_api.services.media_library import MediaLibraryService
+        from amby_api.services.subscription import SubscriptionService
 
         init_db(get_settings().database_url, echo=False)
         await run_migrations()
@@ -131,8 +131,8 @@ def env(tmp_path: Path, monkeypatch):
 
     seeded = asyncio.run(_seed())
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
 
     as_ = _As()
     app = create_app()
@@ -217,7 +217,7 @@ def test_member_patch_cannot_change_rule_set_or_library(env) -> None:
 
 
 def test_member_upgrade_run_keeps_current_rule_set(env, monkeypatch) -> None:
-    import movieclaw_api.services.subscription as subscription_services
+    import amby_api.services.subscription as subscription_services
 
     client, as_, seeded, _db_path = env
     seen: list[int | None] = []
@@ -249,7 +249,7 @@ def test_member_upgrade_run_keeps_current_rule_set(env, monkeypatch) -> None:
 
 
 def test_member_grab_needs_both_capabilities_and_ownership(env, monkeypatch) -> None:
-    from movieclaw_api.services.subscription import manual_grab
+    from amby_api.services.subscription import manual_grab
 
     client, as_, seeded, _db_path = env
 
@@ -287,7 +287,7 @@ def test_member_grab_needs_both_capabilities_and_ownership(env, monkeypatch) -> 
 
 
 def test_active_downloads_open_to_members_without_admin_details(env, monkeypatch) -> None:
-    from movieclaw_api.services import download_progress
+    from amby_api.services import download_progress
 
     client, as_, seeded, _db_path = env
 
@@ -437,9 +437,9 @@ def test_deleting_member_hands_household_collections_to_admin(env) -> None:
     ],
 )
 def test_download_url_must_belong_to_the_site(monkeypatch, download_url, allowed) -> None:
-    from movieclaw_api.exceptions import ForbiddenException
-    from movieclaw_api.services import site_access
-    from movieclaw_api.services.site_visibility import assert_download_url_on_site
+    from amby_api.exceptions import ForbiddenException
+    from amby_api.services import site_access
+    from amby_api.services.site_visibility import assert_download_url_on_site
 
     class _Site:
         base_url = "https://pt.example.com"

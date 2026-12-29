@@ -20,11 +20,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/downloaders"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/downloaders"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/settings"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 func (a *App) registerDownloaderRoutes(r chi.Router) {
@@ -371,7 +371,7 @@ func parseDownloaderPayload(w http.ResponseWriter, r *http.Request, locale strin
 					continue
 				}
 				if seenLocal[local] {
-					details = append(details, detail("value_error", []string{"body", "path_mappings"}, "Path mappings can’t repeat a movieclaw path", local))
+					details = append(details, detail("value_error", []string{"body", "path_mappings"}, "Path mappings can’t repeat a amby path", local))
 				}
 				if seenRemote[remote] {
 					details = append(details, detail("value_error", []string{"body", "path_mappings"}, "Path mappings can’t repeat a downloader path", remote))
@@ -1075,7 +1075,7 @@ func (a *App) handleDownloaderFileSources(w http.ResponseWriter, r *http.Request
 		var hnr any
 		source := "file"
 		var sid, tid string
-		err := a.DB.SQL.QueryRowContext(ctx, `SELECT a.subscription_id, a.torrent_title, a.owned_by_movieclaw, a.hit_and_run, a.site_id, a.torrent_id
+		err := a.DB.SQL.QueryRowContext(ctx, `SELECT a.subscription_id, a.torrent_title, a.owned_by_amby, a.hit_and_run, a.site_id, a.torrent_id
 			FROM subscription_download_attempt a WHERE a.info_hash = ? ORDER BY a.id LIMIT 1`, g.hash).
 			Scan(&subID, &title, &owned, &hnr, &sid, &tid)
 		if err == nil {
@@ -1104,7 +1104,7 @@ func (a *App) handleDownloaderFileSources(w http.ResponseWriter, r *http.Request
 		}
 		out = append(out, map[string]any{
 			"info_hash": g.hash, "downloader_id": dl, "downloader_name": dname, "title": title,
-			"source": source, "subscription_id": subID, "owned_by_movieclaw": owned, "hit_and_run": hnr,
+			"source": source, "subscription_id": subID, "owned_by_amby": owned, "hit_and_run": hnr,
 			"file_ids": g.fileIDs, "other_file_ids": other,
 		})
 	}
@@ -1234,7 +1234,7 @@ func (a *App) buildDownloadTaskView(ctx context.Context, row *downloaderRow, t *
 	var siteID, tid, purpose sql.NullString
 	var owned, hnr sql.NullBool
 	err := a.DB.SQL.QueryRowContext(ctx, `SELECT subscription_id, downloader_id, torrent_title, units, quality, last_progress_at,
-		site_id, torrent_id, purpose, owned_by_movieclaw, hit_and_run FROM subscription_download_attempt
+		site_id, torrent_id, purpose, owned_by_amby, hit_and_run FROM subscription_download_attempt
 		WHERE info_hash = ? ORDER BY id LIMIT 1`, t.InfoHash).
 		Scan(&subID, &dlID, &title, &unitsRaw, &qualityRaw, &lastProgress, &siteID, &tid, &purpose, &owned, &hnr)
 	if err == nil {
@@ -1678,7 +1678,7 @@ func (a *App) handleDownloaderSubmit(w http.ResponseWriter, r *http.Request) {
 	infoHash := magnetInfoHash(magnet)
 	result, err := downloaders.Add(ctx, a.downloaderConfigFromRow(row), downloaders.AddRequest{
 		URL: magnet, SavePath: translateSavePath(savePath, row.PathMappings),
-		Category: "movieclaw", Tags: []string{"movieclaw-manual"},
+		Category: "amby", Tags: []string{"amby-manual"},
 	})
 	if err != nil {
 		writeAppError(w, r, locale, apperr.BadRequest("errors.downloader.verifyUnexpected", map[string]any{"kind": "Error", "detail": err.Error()}))
@@ -1915,7 +1915,7 @@ func (a *App) handleDownloaderSubmitURL(w http.ResponseWriter, r *http.Request) 
 			}
 		}
 	}
-	category := "movieclaw"
+	category := "amby"
 	if v, present := obj["category"]; present && v != nil {
 		s, ok := v.(string)
 		if !ok {
@@ -1992,7 +1992,7 @@ func (a *App) handleDownloaderSubmitURL(w http.ResponseWriter, r *http.Request) 
 	}
 	addReq := downloaders.AddRequest{
 		SavePath: translateSavePath(effectiveSavePath, row.PathMappings), Category: category,
-		Tags: append([]string{"movieclaw-direct"}, tags...),
+		Tags: append([]string{"amby-direct"}, tags...),
 	}
 	infoHash := ""
 	if isMagnet {

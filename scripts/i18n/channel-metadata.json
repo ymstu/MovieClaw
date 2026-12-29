@@ -1,5 +1,5 @@
 {
-  "src/movieclaw_plugins/discord/discord_channel/driver.py": {
+  "src/amby_plugins/discord/discord_channel/driver.py": {
     "DiscordDriver.description": {
       "sourceHash": "3140ab5b7006ef531fe802f674661ca645d0298ec63e6101b275bb5ab7b216df"
     },
@@ -16,7 +16,7 @@
       "sourceHash": "6c991fe0093557f043c78bca8196fbf20f3bc226aeb46cbed5f7d2bb44b9fdbe"
     }
   },
-  "src/movieclaw_plugins/feishu/feishu_channel/binding.py": {
+  "src/amby_plugins/feishu/feishu_channel/binding.py": {
     "messages.scan": {
       "sourceHash": "7870f8c265dd4d5f091775abd12071ec5a3f1b3d1dc646172657556af450ea3e"
     },
@@ -75,7 +75,7 @@
       "sourceHash": "515cdc2012ef3daeec28ec1e02cf8b091bb93bc08a76af9cd56ca28d3393bd09"
     }
   },
-  "src/movieclaw_plugins/feishu/feishu_channel/client.py": {
+  "src/amby_plugins/feishu/feishu_channel/client.py": {
     "inputError.1bcc5f496764": {
       "sourceHash": "1bcc5f49676416cc365953f9639d2275d2690a68dc2bbe1a13af61b09c9c70b2"
     },
@@ -86,7 +86,7 @@
       "sourceHash": "982409ccb24da698264cb4d97fc02b599c7fcf87c42815a38ea60812412a9547"
     }
   },
-  "src/movieclaw_plugins/feishu/feishu_channel/driver.py": {
+  "src/amby_plugins/feishu/feishu_channel/driver.py": {
     "FeishuDriver.title": {
       "sourceHash": "7e4419d1de2510947e6b7674779a2c8048f9d1cb749877606ab7fa9b3adbb1fc"
     },
@@ -145,7 +145,7 @@
       "sourceHash": "b3210c94d1ac1766917c1d182791cf549dae0badb092a2a845e118f8ec79ef23"
     }
   },
-  "src/movieclaw_plugins/telegram/telegram_channel/driver.py": {
+  "src/amby_plugins/telegram/telegram_channel/driver.py": {
     "TelegramDriver.description": {
       "sourceHash": "a369be30f5195eece41a8217285915d7018e7effcae7d8ec8561878e474b71e7"
     },
@@ -162,7 +162,7 @@
       "sourceHash": "04a91adf3a860739688bc75676e1964f2f8717d13bc54d9a10fb4c928ca20f65"
     }
   },
-  "src/movieclaw_plugins/weixin/weixin_channel/binding.py": {
+  "src/amby_plugins/weixin/weixin_channel/binding.py": {
     "messages.scan": {
       "sourceHash": "74b8ccfa58c4f69f215e0e146f71cc5ad92d4de2fd9c76ccb7ccbc3f1ceb05e7"
     },
@@ -209,7 +209,7 @@
       "sourceHash": "4b9f7474cbcc23f63ec21205edb2a1ca0afe264ff4c3627e84a8d301bc8d1c89"
     }
   },
-  "src/movieclaw_plugins/weixin/weixin_channel/driver.py": {
+  "src/amby_plugins/weixin/weixin_channel/driver.py": {
     "WeixinDriver.title": {
       "sourceHash": "81b430b69643518018b5c10df96d0e1172cfdf1a034fbb3e6f104532a49b9030"
     },

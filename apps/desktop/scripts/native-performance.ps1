@@ -4,13 +4,13 @@ $ErrorActionPreference = 'Stop'
 $package = (Resolve-Path $PackageDirectory).Path
 $mpv = Join-Path $package 'mpv\mpv.exe'
 $output = Join-Path $PSScriptRoot '..\dist\native-performance.json'
-$temporary = Join-Path ([IO.Path]::GetTempPath()) "movieclaw-performance-$([guid]::NewGuid().ToString('N'))"
+$temporary = Join-Path ([IO.Path]::GetTempPath()) "amby-performance-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory $temporary | Out-Null
 $sourceRevision = $env:GITHUB_SHA
 if (-not $sourceRevision) { $sourceRevision = ((& git -C (Join-Path $PSScriptRoot '../../..') rev-parse HEAD) | Out-String).Trim() }
 $runtimeManifest = Get-Content (Join-Path $package 'mpv\mpv-manifest.json') -Raw | ConvertFrom-Json
 $report = @{ schemaVersion = 1; sourceRevision = $sourceRevision; mpvExecutableSha256 = (Get-FileHash $mpv -Algorithm SHA256).Hash.ToLowerInvariant(); mpvManifestVersion = $runtimeManifest.version; recordedAtUtc = [DateTime]::UtcNow.ToString('o'); scope = 'Windows hosted VM process/CPU-decoder baseline'; hardwareOutputMeasured = $false; macHardwareComparable = $false; displayFirstFrameMeasured = $false; completed = $false; idle = @{}; codecs = @(); cycles = @() }
-$oldData = $env:MOVIECLAW_DATA_DIR; $oldWebview = $env:WEBVIEW2_USER_DATA_FOLDER; $oldDiagnostics = $env:MOVIECLAW_DIAGNOSTICS; $oldPlatform = $env:MOVIECLAW_PLATFORM_SMOKE
+$oldData = $env:AMBY_DATA_DIR; $oldWebview = $env:WEBVIEW2_USER_DATA_FOLDER; $oldDiagnostics = $env:AMBY_DIAGNOSTICS; $oldPlatform = $env:AMBY_PLATFORM_SMOKE
 $app = $null; $player = $null; $pipe = $null
 function Get-TreeSample([int]$RootProcess) {
     $all = @(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId)
@@ -44,7 +44,7 @@ function Invoke-PerformanceMpv([object[]]$Command) {
     throw 'Performance IPC response missing'
 }
 function Get-CodecParameters([string]$Fixture) {
-    $name = "movieclaw-codec-$([guid]::NewGuid().ToString('N'))"
+    $name = "amby-codec-$([guid]::NewGuid().ToString('N'))"
     $probe = Start-NativeProcess $mpv @('--no-config','--terminal=no','--hwdec=no','--vo=null','--ao=null','--pause=yes','--idle=yes',"--input-ipc-server=\\.\pipe\$name",$Fixture)
     $connection = [IO.Pipes.NamedPipeClientStream]::new('.',$name,[IO.Pipes.PipeDirection]::InOut)
     try {
@@ -110,7 +110,7 @@ try {
     # These are actual bundled-mpv process cycles. The report does not claim WebView/embedded-render cycles.
     $existing = @(Get-Process mpv -ErrorAction SilentlyContinue | ForEach-Object {$_.Id})
     for ($cycle=0; $cycle -lt $Cycles; $cycle++) {
-        $pipeName="movieclaw-performance-$([guid]::NewGuid().ToString('N'))"; $readyClock=[Diagnostics.Stopwatch]::StartNew()
+        $pipeName="amby-performance-$([guid]::NewGuid().ToString('N'))"; $readyClock=[Diagnostics.Stopwatch]::StartNew()
         $player=Start-NativeProcess $mpv @('--no-config','--terminal=no','--vo=null','--ao=null','--hwdec=no','--pause=yes','--idle=yes','--keep-open=yes',"--input-ipc-server=\\.\pipe\$pipeName",(Join-Path $temporary 'h264.mkv'))
         $pipe=[IO.Pipes.NamedPipeClientStream]::new('.',$pipeName,[IO.Pipes.PipeDirection]::InOut); $pipe.Connect(5000)
         $script:reader=[IO.StreamReader]::new($pipe);$script:writer=[IO.StreamWriter]::new($pipe);$script:writer.AutoFlush=$true;$script:requestNumber=0
@@ -130,9 +130,9 @@ try {
     if ($remaining.Count -gt 0) {throw 'Native playback cycles left an mpv process'}
     $report.cycleCount=$Cycles; $report.remainingMpvProcesses=$remaining.Count
 
-    $env:MOVIECLAW_DATA_DIR=Join-Path $temporary 'app-data';$env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $temporary 'webview2';$env:MOVIECLAW_DIAGNOSTICS='1';$env:MOVIECLAW_PLATFORM_SMOKE='0'
-    $app=Start-Process (Join-Path $package 'movieclaw-desktop.exe') -PassThru
-    $deadline=[DateTime]::UtcNow.AddSeconds(20);$ready=Join-Path $env:MOVIECLAW_DATA_DIR 'native-ready.json'
+    $env:AMBY_DATA_DIR=Join-Path $temporary 'app-data';$env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $temporary 'webview2';$env:AMBY_DIAGNOSTICS='1';$env:AMBY_PLATFORM_SMOKE='0'
+    $app=Start-Process (Join-Path $package 'amby-desktop.exe') -PassThru
+    $deadline=[DateTime]::UtcNow.AddSeconds(20);$ready=Join-Path $env:AMBY_DATA_DIR 'native-ready.json'
     while (-not (Test-Path $ready)) {if ($app.HasExited -or [DateTime]::UtcNow -gt $deadline) {throw 'Tauri performance baseline never became ready'}; Start-Sleep -Milliseconds 100}
     $clock=[Diagnostics.Stopwatch]::StartNew();$previous=Get-TreeSample $app.Id;$previousTime=0;$samples=@()
     while ($clock.Elapsed.TotalSeconds -lt $IdleSeconds) {
@@ -147,7 +147,7 @@ try {
     $report.completed=$true
 } catch { $report.error=$_.Exception.Message; throw } finally {
     if ($pipe) {$pipe.Dispose()}; if ($player -and -not $player.HasExited) {$player.Kill()}; if ($app -and -not $app.HasExited) {$app.Kill()}
-    $env:MOVIECLAW_DATA_DIR=$oldData;$env:WEBVIEW2_USER_DATA_FOLDER=$oldWebview;$env:MOVIECLAW_DIAGNOSTICS=$oldDiagnostics;$env:MOVIECLAW_PLATFORM_SMOKE=$oldPlatform
+    $env:AMBY_DATA_DIR=$oldData;$env:WEBVIEW2_USER_DATA_FOLDER=$oldWebview;$env:AMBY_DIAGNOSTICS=$oldDiagnostics;$env:AMBY_PLATFORM_SMOKE=$oldPlatform
     $report | ConvertTo-Json -Depth 12 | Set-Content $output -Encoding utf8
     Remove-Item $temporary -Recurse -Force -ErrorAction SilentlyContinue
 }

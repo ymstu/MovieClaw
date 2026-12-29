@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// playbackClientInfo mirrors movieclaw_playback.events.ClientInfo.
+// playbackClientInfo mirrors amby_playback.events.ClientInfo.
 type playbackClientInfo struct {
 	Name       string
 	DeviceName string
@@ -16,17 +16,17 @@ type playbackClientInfo struct {
 }
 
 var (
-	appUserAgentRe    = regexp.MustCompile(`MovieClaw-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+\-]+)`)
+	appUserAgentRe    = regexp.MustCompile(`Amby-(iOS|tvOS|macOS|AndroidTV|Android|HarmonyOS)/([0-9A-Za-z._+\-]+)`)
 	appSystemRe       = regexp.MustCompile(`\b(iOS|iPadOS|tvOS|macOS|Android) ([0-9.]+)`)
 	appHarmonyRe      = regexp.MustCompile(`\b(OpenHarmony|HarmonyOS)[- ]([0-9.]+)`)
-	appModelRe        = regexp.MustCompile(`MovieClaw-[^/]+/\S+ \(([^;)]+);`)
+	appModelRe        = regexp.MustCompile(`Amby-[^/]+/\S+ \(([^;)]+);`)
 	appPlatformClient = map[string][2]string{
-		"iOS":       {"MovieClaw iOS", "iPhone"},
-		"tvOS":      {"MovieClaw Apple TV", "Apple TV"},
-		"macOS":     {"MovieClaw Mac", "Mac"},
-		"Android":   {"MovieClaw Android", "Android"},
-		"AndroidTV": {"MovieClaw Android TV", "Android TV"},
-		"HarmonyOS": {"MovieClaw HarmonyOS", "HarmonyOS"},
+		"iOS":       {"Amby iOS", "iPhone"},
+		"tvOS":      {"Amby Apple TV", "Apple TV"},
+		"macOS":     {"Amby Mac", "Mac"},
+		"Android":   {"Amby Android", "Android"},
+		"AndroidTV": {"Amby Android TV", "Android TV"},
+		"HarmonyOS": {"Amby HarmonyOS", "HarmonyOS"},
 	}
 )
 
@@ -75,7 +75,7 @@ func webClientInfo(deviceID, ua string) playbackClientInfo {
 	}
 	_, device := describePlaybackUserAgent(ua)
 	return playbackClientInfo{
-		Name: "MovieClaw Web", DeviceName: device, DeviceID: deviceID,
+		Name: "Amby Web", DeviceName: device, DeviceID: deviceID,
 	}
 }
 
@@ -87,7 +87,7 @@ func combineDeviceOS(device, osName, version string) string {
 	return device + " · " + label
 }
 
-// --- activity registry (movieclaw_playback.activity) ---
+// --- activity registry (amby_playback.activity) ---
 
 const (
 	activitySessionTTL = 300 * time.Second

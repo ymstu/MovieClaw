@@ -24,7 +24,7 @@ export interface KeyValueStorage {
   setItem(key: string, value: string): void;
 }
 
-const PREFIX = "movieclaw.share.progress";
+const PREFIX = "amby.share.progress";
 
 export function localProgressKey(scopeKey: string, unit: LocalProgressUnit): string {
   return `${PREFIX}.${scopeKey}.${unit.media_item_id}.${unit.season_number ?? 0}x${

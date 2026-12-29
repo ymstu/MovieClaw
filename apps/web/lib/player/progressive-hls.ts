@@ -13,6 +13,6 @@ export function isPartialSegmentResponse(networkDetails: unknown): boolean {
   return (
     typeof Response !== "undefined" &&
     networkDetails instanceof Response &&
-    networkDetails.headers.get("X-MovieClaw-Partial-Segment") === "1"
+    networkDetails.headers.get("X-Amby-Partial-Segment") === "1"
   );
 }

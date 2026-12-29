@@ -3,7 +3,7 @@
 #[cfg(not(windows))]
 use std::sync::atomic::{AtomicU64, Ordering};
 
-const PREFIX: &str = "MovieClaw.Windows/";
+const PREFIX: &str = "Amby.Windows/";
 
 pub fn token_key(origin: &str, username: &str) -> String {
     format!("{PREFIX}token/{origin}#{}", username.to_lowercase())
@@ -236,7 +236,7 @@ mod backend {
     }
     pub fn write(key: &str, value: &str) -> Result<(), String> {
         let mut target = wide(key);
-        let mut username = wide("MovieClaw");
+        let mut username = wide("Amby");
         let item = Credential {
             flags: 0,
             kind: 1,

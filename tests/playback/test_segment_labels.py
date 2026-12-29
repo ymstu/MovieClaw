@@ -1,11 +1,11 @@
-"""用画面文字给片段定类型（movieclaw_playback.segment_labels）：广告角标、下集预告。"""
+"""用画面文字给片段定类型（amby_playback.segment_labels）：广告角标、下集预告。"""
 
 from __future__ import annotations
 
 import asyncio
 
-from movieclaw_playback import segment_labels as L
-from movieclaw_playback.credits import Frame
+from amby_playback import segment_labels as L
+from amby_playback.credits import Frame
 
 
 def corners(t: float, texts: list[str]) -> Frame:

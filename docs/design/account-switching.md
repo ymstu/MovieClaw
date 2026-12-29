@@ -7,7 +7,7 @@
 
 ## 0. 定位与第一性
 
-**问题**：管理员经常需要用多个账号访问同一套 movieclaw——自己的超管号做管理，
+**问题**：管理员经常需要用多个账号访问同一套 amby——自己的超管号做管理，
 若干成员号各自隔离一份观影数据；家庭共用的 iPad / 电视盒子浏览器上也是几个人
 轮流用。今天的做法是"退出 → 重新输密码 → 登录"，每切一次都要打一遍密码。
 
@@ -22,12 +22,12 @@
 2. **安全属性不退让**。全部凭证仍在 HttpOnly + SameSite=Lax 的 Cookie 里，
    JS 读不到，切换是 POST。凡是"把令牌放 localStorage 让前端换请求头"的做法
    一律不采用；
-3. **鉴权层零改动**。`require_login` / `deps.py` 只认 `movieclaw_session` 这一个
+3. **鉴权层零改动**。`require_login` / `deps.py` 只认 `amby_session` 这一个
    Cookie，本功能不动它——多账号只是"旁边多放一个装令牌的袋子"。
 
 ## 1. 业界做法与取舍
 
-| 做法 | 代表 | 凭证放哪 | 与 movieclaw 的适配 |
+| 做法 | 代表 | 凭证放哪 | 与 amby 的适配 |
 |---|---|---|---|
 | 服务端多会话 | Google（`authuser=N`）、GitHub（Cookie 内会话列表，上限 10） | HttpOnly Cookie | **采用**。与现有 Cookie 模型同构 |
 | 客户端令牌仓库 | X、Slack、Discord | localStorage，切换换请求头 | 放弃：要放弃 HttpOnly，XSS 直接偷走全部账号 |
@@ -39,14 +39,14 @@
 
 | Cookie | 内容 | 角色 |
 |---|---|---|
-| `movieclaw_session`（已有） | 一枚会话令牌 | **当前激活账号**。鉴权只看它 |
-| `movieclaw_accounts`（新增） | itsdangerous 签名的 `{"t": [令牌, …]}` | **已登录账号袋**。只在账号相关接口里读写 |
+| `amby_session`（已有） | 一枚会话令牌 | **当前激活账号**。鉴权只看它 |
+| `amby_accounts`（新增） | itsdangerous 签名的 `{"t": [令牌, …]}` | **已登录账号袋**。只在账号相关接口里读写 |
 
 两个 Cookie 的安全属性完全一致（HttpOnly / SameSite=Lax / Secure 随配置 /
 path=/）；账号袋的 `max_age` 取"记住我"的 30 天上限，里面每枚令牌自带过期时间，
 袋子活得久一点没有意义也没有危害。
 
-签名 salt 为 `movieclaw.accounts.v1`，与会话令牌、Agent 令牌、取流 token 做域隔离。
+签名 salt 为 `amby.accounts.v1`，与会话令牌、Agent 令牌、取流 token 做域隔离。
 袋子本身签名不是安全必需（里面每枚令牌都会独立验签），只是让篡改后的垃圾在
 第一步就被整袋丢弃、并把大小控制在服务端手里。
 
@@ -81,7 +81,7 @@ path=/）；账号袋的 `max_age` 取"记住我"的 30 天上限，里面每枚
 |---|---|---|
 | `POST` | `/auth/login` | 不变。**登录成功后总是并入袋子**（同身份替换、超限淘汰）。会话过期后重新登录，其余账号不丢 |
 | `GET` | `/auth/accounts` | 当前浏览器持有的全部账号：用户名、昵称、头像、角色、是否激活。激活账号排第一 |
-| `POST` | `/auth/accounts/switch` | 按用户名切换：把对应令牌写回 `movieclaw_session`。找不到（已过期/被停用）→ 404，提示重新登录 |
+| `POST` | `/auth/accounts/switch` | 按用户名切换：把对应令牌写回 `amby_session`。找不到（已过期/被停用）→ 404，提示重新登录 |
 | `DELETE` | `/auth/accounts/{username}` | 从袋子里移除一个账号。移除的是激活账号时自动切到下一个；返回体带切换后的会话，空则表示已全部退出 |
 | `POST` | `/auth/logout` | 退出**当前**账号并切到下一个（等价 DELETE 激活账号）；`{"all": true}` 时清空两个 Cookie。仍是公开接口，无登录态调用也能顺利清 Cookie |
 | `GET` | `/auth/avatar?account=<用户名>` | 读取袋子里某个账号的头像（只有袋子里有它才能读，天然按持有者隔离） |
@@ -114,7 +114,7 @@ path=/）；账号袋的 `max_age` 取"记住我"的 30 天上限，里面每枚
 ## 5. 安全边界
 
 - **切到超管不验密码**：与 Google / GitHub 一致——会话本来就已经授予，袋子
-  里的令牌与直接持有 `movieclaw_session` 的能力等价，多一道密码不改变威胁模型
+  里的令牌与直接持有 `amby_session` 的能力等价，多一道密码不改变威胁模型
   （拿到 Cookie 的人两边都能进）。共用设备的正确做法是"退出全部账号"或不勾
   "记住我"。
 - **不新增匿名可达面**：`/auth/logout` 本就公开；新接口全部要求登录态。

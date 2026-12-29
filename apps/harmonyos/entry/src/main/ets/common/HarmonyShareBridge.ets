@@ -20,7 +20,7 @@ export class KnockSharePayload {
  * 鸿蒙原生分享与「碰一碰」分享桥接（`@kit.ShareKit`）：
  * - `shareLink`：拉起 HarmonyOS 系统分享面板（隔空传送、微信、畅连、跨设备投送）；
  * - `armKnockShare` / `disarmKnockShare`：详情页或播放页驻留时监听 `knockShare`，
- *   两台鸿蒙手机顶部轻碰即可把当前影片链接（公开分享页或 `movieclaw://` 深链）直接投过去。
+ *   两台鸿蒙手机顶部轻碰即可把当前影片链接（公开分享页或 `amby://` 深链）直接投过去。
  */
 export class HarmonyShareBridge {
   private static provider: (() => KnockSharePayload | null) | null = null;

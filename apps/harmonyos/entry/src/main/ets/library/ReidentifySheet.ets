@@ -2,7 +2,7 @@ import { Theme } from '../theme/AppTheme';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { Formatters } from '../common/Formatters';
 import { AppModel } from '../common/AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls } from '../common/ImageUrls';
 import {
@@ -76,7 +76,7 @@ export struct ReidentifySheet {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.loadFailed = true;
       return;
@@ -596,7 +596,7 @@ struct ReidentifyGroupRow {
 
   /** 认领：把这组文件改挂到 seed 指的 TMDB 条目 */
   private async assign(seed: IssueClaimSeed): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.busy) {
       return;
     }
@@ -641,7 +641,7 @@ struct ReidentifyGroupRow {
   }
 
   private async detach(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.busy) {
       return;
     }

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from movieclaw_api.api import client_address as module
+from amby_api.api import client_address as module
 
 
 @pytest.fixture(autouse=True)

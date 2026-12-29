@@ -21,18 +21,18 @@ import httpx
 import pytest
 from sqlmodel import SQLModel
 
-from movieclaw_channel.adapter import ChannelContext
-from movieclaw_channel.types import ReplyContext
-from movieclaw_db.engine import dispose_db, init_db
-from movieclaw_plugins.feishu.feishu_channel.adapter import FeishuAdapter
-from movieclaw_plugins.feishu.feishu_channel.card import (
+from amby_channel.adapter import ChannelContext
+from amby_channel.types import ReplyContext
+from amby_db.engine import dispose_db, init_db
+from amby_plugins.feishu.feishu_channel.adapter import FeishuAdapter
+from amby_plugins.feishu.feishu_channel.card import (
     _MAX_SUMMARY,
     LONG_TITLE_HEADER,
     build_card,
     chunk_text,
     layout_card,
 )
-from movieclaw_plugins.feishu.feishu_channel.client import (
+from amby_plugins.feishu.feishu_channel.client import (
     FeishuApiError,
     FeishuClient,
     _token_ttl,
@@ -41,7 +41,7 @@ from movieclaw_plugins.feishu.feishu_channel.client import (
     normalize_webhook_url,
     parse_credentials,
 )
-from movieclaw_plugins.feishu.feishu_channel.registration import (
+from amby_plugins.feishu.feishu_channel.registration import (
     PollOutcome,
     RegistrationError,
     RegistrationSession,
@@ -53,7 +53,7 @@ _URL = "https://open.feishu.cn/open-apis/bot/v2/hook/abc-123"
 @pytest.fixture
 async def db(tmp_path):
     """临时 SQLite 库 + 临时密钥的加密器(通道凭据落库前会加密)。"""
-    from movieclaw_db.crypto import init_secret_box, reset_secret_box
+    from amby_db.crypto import init_secret_box, reset_secret_box
 
     reset_secret_box()
     init_secret_box(None, tmp_path / ".secret_key")
@@ -309,8 +309,8 @@ class FakeFeishuClient:
 
 @pytest.fixture
 def hub(db, monkeypatch):
-    from movieclaw_api.services.channel_hub import ChannelHub
-    from movieclaw_plugins.feishu.feishu_channel import driver
+    from amby_api.services.channel_hub import ChannelHub
+    from amby_plugins.feishu.feishu_channel import driver
 
     FakeFeishuClient.reset()
     monkeypatch.setattr(driver, "FeishuClient", FakeFeishuClient)
@@ -318,8 +318,8 @@ def hub(db, monkeypatch):
 
 
 async def test_bind_feishu_end_to_end(hub) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     try:
         binding = await hub.begin_binding("feishu", {"webhook_url": _URL, "secret": "s3cret"})
@@ -355,8 +355,8 @@ async def test_bind_feishu_same_bot_rebind_overwrites(hub) -> None:
 
 
 async def _list_feishu():
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     async with get_database().session() as session:
         rows = await ChannelAccountRepository(session).list_by_channel("feishu")
@@ -490,7 +490,7 @@ def _form(request: httpx.Request) -> dict[str, list[str]]:
 
 
 async def test_registration_begin_fields_and_defaults(monkeypatch) -> None:
-    import movieclaw_plugins.feishu.feishu_channel.registration as registration
+    import amby_plugins.feishu.feishu_channel.registration as registration
 
     monkeypatch.setattr(registration.time, "monotonic", lambda: 5_000.0)
     seen: list[dict[str, list[str]]] = []
@@ -803,7 +803,7 @@ async def test_adapter_photo_falls_back_to_text_when_card_is_rejected() -> None:
 
 def _install_transport(monkeypatch, handler) -> None:
     monkeypatch.setattr(
-        "movieclaw_sdk.net.http_transport",
+        "amby_sdk.net.http_transport",
         lambda service, **kwargs: httpx.MockTransport(handler),
     )
 
@@ -887,8 +887,8 @@ class AppGateway:
 
 
 def _pinned_hub(gateway: AppGateway):
-    from movieclaw_api.services.channel_hub import ChannelHub
-    from movieclaw_plugins.feishu.feishu_channel.driver import FeishuDriver
+    from amby_api.services.channel_hub import ChannelHub
+    from amby_plugins.feishu.feishu_channel.driver import FeishuDriver
 
     driver = FeishuDriver()
     return driver, ChannelHub(lambda: {"feishu": driver})
@@ -896,8 +896,8 @@ def _pinned_hub(gateway: AppGateway):
 
 async def test_form_bind_app_then_push_card(db, monkeypatch) -> None:
     """手填应用凭据:校验令牌和欢迎消息,再经发送泵把海报打成卡片。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     gateway = AppGateway()
     _install_transport(monkeypatch, gateway.handler)
@@ -949,9 +949,9 @@ async def test_form_bind_app_then_push_card(db, monkeypatch) -> None:
 
 async def test_scan_bind_then_push_card(db, monkeypatch, caplog) -> None:
     """扫码创建应用 → 用扫码人 open_id 绑定 → 带海报的推送走卡片。全程不访问真实飞书。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
-    from movieclaw_sdk.channels import driver_spec
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_sdk.channels import driver_spec
 
     gateway = AppGateway()
     _install_transport(monkeypatch, gateway.handler)
@@ -1040,8 +1040,8 @@ async def test_scan_rejects_bad_targets_and_accepts_long_open_id(db, monkeypatch
         target = "ou_" + ("a" * 100)
         done = await hub.binding_input(ready.binding_id, target)
         assert done.status == "confirmed"
-        from movieclaw_db.engine import get_database
-        from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+        from amby_db.engine import get_database
+        from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
         async with get_database().session() as session:
             stored = await ChannelAccountRepository(session).get("feishu", "cli_app")
@@ -1067,7 +1067,7 @@ async def test_scan_without_open_id_requires_a_target(db, monkeypatch) -> None:
 
 
 async def test_cancel_keeps_secret_for_form_resume(db, monkeypatch, caplog) -> None:
-    from movieclaw_sdk.channels import flow_dict
+    from amby_sdk.channels import flow_dict
 
     gateway, driver, hub, ready = await _scan_ready(monkeypatch)
     secret = gateway.client_secret
@@ -1142,8 +1142,8 @@ async def test_cancel_resume_before_expiry_binds_without_echoing_secret(
                         "resume_flow": ready.resume_token,
                     },
                 )
-            from movieclaw_db.engine import get_database
-            from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+            from amby_db.engine import get_database
+            from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
             async with get_database().session() as session:
                 stored = await ChannelAccountRepository(session).get("feishu", "cli_app")
@@ -1246,7 +1246,7 @@ async def test_same_app_rebind_explains_the_update(db, monkeypatch) -> None:
         assert "已绑定" in second.message and "更新" in second.message
         rows = await _list_feishu()
         assert [row.account_id for row in rows] == ["cli_app"]
-        from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+        from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
         assert ChannelAccountRepository.credentials(rows[0])["receive_id"] == "oc_group2"
     finally:
@@ -1569,7 +1569,7 @@ async def test_failed_resume_puts_the_token_back(db, monkeypatch) -> None:
 
 
 async def test_secret_is_wiped_after_confirm(db, monkeypatch) -> None:
-    import movieclaw_plugins.feishu.feishu_channel.binding as binding_mod
+    import amby_plugins.feishu.feishu_channel.binding as binding_mod
 
     monkeypatch.setattr(binding_mod, "_DONE_GRACE_S", 0.05)
     gateway, driver, hub, ready = await _scan_ready(monkeypatch)
@@ -1586,7 +1586,7 @@ async def test_secret_is_wiped_after_confirm(db, monkeypatch) -> None:
 
 
 async def test_held_secret_expires_without_any_access(db, monkeypatch) -> None:
-    import movieclaw_plugins.feishu.feishu_channel.binding as binding_mod
+    import amby_plugins.feishu.feishu_channel.binding as binding_mod
 
     # 中枢每秒轮询一次,扫码到输入步要 1 秒左右;暂存时长取 3 秒
     monkeypatch.setattr(binding_mod, "_HOLD_TTL_S", 3.0)
@@ -1615,8 +1615,8 @@ async def test_held_secret_expires_without_any_access(db, monkeypatch) -> None:
 
 async def test_lark_tenant_scan_binds_on_lark_domains(db, monkeypatch) -> None:
     """契约假服务器只返回请求过的 user_info 字段;Lark 租户的凭据只在 Lark 域签发。"""
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.channel_account_repo import ChannelAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.channel_account_repo import ChannelAccountRepository
 
     gateway = AppGateway()
     gateway.brand = "lark"
@@ -1690,8 +1690,8 @@ async def test_registration_rejects_contradictory_tenant_brand() -> None:
 
 
 def _feishu_manifest():
-    from movieclaw_api.plugins import bundled
-    from movieclaw_api.plugins import packages as pkg
+    from amby_api.plugins import bundled
+    from amby_api.plugins import packages as pkg
 
     package = bundled.bundled()["feishu-channel"]
     manifest = pkg.read_manifest(package.path)
@@ -1700,10 +1700,10 @@ def _feishu_manifest():
 
 
 def test_feishu_requires_the_channel_protocol_that_carries_its_fields() -> None:
-    from movieclaw_kernel.contracts import Version, satisfies
-    from movieclaw_plugins.feishu.feishu_channel.driver import FeishuDriver
-    from movieclaw_sdk import SDK_VERSION
-    from movieclaw_sdk.channels import IM_CHANNELS, driver_spec
+    from amby_kernel.contracts import Version, satisfies
+    from amby_plugins.feishu.feishu_channel.driver import FeishuDriver
+    from amby_sdk import SDK_VERSION
+    from amby_sdk.channels import IM_CHANNELS, driver_spec
 
     _pkg, manifest = _feishu_manifest()
     # 驱动确实会发出 1.4 新增的线上字段
@@ -1720,15 +1720,15 @@ def test_feishu_requires_the_channel_protocol_that_carries_its_fields() -> None:
 
 
 def test_old_host_refuses_new_feishu_package_at_install(monkeypatch) -> None:
-    import movieclaw_sdk
-    from movieclaw_kernel.contracts import CATALOG, Version
+    import amby_sdk
+    from amby_kernel.contracts import CATALOG, Version
 
     pkg, manifest = _feishu_manifest()
     pkg.check_compat(manifest, reserved=set(), operations=set())
 
     # 旧宿主之一:SDK 还是 1.2
     with monkeypatch.context() as patch:
-        patch.setattr(movieclaw_sdk, "SDK_VERSION", "1.2")
+        patch.setattr(amby_sdk, "SDK_VERSION", "1.2")
         with pytest.raises(pkg.PackageError):
             pkg.check_compat(manifest, reserved=set(), operations=set())
     # 旧宿主之二:im-channels 还是 1.3(不认识 photo_caption_limit 等字段)

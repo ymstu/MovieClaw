@@ -7,7 +7,7 @@ git fetch origin main
 SHA=$(git rev-parse origin/main)
 git show -s --oneline "$SHA"
 
-gh api repos/movieclaw/MovieClaw/git/refs \
+gh api repos/amby/Amby/git/refs \
   -f ref="refs/tags/ios-v0.12.5" \
   -f sha="$SHA"
 ```
@@ -15,7 +15,7 @@ gh api repos/movieclaw/MovieClaw/git/refs \
 确认 `ios-v0.12.5` 的 Release 已转正、公开且不是 latest 后：
 
 ```bash
-gh api repos/movieclaw/MovieClaw/git/refs \
+gh api repos/amby/Amby/git/refs \
   -f ref="refs/tags/v0.49.0" \
   -f sha="$SHA"
 ```
@@ -23,9 +23,9 @@ gh api repos/movieclaw/MovieClaw/git/refs \
 核对：
 
 ```bash
-gh release view ios-v0.12.5 --repo movieclaw/MovieClaw --json tagName,isDraft,isPrerelease,name,url
-gh release view v0.49.0 --repo movieclaw/MovieClaw --json tagName,isDraft,isPrerelease,name,url
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh release view ios-v0.12.5 --repo amby/Amby --json tagName,isDraft,isPrerelease,name,url
+gh release view v0.49.0 --repo amby/Amby --json tagName,isDraft,isPrerelease,name,url
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 预期：`ios-v0.12.5` 公开且不是 latest；`v0.49.0` 公开且是 latest。Docker 镜像应有 `v0.49.0`、`runtime-25`、`latest`。

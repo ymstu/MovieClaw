@@ -42,7 +42,7 @@ python3 server/acceptance/differential/diff_harness.py \
 
 - **请求集合**：在 `smoke_requests.json` 增加条目（`id` 唯一，`method`/`path`/`auth`/`body`/`profiles`/可选 `expect_status`）。路径必须存在于冻结 spec 或 Jellyfin 矩阵；预期 404 的移除路由必须在 `removed_features.json` 的严格移除列表里。
 - **参考实现**：对每个高风险逻辑域（播放决策、匹配/站点解析、字幕轨与 PGS、Jellyfin 响应、数据迁移/加密兼容），开发期临时运行 v0.54 Python 服务捕获响应；Go 侧用同一输入比对。纯计算类模块可直接复用 `../selftest_acceptance.py` 的合成 HTTP stub 模式扩展。
-- **M0 阶段重点**：`/health`、`X-Movieclaw-Spec-Hash`、统一错误信封、登录/Cookie、媒体库只读、Fernet/Argon2 兼容、移除路由 404。`tests/api/test_credential_encryption.py`、`test_db_pragmas.py`、`test_schema_foreign_keys.py` 等兼容用例的语义由差分与 `seed_db_probe.py` 共同覆盖。
+- **M0 阶段重点**：`/health`、`X-Amby-Spec-Hash`、统一错误信封、登录/Cookie、媒体库只读、Fernet/Argon2 兼容、移除路由 404。`tests/api/test_credential_encryption.py`、`test_db_pragmas.py`、`test_schema_foreign_keys.py` 等兼容用例的语义由差分与 `seed_db_probe.py` 共同覆盖。
 
 ## 当前限制
 

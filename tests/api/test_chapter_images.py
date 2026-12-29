@@ -13,14 +13,14 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.api.routes.libraries import get_library_item
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import jobs
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library import chapters as chapters_mod
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.api.routes.libraries import get_library_item
+from amby_api.core.config import get_settings
+from amby_api.services import jobs
+from amby_api.services.auth import Principal
+from amby_api.services.library import chapters as chapters_mod
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     Library,
     LibraryFile,
@@ -312,9 +312,9 @@ async def test_toggling_library_switch_starts_and_stops_generation(db, tmp_path)
     """编辑库切换「生成章节」：关 → 开立即排一份补缺（不必等下一次扫描），
     开 → 关取消本库未完成的整库作业（首轮回填可能跑几个小时，关开关就是要它停）。
     没切换的保存不动作业；图片库（不可播）打开也不排。"""
-    from movieclaw_api.api.routes.libraries import update_library
-    from movieclaw_api.schemas.library import LibraryPayload
-    from movieclaw_db.models.job import Job, JobStatus
+    from amby_api.api.routes.libraries import update_library
+    from amby_api.schemas.library import LibraryPayload
+    from amby_db.models.job import Job, JobStatus
 
     video = tmp_path / "media" / "t.mkv"
     video.parent.mkdir()
@@ -653,7 +653,7 @@ async def test_chapter_job_does_not_hold_the_library_lease(db, tmp_path):
     首轮回填可能跑几个小时，让路就等于这几个小时里新落盘的文件都不入账。
     对照组：真正会动文件与台账的作业（target 关系）仍然让扫描顺延。
     """
-    from movieclaw_api.services.library.scan import scan_library
+    from amby_api.services.library.scan import scan_library
 
     root = tmp_path / "empty-root"
     root.mkdir()
@@ -713,8 +713,8 @@ async def test_item_regenerate_route_enqueues_resumable_job(db, tmp_path):
 
     曾经的问题：它是个裸 asyncio 任务，重启直接消失，任务中心也看不到。
     """
-    from movieclaw_api.api.routes.libraries import get_library_item, regenerate_item_chapter_images
-    from movieclaw_api.exceptions import ConflictException
+    from amby_api.api.routes.libraries import get_library_item, regenerate_item_chapter_images
+    from amby_api.exceptions import ConflictException
 
     video = tmp_path / "media" / "r.mkv"
     video.parent.mkdir()
@@ -744,8 +744,8 @@ async def test_item_regenerate_route_enqueues_resumable_job(db, tmp_path):
 async def test_library_views_carry_chapter_job_progress(db, tmp_path):
     """管理页要看到章节作业的排队/进度：列表与单库接口随库带出 chapter_job，
     跑完后不再带。曾经的问题：点了「生成章节」后管理页毫无反应，只有活动页看得到。"""
-    from movieclaw_api.api.routes.libraries import get_library, list_libraries
-    from movieclaw_db.models.job import Job, JobStatus
+    from amby_api.api.routes.libraries import get_library, list_libraries
+    from amby_db.models.job import Job, JobStatus
 
     video = tmp_path / "media" / "p.mkv"
     video.parent.mkdir()
@@ -818,8 +818,8 @@ async def _claim(db, created) -> tuple[str, jobs.JobContext]:
     """把刚入队的作业改成"已被领取"（running + 租约），返回 job_id 与其 JobContext。"""
     from datetime import timedelta
 
-    from movieclaw_db.models import utcnow
-    from movieclaw_db.models.job import Job, JobStatus
+    from amby_db.models import utcnow
+    from amby_db.models.job import Job, JobStatus
 
     async with db.session() as session:
         job = await session.get(Job, created.job.id)
@@ -840,7 +840,7 @@ async def test_library_job_resumes_after_restart(db, tmp_path, monkeypatch, forc
     而不是回到 0 再数一遍"剩下的文件"——曾经的问题：force 重抓在重启后从头
     再跑一遍整库，补缺虽然跳过了已完成的行，但进度归零看着像重跑。
     """
-    from movieclaw_db.models.job import Job
+    from amby_db.models.job import Job
 
     monkeypatch.setattr(jobs.JobContext, "progress_due", lambda self, **_: True)
     folder = tmp_path / "media"
@@ -915,7 +915,7 @@ async def test_library_job_resumes_after_restart(db, tmp_path, monkeypatch, forc
 async def test_item_job_targets_only_that_item_and_cleans_orphans(db, tmp_path, monkeypatch):
     """条目作业：只抓该条目的合格文件（原盘/strm 不抓），顺带清掉孤儿目录；
     条目已不存在时明确失败，而不是静默跑完。"""
-    from movieclaw_db.models.job import Job, JobStatus
+    from amby_db.models.job import Job, JobStatus
 
     folder = tmp_path / "media"
     folder.mkdir()

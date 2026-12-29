@@ -44,7 +44,7 @@ function plugin(overrides = {}) {
     summary: "把 115 网盘接进媒体库",
     description: "",
     category: "storage",
-    author: { name: "MovieClaw", url: null },
+    author: { name: "Amby", url: null },
     homepage: null,
     repository: null,
     license: "MIT",
@@ -79,13 +79,13 @@ test("主操作：安装、更新、已安装、随应用提供、被占用、�
   assert.equal(marketAction(plugin({ blocked: "被占用" })).note, "被占用");
   const broken = plugin({
     recommended: null,
-    versions: [version({ compatible: false, incompatible_reason: "需要更新 MovieClaw：未知契约 x" })],
+    versions: [version({ compatible: false, incompatible_reason: "需要更新 Amby：未知契约 x" })],
   });
   assert.deepEqual(marketAction(broken), {
     kind: "incompatible",
     label: "",
     version: null,
-    note: "需要更新 MovieClaw：未知契约 x",
+    note: "需要更新 Amby：未知契约 x",
   });
   assert.equal(marketAction(plugin({ recommended: null, versions: [version({ yanked: "坏了" })] })).kind, "unavailable");
 });
@@ -181,7 +181,7 @@ test("下载次数：没有就不显示，万以下分组，再往上紧凑", ()
 
 test("反馈链接：官方表单补版本，作者仓库原样打开，没有地址就藏起来", () => {
   const form =
-    "https://github.com/movieclaw/movieclaw-plugins/issues/new?template=plugin.yml&plugin=cloud-115";
+    "https://github.com/amby/amby-plugins/issues/new?template=plugin.yml&plugin=cloud-115";
   const installed = { version: "1.2.3", source: "package", state: "active", previous_version: null, yanked: null };
   const href = feedbackLink(
     plugin({ feedback_url: form, latest: "9.9.9", installed }),
@@ -191,12 +191,12 @@ test("反馈链接：官方表单补版本，作者仓库原样打开，没有�
   assert.equal(url.searchParams.get("template"), "plugin.yml");
   assert.equal(url.searchParams.get("plugin"), "cloud-115");
   assert.equal(url.searchParams.get("plugin_version"), "1.2.3");
-  assert.equal(url.searchParams.get("movieclaw_version"), "0.42.0");
+  assert.equal(url.searchParams.get("amby_version"), "0.42.0");
 
   const latest = feedbackLink(plugin({ feedback_url: form, latest: "2.0.0", installed: null }), null);
   const latestUrl = new URL(latest);
   assert.equal(latestUrl.searchParams.get("plugin_version"), "2.0.0");
-  assert.equal(latestUrl.searchParams.get("movieclaw_version"), null);
+  assert.equal(latestUrl.searchParams.get("amby_version"), null);
 
   assert.equal(
     feedbackLink(plugin({ feedback_url: "https://github.com/acme/cloud-115/issues", homepage: null }), "0.42.0"),
@@ -213,12 +213,12 @@ test("反馈链接：官方表单补版本，作者仓库原样打开，没有�
     feedbackLink(
       plugin({
         feedback_url: null,
-        homepage: "https://github.com/movieclaw/movieclaw-plugins",
+        homepage: "https://github.com/amby/amby-plugins",
         latest: "1.0.0",
       }),
       "0.42.0",
     ),
-    "https://github.com/movieclaw/movieclaw-plugins/issues/new?plugin_version=1.0.0&movieclaw_version=0.42.0",
+    "https://github.com/amby/amby-plugins/issues/new?plugin_version=1.0.0&amby_version=0.42.0",
   );
   assert.equal(
     feedbackLink(

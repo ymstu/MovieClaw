@@ -14,7 +14,7 @@ import Foundation
 ///
 /// `nil` 表示原画（直出原文件）。存储里用 0 表示「明确选了原画」，与「没选过、按默认」区分开。
 enum ReelsQuality {
-    private static let key = "movieclaw.reels.quality-by-network"
+    private static let key = "amby.reels.quality-by-network"
 
     /// 片段页的画质菜单：正片的档位，「自动」在这里就是原画（直出原文件）
     static let options: [QualityOption] = QualityOption.all.map { option in

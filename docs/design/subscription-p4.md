@@ -17,7 +17,7 @@
 ## 1. P3 内核契约（冻结，P4 只消费）
 
 ```python
-# movieclaw_matcher/models.py（在 RuleSetSpec 基础上补充）
+# amby_matcher/models.py（在 RuleSetSpec 基础上补充）
 
 @dataclass(frozen=True)
 class TorrentCandidate:      # 由 services 层从 SiteTorrent 行构造
@@ -57,18 +57,18 @@ class RuleVerdict:
     reason_code: str | None             # 拒绝时：resolution_not_allowed / not_free / …
     reason_text: str | None             # 拒绝时：完整中文句子，直接进活动流水
 
-# movieclaw_matcher/identity.py
+# amby_matcher/identity.py
 def match_identity(candidate: TorrentCandidate, media: MediaIdentity) -> IdentityMatch | None:
     """None=不是这个内容。优先级：外部 ID 精确 > 别名+年份±1+季集约束。
     短别名（≤2 字符/纯数字）必须叠加年份精确才允许命中（防《Her》类误报）。"""
 
-# movieclaw_matcher/rules.py
+# amby_matcher/rules.py
 def evaluate_rules(candidate: TorrentCandidate, spec: RuleSetSpec,
                    *, pack_episode_count: int = 1) -> RuleVerdict:
     """纯谓词+评分。体积规则对整季包按 size/pack_episode_count 均摊。
     三态字段（H&R/促销）按 spec 策略处理 NULL，绝不把未知当 False。"""
 
-# movieclaw_matcher/decision.py
+# amby_matcher/decision.py
 def pick_best(verdicts: list[tuple[TorrentCandidate, IdentityMatch, RuleVerdict]],
               ) -> tuple[TorrentCandidate, IdentityMatch, RuleVerdict] | None:
     """同一单元多候选选优：**整季包优先于单集**（一个种子覆盖一季，搜索与下载
@@ -153,7 +153,7 @@ async def dispatch(session, wanted_ids: list[int], candidate: TorrentCandidate,
 2. **取种**：tracker registry 拿站点实例 → `download_torrent(candidate.download_url)`。
 3. **选下载器**：默认下载器（`is_default` 且 usable）；没有 → 视为投递失败。
 4. **提交**（防线②）：`BaseDownloader.submit(DownloadRequest(torrent_bytes,
-   save_path=下载器配置, category="movieclaw", tags=["movieclaw-sub"]))`；
+   save_path=下载器配置, category="amby", tags=["amby-sub"]))`；
    `already_exists=True` 视为成功。
 5. **成功**：活动 `GRABBED`——"已投递《龙之家族》S02E01：来自 mteam 的
    xxx（2160p · free · 12 做种）"；重算订阅派生状态。

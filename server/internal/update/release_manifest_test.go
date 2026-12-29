@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/releaseartifact"
+	"github.com/amby/amby/server/internal/releaseartifact"
 )
 
 func TestReleaseArtifactManifestParsesForUpdater(t *testing.T) {
@@ -15,7 +15,7 @@ func TestReleaseArtifactManifestParsesForUpdater(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(stage, "web"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stage, "movieclaw"), []byte("binary"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(stage, "amby"), []byte("binary"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(stage, "web", "index.html"), []byte("<html></html>"), 0o644); err != nil {

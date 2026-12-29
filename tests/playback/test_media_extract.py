@@ -17,13 +17,13 @@ from types import SimpleNamespace
 import pytest
 import pytest_asyncio
 
-import movieclaw_api.services.media_extract as media_extract
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value, source_render
-from movieclaw_api.services.library.bluray import DISC_PLAYLIST_VERSION
-from movieclaw_api.services.playback import iso_source
-from movieclaw_api.services.playback.disc_source import DiscClip, DiscSource
-from movieclaw_db.models import FileSource, FileState, LibraryFile
+import amby_api.services.media_extract as media_extract
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value, source_render
+from amby_api.services.library.bluray import DISC_PLAYLIST_VERSION
+from amby_api.services.playback import iso_source
+from amby_api.services.playback.disc_source import DiscClip, DiscSource
+from amby_db.models import FileSource, FileState, LibraryFile
 
 
 @pytest.fixture(autouse=True)

@@ -10,12 +10,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.keys import HOST_OPS
-from movieclaw_api.services import durable_events
-from movieclaw_api.services.host_ops import OpsError, expand_grants
-from movieclaw_db.engine import get_database
-from movieclaw_kernel import Entry, plugin
+from amby_api.core.config import get_settings
+from amby_api.plugins.keys import HOST_OPS
+from amby_api.services import durable_events
+from amby_api.services.host_ops import OpsError, expand_grants
+from amby_db.engine import get_database
+from amby_kernel import Entry, plugin
 
 
 @pytest.fixture
@@ -23,12 +23,12 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'ops.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "0" * 32)
     get_settings.cache_clear()
     durable_events.reset_state()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as client:
@@ -98,7 +98,7 @@ def test_granted_operations_pass_and_everything_else_is_denied(app_client) -> No
 
 def test_plugin_cannot_issue_credentials(app_client) -> None:
     """签发凭证只能是人在网页或 App 里的动作：两层都挡住插件。"""
-    from movieclaw_api.services.auth import PluginGrant, Principal
+    from amby_api.services.auth import PluginGrant, Principal
 
     app, client = app_client
     # 一、这些操作是隐藏操作，不在插件能调用的目录里
@@ -118,7 +118,7 @@ def test_plugin_cannot_issue_credentials(app_client) -> None:
     async def via_gateway() -> int:
         import httpx
 
-        from movieclaw_api.services.plugin_gateway import gateway_asgi
+        from amby_api.services.plugin_gateway import gateway_asgi
 
         transport = httpx.ASGITransport(app=gateway_asgi(app))
         async with httpx.AsyncClient(transport=transport, base_url="http://plugin") as http:
@@ -153,7 +153,7 @@ def test_third_party_plugins_only_get_what_the_user_approved(app_client) -> None
 
 
 def test_acting_as_member_intersects_member_rights(app_client) -> None:
-    from movieclaw_db.models import Member
+    from amby_db.models import Member
 
     app, client = app_client
 
@@ -174,14 +174,14 @@ def test_acting_as_member_intersects_member_rights(app_client) -> None:
 
 
 def test_events_caused_by_a_plugin_call_carry_the_plugin_origin(app_client) -> None:
-    from movieclaw_db.models import (
+    from amby_db.models import (
         DomainEvent,
         EventConsumer,
         MediaItem,
         RuleSet,
         Subscription,
     )
-    from movieclaw_sdk.events import SUBSCRIPTION_STATUS_CHANGED
+    from amby_sdk.events import SUBSCRIPTION_STATUS_CHANGED
 
     app, client = app_client
 
@@ -223,8 +223,8 @@ def test_events_caused_by_a_plugin_call_carry_the_plugin_origin(app_client) -> N
 
 
 def test_job_created_by_a_plugin_is_attributed_to_it(app_client, tmp_path) -> None:
-    from movieclaw_db.models import Job
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.models import Job
+    from amby_db.repositories.library_repo import LibraryRepository
 
     app, client = app_client
     root = tmp_path / "lib"

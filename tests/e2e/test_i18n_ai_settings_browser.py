@@ -86,7 +86,7 @@ def search_provider():
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory, search_provider):
-    from movieclaw_api.core.config import Settings
+    from amby_api.core.config import Settings
 
     root = tmp_path_factory.mktemp("ai-settings-browser")
     data = root / "data"
@@ -118,7 +118,7 @@ def stack(tmp_path_factory, search_provider):
     env = {
         **os.environ,
         **{Settings.model_fields[key].alias: str(data / value) for key, value in paths.items()},
-        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'movieclaw.db'}",
+        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'amby.db'}",
         "SCHEDULER_ENABLED": "false",
         "E2E_SEARCH_UPSTREAM": search_provider[0],
         "PYTHONPATH": f"{REPO / 'src'}:{REPO}",
@@ -147,7 +147,7 @@ def stack(tmp_path_factory, search_provider):
         cwd=WEB,
         env={
             **env,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-ai-settings-e2e",
         },
         stdout=logs[1],
@@ -208,7 +208,7 @@ def test_ai_defaults_and_search_configuration(stack, browser, search_provider, m
         return response.json()["data"]
 
     def stored_search():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as connection:
+        with sqlite3.connect(stack["data"] / "amby.db") as connection:
             return connection.execute(
                 "SELECT value_json FROM app_setting WHERE namespace=?", ("agent.web_search",)
             ).fetchone()[0]

@@ -15,13 +15,13 @@ import zipfile
 
 import pytest
 
-from movieclaw_api.plugins import packages as pkg
+from amby_api.plugins import packages as pkg
 
 
 def archive(manifest: str, files: dict[str, tuple[bytes, int]] | None = None) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
-        zf.writestr("movieclaw-plugin.toml", manifest)
+        zf.writestr("amby-plugin.toml", manifest)
         for name, (content, mode) in (files or {}).items():
             info = zipfile.ZipInfo(name)
             info.external_attr = mode << 16

@@ -10,9 +10,9 @@ import time
 
 import pytest
 
-from movieclaw_api.services.subtitle_gen import asr, extract
-from movieclaw_llm import ChatResponse
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.services.subtitle_gen import asr, extract
+from amby_llm import ChatResponse
+from amby_llm.protocols import PROTOCOLS
 
 from . import test_llm
 
@@ -189,9 +189,9 @@ def test_synthetic_placeholder_subtitles_preview_and_submit_through_api(
 
     from sqlmodel import select
 
-    from movieclaw_api.services import media_extract
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import LibraryFile
+    from amby_api.services import media_extract
+    from amby_db.engine import get_database
+    from amby_db.models import LibraryFile
 
     http, _db_file = client
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _SubtitleProtocol)
@@ -376,17 +376,17 @@ def test_synthetic_offloaded_video_preflight_matches_submit_contract_through_api
 
     from sqlmodel import select
 
-    from movieclaw_api.services import media_extract
-    from movieclaw_api.services.drives import gateway, release, sources
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import (
+    from amby_api.services import media_extract
+    from amby_api.services.drives import gateway, release, sources
+    from amby_db.engine import get_database
+    from amby_db.models import (
         DriveAccount,
         LibraryCloudFolder,
         LibraryFile,
         LibraryFileFingerprint,
         LibraryFileReplica,
     )
-    from movieclaw_db.models.base import utcnow
+    from amby_db.models.base import utcnow
 
     http, _db_file = client
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _SubtitleProtocol)
@@ -627,7 +627,7 @@ def test_synthetic_offloaded_video_preflight_matches_submit_contract_through_api
         sidecar.write_text(srt_content, encoding="utf-8")
 
         async def _refresh_sidecars() -> None:
-            from movieclaw_api.services.subtitle_gen import tasks as gen_tasks
+            from amby_api.services.subtitle_gen import tasks as gen_tasks
 
             await gen_tasks._refresh_subtitle_inventory(get_database(), offload_id)
 
@@ -695,9 +695,9 @@ def test_uncached_shell_embedded_tracks_skip_to_external_and_suggest_audio_throu
     """
     from pathlib import Path
 
-    from movieclaw_api.services import media_extract
-    from movieclaw_api.services.subtitle_gen import tasks as gen_tasks
-    from movieclaw_db.engine import get_database
+    from amby_api.services import media_extract
+    from amby_api.services.subtitle_gen import tasks as gen_tasks
+    from amby_db.engine import get_database
 
     http, _db_file = client
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _SubtitleProtocol)

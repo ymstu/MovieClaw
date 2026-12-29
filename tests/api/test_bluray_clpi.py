@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.library.bluray import (
+from amby_api.services.library.bluray import (
     CLPI_LANGUAGE_VERSION,
     DISC_PLAYLIST_VERSION,
     ClpiLanguages,
@@ -21,10 +21,10 @@ from movieclaw_api.services.library.bluray import (
     read_main_playlist,
     streams_have_clpi_metadata,
 )
-from movieclaw_api.services.library.scan import disc_main_stream
-from movieclaw_api.services.media_probe import MediaSpec, _parse_probe
-from movieclaw_api.services.subtitle_gen.auto import _has_target_subtitle
-from movieclaw_db.models import LibraryFile
+from amby_api.services.library.scan import disc_main_stream
+from amby_api.services.media_probe import MediaSpec, _parse_probe
+from amby_api.services.subtitle_gen.auto import _has_target_subtitle
+from amby_db.models import LibraryFile
 
 
 def _mpls(*items: tuple[str, int, int]) -> bytes:
@@ -498,7 +498,7 @@ def _clpi_with_ep_map(streams: dict[int, list[int]]) -> bytes:
 
 
 def test_clpi_ep_map_keyframes_prefers_primary_video_pid():
-    from movieclaw_api.services.library.bluray import parse_clpi_keyframes
+    from amby_api.services.library.bluray import parse_clpi_keyframes
 
     primary = [45_000 * 11 + 256 * k for k in range(0, 2000, 37)]  # 跨多个粗表桶
     enhancement = [45_000 * 11 + 1_000_000]
@@ -511,7 +511,7 @@ def test_clpi_ep_map_keyframes_prefers_primary_video_pid():
 
 
 def test_clpi_without_cpi_yields_no_keyframes():
-    from movieclaw_api.services.library.bluray import parse_clpi_keyframes
+    from amby_api.services.library.bluray import parse_clpi_keyframes
 
     header = b"HDMV0200" + b"\0" * 20
     assert parse_clpi_keyframes(header) == []
@@ -543,7 +543,7 @@ def _make_disc(tmp_path, name: str, clips: list[tuple[str, int, int]], *, keyfra
 
 
 def test_disc_source_single_clip_from_ledger_record_without_touching_playlists(tmp_path):
-    from movieclaw_api.services.playback.disc_source import disc_source_for_file
+    from amby_api.services.playback.disc_source import disc_source_for_file
 
     disc = _make_disc(tmp_path, "Single", [("00001", 45_000 * 10, 45_000 * 70)])
     row = LibraryFile(
@@ -563,7 +563,7 @@ def test_disc_source_single_clip_from_ledger_record_without_touching_playlists(t
 
 
 def test_disc_source_falls_back_to_reading_the_disc_only_when_allowed(tmp_path):
-    from movieclaw_api.services.playback.disc_source import disc_source_for_file
+    from amby_api.services.playback.disc_source import disc_source_for_file
 
     disc = _make_disc(tmp_path, "Legacy", [("00001", 0, 45_000 * 30)])
     row = LibraryFile(library_id=1, file_path=str(disc), container="bluray", disc_playlist=None)
@@ -577,7 +577,7 @@ def test_disc_source_falls_back_to_reading_the_disc_only_when_allowed(tmp_path):
 
 
 def test_disc_source_concat_list_and_keyframes_follow_playlist_timeline(tmp_path):
-    from movieclaw_api.services.playback.disc_source import disc_source_for_file
+    from amby_api.services.playback.disc_source import disc_source_for_file
 
     in1, out1 = 45_000 * 10, 45_000 * 70  # 60 秒
     in2, out2 = 45_000 * 5, 45_000 * 65  # 60 秒
@@ -624,7 +624,7 @@ def test_disc_source_concat_list_and_keyframes_follow_playlist_timeline(tmp_path
 
 
 def test_disc_source_keyframes_missing_when_any_clip_lacks_clpi(tmp_path):
-    from movieclaw_api.services.playback.disc_source import disc_source_for_file
+    from amby_api.services.playback.disc_source import disc_source_for_file
 
     disc = _make_disc(tmp_path, "NoClpi", [("00001", 0, 45_000 * 30)])
     row = LibraryFile(

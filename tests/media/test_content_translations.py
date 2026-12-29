@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import httpx
 
-from movieclaw_media.library import fetch_media_profile
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_media.library import fetch_media_profile
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 

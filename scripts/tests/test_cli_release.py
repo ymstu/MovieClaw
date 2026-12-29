@@ -82,8 +82,8 @@ class CliReleaseTest(unittest.TestCase):
                 ["/bin/sh", str(ROOT / "scripts/install-cli.sh")],
                 env={
                     **os.environ, "PATH": f"{tools}:{os.environ['PATH']}", "LC_ALL": "C",
-                    "MOVIECLAW_CLI_VERSION": version,
-                    "MOVIECLAW_DOWNLOAD_BASE": (root / "releases").as_uri(),
+                    "AMBY_CLI_VERSION": version,
+                    "AMBY_DOWNLOAD_BASE": (root / "releases").as_uri(),
                     "CLI_TEST_INSTALL": str(installed),
                 },
                 capture_output=True, text=True, errors="replace", timeout=30,

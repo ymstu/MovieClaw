@@ -724,11 +724,11 @@ const CATALOG: &[Entry] = &[
         es: "El servidor devolvió datos no válidos",
     },
     Entry {
-        key: "auth.not_valid_movieclaw_server",
-        zh: "该地址不是有效的 MovieClaw 服务器",
-        en: "This address is not a valid MovieClaw server",
-        de: "Diese Adresse ist kein gültiger MovieClaw-Server",
-        es: "Esta dirección no corresponde a un servidor MovieClaw válido",
+        key: "auth.not_valid_amby_server",
+        zh: "该地址不是有效的 Amby 服务器",
+        en: "This address is not a valid Amby server",
+        de: "Diese Adresse ist kein gültiger Amby-Server",
+        es: "Esta dirección no corresponde a un servidor Amby válido",
     },
     Entry {
         key: "auth.server_unreachable",
@@ -1503,9 +1503,9 @@ const CATALOG: &[Entry] = &[
     Entry {
         key: "verified.portable_manual_extract",
         zh: "便携包请关闭程序后手动解压替换",
-        en: "For portable packages, quit MovieClaw and extract the archive manually",
-        de: "Für die portable Version schließen Sie bitte MovieClaw und entpacken das Archiv manuell",
-        es: "Para el paquete portátil, cierre MovieClaw y extraiga el archivo manualmente",
+        en: "For portable packages, quit Amby and extract the archive manually",
+        de: "Für die portable Version schließen Sie bitte Amby und entpacken das Archiv manuell",
+        es: "Para el paquete portátil, cierre Amby y extraiga el archivo manualmente",
     },
     Entry {
         key: "verified.install_windows_only",

@@ -1,6 +1,6 @@
 # M6.5 Long-Running Soak
 
-This directory contains the stdlib-only soak tooling for the MovieClaw Go server.
+This directory contains the stdlib-only soak tooling for the Amby Go server.
 
 * `prepare_soak.py` — copies a seeded SQLite database into a disposable data
   directory, writes known acceptance admin/member credentials, seeds a
@@ -17,21 +17,21 @@ This directory contains the stdlib-only soak tooling for the MovieClaw Go server
 
 ## Disposable NAS setup (example)
 
-Never point these tools at production data or the production `movieclaw-go`
+Never point these tools at production data or the production `amby-go`
 container. Use a dedicated directory, container, port and pprof port.
 
 ```bash
 # On the NAS host (example paths)
-BASE=/volume1/docker/movieclaw-soak
-SEED=/volume1/docker/movieclaw-go/perf/seed-ready.db
+BASE=/volume1/docker/amby-soak
+SEED=/volume1/docker/amby-go/perf/seed-ready.db
 mkdir -p "$BASE/data" "$BASE/media" "$BASE/out"
 
 # Build the Linux binary locally first:
-#   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /tmp/movieclaw-linux-amd64 ./cmd/movieclaw
-ssh mario@192.168.0.100 'cat > /volume1/docker/movieclaw-soak/movieclaw-amd64' \
-  < /tmp/movieclaw-linux-amd64
+#   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /tmp/amby-linux-amd64 ./cmd/amby
+ssh mario@192.168.0.100 'cat > /volume1/docker/amby-soak/amby-amd64' \
+  < /tmp/amby-linux-amd64
 tar -C server/acceptance -cf - soak | \
-  ssh mario@192.168.0.100 'tar -C /volume1/docker/movieclaw-soak -xf -'
+  ssh mario@192.168.0.100 'tar -C /volume1/docker/amby-soak -xf -'
 
 
 # On the NAS:
@@ -39,7 +39,7 @@ python3 "$BASE/soak/prepare_soak.py" \
   --data-dir "$BASE/data" \
   --media-dir "$BASE/media" \
   --seed-db "$SEED" \
-  --secret-key-source /volume1/docker/movieclaw-go/perf/go/data/.secret_key \
+  --secret-key-source /volume1/docker/amby-go/perf/go/data/.secret_key \
   --reset --force-media
 
 # Start the fake upstream on the host (container reaches it through
@@ -47,23 +47,23 @@ python3 "$BASE/soak/prepare_soak.py" \
 nohup python3 "$BASE/soak/../fake_upstream.py" --host 0.0.0.0 --port 18080 \
   --log "$BASE/out/upstream.jsonl" --quiet >/dev/null 2>&1 &
 
-docker run -d --name movieclaw-soak \
+docker run -d --name amby-soak \
   --add-host=host.docker.internal:host-gateway \
   -p 7303:3000 -p 127.0.0.1:6063:6060 \
   -v "$BASE/data:/app/data" \
   -v "$BASE/media:/media" \
-  -v "$BASE/movieclaw-amd64:/app/bin/movieclaw:ro" \
+  -v "$BASE/amby-amd64:/app/bin/amby:ro" \
   -e TZ=Asia/Shanghai \
   -e TMDB_API_KEY=soak-key \
   -e TMDB_API_BASE_URL=http://host.docker.internal:18080/3 \
   -e TMDB_IMAGE_BASE_URL=http://host.docker.internal:18080/t/p \
   -e UPDATE_MANIFEST_PUBKEY="$(cat "$BASE/soak/fixtures/soak_pubkey.b64")" \
-  -e MOVIECLAW_PPROF_ADDR=:6060 \
-  -e MOVIECLAW_WASM_EVENT_TIMEOUT_MS=1000 \
-  ymstu/movieclaw:v1.0.0
+  -e AMBY_PPROF_ADDR=:6060 \
+  -e AMBY_WASM_EVENT_TIMEOUT_MS=1000 \
+  ymstu/amby:v1.0.0
 ```
 
-The published image's entrypoint starts nginx and `/app/bin/movieclaw`; the
+The published image's entrypoint starts nginx and `/app/bin/amby`; the
 bind-mounted binary overrides the image binary without changing the image.
 
 ## Run
@@ -71,7 +71,7 @@ bind-mounted binary overrides the image binary without changing the image.
 ```bash
 python3 "$BASE/soak/soak_driver.py" \
   --base-url http://127.0.0.1:7303 \
-  --container movieclaw-soak \
+  --container amby-soak \
   --data-dir "$BASE/data" \
   --media-dir "$BASE/media" \
   --output-dir "$BASE/out" \

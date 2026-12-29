@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_jellyfin.search import (
+from amby_jellyfin.search import (
     clean_value,
     parse_term,
     person_name_matches,
@@ -81,7 +81,7 @@ class TestSearchTermMatch:
     def test_aliases_are_not_searched(self) -> None:
         """别名不参与匹配：Jellyfin 只看 Name(CleanName) 与 OriginalTitle。
 
-        movieclaw 早期实现会连 media_item.aliases 一起比对，命中集因此是
+        amby 早期实现会连 media_item.aliases 一起比对，命中集因此是
         TMDB 别名表的函数（搜 The 能命中三百多条「The Proud General」之类）。
         这里锁死为「别名不参与」——匹配面由 matches() 的两个入参决定。
         """

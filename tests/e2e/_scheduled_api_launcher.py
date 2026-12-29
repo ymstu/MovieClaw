@@ -5,10 +5,10 @@ from contextlib import asynccontextmanager
 
 from tests.e2e._smart_api_launcher import app
 
-from movieclaw_api.api.routes import scheduled_tasks
-from movieclaw_api.services.library import mounts
-from movieclaw_scheduler.config import SchedulerConfig
-from movieclaw_scheduler.service import SchedulerService
+from amby_api.api.routes import scheduled_tasks
+from amby_api.services.library import mounts
+from amby_scheduler.config import SchedulerConfig
+from amby_scheduler.service import SchedulerService
 
 mounts.MOUNTS_FILE = os.environ["E2E_SCHEDULE_MOUNTS"]
 mounts._mounts_snapshot.cache_clear()

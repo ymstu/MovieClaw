@@ -114,7 +114,7 @@
 ### 4.2 识别子进程
 
 - **启动方式**：`subtitle_gen/asr_worker.py` 是独立脚本，用 `sys.executable -I <脚本>` 启动，与 `pinyin_worker` 同一做法，避免同目录模块盖住标准库。
-  它只依赖 sherpa_onnx 和 numpy，不 import movieclaw。
+  它只依赖 sherpa_onnx 和 numpy，不 import amby。
 - **输入输出**：
   - stdin：一行 JSON 参数（模型路径、wav 路径、语言、线程数、VAD 参数）；
   - stdout：每识别完一段输出一行 JSON（起止时间、文本、token 及其时间戳、识别出的语言），夹带进度行；
@@ -219,7 +219,7 @@
   - 从 sherpa-onnx 的 Release 下载 `sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17`，
     只取 `model.int8.onnx`、`tokens.txt` 和一段测试音频，约 230 MB；
   - 另下载 `silero_vad.onnx`（632 KB）；
-  - 两者都校验 sha256，放进 `/app/models/asr`，由 `MOVIECLAW_ASR_DIR` 指过去，随附 NOTICE。
+  - 两者都校验 sha256，放进 `/app/models/asr`，由 `AMBY_ASR_DIR` 指过去，随附 NOTICE。
   - **只能用 2024-07-17 版**：同系列的 2025-09-09 版是用 2.18 万小时粤语数据微调的版本，
     实测日语字错率 85%、韩语 99%，普通话也略差（10.5% 对 9.7%）。
 - **许可**：FunASR Model License v1.1 允许使用、复制、修改、分享，要求注明来源与作者、保留模型名。

@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 // UHDC (uhdc.top) exposes a signed JSON API. These credentials are embedded in

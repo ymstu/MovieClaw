@@ -6,7 +6,7 @@ client = discovery.client
 
 
 def test_discovery_headings_follow_each_request_without_mutating_provider(client, monkeypatch):
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     provider = discovery._StubTmdbService()
     monkeypatch.setattr(media_discover, "get_media_service", lambda: provider)
@@ -33,8 +33,8 @@ def test_discovery_headings_follow_each_request_without_mutating_provider(client
 
 
 def test_cached_duration_is_rendered_without_rewriting_the_provider_card(client, monkeypatch):
-    from movieclaw_api.services import media_discover
-    from movieclaw_media.models import MediaKind
+    from amby_api.services import media_discover
+    from amby_media.models import MediaKind
 
     provider = discovery._StubTmdbService()
     detail = client.portal.call(provider.media_detail, MediaKind.MOVIE, 438631)
@@ -58,8 +58,8 @@ def test_cached_duration_is_rendered_without_rewriting_the_provider_card(client,
 
 
 def test_all_builtin_collection_titles_have_bilingual_messages():
-    from movieclaw_api.i18n import messages
-    from movieclaw_api.services.title_discovery import _COLLECTION_TITLE_KEYS
+    from amby_api.i18n import messages
+    from amby_api.services.title_discovery import _COLLECTION_TITLE_KEYS
 
     for locale in ("zh-Hans", "en"):
         assert set(_COLLECTION_TITLE_KEYS.values()) <= messages(locale).keys()

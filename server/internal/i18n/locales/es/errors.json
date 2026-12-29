@@ -8,7 +8,7 @@
     "workerRequired": "Se requieren credenciales de worker de transcodificación. Completa la vinculación en la aplicación Worker.",
     "adminRequired": "Se requieren permisos de administrador",
     "interactiveRequired": "Completa esta acción en la web o en la aplicación. Las credenciales de línea de comandos o transcodificador no pueden ejecutarla.",
-    "credentialInteractive": "Inicia sesión en MovieClaw como administrador desde la web o la aplicación para emitir credenciales.",
+    "credentialInteractive": "Inicia sesión en Amby como administrador desde la web o la aplicación para emitir credenciales.",
     "searchPermission": "Pide a tu administrador que habilite la búsqueda en trackers para tu cuenta",
     "subscriptionPermission": "Pide a tu administrador que habilite las suscripciones para tu cuenta",
     "downloadPermission": "Pide a tu administrador que habilite las descargas en un clic para tu cuenta",
@@ -48,10 +48,10 @@
   },
   "downloadPath": {
     "visible": "Visible; el directorio tiene contenido",
-    "empty": "El directorio existe, pero está completamente vacío. Normalmente se debe a que el montaje no surtió efecto al iniciar el contenedor (en ese caso Docker crea un directorio vacío y la configuración parece correcta). Reiniciar el contenedor de MovieClaw suele solucionarlo.",
+    "empty": "El directorio existe, pero está completamente vacío. Normalmente se debe a que el montaje no surtió efecto al iniciar el contenedor (en ese caso Docker crea un directorio vacío y la configuración parece correcta). Reiniciar el contenedor de Amby suele solucionarlo.",
     "notDirectory": "Esta ruta existe, pero es un archivo y no un directorio. Corrige el lado local de la asignación de rutas.",
-    "missing": "Este directorio no existe en MovieClaw. El volumen de descargas no está montado en MovieClaw o el lado local de la asignación de rutas es incorrecto.",
-    "unmapped": "Ninguna asignación de rutas cubre el directorio indicado por el descargador. MovieClaw no puede traducirlo a una ubicación accesible."
+    "missing": "Este directorio no existe en Amby. El volumen de descargas no está montado en Amby o el lado local de la asignación de rutas es incorrecto.",
+    "unmapped": "Ninguna asignación de rutas cubre el directorio indicado por el descargador. Amby no puede traducirlo a una ubicación accesible."
   },
   "playback": {
     "fileOrItemRequired": "Indica file_id o media_item_id",
@@ -487,7 +487,7 @@
     "keyIdInvalid": "key_id debe contener 11 caracteres base64url",
     "realtimeNoToken": "Las notificaciones en tiempo real no necesitan token, key_id ni key",
     "keyInvalid": "key debe ser una clave de 32 bytes codificada en base64url",
-    "appSignInRequired": "Solo las apps pueden registrar notificaciones push. Inicia sesión en la app de MovieClaw.",
+    "appSignInRequired": "Solo las apps pueden registrar notificaciones push. Inicia sesión en la app de Amby.",
     "appOnly": "Solo las apps pueden registrar notificaciones push",
     "deviceMissing": "Este dispositivo no existe o ha sido revocado",
     "realtimeUnavailable": "Este dispositivo no admite notificaciones en tiempo real",
@@ -497,7 +497,7 @@
     "testThrottled": "Acaba de enviarse una notificación de prueba. Espera unos segundos e inténtalo de nuevo.",
     "relayAlreadyAdded": "Este relay ya se ha añadido",
     "relayMissing": "Este relay no existe",
-    "relayTokenRequired": "Este relay requiere un token. Ejecuta movieclaw-push token create --name NOMBRE en el relay para crear uno.",
+    "relayTokenRequired": "Este relay requiere un token. Ejecuta amby-push token create --name NOMBRE en el relay para crear uno.",
     "relayTokenRejected": "El relay rechazó este token. Comprueba que se haya copiado completo y que no haya sido revocado.",
     "relayAddressInUse": "Otro relay ya está usando esta dirección",
     "mediaMissing": "Este título no existe",
@@ -701,7 +701,7 @@
   },
   "webhook": {
     "endpointMissing": "El endpoint de webhook {id} no existe",
-    "signatureUnavailable": "Solo los endpoints que usan el protocolo movieclaw tienen clave de firma",
+    "signatureUnavailable": "Solo los endpoints que usan el protocolo amby tienen clave de firma",
     "eventsUnknown": "Eventos de suscripción desconocidos: {events}",
     "jellyfinEventsUnsupported": "Estos eventos no tienen equivalente en Jellyfin y un endpoint con formato Jellyfin no puede suscribirse a ellos: {events}"
   },
@@ -834,7 +834,7 @@
   "downloaderInput": {
     "mappingAbsolute": "Ambos lados de una asignación de rutas deben ser rutas absolutas que empiecen por /",
     "urlScheme": "La dirección del descargador debe empezar por http:// o https://",
-    "mappingLocalDuplicate": "Las asignaciones de rutas no pueden repetir una ruta de MovieClaw",
+    "mappingLocalDuplicate": "Las asignaciones de rutas no pueden repetir una ruta de Amby",
     "mappingRemoteDuplicate": "Las asignaciones de rutas no pueden repetir una ruta del descargador",
     "savePathAbsolute": "La carpeta de guardado debe ser una ruta absoluta que empiece por /",
     "autoRouteIdentity": "La importación inteligente requiere el tipo de contenido, el ID de TMDB y el título",
@@ -885,7 +885,7 @@
   "cloud": {
     "notFound": "Archivo en la nube no encontrado",
     "magnetRequired": "Falta el enlace magnet",
-    "notReady": "Este recurso en la nube aún no está listo. Reproducelo una vez en MovieClaw primero.",
+    "notReady": "Este recurso en la nube aún no está listo. Reproducelo una vez en Amby primero.",
     "accountRequired": "Elige primero una cuenta de Quark disponible",
     "invalidSelection": "Elige un archivo para descargar",
     "importFailed": "Error al importar a la nube: {reason}",

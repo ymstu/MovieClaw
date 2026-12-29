@@ -10,8 +10,8 @@ on:
     paths:
       - 'apps/android-tv/**'
       - 'apps/android-core/**'
-      - 'src/movieclaw_api/schemas/**'
-      - 'src/movieclaw_api/api/routes/**'
+      - 'src/amby_api/schemas/**'
+      - 'src/amby_api/api/routes/**'
       - '.github/workflows/android-tv.yml'
 
 permissions:
@@ -40,8 +40,8 @@ jobs:
               - 'apps/android-core/scripts/**'
               - 'apps/android-core/model/src/main/kotlin/**/generated/**'
               - 'apps/android-core/network/src/main/kotlin/**/generated/**'
-              - 'src/movieclaw_api/schemas/**'
-              - 'src/movieclaw_api/api/routes/**'
+              - 'src/amby_api/schemas/**'
+              - 'src/amby_api/api/routes/**'
               - '.github/workflows/android-tv.yml'
 
   # 后端改了 TV 用到的接口或模型却没重新生成 Kotlin：在这里拦住

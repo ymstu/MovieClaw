@@ -17,22 +17,22 @@ from PIL import Image
 from pydantic import ValidationError
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.media_scrape import (
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.core.config import get_settings
+from amby_api.services.library.scan import scan_library
+from amby_api.services.media_scrape import (
     assets_root,
     mirror_media_dir_assets,
     scrape_media_item,
     select_artwork,
 )
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import MediaItem
-from movieclaw_db.repositories import MediaItemRepository
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import MediaItem
+from amby_db.repositories import MediaItemRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -81,7 +81,7 @@ class _Tmdb:
         self.movie = _movie_payload()
 
     def client(self):
-        from movieclaw_media.tmdb import TmdbClient
+        from amby_media.tmdb import TmdbClient
 
         def handler(request: httpx.Request) -> httpx.Response:
             path = request.url.path
@@ -147,7 +147,7 @@ async def env(tmp_path, monkeypatch):
     monkeypatch.setattr(scan_mod, "get_tmdb_client", lambda: client)
     monkeypatch.setattr(scan_mod, "NEW_FILE_QUIET_SECONDS", 0)
     proxy = _Proxy()
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: proxy)
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: proxy)
     yield tmdb, proxy
     await dispose_db()
     reset_scrape_config()
@@ -281,7 +281,7 @@ async def test_locked_logo_survives_forced_refresh(env, tmp_path) -> None:
 
 
 async def _library_id() -> int:
-    from movieclaw_db.models import Library
+    from amby_db.models import Library
 
     async with get_database().session() as session:
         return (await session.execute(select(Library.id))).scalars().one()
@@ -290,7 +290,7 @@ async def _library_id() -> int:
 async def test_logo_candidates_follow_auto_pick_order(env, tmp_path) -> None:
     """候选排序与自动选图同源：首张就是自动策略选中的中文徽标，英文其次；
     SVG 不进候选（客户端图片管线不认）。「当前」按在用路径标出。"""
-    from movieclaw_api.api.routes.libraries import list_artwork_candidates_route
+    from amby_api.api.routes.libraries import list_artwork_candidates_route
 
     item_id, _entry = await _scan_movie(tmp_path)
     async with get_database().session() as session:
@@ -305,8 +305,8 @@ async def test_logo_candidates_follow_auto_pick_order(env, tmp_path) -> None:
 async def test_select_logo_locks_and_syncs_only_the_logo(env, tmp_path) -> None:
     """选定徽标：当场下载并覆盖 clearlogo.png、加锁（force 刷新不覆盖），
     只动徽标这一张；恢复自动后下次刷新按策略换回中文徽标。"""
-    from movieclaw_api.api.routes.libraries import select_artwork_route
-    from movieclaw_api.schemas.library import ArtworkSelectPayload
+    from amby_api.api.routes.libraries import select_artwork_route
+    from amby_api.schemas.library import ArtworkSelectPayload
 
     _tmdb, proxy = env
     item_id, entry = await _scan_movie(tmp_path)
@@ -349,7 +349,7 @@ async def test_select_logo_locks_and_syncs_only_the_logo(env, tmp_path) -> None:
 def test_select_payload_rejects_empty_path() -> None:
     """空串不是"恢复自动"（那是 null），也不是合法的图片路径：直接拒掉，
     免得写进一个"锁定但没有图"的状态。"""
-    from movieclaw_api.schemas.library import ArtworkSelectPayload
+    from amby_api.schemas.library import ArtworkSelectPayload
 
     with pytest.raises(ValidationError):
         ArtworkSelectPayload(kind="logo", file_path="")

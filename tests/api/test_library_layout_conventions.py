@@ -3,13 +3,13 @@
 识别链里"哪一层是季目录、哪一层是条目目录、季号从哪来"全部是确定性规则：
 删除条目、待识别分组、NFO 写回都挂在这些判定上，必须可穷举、可证明、跨
 模型版本稳定。本文件把整理工具（Emby/Jellyfin/Plex/TMM/MoviePilot）与
-MovieClaw 自己的命名模板会产出的写法钉成回归用例：
+Amby 自己的命名模板会产出的写法钉成回归用例：
 
 - 纯季目录（``Season 4-第 4 季-(2007)`` 这类带装饰的写法）；
 - 带片名的季包目录（``House.M.D.S04.1080p``、``豪斯医生 第四季``）；
 - ``4x01`` 单集写法；
 - 条目目录 × 季目录 × 文件名的布局矩阵：条目目录与季集号都得对；
-- 命名模板往返：MovieClaw 自己写出的目录，扫描器必须读得回来。
+- 命名模板往返：Amby 自己写出的目录，扫描器必须读得回来。
 """
 
 from __future__ import annotations
@@ -20,20 +20,20 @@ from types import SimpleNamespace
 
 import pytest
 
-from movieclaw_api.services.library.layout import (
+from amby_api.services.library.layout import (
     entry_dir_of,
     explicit_unit,
     pack_season,
     season_from_dir,
 )
-from movieclaw_api.services.library.naming import (
+from amby_api.services.library.naming import (
     DEFAULT_TEMPLATES,
     NamingTemplates,
     entry_dir_name_of,
     season_dir_name,
     validate_template,
 )
-from movieclaw_api.services.library.units import resolve_units
+from amby_api.services.library.units import resolve_units
 
 
 @pytest.mark.parametrize(
@@ -208,7 +208,7 @@ def test_layout_matrix(tmp_path: Path, show_key: str, season_key: str, file_key:
 
 
 # ---------------------------------------------------------------------------
-# 命名模板往返：MovieClaw 自己整理出的目录，扫描器必须原样读回
+# 命名模板往返：Amby 自己整理出的目录，扫描器必须原样读回
 # ---------------------------------------------------------------------------
 
 

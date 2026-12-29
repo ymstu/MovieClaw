@@ -17,7 +17,7 @@ import SwiftUI
 /// （内存 / 磁盘 / 网络），把一次慢打开拆到具体环节。
 ///
 /// 事件逐行写入 App 容器 `Library/Caches/perf/trace-<进程号>.jsonl`，时间 `t` 都是距进程创建的毫秒数；
-/// 同时打一份 os_log（subsystem `io.movieclaw.perf`）。汇总脚本见 `scripts/perf/ios_open_report.py`。
+/// 同时打一份 os_log（subsystem `io.amby.perf`）。汇总脚本见 `scripts/perf/ios_open_report.py`。
 /// 其他平台的 Release 构建里这些函数都是空的；macOS 缺省关闭，供发布配置性能验收。
 enum PerfTrace {
     #if DEBUG || os(macOS)
@@ -61,10 +61,10 @@ enum PerfTrace {
 
     // MARK: 写出
 
-    private nonisolated static let queue = DispatchQueue(label: "io.movieclaw.perf")
-    private nonisolated static let logger = Logger(subsystem: "io.movieclaw.perf", category: "trace")
+    private nonisolated static let queue = DispatchQueue(label: "io.amby.perf")
+    private nonisolated static let logger = Logger(subsystem: "io.amby.perf", category: "trace")
     /// 同一份事件也打成 Points of Interest 信号点：Instruments 的时间轴上与 CPU 采样对得上
-    private nonisolated static let signposter = OSSignposter(subsystem: "io.movieclaw.perf", category: .pointsOfInterest)
+    private nonisolated static let signposter = OSSignposter(subsystem: "io.amby.perf", category: .pointsOfInterest)
     private nonisolated static let file: FileHandle? = {
         guard enabled, let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
         let dir = caches.appending(path: "perf")

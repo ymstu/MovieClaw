@@ -9,13 +9,13 @@ git fetch origin main
 SHA=$(git rev-parse origin/main)
 git show -s --oneline "$SHA"
 
-gh api repos/movieclaw/MovieClaw/git/refs -f ref="refs/tags/v0.47.2" -f sha="$SHA"
+gh api repos/amby/Amby/git/refs -f ref="refs/tags/v0.47.2" -f sha="$SHA"
 ```
 
 核对：
 
 ```bash
-gh release view v0.47.2 --repo movieclaw/MovieClaw --json tagName,isDraft,isLatest,name
+gh release view v0.47.2 --repo amby/Amby --json tagName,isDraft,isLatest,name
 ```
 
 预期：服务器 `isDraft=false` 且 `isLatest=true`。

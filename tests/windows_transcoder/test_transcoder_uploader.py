@@ -10,8 +10,8 @@ from __future__ import annotations
 import pytest
 from fmp4 import fragment, init_segment, video_stream
 from miniserver import FakeNas, Upload, wait_until
-from movieclaw_transcoder import uploader
-from movieclaw_transcoder.uploader import (
+from amby_transcoder import uploader
+from amby_transcoder.uploader import (
     MAX_ATTEMPTS,
     ArtifactClient,
     ProgressiveUploader,
@@ -42,10 +42,10 @@ def test_split_artifact_url_separates_the_directory_from_the_signed_query():
 
 
 def test_split_artifact_url_keeps_a_reverse_proxy_prefix():
-    url = "https://host/movieclaw/api/v1/transcode-worker/sessions/S1/artifacts/stream.mp4?token=t"
+    url = "https://host/amby/api/v1/transcode-worker/sessions/S1/artifacts/stream.mp4?token=t"
 
     assert split_artifact_url(url) == (
-        "https://host/movieclaw/api/v1/transcode-worker/sessions/S1/artifacts",
+        "https://host/amby/api/v1/transcode-worker/sessions/S1/artifacts",
         "token=t",
     )
 

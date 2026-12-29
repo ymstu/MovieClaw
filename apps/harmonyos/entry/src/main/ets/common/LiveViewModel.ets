@@ -81,7 +81,7 @@ export function formatLiveCapsuleTitle(snap: DownloadLiveSnapshot): string {
 }
 
 export function formatLivePrimaryTitle(snap: DownloadLiveSnapshot): string {
-  const base: string = snap.title.length > 0 ? snap.title : 'MovieClaw 离线缓存';
+  const base: string = snap.title.length > 0 ? snap.title : 'Amby 离线缓存';
   const ep: string = snap.episodeLabel.length > 0 ? ` · ${snap.episodeLabel}` : '';
   return snap.done ? `已完成 · ${base}${ep}` : `正在缓存 · ${base}${ep}`;
 }

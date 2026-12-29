@@ -64,7 +64,7 @@ jobs:
         run: npx playwright test -c playwright.perf.config.cjs
       - name: Rust tests (real local HTTP, redirects, Range and cancellation)
         run: |
-          $env:MOVIECLAW_MPV_RUNTIME = (Resolve-Path './dist/runtime/mpv').Path
+          $env:AMBY_MPV_RUNTIME = (Resolve-Path './dist/runtime/mpv').Path
           ./scripts/build.ps1 -Tests
       - name: Build packages and native smoke
         run: ./scripts/package.ps1 -InstallSmoke
@@ -75,9 +75,9 @@ jobs:
         with:
           name: desktop-packages-${{ github.sha }}
           path: |
-            apps/desktop/dist/MovieClaw-Windows-*-Setup-x64.exe
-            apps/desktop/dist/MovieClaw-Windows-*-portable-x64.zip
-            apps/desktop/dist/MovieClaw-Windows-*-Setup-x64.zip
+            apps/desktop/dist/Amby-Windows-*-Setup-x64.exe
+            apps/desktop/dist/Amby-Windows-*-portable-x64.zip
+            apps/desktop/dist/Amby-Windows-*-Setup-x64.zip
             apps/desktop/dist/SHA256SUMS.txt
             apps/desktop/dist/release-manifest.json
           if-no-files-found: error

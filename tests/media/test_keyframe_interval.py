@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from movieclaw_api.services.media_probe import (
+from amby_api.services.media_probe import (
     _keyframe_windows,
     keyframe_interval_from_packets,
     last_keyframe_at_or_before,
@@ -113,8 +113,8 @@ class TestMatroskaCuesFastPath:
 
     @staticmethod
     def _setup(tmp_path, monkeypatch, suffix, times):
-        import movieclaw_api.services.media_probe as media_probe
-        from movieclaw_playback.keyframes import KeyframeIndex
+        import amby_api.services.media_probe as media_probe
+        from amby_playback.keyframes import KeyframeIndex
 
         path = tmp_path / f"movie{suffix}"
         path.write_bytes(b"x")

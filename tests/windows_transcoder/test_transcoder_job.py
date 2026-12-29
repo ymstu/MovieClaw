@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 from fmp4 import init_segment
 from miniserver import FakeNas, Upload, wait_until
-from movieclaw_transcoder import job as job_module
-from movieclaw_transcoder.job import Job, StreamRelay, _out_time_ms
+from amby_transcoder import job as job_module
+from amby_transcoder.job import Job, StreamRelay, _out_time_ms
 
 FAKE = Path(__file__).with_name("fake_ffmpeg.py")
 #: 虚拟环境里的 python.exe 在 Windows 上是个启动器（再起一个真解释器）：替身要直接用真解释器，

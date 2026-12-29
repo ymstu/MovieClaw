@@ -5,13 +5,13 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.services.media_discover import reset_media_service
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_media import TmdbNetworkError
-from movieclaw_media.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.services.media_discover import reset_media_service
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_media import TmdbNetworkError
+from amby_media.models import (
     DiscoverLayout,
     DiscoverRowStub,
     MediaCard,
@@ -42,7 +42,7 @@ def client(tmp_path, monkeypatch):
     reset_auth_state()
     reset_media_service()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -217,7 +217,7 @@ class _StubDoubanService(_StubService):
 
 def _patch_title_discovery_providers(monkeypatch) -> None:
     """替换领域服务懒加载的两个 provider，保证新接口测试不出网。"""
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     monkeypatch.setattr(media_discover, "get_media_service", lambda: _StubTmdbService())
     monkeypatch.setattr(media_discover, "get_douban_media_service", lambda: _StubDoubanService())
@@ -359,7 +359,7 @@ def test_search_titles_can_save_one_combined_history(client: TestClient, monkeyp
 def test_search_titles_preserves_successful_provider_on_partial_failure(
     client: TestClient, monkeypatch
 ) -> None:
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     class _UnavailableTmdb(_StubTmdbService):
         async def search(self, keyword: str) -> list[MediaSearchItem]:
@@ -474,8 +474,8 @@ def test_douban_title_details_e2e_omits_placeholder_roles(
     """端到端回归 #1384：真实 DoubanClient + 路由序列化输出，职业占位角色返回 null。"""
     import httpx
 
-    from movieclaw_api.services import media_discover
-    from movieclaw_media.douban import DoubanClient, DoubanDiscoverService
+    from amby_api.services import media_discover
+    from amby_media.douban import DoubanClient, DoubanDiscoverService
 
     async def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/movie/2133422"):

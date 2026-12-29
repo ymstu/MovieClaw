@@ -10,7 +10,7 @@ export interface RememberedVolume {
   muted: boolean;
 }
 
-export const VOLUME_STORAGE_KEY = "movieclaw.player.volume";
+export const VOLUME_STORAGE_KEY = "amby.player.volume";
 export const DEFAULT_VOLUME: RememberedVolume = { volume: 1, muted: false };
 
 /** 上次的音量与静音状态；任何异常都回默认值，绝不让播放器起不来。 */

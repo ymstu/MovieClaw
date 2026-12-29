@@ -1,6 +1,6 @@
 /**
  * 主机名 → 可注册域名 推导。popup 与 background 共用，保持与后端
- * (movieclaw_api.services.site_catalog.registrable_domain) 一致的归并规则。
+ * (amby_api.services.site_catalog.registrable_domain) 一致的归并规则。
  */
 
 /** 常见的多段顶级域名，用于正确取"可注册域名"（如 co.uk 需保留三段）。 */

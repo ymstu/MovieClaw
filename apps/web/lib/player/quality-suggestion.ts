@@ -1,6 +1,6 @@
 /**
  * 网速跟不上时的「换低画质」提示（只提示、从不自动切；与 iOS App 的 `QualitySuggestion` 同一套规则与
- * 常量，apps/apple/MovieClaw/Features/Player/PlaybackRouting.swift，设计见 docs/design/player-engine.md §3.3）。
+ * 常量，apps/apple/Amby/Features/Player/PlaybackRouting.swift，设计见 docs/design/player-engine.md §3.3）。
  *
  * 为什么要它：网页原来在缓冲耗尽且实测带宽低于码率时**自动**把直通档改成转码（画质直接被降），
  * 直出档还会弹一句「线路速度低于片源码率」的小字。iOS 拍板换不换码率由用户决定之后，两端对齐成

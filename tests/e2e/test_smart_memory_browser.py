@@ -40,7 +40,7 @@ def stack(tmp_path_factory):
         "AGENT_SESSIONS_DIR": str(root / "agent-sessions"),
         "AGENT_SKILLS_DIR": str(root / "agent-skills"),
         "IMAGE_CACHE_DIR": str(root / "cache/images"),
-        "MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": str(root / "cache/subtitle-gen"),
+        "AMBY_SUBTITLE_GEN_CACHE_DIR": str(root / "cache/subtitle-gen"),
         "PYTHONPATH": f"{REPO / 'src'}:{REPO}",
     }
     api = subprocess.Popen(
@@ -51,7 +51,7 @@ def stack(tmp_path_factory):
     web = subprocess.Popen(
         ["pnpm", "exec", "next", "dev", "--port", str(web_port)],
         cwd=WEB,
-        env={**os.environ, "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+        env={**os.environ, "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
              "NEXT_DIST_DIR": ".next-smart-memory-e2e"},
         stdout=web_log, stderr=subprocess.STDOUT,
     )

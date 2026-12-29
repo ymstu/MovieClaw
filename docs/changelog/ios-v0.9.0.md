@@ -1,8 +1,8 @@
 ## iPhone and iPad 0.9.0: A real iPad app
 
-MovieClaw now runs as a proper iPad app instead of an enlarged iPhone app, with a sidebar, larger title pages and free rotation. On iPhone, the Me tab is reorganized, and the AI chat lets you pick a model, search the web and keep you company while it works.
+Amby now runs as a proper iPad app instead of an enlarged iPhone app, with a sidebar, larger title pages and free rotation. On iPhone, the Me tab is reorganized, and the AI chat lets you pick a model, search the web and keep you company while it works.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.8.0. ChatGPT plan models and web search need Server 0.39.0 or later, which requires a Docker image update; on older servers they don't appear. Install from TestFlight, or sideload the unsigned IPA from https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.9.0.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.8.0. ChatGPT plan models and web search need Server 0.39.0 or later, which requires a Docker image update; on older servers they don't appear. Install from TestFlight, or sideload the unsigned IPA from https://github.com/amby/Amby/releases/tag/ios-v0.9.0.
 
 ### Highlights
 
@@ -34,7 +34,7 @@ Starting a chat from the Me tab used whatever model you last picked on the new-c
 
 - Some films marked Dolby Vision but carrying an HDR10 picture (often "DV HDR10+ Hybrid" releases) played with a purple or green tint. They now play in correct HDR10 colors, including original-quality downloads. Playing at a lower quality, or smaller-quality downloads, needs Server 0.39.0; copies converted by an older server keep the tint, so download them again after updating the server.
 
-Thanks to @o1xhack. Full changes: [ios-v0.8.0 → ios-v0.9.0](https://github.com/movieclaw/MovieClaw/compare/ios-v0.8.0...ios-v0.9.0).
+Thanks to @o1xhack. Full changes: [ios-v0.8.0 → ios-v0.9.0](https://github.com/amby/Amby/compare/ios-v0.8.0...ios-v0.9.0).
 
 ---
 
@@ -42,9 +42,9 @@ Thanks to @o1xhack. Full changes: [ios-v0.8.0 → ios-v0.9.0](https://github.com
 
 ## iPhone 与 iPad 0.9.0：真正的 iPad 版来了
 
-MovieClaw 现在是一个真正的 iPad App，不再是放大的 iPhone App：有侧边栏、更大的详情页，横竖屏随意转。iPhone 上「我的」页重新整理，AI 对话可以选模型、上网搜索，还多了个陪伴的小家伙。
+Amby 现在是一个真正的 iPad App，不再是放大的 iPhone App：有侧边栏、更大的详情页，横竖屏随意转。iPhone 上「我的」页重新整理，AI 对话可以选模型、上网搜索，还多了个陪伴的小家伙。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.8.0 相同。ChatGPT 订阅的模型和网页搜索需要服务器 0.39.0 或更新版本（这个服务器版本需要更新 Docker 镜像）；旧服务器上不会出现这些入口。从 TestFlight 安装，或从 https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.9.0 下载未签名 IPA 侧载。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.8.0 相同。ChatGPT 订阅的模型和网页搜索需要服务器 0.39.0 或更新版本（这个服务器版本需要更新 Docker 镜像）；旧服务器上不会出现这些入口。从 TestFlight 安装，或从 https://github.com/amby/Amby/releases/tag/ios-v0.9.0 下载未签名 IPA 侧载。
 
 ### 本版亮点
 
@@ -76,4 +76,4 @@ MovieClaw 现在是一个真正的 iPad App，不再是放大的 iPhone App：�
 
 - 部分标着杜比视界、实际是 HDR10 画面的片子（常见于「DV HDR10+ Hybrid」版本）播放时整片偏紫或偏绿的问题已修复，现在按正确的 HDR10 颜色播放，已下载的原画副本也一样。调低画质播放和低画质下载需要服务器 0.39.0；旧服务器转出的副本仍偏色，升级服务器后重新下载即可。
 
-感谢 @o1xhack 的贡献。完整改动：[ios-v0.8.0 → ios-v0.9.0](https://github.com/movieclaw/MovieClaw/compare/ios-v0.8.0...ios-v0.9.0)。
+感谢 @o1xhack 的贡献。完整改动：[ios-v0.8.0 → ios-v0.9.0](https://github.com/amby/Amby/compare/ios-v0.8.0...ios-v0.9.0)。

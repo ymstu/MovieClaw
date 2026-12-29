@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import MediaIdentity, TorrentCandidate, match_identity
-from movieclaw_matcher.identity import (
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import MediaIdentity, TorrentCandidate, match_identity
+from amby_matcher.identity import (
     absurdly_small_for_runtime,
     better_explained_by_twin,
     implausible_for_runtime,

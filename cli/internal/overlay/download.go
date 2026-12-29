@@ -5,10 +5,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/cli/internal/api"
-	"github.com/movieclaw/movieclaw/cli/internal/clierr"
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
+	"github.com/amby/amby/cli/internal/api"
+	"github.com/amby/amby/cli/internal/clierr"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -40,7 +40,7 @@ func NewDownloadCommand() *cobra.Command {
 	flags.StringVar(&siteID, "site-id", "", "显式形态：种子所属站点 id（与 --url 搭配，替代行号）")
 	flags.StringVar(&torrentURL, "url", "", "显式形态：种子下载入口 download_url")
 	flags.IntVar(&libraryID, "library", 0, "显式指定入库目标库 id，跳过智能选库")
-	flags.StringVar(&savePath, "save-path", "", "显式指定保存目录（movieclaw 视角），跳过智能入库")
+	flags.StringVar(&savePath, "save-path", "", "显式指定保存目录（amby 视角），跳过智能入库")
 	flags.BoolVar(&downloaderDefault, "downloader-default", false, "跳过智能入库，使用下载器默认目录")
 	flags.IntVar(&tmdbID, "tmdb-id", 0, "自动识别有歧义时，指定候选 TMDB ID 后重试")
 

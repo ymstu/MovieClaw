@@ -14,17 +14,17 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.playback import session as session_mod
-from movieclaw_api.services.playback.cache import (
+from amby_api.services.playback import session as session_mod
+from amby_api.services.playback.cache import (
     MANIFEST_NAME,
     Manifest,
     cache_components,
     cache_key,
 )
-from movieclaw_api.services.playback.ffmpeg_args import TranscodeCommand
-from movieclaw_api.services.playback.session import TranscodeSessionManager
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
-from movieclaw_playback.hls_vod import SegmentPlan
+from amby_api.services.playback.ffmpeg_args import TranscodeCommand
+from amby_api.services.playback.session import TranscodeSessionManager
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.hls_vod import SegmentPlan
 
 #: 假 ffmpeg：从 start_number 起立刻写出 N 个分片并登记，然后挂着
 PRODUCES_N_THEN_SLEEPS = """

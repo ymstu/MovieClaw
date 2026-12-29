@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 import numpy as np
 
-from movieclaw_enrich.inference import (
+from amby_enrich.inference import (
     _CJK_RE,
     _MIN_SPAN_PROB,
     _MODEL,
@@ -83,7 +83,7 @@ def main() -> None:
 
     session, tok, meta = _MODEL.get()
     if session is None:
-        sys.exit("模型未加载（检查 data/models/torrent-ner 或 MOVIECLAW_NER_DIR）")
+        sys.exit("模型未加载（检查 data/models/torrent-ner 或 AMBY_NER_DIR）")
 
     items = load_split(args.data, args.split, clean_only=True)
     stats = {"both_right": 0, "both_wrong": 0, "guard_saved": 0, "guard_killed_correct": 0}

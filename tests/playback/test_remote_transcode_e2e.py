@@ -1,6 +1,6 @@
 """真实 HTTP/WS → 两个 Mac 转码内核 → VideoToolbox → 回传 → 客户端解码。
 
-先在 macos/MovieClawTranscoder 执行 swift build；使用隔离的临时数据库和媒体。
+先在 macos/AmbyTranscoder 执行 swift build；使用隔离的临时数据库和媒体。
 两个内核运行在同一台 Mac，异构硬件/负载的决策对照见 test_worker_scheduling。
 """
 
@@ -21,15 +21,15 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 
-from movieclaw_api.services.playback.ffmpeg_args import WorkerVideoCaps, build_hls_command
-from movieclaw_db.engine import Database
-from movieclaw_db.models import LibraryFile, MediaItem
-from movieclaw_db.models.library_file import FileSource, FileState
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_api.services.playback.ffmpeg_args import WorkerVideoCaps, build_hls_command
+from amby_db.engine import Database
+from amby_db.models import LibraryFile, MediaItem
+from amby_db.models.library_file import FileSource, FileState
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
 
 ROOT = Path(__file__).resolve().parents[2]
-NATIVE = ROOT / "macos/MovieClawTranscoder/.build/debug/movieclaw-transcoder"
+NATIVE = ROOT / "macos/AmbyTranscoder/.build/debug/amby-transcoder"
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
@@ -70,8 +70,8 @@ def _remote_stack(tmp_path, browser_directory=None):
         "SECRET_KEY_FILE": str(tmp_path / "secret"),
         "SCHEDULER_ENABLED": "false",
         "LOG_DIR": str(tmp_path / "logs"),
-        "MOVIECLAW_DATA_DIR": str(tmp_path),
-        "MOVIECLAW_TRANSCODE_DIR": str(tmp_path / "transcodes"),
+        "AMBY_DATA_DIR": str(tmp_path),
+        "AMBY_TRANSCODE_DIR": str(tmp_path / "transcodes"),
     }
     processes = []
     logs = []
@@ -81,9 +81,9 @@ def _remote_stack(tmp_path, browser_directory=None):
         logs.append(output)
         script = (
             # 宿主也是 Mac：只屏蔽 NAS 本机硬件入口，强制经过真实远程协议。
-            "from movieclaw_api.services.playback import hwprobe; "
+            "from amby_api.services.playback import hwprobe; "
             "hwprobe.available_local_backends = lambda: (); "
-            "from movieclaw_api.app import create_app; import uvicorn; app=create_app(); "
+            "from amby_api.app import create_app; import uvicorn; app=create_app(); "
         )
         if browser_directory is not None:
             script += (
@@ -533,7 +533,7 @@ def test_browser_progressive_full_playback_resume_seek_and_xhr(tmp_path):
         check=True, capture_output=True, timeout=30,
     )
     stack = _remote_stack(tmp_path, browser_directory)
-    browser_session = f"movieclaw-e2e-{tmp_path.name}"
+    browser_session = f"amby-e2e-{tmp_path.name}"
 
     def browser(*args):
         result = subprocess.run(

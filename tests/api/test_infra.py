@@ -7,9 +7,9 @@ from fastapi import Body
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel
 
-from movieclaw_api.app import create_app
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.schemas.response import ApiResponse, ok
+from amby_api.app import create_app
+from amby_api.exceptions import BadRequestException
+from amby_api.schemas.response import ApiResponse, ok
 
 REQUEST_BODY = Body(...)
 

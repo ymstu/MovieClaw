@@ -11,7 +11,7 @@
   也要被这次播放清掉。
 
 SQLite 用应用自己的 ``Database``（WAL、``busy_timeout`` 等连接设置与线上一致）建在临时
-文件上。Postgres 需要 ``MOVIECLAW_TEST_POSTGRES_URL``（如
+文件上。Postgres 需要 ``AMBY_TEST_POSTGRES_URL``（如
 ``postgresql+asyncpg://postgres@/postgres?host=/tmp/pg``）与 asyncpg，没配就只跳过 Postgres
 那一份（同 .env 里其它外部依赖的约定）；每个用例建一个临时库，结束即删。
 """
@@ -30,13 +30,13 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from movieclaw_api.schemas.playback_sync import SyncChangeIn, SyncImportIn, SyncStateIn
-from movieclaw_api.services import members, playback_sync
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.reanchor import migrate_watch_state
-from movieclaw_api.services.playback_up_next import continue_anchor
-from movieclaw_db.engine import Database
-from movieclaw_db.models import (
+from amby_api.schemas.playback_sync import SyncChangeIn, SyncImportIn, SyncStateIn
+from amby_api.services import members, playback_sync
+from amby_api.services.auth import Principal
+from amby_api.services.library.reanchor import migrate_watch_state
+from amby_api.services.playback_up_next import continue_anchor
+from amby_db.engine import Database
+from amby_db.models import (
     FileSource,
     FileState,
     Library,
@@ -46,9 +46,9 @@ from movieclaw_db.models import (
     PlaybackState,
     WatchRecord,
 )
-from movieclaw_playback import state as playback_state
+from amby_playback import state as playback_state
 
-PG_URL = os.environ.get("MOVIECLAW_TEST_POSTGRES_URL")
+PG_URL = os.environ.get("AMBY_TEST_POSTGRES_URL")
 ADMIN = Principal(kind="admin", name="admin")
 MEMBER = 0  # 超管哨兵：可见性最简单，锁与校验路径与普通成员相同
 #: 被锁挡住的一方至少要等这么久仍没完成，才算"确实被挡住"（SQLite 的 busy_timeout 是 5 秒）
@@ -65,7 +65,7 @@ def db(request, tmp_path):
         engine = database.engine
     else:
         if not PG_URL:
-            pytest.skip("MOVIECLAW_TEST_POSTGRES_URL 未配置")
+            pytest.skip("AMBY_TEST_POSTGRES_URL 未配置")
         pytest.importorskip("asyncpg")
         name = f"mc_dismiss_{uuid.uuid4().hex[:12]}"
         admin_url = make_url(PG_URL)

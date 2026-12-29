@@ -4,9 +4,9 @@
 > `plugin-kernel.md`（§3.1 插件分层、§5.3 可跨进程约束、§8 开发体验目标形态），底座见 `plugin-phase2a.md`、
 > `plugin-phase2b.md`。第四阶段（客户端界面扩展）不在本文范围。
 >
-> **与代码对齐（v0.37.0）**：清单与安装以 `src/movieclaw_api/plugins/packages.py` 的 `Manifest` / `check_compat` 为准。
+> **与代码对齐（v0.37.0）**：清单与安装以 `src/amby_api/plugins/packages.py` 的 `Manifest` / `check_compat` 为准。
 > 第三方插件和商店元数据（每个插件目录里的 `store.json`；打进 zip 会被解出，服务器不读它）在
-> <https://github.com/movieclaw/movieclaw-plugins>，写法见该仓库 `example/GUIDE.md`。下文已按现行代码改过的条目不再沿用初稿。
+> <https://github.com/amby/amby-plugins>，写法见该仓库 `example/GUIDE.md`。下文已按现行代码改过的条目不再沿用初稿。
 
 ## 0. 目标与验收
 
@@ -33,7 +33,7 @@
 
 ```
 acme-group-blocklist-0.1.0.mcplugin      ← zip
-├── movieclaw-plugin.toml
+├── amby-plugin.toml
 ├── group_blocklist/…                    ← 插件代码
 └── vendor/…                             ← 依赖（作者放进去的纯 Python；打包不校验平台标签）
 ```
@@ -59,15 +59,15 @@ network = true                                           # 仅声明，安装页
 - 新上传的插件包 id 必须匹配 `^[a-z][a-z0-9-]{1,38}[a-z0-9]$`。带点的 id 只留给已经装上的旧包（升级沿用原 id）；
   内核内置条目（`core.database` 这类）继续带点，与插件包 id 不相交。
 - `sdk` 与 `[requires]` 只接受 `^主.次`（`^` 可省略）= 主版本相同、次版本不低于。`>=1.0,<2` 在 `check_compat` 里直接拒绝。
-  对照的是 `movieclaw_sdk.SDK_VERSION`（现在是 `1.0`），不是应用版本号。
+  对照的是 `amby_sdk.SDK_VERSION`（现在是 `1.0`），不是应用版本号。
 - （2026-10-17 修订：允许声明第三方依赖、经授权安装，见 `plugin-dependencies.md`。）
 - **依赖只能随包携带**（`vendor/`，纯 Python，运行时加入 `sys.path`），安装时不跑 pip（已被 `plugin-dependencies.md` 修订：
   锁文件声明的第三方包经批准后下载安装）。打包工具不替作者解包依赖，
   也不校验 wheel 的平台标签；放错要到加载才失败。
 - 包内不许有软链接（一律拒绝）、`..` 或绝对路径。上限：压缩包 50 MB、解压 200 MB、5000 个文件。
-- `network = true` 没有对应的运行时拦截，只出现在批准界面上。连外网要自己走 `movieclaw_sdk.net.http_transport`。
+- `network = true` 没有对应的运行时拦截，只出现在批准界面上。连外网要自己走 `amby_sdk.net.http_transport`。
 - 清单 `extra = "forbid"`：作者、主页、许可证、图标、`store.json` 的字段不能写进 toml。`store.json` 只给
-  [movieclaw-plugins](https://github.com/movieclaw/movieclaw-plugins) 的索引用。
+  [amby-plugins](https://github.com/amby/amby-plugins) 的索引用。
 
 ## 3. 安装、升级、回滚、卸载
 
@@ -94,7 +94,7 @@ C5 实现要点：
 - 批准结果与安装记录存在 `data/plugins/packages/state.json`，不写用户手写的 `plugins.yaml`；上一版以完整快照保存，回滚不依赖再解析清单。
 - 批准时宿主操作须与插件申请的**完全一致**（显式同意，不能多也不能少）；申请进程内运行须额外 `allow_inline=true`。批准前重新做一遍兼容检查。
 - 自动回滚两条路径：挂载即失败（启动报错、读不出声明）；或挂上后 2 分钟宽限期内进入失败 / 进程崩溃到停止重启。回滚后坏版本记入 `bad_versions`、目录删除、发一条待处理事项；首次安装失败则撤销安装记录。
-- 只保留当前版与上一版两个目录。进程内运行的包按 `movieclaw_packages.<条目 id>.<模块>` 导入，避免与别的包重名；`vendor/` 加入导入路径。
+- 只保留当前版与上一版两个目录。进程内运行的包按 `amby_packages.<条目 id>.<模块>` 导入，避免与别的包重名；`vendor/` 加入导入路径。
 - 启动时加载已安装的包（来源记为 `package`，按第三方对待），计入安全模式；安全模式退出时一并挂回。
 
 ## 4. 进程外运行器
@@ -103,7 +103,7 @@ C5 实现要点：
 
 ```
 主进程（宿主）                                         插件进程（每个插件一个）
-  RemoteEntry（内核里的普通条目）                         python -s -m movieclaw_sdk.runner
+  RemoteEntry（内核里的普通条目）                         python -s -m amby_sdk.runner
     ├─ 拉起 / 监管子进程（退避重启）                       ├─ 导入 entry，调用 apply(RemoteContext)
     ├─ WebSocket 会话 ◀──────────────────────────────▶  ├─ RemoteContext：on / contribute / use / task / effect
     ├─ 为插件的每个 on / contribute 在真实 ctx 上登记代理  ├─ 宿主操作：直接 HTTP（mcpl_ 令牌）
@@ -152,7 +152,7 @@ C5 实现要点：
 
 ### 4.4 监管
 
-- 拉起：`python -s -m movieclaw_sdk.runner`（非 Python 插件先过 `python -s -m movieclaw_sdk.launch`）。工作目录是插件代码副本，
+- 拉起：`python -s -m amby_sdk.runner`（非 Python 插件先过 `python -s -m amby_sdk.launch`）。工作目录是插件代码副本，
   `PYTHONPATH` 指向宿主源码（隔离时是只读副本），`vendor/` 由运行器加入 `sys.path`。子进程只继承 `PATH`、`LANG`、`LC_ALL`、`TZ`、`HOME`、`TMPDIR`，
   再加 `PYTHONPATH` / `PYTHONUNBUFFERED` / `PYTHONDONTWRITEBYTECODE`。令牌、网关地址、条目 id、配置经 **stdin 一行** 交给插件，不进环境变量。
 - 资源上限（运行器自己往下调，清单里没有可申请的内存字段）：`RLIMIT_NOFILE` 收到 1024、`RLIMIT_CORE` 0、`nice(10)`。
@@ -173,7 +173,7 @@ C5 实现要点：
 3. 跳过插件后应用稳定了 → 问题在插件，保持安全模式直到用户在诊断页「退出安全模式」（当场挂载被跳过的插件；
    再崩就再进安全模式）。跳过插件后应用还是起不来 → 不是插件的问题，入口脚本的第 2 次失败照常把坏版本回落。
 4. 断电、OOM 这类不洁关机若恰好发生在启动后 60 秒内，下次会误进安全模式；代价是用户点一次「退出」，可以接受。
-5. 手动入口：环境变量 `MOVIECLAW_SAFE_MODE=1`（只能改环境变量退出），或数据目录放一个 `SAFE_MODE` 文件。
+5. 手动入口：环境变量 `AMBY_SAFE_MODE=1`（只能改环境变量退出），或数据目录放一个 `SAFE_MODE` 文件。
 
 ## 6. 路径授权与隔离（方案 A，§9 决策 1）
 
@@ -184,7 +184,7 @@ C5 实现要点：
 不做。所以：
 
 - 代码：启动插件进程前，把宿主正在运行的那份后端源码（约 22 MB）与插件代码复制到一个对插件 uid 可读的运行目录
-  （`/tmp/movieclaw-plugins/`，按内容指纹缓存，同一次启动只复制一次）；`/venv` 本来就对所有用户可读。
+  （`/tmp/amby-plugins/`，按内容指纹缓存，同一次启动只复制一次）；`/venv` 本来就对所有用户可读。
 - 插件**没有**可直接写的持久目录：持久状态用插件数据（`PLUGIN_DATA`），文件一律经宿主文件接口；另给一个本次运行有效的临时目录。
 
 ### 6.2 文件接口 `PLUGIN_FILES`
@@ -196,11 +196,11 @@ C5 实现要点：
 - 进程外：`open` 由宿主检查后打开文件，经一条专用的 Unix 套接字把**文件描述符**递给插件（`SCM_RIGHTS`），插件直接读写，
   大文件没有中转与拷贝开销；`stat / listdir / makedirs / rename / remove` 走普通 RPC。进程内运行的插件用同一个接口、同一套检查。
 - 取流：插件路由返回 `files.response(path)`——进程内就是带授权检查的 `FileResponse`；进程外是一个
-  `X-MovieClaw-Sendfile` 响应头，宿主代理拦下后检查授权、自己发送文件（支持 Range），插件进程碰不到字节。
+  `X-Amby-Sendfile` 响应头，宿主代理拦下后检查授权、自己发送文件（支持 Range），插件进程碰不到字节。
 
 ### 6.3 进程（宿主是 root 时生效；开发机 / CI 非 root 时跳过并记日志）
 
-- 以非特权 uid 运行（默认 65534 `nobody`，`MOVIECLAW_PLUGIN_UID` 可改），不带附加组；工作目录是运行目录里的插件代码。
+- 以非特权 uid 运行（默认 65534 `nobody`，`AMBY_PLUGIN_UID` 可改），不带附加组；工作目录是运行目录里的插件代码。
 - 资源上限：`RLIMIT_NOFILE` 1024、`RLIMIT_CORE` 0、`nice` 10。不设内存上限（`RLIMIT_AS`）：多线程的虚拟地址空间远大于实际占用，
   设小了会误杀；清单也没有内存字段，用户无法批准一个不存在的上限。
 - 环境变量与 C2 一样只给最小集合；不继承任何文件描述符（除协议管道与文件套接字）。
@@ -213,8 +213,8 @@ C5 实现要点：
 
 ## 7. 开发者工具链
 
-- `movieclaw_sdk`：宿主镜像自带；= 内核公开 API（`plugin`、`Context`、`Event`、`KernelHarness`）+ 实验级以上契约
-  + 进程外运行器。**契约表面快照**（§5.4 落地）：`python -m movieclaw_sdk.surface` 列出全部开放契约的版本与载荷 / 结果 /
+- `amby_sdk`：宿主镜像自带；= 内核公开 API（`plugin`、`Context`、`Event`、`KernelHarness`）+ 实验级以上契约
+  + 进程外运行器。**契约表面快照**（§5.4 落地）：`python -m amby_sdk.surface` 列出全部开放契约的版本与载荷 / 结果 /
   贡献项结构（去掉标题、描述等文案），`surface.json` 随代码提交；测试比对：结构变了版本没变、或破坏性变化（删契约、删字段、
   改字段类型、新增必填字段）而主版本没升，构建失败。
 - `mclaw plugin pack <目录>`：读清单的 id / version / entry、检查入口模块，打包成 `.mcplugin`（跳过 `__pycache__`、`.git`、
@@ -237,7 +237,7 @@ C5 实现要点：
 | C4 | 任务处理器（进度 / 取消 / 重试 / 阻塞）、纯数据注册表、路由反向代理与签名链接 | 片单订阅、网盘上传参数化进程外跑通 |
 | C5 | 插件包：校验、安装 / 批准 / 升级 / 回滚 / 卸载接口与 CLI | 坏包拒装；升级激活失败自动回滚；卸载保留数据 |
 | C6 | 隔离：路径授权与宿主文件接口（C6a）；独立 uid、运行目录、资源上限（C6b），见 §6 | 未授权路径读不到；拿不到主密钥文件；示例插件在隔离下照常跑通 |
-| C7 | 开发者工具链：`movieclaw_sdk` 契约快照、`mclaw plugin dev` / `pack` | 外部目录里的插件经 `plugin dev` 连上 NAS |
+| C7 | 开发者工具链：`amby_sdk` 契约快照、`mclaw plugin dev` / `pack` | 外部目录里的插件经 `plugin dev` 连上 NAS |
 | C8 | 「模块」页演进为插件管理页：上传、权限批准、升级 / 回滚 / 卸载 | 浏览器里走完安装 → 批准 → 运行 → 卸载 |
 
 C3 的实现要点：主进程不导入插件代码，启动前用子进程跑一次 `runner --describe` 读出插件声明（标题、注入的服务、
@@ -260,7 +260,7 @@ C1 与 C2 互不依赖，可以先做 C1；C3、C4 依赖 C2；C5 依赖 C2；C6
 2. **依赖只能随包携带**（`vendor/`），安装时不联网、不跑 pip。打包工具不替作者解包依赖，也不校验平台标签。
 3. **安装来源只支持手动上传插件包**（管理页或 `mclaw`）；第三阶段不做插件市场 / 远程仓库 / 填网址安装。
    （后续：插件市场已做，从官方仓库的签名索引安装，仍走这里的待批准与批准，见 [plugin-market.md](plugin-market.md)。）
-   第三方插件目录和索引元数据（`store.json`）后来放到 <https://github.com/movieclaw/movieclaw-plugins>，
+   第三方插件目录和索引元数据（`store.json`）后来放到 <https://github.com/amby/amby-plugins>，
    服务器安装时仍然只收上传的 `.mcplugin`，不按索引里的 `min_app` 或签名决定能不能装。
 4. **成员区路由已开放**（`plugin-phase2b.md` §8）：`routes.mount(..., zone="member")` 用登录成员鉴权，
    `admin` / `public` 照旧。从成员区、公开区或回调进来的 Agent 调用不带工具（`plugin-agent.md` §5）。

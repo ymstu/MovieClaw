@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic fake external service for MovieClaw acceptance runs.
+"""Deterministic fake external service for Amby acceptance runs.
 
 Stdlib only. Serves the routes in ``fixtures/fake_upstream_fixtures.json`` and
 appends every request to a JSONL log so tests can assert what the server asked

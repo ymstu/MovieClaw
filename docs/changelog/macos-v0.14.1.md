@@ -1,19 +1,19 @@
 ## Mac 0.14.1: Movable player controls, four-language interface, and steadier menus
 
-Drag the floating player control bar wherever it fits your window and keep its position, use MovieClaw for Mac in German and Spanish, and open quality or playback-speed submenus without them resetting during playback.
+Drag the floating player control bar wherever it fits your window and keep its position, use Amby for Mac in German and Spanish, and open quality or playback-speed submenus without them resetting during playback.
 
-> ✅ Works with MovieClaw Server 0.31.0 or later, the same as 0.14.0. Download from https://movieclaw.io/en/download and replace the old app. The direct-download edition updates itself.
+> ✅ Works with Amby Server 0.31.0 or later, the same as 0.14.0. Download from https://amby.io/en/download and replace the old app. The direct-download edition updates itself.
 
 ### Highlights
 
 #### Move the floating player control bar out of the way
 
-When the control bar covers subtitles or sits awkwardly in a corner window, drag it anywhere inside the player frame. MovieClaw remembers its relative position across window resizing, episode-sidebar toggles, full-screen switches, and future sessions.
+When the control bar covers subtitles or sits awkwardly in a corner window, drag it anywhere inside the player frame. Amby remembers its relative position across window resizing, episode-sidebar toggles, full-screen switches, and future sessions.
 
 - Snaps gently to the horizontal center and returns to the default layout when dragged back to the bottom center.
 - Choose **Window → Reset Control Bar Position** anytime to restore the default placement.
 
-#### Use MovieClaw for Mac in German and Spanish
+#### Use Amby for Mac in German and Spanish
 
 Alongside Simplified Chinese and English, the Mac app now supports German (`Deutsch`) and Spanish (`Español`), following your macOS language settings with localized dates, ratings, and formatting.
 
@@ -25,7 +25,7 @@ Alongside Simplified Chinese and English, the Mac app now supports German (`Deut
 
 - Opening the quality or playback-speed submenus from the player's **⋯** button while a video was playing could reset or close the menu as playback time ticked forward; both submenus now stay steady while playing.
 
-Thanks to @deejay3rw1n. Full changes: [macos-v0.14.0 → macos-v0.14.1](https://github.com/movieclaw/MovieClaw/compare/macos-v0.14.0...macos-v0.14.1).
+Thanks to @deejay3rw1n. Full changes: [macos-v0.14.0 → macos-v0.14.1](https://github.com/amby/Amby/compare/macos-v0.14.0...macos-v0.14.1).
 
 ---
 
@@ -35,7 +35,7 @@ Thanks to @deejay3rw1n. Full changes: [macos-v0.14.0 → macos-v0.14.1](https://
 
 播放器浮动控制条现在可以拖到窗口里的任意顺手位置并自动记忆，Mac 版新增德语与西班牙语界面，并修复了播放时展开画质或倍速二级菜单容易被刷掉的问题。
 
-> ✅ 搭配 MovieClaw 服务器 0.31.0 或更新版本即可使用，与 0.14.0 相同。从 https://movieclaw.io/zh/download 下载并替换旧版 App。官网直装版会自己更新。
+> ✅ 搭配 Amby 服务器 0.31.0 或更新版本即可使用，与 0.14.0 相同。从 https://amby.io/zh/download 下载并替换旧版 App。官网直装版会自己更新。
 
 ### 本版亮点
 
@@ -58,4 +58,4 @@ Thanks to @deejay3rw1n. Full changes: [macos-v0.14.0 → macos-v0.14.1](https://
 
 - 播放过程中点控制条上的 **⋯** 展开画质或倍速二级菜单时，此前会随播放进度刷新而反复重置或收起；现在二级菜单在播放期间保持稳定。
 
-感谢 @deejay3rw1n 的贡献。完整改动：[macos-v0.14.0 → macos-v0.14.1](https://github.com/movieclaw/MovieClaw/compare/macos-v0.14.0...macos-v0.14.1)。
+感谢 @deejay3rw1n 的贡献。完整改动：[macos-v0.14.0 → macos-v0.14.1](https://github.com/amby/Amby/compare/macos-v0.14.0...macos-v0.14.1)。

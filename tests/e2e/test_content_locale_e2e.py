@@ -57,7 +57,7 @@ def stack(tmp_path_factory):
         "APP_RELOAD": "false",
         "APP_PORT": str(port),
         "DATABASE_URL": f"sqlite+aiosqlite:///{db_path}",
-        "MOVIECLAW_DATA_DIR": str(data),
+        "AMBY_DATA_DIR": str(data),
         "METADATA_DIR": str(data / "metadata"),
         "LOG_DIR": str(data / "logs"),
         "SECRET_KEY_FILE": str(data / ".secret_key"),
@@ -283,9 +283,9 @@ def test_english_library_shows_chinese_to_chinese_readers(stack, libraries):
 
     # 召回词：中文 PT 站要的中文名回来了
 
-    from movieclaw_api.services.subscription.wanted_search import recall_keywords
-    from movieclaw_db.models import MediaItem
-    from movieclaw_db.models.media_item import MediaSource
+    from amby_api.services.subscription.wanted_search import recall_keywords
+    from amby_db.models import MediaItem
+    from amby_db.models.media_item import MediaSource
 
     item = MediaItem(
         kind="movie",

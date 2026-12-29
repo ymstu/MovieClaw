@@ -1,9 +1,9 @@
-// MovieClaw Desktop — en locale catalog
+// Amby Desktop — en locale catalog
 (() => {
   const root = typeof window === 'object' && window ? window : globalThis;
-  root.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES || {};
-  globalThis.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES;
-  root.MOVIECLAW_LOCALES["en"] = {
+  root.AMBY_LOCALES = root.AMBY_LOCALES || {};
+  globalThis.AMBY_LOCALES = root.AMBY_LOCALES;
+  root.AMBY_LOCALES["en"] = {
   "common.retry": "Retry",
   "common.cancel": "Cancel",
   "common.confirm": "Confirm",
@@ -61,7 +61,7 @@
   "languages.hin": "Hindi",
   "languages.other": "Other languages",
   "languages.unknown": "Unknown language",
-  "connect.pageTitle": "MovieClaw — Connect to server",
+  "connect.pageTitle": "Amby — Connect to server",
   "connect.subtitle": "Connect to your media server",
   "connect.serverUrlLabel": "Server address",
   "connect.connectBtn": "Connect",
@@ -106,11 +106,11 @@
   "api.httpError": "Request failed (HTTP {status})",
   "auth.sessionExpiredReenter": "Your session has expired. Enter your password again.",
   "auth.accountExpiredReenter": "This account's session has expired. Enter your password again.",
-  "auth.selectServerFirst": "Select a MovieClaw server first.",
-  "auth.unhealthyServer": "This address did not return a healthy MovieClaw service. Check the server address.",
+  "auth.selectServerFirst": "Select a Amby server first.",
+  "auth.unhealthyServer": "This address did not return a healthy Amby service. Check the server address.",
   "auth.missingRequiredEndpoints": "The server is missing endpoints required by this version. Upgrade the server and try again.",
   "auth.missingLibraryEndpoints": "The server is missing library or collection endpoints. Upgrade the server and try again.",
-  "auth.titleIncompatible": "Compatible MovieClaw server required",
+  "auth.titleIncompatible": "Compatible Amby server required",
   "auth.titleNeedsServer": "Connect to server",
   "auth.titleUnreachable": "Cannot reach server",
   "auth.changeServer": "Change server",
@@ -140,7 +140,7 @@
   "auth.pairingCancelAdd": "Cancel adding account",
   "auth.pairingUsePassword": "Sign in with password",
   "auth.pairingQrAria": "QR code for sign-in",
-  "auth.pairingInstructions": "Scan with the MovieClaw mobile app, or enter this pairing code in server device settings",
+  "auth.pairingInstructions": "Scan with the Amby mobile app, or enter this pairing code in server device settings",
   "auth.pairingCancelFailed": "Could not end pairing: {reason}",
   "auth.pairingExpired": "Pairing code expired. Generate a new one.",
   "auth.pairingWaiting": "Waiting for approval on your phone · expires in {seconds}s",
@@ -295,7 +295,7 @@
   "detail.versionsLabel": "Versions",
   "account.confirmLogout": "Sign out of the current account? Other saved accounts will be kept.",
   "account.loadingAccounts": "Loading accounts…",
-  "account.aboutMovieClaw": "About MovieClaw",
+  "account.aboutAmby": "About Amby",
   "account.signOutCurrent": "Sign out",
   "account.currentBadge": "Current",
   "account.switchBtn": "Switch",
@@ -305,7 +305,7 @@
   "about.closeAria": "Close About",
   "about.loading": "Loading…",
   "about.versionBuild": "Version {version} · Build {revision}",
-  "about.serverDataNote": "Your media, accounts, and watch history are stored on the MovieClaw server you connect to.",
+  "about.serverDataNote": "Your media, accounts, and watch history are stored on the Amby server you connect to.",
   "about.dataSourcesHeading": "Data sources",
   "about.tmdbAttribution": "Media metadata and artwork are fetched by your server from TMDB and other sources. This product uses the TMDB API but is not endorsed or certified by TMDB.",
   "about.openSourceHeading": "Open-source components",
@@ -678,9 +678,9 @@
   "updater.retryCheck": "Check again",
   "updater.openReleasePage": "Open releases page",
   "updater.hide": "Hide",
-  "updater.msg.unsignedWarning": "SHA-256 checksum passed, but this installer is not digitally signed and its publisher could not be verified. Continuing will quit MovieClaw and launch the installer.",
-  "updater.msg.portableReady": "Portable archive verified. To update manually: reveal the downloaded file, quit MovieClaw, and extract the archive into your app folder.",
-  "updater.msg.nsisReady": "SHA-256 verification passed. Installing will quit MovieClaw and start the installer.",
+  "updater.msg.unsignedWarning": "SHA-256 checksum passed, but this installer is not digitally signed and its publisher could not be verified. Continuing will quit Amby and launch the installer.",
+  "updater.msg.portableReady": "Portable archive verified. To update manually: reveal the downloaded file, quit Amby, and extract the archive into your app folder.",
+  "updater.msg.nsisReady": "SHA-256 verification passed. Installing will quit Amby and start the installer.",
   "updater.msg.checking": "Contacting update server…",
   "updater.msg.downloading": "Downloading the update package. Integrity will be verified once complete.",
   "updater.msg.verifying": "Verifying SHA-256 checksum and digital signature…",

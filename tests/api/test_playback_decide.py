@@ -10,21 +10,21 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.schemas.playback import ClientCapabilityIn
-from movieclaw_api.services.playback import plan as playback_plan
-from movieclaw_api.settings import PlaybackPolicySetting
-from movieclaw_api.settings.store import (
+from amby_api.core.config import get_settings
+from amby_api.schemas.playback import ClientCapabilityIn
+from amby_api.services.playback import plan as playback_plan
+from amby_api.settings import PlaybackPolicySetting
+from amby_api.settings.store import (
     get_setting_store,
     init_setting_store,
     reset_setting_store,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaItem
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback.capability import AudioSupport, ClientCapability, VideoSupport
-from movieclaw_playback.decide import ConsentRequired, PlaybackPlan, PlaybackTier
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, LibraryFile, MediaItem
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback.capability import AudioSupport, ClientCapability, VideoSupport
+from amby_playback.decide import ConsentRequired, PlaybackPlan, PlaybackTier
 
 # 只能解 H.264 + AAC 的浏览器：HEVC 一律要转码
 CHROME = ClientCapability(
@@ -243,8 +243,8 @@ def test_best_prefers_higher_resolution_at_equal_tier():
     改动前是 `min(key=tier)`，并列取数据库返回顺序的第一个：同一部片今天播
     4K 明天播 1080p，全看行序。同档位代价相同（都不重编码），画质当然取高。
     """
-    from movieclaw_api.services.playback.plan import _best
-    from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+    from amby_api.services.playback.plan import _best
+    from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
 
     def plan(file_id: int) -> PlaybackPlan:
         return PlaybackPlan(

@@ -20,15 +20,15 @@ from tests.api.test_subscription_pipeline import (  # noqa: F401
     db,
 )
 
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.rule_sets import RuleSetService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.torrent_sync import _to_observation
-from movieclaw_db.models import SiteTorrent, WantedStatus
-from movieclaw_db.models.base import utcnow
-from movieclaw_media.models import MediaKind
-from movieclaw_tracker.models import TorrentListItem
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.rule_sets import RuleSetService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.torrent_sync import _to_observation
+from amby_db.models import SiteTorrent, WantedStatus
+from amby_db.models.base import utcnow
+from amby_media.models import MediaKind
+from amby_tracker.models import TorrentListItem
 
 
 def _service(session) -> SubscriptionService:
@@ -128,8 +128,8 @@ async def test_site_labels_catch_a_p5_the_title_never_mentions(db):
 
 async def test_site_labels_survive_the_sync_pipeline_into_the_index(db):
     """M-Team 列表里的 labelsNew 经同步管线落进 site_torrent.attrs.site_labels，且参与判定。"""
-    from movieclaw_db.repositories.torrent_repo import TorrentRepository
-    from movieclaw_matcher.formats import is_dv_p5
+    from amby_db.repositories.torrent_repo import TorrentRepository
+    from amby_matcher.formats import is_dv_p5
 
     item = TorrentListItem(
         torrent_id="1251530",
@@ -146,7 +146,7 @@ async def test_site_labels_survive_the_sync_pipeline_into_the_index(db):
         row = (
             await session.execute(select(SiteTorrent).where(SiteTorrent.torrent_id == "1251530"))
         ).scalar_one()
-        from movieclaw_enrich import TorrentAttrs
+        from amby_enrich import TorrentAttrs
 
         assert row.attrs["site_labels"] == ["中字", "4k", "DoVi"]
         assert is_dv_p5(TorrentAttrs(**row.attrs)) is True

@@ -20,7 +20,7 @@ import { AppModel } from '../../common/AppModel';
 import { Formatters } from '../../common/Formatters';
 import { ImageUrls } from '../../common/ImageUrls';
 import { RemoteImage } from '../../common/RemoteImage';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   AudioTrackView,
   EpisodeView,
@@ -345,7 +345,7 @@ export struct CarPlayerPage {
     this.showChrome();
     // 手动跳过片头 = 这部剧「学过」了：告诉服务端，以后自动跳过
     if (segment.type === 'intro') {
-      const api: MovieClawApi | null = AppModel.shared.api;
+      const api: AmbyApi | null = AppModel.shared.api;
       const request: CarPlayRequest | null = this.ui.playerRequest;
       if (api !== null && request !== null) {
         api.playbackAutoSkipIntroSet(request.itemId, true).catch((): void => {
@@ -379,7 +379,7 @@ export struct CarPlayerPage {
   }
 
   private async loadFavorite(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const engine: CarAvPlayerEngine | null = this.engine;
     const request: CarPlayRequest | null = this.ui.playerRequest;
     if (api === null || engine === null || request === null) {
@@ -398,7 +398,7 @@ export struct CarPlayerPage {
   }
 
   private async toggleFavorite(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const engine: CarAvPlayerEngine | null = this.engine;
     const request: CarPlayRequest | null = this.ui.playerRequest;
     if (api === null || engine === null || request === null || this.favoriteBusy) {

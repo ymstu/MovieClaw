@@ -9,17 +9,17 @@ import pytest
 import pytest_asyncio
 from alembic import command
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import _build_config, run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import _build_config, run_migrations
+from amby_db.models import (
     ActivityType,
     MediaItem,
     RuleSet,
     Subscription,
     SubscriptionActivity,
 )
-from movieclaw_db.repositories.subscription_repo import SubscriptionRepository
+from amby_db.repositories.subscription_repo import SubscriptionRepository
 
 
 def _insert_legacy_subscription(

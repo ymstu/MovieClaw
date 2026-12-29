@@ -2,7 +2,7 @@
 
 不是测试文件（不以 ``test_`` 开头）：``test_windows_transcoder_e2e.py`` 与
 ``test_windows_transcoder_matrix.py`` 各自起一套。需要 NVIDIA 显卡与 jellyfin-ffmpeg
-（``MOVIECLAW_TEST_FFMPEG`` 指到 ffmpeg 可执行文件，或在 PATH 里）。
+（``AMBY_TEST_FFMPEG`` 指到 ffmpeg 可执行文件，或在 PATH 里）。
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ import httpx
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKER_DIR = ROOT / "windows" / "MovieClawTranscoder"
+WORKER_DIR = ROOT / "windows" / "AmbyTranscoder"
 sys.path.insert(0, str(WORKER_DIR))
 
-from movieclaw_transcoder.probe import Capabilities, FfmpegProblem, probe  # noqa: E402
+from amby_transcoder.probe import Capabilities, FfmpegProblem, probe  # noqa: E402
 
 ADMIN = {"username": "admin", "password": "E2e-only-password!"}
 WORKER_NAME = "e2e-win"
@@ -43,9 +43,9 @@ CAPABILITY = {
 
 def require_nvenc_worker() -> tuple[str, Capabilities]:
     """找到 ffmpeg 并确认这台机器能登记为 NVENC 转码器；否则跳过调用它的用例。"""
-    ffmpeg = os.environ.get("MOVIECLAW_TEST_FFMPEG") or shutil.which("ffmpeg")
+    ffmpeg = os.environ.get("AMBY_TEST_FFMPEG") or shutil.which("ffmpeg")
     if ffmpeg is None:
-        pytest.skip("需要 jellyfin-ffmpeg（MOVIECLAW_TEST_FFMPEG 或 PATH）")
+        pytest.skip("需要 jellyfin-ffmpeg（AMBY_TEST_FFMPEG 或 PATH）")
     try:
         return ffmpeg, probe(ffmpeg)
     except FfmpegProblem as problem:
@@ -90,7 +90,7 @@ def running_stack(
     tmp: Path, ffmpeg: str, *, bench_dir: Path | None = None
 ) -> Iterator[dict[str, Any]]:
     """起隔离的 NAS（临时数据库、本机硬件入口屏蔽、强制走远程协议），再起一个真的
-    ``python -m movieclaw_transcoder`` 并走完设备授权配对。
+    ``python -m amby_transcoder`` 并走完设备授权配对。
 
     ``bench_dir``：顺手把这个目录挂在 NAS 的 ``/__bench``（浏览器里的播放器页要与接口同源）。"""
     port = _free_port()
@@ -103,8 +103,8 @@ def running_stack(
         "SECRET_KEY_FILE": str(tmp / "secret"),
         "SCHEDULER_ENABLED": "false",
         "LOG_DIR": str(tmp / "logs"),
-        "MOVIECLAW_DATA_DIR": str(tmp),
-        "MOVIECLAW_TRANSCODE_DIR": str(tmp / "transcodes"),
+        "AMBY_DATA_DIR": str(tmp),
+        "AMBY_TRANSCODE_DIR": str(tmp / "transcodes"),
         # 服务端要 ffprobe 读样片的真实规格（与生产镜像里同一个来源）
         "PATH": str(Path(ffmpeg).parent) + os.pathsep + os.environ.get("PATH", ""),
         "TEMP": str(tmp),
@@ -112,9 +112,9 @@ def running_stack(
     }
     # 本机也有显卡：只屏蔽 NAS 本机硬件入口，强制经过真实的远程协议
     script = (
-        "from movieclaw_api.services.playback import hwprobe; "
+        "from amby_api.services.playback import hwprobe; "
         "hwprobe.available_local_backends = lambda: (); "
-        "from movieclaw_api.app import create_app; import uvicorn; app = create_app(); "
+        "from amby_api.app import create_app; import uvicorn; app = create_app(); "
     )
     if bench_dir is not None:
         script += (
@@ -152,13 +152,13 @@ def running_stack(
 
         worker_env = {
             **env,
-            "MOVIECLAW_TRANSCODER_HOME": str(tmp / "worker-home"),
+            "AMBY_TRANSCODER_HOME": str(tmp / "worker-home"),
         }
 
         def launch(*arguments: str) -> tuple[subprocess.Popen, Capture]:
-            """起一个 ``python -m movieclaw_transcoder``；参数之外的配置读本机配置文件。"""
+            """起一个 ``python -m amby_transcoder``；参数之外的配置读本机配置文件。"""
             process = subprocess.Popen(
-                [sys.executable, "-m", "movieclaw_transcoder", *arguments],
+                [sys.executable, "-m", "amby_transcoder", *arguments],
                 env=worker_env,
                 cwd=WORKER_DIR,
                 stdout=subprocess.PIPE,
@@ -253,11 +253,11 @@ def make_source(
 
 
 async def _seed(database_url: str, path: Path) -> int:
-    from movieclaw_api.services.media_probe import probe_media
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import LibraryFile, MediaItem
-    from movieclaw_db.models.library_file import FileSource, FileState
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_api.services.media_probe import probe_media
+    from amby_db.engine import Database
+    from amby_db.models import LibraryFile, MediaItem
+    from amby_db.models.library_file import FileSource, FileState
+    from amby_db.repositories.library_repo import LibraryRepository
 
     spec = probe_media(path)
     assert spec is not None, "ffprobe 读不了样片"

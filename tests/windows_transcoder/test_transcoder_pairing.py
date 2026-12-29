@@ -10,8 +10,8 @@ import json
 import threading
 
 import pytest
-from movieclaw_transcoder import __version__, pairing
-from movieclaw_transcoder.pairing import (
+from amby_transcoder import __version__, pairing
+from amby_transcoder.pairing import (
     PairingError,
     PairingRequest,
     check_server,
@@ -21,7 +21,7 @@ from movieclaw_transcoder.pairing import (
     wait_for_approval,
 )
 
-from movieclaw_api.schemas.auth import DeviceAuthorizeRequest, DeviceAuthorizeView
+from amby_api.schemas.auth import DeviceAuthorizeRequest, DeviceAuthorizeView
 
 SERVER = "http://nas:3000"
 
@@ -170,8 +170,8 @@ def test_ctrl_c_while_waiting_is_a_cancellation_not_an_expiry(scripted):
 # -- 验证地址与断开配对 -----------------------------------------------------------
 
 
-def test_check_server_accepts_a_movieclaw_health_endpoint(scripted):
-    stub = scripted((200, {"status": "ok", "service": "MovieClaw API"}))
+def test_check_server_accepts_a_amby_health_endpoint(scripted):
+    stub = scripted((200, {"status": "ok", "service": "Amby API"}))
 
     assert check_server(SERVER) is None
     assert stub.calls[0][:2] == ("GET", f"{SERVER}/api/v1/health")
@@ -180,7 +180,7 @@ def test_check_server_accepts_a_movieclaw_health_endpoint(scripted):
 @pytest.mark.parametrize(
     ("answer", "expected"),
     [
-        ((200, {"status": "ok", "service": "Plex Media Server"}), "不是 MovieClaw"),
+        ((200, {"status": "ok", "service": "Plex Media Server"}), "不是 Amby"),
         ((404, None), "HTTP 404"),
         ((200, None), "HTTP 200"),
         (OSError("connection refused"), "连不上"),
@@ -262,7 +262,7 @@ def test_http_json_sends_json_and_the_bearer_token_and_parses_the_answer(echo):
     assert seen[0]["authorization"] == "Bearer tok"
     assert seen[0]["content_type"] == "application/json"
     assert json.loads(seen[0]["body"]) == {"a": 1}
-    assert seen[0]["user_agent"] == f"MovieClawTranscoder/{__version__}"
+    assert seen[0]["user_agent"] == f"AmbyTranscoder/{__version__}"
 
 
 def test_http_json_returns_error_statuses_instead_of_raising(echo):

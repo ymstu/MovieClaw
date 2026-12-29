@@ -8,7 +8,7 @@
     "workerRequired": "Transcoding worker credentials are required. Complete pairing in the Worker app.",
     "adminRequired": "Administrator permission is required",
     "interactiveRequired": "Complete this action in the website or app. Command line and transcoder credentials cannot perform it.",
-    "credentialInteractive": "Sign in to MovieClaw as an administrator in the website or app to issue credentials.",
+    "credentialInteractive": "Sign in to Amby as an administrator in the website or app to issue credentials.",
     "searchPermission": "Ask your administrator to enable tracker search for your account",
     "subscriptionPermission": "Ask your administrator to enable subscriptions for your account",
     "downloadPermission": "Ask your administrator to enable one-click downloads for your account",
@@ -48,10 +48,10 @@
   },
   "downloadPath": {
     "visible": "Visible; the directory contains files",
-    "empty": "The directory exists but is completely empty. The mount usually failed when the container started (Docker creates an empty directory in that case, so the configuration can look correct). Restarting the MovieClaw container usually fixes this.",
+    "empty": "The directory exists but is completely empty. The mount usually failed when the container started (Docker creates an empty directory in that case, so the configuration can look correct). Restarting the Amby container usually fixes this.",
     "notDirectory": "This path exists but is a file, not a directory. Correct the local side of the path mapping.",
-    "missing": "This directory does not exist on the MovieClaw side. The download volume is not mounted into MovieClaw, or the local side of the path mapping is incorrect.",
-    "unmapped": "No path mapping covers the directory reported by the downloader. MovieClaw cannot map it to an accessible location."
+    "missing": "This directory does not exist on the Amby side. The download volume is not mounted into Amby, or the local side of the path mapping is incorrect.",
+    "unmapped": "No path mapping covers the directory reported by the downloader. Amby cannot map it to an accessible location."
   },
   "playback": {
     "fileOrItemRequired": "Provide file_id or media_item_id",
@@ -487,7 +487,7 @@
     "keyIdInvalid": "key_id must contain 11 base64url characters",
     "realtimeNoToken": "Live notifications do not need token, key_id or key",
     "keyInvalid": "key must be a base64url-encoded 32-byte key",
-    "appSignInRequired": "Only apps can register push notifications. Sign in through the MovieClaw app.",
+    "appSignInRequired": "Only apps can register push notifications. Sign in through the Amby app.",
     "appOnly": "Only apps can register push notifications",
     "deviceMissing": "This device does not exist or has been revoked",
     "realtimeUnavailable": "This device does not support live notifications",
@@ -497,7 +497,7 @@
     "testThrottled": "A test notification was just sent. Wait a few seconds and try again.",
     "relayAlreadyAdded": "This relay has already been added",
     "relayMissing": "This relay does not exist",
-    "relayTokenRequired": "This relay requires a token. Run movieclaw-push token create --name NAME on the relay to create one.",
+    "relayTokenRequired": "This relay requires a token. Run amby-push token create --name NAME on the relay to create one.",
     "relayTokenRejected": "The relay rejected this token. Check that it was copied completely and has not been revoked.",
     "relayAddressInUse": "Another relay already uses this address",
     "mediaMissing": "This title does not exist",
@@ -701,7 +701,7 @@
   },
   "webhook": {
     "endpointMissing": "Webhook endpoint {id} does not exist",
-    "signatureUnavailable": "Only endpoints using the movieclaw protocol have a signing key",
+    "signatureUnavailable": "Only endpoints using the amby protocol have a signing key",
     "eventsUnknown": "Unknown subscription events: {events}",
     "jellyfinEventsUnsupported": "These events have no Jellyfin equivalent and cannot be subscribed to by a Jellyfin-format endpoint: {events}"
   },
@@ -834,7 +834,7 @@
   "downloaderInput": {
     "mappingAbsolute": "Both sides of a path mapping must be absolute paths starting with /",
     "urlScheme": "The downloader address must start with http:// or https://",
-    "mappingLocalDuplicate": "Path mappings can’t repeat a movieclaw path",
+    "mappingLocalDuplicate": "Path mappings can’t repeat a amby path",
     "mappingRemoteDuplicate": "Path mappings can’t repeat a downloader path",
     "savePathAbsolute": "The save folder must be an absolute path starting with /",
     "autoRouteIdentity": "Smart import needs a media type, TMDB ID and title",
@@ -885,7 +885,7 @@
   "cloud": {
     "notFound": "Cloud file not found",
     "magnetRequired": "Magnet link is required",
-    "notReady": "This cloud resource is not ready. Play it once in MovieClaw first.",
+    "notReady": "This cloud resource is not ready. Play it once in Amby first.",
     "accountRequired": "Choose an available Quark account first",
     "invalidSelection": "Choose a file to download",
     "importFailed": "Cloud import failed: {reason}",

@@ -5,11 +5,11 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from movieclaw_downloader import create_downloader
-from movieclaw_downloader.exceptions import DownloaderNotSupportedError
-from movieclaw_downloader.models import DownloaderConfig, DownloaderType, DownloadRequest
-from movieclaw_plugins.qbittorrent.qbittorrent_downloader.client import QBittorrentDownloader
-from movieclaw_plugins.transmission.transmission_downloader.client import TransmissionDownloader
+from amby_downloader import create_downloader
+from amby_downloader.exceptions import DownloaderNotSupportedError
+from amby_downloader.models import DownloaderConfig, DownloaderType, DownloadRequest
+from amby_plugins.qbittorrent.qbittorrent_downloader.client import QBittorrentDownloader
+from amby_plugins.transmission.transmission_downloader.client import TransmissionDownloader
 
 
 class TestDownloadRequestValidation:

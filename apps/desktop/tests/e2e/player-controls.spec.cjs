@@ -21,7 +21,7 @@ test('volume arrows restore controls and keep the slider, percent and mute state
   for(let i=0;i<12;i++) await page.keyboard.press('ArrowDown');
   await expect(page.locator('#playerVolumeValue')).toHaveText('静音');
   await expect(page.locator('#volumeSlider')).toHaveValue('0');
-  await page.evaluate(()=>window.__fixture.emit('movieclaw:player-input',{instanceId:Player.mpvInstanceId,args:['movieclaw-input','volume','0.1']}));
+  await page.evaluate(()=>window.__fixture.emit('amby:player-input',{instanceId:Player.mpvInstanceId,args:['amby-input','volume','0.1']}));
   await expect(page.locator('#playerVolumeValue')).toHaveText('10%');
   await expect(page.locator('#volumeSlider')).toHaveValue('0.1');
   await expect(page.locator('#playerControls')).toHaveCSS('opacity','0',{timeout:6000});
@@ -41,7 +41,7 @@ test('native volume snapshots refresh visible feedback without keeping controls 
 test('native controls hide after startup and resume, and return on mouse movement', async ({page,request}) => {
   await nativeTracks(page,request);
   await expect(page.locator('#playerControls')).toHaveCSS('opacity','0',{timeout:6000});
-  await page.evaluate(()=>window.__fixture.emit('movieclaw:player-input',{instanceId:Player.mpvInstanceId,args:['movieclaw-input','move']}));
+  await page.evaluate(()=>window.__fixture.emit('amby:player-input',{instanceId:Player.mpvInstanceId,args:['amby-input','move']}));
   await expect(page.locator('#playerControls')).toHaveCSS('opacity','1');
   await expect(page.locator('#playerControls')).toHaveCSS('opacity','0',{timeout:6000});
   await page.mouse.move(300,300);
@@ -79,7 +79,7 @@ test('native playback shows real read speed and optional diagnostics through but
   await expect(page.locator('#playerInfoBody')).toContainText('4.0 MB/s');
   await page.locator('#playerInfoClose').click();
   await page.keyboard.press('i'); await expect(page.locator('#playerInfoPanel')).toBeVisible();
-  await page.evaluate(()=>window.__fixture.emit('movieclaw:player-input',{instanceId:Player.mpvInstanceId,args:['movieclaw-input','info']}));
+  await page.evaluate(()=>window.__fixture.emit('amby:player-input',{instanceId:Player.mpvInstanceId,args:['amby-input','info']}));
   await expect(page.locator('#playerInfoPanel')).toBeHidden();
   await page.evaluate(()=>{Player.hideControls();window.__fixture.props['cache-speed']=0;});
   await expect(page.locator('#playerSpeedBadge')).toHaveText('↓ 0 KB/s');
@@ -92,7 +92,7 @@ test('native playback shows real read speed and optional diagnostics through but
 
 test('native picture in picture has compact controls and restores on Escape and stop', async ({page,request}) => {
   await nativeTracks(page,request);
-  await expect.poll(()=>page.evaluate(()=>window.MovieClawPlatform.status?.active)).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.AmbyPlatform.status?.active)).toBe(true);
   await page.locator('#btnPip').click();
   await expect(page.locator('#playerView')).toHaveClass(/native-pip/);
   await page.setViewportSize({width:480,height:270});
@@ -109,7 +109,7 @@ test('native picture in picture has compact controls and restores on Escape and 
 
 test('native video Escape restores PiP and the fullscreen button keeps restored fullscreen active', async ({page,request}) => {
   await nativeTracks(page,request);
-  await expect.poll(()=>page.evaluate(()=>window.MovieClawPlatform.status?.active)).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.AmbyPlatform.status?.active)).toBe(true);
   await page.locator('#btnFullscreen').click();
   await expect.poll(()=>page.evaluate(()=>window.__fixture.fullscreen)).toBe(true);
   await page.locator('#btnPip').click();
@@ -257,7 +257,7 @@ test('native input fullscreen bypasses browser activation and Escape exits befor
   await nativeTracks(page, request);
   await page.evaluate(() => {
     document.querySelector('#playerView').requestFullscreen = () => { throw new Error('no browser transient activation'); };
-    window.__fixture.emit('movieclaw:player-input', { instanceId: Player.mpvInstanceId, args: ['movieclaw-input', 'double-click'] });
+    window.__fixture.emit('amby:player-input', { instanceId: Player.mpvInstanceId, args: ['amby-input', 'double-click'] });
   });
   await expect.poll(() => page.evaluate(() => window.__fixture.fullscreen)).toBe(true);
   await page.keyboard.press('Escape');

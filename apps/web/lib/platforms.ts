@@ -4,7 +4,7 @@ import type { AppLocale } from "./i18n/negotiate.ts";
 /**
  * 流媒体平台的展示层：规范值 → 中文/惯用展示名。
  *
- * 规范值（netflix / disney_plus / …）是后端契约，由 `movieclaw_enrich/vocab.py`
+ * 规范值（netflix / disney_plus / …）是后端契约，由 `amby_enrich/vocab.py`
  * 的 `PLATFORM` 词表定义；这里只负责好看。表里没有的值**原样展示**——词表演进
  * 时新增的平台不至于在界面上变成空白，与后端"未知值丢弃而非报错"的宽容取向一致。
  */

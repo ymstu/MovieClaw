@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/config"
-	"github.com/movieclaw/movieclaw/cli/internal/overlay"
+	"github.com/amby/amby/cli/internal/config"
+	"github.com/amby/amby/cli/internal/overlay"
 )
 
 // TestRootHelpDocumentsEnvironmentVariables 校验根帮助里列出了全部环境变量。
@@ -31,7 +31,7 @@ func TestRootHelpDocumentsEnvironmentVariables(t *testing.T) {
 func TestRootHelpExplainsPrecedenceAndUnattendedPath(t *testing.T) {
 	help := newRootCommand(&overlay.Settings{Timeout: 30 * time.Second}).Long
 
-	if !strings.Contains(help, "--server > MOVIECLAW_SERVER") {
+	if !strings.Contains(help, "--server > AMBY_SERVER") {
 		t.Error("没说明地址的优先级顺序")
 	}
 	if !strings.Contains(help, "手工创建令牌") {

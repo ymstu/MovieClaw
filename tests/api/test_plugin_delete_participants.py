@@ -18,26 +18,26 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 from tests.api.test_domain_events import seed_show
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events, jobs
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import JobStatus
-from movieclaw_db.models.plugin_data import PluginData
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events, jobs
+from amby_db.engine import get_database
+from amby_db.models import JobStatus
+from amby_db.models.plugin_data import PluginData
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 KEY = "acme-backup:backup"
 
 PLUGIN = """
-from movieclaw_api.plugins.keys import PLUGIN_DATA
-from movieclaw_api.services.jobs import JOB_HANDLERS, RegisteredJobHandler
-from movieclaw_api.services.library.delete_participants import (
+from amby_api.plugins.keys import PLUGIN_DATA
+from amby_api.services.jobs import JOB_HANDLERS, RegisteredJobHandler
+from amby_api.services.library.delete_participants import (
     LIBRARY_DELETE_PARTICIPANTS,
     DeleteParticipant,
     Preview,
     PreviewLine,
 )
-from movieclaw_sdk import plugin
+from amby_sdk import plugin
 
 
 @plugin("acme-backup", title="网盘备份清理", inject=(PLUGIN_DATA,))
@@ -69,14 +69,14 @@ async def apply(ctx) -> None:
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch):
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'pdp.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     reset_setting_store()
@@ -96,7 +96,7 @@ def client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200

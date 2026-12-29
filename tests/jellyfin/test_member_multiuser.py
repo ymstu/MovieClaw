@@ -16,8 +16,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_jellyfin.ids import episode_guid, item_guid, library_guid
+from amby_api.core.config import get_settings
+from amby_jellyfin.ids import episode_guid, item_guid, library_guid
 
 from .helpers import ADMIN, jf_login
 

@@ -8,12 +8,12 @@ from dataclasses import dataclass
 
 from tests.api.test_subscription_pipeline import _MOVIE_ROUTES, _fake_tmdb
 
-import movieclaw_api.services.site_search as site_search
-from movieclaw_api.api.routes import subscriptions
-from movieclaw_api.app import create_app
-from movieclaw_api.services import media_discover
-from movieclaw_media.service import MediaDiscoverService
-from movieclaw_tracker.models import SearchQuery, SearchResult, TorrentListItem
+import amby_api.services.site_search as site_search
+from amby_api.api.routes import subscriptions
+from amby_api.app import create_app
+from amby_api.services import media_discover
+from amby_media.service import MediaDiscoverService
+from amby_tracker.models import SearchQuery, SearchResult, TorrentListItem
 
 MOVIE_ID = 104  # 恶人传 / The Gangster, the Cop, the Devil / 악인전
 routes = {
@@ -96,8 +96,8 @@ async def seed_library_item(library_id: int, root: str):
     TMDB 识别，这里只验证详情页把英文名带进搜索。"""
     from pathlib import Path
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem
+    from amby_db.engine import get_database
+    from amby_db.models import FileSource, LibraryFile, MediaItem
 
     path = Path(root) / "恶人传 (2019)" / "恶人传.2019.1080p.mkv"
     path.parent.mkdir(parents=True, exist_ok=True)

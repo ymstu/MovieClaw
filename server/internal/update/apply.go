@@ -17,8 +17,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/db"
 )
 
 type releaseInfoFile struct {
@@ -136,9 +136,9 @@ func extractTarGz(tarPath, dest string) error {
 }
 
 func validateLayout(versionDir string) error {
-	info, err := os.Stat(filepath.Join(versionDir, "movieclaw"))
+	info, err := os.Stat(filepath.Join(versionDir, "amby"))
 	if err != nil || !info.Mode().IsRegular() {
-		return newUpdateError("settings.update.layoutInvalid", map[string]any{"path": "movieclaw"})
+		return newUpdateError("settings.update.layoutInvalid", map[string]any{"path": "amby"})
 	}
 	return nil
 }
@@ -174,7 +174,7 @@ func (s *Service) backupDatabase(ctx context.Context) (string, error) {
 	}
 	now := s.Now()
 	stamp := now.Local().Format("20060102-150405000000")
-	target := filepath.Join(backupDir, fmt.Sprintf("movieclaw-v%s-%s.db", sanitizeVersion(s.CurrentVersion), stamp))
+	target := filepath.Join(backupDir, fmt.Sprintf("amby-v%s-%s.db", sanitizeVersion(s.CurrentVersion), stamp))
 	if err := db.BackupSQLite(ctx, s.DBPath, target); err != nil {
 		_ = os.Remove(target)
 		return "", newUpdateError("settings.update.backupFailed", map[string]any{"error": err.Error()})
@@ -226,7 +226,7 @@ func (s *Service) applyDownloaded(ctx context.Context, manifest *Manifest, downl
 		return err
 	}
 	_ = os.Chmod(partialDir, 0o755)
-	_ = os.Chmod(filepath.Join(partialDir, "movieclaw"), 0o755)
+	_ = os.Chmod(filepath.Join(partialDir, "amby"), 0o755)
 	if err := s.ensureDatabaseKnown(manifest); err != nil {
 		_ = os.RemoveAll(partialDir)
 		return err
@@ -394,10 +394,10 @@ func (s *Service) backupFromVersion(backup string) string {
 		}
 	}
 	name := filepath.Base(backup)
-	if !strings.HasPrefix(name, "movieclaw-v") || !strings.HasSuffix(name, ".db") {
+	if !strings.HasPrefix(name, "amby-v") || !strings.HasSuffix(name, ".db") {
 		return ""
 	}
-	core := strings.TrimSuffix(strings.TrimPrefix(name, "movieclaw-v"), ".db")
+	core := strings.TrimSuffix(strings.TrimPrefix(name, "amby-v"), ".db")
 	idx := strings.LastIndex(core, "-")
 	if idx < 0 {
 		return ""
@@ -419,7 +419,7 @@ func (s *Service) latestBackupFor(version string) string {
 	var bestTime int64
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.IsDir() || !strings.HasPrefix(name, "movieclaw-") || !strings.HasSuffix(name, ".db") {
+		if entry.IsDir() || !strings.HasPrefix(name, "amby-") || !strings.HasSuffix(name, ".db") {
 			continue
 		}
 		path := filepath.Join(s.backupDir(), name)
@@ -462,7 +462,7 @@ func (s *Service) pruneBackups(retained map[string]bool) {
 	var backups []item
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.IsDir() || !strings.HasPrefix(name, "movieclaw-") || !strings.HasSuffix(name, ".db") {
+		if entry.IsDir() || !strings.HasPrefix(name, "amby-") || !strings.HasSuffix(name, ".db") {
 			continue
 		}
 		info, err := entry.Info()
@@ -577,7 +577,7 @@ func newDownloadRequest(url string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "movieclaw-updater")
+	req.Header.Set("User-Agent", "amby-updater")
 	return req, nil
 }
 

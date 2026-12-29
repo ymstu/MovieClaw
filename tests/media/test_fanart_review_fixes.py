@@ -12,13 +12,13 @@ import asyncio
 import httpx
 import pytest
 
-import movieclaw_api.services.fanart as fanart_mod
-from movieclaw_api.settings import FanartSetting
-from movieclaw_media.fanart import FanartClient, FanartError, parse_movie_images
-from movieclaw_media.library import fetch_media_profile
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient, TmdbError
-from movieclaw_net import egress_transport, get_breaker, reset_all_breakers
+import amby_api.services.fanart as fanart_mod
+from amby_api.settings import FanartSetting
+from amby_media.fanart import FanartClient, FanartError, parse_movie_images
+from amby_media.library import fetch_media_profile
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient, TmdbError
+from amby_net import egress_transport, get_breaker, reset_all_breakers
 
 _FA = "https://assets.fanart.tv/fanart"
 
@@ -78,7 +78,7 @@ async def test_fanart_breaker_is_isolated_from_image_breaker(monkeypatch) -> Non
 
 async def test_image_proxy_routes_fanart_assets_to_fanart_service() -> None:
     """图片代理按域名分流：assets.fanart.tv 走「Fanart.tv」出口，其余走「图片回源」。"""
-    from movieclaw_api.services.image_proxy import _HostRoutedTransport
+    from amby_api.services.image_proxy import _HostRoutedTransport
 
     hits: list[str] = []
 
@@ -94,7 +94,7 @@ async def test_image_proxy_routes_fanart_assets_to_fanart_service() -> None:
 
 def test_dns_check_follows_host_service_proxy() -> None:
     """本地 DNS 校验是否跳过，看图片域名归属的那一项：Fanart 图床看「Fanart.tv」。"""
-    from movieclaw_api.services.image_proxy import egress_service_for_host
+    from amby_api.services.image_proxy import egress_service_for_host
 
     assert egress_service_for_host("assets.fanart.tv") == "fanart"
     assert egress_service_for_host("image.tmdb.org") == "image"
@@ -110,7 +110,7 @@ async def test_closed_client_raises_fanart_error() -> None:
 
 async def test_artwork_fanart_swallows_tmdb_errors(monkeypatch) -> None:
     """换图弹层：剧集现查 TVDB 编号的 TMDB 请求失败 → 状态 error，不外抛。"""
-    from movieclaw_api.services.media_scrape import _artwork_fanart
+    from amby_api.services.media_scrape import _artwork_fanart
 
     class _Tmdb:
         async def get(self, path, params):  # noqa: ANN001, ANN202

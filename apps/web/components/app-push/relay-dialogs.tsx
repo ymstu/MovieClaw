@@ -37,7 +37,7 @@ import {
 } from "@/lib/cloud-push-display";
 
 /** 公开仓库里的部署说明 */
-export const RELAY_DEPLOY_URL = "https://github.com/movieclaw/MovieClaw-Push";
+export const RELAY_DEPLOY_URL = "https://github.com/amby/Amby-Push";
 
 const RELAY_NAME_MAX_LENGTH = 64;
 

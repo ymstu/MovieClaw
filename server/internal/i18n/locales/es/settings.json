@@ -33,7 +33,7 @@
       "ratioBoostTitle": "Impulso automático de ratio",
       "ratioBoostDescription": "Supervisa nuevos torrents freeleech en los trackers activados y empieza a sembrarlos de inmediato para mejorar el ratio. Sustituye automáticamente las tareas con baja eficiencia de subida dentro del presupuesto de almacenamiento de cada tracker.",
       "checkDownloadProgressTitle": "Comprobar fuentes de descarga de suscripciones",
-      "checkDownloadProgressDescription": "Supervisa el progreso de bytes descargados en torrents de suscripciones: avisa tras 15 minutos sin avance y busca en otros trackers una fuente alternativa de calidad equivalente a los 30 minutos. Conserva la fuente anterior hasta comprobar que la nueva descarga funciona. También verifica la ubicación de las descargas completadas: avisa si MovieClaw no ve los archivos y reabre solo los episodios faltantes si el contenido está incompleto. La importación automática o el escaneo de la biblioteca se encargan de importar, y la conciliación de inventario cierra las órdenes.",
+      "checkDownloadProgressDescription": "Supervisa el progreso de bytes descargados en torrents de suscripciones: avisa tras 15 minutos sin avance y busca en otros trackers una fuente alternativa de calidad equivalente a los 30 minutos. Conserva la fuente anterior hasta comprobar que la nueva descarga funciona. También verifica la ubicación de las descargas completadas: avisa si Amby no ve los archivos y reabre solo los episodios faltantes si el contenido está incompleto. La importación automática o el escaneo de la biblioteca se encargan de importar, y la conciliación de inventario cierra las órdenes.",
       "syncSiteTorrentsTitle": "Sincronizar últimos torrents de trackers",
       "syncSiteTorrentsDescription": "En cada ciclo global, revisa los cursores de los trackers y obtiene los torrents recién publicados solo en los trackers pendientes de sincronización, añadiéndolos al índice local.",
       "refreshMediaMetadataTitle": "Actualización programada de metadatos",
@@ -211,8 +211,8 @@
       "doubanHint": "Listas y búsqueda de Douban; el acceso directo suele funcionar en China",
       "webhookLabel": "Webhook de eventos",
       "webhookHint": "Envía eventos de reproducción, favoritos y otros a servicios externos. Los destinos suelen estar en la red local; cada endpoint puede usar acceso directo (predeterminado) o el proxy",
-      "movieclawPushLabel": "Notificaciones push de la app",
-      "movieclawPushHint": "Relays push públicos autohospedados. Los relays autohospedados en la red local siempre se conectan directamente",
+      "ambyPushLabel": "Notificaciones push de la app",
+      "ambyPushHint": "Relays push públicos autohospedados. Los relays autohospedados en la red local siempre se conectan directamente",
       "pypiLabel": "Dependencias de plugins",
       "pypiHint": "Paquetes de Python necesarios para los plugins de terceros, desde pypi.org de forma predeterminada. Puedes seleccionar el espejo de Tsinghua más abajo",
       "githubLabel": "Actualizaciones desde GitHub",
@@ -284,7 +284,7 @@
       "unclosed": "Helper de bloque sin cerrar en la plantilla (falta {tag})"
     },
     "sampleTitle": "Serie de ejemplo",
-    "sampleClient": "Ajustes de MovieClaw"
+    "sampleClient": "Ajustes de Amby"
   },
   "update": {
     "verifying": "Verificando la integridad de los archivos descargados…",

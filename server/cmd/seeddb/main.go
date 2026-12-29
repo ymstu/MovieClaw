@@ -9,13 +9,13 @@ import (
 	"os"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/seed"
+	"github.com/amby/amby/server/internal/seed"
 )
 
 func main() {
 	var opts seed.Options
 	flag.StringVar(&opts.DataDir, "data-dir", "./data", "data directory for layout, .secret_key and default database")
-	flag.StringVar(&opts.DBPath, "out", "", "optional explicit SQLite database output path (default <data-dir>/movieclaw.db)")
+	flag.StringVar(&opts.DBPath, "out", "", "optional explicit SQLite database output path (default <data-dir>/amby.db)")
 	flag.IntVar(&opts.Items, "items", seed.DefaultItems, "number of media items")
 	flag.IntVar(&opts.Files, "files", seed.DefaultFiles, "number of library files")
 	flag.StringVar(&opts.Profile, "profile", "default", "seed profile: default or acceptance")

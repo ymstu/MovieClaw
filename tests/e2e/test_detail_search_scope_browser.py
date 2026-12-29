@@ -37,8 +37,8 @@ pytestmark = [pytest.mark.integration]
 async def _seed(db_path: Path, movie_lib: int, tv_lib: int, movies: Path, tv: Path) -> dict:
     """库里一部电影一部剧，各挂一个真实落盘的文件。电影的 tmdb_id 故意不撞假 TMDB 的
     300——发现详情页上的那部电影不能算「已在库」，否则「搜索资源」按钮会被收掉。"""
-    from movieclaw_db.engine import dispose_db, get_database, init_db
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem
+    from amby_db.engine import dispose_db, get_database, init_db
+    from amby_db.models import FileSource, LibraryFile, MediaItem
 
     init_db(f"sqlite+aiosqlite:///{db_path}", echo=False)
     db = get_database()

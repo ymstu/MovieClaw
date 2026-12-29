@@ -4,7 +4,7 @@ import { AppModel } from '../common/AppModel';
 import { pickFolder } from '../common/FolderPicker';
 import { SpatialMaterial } from '../common/SpatialMaterial';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { FsBrowseView, FsEntry, LibraryPayload, LibraryView } from '../api/Models';
 
 /** 分区（对应 iOS `LibraryFormSheet` 编辑态的分层：按用途分区折叠，同时只开一个） */
@@ -63,7 +63,7 @@ export struct LibraryFormSheet {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -72,7 +72,7 @@ export struct LibraryFormSheet {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -114,7 +114,7 @@ export struct LibraryFormSheet {
    * 类型（kind）创建后不可改，所以原样回传。
    */
   private async save(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: LibraryView | null = this.library;
     if (api === null || view === null || this.busy) {
       return;
@@ -208,7 +208,7 @@ export struct LibraryFormSheet {
   }
 
   private async openServerBrowser(initialPath?: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

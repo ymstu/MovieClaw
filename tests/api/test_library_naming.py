@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.library.naming import (
+from amby_api.services.library.naming import (
     DEFAULT_TEMPLATES,
     NamingTemplates,
     entry_dir_name,
@@ -21,7 +21,7 @@ from movieclaw_api.services.library.naming import (
     validate_template,
     validate_templates,
 )
-from movieclaw_db.models import MediaItem
+from amby_db.models import MediaItem
 
 
 def _item(title="风筝", year=2017, **kw) -> MediaItem:
@@ -197,13 +197,13 @@ def test_custom_valid_templates_pass() -> None:
 def test_all_call_sites_share_one_entry_dir_name(monkeypatch) -> None:
     """改了模板后，投递 save_path / 监听导入落点 / 整理目标目录三处的
     条目目录名必须完全一致——任何一处继续拼字符串，回流链路当场断裂。"""
-    from movieclaw_api.services.library.config import derive_entry_dir, derive_save_path
-    from movieclaw_api.services.library.naming import NamingTemplates
-    from movieclaw_db.models import Library
+    from amby_api.services.library.config import derive_entry_dir, derive_save_path
+    from amby_api.services.library.naming import NamingTemplates
+    from amby_db.models import Library
 
     custom = NamingTemplates(entry_dir="{original_title} [{year}]")
     monkeypatch.setattr(
-        "movieclaw_api.services.library.naming.effective_templates",
+        "amby_api.services.library.naming.effective_templates",
         lambda library=None: custom,
     )
 
@@ -229,12 +229,12 @@ def test_entry_dir_degrades_without_item(monkeypatch) -> None:
     """拿不到条目时（手动下载只输了片名，还没有 TMDB 身份），条目专属占位符
     渲染为空并被收缩——这是**已知且可接受**的降级：文件落盘后由扫描识别、
     整理给出规范名。带上条目的那条路径才是最终落点的权威口径。"""
-    from movieclaw_api.services.library.config import derive_entry_dir
-    from movieclaw_api.services.library.naming import NamingTemplates
+    from amby_api.services.library.config import derive_entry_dir
+    from amby_api.services.library.naming import NamingTemplates
 
     custom = NamingTemplates(entry_dir="{title} ({year}) [tmdbid-{tmdb_id}]")
     monkeypatch.setattr(
-        "movieclaw_api.services.library.naming.effective_templates",
+        "amby_api.services.library.naming.effective_templates",
         lambda library=None: custom,
     )
     # 无条目：tmdbid 段整体收缩掉，不留 "[tmdbid-]" 这种残缺文本
@@ -248,7 +248,7 @@ def test_entry_dir_degrades_without_item(monkeypatch) -> None:
 
 def test_organize_and_ingest_build_identical_paths(monkeypatch) -> None:
     """整理与入库对同一条目算出的相对路径必须逐字节相同。"""
-    from movieclaw_api.services.library.naming import NamingTemplates
+    from amby_api.services.library.naming import NamingTemplates
 
     custom = NamingTemplates(
         entry_dir="{title} ({year})",
@@ -256,7 +256,7 @@ def test_organize_and_ingest_build_identical_paths(monkeypatch) -> None:
         episode_file="{title}.S{season:02d}E{episode:02d}",
     )
     monkeypatch.setattr(
-        "movieclaw_api.services.library.naming.effective_templates",
+        "amby_api.services.library.naming.effective_templates",
         lambda library=None: custom,
     )
     item = _item()
@@ -325,7 +325,7 @@ def test_title_tokens_deduplicated_in_template_order() -> None:
 
 
 def test_file_attrs_format_like_release_names() -> None:
-    from movieclaw_api.services.library.naming import file_attrs
+    from amby_api.services.library.naming import file_attrs
 
     attrs = file_attrs(
         video_codec="hevc",
@@ -366,7 +366,7 @@ def test_file_attrs_format_like_release_names() -> None:
     ],
 )
 def test_audio_label(stream: dict, expected: str) -> None:
-    from movieclaw_api.services.library.naming import file_attrs
+    from amby_api.services.library.naming import file_attrs
 
     assert file_attrs(audio_streams=[stream])["audio"] == expected
 
@@ -416,7 +416,7 @@ def test_new_tokens_rejected_where_unresolvable(field: str, template: str) -> No
 
 def test_long_names_truncate_free_text_but_keep_episode_code() -> None:
     """超长时截短最长的自由文本，SxxEyy、年份与规格保持完整；结果幂等。"""
-    from movieclaw_api.services.library.naming import MAX_SEGMENT_BYTES
+    from amby_api.services.library.naming import MAX_SEGMENT_BYTES
 
     tpl = "{title} ({year}) - S{season:02d}E{episode:02d} - {episode_title} [{resolution}]"
     ctx = {
@@ -435,7 +435,7 @@ def test_long_names_truncate_free_text_but_keep_episode_code() -> None:
 
 
 def test_long_literal_template_hard_cut() -> None:
-    from movieclaw_api.services.library.naming import MAX_SEGMENT_BYTES
+    from amby_api.services.library.naming import MAX_SEGMENT_BYTES
 
     name = render("{title} " + "字" * 100, {"title": "某片"})
     assert len(name.encode()) <= MAX_SEGMENT_BYTES and name.startswith("某片 ")

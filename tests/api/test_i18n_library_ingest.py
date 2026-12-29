@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-import movieclaw_api.services.library.ingest as ingest_mod
-from movieclaw_api.api.routes.import_watch import IngestEntryView
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import localize_fields
-from movieclaw_db.models import IngestEntry, IngestStatus
-from movieclaw_media.models import MediaKind
+import amby_api.services.library.ingest as ingest_mod
+from amby_api.api.routes.import_watch import IngestEntryView
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import localize_fields
+from amby_db.models import IngestEntry, IngestStatus
+from amby_media.models import MediaKind
 
 from .test_library_ingest_review import (
     _FAKE_SPEC,

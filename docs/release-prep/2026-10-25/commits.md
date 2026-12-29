@@ -8,42 +8,42 @@ GitHub Release 记录已联网读取；商店和 TestFlight 的实际分发版�
 
 | PR | 合入 SHA | 标题 |
 |---|---|---|
-| [#1027](https://github.com/movieclaw/MovieClaw/pull/1027) | `a4559c65d` | feat(i18n): Web 与苹果三端国际化（简体中文 / 英语，跟随系统） |
-| [#1026](https://github.com/movieclaw/MovieClaw/pull/1026) | `056bcfeff` | chore(dependabot): 忽略 next 大版本升级 |
-| [#1024](https://github.com/movieclaw/MovieClaw/pull/1024) | `f1179cca7` | chore(deps): 用 pnpm 10 重做 javascript-security 依赖升级（替代 #1010） |
-| [#1023](https://github.com/movieclaw/MovieClaw/pull/1023) | `9e55d5c9e` | feat(plugins): 能力表「定时任务」「会发通知」行的查看直达具体那一行 |
-| [#1021](https://github.com/movieclaw/MovieClaw/pull/1021) | `d4bc852b4` | feat(playback): 硬件转码给能解的客户端出 HEVC（#1008 第二步） |
-| [#1020](https://github.com/movieclaw/MovieClaw/pull/1020) | `173e1c4af` | perf(androidtv): 照 Apple TV 优化详情页、海报行与「接下来继续」的滑动 |
-| [#1019](https://github.com/movieclaw/MovieClaw/pull/1019) | `b04094efd` | fix(plugins): 插件能力表每行都带「查看」——通知行说明收订在「账号 → 通知」 |
-| [#1018](https://github.com/movieclaw/MovieClaw/pull/1018) | `c22d62c23` | feat(androidtv): 深链 movieclaw://home——电视桌面插件的主页键直达首页根部 |
-| [#1017](https://github.com/movieclaw/MovieClaw/pull/1017) | `c91912b4d` | feat(offline): NAS 显卡离线导出出 HEVC + QSV/NVENC 强制 IDR（#1008 第一步） |
-| [#1016](https://github.com/movieclaw/MovieClaw/pull/1016) | `e523b1734` | feat(android): 内外网自动切换、片段预切与离线下载对齐 iOS |
-| [#1015](https://github.com/movieclaw/MovieClaw/pull/1015) | `95f50c047` | fix(mac): Sparkle 权限名的 Bundle ID 从编好的 App 读；没装进应用程序时设置里说明原因 |
-| [#1014](https://github.com/movieclaw/MovieClaw/pull/1014) | `c58ea3266` | feat(windows): MovieClaw 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 |
-| [#1013](https://github.com/movieclaw/MovieClaw/pull/1013) | `92cb54a39` | feat(subscription): 订阅上限——一季上千集时先订阅前 N 集，之后一键继续 |
-| [#1012](https://github.com/movieclaw/MovieClaw/pull/1012) | `fd63d0729` | style(web): Netflix 媒体库 hero 底部渐变换八段缓动，文案块上移 |
-| [#1011](https://github.com/movieclaw/MovieClaw/pull/1011) | `2ba7c6cf7` | feat(mac): Sparkle 自动更新与更新界面（GitHub 直接分发版） |
-| [#1009](https://github.com/movieclaw/MovieClaw/pull/1009) | `98c7089b6` | feat(mac): 安装盘（DMG）与「必须装进应用程序」的安装引导 |
-| [#1007](https://github.com/movieclaw/MovieClaw/pull/1007) | `35d8c047a` | fix(ingest): 内容无法识别的文件归待处理，不再当环境故障每小时重试 |
-| [#1005](https://github.com/movieclaw/MovieClaw/pull/1005) | `e8ec6081d` | fix(macos): 播放时置顶下全屏失效、⋯ 菜单弹出即收起；双击面板空白也全屏 |
-| [#1004](https://github.com/movieclaw/MovieClaw/pull/1004) | `8d239a803` | feat(subscription): 规则组可以排除杜比视界 Profile 5（「DV P5」芯片） |
-| [#1003](https://github.com/movieclaw/MovieClaw/pull/1003) | `455fada90` | fix(subscription): 中文季集命名可选择性下载，确定性失败不留孤儿任务、不无限重试 |
-| [#1002](https://github.com/movieclaw/MovieClaw/pull/1002) | `b114b3b3f` | fix(downloads): 任务中心去向与真实投递同口径选库，未定格库的订阅不再误报不会入库 |
-| [#1001](https://github.com/movieclaw/MovieClaw/pull/1001) | `6ab814fc7` | feat(android): 平板适配与 iOS 端功能对齐（离线下载、扫码登录、设置页、小幕） |
-| [#1000](https://github.com/movieclaw/MovieClaw/pull/1000) | `18bd86c69` | feat(auth): support Windows devices in existing native login and pairing |
-| [#995](https://github.com/movieclaw/MovieClaw/pull/995) | `1b73cb1de` | feat(playback): 插件宿主操作 playback.sync.state，回写续播、取消已看、收藏 |
-| [#993](https://github.com/movieclaw/MovieClaw/pull/993) | `d46a24bcb` | fix(playback): VAAPI 对全范围（pc）源起播即崩；杜比视界 P5 落到本机显卡时在诊断里说明偏色原因 |
-| [#991](https://github.com/movieclaw/MovieClaw/pull/991) | `af934b55a` | 插件市场详情：下载量、反馈入口，以及更干净的首屏 |
-| [#990](https://github.com/movieclaw/MovieClaw/pull/990) | `407962701` | fix(web/theme): iPhone 系统转横屏不再被当成电脑——主题按设备类取 |
-| [#989](https://github.com/movieclaw/MovieClaw/pull/989) | `903dba4ed` | fix(player): 详情页点播放只在用户亲手选过版本时才锁定文件 |
-| [#988](https://github.com/movieclaw/MovieClaw/pull/988) | `ef105d1e4` | fix(player): 进度条阴影两端横向淡出，消除亮画面下的垂直硬切线 |
-| [#984](https://github.com/movieclaw/MovieClaw/pull/984) | `4f91880b6` | chore(deps): 用 pnpm 10 重做 javascript-security 依赖升级（替代 #956） |
-| [#983](https://github.com/movieclaw/MovieClaw/pull/983) | `41a44f6bb` | feat(sites): 站点代请求 site.proxy.request——插件借宿主已认证会话访问站点 |
-| [#982](https://github.com/movieclaw/MovieClaw/pull/982) | `ced7badf0` | fix(playback): 分片取流被掐断后提前回收没人看的转码会话，并给 Windows 补上 killpg 兜底 |
-| [#981](https://github.com/movieclaw/MovieClaw/pull/981) | `f6e849603` | test(playback): 超时分档用例改用体积替身，不再 truncate 20/200 GB 的文件 |
-| [#975](https://github.com/movieclaw/MovieClaw/pull/975) | `c6b729e00` | fix(androidtv): 开机时网络晚到，首页等网络连上就自己重试 |
-| [#973](https://github.com/movieclaw/MovieClaw/pull/973) | `2058487a8` | feat(playback): add permission-scoped watch history exchange APIs |
-| [#972](https://github.com/movieclaw/MovieClaw/pull/972) | `66ffe3877` | feat(player): add video display modes to iOS and Web |
+| [#1027](https://github.com/amby/Amby/pull/1027) | `a4559c65d` | feat(i18n): Web 与苹果三端国际化（简体中文 / 英语，跟随系统） |
+| [#1026](https://github.com/amby/Amby/pull/1026) | `056bcfeff` | chore(dependabot): 忽略 next 大版本升级 |
+| [#1024](https://github.com/amby/Amby/pull/1024) | `f1179cca7` | chore(deps): 用 pnpm 10 重做 javascript-security 依赖升级（替代 #1010） |
+| [#1023](https://github.com/amby/Amby/pull/1023) | `9e55d5c9e` | feat(plugins): 能力表「定时任务」「会发通知」行的查看直达具体那一行 |
+| [#1021](https://github.com/amby/Amby/pull/1021) | `d4bc852b4` | feat(playback): 硬件转码给能解的客户端出 HEVC（#1008 第二步） |
+| [#1020](https://github.com/amby/Amby/pull/1020) | `173e1c4af` | perf(androidtv): 照 Apple TV 优化详情页、海报行与「接下来继续」的滑动 |
+| [#1019](https://github.com/amby/Amby/pull/1019) | `b04094efd` | fix(plugins): 插件能力表每行都带「查看」——通知行说明收订在「账号 → 通知」 |
+| [#1018](https://github.com/amby/Amby/pull/1018) | `c22d62c23` | feat(androidtv): 深链 amby://home——电视桌面插件的主页键直达首页根部 |
+| [#1017](https://github.com/amby/Amby/pull/1017) | `c91912b4d` | feat(offline): NAS 显卡离线导出出 HEVC + QSV/NVENC 强制 IDR（#1008 第一步） |
+| [#1016](https://github.com/amby/Amby/pull/1016) | `e523b1734` | feat(android): 内外网自动切换、片段预切与离线下载对齐 iOS |
+| [#1015](https://github.com/amby/Amby/pull/1015) | `95f50c047` | fix(mac): Sparkle 权限名的 Bundle ID 从编好的 App 读；没装进应用程序时设置里说明原因 |
+| [#1014](https://github.com/amby/Amby/pull/1014) | `c58ea3266` | feat(windows): Amby 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 |
+| [#1013](https://github.com/amby/Amby/pull/1013) | `92cb54a39` | feat(subscription): 订阅上限——一季上千集时先订阅前 N 集，之后一键继续 |
+| [#1012](https://github.com/amby/Amby/pull/1012) | `fd63d0729` | style(web): Netflix 媒体库 hero 底部渐变换八段缓动，文案块上移 |
+| [#1011](https://github.com/amby/Amby/pull/1011) | `2ba7c6cf7` | feat(mac): Sparkle 自动更新与更新界面（GitHub 直接分发版） |
+| [#1009](https://github.com/amby/Amby/pull/1009) | `98c7089b6` | feat(mac): 安装盘（DMG）与「必须装进应用程序」的安装引导 |
+| [#1007](https://github.com/amby/Amby/pull/1007) | `35d8c047a` | fix(ingest): 内容无法识别的文件归待处理，不再当环境故障每小时重试 |
+| [#1005](https://github.com/amby/Amby/pull/1005) | `e8ec6081d` | fix(macos): 播放时置顶下全屏失效、⋯ 菜单弹出即收起；双击面板空白也全屏 |
+| [#1004](https://github.com/amby/Amby/pull/1004) | `8d239a803` | feat(subscription): 规则组可以排除杜比视界 Profile 5（「DV P5」芯片） |
+| [#1003](https://github.com/amby/Amby/pull/1003) | `455fada90` | fix(subscription): 中文季集命名可选择性下载，确定性失败不留孤儿任务、不无限重试 |
+| [#1002](https://github.com/amby/Amby/pull/1002) | `b114b3b3f` | fix(downloads): 任务中心去向与真实投递同口径选库，未定格库的订阅不再误报不会入库 |
+| [#1001](https://github.com/amby/Amby/pull/1001) | `6ab814fc7` | feat(android): 平板适配与 iOS 端功能对齐（离线下载、扫码登录、设置页、小幕） |
+| [#1000](https://github.com/amby/Amby/pull/1000) | `18bd86c69` | feat(auth): support Windows devices in existing native login and pairing |
+| [#995](https://github.com/amby/Amby/pull/995) | `1b73cb1de` | feat(playback): 插件宿主操作 playback.sync.state，回写续播、取消已看、收藏 |
+| [#993](https://github.com/amby/Amby/pull/993) | `d46a24bcb` | fix(playback): VAAPI 对全范围（pc）源起播即崩；杜比视界 P5 落到本机显卡时在诊断里说明偏色原因 |
+| [#991](https://github.com/amby/Amby/pull/991) | `af934b55a` | 插件市场详情：下载量、反馈入口，以及更干净的首屏 |
+| [#990](https://github.com/amby/Amby/pull/990) | `407962701` | fix(web/theme): iPhone 系统转横屏不再被当成电脑——主题按设备类取 |
+| [#989](https://github.com/amby/Amby/pull/989) | `903dba4ed` | fix(player): 详情页点播放只在用户亲手选过版本时才锁定文件 |
+| [#988](https://github.com/amby/Amby/pull/988) | `ef105d1e4` | fix(player): 进度条阴影两端横向淡出，消除亮画面下的垂直硬切线 |
+| [#984](https://github.com/amby/Amby/pull/984) | `4f91880b6` | chore(deps): 用 pnpm 10 重做 javascript-security 依赖升级（替代 #956） |
+| [#983](https://github.com/amby/Amby/pull/983) | `41a44f6bb` | feat(sites): 站点代请求 site.proxy.request——插件借宿主已认证会话访问站点 |
+| [#982](https://github.com/amby/Amby/pull/982) | `ced7badf0` | fix(playback): 分片取流被掐断后提前回收没人看的转码会话，并给 Windows 补上 killpg 兜底 |
+| [#981](https://github.com/amby/Amby/pull/981) | `f6e849603` | test(playback): 超时分档用例改用体积替身，不再 truncate 20/200 GB 的文件 |
+| [#975](https://github.com/amby/Amby/pull/975) | `c6b729e00` | fix(androidtv): 开机时网络晚到，首页等网络连上就自己重试 |
+| [#973](https://github.com/amby/Amby/pull/973) | `2058487a8` | feat(playback): add permission-scoped watch history exchange APIs |
+| [#972](https://github.com/amby/Amby/pull/972) | `66ffe3877` | feat(player): add video display modes to iOS and Web |
 
 ## 服务器
 
@@ -190,7 +190,7 @@ ac60204aa feat(i18n): translate web playback controls, tracks and diagnostics
 a2d2ae0a4 feat(i18n): localize API errors, stored notices and plugin metadata
 5ea469162 feat(i18n): add locale formatting, Apple catalogs and quality gates
 7123ffb76 feat(i18n): add locale foundation and account language flow
-c58ea3266 feat(windows): MovieClaw 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
+c58ea3266 feat(windows): Amby 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
 9e55d5c9e test(plugins): 通知行的去处断言跟上 ?event= 行级定位键
 47c8791c3 test(plugins): 契约测试的长断言折行——过 ruff 的 100 列门禁
 fc28ac518 fix(plugins): 定时任务行的定位键改用任务 key——第三方贡献 id 带「插件id:」前缀
@@ -381,7 +381,7 @@ d9208218d feat(player): add reversible video display modes on iOS and web
 
 ## Mac 转码器
 
-基线 `transcoder-v0.33.1` → `a4559c65d`。路径：`macos/MovieClawTranscoder`。
+基线 `transcoder-v0.33.1` → `a4559c65d`。路径：`macos/AmbyTranscoder`。
 
 ```text
 无路径提交差异。
@@ -427,7 +427,7 @@ e189a8dcc feat(android): 平板适配与 iOS 端功能对齐（离线下载、�
 7123ffb76 feat(i18n): add locale foundation and account language flow
 c22d62c23 fix(androidtv): 主页键深链交还页面焦点——播放器/侧栏移除后没人接（评审 #1018）
 5cbc0bf46 feat(androidtv): 海报屏保 S1——待机轮播「继续观看」剧照（androidtv-mc-screensaver.md S1）
-3e7cae965 feat(androidtv): 深链 movieclaw://home——桌面壳的主页键直达首页根部
+3e7cae965 feat(androidtv): 深链 amby://home——桌面壳的主页键直达首页根部
 d4bc852b4 feat(playback): 硬件转码给能解的客户端出 HEVC（#1008 第二步）
 173e1c4af perf(androidtv): 照 Apple TV 优化详情页、海报行与「接下来继续」的滑动
 18bd86c69 fix(auth): show Windows pairing as computer app login on the web
@@ -537,7 +537,7 @@ ac60204aa feat(i18n): translate web playback controls, tracks and diagnostics
 415e57efc feat(i18n): translate web navigation and subscription views
 5ea469162 feat(i18n): add locale formatting, Apple catalogs and quality gates
 7123ffb76 feat(i18n): add locale foundation and account language flow
-c58ea3266 feat(windows): MovieClaw 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
+c58ea3266 feat(windows): Amby 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
 56d2e2523 feat(web): ?task=/?event= 行级深链——目标页滚到那一行并短暂高亮
 f1179cca7 chore(deps): 用 pnpm 10 重做 javascript-security 依赖升级（替代 #1010）
 92cb54a39 feat(subscription): 订阅窗口按季状态分流——在播长剧订最新 N 集并照常追新
@@ -564,7 +564,7 @@ ef105d1e4 fix(player): 进度条阴影两端横向淡出，消除亮画面下的
 
 ## CLI
 
-基线 `v0.42.0` → `a4559c65d`。路径：`cli`, `src/movieclaw_api`, `scripts/export-spec.sh`。
+基线 `v0.42.0` → `a4559c65d`。路径：`cli`, `src/amby_api`, `scripts/export-spec.sh`。
 
 ```text
 a4559c65d Integrate main's Windows transcoder with localized remote-worker text
@@ -659,7 +659,7 @@ bc83412ef feat(i18n): translate content browsing, discovery and library home
 a2d2ae0a4 feat(i18n): localize API errors, stored notices and plugin metadata
 5ea469162 feat(i18n): add locale formatting, Apple catalogs and quality gates
 7123ffb76 feat(i18n): add locale foundation and account language flow
-c58ea3266 feat(windows): MovieClaw 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
+c58ea3266 feat(windows): Amby 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
 fc28ac518 fix(plugins): 定时任务行的定位键改用任务 key——第三方贡献 id 带「插件id:」前缀
 df22779e4 feat(plugins): 能力表「定时任务」「会发通知」行的查看直达具体那一行
 92cb54a39 feat(subscription): 订阅窗口按季状态分流——在播长剧订最新 N 集并照常追新
@@ -696,10 +696,10 @@ c7a285482 fix(playback): 页签直接关闭时提前回收转码会话，并给 
 
 ## Windows 转码器（首次发布）
 
-基线 `v0.42.0` → `a4559c65d`。路径：`windows/MovieClawTranscoder`。
+基线 `v0.42.0` → `a4559c65d`。路径：`windows/AmbyTranscoder`。
 
 ```text
-c58ea3266 feat(windows): MovieClaw 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
+c58ea3266 feat(windows): Amby 转码器（Windows）——把 NAS 的硬件转码交给 NVIDIA 显卡 (#1014)
 ```
 
 文件差异汇总： 28 files changed, 4914 insertions(+)。
@@ -718,7 +718,7 @@ c58ea3266 feat(windows): MovieClaw 转码器（Windows）——把 NAS 的硬件
 
 ## Netflix 主题
 
-基线 `v0.42.0` → `a4559c65d`。路径：`plugins/netflix`, `src/movieclaw_sdk/theme.py`。
+基线 `v0.42.0` → `a4559c65d`。路径：`plugins/netflix`, `src/amby_sdk/theme.py`。
 
 ```text
 68a5790a4 feat(i18n): localize cloud drive setup and restore theme navigation

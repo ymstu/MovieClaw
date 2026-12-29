@@ -12,14 +12,14 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_playback.capability import (
+from amby_api.i18n.stored import render_value
+from amby_playback.capability import (
     AudioSupport,
     ClientCapability,
     VideoSupport,
     universal_capability,
 )
-from movieclaw_playback.decide import (
+from amby_playback.decide import (
     AudioTrack,
     ConsentRequired,
     MediaProfile,
@@ -1422,7 +1422,7 @@ def test_readable_iso_is_remuxed_or_transcoded_for_players_that_need_the_server(
 def test_fmp4_copy_audio_track_avoids_truehd_and_prefers_same_language():
     """原盘 HLS remux：TrueHD 装不进 fMP4（ffmpeg 视为 experimental），回退到同语言
     的 AC-3 核心；用户点选的可封装轨优先；全都不可封装时原样返回。"""
-    from movieclaw_playback.decide import fmp4_copy_audio_track
+    from amby_playback.decide import fmp4_copy_audio_track
 
     truehd = AudioTrack(
         ref="embedded:0", codec="truehd", channels=8, language="eng", is_default=True
@@ -1450,7 +1450,7 @@ def test_fmp4_copy_audio_track_avoids_truehd_and_prefers_same_language():
 
 def test_capped_transcode_uses_hardware_and_keeps_lossy_audio():
     """有显卡：档 3，视频转 H.264、高度取源与 1080p 上限的较小值；AAC 音轨原样保留。"""
-    from movieclaw_playback.decide import plan_capped_transcode
+    from amby_playback.decide import plan_capped_transcode
 
     decision = plan_capped_transcode(media(resolution="2160p", video_codec="hevc"), WITH_GPU)
     assert isinstance(decision, PlaybackPlan)
@@ -1466,7 +1466,7 @@ def test_capped_transcode_uses_hardware_and_keeps_lossy_audio():
 def test_capped_transcode_reencodes_heavy_audio_and_maps_hdr():
     """TrueHD 7.1 装不下码率上限：转 E-AC-3 并降到 5.1（由 -ac 折叠，不走立体声降混——
     挂了降混就是立体声装进 5.1，中置环绕全哑）；HDR 源必带 tone-map。点选的音轨优先于默认轨。"""
-    from movieclaw_playback.decide import plan_capped_transcode
+    from amby_playback.decide import plan_capped_transcode
 
     flac_stereo = AudioTrack(ref="embedded:2", codec="flac", channels=2)
     profile = media(hdr="HDR10", audio_tracks=(TRUEHD_71, flac_stereo))
@@ -1488,7 +1488,7 @@ def test_capped_transcode_honors_player_audio_profile_and_ts_container():
     """Infuse 8 的 HLS 视频转码档申报：Container=ts、AudioCodec=aac、MaxAudioChannels=2。
     申报之内才 copy：AAC 立体声照旧 copy；AAC 5.1 超声道、AC-3 5.1 编码不在名单、
     TrueHD 7.1 两者都不满足——一律转 AAC 立体声并降混；分片容器标成 hls-ts。"""
-    from movieclaw_playback.decide import plan_capped_transcode
+    from amby_playback.decide import plan_capped_transcode
 
     infuse = dict(segment_container="ts", audio_codecs=frozenset({"aac"}), max_audio_channels=2)
     aac_stereo = AudioTrack(ref="embedded:0", codec="aac", channels=2)
@@ -1514,7 +1514,7 @@ def test_capped_transcode_honors_player_audio_profile_and_ts_container():
 
 def test_capped_transcode_max_height_and_software_fallback():
     """无显卡但软转已开：档 4；max_height 是上限，只会把高度压得更低。"""
-    from movieclaw_playback.decide import plan_capped_transcode
+    from amby_playback.decide import plan_capped_transcode
 
     decision = plan_capped_transcode(media(), NO_GPU_SOFT_ON, max_height=480)
     assert isinstance(decision, PlaybackPlan)
@@ -1538,7 +1538,7 @@ def test_capped_transcode_max_height_and_software_fallback():
 def test_capped_transcode_rejections(profile, policy, keyword):
     """拒绝的四种情形都要给出中文理由：协议层据此回落直连并写日志。
     strm 只有探测不到规格时才拒绝（探测到的与本地文件一样能转）。"""
-    from movieclaw_playback.decide import plan_capped_transcode
+    from amby_playback.decide import plan_capped_transcode
 
     decision = plan_capped_transcode(profile, policy)
     assert isinstance(decision, PlaybackRejected)

@@ -20,7 +20,7 @@ import type { AppLocale } from "./i18n/negotiate.ts";
  * 该维最优。全序序号越小档位越高，于是"终点的下一档"就是"终点序号 + 1"——
  * 与后端的字典序比较天然同构，不需要再实现一遍比较逻辑。
  *
- * 口径与 `movieclaw_matcher.decision` 保持一致（跳过未配偏好的维度、目标取
+ * 口径与 `amby_matcher.decision` 保持一致（跳过未配偏好的维度、目标取
  * cutoff/首项、片源档序）；这里只做展示，绝不参与任何决策。
  */
 

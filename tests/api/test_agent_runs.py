@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 
-from movieclaw_agent import AgentDone, AgentEvent, AgentStartParams
-from movieclaw_api.exceptions import NotFoundException
-from movieclaw_api.services.agent_runs import AgentRunRegistry
+from amby_agent import AgentDone, AgentEvent, AgentStartParams
+from amby_api.exceptions import NotFoundException
+from amby_api.services.agent_runs import AgentRunRegistry
 
 
 class _ControlledRunner:

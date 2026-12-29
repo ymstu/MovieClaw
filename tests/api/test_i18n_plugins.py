@@ -18,7 +18,7 @@ def test_installed_web_metadata_and_document_follow_each_request(data_dir):
     )
     content = io.BytesIO()
     with zipfile.ZipFile(content, "w") as archive:
-        archive.writestr("movieclaw-plugin.toml", manifest)
+        archive.writestr("amby-plugin.toml", manifest)
         archive.writestr(
             "web/index.html", '<!doctype html><html lang="zh"><title>Board</title></html>'
         )
@@ -47,8 +47,8 @@ def test_installed_web_metadata_and_document_follow_each_request(data_dir):
         assert preview["web"]["name"] == "Weekly board"
         approved = web.approve(client, "1.0.0", allow_web=True)
         assert approved.status_code == 200, approved.text
-        from movieclaw_api.core.config import get_settings
-        from movieclaw_api.plugins.packages import MANIFEST, version_dir
+        from amby_api.core.config import get_settings
+        from amby_api.plugins.packages import MANIFEST, version_dir
 
         source = version_dir(get_settings(), "acme-web", "1.0.0") / MANIFEST
         original = source.read_bytes()
@@ -82,7 +82,7 @@ def test_installed_web_metadata_and_document_follow_each_request(data_dir):
 
 def test_installed_theme_metadata_is_not_cached_in_first_readers_language(data_dir):
     files = themes.theme_files(with_js=False, layout="panel")
-    files["movieclaw-plugin.toml"] = files["movieclaw-plugin.toml"].replace(
+    files["amby-plugin.toml"] = files["amby-plugin.toml"].replace(
         'description = "测试主题"',
         'description = "测试主题"\ndescription_localized = { en = "Test theme" }',
     )

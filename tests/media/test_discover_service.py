@@ -1,4 +1,4 @@
-"""movieclaw_media 发现页编排的单元测试（TMDB 客户端用桩替身，不出网）。"""
+"""amby_media 发现页编排的单元测试（TMDB 客户端用桩替身，不出网）。"""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from movieclaw_media.models import MediaKind
-from movieclaw_media.service import MediaDiscoverService, _movie_rows, _tv_rows
-from movieclaw_media.tmdb import TmdbError
+from amby_media.models import MediaKind
+from amby_media.service import MediaDiscoverService, _movie_rows, _tv_rows
+from amby_media.tmdb import TmdbError
 
 _IMAGE_BASE = "https://image.tmdb.org/t/p"
 

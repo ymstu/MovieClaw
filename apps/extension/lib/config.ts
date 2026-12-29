@@ -6,7 +6,7 @@ import { type LanguagePreference, normalizeLanguagePreference } from './i18n.ts'
 import { type PendingGrant, type SyncState, mergeSyncState } from './sync-logic.ts';
 
 export interface BackendConfig {
-  /** MovieClaw 后端地址，如 http://localhost:8000 */
+  /** Amby 后端地址，如 http://localhost:8000 */
   backendUrl: string;
   /** 后端「浏览器扩展同步」里生成的令牌 */
   syncToken: string;

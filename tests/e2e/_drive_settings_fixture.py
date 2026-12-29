@@ -5,8 +5,8 @@ import os
 import httpx
 from pydantic import BaseModel, Field, SecretStr
 
-from movieclaw_sdk import net, plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import net, plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS,
     AccountInfo,
     AuthExpired,

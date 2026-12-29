@@ -18,13 +18,13 @@ from types import SimpleNamespace
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services import import_watch_config
-from movieclaw_api.services.import_watch_config import ImportWatchConfigService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.services import import_watch_config
+from amby_api.services.import_watch_config import ImportWatchConfigService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture

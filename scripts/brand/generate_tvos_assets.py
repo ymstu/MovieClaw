@@ -4,7 +4,7 @@
 用法（仓库根目录，macOS）：
     .venv/bin/python scripts/brand/generate_tvos_assets.py
 
-产出：apps/apple/MovieClawTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets/
+产出：apps/apple/AmbyTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets/
     App Icon.imagestack                 主屏图标 400×240（1x / 2x），两层：
                                         背景（纯黑 + 极淡的极光晕）、前景（标志）
     App Icon - App Store.imagestack     App Store 图标 1280×768，同样两层
@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 BRAND = ROOT / "docs/brand"
-OUT = ROOT / "apps/apple/MovieClawTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets"
+OUT = ROOT / "apps/apple/AmbyTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets"
 
 WORDMARK_COLOR = (0xF3, 0xF5, 0xF9)
 # 极光渐变的四个色（品牌规范），背景层的晕取其中两色、极淡

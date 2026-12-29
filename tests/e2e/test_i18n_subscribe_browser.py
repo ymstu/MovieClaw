@@ -142,7 +142,7 @@ def test_subscribe_rules_scope_smart_and_existing_title(stack, browser, tmp_path
         page.get_by_role("button", name=re.compile("^Subscribed")).click()
         expect(
             dialog.get_by_text(
-                "This series is already subscribed to. movieclaw is continuing to track releases.",
+                "This series is already subscribed to. amby is continuing to track releases.",
                 exact=True,
             )
         ).to_be_visible()
@@ -158,7 +158,7 @@ def test_subscribe_rules_scope_smart_and_existing_title(stack, browser, tmp_path
     page.get_by_role("button", name=re.compile("^已订阅")).click()
     chinese = page.get_by_role("dialog", name="订阅《绝命毒师》", exact=True)
     expect(
-        chinese.get_by_text("该剧集已在订阅中，movieclaw 正在持续追踪资源。", exact=True)
+        chinese.get_by_text("该剧集已在订阅中，amby 正在持续追踪资源。", exact=True)
     ).to_be_visible()
     _snapshot(page, shots / "existing-zh.png")
     page.keyboard.press("Escape")

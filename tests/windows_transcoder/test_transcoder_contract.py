@@ -12,16 +12,16 @@ import re
 from pathlib import Path
 
 import pytest
-from movieclaw_transcoder import PROTOCOL_VERSION, config, probe
-from movieclaw_transcoder.job import Job
-from movieclaw_transcoder.uploader import split_artifact_url
-from movieclaw_transcoder.websocket import rejection_kind
+from amby_transcoder import PROTOCOL_VERSION, config, probe
+from amby_transcoder.job import Job
+from amby_transcoder.uploader import split_artifact_url
+from amby_transcoder.websocket import rejection_kind
 
-from movieclaw_api.api.routes import transcode_worker as transcode_worker_routes
-from movieclaw_api.services import login_devices
-from movieclaw_api.services.playback import ffmpeg_args, remote_worker
-from movieclaw_api.services.playback.ffmpeg_args import WorkerVideoCaps, build_hls_command
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_api.api.routes import transcode_worker as transcode_worker_routes
+from amby_api.services import login_devices
+from amby_api.services.playback import ffmpeg_args, remote_worker
+from amby_api.services.playback.ffmpeg_args import WorkerVideoCaps, build_hls_command
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
 
 
 def test_the_protocol_version_is_the_servers():

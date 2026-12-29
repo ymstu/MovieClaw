@@ -20,15 +20,15 @@ from disc_fixture import Clip, make_bdmv, mpls_bytes, sup_events, sup_presentati
 # 抽取本体住在中性的 media_extract（播放器与 AI 字幕生成共用同一份产物，
 # issue #432）；embedded_subs 只剩播放侧的包装与内嵌字体。进程替身因此分两处：
 # 字幕抽取打 media_extract，字体抽取打 embedded_subs。
-import movieclaw_api.services.media_extract as media_extract
-from movieclaw_api.services.library.bluray import DISC_PLAYLIST_VERSION
-from movieclaw_api.services.playback.embedded_subs import (
+import amby_api.services.media_extract as media_extract
+from amby_api.services.library.bluray import DISC_PLAYLIST_VERSION
+from amby_api.services.playback.embedded_subs import (
     embedded_subtitle_format,
     embedded_track_codec,
     extract_embedded_subtitle,
     extract_embedded_subtitle_async,
 )
-from movieclaw_db.models import FileSource, FileState, LibraryFile
+from amby_db.models import FileSource, FileState, LibraryFile
 
 
 def make_file(tmp_path: Path, streams: list[dict] | None, *, path: Path | None = None):
@@ -105,7 +105,7 @@ def test_unsupported_track_never_touches_ffmpeg(tmp_path, monkeypatch):
     """格式判定要在起进程之前完成——VobSub 轨不该白白读一遍整个容器。"""
     called = []
     monkeypatch.setattr(
-        "movieclaw_api.services.media_extract.subprocess.Popen",
+        "amby_api.services.media_extract.subprocess.Popen",
         lambda *a, **k: called.append(a),
     )
     file = make_file(tmp_path, [{"codec": "dvd_subtitle"}])
@@ -257,7 +257,7 @@ def test_second_call_reuses_the_cache(tmp_path, monkeypatch, video_with_subs):
     calls = []
     real_popen = subprocess.Popen
     monkeypatch.setattr(
-        "movieclaw_api.services.media_extract.subprocess.Popen",
+        "amby_api.services.media_extract.subprocess.Popen",
         lambda *a, **k: (calls.append(a), real_popen(*a, **k))[1],
     )
     second = extract_embedded_subtitle(file, 0)
@@ -305,17 +305,17 @@ def test_failed_extraction_leaves_no_partial_file(tmp_path, monkeypatch, video_w
     ],
 )
 def test_font_name_sanitizing(raw, expected):
-    from movieclaw_api.services.playback.embedded_subs import safe_font_name
+    from amby_api.services.playback.embedded_subs import safe_font_name
 
     assert safe_font_name(raw) == expected
 
 
 def test_font_extraction_without_ffmpeg_is_empty(tmp_path, monkeypatch):
-    from movieclaw_api.services.playback.embedded_subs import extract_embedded_fonts
+    from amby_api.services.playback.embedded_subs import extract_embedded_fonts
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.embedded_subs.shutil.which", lambda _n: None
+        "amby_api.services.playback.embedded_subs.shutil.which", lambda _n: None
     )
     assert extract_embedded_fonts(make_file(tmp_path, None)) == []
 
@@ -324,7 +324,7 @@ def test_font_extraction_without_ffmpeg_is_empty(tmp_path, monkeypatch):
 @pytest.mark.integration
 def test_extracts_attached_fonts(tmp_path, monkeypatch):
     """番剧的 ASS 把字体作为附件放在 MKV 里；不抽出来字幕会回退成默认字体。"""
-    from movieclaw_api.services.playback.embedded_subs import (
+    from amby_api.services.playback.embedded_subs import (
         extract_embedded_fonts,
         font_cache_dir,
     )
@@ -355,7 +355,7 @@ def test_extracts_attached_fonts(tmp_path, monkeypatch):
 @integration
 @pytest.mark.integration
 def test_second_font_extraction_reuses_cache(tmp_path, monkeypatch):
-    from movieclaw_api.services.playback.embedded_subs import extract_embedded_fonts
+    from amby_api.services.playback.embedded_subs import extract_embedded_fonts
 
     system_font = next(Path("/usr/share/fonts").rglob("*.ttf"), None)
     if system_font is None:
@@ -375,7 +375,7 @@ def test_second_font_extraction_reuses_cache(tmp_path, monkeypatch):
 
     calls = []
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.embedded_subs.subprocess.run",
+        "amby_api.services.playback.embedded_subs.subprocess.run",
         lambda *a, **k: calls.append(a),
     )
     assert extract_embedded_fonts(file)
@@ -386,7 +386,7 @@ def test_second_font_extraction_reuses_cache(tmp_path, monkeypatch):
 @pytest.mark.integration
 def test_video_without_attachments_is_remembered(tmp_path, monkeypatch):
     """没有字体的片子也要记住结论，否则每次点开 ASS 都白读一遍整个容器。"""
-    from movieclaw_api.services.playback.embedded_subs import extract_embedded_fonts
+    from amby_api.services.playback.embedded_subs import extract_embedded_fonts
 
     video = tmp_path / "plain.mkv"
     _run([
@@ -400,7 +400,7 @@ def test_video_without_attachments_is_remembered(tmp_path, monkeypatch):
 
     calls = []
     monkeypatch.setattr(
-        "movieclaw_api.services.playback.embedded_subs.subprocess.run",
+        "amby_api.services.playback.embedded_subs.subprocess.run",
         lambda *a, **k: calls.append(a),
     )
     assert extract_embedded_fonts(file) == []
@@ -608,7 +608,7 @@ async def test_bluray_image_subtitles_come_from_inside_the_image(
     """蓝光镜像：ffmpeg 经 subfile 区间读盘内 m2ts，时间轴与原盘目录同一口径。"""
     from tests.api.test_reels_disc_index import _UdfBuilder
 
-    from movieclaw_api.services.playback import iso_source
+    from amby_api.services.playback import iso_source
 
     monkeypatch.chdir(tmp_path)
     iso_source.clear_cache()

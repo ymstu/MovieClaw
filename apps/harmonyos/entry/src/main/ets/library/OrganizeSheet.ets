@@ -3,7 +3,7 @@ import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   LibraryView,
   OrganizePreviewView,
@@ -79,7 +79,7 @@ export struct OrganizeSheet {
     this.stopPoll();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -90,7 +90,7 @@ export struct OrganizeSheet {
   // MARK: 取数
 
   private async prepare(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -134,7 +134,7 @@ export struct OrganizeSheet {
   }
 
   private async pollOnce(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -171,7 +171,7 @@ export struct OrganizeSheet {
   // MARK: 动作
 
   private async execute(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.busy || !this.agreed) {
       return;
     }

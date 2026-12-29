@@ -5,7 +5,7 @@ import openai
 from openai.types.responses import Response, ResponseStreamEvent
 from pydantic import TypeAdapter
 
-from movieclaw_llm import (
+from amby_llm import (
     ChatMessage,
     ChatRequest,
     ImagePart,
@@ -21,9 +21,9 @@ from movieclaw_llm import (
     ToolCall,
     ToolDefinition,
 )
-from movieclaw_llm.protocols.openai_chat import OpenAIChatProtocol
-from movieclaw_llm.protocols.openai_responses import OpenAIResponsesProtocol
-from movieclaw_llm.providers import get_preset
+from amby_llm.protocols.openai_chat import OpenAIChatProtocol
+from amby_llm.protocols.openai_responses import OpenAIResponsesProtocol
+from amby_llm.providers import get_preset
 
 TOOL = ToolDefinition(
     name="search",

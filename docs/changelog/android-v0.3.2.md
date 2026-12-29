@@ -2,7 +2,7 @@
 
 AI assistant conversations now read like a chat instead of a log. Reasoning and tool calls fold into a single line, and you can pick the model before you ask. Library title pages also take their colour from the artwork.
 
-> ⚠️ **Needs MovieClaw Server 0.33.0 or later.** Servers 0.31 and 0.32 are refused when you sign in. Download from https://movieclaw.io/download/android.apk and install it over the current app.
+> ⚠️ **Needs Amby Server 0.33.0 or later.** Servers 0.31 and 0.32 are refused when you sign in. Download from https://amby.io/download/android.apk and install it over the current app.
 
 ### Highlights
 
@@ -52,10 +52,10 @@ The input box on the conversation screen and on the New session screen now has a
 - Servers 0.31.0 to 0.32.x are refused when you sign in or tap **Add account (添加账号)**, with a message asking you to update the server first in the web app under Settings → Update & Maintenance. Accounts already signed in keep working until you sign out or the sign-in expires.
 - Servers 0.28 to 0.30 don't report a version, so this check doesn't stop them, but this app isn't supported on them. Older servers show **Server version too old (服务器版本过旧)**.
 - Moving a server to the latest version needs a new Docker image; from 0.30 or earlier, even 0.33.0 does. Update & Maintenance tells you when an image update is required.
-- Android builds are no longer attached to server releases. Get new versions from https://movieclaw.io/download/android.apk.
+- Android builds are no longer attached to server releases. Get new versions from https://amby.io/download/android.apk.
 - The New session screen no longer has a **Start conversation (开始对话)** button. Send with the send button in the input box.
 
-Thanks to @anlan-home. Full changes: [android-v0.3.1 → android-v0.3.2](https://github.com/movieclaw/MovieClaw/compare/android-v0.3.1...android-v0.3.2).
+Thanks to @anlan-home. Full changes: [android-v0.3.1 → android-v0.3.2](https://github.com/amby/Amby/compare/android-v0.3.1...android-v0.3.2).
 
 ---
 
@@ -65,7 +65,7 @@ Thanks to @anlan-home. Full changes: [android-v0.3.1 → android-v0.3.2](https:/
 
 AI 助手的对话读起来像聊天，不再像日志：推理和工具调用折成一行，提问前还能挑模型。媒体库的影片详情页也会换成剧照的颜色。
 
-> ⚠️ **需要 MovieClaw 服务器 0.33.0 或更新版本。** 0.31、0.32 的服务器登录时会被拒绝。从 https://movieclaw.io/download/android.apk 下载，覆盖安装当前 App。
+> ⚠️ **需要 Amby 服务器 0.33.0 或更新版本。** 0.31、0.32 的服务器登录时会被拒绝。从 https://amby.io/download/android.apk 下载，覆盖安装当前 App。
 
 ### 本版亮点
 
@@ -115,7 +115,7 @@ AI 助手的对话读起来像聊天，不再像日志：推理和工具调用�
 - 0.31.0～0.32.x 的服务器在登录或**添加账号**时会被拒绝，并提示先在网页「设置 → 更新与维护」里升级服务器。已经登录的账号可以继续用，直到退出或登录过期。
 - 0.28～0.30 的服务器不报版本号，这项检查拦不住，但本 App 不支持在上面使用；更早的服务器登录时会提示「服务器版本过旧」。
 - 把服务器升到最新版需要更新 Docker 镜像；从 0.30 或更早升级，哪怕只升到 0.33.0 也要换。需要换镜像时，「更新与维护」会提示。
-- Android 安装包不再随服务器版本一起发布。以后到 https://movieclaw.io/download/android.apk 下载新版。
+- Android 安装包不再随服务器版本一起发布。以后到 https://amby.io/download/android.apk 下载新版。
 - 新会话页不再有**开始对话**按钮；改用输入框里的发送键。
 
-感谢 @anlan-home 的贡献。完整改动：[android-v0.3.1 → android-v0.3.2](https://github.com/movieclaw/MovieClaw/compare/android-v0.3.1...android-v0.3.2)。
+感谢 @anlan-home 的贡献。完整改动：[android-v0.3.1 → android-v0.3.2](https://github.com/amby/Amby/compare/android-v0.3.1...android-v0.3.2)。

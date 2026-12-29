@@ -9,7 +9,7 @@ import { TabBarStyle } from '../common/TabBarStyle';
 import { WindowInsets } from '../common/WindowInsets';
 import { NavStacks } from '../common/ShareLinks';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { LlmModelOptionView, SessionMessageAcceptedView, SessionStartPayload, SkillView } from '../api/Models';
 import { AgentAIConsent } from './AgentAIConsent';
 import { AgentAttachment, AgentAttachments } from './AgentAttachments';
@@ -84,7 +84,7 @@ export class AgentComposerStore {
 
   /** 拉模型清单（进主界面时调一次；非管理员不拉） */
   loadModels(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || !this.isAdmin()) {
       return;
     }
@@ -96,7 +96,7 @@ export class AgentComposerStore {
 
   /** ＋面板打开时拉一次技能清单（同会话页） */
   loadSkillsForMenu(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -138,7 +138,7 @@ export class AgentComposerStore {
 
   /** 发送 = 新建会话并跳进对话页（推到**当前页签**的栈上）；带图时文字可空 */
   async send(): Promise<boolean> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const content: string = this.draft.trim();
     if (api === null || this.sending || (content.length === 0 && this.attachments.length === 0)) {
       return false;

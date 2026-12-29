@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from jellyfin.helpers import jf_login
-from movieclaw_jellyfin.ids import episode_guid, item_guid, library_guid, season_guid
+from amby_jellyfin.ids import episode_guid, item_guid, library_guid, season_guid
 
 TICKS_PER_MS = 10_000
 
@@ -394,7 +394,7 @@ def test_list_queries_skip_unused_json_columns(client: TestClient, seeded: dict)
     """大库列表不应读取 DTO 用不到的演员和媒体流 JSON。"""
     from sqlalchemy import event
 
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     token = jf_login(client)
     statements: list[str] = []
@@ -468,7 +468,7 @@ def test_large_library_list_skips_large_json_columns(
 
     from sqlalchemy import event
 
-    from movieclaw_db.engine import get_database
+    from amby_db.engine import get_database
 
     db_path = os.environ["DATABASE_URL"].split("///", 1)[1]
     timestamp = "2026-08-06 00:00:00.000000"
@@ -532,7 +532,7 @@ def test_large_library_list_skips_large_json_columns(
     statements: list[str] = []
     loaded_bundle_sizes: list[int] = []
 
-    from movieclaw_jellyfin.routes import library as library_routes
+    from amby_jellyfin.routes import library as library_routes
 
     original_load_bundles = library_routes.load_bundles
 
@@ -664,7 +664,7 @@ def test_home_playback_queries_only_load_active_series(
     client: TestClient, seeded: dict, monkeypatch
 ) -> None:
     """Resume/NextUp 不能为无播放活动的整库条目加载 bundle。"""
-    from movieclaw_jellyfin.routes import library as library_routes
+    from amby_jellyfin.routes import library as library_routes
 
     token = jf_login(client)
     auth = {"ApiKey": token}
@@ -702,7 +702,7 @@ def test_home_playback_queries_only_load_active_series(
 
 def test_person_item_and_filter(client: TestClient, seeded: dict) -> None:
     """点开演员：人物条目可取，personIds 反查参演作品。"""
-    from movieclaw_jellyfin.ids import person_guid
+    from amby_jellyfin.ids import person_guid
 
     token = jf_login(client)
     pguid = person_guid(seeded["dicaprio"])

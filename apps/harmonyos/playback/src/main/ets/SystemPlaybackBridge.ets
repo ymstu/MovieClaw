@@ -53,7 +53,7 @@ export class PlaybackGuard {
     return this.enqueue(async (): Promise<void> => {
       if (this.disposed) { return; }
       if (this.session === null) {
-        const session = await avSession.createAVSession(this.context, 'movieclaw-player', 'video');
+        const session = await avSession.createAVSession(this.context, 'amby-player', 'video');
         this.session = session;
         session.on('play', this.onPlay);
         session.on('pause', this.onPause);
@@ -65,7 +65,7 @@ export class PlaybackGuard {
         if (this.onPlayNext !== null) {
           session.on('playNext', this.onPlayNext);
         }
-        const meta: avSession.AVMetadata = { assetId: 'movieclaw', title: title };
+        const meta: avSession.AVMetadata = { assetId: 'amby', title: title };
         if (this.subtitleText.length > 0) { meta.subtitle = this.subtitleText; }
         if (this.mediaImage !== null) { meta.mediaImage = this.mediaImage; }
         await session.setAVMetadata(meta);
@@ -95,7 +95,7 @@ export class PlaybackGuard {
     this.enqueue(async (): Promise<void> => {
       const session = this.session;
       if (session === null || this.disposed) { return; }
-      const meta: avSession.AVMetadata = { assetId: 'movieclaw', title: title, duration: durationMs };
+      const meta: avSession.AVMetadata = { assetId: 'amby', title: title, duration: durationMs };
       if (this.subtitleText.length > 0) { meta.subtitle = this.subtitleText; }
       if (this.mediaImage !== null) { meta.mediaImage = this.mediaImage; }
       await session.setAVMetadata(meta);

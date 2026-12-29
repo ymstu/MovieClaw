@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/nanshare"
-	"github.com/movieclaw/movieclaw/server/internal/pluginhost"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/nanshare"
+	"github.com/amby/amby/server/internal/pluginhost"
 )
 
 func (a *App) registerNanShareRoutes(r chi.Router) {

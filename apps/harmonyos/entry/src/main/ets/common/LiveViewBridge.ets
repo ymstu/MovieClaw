@@ -93,7 +93,7 @@ export class LiveViewBridge {
       }
       try {
         const clickAction: WantAgent = await this.buildOfflineWantAgent(context);
-        const snap: DownloadLiveSnapshot = finalSnap ?? new DownloadLiveSnapshot('MovieClaw', '', 1, 1, 0, 0, true);
+        const snap: DownloadLiveSnapshot = finalSnap ?? new DownloadLiveSnapshot('Amby', '', 1, 1, 0, 0, true);
         const view: liveViewManager.LiveView = this.buildDownloadView(snap, clickAction);
         await liveViewManager.stopLiveView(view);
       } catch (_err) {

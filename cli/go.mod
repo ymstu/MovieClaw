@@ -1,4 +1,4 @@
-module github.com/movieclaw/movieclaw/cli
+module github.com/amby/amby/cli
 
 go 1.25.0
 

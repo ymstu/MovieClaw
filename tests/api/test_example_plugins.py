@@ -22,18 +22,18 @@ from fastapi.testclient import TestClient
 from sqlmodel import func, select
 from tests.api.test_domain_events import seed_shared_pack, seed_show
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import EventConsumer, Subscription
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
+from amby_db.engine import get_database
+from amby_db.models import EventConsumer, Subscription
 
 EXAMPLES = (
     Path(__file__).resolve().parents[2]
     / "src"
-    / "movieclaw_agent"
+    / "amby_agent"
     / "builtin-skills"
-    / "movieclaw-plugin-dev"
+    / "amby-plugin-dev"
     / "references"
     / "examples"
 )
@@ -54,14 +54,14 @@ def runtime(request) -> str:
 def data_dir(tmp_path, monkeypatch):
     import sys
 
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'examples.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "0" * 32)
     get_settings.cache_clear()
@@ -117,7 +117,7 @@ class FakeDownloader:
 
         class Adapter:
             async def get_torrent(self, info_hash, *, include_files=True):
-                from movieclaw_downloader import TorrentStatus
+                from amby_downloader import TorrentStatus
 
                 fake.looked_up.append(info_hash)
                 return TorrentStatus(
@@ -140,7 +140,7 @@ class FakeDownloader:
 
 @pytest.fixture
 def downloader(monkeypatch) -> FakeDownloader:
-    from movieclaw_api.services import download_tasks
+    from amby_api.services import download_tasks
 
     fake = FakeDownloader()
     monkeypatch.setattr(download_tasks, "create_downloader", fake.adapter)
@@ -151,7 +151,7 @@ def downloader(monkeypatch) -> FakeDownloader:
 
 
 def start(data_dir: Path) -> tuple[object, TestClient]:
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     return app, TestClient(app)
@@ -268,14 +268,14 @@ def test_deleting_one_movie_keeps_a_collection_torrent_other_items_still_use(
 
 # ---------------------------------------------------------------------- 片单订阅
 def test_watchlist_titles_become_subscriptions_once(data_dir, monkeypatch, runtime) -> None:
-    from movieclaw_api.api.routes import subscriptions as subscription_routes
-    from movieclaw_api.schemas.discover import DiscoveredTitleView
-    from movieclaw_api.services.title_discovery import (
+    from amby_api.api.routes import subscriptions as subscription_routes
+    from amby_api.schemas.discover import DiscoveredTitleView
+    from amby_api.services.title_discovery import (
         TitleSearchOutcome,
         get_title_discovery_service,
     )
-    from movieclaw_media.models import MediaKind, MediaSource
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.models import MediaKind, MediaSource
+    from amby_media.tmdb import TmdbClient
 
     movie = {
         "id": 100,
@@ -340,7 +340,7 @@ def test_watchlist_titles_become_subscriptions_once(data_dir, monkeypatch, runti
         wait(client, subscribed)
         assert client.portal.call(subscription_count) == 1
         # 处理过的片名记在插件数据里
-        from movieclaw_api.services.plugin_data import PluginStore
+        from amby_api.services.plugin_data import PluginStore
 
         store = PluginStore(get_database(), "watchlist-feed")
         assert client.portal.call(lambda: store.get("done")) == ["测试电影"]

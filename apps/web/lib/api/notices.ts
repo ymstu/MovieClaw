@@ -1,7 +1,7 @@
 import { request } from "@/lib/http";
 import type { AppLocale } from "@/lib/i18n/negotiate";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -14,7 +14,7 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
 }
 
 // ---------------------------------------------------------------------------
-// 待处理事项：状态化告警中心（见 movieclaw_api.api.routes.system_notices）
+// 待处理事项：状态化告警中心（见 amby_api.api.routes.system_notices）
 // 正常运行时列表为空；一旦非空说明有"需要用户行动才能推进"的运行时故障。
 // ---------------------------------------------------------------------------
 

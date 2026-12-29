@@ -4,7 +4,7 @@ import { PairingScan } from '../main/ets/common/PairingCode';
 /**
  * PairingScan 纯函数的单测（对应 iOS 端 `PairingQRCodeTests`）。
  *
- * 这是扫码登录的第一道闸：**只认 MovieClaw 的登录二维码**，别的码必须解析失败——
+ * 这是扫码登录的第一道闸：**只认 Amby 的登录二维码**，别的码必须解析失败——
  * 解析错了会把用户带去「批准一个陌生设备」的页面（钓鱼面），或者把好码丢掉（扫码白扫）。
  */
 export default function pairingCodeTest() {

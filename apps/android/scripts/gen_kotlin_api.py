@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gen_kotlin_api.py — 从 MovieClaw 服务端 OpenAPI 生成 Kotlin 数据模型(M0 脚手架版)
+gen_kotlin_api.py — 从 Amby 服务端 OpenAPI 生成 Kotlin 数据模型(M0 脚手架版)
 
 对标 iOS 端 scripts/gen_api.py 的思路。iOS 生成器跑在服务端 venv 里直接读
 FastAPI 路由表 + Pydantic schema;本脚本先走「离线导出的 OpenAPI JSON」路线,
@@ -9,12 +9,12 @@ FastAPI 路由表 + Pydantic schema;本脚本先走「离线导出的 OpenAPI JS
 
 用法:
   # 1) 在服务器仓库 venv 内导出 spec(或 GET /api/v1/spec,需管理员):
-  python -m movieclaw_api.export_openapi > openapi.json
+  python -m amby_api.export_openapi > openapi.json
 
   # 2) 生成模型到工程:
   python scripts/gen_kotlin_api.py openapi.json \
-      --package io.movieclaw.android.core.api.generated \
-      --out app/src/main/java/io/movieclaw/android/core/api/generated
+      --package io.amby.android.core.api.generated \
+      --out app/src/main/java/io/amby/android/core/api/generated
 
 后续:端点函数(Retrofit 接口)目前手写在 core/api/McApi.kt;
 计划移植 iOS gen_api.py 的「进程内路由表」方案后再生成端点与信封解包。
@@ -184,7 +184,7 @@ class Gen:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spec", help="openapi.json 路径")
-    parser.add_argument("--package", default="io.movieclaw.android.core.api.generated")
+    parser.add_argument("--package", default="io.amby.android.core.api.generated")
     parser.add_argument("--out", required=True)
     global ARGS
     ARGS = parser.parse_args()

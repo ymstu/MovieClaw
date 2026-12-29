@@ -9,27 +9,27 @@ import pytest
 from alembic import command
 from tests.api import test_agent_sessions as sessions
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.schemas.agent import SessionSummary
-from movieclaw_api.services.agent_session_recorder import (
+from amby_api.core.config import get_settings
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value
+from amby_api.schemas.agent import SessionSummary
+from amby_api.services.agent_session_recorder import (
     AgentSessionRecorder,
     rebuild_agent_session_index,
 )
-from movieclaw_api.services.agent_sessions import (
+from amby_api.services.agent_sessions import (
     AgentSessionStore,
     continuation_title,
     get_agent_session_store,
     message_preview,
     message_preview_reference,
 )
-from movieclaw_api.services.push.core_rules import _agent_finished
-from movieclaw_db.engine import get_database
-from movieclaw_db.migrations import _build_config
-from movieclaw_db.repositories.agent_session_repo import AgentSessionRepository
-from movieclaw_llm import ChatMessage, ImagePart
-from movieclaw_sdk.events.agent import RunFinished
+from amby_api.services.push.core_rules import _agent_finished
+from amby_db.engine import get_database
+from amby_db.migrations import _build_config
+from amby_db.repositories.agent_session_repo import AgentSessionRepository
+from amby_llm import ChatMessage, ImagePart
+from amby_sdk.events.agent import RunFinished
 
 client = sessions.client
 db = sessions.db
@@ -202,8 +202,8 @@ def test_legacy_title_upgrade_and_rollback_preserve_raw_values(tmp_path, monkeyp
 
 
 def test_generated_skill_instruction_is_persisted_as_fact_and_only_chat_view_is_localized(tmp_path):
-    from movieclaw_agent.skills import Skill, expand_skill_invocations, prepare_skill_invocations
-    from movieclaw_api.api.routes.agent import _chat_view, _entry_view
+    from amby_agent.skills import Skill, expand_skill_invocations, prepare_skill_invocations
+    from amby_api.api.routes.agent import _chat_view, _entry_view
 
     path = tmp_path / "SKILL.md"
     path.write_text("---\nname: fixture\ndescription: Test\n---\nRaw skill body")

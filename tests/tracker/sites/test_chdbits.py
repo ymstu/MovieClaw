@@ -6,7 +6,7 @@
    Network → 任意请求 → Request Headers → 复制 Cookie 整行的值。
 2. 在仓库根目录的 .env 中填写::
 
-       MOVIECLAW_TEST_COOKIES_CHDBITS="c_secure_uid=...; c_secure_pass=...; c_secure_ssl=yes"
+       AMBY_TEST_COOKIES_CHDBITS="c_secure_uid=...; c_secure_pass=...; c_secure_ssl=yes"
 
    .env 已在 .gitignore 中，凭据不会进 git。
 3. 运行测试::
@@ -24,17 +24,17 @@ import os
 
 import pytest
 
-from movieclaw_tracker import create_site, load_all_sites
-from movieclaw_tracker.auth import CookieAuthProvider
-from movieclaw_tracker.models import SearchQuery, TorrentCategory
+from amby_tracker import create_site, load_all_sites
+from amby_tracker.auth import CookieAuthProvider
+from amby_tracker.models import SearchQuery, TorrentCategory
 
 # Cookie 来源于环境变量（由 tests/conftest.py 从 .env 注入），避免硬编码。
-TEST_COOKIES: str = os.getenv("MOVIECLAW_TEST_COOKIES_CHDBITS", "")
+TEST_COOKIES: str = os.getenv("AMBY_TEST_COOKIES_CHDBITS", "")
 
 pytestmark = pytest.mark.integration
 
 _NO_COOKIE = not TEST_COOKIES.strip()
-_SKIP = pytest.mark.skipif(_NO_COOKIE, reason="未配置 MOVIECLAW_TEST_COOKIES_CHDBITS，跳过集成测试")
+_SKIP = pytest.mark.skipif(_NO_COOKIE, reason="未配置 AMBY_TEST_COOKIES_CHDBITS，跳过集成测试")
 
 
 # ── Fixtures ─────────────────────────────────────────────────────

@@ -10,8 +10,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from movieclaw_api.services.library.artwork import forget_dir_listings
-from movieclaw_api.services.library.items import _external_subtitles_many
+from amby_api.services.library.artwork import forget_dir_listings
+from amby_api.services.library.items import _external_subtitles_many
 
 
 def _touch(path: Path) -> Path:

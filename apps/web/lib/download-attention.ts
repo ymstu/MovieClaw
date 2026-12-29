@@ -66,8 +66,8 @@ export function contentMissingLabel(task: DownloadTask, locale: AppLocale = requ
 /**
  * 这条下载任务是不是**现在**要用户动手。
  *
- * 外部任务（不是 MovieClaw 投递、也没有手动认领身份的种子）不参与：它们没有
- * 工单可救援、没有入库可推进，MovieClaw 对它们能做的只有"看一眼"。下载器里
+ * 外部任务（不是 Amby 投递、也没有手动认领身份的种子）不参与：它们没有
+ * 工单可救援、没有入库可推进，Amby 对它们能做的只有"看一眼"。下载器里
  * 积压的几十上百个陈年错误种子若全算成待办，会把真正需要处理的订阅任务淹没，
  * 用户点开只看到"请检查下载器"，而下载器本身是正常的（真实教训）。它们仍按
  * 真实状态显示在「进行中」里，只是不再报警、不再计数。
@@ -81,7 +81,7 @@ export function downloadTaskNeedsAttention(
     task.can_replace ||
     task.state === "error" ||
     task.state === "missing" ||
-    // 下载完成但 movieclaw 看不到文件：侧栏红灯亮着，卡片不能还写"等待入库"
+    // 下载完成但 amby 看不到文件：侧栏红灯亮着，卡片不能还写"等待入库"
     task.landing_error != null ||
     contentMissingLabel(task) != null ||
     (ingestJob != null && jobNeedsAttention(ingestJob))

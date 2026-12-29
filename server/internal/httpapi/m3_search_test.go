@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 func TestSearchPresets(t *testing.T) {

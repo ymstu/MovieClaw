@@ -2,7 +2,7 @@
 
 The phone app now plays with the same engine as the Android TV app. Blu-ray discs play straight from the disc with every track, image subtitles work, and the title page gets the ⋯ menu that iPhone and the web already have. The new engine leans on the server for more formats, so read "Before you update".
 
-> ✅ Works with MovieClaw Server 0.33.0 or later, the same as 0.3.2. Playing Blu-ray straight from the disc needs Server 0.39.0 or later, which requires a Docker image update; on Server 0.33 Blu-ray ISOs can't play at all. Download from https://movieclaw.io/download/android.apk and install it over the current app.
+> ✅ Works with Amby Server 0.33.0 or later, the same as 0.3.2. Playing Blu-ray straight from the disc needs Server 0.39.0 or later, which requires a Docker image update; on Server 0.33 Blu-ray ISOs can't play at all. Download from https://amby.io/download/android.apk and install it over the current app.
 
 ### Highlights
 
@@ -38,7 +38,7 @@ The library title page had no menu, so adding to a collection or fixing a wrong 
 - When playing the original file, **Timing (时间轴)** in the subtitle menu has no effect on embedded subtitles; the menu says so. On external ASS subtitles, a non-zero offset drops their styling.
 - At the end of a season, the next-episode card no longer moves on to the next season, as on iPhone, the web and TV.
 
-Thanks to @anlan-home. Full changes: [android-v0.3.2 → android-v0.4.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.3.2...android-v0.4.0).
+Thanks to @anlan-home. Full changes: [android-v0.3.2 → android-v0.4.0](https://github.com/amby/Amby/compare/android-v0.3.2...android-v0.4.0).
 
 ---
 
@@ -48,7 +48,7 @@ Thanks to @anlan-home. Full changes: [android-v0.3.2 → android-v0.4.0](https:/
 
 手机 App 现在和 Android TV 版用同一套播放引擎。蓝光原盘可以直接读盘播放、每条音轨都在，图形字幕能显示了，详情页也有了 iPhone 和网页上早就有的 ⋯ 菜单。新引擎有更多格式要靠服务器处理，请先看「升级须知」。
 
-> ✅ 搭配 MovieClaw 服务器 0.33.0 或更新版本即可使用，与 0.3.2 相同。直接播放蓝光原盘需要服务器 0.39.0 或更新版本（这个服务器版本需要更新 Docker 镜像）；服务器 0.33 上蓝光 ISO 无法播放。从 https://movieclaw.io/download/android.apk 下载，覆盖安装。
+> ✅ 搭配 Amby 服务器 0.33.0 或更新版本即可使用，与 0.3.2 相同。直接播放蓝光原盘需要服务器 0.39.0 或更新版本（这个服务器版本需要更新 Docker 镜像）；服务器 0.33 上蓝光 ISO 无法播放。从 https://amby.io/download/android.apk 下载，覆盖安装。
 
 ### 本版亮点
 
@@ -84,4 +84,4 @@ Thanks to @anlan-home. Full changes: [android-v0.3.2 → android-v0.4.0](https:/
 - 直接播放原文件时，字幕菜单里的「时间轴」对内封字幕不生效，菜单里会注明；外挂 ASS 字幕调了时间轴后，特效样式会丢失。
 - 一季看完时，下一集卡片不再接到下一季，与 iPhone、网页、电视一致。
 
-感谢 @anlan-home 的贡献。完整改动：[android-v0.3.2 → android-v0.4.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.3.2...android-v0.4.0)。
+感谢 @anlan-home 的贡献。完整改动：[android-v0.3.2 → android-v0.4.0](https://github.com/amby/Amby/compare/android-v0.3.2...android-v0.4.0)。

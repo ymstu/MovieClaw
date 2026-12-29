@@ -11,8 +11,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
 )
 
 const (
@@ -134,7 +134,7 @@ func (a *App) themesStylesheetText() string {
 	// 固定 Tailwind v4 的层顺序：静态前端可能先加载本聚合样式表再加载主 CSS，
 	// 若主题 CSS 先声明 @layer utilities，主 CSS 的 @layer base 会被排到
 	// utilities 之后，preflight 的 padding/border 重置将覆盖所有工具类。
-	return "/* MovieClaw 网页主题（docs/design/theme-plugins.md §4.3） */\n" +
+	return "/* Amby 网页主题（docs/design/theme-plugins.md §4.3） */\n" +
 		"@layer properties, theme, base, utilities;\n" +
 		fmt.Sprintf("@import url(\"%s/%s/theme.css?v=%s\");\n", a.themeBaseURL(), themeNetflixID, rev)
 }

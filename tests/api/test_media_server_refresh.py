@@ -8,9 +8,9 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import media_server_notify as notify
-from movieclaw_sdk.events import (
+from amby_api.core.config import get_settings
+from amby_api.services import media_server_notify as notify
+from amby_sdk.events import (
     LIBRARY_FILE_TRASHED,
     LIBRARY_FILES_ADDED,
     AddedFile,
@@ -61,7 +61,7 @@ def app_with_media_server(tmp_path, monkeypatch):  # type: ignore[no-untyped-def
         return True
 
     monkeypatch.setattr(notify, "notify_media_server_refresh", refresh)
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as client:
         yield client, calls
@@ -69,7 +69,7 @@ def app_with_media_server(tmp_path, monkeypatch):  # type: ignore[no-untyped-def
 
 
 def _publish(client: TestClient, event, payload) -> None:  # type: ignore[no-untyped-def]
-    from movieclaw_api import events
+    from amby_api import events
 
     async def run() -> None:
         await events.publish_now(event, lambda: payload)
@@ -95,7 +95,7 @@ def test_unconfigured_media_server_subscribes_to_nothing(tmp_path, monkeypatch) 
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("MEDIA_SERVER_URL", "")
     get_settings.cache_clear()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app()) as client:
         bus = client.app.state.kernel.bus

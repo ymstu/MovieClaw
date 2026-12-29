@@ -22,7 +22,7 @@ static HTTP: LazyLock<Client> = LazyLock::new(|| {
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(10))
         .read_timeout(Duration::from_secs(30))
-        .user_agent("MovieClaw-Windows")
+        .user_agent("Amby-Windows")
         .build()
         .expect("update client")
 });
@@ -258,7 +258,7 @@ fn progress(
     received: u64,
     total: u64,
 ) {
-    let _ = app.emit("movieclaw:update-progress", json!({"downloadId":id,"version":version,"state":state,"received":received,"total":total,"percent":if total>0 {Some((received as f64/total as f64*100.0).min(100.0))} else {None}}));
+    let _ = app.emit("amby:update-progress", json!({"downloadId":id,"version":version,"state":state,"received":received,"total":total,"percent":if total>0 {Some((received as f64/total as f64*100.0).min(100.0))} else {None}}));
 }
 fn cache_directory() -> PathBuf {
     crate::connect::config_dir().join("updates")
@@ -341,7 +341,7 @@ pub async fn download_update(
         let name_version = format!("{}.{}.{}", numeric.0, numeric.1, numeric.2);
         let mut selected = None;
         for (suffix, format) in [("Setup-x64.exe", "nsis"), ("portable-x64.zip", "portable")] {
-            let name = format!("MovieClaw-Windows-{name_version}-{suffix}");
+            let name = format!("Amby-Windows-{name_version}-{suffix}");
             if let Some(asset) = assets
                 .iter()
                 .find(|asset| asset["name"].as_str() == Some(name.as_str()))
@@ -620,7 +620,7 @@ fn system_directory() -> Result<PathBuf, String> {
 struct VerifierProcess(std::process::Child);
 #[cfg(windows)]
 const POWERSHELL_JSON_OUTPUT: &str = r#"
-function Write-MovieClawJson($value) {
+function Write-AmbyJson($value) {
     $json = ConvertTo-Json -InputObject $value -Compress -Depth 4;
     $writer = [System.IO.StreamWriter]::new([Console]::OpenStandardOutput(), [System.Text.UTF8Encoding]::new($false));
     try { $writer.Write($json); $writer.Flush(); } finally { $writer.Dispose(); }
@@ -716,14 +716,14 @@ $stage='import-security';
 try {
     Import-Module -Name (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1') -ErrorAction Stop;
     $stage='authenticode';
-    $s=Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $env:MOVIECLAW_UPDATE_FILE;
+    $s=Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $env:AMBY_UPDATE_FILE;
     $signer=if ($s.SignerCertificate) { $s.SignerCertificate.Subject } else { $null };
     $stage='serialize';
-    Write-MovieClawJson @{status=$s.Status.ToString();signer=$signer};
+    Write-AmbyJson @{status=$s.Status.ToString();signer=$signer};
 } catch {
     $exception=$_.Exception;
     while ($exception.InnerException) { $exception=$exception.InnerException; }
-    Write-MovieClawJson @{stage=$stage;exceptionType=$exception.GetType().FullName;hresult=$exception.HResult;powershell=$PSVersionTable.PSVersion.ToString()};
+    Write-AmbyJson @{stage=$stage;exceptionType=$exception.GetType().FullName;hresult=$exception.HResult;powershell=$PSVersionTable.PSVersion.ToString()};
     exit 1;
 }
 "#
@@ -740,7 +740,7 @@ try {
                 "PSModulePath",
                 system_directory()?.join("WindowsPowerShell/v1.0/Modules"),
             )
-            .env("MOVIECLAW_UPDATE_FILE", path)
+            .env("AMBY_UPDATE_FILE", path)
             .creation_flags(0x08000000)
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::null())
@@ -822,7 +822,7 @@ mod tests {
     }
     #[test]
     fn checksum_requires_unique_exact_filename() {
-        let name = "MovieClaw-Windows-0.2.112-Setup-x64.exe";
+        let name = "Amby-Windows-0.2.112-Setup-x64.exe";
         let hash = "a".repeat(64);
         assert_eq!(checksum(&format!("{hash}  {name}\n"), name).unwrap(), hash);
         assert!(checksum(&format!("{hash}  ../{name}\n"), name).is_err());
@@ -831,7 +831,7 @@ mod tests {
     #[test]
     fn changed_download_cannot_be_installed_or_opened() {
         let directory = std::env::temp_dir().join(format!(
-            "movieclaw-update-test-{}",
+            "amby-update-test-{}",
             crate::credential_vault::random_id().unwrap()
         ));
         std::fs::create_dir_all(&directory).unwrap();
@@ -891,7 +891,7 @@ mod tests {
             }
         });
         let id = crate::credential_vault::random_id().unwrap();
-        let directory = std::env::temp_dir().join(format!("movieclaw-download-{id}"));
+        let directory = std::env::temp_dir().join(format!("amby-download-{id}"));
         std::fs::create_dir_all(&directory).unwrap();
         let cleanup = Cleanup {
             id: id.clone(),
@@ -956,7 +956,7 @@ mod tests {
             Arc,
         };
         let id = crate::credential_vault::random_id().unwrap();
-        let directory = std::env::temp_dir().join(format!("movieclaw-verifier-{id}"));
+        let directory = std::env::temp_dir().join(format!("amby-verifier-{id}"));
         std::fs::create_dir_all(&directory).unwrap();
         let file = directory.join("download.part");
         let ready = directory.join("process-ready");
@@ -979,7 +979,7 @@ mod tests {
             );
             // FileShare.Read denies deletion until this real verifier process exits.
             command.args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
-                "$ErrorActionPreference='Stop'; $f=[IO.File]::Open($env:MOVIECLAW_UPDATE_FILE,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read); [IO.File]::WriteAllText($env:MOVIECLAW_UPDATE_READY,'ready'); Start-Sleep -Seconds 30"]);
+                "$ErrorActionPreference='Stop'; $f=[IO.File]::Open($env:AMBY_UPDATE_FILE,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read); [IO.File]::WriteAllText($env:AMBY_UPDATE_READY,'ready'); Start-Sleep -Seconds 30"]);
             command.creation_flags(0x08000000);
             command
         };
@@ -988,13 +988,13 @@ mod tests {
             let mut command = std::process::Command::new("/bin/sh");
             command.args([
                 "-c",
-                "printf ready > \"$MOVIECLAW_UPDATE_READY\"; exec sleep 30",
+                "printf ready > \"$AMBY_UPDATE_READY\"; exec sleep 30",
             ]);
             command
         };
         let child = command
-            .env("MOVIECLAW_UPDATE_FILE", &file)
-            .env("MOVIECLAW_UPDATE_READY", &ready)
+            .env("AMBY_UPDATE_FILE", &file)
+            .env("AMBY_UPDATE_READY", &ready)
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::null())
             .spawn()
@@ -1076,7 +1076,7 @@ mod tests {
         let _serial = SERIAL_PENDING.lock().await;
         let _reset = ResetShutdown;
         let id = crate::credential_vault::random_id().unwrap();
-        let directory = std::env::temp_dir().join(format!("movieclaw-rejected-cleanup-{id}"));
+        let directory = std::env::temp_dir().join(format!("amby-rejected-cleanup-{id}"));
         // A real filesystem error: the cache-directory path is occupied by a file.
         std::fs::write(&directory, b"unremovable-as-directory").unwrap();
         register_download(&id, &CancellationToken::new()).unwrap();
@@ -1138,7 +1138,7 @@ try { [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); } catch
     while ($exception.InnerException) { $exception=$exception.InnerException; }
     $legacy=@{hresult=$exception.HResult;exceptionType=$exception.GetType().FullName};
 }
-Write-MovieClawJson @{signer='发行者 München';legacyConsoleEncoding=$legacy;powershell=$PSVersionTable.PSVersion.ToString()};
+Write-AmbyJson @{signer='发行者 München';legacyConsoleEncoding=$legacy;powershell=$PSVersionTable.PSVersion.ToString()};
 "#
         );
         let child = std::process::Command::new(

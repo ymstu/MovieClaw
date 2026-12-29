@@ -1,6 +1,6 @@
-# MovieClaw Go 重写契约差异（M0 冻结基线）
+# Amby Go 重写契约差异（M0 冻结基线）
 
-基线：`ymstu/MovieClaw` `main` @ `eef01afc8`（v0.54.0）
+基线：`ymstu/Amby` `main` @ `eef01afc8`（v0.54.0）
 冻结产物：
 
 - `server/contracts/openapi.json`：v0.54.0 规范导出，467 paths / 547 operations，spec hash `dc322d18334ee750`（SHA-256 前 16 位，基于去掉末尾换行后的规范字节）。
@@ -15,22 +15,22 @@
 
 M0 起 Go 服务端不实现、不注册、不读取以下六类功能：
 
-1. **NER 种子名解析模型**（`movieclaw_enrich` / onnxruntime / tokenizers）。
+1. **NER 种子名解析模型**（`amby_enrich` / onnxruntime / tokenizers）。
 2. **本地 ASR 语音识别生成字幕**（sherpa-onnx / SenseVoice / VAD）。
 3. **PP-OCR 画面文字识别**（PP-OCRv4，片头片尾演职员表 / 广告角标 / 下集预告识别）。
 4. **旧 `.mcplugin` / Python 插件生态**（进程内 Python 插件、本地 `plugins.yaml`、旧插件包与依赖管理）。
 5. **LLM / Agent / MCP 与通道绑定**（M5 永久移除 59 条冻结操作：LLM 21、Session/Agent 14、MCP 8、Channels 16，明细见 `m5-plan.md`）。
-6. **MovieClaw Cloud 连接与官方推送通道**（8 条冻结操作：`cloud.status`、`cloud.disconnect`、`cloud.renew`、`cloud.settings.set`、`cloud.pairing.start|cancel`、`cloud.notices.dismiss`、`push.channels.official.set`；同时移除 `MOVIECLAW_CLOUD_URL`、官方推送端点与网络探测、云设置页/文案；保留自建 App 推送中继与 IM 推送）。
+6. **Amby Cloud 连接与官方推送通道**（8 条冻结操作：`cloud.status`、`cloud.disconnect`、`cloud.renew`、`cloud.settings.set`、`cloud.pairing.start|cancel`、`cloud.notices.dismiss`、`push.channels.official.set`；同时移除 `AMBY_CLOUD_URL`、官方推送端点与网络探测、云设置页/文案；保留自建 App 推送中继与 IM 推送）。
 
 实现约束：不注册对应路由（请求走正常 404），不返回假响应，不留占位接口 / 空实现 / 抽象层 / feature flag / 隐藏开关 / TODO 注释。
 
 ---
 
-## 2. 移除的 API 路由（共 121 条：M0 冻结 54 条 + M5 永久移除 59 条 + MovieClaw Cloud 8 条）
+## 2. 移除的 API 路由（共 121 条：M0 冻结 54 条 + M5 永久移除 59 条 + Amby Cloud 8 条）
 
-这些路由仍存在于冻结的 v0.54.0 OpenAPI 文档中（用于保持客户端兼容与导出可复现），但 Go 路由表**故意不注册**它们。任何方法/路径组合均返回统一 404：`{"detail":"Not Found"}`，响应仍带 `X-Movieclaw-Spec-Hash: dc322d18334ee750` 与安全响应头。下表为 M0 冻结的 54 条；M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 MovieClaw Cloud 连接/官方推送通道操作同样登记在 `server/contracts/removed.go`，明细见 `m5-plan.md` 与本文件第 1 节。
+这些路由仍存在于冻结的 v0.54.0 OpenAPI 文档中（用于保持客户端兼容与导出可复现），但 Go 路由表**故意不注册**它们。任何方法/路径组合均返回统一 404：`{"detail":"Not Found"}`，响应仍带 `X-Amby-Spec-Hash: dc322d18334ee750` 与安全响应头。下表为 M0 冻结的 54 条；M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 Amby Cloud 连接/官方推送通道操作同样登记在 `server/contracts/removed.go`，明细见 `m5-plan.md` 与本文件第 1 节。
 
-> **MovieClaw Cloud 兼容字段**：`GET /api/v1/push/channels` 仍返回 `cloud_state` 字段且恒为 `"disconnected"`，供尚未更新的原生客户端解码（Apple `PushChannelsView.cloudState` 为 required）；官方通道行不再返回，`PUT /api/v1/push/channels/official` 返回 plain 404。自建推送中继与 IM 推送不受影响。
+> **Amby Cloud 兼容字段**：`GET /api/v1/push/channels` 仍返回 `cloud_state` 字段且恒为 `"disconnected"`，供尚未更新的原生客户端解码（Apple `PushChannelsView.cloudState` 为 required）；官方通道行不再返回，`PUT /api/v1/push/channels/official` 返回 plain 404。自建推送中继与 IM 推送不受影响。
 
 | # | 方法 | 路径 | operationId | 所属移除功能 |
 |---|------|------|-------------|--------------|
@@ -192,18 +192,18 @@ AMB-005 结论：
 
 | 环境变量 | Python v0.54.0 默认 / 用途 | Go 行为 |
 |----------|---------------------------|---------|
-| `MOVIECLAW_OCR_DIR` | `./data/models/ppocr`，PP-OCR 画面文字识别模型 | 忽略，不创建目录 |
-| `MOVIECLAW_ASR_DIR` | `./data/models/asr`，本地 ASR 模型 | 忽略，不创建目录 |
-| `MOVIECLAW_VAD_DIR` | silero VAD 模型目录（ASR 切段） | 忽略，不创建目录 |
-| `MOVIECLAW_SUBTITLE_GEN_CACHE_DIR` | `./data/cache/subtitle_gen`，AI 字幕中间缓存 | 忽略，不创建目录 |
-| `MOVIECLAW_MODELS_DIR` | `./data/models/ner`，NER 模型应用内更新目录 | 忽略，不创建目录 |
-| `MOVIECLAW_NER_DIR` | NER 模型目录（entrypoint 解析） | 忽略，不创建目录 |
-| `MOVIECLAW_SAFE_MODE` | 旧插件安全模式强制开关 | 忽略 |
-| `MOVIECLAW_PLUGIN_UID` | 旧 Python 插件进程隔离 UID | 忽略 |
+| `AMBY_OCR_DIR` | `./data/models/ppocr`，PP-OCR 画面文字识别模型 | 忽略，不创建目录 |
+| `AMBY_ASR_DIR` | `./data/models/asr`，本地 ASR 模型 | 忽略，不创建目录 |
+| `AMBY_VAD_DIR` | silero VAD 模型目录（ASR 切段） | 忽略，不创建目录 |
+| `AMBY_SUBTITLE_GEN_CACHE_DIR` | `./data/cache/subtitle_gen`，AI 字幕中间缓存 | 忽略，不创建目录 |
+| `AMBY_MODELS_DIR` | `./data/models/ner`，NER 模型应用内更新目录 | 忽略，不创建目录 |
+| `AMBY_NER_DIR` | NER 模型目录（entrypoint 解析） | 忽略，不创建目录 |
+| `AMBY_SAFE_MODE` | 旧插件安全模式强制开关 | 忽略 |
+| `AMBY_PLUGIN_UID` | 旧 Python 插件进程隔离 UID | 忽略 |
 | `PLUGIN_CATALOG_URL` | 旧插件市场索引 URL | 忽略 |
 | `PLUGIN_CATALOG_ALLOW_UNSIGNED` | 旧插件市场允许未签名索引 | 忽略 |
 
-说明：`MOVIECLAW_PGS_OCR_ENGINE` **不在移除清单**，因为 PGS 字幕转换（seconv / Tesseract）保留；它属于字幕轨转换，不是 PP-OCR 画面文字识别。Go M0 尚未读取该变量，M4/M5 字幕转换实现时按保留功能接入。
+说明：`AMBY_PGS_OCR_ENGINE` **不在移除清单**，因为 PGS 字幕转换（seconv / Tesseract）保留；它属于字幕轨转换，不是 PP-OCR 画面文字识别。Go M0 尚未读取该变量，M4/M5 字幕转换实现时按保留功能接入。
 
 ### 4.2 配置字段与数据布局
 
@@ -240,7 +240,7 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 | `cache_entry` 命名空间 | `plugin_market` | 旧插件市场索引缓存 | Go 不读取、不写入该命名空间（表结构按 baseline 保留） |
 | 旧插件功能开关 / 内部 id | `plugins-features.json` 中的 `subtitle-gen` 功能键，旧插件 id `subtitle.gen`、`subtitle.pgs-warm` 等 | 旧插件页功能停用开关和内置 Python 插件条目 | Go 不读取该开关、不加载旧插件 id；M5 新 WASM 插件与内置 Go 插件使用新标识/协议 |
 
-说明：以上设置键/文案/旧库行均保留在 Python v0.54.0 源码或升级前的数据目录中，用于回滚 Python 或升级时保留历史数据；Go 不创建、不读取、不写入、不暴露 UI。PGS 字幕转换保留（`MOVIECLAW_PGS_OCR_ENGINE` 及 M4 的 seconv / Tesseract 路径），不属于上表移除项。
+说明：以上设置键/文案/旧库行均保留在 Python v0.54.0 源码或升级前的数据目录中，用于回滚 Python 或升级时保留历史数据；Go 不创建、不读取、不写入、不暴露 UI。PGS 字幕转换保留（`AMBY_PGS_OCR_ENGINE` 及 M4 的 seconv / Tesseract 路径），不属于上表移除项。
 
 ---
 
@@ -261,7 +261,7 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 
 **结论**：服务端直接不注册相关路由，返回正常 404 `{"detail":"Not Found"}`；不保留兼容占位路由、不返回假响应、不加 feature flag / 隐藏开关。冻结 OpenAPI 保留 v0.54.0 文档用于客户端兼容与导出复现，移除清单由 `contracts/removed.go` 和本文件记录。Web 已移除 NER 模型更新 UI/API 引用；Apple/Android/Go CLI 若仍引用旧 NER 路由/字段，服务端按普通 404 处理；客户端据此隐藏或降级，不要求服务端提供假数据。
 
-**实现/守护**：`server/contracts/removed.go` 冻结 121 条路由（含 M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 MovieClaw Cloud/官方推送操作）；`TestErrorEnvelopesValidationAndRemovedRoutes` 对移除路由逐条请求并断言 404、精确 body、spec hash 响应头；`TestRemovedConfigAndSourceTokensAbsent` 扫描 `server/internal`、`server/cmd` 的非测试 Go/JSON 文件，确保无移除路由、环境变量、表名、`mcplugin`、`ppocr`、`models/ner`、`models/asr`、`SAFE_MODE` 等 token 残留；`diff_python_reference.py` 额外实机验证 121 条路由在 Go 为 plain 404、在 Python oracle 仍可服务（记录为预期契约差异）。
+**实现/守护**：`server/contracts/removed.go` 冻结 121 条路由（含 M5 永久移除的 59 条 LLM/Agent/MCP/通道操作与 8 条 Amby Cloud/官方推送操作）；`TestErrorEnvelopesValidationAndRemovedRoutes` 对移除路由逐条请求并断言 404、精确 body、spec hash 响应头；`TestRemovedConfigAndSourceTokensAbsent` 扫描 `server/internal`、`server/cmd` 的非测试 Go/JSON 文件，确保无移除路由、环境变量、表名、`mcplugin`、`ppocr`、`models/ner`、`models/asr`、`SAFE_MODE` 等 token 残留；`diff_python_reference.py` 额外实机验证 121 条路由在 Go 为 plain 404、在 Python oracle 仍可服务（记录为预期契约差异）。
 
 ### AMB-002：旧 `.mcplugin` 与旧插件管理路由；新 WASM 管理面
 
@@ -272,19 +272,19 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 - **永久移除**：`.mcplugin` 上传、Python 依赖解析/安装/重试、本地 `plugins.yaml` 受信 Python 插件、旧安全模式（`SAFE_MODE` / 进程隔离 UID）、旧插件市场格式与旧 bundled Python 插件卸载/恢复；旧插件回调/死信路由不在 M0 恢复。
 - 内置 3 个插件（qBittorrent、Transmission、STRM 预取）在 M5 以 Go 内置实现，仅保留启用/设置能力，不再以“插件包”形式存在；Discord、Telegram、飞书、微信通知通道随通道/Agent 能力永久移除。
 
-**实现/守护**：`contracts.RemovedEnvVars` 含 `PLUGIN_CATALOG_URL`、`PLUGIN_CATALOG_ALLOW_UNSIGNED`、`MOVIECLAW_SAFE_MODE`、`MOVIECLAW_PLUGIN_UID`；token 扫描覆盖 `/api/v1/app/plugins`、`/api/v1/plugins/`、`/api/v1/ui/apps`、`plugin_callback`、`plugin_data`、`mcplugin`、`plugins.yaml`、`SAFE_MODE`；配置结构守护禁止 `plugin` / `safemode` 字段。
+**实现/守护**：`contracts.RemovedEnvVars` 含 `PLUGIN_CATALOG_URL`、`PLUGIN_CATALOG_ALLOW_UNSIGNED`、`AMBY_SAFE_MODE`、`AMBY_PLUGIN_UID`；token 扫描覆盖 `/api/v1/app/plugins`、`/api/v1/plugins/`、`/api/v1/ui/apps`、`plugin_callback`、`plugin_data`、`mcplugin`、`plugins.yaml`、`SAFE_MODE`；配置结构守护禁止 `plugin` / `safemode` 字段。
 
 ### AMB-003：VAD 边界
 
-**结论**：ASR 已整体移除，**VAD 相关路由、字段、配置、实现全部移除**。v0.54.0 没有独立 VAD HTTP 路由；VAD 仅作为 ASR 字幕生成管线内部组件存在（silero-vad / 能量法兜底），随字幕生成路由与 `MOVIECLAW_VAD_DIR`、`MOVIECLAW_ASR_DIR`、`MOVIECLAW_SUBTITLE_GEN_CACHE_DIR` 一并移除。Go 配置、表、代码中不保留 VAD 开关或字段。`subtitle_auto_mute` 是播放器字幕静音偏好，与 VAD 无关，保留。
+**结论**：ASR 已整体移除，**VAD 相关路由、字段、配置、实现全部移除**。v0.54.0 没有独立 VAD HTTP 路由；VAD 仅作为 ASR 字幕生成管线内部组件存在（silero-vad / 能量法兜底），随字幕生成路由与 `AMBY_VAD_DIR`、`AMBY_ASR_DIR`、`AMBY_SUBTITLE_GEN_CACHE_DIR` 一并移除。Go 配置、表、代码中不保留 VAD 开关或字段。`subtitle_auto_mute` 是播放器字幕静音偏好，与 VAD 无关，保留。
 
-**实现/守护**：`MOVIECLAW_VAD_DIR` 在 `RemovedEnvVars`；`TestRemovedConfigAndSourceTokensAbsent` 检查 Config 字段名不含 `asr`/`vad` 类字段并扫描 token；种子数据/数据布局不创建 ASR/VAD 目录。
+**实现/守护**：`AMBY_VAD_DIR` 在 `RemovedEnvVars`；`TestRemovedConfigAndSourceTokensAbsent` 检查 Config 字段名不含 `asr`/`vad` 类字段并扫描 token；种子数据/数据布局不创建 ASR/VAD 目录。
 
 ### AMB-004：PP-OCR 与 skip-segment 拆分
 
-**结论**：`skip-intro` / 片头片尾识别只保留**音频路径**；PP-OCR 画面文字识别（演职员表、广告角标、下集预告）端点/配置/模型全部移除：`MOVIECLAW_OCR_DIR`、`MOVIECLAW_MODELS_DIR`、`MOVIECLAW_NER_DIR`、NER 模型更新路由、OCR 工作进程/模型目录均不存在。`library.detect_media_segments` 字段与 `media_segment` 表保留给音频指纹路径；PGS 字幕转换（seconv/Tesseract）保留。相关 Python OCR/skip-segment OCR 测试在测试盘点中标为弃用（由测试 Bot 在 `docs/rewrite-go/testing.md` 维护，本 PR 不改该文件）。
+**结论**：`skip-intro` / 片头片尾识别只保留**音频路径**；PP-OCR 画面文字识别（演职员表、广告角标、下集预告）端点/配置/模型全部移除：`AMBY_OCR_DIR`、`AMBY_MODELS_DIR`、`AMBY_NER_DIR`、NER 模型更新路由、OCR 工作进程/模型目录均不存在。`library.detect_media_segments` 字段与 `media_segment` 表保留给音频指纹路径；PGS 字幕转换（seconv/Tesseract）保留。相关 Python OCR/skip-segment OCR 测试在测试盘点中标为弃用（由测试 Bot 在 `docs/rewrite-go/testing.md` 维护，本 PR 不改该文件）。
 
-**实现/守护**：`MOVIECLAW_OCR_DIR` / `MOVIECLAW_MODELS_DIR` 在移除清单；token 扫描覆盖 `ppocr`、`models/ner`、`/api/v1/app/update/model`；`library` 的 M0 只读路径仍保留 `detect_media_segments` 字段输出，证明未误删音频路径字段；`config` 不创建 `data/models`。
+**实现/守护**：`AMBY_OCR_DIR` / `AMBY_MODELS_DIR` 在移除清单；token 扫描覆盖 `ppocr`、`models/ner`、`/api/v1/app/update/model`；`library` 的 M0 只读路径仍保留 `detect_media_segments` 字段输出，证明未误删音频路径字段；`config` 不创建 `data/models`。
 
 ### AMB-005：`site_torrent.attrs` 中 NER-only 键
 
@@ -302,8 +302,8 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 
 **结论**：
 - **冻结时机**：M0 以 v0.54.0（`eef01afc8`）为基线冻结 `server/contracts/openapi.json`，不删除其中已移除路由（保持与 Python v0.54.0 导出字节级一致、客户端兼容、导出脚本可复现）。移除路由由 `contracts/removed.go` + `contract-delta.md` 记录；未来 Go 主 API 实际路由数为 426。
-- **算法**：对去掉末尾 `\n` 的规范 JSON 字节做 SHA-256，取前 16 个十六进制字符；当前值 `dc322d18334ee750`，与 Python live server `/api/v1/health` 及 `X-Movieclaw-Spec-Hash` 一致。
-- **Go 对齐**：Go 嵌入同一份 `openapi.json`，`contracts.SpecHash` 由同一算法计算；`/api/v1/health` 的 `spec_hash` 与所有 `/api/v1` 响应的 `X-Movieclaw-Spec-Hash` 使用该值。测试 `TestSpecHashMatchesFrozenContract` 守护 hash，`TestHealthProofAndHeaders` 守护响应头/字段。
+- **算法**：对去掉末尾 `\n` 的规范 JSON 字节做 SHA-256，取前 16 个十六进制字符；当前值 `dc322d18334ee750`，与 Python live server `/api/v1/health` 及 `X-Amby-Spec-Hash` 一致。
+- **Go 对齐**：Go 嵌入同一份 `openapi.json`，`contracts.SpecHash` 由同一算法计算；`/api/v1/health` 的 `spec_hash` 与所有 `/api/v1` 响应的 `X-Amby-Spec-Hash` 使用该值。测试 `TestSpecHashMatchesFrozenContract` 守护 hash，`TestHealthProofAndHeaders` 守护响应头/字段。
 - **后续变更**：M1+ 若新增/调整 API，必须重新导出并更新冻结文件、hash、路由矩阵与契约测试；不得手改 spec。
 - **CLI 旧 spec 偏斜**：旧 Go CLI 内嵌的 spec 仍包含 121 条移除 operation；调用这些 operation 时服务端返回正常 404（不返回假数据），CLI 应把 404 作为“服务端不支持/功能已移除”处理并提示升级 CLI；CLI 不因 404 崩溃或重试。新 CLI 从更新后的 spec 生成，不再暴露这些命令。
 
@@ -312,12 +312,12 @@ Go `internal/config.Config` 不含 OCR / ASR / NER / VAD / 插件 / 安全模式
 ### AMB-008：Go 测试的 fake 上游 / 环境 seam
 
 **结论**：兼容现有 Python 测试的 fake TMDB/下载器/站点方式，Go 侧统一采用**可配置 base URL + 可注入 HTTP client/transport** 的 seam：
-- 环境变量 / 配置字段（`internal/config`）：`TMDB_API_BASE_URL`、`TMDB_IMAGE_BASE_URL`、`DOUBAN_API_BASE_URL`、`UPDATE_API_BASE_URL`、`UPDATE_DOWNLOAD_MIRROR`、`UPDATE_MANIFEST_PUBKEY`（以及既有 `APP_HOST`、`APP_PORT`、`MOVIECLAW_DATA_DIR`、`DATABASE_URL`、`SECRET_KEY_FILE`、`MASTER_KEY`、`SESSION_COOKIE_SECURE` 等）。默认值保持与 Python v0.54.0 一致，部署可用自建反代覆盖。
+- 环境变量 / 配置字段（`internal/config`）：`TMDB_API_BASE_URL`、`TMDB_IMAGE_BASE_URL`、`DOUBAN_API_BASE_URL`、`UPDATE_API_BASE_URL`、`UPDATE_DOWNLOAD_MIRROR`、`UPDATE_MANIFEST_PUBKEY`（以及既有 `APP_HOST`、`APP_PORT`、`AMBY_DATA_DIR`、`DATABASE_URL`、`SECRET_KEY_FILE`、`MASTER_KEY`、`SESSION_COOKIE_SECURE` 等）。默认值保持与 Python v0.54.0 一致，部署可用自建反代覆盖。
 - 后续外部客户端（TMDB/豆瓣/更新/下载器/站点）在构造函数接收配置中的 base URL 与 `*http.Client`（测试可传 `httptest.Server` 的 client 或自定义 `RoundTripper`），不得在包内硬编码公网地址或使用全局单例；下载器/站点驱动通过接口注入，测试用 fake 实现或本地 `httptest` / fake HTTP server。
 - Python 的 fake 上游 fixture 可以复用同一套本地 HTTP 假服务；差分脚本已使用相同种子数据目录、独立端口、真实 Go 与 Python 进程进行对照。
 - M0 不发起任何外部上游请求；配置 seam 与测试已就位，供 M1+ 直接使用。
 
-**实现/守护**：`server/internal/config/config_test.go::TestExternalBaseURLSeamsAreConfigurable` 验证默认值与全部环境变量覆盖；`internal/updatesign/verify_test.go` 用 Python cryptography 生成的 Ed25519 向量验证验签；`httpapi` 测试通过 `httptest`/真实路由注入配置；`diff_python_reference.py` 用 `MOVIECLAW_DATA_DIR`、`APP_PORT` 等环境变量启动隔离实例。
+**实现/守护**：`server/internal/config/config_test.go::TestExternalBaseURLSeamsAreConfigurable` 验证默认值与全部环境变量覆盖；`internal/updatesign/verify_test.go` 用 Python cryptography 生成的 Ed25519 向量验证验签；`httpapi` 测试通过 `httptest`/真实路由注入配置；`diff_python_reference.py` 用 `AMBY_DATA_DIR`、`APP_PORT` 等环境变量启动隔离实例。
 
 ---
 
@@ -330,7 +330,7 @@ M0 兼容探针最小服务实现：
 - `internal/cryptox`：Fernet `enc::` 兼容（解密 Python 向量、加密回写）、Argon2id `$argon2id$` 校验（Python pwdlib 哈希向量）、itsdangerous 旧 Cookie 兼容。
 - `internal/settings`：`app_setting` 读写、`enc::` 密文、Python 兼容时间格式（DB `YYYY-MM-DD HH:MM:SS.ffffff`，API `+00:00`）、`jellyfin.compat` server id、host Ed25519 key。
 - `internal/auth`：管理员/成员登录、登录设备、账号袋 Cookie、旧 Cookie、登出/撤销、Cookie 属性（`HttpOnly`、`Max-Age`、`Path=/`、`SameSite=lax`、`SESSION_COOKIE_SECURE` 时 `Secure`）。
-- `internal/httpapi`：`/api/v1/health`（含 `nonce` 的 Ed25519 proof）、`/api/v1/auth/login|logout|me`、`/api/v1/libraries` 只读路径、统一成功/错误信封、i18n 协商、安全响应头、`X-Movieclaw-Spec-Hash`。
+- `internal/httpapi`：`/api/v1/health`（含 `nonce` 的 Ed25519 proof）、`/api/v1/auth/login|logout|me`、`/api/v1/libraries` 只读路径、统一成功/错误信封、i18n 协商、安全响应头、`X-Amby-Spec-Hash`。
 - `internal/library`：`GET /api/v1/libraries` 访问矩阵与 `LibraryView` 字段/时间/统计兼容。
 - `internal/updatesign`：Ed25519 更新清单验签（Python 向量）。
 - `internal/seed`：确定性种子库生成（默认 37000 条目 / 70000 文件；固定 `.secret_key`、固定时间戳、固定 Argon2 哈希、固定 Fernet 密文；不提交二进制库）。
@@ -361,6 +361,6 @@ make fmt-check vet lint contract bench-smoke cross
 
 ### 8.1 `.github/workflows/ci.yml` 改动的动机与范围
 
-- **改动内容**：既有 `ci.yml` 的 `python` 作业在「下载 NER 模型（缓存未命中时）」步骤，原先只从 `${{ github.repository }}`（fork 为 `ymstu/MovieClaw`）下载 `NER_MODEL_TAG=torrent-ner-v3` 的模型 Release；现改为先尝试当前仓库，失败时回退到上游 `movieclaw/MovieClaw` 的同名 tag 下载。
-- **动机**：`ymstu/MovieClaw` fork 没有发布 NER 模型 Release，导致既有 Python CI 在下载模型步骤直接失败（`release not found`），ruff 与 pytest 无法执行；上游 `movieclaw/MovieClaw` 的 `torrent-ner-v3` 是现有 Python 测试夹具需要的测试数据。回退只解决 fork CI 的测试数据获取问题，不改测试内容或断言。
+- **改动内容**：既有 `ci.yml` 的 `python` 作业在「下载 NER 模型（缓存未命中时）」步骤，原先只从 `${{ github.repository }}`（fork 为 `ymstu/Amby`）下载 `NER_MODEL_TAG=torrent-ner-v3` 的模型 Release；现改为先尝试当前仓库，失败时回退到上游 `amby/Amby` 的同名 tag 下载。
+- **动机**：`ymstu/Amby` fork 没有发布 NER 模型 Release，导致既有 Python CI 在下载模型步骤直接失败（`release not found`），ruff 与 pytest 无法执行；上游 `amby/Amby` 的 `torrent-ner-v3` 是现有 Python 测试夹具需要的测试数据。回退只解决 fork CI 的测试数据获取问题，不改测试内容或断言。
 - **范围与性质**：**仅 CI，不属 server 实现**。该改动不修改任何 Go/Python 业务代码、生产逻辑、API/OpenAPI 契约、schema、配置项或数据目录；不向 Go 服务引入 NER 模型加载/推理/更新，也不改变 M0 移除 NER 的实现结论。该 CI-only 改动经主人/小O确认保留，在此文件与 PR 正文中同步说明，使 PR 范围声明与实际 diff 完全一致。

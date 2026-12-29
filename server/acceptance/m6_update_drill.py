@@ -51,10 +51,10 @@ if str(HERE) not in sys.path:
 
 import m6_ed25519  # noqa: E402
 
-REPO = "ymstu/MovieClaw"
+REPO = "ymstu/Amby"
 ALEMBIC_HEAD = "c4e8a1d7f293"
-COOKIE_NAME = "movieclaw_session"
-ARTIFACT_NAME = "movieclaw-linux-amd64.tar.gz"
+COOKIE_NAME = "amby_session"
+ARTIFACT_NAME = "amby-linux-amd64.tar.gz"
 
 
 class Checker:
@@ -85,7 +85,7 @@ class HttpSession:
         req_headers = {
             "Accept": "application/json",
             "Accept-Language": "zh-Hans",
-            "User-Agent": "movieclaw-m6-update-drill/1",
+            "User-Agent": "amby-m6-update-drill/1",
         }
         if body is not None:
             req_headers["Content-Type"] = "application/json"
@@ -164,7 +164,7 @@ def build_overlay_artifact(binary_bytes: bytes | None, script: str | None = None
         else:
             assert binary_bytes is not None
             data = binary_bytes
-        info = tarfile.TarInfo("movieclaw")
+        info = tarfile.TarInfo("amby")
         info.size = len(data)
         info.mode = 0o755
         info.mtime = 1700000000
@@ -343,10 +343,10 @@ def start_container(name: str, image: str, port: int, data_dir: Path, upstream_p
         "-e", f"UPDATE_DOWNLOAD_MIRROR=http://host.docker.internal:{upstream_port}/",
         "-e", f"UPDATE_MANIFEST_PUBKEY={pubkey_b64}",
         "-e", f"UPDATE_REPO={REPO}",
-        "-e", "MOVIECLAW_STARTUP_GRACE_SECONDS=10",
-        "-e", "MOVIECLAW_API_STARTUP_TIMEOUT_SECONDS=60",
-        "-e", "MOVIECLAW_HEALTHCHECK_INTERVAL_SECONDS=2",
-        "-e", "MOVIECLAW_HEALTHCHECK_FAILURE_THRESHOLD=30",
+        "-e", "AMBY_STARTUP_GRACE_SECONDS=10",
+        "-e", "AMBY_API_STARTUP_TIMEOUT_SECONDS=60",
+        "-e", "AMBY_HEALTHCHECK_INTERVAL_SECONDS=2",
+        "-e", "AMBY_HEALTHCHECK_FAILURE_THRESHOLD=30",
         image,
     )
 
@@ -445,9 +445,9 @@ def wait_file(path: Path, timeout: float) -> bool:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work-dir", type=Path, required=True)
-    parser.add_argument("--go-image", default="ymstu/movieclaw:v1.0.0")
+    parser.add_argument("--go-image", default="ymstu/amby:v1.0.0")
     parser.add_argument("--good-binary", type=Path, required=True,
-                        help="linux/amd64 movieclaw binary built with version 1.0.1")
+                        help="linux/amd64 amby binary built with version 1.0.1")
     parser.add_argument("--bad-binary", type=Path, default=None,
                         help="optional linux/amd64 binary that fails at startup for v1.0.2")
     parser.add_argument("--port", type=int, default=7311)
@@ -469,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     if data_dir.exists():
         shutil.rmtree(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
-    container = "movieclaw-m66-update"
+    container = "amby-m66-update"
     base_url = f"http://127.0.0.1:{args.port}"
     admin_user = "drill"
     admin_password = "drill-pass-123"
@@ -550,7 +550,7 @@ def main(argv: list[str] | None = None) -> int:
 
         updates = data_dir / "updates"
         version_dir = updates / "versions" / "v1.0.1"
-        binary_path = version_dir / "movieclaw"
+        binary_path = version_dir / "amby"
         c.check("overlay_binary_installed", binary_path.is_file() and os.access(binary_path, os.X_OK),
                 f"path={binary_path}")
         c.equal("overlay_binary_sha256",
@@ -560,7 +560,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"dir={version_dir}")
         dir_mode = container_mode(container, "/app/data/updates/versions/v1.0.1")
         manifest_mode = container_mode(container, "/app/data/updates/versions/v1.0.1/manifest.json")
-        binary_mode = container_mode(container, "/app/data/updates/versions/v1.0.1/movieclaw")
+        binary_mode = container_mode(container, "/app/data/updates/versions/v1.0.1/amby")
         c.check("overlay_dir_permissions",
                 dir_mode.isdigit() and int(dir_mode, 8) & 0o022 == 0 and int(dir_mode, 8) & 0o400 != 0,
                 f"dir_mode={dir_mode}")
@@ -573,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
         current_target = os.readlink(current_link) if current_link.is_symlink() else None
         c.equal("current_link_points_to_overlay", current_target,
                 "/app/data/updates/versions/v1.0.1")
-        backups = sorted((updates / "backup").glob("movieclaw-v1.0.0-*.db"))
+        backups = sorted((updates / "backup").glob("amby-v1.0.0-*.db"))
         c.check("baseline_backup_created", len(backups) >= 1, f"backups={[p.name for p in backups]}")
         if backups:
             sidecar_path = Path(str(backups[-1]) + ".json")
@@ -627,7 +627,7 @@ def main(argv: list[str] | None = None) -> int:
         c.check("overlay_dir_retained_after_switch", version_dir.is_dir(),
                 f"dir={version_dir}")
         c.equal("db_revision_after_switch",
-                sqlite_scalar(data_dir / "movieclaw.db", "SELECT version_num FROM alembic_version"),
+                sqlite_scalar(data_dir / "amby.db", "SELECT version_num FROM alembic_version"),
                 ALEMBIC_HEAD)
 
         # --- 4. re-apply, advance schema, restore tier ---------------------
@@ -637,9 +637,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"HTTP {status_code} body={str(applied)[:300]}")
         health, status = wait_running_state(base_url, container, session, admin_user,
                                             admin_password, "1.0.1", "overlay", args.timeout)
-        write_alembic_revision(data_dir / "movieclaw.db", "m6future0001")
+        write_alembic_revision(data_dir / "amby.db", "m6future0001")
         c.equal("simulated_migration_applied",
-                sqlite_scalar(data_dir / "movieclaw.db", "SELECT version_num FROM alembic_version"),
+                sqlite_scalar(data_dir / "amby.db", "SELECT version_num FROM alembic_version"),
                 "m6future0001")
 
         status_code, options, _ = session.json_request("GET", "/api/v1/app/update/rollback/options")
@@ -667,14 +667,14 @@ def main(argv: list[str] | None = None) -> int:
         report["restore_health"] = health
         c.equal("restore_health_version", health.get("version"), "1.0.0")
         c.equal("restore_db_revision",
-                sqlite_scalar(data_dir / "movieclaw.db", "SELECT version_num FROM alembic_version"),
+                sqlite_scalar(data_dir / "amby.db", "SELECT version_num FROM alembic_version"),
                 ALEMBIC_HEAD)
         c.check("restore_state_files_cleared",
                 not (updates / "state" / "restore-pending.json").exists()
                 and not (updates / "state" / "restore-in-progress.json").exists(),
                 f"state={sorted(p.name for p in (updates / 'state').glob('*'))}")
         migrated_archives = []
-        for path in sorted((updates / "backup").glob("movieclaw-v1.0.1-*.db")):
+        for path in sorted((updates / "backup").glob("amby-v1.0.1-*.db")):
             sidecar_path = Path(str(path) + ".json")
             if not sidecar_path.is_file():
                 continue

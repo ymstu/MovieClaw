@@ -6,8 +6,8 @@
 
 from __future__ import annotations
 
-from movieclaw_api.api.routes.playback import _chapter_marks
-from movieclaw_db.models import LibraryFile
+from amby_api.api.routes.playback import _chapter_marks
+from amby_db.models import LibraryFile
 
 
 def _file(chapters, duration_seconds: int | None) -> LibraryFile:

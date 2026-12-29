@@ -13,7 +13,7 @@ import (
 
 	"github.com/mozillazg/go-pinyin"
 
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 // pinyin_phrases.json 是 pypinyin 词组词库的精简子集（词组 → 去声调读音），

@@ -26,7 +26,7 @@
   "update": {
     "inApp": "Unter Einstellungen → Updates und Wartung mit einem Klick aktualisieren.",
     "docker": "Für diese Version muss das Docker-Image aktualisiert werden. Die Anleitung findest du unter Einstellungen → Updates und Wartung.",
-    "title": "MovieClaw {version} ist verfügbar"
+    "title": "Amby {version} ist verfügbar"
   },
   "tips": {
     "prewarmTitle": "Clips vorbereiten für flüssigere Trailer und Clips",
@@ -58,7 +58,7 @@
     "alertResolvedTitle": "Problem behoben",
     "alertResolvedDescription": "Ersetzt die ursprüngliche Benachrichtigung lautlos durch einen Hinweis auf die Behebung, sobald sich das Problem von selbst erledigt",
     "updateTitle": "Neue Version verfügbar",
-    "updateDescription": "Einmalige Benachrichtigung für jede neue Version von MovieClaw",
+    "updateDescription": "Einmalige Benachrichtigung für jede neue Version von Amby",
     "tipTitle": "Tipps",
     "tipDescription": "Einmalig benachrichtigen, wenn eine Einstellung das Erlebnis verbessern kann, etwa „Clips vorbereiten“ für Clips und TV-Trailer"
   },
@@ -140,7 +140,7 @@
     "unknown": "Unbekannter Grund"
   },
   "downloaderPaths": {
-    "title": "MovieClaw kann das Download-Verzeichnis von „{name}“ nicht sehen",
+    "title": "Amby kann das Download-Verzeichnis von „{name}“ nicht sehen",
     "body": "Die Verbindung funktioniert, aber {count, plural, one {# zugeordneter lokaler Pfad ist} other {# zugeordnete lokale Pfade sind}} nicht verfügbar. Abgeschlossene Downloads können nicht importiert werden. {detail}"
   },
   "siteSyncStopped": {
@@ -162,16 +162,16 @@
     "title": "{status, select, auth_expired {Erneut bei Cloud-Speicher „{name}“ anmelden} other {Die Schnittstelle von Cloud-Speicher „{name}“ hat sich geändert}}"
   },
   "landingGroup": {
-    "title": "MovieClaw kann das Verzeichnis {path} des Downloaders „{name}“ nicht sehen",
+    "title": "Amby kann das Verzeichnis {path} des Downloaders „{name}“ nicht sehen",
     "body": "{detail}. {count, plural, one {# abgeschlossener Download hängt} other {# abgeschlossene Downloads hängen}} in diesem Verzeichnis fest ({size, number, 0.0} GB) und {count, plural, one {betrifft} other {betreffen}} {subscriptions, plural, one {# Abo} other {# Abos}}. Der automatische Release-Wechsel ist für diese Abos pausiert, bis das Verzeichnis erreichbar ist – weitere Releases herunterzuladen würde denselben Inhalt nur wiederholen."
   },
   "landingFailed": {
     "title": "„{name}“ wurde heruntergeladen, kann aber nicht importiert werden",
-    "body": "{healthy, select, yes {„{name}“ wurde heruntergeladen. MovieClaw kann {path} sehen, aber „{root}“ fehlt darin – die Dateien wurden möglicherweise im Downloader „{downloader}“ verschoben oder umbenannt. Prüfe den Speicherort der Aufgabe im Downloader oder lösche die Aufgabe und lade sie erneut herunter.} other {„{name}“ wurde heruntergeladen, aber MovieClaw kann es unter {path} nicht finden. {detail}}}"
+    "body": "{healthy, select, yes {„{name}“ wurde heruntergeladen. Amby kann {path} sehen, aber „{root}“ fehlt darin – die Dateien wurden möglicherweise im Downloader „{downloader}“ verschoben oder umbenannt. Prüfe den Speicherort der Aufgabe im Downloader oder lösche die Aufgabe und lade sie erneut herunter.} other {„{name}“ wurde heruntergeladen, aber Amby kann es unter {path} nicht finden. {detail}}}"
   },
   "ingestFailed": {
     "title": "{count, plural, one {# Eintrag} other {# Einträge}} aus dem überwachten Ordner {path} {count, plural, one {konnte} other {konnten}} nicht importiert werden",
-    "body": "Verarbeitung fehlgeschlagen für {names}{overflow, select, yes { und weitere Einträge ({count} insgesamt)} other {}}. MovieClaw versucht es automatisch mit Verzögerung erneut. Details findest du in der Liste unter Einstellungen → Automatischer Import.",
+    "body": "Verarbeitung fehlgeschlagen für {names}{overflow, select, yes { und weitere Einträge ({count} insgesamt)} other {}}. Amby versucht es automatisch mit Verzögerung erneut. Details findest du in der Liste unter Einstellungen → Automatischer Import.",
     "names": "{count, plural, =1 {„{first}“} =2 {„{first}“, „{second}“} other {„{first}“, „{second}“, „{third}“}}"
   },
   "pluginRollback": {

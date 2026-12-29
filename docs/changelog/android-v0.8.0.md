@@ -9,7 +9,7 @@ Enjoy improved tablet layouts, offline downloads and automatic switching between
 
 The Android interface remains Chinese in this release.
 
-Full changes: [android-v0.7.0 → android-v0.8.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.7.0...android-v0.8.0).
+Full changes: [android-v0.7.0 → android-v0.8.0](https://github.com/amby/Amby/compare/android-v0.7.0...android-v0.8.0).
 
 ---
 
@@ -26,4 +26,4 @@ Full changes: [android-v0.7.0 → android-v0.8.0](https://github.com/movieclaw/M
 
 Android 界面本次仍以中文为主。
 
-完整改动：[android-v0.7.0 → android-v0.8.0](https://github.com/movieclaw/MovieClaw/compare/android-v0.7.0...android-v0.8.0)。
+完整改动：[android-v0.7.0 → android-v0.8.0](https://github.com/amby/Amby/compare/android-v0.7.0...android-v0.8.0)。

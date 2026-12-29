@@ -12,7 +12,7 @@ import {
   ChevronRightIcon,
   GearIcon,
   LogoutIcon,
-  MovieclawMark,
+  AmbyMark,
   NoticeCenter,
   signOut,
   taskActivityBadge,
@@ -25,7 +25,7 @@ import {
   useThemeState,
   useAppTranslations,
   useAppLocale,
-} from "@movieclaw/theme-sdk";
+} from "@amby/theme-sdk";
 
 
 /**
@@ -94,7 +94,7 @@ export function NetflixMyPage() {
               @{session.username}
             </p>
           </div>
-          <MovieclawMark className="nf:h-5 nf:w-auto nf:shrink-0 nf:opacity-90" aria-hidden="true" />
+          <AmbyMark className="nf:h-5 nf:w-auto nf:shrink-0 nf:opacity-90" aria-hidden="true" />
         </header>
 
         {/* 快捷入口 */}

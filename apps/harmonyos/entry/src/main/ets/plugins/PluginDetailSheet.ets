@@ -1,6 +1,6 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   AddedView,
   CallbackIssuedView,
@@ -107,7 +107,7 @@ export struct PluginDetailSheet {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -124,7 +124,7 @@ export struct PluginDetailSheet {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.pluginId.length === 0) {
       this.loading = false;
       return;
@@ -241,7 +241,7 @@ export struct PluginDetailSheet {
   }
 
   private async toggleEnabled(enabled: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.detail === null) { return; }
     this.busy = true;
     try {
@@ -270,7 +270,7 @@ export struct PluginDetailSheet {
   }
 
   private async uninstall(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: PluginDetailView | null = this.detail;
     if (api === null || detail === null) { return; }
     const official: boolean = detail.kind === 'official';
@@ -297,7 +297,7 @@ export struct PluginDetailSheet {
   }
 
   private async rollback(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: PluginDetailView | null = this.detail;
     if (api === null || detail === null) { return; }
     const previous: string = detail.package?.previous_version ?? '上一版';
@@ -317,7 +317,7 @@ export struct PluginDetailSheet {
   }
 
   private async replayDeadLetter(item: DetailDeadLetterView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     try {
       await api.appPluginsDeadLettersReplay(item.id);
@@ -329,7 +329,7 @@ export struct PluginDetailSheet {
   }
 
   private async dismissDeadLetter(item: DetailDeadLetterView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     try {
       await api.appPluginsDeadLettersDismiss(item.id);
@@ -341,7 +341,7 @@ export struct PluginDetailSheet {
   }
 
   private async rotateCallback(item: CallbackKeyView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     try {
       const issued: CallbackIssuedView = await api.appPluginsCallbacksRotate(item.id);
@@ -353,7 +353,7 @@ export struct PluginDetailSheet {
   }
 
   private async revokeCallback(item: CallbackKeyView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     const ok: boolean = await this.confirm('作废这个回调地址？', '外部平台再调进来会一律 404，需要重新换发并填到平台后台。', '作废');
     if (!ok) { return; }
@@ -389,7 +389,7 @@ export struct PluginDetailSheet {
   }
 
   private async saveSettings(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) { return; }
     const values: Record<string, JsonValue> = {};
     for (const field of this.fields) {

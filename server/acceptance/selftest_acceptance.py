@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-tests for the MovieClaw M0 acceptance assets (stdlib only).
+"""Self-tests for the Amby M0 acceptance assets (stdlib only).
 
 No external services or Python app code are required. Synthetic specs, matrices,
 HTTP stubs and temp databases exercise each guard/probe/harness.
@@ -156,7 +156,7 @@ def make_removed_manifest() -> dict:
         "source_scan": {
             "extensions": [".go"],
             "exclude_paths": ["server/acceptance"],
-            "forbidden_tokens": ["MOVIECLAW_MODELS_DIR"],
+            "forbidden_tokens": ["AMBY_MODELS_DIR"],
         },
     }
 
@@ -231,7 +231,7 @@ class ContractGuardTests(unittest.TestCase):
             manifest_path.write_text(json.dumps(make_removed_manifest()), encoding="utf-8")
             src = root / "src"
             src.mkdir()
-            (src / "main.go").write_text('const dir = "MOVIECLAW_MODELS_DIR"\n', encoding="utf-8")
+            (src / "main.go").write_text('const dir = "AMBY_MODELS_DIR"\n', encoding="utf-8")
             report = contract_guard.build_report(
                 spec_path, manifest_path, source_dir=src, expected_version="0.54.0"
             )
@@ -307,7 +307,7 @@ class AuthProbeHandler(BaseHTTPRequestHandler):
         raw = self.headers.get("Cookie") or ""
         for part in raw.split(";"):
             name, sep, value = part.strip().partition("=")
-            if sep and name == "movieclaw_session":
+            if sep and name == "amby_session":
                 return value
         return None
 
@@ -326,7 +326,7 @@ class AuthProbeHandler(BaseHTTPRequestHandler):
                 state["tokens"][token] = user
                 send_json(
                     self, 200, {"username": user},
-                    headers={"Set-Cookie": f"movieclaw_session={token}; Path=/"},
+                    headers={"Set-Cookie": f"amby_session={token}; Path=/"},
                 )
             else:
                 send_json(self, 401, {"detail": "bad credentials"})
@@ -503,7 +503,7 @@ class JellyfinProbeHandler(BaseHTTPRequestHandler):
             return
         if self.command == "GET" and path == "/System/Info/Public":
             self._send_json(200, {
-                "LocalAddress": "http://127.0.0.1:1/", "ServerName": "MovieClaw",
+                "LocalAddress": "http://127.0.0.1:1/", "ServerName": "Amby",
                 "Version": "12.1.0", "ProductName": "Jellyfin Server",
                 "OperatingSystem": "", "Id": "0" * 32, "StartupWizardCompleted": True,
             })
@@ -603,7 +603,7 @@ class DifferentialHandler(BaseHTTPRequestHandler):
         raw = self.headers.get("Cookie") or ""
         for part in raw.split(";"):
             name, sep, value = part.strip().partition("=")
-            if sep and name == "movieclaw_session":
+            if sep and name == "amby_session":
                 return self.server.state["tokens"].get(value)
         return None
 
@@ -629,7 +629,7 @@ class DifferentialHandler(BaseHTTPRequestHandler):
             }).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Set-Cookie", f"movieclaw_session={token}; Path=/")
+            self.send_header("Set-Cookie", f"amby_session={token}; Path=/")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
@@ -649,7 +649,7 @@ class DifferentialHandler(BaseHTTPRequestHandler):
             port = self.server.server_address[1]
             self._send(200, {
                 "LocalAddress": f"http://127.0.0.1:{port}/",
-                "ServerName": "MovieClaw",
+                "ServerName": "Amby",
                 "Id": "0123456789abcdef0123456789abcdef",
             })
             return
@@ -787,13 +787,13 @@ class AuthPerfHandler(BaseHTTPRequestHandler):
             raw = b"{}"
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Set-Cookie", "movieclaw_session=tok; Path=/")
+            self.send_header("Set-Cookie", "amby_session=tok; Path=/")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
             return
         cookie = self.headers.get("Cookie") or ""
-        if "movieclaw_session=tok" not in cookie:
+        if "amby_session=tok" not in cookie:
             raw = b'{"detail":"unauthorized"}'
             self.send_response(401)
             self.send_header("Content-Type", "application/json")

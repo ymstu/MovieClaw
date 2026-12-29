@@ -109,8 +109,8 @@ function runtime(overrides = {}, timers = globalThis) {
     }).outputText;
     function importModule(name) {
       if (Object.hasOwn(kits, name)) { return kits[name]; }
-      if (name === '@movieclaw/player-engine') { return load('player_engine/Index.ets'); }
-      if (name === '@movieclaw/playback') { return load('playback/Index.ets'); }
+      if (name === '@amby/player-engine') { return load('player_engine/Index.ets'); }
+      if (name === '@amby/playback') { return load('playback/Index.ets'); }
       if (name.startsWith('.')) { return load(path.resolve(path.dirname(file), `${name}.ets`)); }
       throw new Error(`Unmocked platform boundary: ${name}`);
     }
@@ -392,7 +392,7 @@ function mpvSurfaceFixture() {
   const load = runtime({
     '@kit.CoreFileKit': { fileIo: { OpenMode: {}, openSync: () => ({ fd: ++fd }),
       closeSync: (file) => closed.push(file.fd) } },
-    'libmovieclaw_mpv.so': {
+    'libamby_mpv.so': {
       createEngine: () => ++handle,
       initEngine: async (id, options, callback) => {
         assert.equal(owners.has(options.wid), false, 'native Surface already has a producer');
@@ -509,7 +509,7 @@ test('exit during Surface replacement cannot reopen a stale episode', async () =
 
 test('MPV invalidates its native handle without waiting for a blocked command tail', async () => {
   const commandGate = gate(); const teardown = gate(); let destroyed = 0;
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7, command: () => commandGate.promise, setProperty: () => commandGate.promise,
     destroyEngine: () => { destroyed++; return teardown.promise; },
   } });
@@ -521,7 +521,7 @@ test('MPV invalidates its native handle without waiting for a blocked command ta
 
 test('MPV skips a rejected optional subtitle command and still plays', async () => {
   const calls = []; const sets = []; const diagnostics = [];
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7, initEngine: async (handle, options, callback) => callback({ type: 'ready' }),
     command: async (handle, args) => { calls.push(args[0]); if (args[0] === 'sub-add') { throw new Error('subtitle'); } },
     setProperty: async (handle, name, value) => { sets.push([name, value]); },
@@ -540,7 +540,7 @@ test('MPV skips a rejected optional subtitle command and still plays', async () 
 
 test('MPV swaps live sidecar subtitles in place without reopening the stream', async () => {
   const commands = []; const sets = []; let nextId = 0; let subTracks = [];
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7, initEngine: async (handle, options, callback) => callback({ type: 'ready' }),
     command: async (handle, args) => {
       commands.push(args.join(' '));
@@ -611,7 +611,7 @@ test('MPV watchdog reports a frozen picture while the clock keeps advancing', as
   const timePosValues = [10, 12, 14, 16, 18, 20, 22];
   const voPtsValues = [10, 12, 12, 12, 12, 12, 12];
   let timePick = 0; let voPick = 0; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -648,7 +648,7 @@ test('MPV watchdog stays quiet while paused, buffering, or before playback start
   const timePosValues = [10, 14, 18, 20];
   const voPtsValues = [10, 10, 18, 20];
   let timePick = 0; let voPick = 0; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -688,7 +688,7 @@ test('MPV watchdog reads through the string format when the number format fails'
   const timePosValues = [10, 12, 14, 16, 18, 20];
   const voPtsValues = [10, 12, 12, 12, 12, 12];
   let timePick = 0; let voPick = 0; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -725,7 +725,7 @@ test('MPV watchdog self-heals a stuck paused flag when time-pos events keep flow
   const timePosValues = [10, 12, 14, 16, 18, 20];
   const voPtsValues = [10, 12, 12, 12, 12, 12];
   let timePick = 0; let voPick = 0; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -759,7 +759,7 @@ test('MPV watchdog falls back to decoded frame counts when video-out-pts is unav
   const timePosValues = [10, 12, 14, 16, 18, 20];
   const decodedValues = [100, 110, 110, 110, 110, 110];
   let timePick = 0; let decodedPick = 0; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -794,7 +794,7 @@ test('MPV watchdog falls back to decoded frame counts when video-out-pts is unav
 test('MPV trusts the host CA bundle for https playback', async () => {
   for (const caPath of ['/mock/ca.pem', '']) {
     let seen;
-    const load = runtime({ 'libmovieclaw_mpv.so': {
+    const load = runtime({ 'libamby_mpv.so': {
       createEngine: () => 7,
       initEngine: async (handle, options, callback) => { seen = options; callback({ type: 'ready' }); },
       command: async () => {},
@@ -813,7 +813,7 @@ test('MPV trusts the host CA bundle for https playback', async () => {
 
 test('DefaultEngineFactory forwards the CA bundle into MPV', async () => {
   let seen;
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { seen = options; callback({ type: 'ready' }); },
     command: async () => {},
@@ -840,7 +840,7 @@ test('MPV watchdog stays off for local files, direct URLs, and audio-only HLS', 
   for (const fixture of cases) {
     const timers = watchdogTimers(); const events = [];
     let timePos = 10; let voPts = 10; let notify = () => {};
-    const load = runtime({ 'libmovieclaw_mpv.so': {
+    const load = runtime({ 'libamby_mpv.so': {
       createEngine: () => 7,
       initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
       command: async () => {},
@@ -873,7 +873,7 @@ test('MPV watchdog stays off for local files, direct URLs, and audio-only HLS', 
 test('MPV watchdog holds off while a seek is in flight and resumes after playback restarts', async () => {
   const timers = watchdogTimers(); const events = [];
   let timePos = 10; let voPts = 10; let videoFrozen = false; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -911,7 +911,7 @@ test('MPV watchdog holds off while a seek is in flight and resumes after playbac
 test('MPV watchdog reconciles a seek whose playback-restart confirmation was dropped', async () => {
   const timers = watchdogTimers(); const events = [];
   let timePos = 10; let voPts = 10; let videoFrozen = false; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -956,7 +956,7 @@ test('MPV watchdog reconciles a seek whose playback-restart confirmation was dro
 test('MPV watchdog does not arm when release lands during the video-track probe', async () => {
   const timers = watchdogTimers(); const events = [];
   const probeGate = gate(); let notify = () => {}; let trackQueries = 0;
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -987,7 +987,7 @@ test('MPV watchdog does not arm when release lands during the video-track probe'
 test('a slow watchdog sample does not overlap the next tick', async () => {
   const timers = watchdogTimers(); const events = [];
   const parked = pending(); let reads = 0; let notify = () => {};
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7,
     initEngine: async (handle, options, callback) => { notify = callback; callback({ type: 'ready' }); },
     command: async () => {},
@@ -1018,7 +1018,7 @@ test('a slow watchdog sample does not overlap the next tick', async () => {
 test('a failed sidecar switch keeps the previous subtitle track playing', async () => {
   const commands = []; const sets = []; let subTracks = [];
   let nextId = 0; let rejectNextAdd = false;
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7, initEngine: async (handle, options, callback) => callback({ type: 'ready' }),
     command: async (handle, args) => {
       if (args[0] === 'sub-add' && rejectNextAdd) { rejectNextAdd = false; throw new Error('sub-add rejected'); }
@@ -1062,7 +1062,7 @@ test('a failed sidecar switch keeps the previous subtitle track playing', async 
 test('an opaque track table aborts a live sidecar switch without touching the old track', async () => {
   const commands = []; const sets = []; let subTracks = [];
   let nextId = 0; let failTracks = false;
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7, initEngine: async (handle, options, callback) => callback({ type: 'ready' }),
     command: async (handle, args) => {
       commands.push(args.join(' '));
@@ -1110,7 +1110,7 @@ test('an opaque track table aborts a live sidecar switch without touching the ol
 test('a failed render-state switch rolls the sidecar back to the previous track', async () => {
   const commands = []; const sets = []; let subTracks = [];
   let nextId = 0; let failNextVisibility = false;
-  const load = runtime({ 'libmovieclaw_mpv.so': {
+  const load = runtime({ 'libamby_mpv.so': {
     createEngine: () => 7, initEngine: async (handle, options, callback) => callback({ type: 'ready' }),
     command: async (handle, args) => {
       commands.push(args.join(' '));
@@ -1376,7 +1376,7 @@ for (const engine of ['avplayer', 'mpv']) {
 test('episode switch carries immutable choices through the real API report adapter', async () => {
   const load = runtime();
   const { PlaybackSessionCoordinator } = load('playback/Index.ets');
-  const { MovieClawPlaybackSession } = load('entry/src/main/ets/playback/MovieClawPlaybackSession.ets');
+  const { AmbyPlaybackSession } = load('entry/src/main/ets/playback/AmbyPlaybackSession.ets');
   const { PlayerParams } = load('entry/src/main/ets/player/PlayerParams.ets');
   const gateFirst = gate(); const bodies = []; const stops = [];
   const api = {
@@ -1384,7 +1384,7 @@ test('episode switch carries immutable choices through the real API report adapt
       bodies.push(body); return { ended_by_admin: false }; },
     playbackSessionStop: async (id) => stops.push(id),
   };
-  const port = (episode) => new MovieClawPlaybackSession(api, { session_id: `session-${episode}`, decision: { file_id: episode } },
+  const port = (episode) => new AmbyPlaybackSession(api, { session_id: `session-${episode}`, decision: { file_id: episode } },
     new PlayerParams(42, episode, 1, episode));
   const coordinator = new PlaybackSessionCoordinator();
   coordinator.bind(port(1)); coordinator.update(42000, 100000, true, 'embedded:1', 'off'); await drain();
@@ -1685,16 +1685,16 @@ test('a screen reporting only photo HDR or NONE never claims video HDR passthrou
   const load = runtime({ '@kit.ArkUI': { display: foldDisplayMock([0, 6]) } });
   const { HdrCapabilityProbe } = load('player_engine/Index.ets');
   assert.equal(HdrCapabilityProbe.hdrPassthrough, false);
-  const { MovieClawPlaybackGateway } = load('entry/src/main/ets/playback/MovieClawPlaybackGateway.ets');
-  assert.equal(MovieClawPlaybackGateway.capability('avplayer').hdr_passthrough, false);
+  const { AmbyPlaybackGateway } = load('entry/src/main/ets/playback/AmbyPlaybackGateway.ets');
+  assert.equal(AmbyPlaybackGateway.capability('avplayer').hdr_passthrough, false);
 });
 
 test('a vivid-capable screen reports passthrough without dolby vision or hevc transcode claims', async () => {
   const load = runtime({ '@kit.ArkUI': { display: foldDisplayMock([3]) } });
   const { HdrCapabilityProbe } = load('player_engine/Index.ets');
   assert.equal(HdrCapabilityProbe.hdrPassthrough, true);
-  const { MovieClawPlaybackGateway } = load('entry/src/main/ets/playback/MovieClawPlaybackGateway.ets');
-  const cap = MovieClawPlaybackGateway.capability('avplayer');
+  const { AmbyPlaybackGateway } = load('entry/src/main/ets/playback/AmbyPlaybackGateway.ets');
+  const cap = AmbyPlaybackGateway.capability('avplayer');
   assert.equal(cap.hdr_passthrough, true);
   // HDR Vivid 屏 ≠ 杜比视界解码器；HEVC 无惩罚回退（#1008）未实现前不申报。
   assert.equal(cap.dolby_vision_profiles, undefined);

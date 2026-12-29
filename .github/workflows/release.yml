@@ -2,7 +2,7 @@
 # 发版流水线（docs/design/in-app-update.md M1）
 #
 # 打 v* tag 时构建全部发版产物并发布 GitHub Release：
-#   - 应用更新产物：movieclaw-linux-{amd64,arm64}.tar.gz / manifest.json
+#   - 应用更新产物：amby-linux-{amd64,arm64}.tar.gz / manifest.json
 #     （配置签名密钥时附 manifest.json.sig）
 #   - mclaw CLI 六平台归档 + checksums.txt（goreleaser 构建）
 #   客户端全部独立发版，不在这里：Android / Android TV 见 android-release.yml，
@@ -100,7 +100,7 @@ jobs:
             # 上创建 tag；tag 推送事件里 tag 已存在，此参数被忽略
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --draft \
-              --title "MovieClaw Server ${RELEASE_TAG#v}" "${NOTES_ARGS[@]}" $PRERELEASE_FLAG
+              --title "Amby Server ${RELEASE_TAG#v}" "${NOTES_ARGS[@]}" $PRERELEASE_FLAG
           else
             # 已存在的 draft 通常是上一轮失败留下的，它还锁着那一轮的
             # target_commitish——转正时 tag 会创建在那个旧提交上，与本轮真正
@@ -119,8 +119,8 @@ jobs:
             fi
           fi
           assets=(
-            dist/release/movieclaw-linux-amd64.tar.gz
-            dist/release/movieclaw-linux-arm64.tar.gz
+            dist/release/amby-linux-amd64.tar.gz
+            dist/release/amby-linux-arm64.tar.gz
             dist/release/manifest.json
           )
           [ -f dist/release/manifest.json.sig ] && assets+=(dist/release/manifest.json.sig)
@@ -248,7 +248,7 @@ jobs:
         run: |
           assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --json assets --jq '.assets[].name')"
-          required="movieclaw-linux-amd64.tar.gz movieclaw-linux-arm64.tar.gz manifest.json release.json
+          required="amby-linux-amd64.tar.gz amby-linux-arm64.tar.gz manifest.json release.json
             mclaw_cli_linux_amd64.tar.gz mclaw_cli_linux_arm64.tar.gz
             mclaw_cli_darwin_amd64.tar.gz mclaw_cli_darwin_arm64.tar.gz
             mclaw_cli_windows_amd64.zip mclaw_cli_windows_arm64.zip

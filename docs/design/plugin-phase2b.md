@@ -9,12 +9,12 @@
 
 | 事实 | 位置 | 影响 |
 |---|---|---|
-| 内核早已实现 `waterfall` / `bail` 分发，但业务代码里一个都没用 | `movieclaw_kernel/events.py:345/443` | 钩子只差「业务侧拿到总线」和冻结载荷 |
-| 业务模块拿不到内核总线；已有的做法是插件启动时把注册表绑到模块级（`bind_registry`） | `movieclaw_scheduler/registry.py`、`services/jobs.py` | 钩子同样绑定；没绑（CLI、单测）时直接走默认实现 |
+| 内核早已实现 `waterfall` / `bail` 分发，但业务代码里一个都没用 | `amby_kernel/events.py:345/443` | 钩子只差「业务侧拿到总线」和冻结载荷 |
+| 业务模块拿不到内核总线；已有的做法是插件启动时把注册表绑到模块级（`bind_registry`） | `amby_scheduler/registry.py`、`services/jobs.py` | 钩子同样绑定；没绑（CLI、单测）时直接走默认实现 |
 | 订阅链路的公共流水线是 `evaluate_and_dispatch`：身份 → 规则 → 排序 → 智能决策 → 投递；主动搜索、被动匹配、智能到期都走它；死种换源走一条平行的小流水线 | `services/subscription/matching.py:732`、`replacement.py` | 钩子挂在公共流水线上，换源路径同步挂，避免「主流程能拦、换源不拦」 |
 | 规则淘汰后的拒绝会写订阅动态（去重、标在工单上） | `matching.py:_log_rejection` | 插件只返回「淘汰哪些、原因」，记录由核心统一做 |
 | 选下载器只在 `submit_torrent` 里按「显式指定 / 默认」二选一；投递预览重复了一遍 | `torrent_submit.py:224`、`dispatch.py:710` | 钩子要同时挂在两处，否则预览与实投不一致；显式指定的下载器（智能订阅的冻结意图、手动选择）不许被改 |
-| 站点 YAML 的 `custom_class` 可以导入任意模块，没有白名单、没有基类校验；用户数据目录里的一个 YAML 就能执行任意代码 | `movieclaw_tracker/registry.py:97` | 二 B 收口：只认内置站点类与插件注册的站点类 |
+| 站点 YAML 的 `custom_class` 可以导入任意模块，没有白名单、没有基类校验；用户数据目录里的一个 YAML 就能执行任意代码 | `amby_tracker/registry.py:97` | 二 B 收口：只认内置站点类与插件注册的站点类 |
 | 下载器类型、站点认证方式在库里按枚举**成员名**存（`QBITTORRENT`），OpenAPI 里是封闭枚举 | `models/downloader_client.py`、`site_credential.py` | 改成开放注册表需要数据迁移和客户端兼容，二 B 只做站点，其余写清迁移路径后放到后面 |
 | 没有通用的实体扩展字段；设置存储是整份覆盖、注册在导入期 | `settings/store.py` | 插件数据用一张新表承载（含挂在实体上的扩展字段） |
 | 系统通知只有 warning / error 两级，前端按 `source` 推导跳转 | `services/system_notice.py`、`apps/web/lib/api/notices.ts` | 插件健康复用通知（降级 = warning），健康状态同时进诊断 |
@@ -22,7 +22,7 @@
 
 ## 1. 钩子底座（PR B1）
 
-- `movieclaw_api/hooks.py`：钩子契约与冻结载荷集中定义；`bind_bus(bus)` 由内核插件 `core.registries` 在启动时绑定。
+- `amby_api/hooks.py`：钩子契约与冻结载荷集中定义；`bind_bus(bus)` 由内核插件 `core.registries` 在启动时绑定。
 - `await hooks.waterfall(EVENT, payload, terminal=...)` / `await hooks.bail(EVENT, payload)`：**没有监听器时直接调默认实现
   （或返回 None），零额外开销**；有监听器时交给内核总线（隔离、超时、熔断、单条链总时限都由内核负责）。
 - 规则（写进每个钩子的文档）：钩子里不许有副作用；返回值不合法（类型不对、排序不是原集合的重排、选了不存在的下载器）
@@ -73,7 +73,7 @@
 
 ## 6. 站点提供方与数据包（PR B5）
 
-- `SITE_CLASSES` 注册表（实验级）：内置站点类（NexusPHP 框架、M-Team、SunnyPT、OurBits、TTG）以 `movieclaw.<名字>`
+- `SITE_CLASSES` 注册表（实验级）：内置站点类（NexusPHP 框架、M-Team、SunnyPT、OurBits、TTG）以 `amby.<名字>`
   贡献；插件可以贡献自己的站点类（插件 id 前缀）。
 - YAML 的 `custom_class` **只认注册表里的名字**（同时兼容现有四个内置的完整导入路径写法，映射到注册名）；任意导入路径
   一律拒绝并告警，堵上「数据文件执行代码」。

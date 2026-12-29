@@ -11,11 +11,11 @@ from __future__ import annotations
 import pytest
 from sqlmodel import SQLModel, select
 
-from movieclaw_api.services.enrich_backfill import reenrich_stale_torrents
-from movieclaw_db.engine import dispose_db, init_db
-from movieclaw_db.models.site_torrent import SiteTorrent, TorrentSource
-from movieclaw_db.repositories.torrent_repo import TorrentObservation, TorrentRepository
-from movieclaw_enrich import ENRICH_VERSION, TorrentAttrs, enrich
+from amby_api.services.enrich_backfill import reenrich_stale_torrents
+from amby_db.engine import dispose_db, init_db
+from amby_db.models.site_torrent import SiteTorrent, TorrentSource
+from amby_db.repositories.torrent_repo import TorrentObservation, TorrentRepository
+from amby_enrich import ENRICH_VERSION, TorrentAttrs, enrich
 
 
 @pytest.fixture
@@ -114,7 +114,7 @@ async def test_backfill_offloads_enrich_to_worker_thread(db, monkeypatch):
     在事件循环里跑会长时间卡住健康检查（重算已改为启动后的后台任务）。"""
     import threading
 
-    import movieclaw_api.services.enrich_backfill as backfill
+    import amby_api.services.enrich_backfill as backfill
 
     caller_thread = threading.get_ident()
     worker_threads: list[int] = []

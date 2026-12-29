@@ -11,15 +11,15 @@ from tests.api.test_subscription_pipeline import (
     db,  # noqa: F401
 )
 
-from movieclaw_api.exceptions import AppException
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.services.subscription.smart_profiles import save_profile
-from movieclaw_api.services.subscription.smart_scheduler import run_due
-from movieclaw_api.services.subscription.smart_selection import change_wait
-from movieclaw_db.models import SiteTorrent, SmartProfile, Subscription, SubscriptionDownloadAttempt
-from movieclaw_db.models.base import utcnow
-from movieclaw_matcher.smart import SmartPreferences
-from movieclaw_media.models import MediaKind
+from amby_api.exceptions import AppException
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.services.subscription.smart_profiles import save_profile
+from amby_api.services.subscription.smart_scheduler import run_due
+from amby_api.services.subscription.smart_selection import change_wait
+from amby_db.models import SiteTorrent, SmartProfile, Subscription, SubscriptionDownloadAttempt
+from amby_db.models.base import utcnow
+from amby_matcher.smart import SmartPreferences
+from amby_media.models import MediaKind
 
 
 async def smart_sub(session, **preferences):
@@ -72,7 +72,7 @@ async def test_subscriptions_follow_own_kind_profile_and_create_is_idempotent(db
 
 async def test_wait_survives_index_cleanup_and_new_session_then_timer_dispatches(db, monkeypatch):
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session)
         torrent = await resource(session)
@@ -219,10 +219,10 @@ async def test_same_name_pack_with_far_fewer_episodes_never_enters_smart_pool(db
 async def test_switching_profile_to_no_wait_dispatches_waiting_episode(db, monkeypatch):
     """复现 NAS《Doctor X》E4：剧集设置 6 小时、只有 1080p 候选时在等；把剧集设置改成
     不等待后，已有订阅立即跟随，下一轮到期扫描就投递，并留下调整动态与决策输入。"""
-    from movieclaw_db.models import ActivityType, SmartDecisionRecord, SubscriptionActivity
+    from amby_db.models import ActivityType, SmartDecisionRecord, SubscriptionActivity
 
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session, wait_seconds=21600)
         torrent = await resource(session)  # 1080p，不满足默认 2160p 目标
@@ -260,7 +260,7 @@ async def test_switching_profile_to_no_wait_dispatches_waiting_episode(db, monke
 
 async def test_manual_extension_survives_profile_switch(db, monkeypatch):
     clock = utcnow()
-    monkeypatch.setattr("movieclaw_api.services.subscription.smart_selection.utcnow", lambda: clock)
+    monkeypatch.setattr("amby_api.services.subscription.smart_selection.utcnow", lambda: clock)
     async with db.session() as session:
         sub = await smart_sub(session, wait_seconds=7200)
         torrent = await resource(session)

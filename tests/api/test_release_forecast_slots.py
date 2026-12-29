@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
-from movieclaw_api.services.subscription import (
+from amby_api.services.subscription import (
     evaluate_release_forecasts,
     forecast_probe_times_by_site,
     refresh_release_forecasts,
 )
-from movieclaw_api.services.subscription import release_forecast as rf
-from movieclaw_db.models import SiteTorrent, TorrentSource, WantedItem, utcnow
+from amby_api.services.subscription import release_forecast as rf
+from amby_db.models import SiteTorrent, TorrentSource, WantedItem, utcnow
 
 from .test_subscription_release_forecast import _seed_target, db  # noqa: F401
 

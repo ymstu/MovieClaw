@@ -6,8 +6,8 @@ import os
 from collections import Counter
 from pathlib import Path
 
-from movieclaw_api.services.drives import sidecars
-from movieclaw_api.services.drives.sidecars import sidecar_files
+from amby_api.services.drives import sidecars
+from amby_api.services.drives.sidecars import sidecar_files
 
 
 def _tree(root: Path, names: list[str]) -> None:

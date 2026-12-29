@@ -13,20 +13,20 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.api.routes.collections as routes_mod
-from movieclaw_api.api.routes.collections import _views
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.access import ContentLimit
-from movieclaw_api.services.library.collections import (
+import amby_api.api.routes.collections as routes_mod
+from amby_api.api.routes.collections import _views
+from amby_api.core.config import get_settings
+from amby_api.services.library.access import ContentLimit
+from amby_api.services.library.collections import (
     cached_membership,
     count_members,
     ensure_builtin_collections,
     is_content_collection,
     refresh_collection_cache,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     Collection,
     FileSource,
     FileState,
@@ -36,7 +36,7 @@ from movieclaw_db.models import (
     MediaMetadata,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 SERIES = "tmdb:1241"
 

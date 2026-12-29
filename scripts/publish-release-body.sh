@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tag="${1:?需要 Release tag}"
-repo="${GITHUB_REPOSITORY:-movieclaw/MovieClaw}"
+repo="${GITHUB_REPOSITORY:-amby/Amby}"
 file="docs/changelog/$tag.md"
 if [ ! -f "$file" ]; then
   echo "没有 $file，正文保持不变"

@@ -1,8 +1,8 @@
 """真实 HTTP/WS → Windows 转码器（NVENC）→ 回传 → 客户端解码。
 
 起一个隔离的 NAS（临时数据库、本机硬件入口屏蔽，强制走远程协议），再起一个真的
-``python -m movieclaw_transcoder``：走设备授权配对、握手、派单、渐进式回传、seek 重启、暂停与停止。
-需要 NVIDIA 显卡与 jellyfin-ffmpeg（``MOVIECLAW_TEST_FFMPEG`` 指到 ffmpeg 可执行文件，
+``python -m amby_transcoder``：走设备授权配对、握手、派单、渐进式回传、seek 重启、暂停与停止。
+需要 NVIDIA 显卡与 jellyfin-ffmpeg（``AMBY_TEST_FFMPEG`` 指到 ffmpeg 可执行文件，
 或在 PATH 里），没有就整个文件跳过；CI 没有显卡，不跑。本机跑：
 ``pytest -m integration tests/playback/test_windows_transcoder_e2e.py``。
 """

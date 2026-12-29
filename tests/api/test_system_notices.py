@@ -16,10 +16,10 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-import movieclaw_api.services.downloader_config as downloader_service
-from movieclaw_api.core.config import get_settings
-from movieclaw_downloader import DownloaderConnectError, DownloaderInfo
-from movieclaw_downloader.models import DownloaderConfig
+import amby_api.services.downloader_config as downloader_service
+from amby_api.core.config import get_settings
+from amby_downloader import DownloaderConnectError, DownloaderInfo
+from amby_downloader.models import DownloaderConfig
 
 _UNREACHABLE_MARK = "unreachable"
 
@@ -47,9 +47,9 @@ def client(tmp_path, monkeypatch):
     get_settings.cache_clear()
     monkeypatch.setattr(downloader_service, "create_downloader", _FakeDownloader)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")

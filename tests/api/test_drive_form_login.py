@@ -21,10 +21,10 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, SecretStr
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events
-from movieclaw_sdk import drives as dv
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events
+from amby_sdk import drives as dv
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 SECRET = "sk-very-secret-value"
@@ -34,8 +34,8 @@ import itertools
 
 from pydantic import BaseModel, Field, SecretStr
 
-from movieclaw_sdk import plugin
-from movieclaw_sdk.drives import (
+from amby_sdk import plugin
+from amby_sdk.drives import (
     DRIVE_BACKENDS,
     AccountInfo,
     AuthExpired,
@@ -100,15 +100,15 @@ async def apply(ctx) -> None:
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch):
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.services.drives import gateway
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.services.drives import gateway
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'drives.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     gateway.reset_state()
     get_settings.cache_clear()
@@ -129,7 +129,7 @@ def client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -144,8 +144,8 @@ def client(request, tmp_path, monkeypatch):
 
 
 def _credentials(client: TestClient, account_id: int) -> dict[str, str]:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.drive_account_repo import DriveAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.drive_account_repo import DriveAccountRepository
 
     async def load():
         async with get_database().session() as session:
@@ -156,8 +156,8 @@ def _credentials(client: TestClient, account_id: int) -> dict[str, str]:
 
 
 def _set_credentials(client: TestClient, account_id: int, creds: dict[str, str]) -> None:
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.repositories.drive_account_repo import DriveAccountRepository
+    from amby_db.engine import get_database
+    from amby_db.repositories.drive_account_repo import DriveAccountRepository
 
     async def save():
         async with get_database().session() as session:
@@ -292,7 +292,7 @@ def test_form_schema_survives_the_process_boundary() -> None:
 
 
 def test_unrenderable_form_does_not_break_the_backend_list() -> None:
-    from movieclaw_api.api.routes.drives import _backend_view
+    from amby_api.api.routes.drives import _backend_view
 
     class Backend(dv.DriveBackend):
         type = "bad"

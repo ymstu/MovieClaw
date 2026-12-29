@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from movieclaw_events import new_ulid
+from amby_events import new_ulid
 
 _B32 = set("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
 

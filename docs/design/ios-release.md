@@ -3,7 +3,7 @@
 > 2026-09-28 开发者账号开通后整理。首发路线：TestFlight 内部测试 → TestFlight 对外公开链接 → App Store。
 > 首版只上 iPhone，2026-10-15 起同一个包也支持 iPad（[ipad.md](ipad.md)）；只有一个发行版本，所有用户功能相同。资源站点 / 下载器 / 自动入库 / 订阅规则这类服务器配置在网页端管理（与 Android 版一致）。
 > **要亲手做的事按顺序列在 [ios-release-checklist.md](ios-release-checklist.md)（含新机器搭环境）。**
-> 相关：App 设计 [ios-app.md](ios-app.md)，Mac 转码器的签名公证见 `macos/MovieClawTranscoder/README.md`。
+> 相关：App 设计 [ios-app.md](ios-app.md)，Mac 转码器的签名公证见 `macos/AmbyTranscoder/README.md`。
 
 ## 1. 只有一个发行版本
 
@@ -32,12 +32,12 @@ App 里不提供「资源与下载」这组服务器配置（订阅规则、资�
    放到 `~/.appstoreconnect/private_keys/AuthKey_<密钥 ID>.p8`，记下密钥 ID 与 Issuer ID。
    同一把密钥也用于 Mac 转码器的公证。**不要提交进仓库、不要贴进聊天或日志。**
 4. **建 App 记录**：App Store Connect → App → 新建 App
-   - 平台 iOS，名称 MovieClaw（被占用就换，例如「MovieClaw 影音」），主要语言简体中文；
-   - 套装 ID 选 `io.movieclaw.app`（没有就先在 developer.apple.com → Identifiers 注册，或让
-     Xcode 自动签名首次导出时自动注册）；SKU 随意（如 `movieclaw-ios`）。
+   - 平台 iOS，名称 Amby（被占用就换，例如「Amby 影音」），主要语言简体中文；
+   - 套装 ID 选 `io.amby.app`（没有就先在 developer.apple.com → Identifiers 注册，或让
+     Xcode 自动签名首次导出时自动注册）；SKU 随意（如 `amby-ios`）。
 5. **App 信息**：
-   - 隐私政策网址：`https://github.com/movieclaw/movieclaw/blob/main/docs/privacy-policy.md`；
-   - 技术支持网址：`https://github.com/movieclaw/movieclaw/issues`；
+   - 隐私政策网址：`https://github.com/amby/amby/blob/main/docs/privacy-policy.md`；
+   - 技术支持网址：`https://github.com/amby/amby/issues`；
    - 类别：娱乐（或摄影与录像）；价格：免费；
    - App 隐私问卷：**不收集任何数据**（数据都在用户自己的服务器上，见隐私政策）；
    - 年龄分级：内容来自用户自己的服务器，按问卷如实填写（「不受限制的网络访问」选是）。
@@ -76,13 +76,13 @@ scripts/release.sh --tv --upload            # Apple TV 版：同一条 App 记�
 
 iPhone 版单独发 `ios-vX.Y.Z` GitHub Release（tag 等于 `MARKETING_VERSION`）：apple-release.yml 的
 `ios-ipa` 作业在 macOS runner 上跑 `apps/apple/scripts/build-unsigned-ipa.sh`，把
-`MovieClaw-iOS-unsigned.ipa` 附上（v0.37.0 及更早随服务器 Release 发）。Apple TV 版不出侧载包，只走
+`Amby-iOS-unsigned.ipa` 附上（v0.37.0 及更早随服务器 Release 发）。Apple TV 版不出侧载包，只走
 TestFlight，它的 `tvos-vX.Y.Z` Release 只放更新说明。给不走 App Store /
 TestFlight 的用户：用 AltStore / SideStore / Sideloadly 以自己的 Apple ID 重签安装——免费 Apple ID
 签的包 7 天过期（AltStore / SideStore 可后台自动续签），付费开发者账号 1 年。
 
 - 与商店版**同一份代码、同一个发行版本**（§1），只是不签名；不需要任何签名密钥，fork 仓库也能产出。
-- 打包时去掉通知扩展（`MovieClawNotificationService`）和推送、App Group 的 entitlements，免费
+- 打包时去掉通知扩展（`AmbyNotificationService`）和推送、App Group 的 entitlements，免费
   Apple ID 也能签（只占 1 个 App ID）。代价是侧载版**收不到推送**：免费 Apple ID 本来就没有推送能力，
   官方推送中继也只推商店版的 Bundle ID。App 发现自己没带通知扩展时不请求通知权限、不登记推送。
 - 文件名固定；最新版到 GitHub Releases 里最新的 `ios-vX.Y.Z` 下载（`releases/latest` 是服务器版本，里面没有 IPA）。
@@ -97,11 +97,11 @@ TestFlight 的用户：用 AltStore / SideStore / Sideloadly 以自己的 Apple 
 对外 TestFlight 首个构建要过一次 Beta 审核，上架要过正式审核，两者都要：
 
 - **演示服务器与账号**：App 离开服务器无法使用，审核员必须能登录**并把每个功能真的用一遍**。
-  用演示站 `https://demo.movieclaw.io`（`feat/demo` 分支，部署见该分支的 `demo/README.md`）：
+  用演示站 `https://demo.amby.io`（`feat/demo` 分支，部署见该分支的 `demo/README.md`）：
   演示服务器与真实服务器完全一样，几乎所有功能都可操作；下载源、下载器和导入规则预先配置，配置固定，只下载开放授权的影片。
   媒体库只有开放授权的影片，另有一个只收开放授权影片的演示资源站和一个模拟下载器，搜索、下载、
   订阅、刷流、自动入库都能端到端跑通，不产生任何真实的 P2P 流量。
-  审核员使用「Beta 版 App 审核信息」中的**审核账号**（完整管理员权限）登录演示服务器 `demo.movieclaw.io`，用户名密码填在
+  审核员使用「Beta 版 App 审核信息」中的**审核账号**（完整管理员权限）登录演示服务器 `demo.amby.io`，用户名密码填在
   「Beta 版 App 审核信息 → 登录信息」和「App 审核信息 → 登录信息」，不写进备注。提审前用审核账号在 iPhone 和 iPad 上各按 `demo/README.md`
   「App Store 审核」的清单走一遍；审核期间停掉演示站的每日还原，AI 助手接好真实模型。
 - **审核备注模板**（「App 审核信息 → 备注」，TestFlight 是「测试信息 → Beta 版 App 审核信息 → 备注」；
@@ -113,7 +113,7 @@ TestFlight 的用户：用 AltStore / SideStore / Sideloadly 以自己的 Apple 
   「测试内容」（What to Test）里，只写那一端真有的功能：
 
 ```text
-MovieClaw is the client for MovieClaw, a self-hosted media server that people install on their own hardware, such as a NAS. Source code: https://github.com/movieclaw/MovieClaw. One App Store record covers iPhone, iPad, Apple TV and Mac. The interface is in Simplified Chinese; English translations of labels are in parentheses.
+Amby is the client for Amby, a self-hosted media server that people install on their own hardware, such as a NAS. Source code: https://github.com/amby/Amby. One App Store record covers iPhone, iPad, Apple TV and Mac. The interface is in Simplified Chinese; English translations of labels are in parentheses.
 
 PREVIOUS REVIEWS (5.6)
 We are sorry. Our Mac test notes mentioned an AI assistant and subscriptions that the Mac app does not have. This was our mistake, never an attempt to hide anything; nothing in the apps is hidden or remotely switched. Reviewers have full administrator access.
@@ -122,7 +122,7 @@ CONTENT AND RESPONSIBILITY
 We do not provide, host or sell any movies, TV shows or torrent files. Like Prowlarr, the server software only includes integration rules for talking to sites, with no content, no accounts and no active source; users add sites they are members of with their own accounts and are responsible for what they download. The apps only talk to the user's own server: they stream video from it, transfer no media or torrent files to the device, and contain no peer-to-peer code.
 
 SIGN IN (all platforms)
-Choose "连接服务器" (Connect to server), enter https://demo.movieclaw.io, choose "连接" (Connect), then sign in with the account in Beta App Review Information (full administrator access).
+Choose "连接服务器" (Connect to server), enter https://demo.amby.io, choose "连接" (Connect), then sign in with the account in Beta App Review Information (full administrator access).
 
 DEMO SERVER
 The demo server is identical to a real server; almost all features work. The library and demo resource site hold only CC-licensed Blender films (Elephants Dream, Charge and Wing It! are not in the library yet). A demo download client simulates transfers; no peer-to-peer traffic happens. Seeding figures and household playback in Activity are simulated.
@@ -134,8 +134,8 @@ On iPad, tabs are in a sidebar (along the top in portrait): "媒体库" (Library
 3. Subscribe: search "Charge", open it under "影视" (Titles), "订阅追踪" (Subscribe), "确认订阅" (Confirm). Within minutes it is downloaded and shows as completed in "订阅" (Subscriptions).
 4. Seeding: "活动" (Activity) → "刷流做种" (Seeding).
 5. AI assistant: "我的" (Me) → "新会话" (New session). Before the first message the app explains that messages and looked-up library data go from the user's server to the AI provider its owner configured, and asks for consent.
-6. "我的 → 服务器设置" (Me → Server settings): members, devices, notifications, playback. One-time setup is in the web console: sign in at https://demo.movieclaw.io in Safari with the review account. Download sources, download clients and import rules are pre-configured and fixed to download only openly licensed films.
-7. Accounts: no public sign-up; the server owner creates and deletes accounts in Server settings → "成员" (Members). Optional MovieClaw Cloud (Server settings → MovieClaw Cloud) creates an account on our website; that page links to "管理或删除 MovieClaw 账号" (Manage or delete account).
+6. "我的 → 服务器设置" (Me → Server settings): members, devices, notifications, playback. One-time setup is in the web console: sign in at https://demo.amby.io in Safari with the review account. Download sources, download clients and import rules are pre-configured and fixed to download only openly licensed films.
+7. Accounts: no public sign-up; the server owner creates and deletes accounts in Server settings → "成员" (Members). Optional Amby Cloud (Server settings → Amby Cloud) creates an account on our website; that page links to "管理或删除 Amby 账号" (Manage or delete account).
 
 APPLE TV AND MAC
 These apps are for watching: browse and search the library, play, mark watched, add favourites. They have no resource search, downloads, subscriptions, seeding, AI assistant or settings, and contain no screens for them; the server is managed from iPhone, iPad or the web console. Apple TV sidebar: "搜索" (Search), "首页" (Home). Mac sidebar: "搜索" (Search), "首页" (Home), "我的收藏" (Favorites) and each library.
@@ -148,15 +148,15 @@ Arbitrary loads: home servers often use plain HTTP on the LAN. Background audio 
   以后被别的条款拒，照这个结构写：先说明原因，再说改了什么、去哪里看。
 
 ```text
-Hello, and thank you for reviewing MovieClaw.
+Hello, and thank you for reviewing Amby.
 
-We are sorry for the confusion in the previous review. It was a mistake on our side, not an attempt to hide anything. Please sign in to https://demo.movieclaw.io with the account in Beta App Review Information (full administrator access). The demo server is identical to a real server; almost all features are usable.
+We are sorry for the confusion in the previous review. It was a mistake on our side, not an attempt to hide anything. Please sign in to https://demo.amby.io with the account in Beta App Review Information (full administrator access). The demo server is identical to a real server; almost all features are usable.
 
 We never intended to conceal any functionality from App Review. The app has no hidden, dormant or remotely enabled features and does not detect reviewers; every user gets the same build and the same features.
 
 To correct our mistake, we now provide a dedicated review account with full administrator access (see Beta App Review Information) on a demo server where search, download, subscription, seeding and the AI assistant all work end to end, and the review notes walk through each feature step by step.
 
-We do not provide, host or sell any content. MovieClaw is software that users run on their own hardware. Like Prowlarr, it only includes integration rules for talking to sites, with no content, no accounts and no active source; a site is used only after users add one they are a member of with their own account. The demo server contains only Creative Commons Blender films, and its downloads are simulated without any peer-to-peer traffic. Download sources, download clients and import rules are pre-configured; the configuration is fixed to download only openly licensed films.
+We do not provide, host or sell any content. Amby is software that users run on their own hardware. Like Prowlarr, it only includes integration rules for talking to sites, with no content, no accounts and no active source; a site is used only after users add one they are a member of with their own account. The demo server contains only Creative Commons Blender films, and its downloads are simulated without any peer-to-peer traffic. Download sources, download clients and import rules are pre-configured; the configuration is fixed to download only openly licensed films.
 
 If anything is unclear, we would be glad to explain on a call.
 ```
@@ -205,17 +205,17 @@ If anything is unclear, we would be glad to explain on a call.
 - **年龄分级与隐私标签**：
   - 年龄分级：App 播放与显示的内容来自用户自己的服务器，开发者无法控制，问卷里涉及「不受限内容」
     的项如实勾选；
-  - 隐私标签与隐私政策一致：App 本身不收集数据；连接 MovieClaw Cloud 后推送会经官方中继，
+  - 隐私标签与隐私政策一致：App 本身不收集数据；连接 Amby Cloud 后推送会经官方中继，
     相关项按实际勾选。
 - **出口合规**：Info.plist 已声明 `ITSAppUsesNonExemptEncryption = NO`，上传不再追问。
 
 ## 5. 已知风险与首次上传要核对的
 
-- **隐私清单**：App（`MovieClaw/PrivacyInfo.xcprivacy`）与引擎框架（`AetherCore/PrivacyInfo.xcprivacy`）
+- **隐私清单**：App（`Amby/PrivacyInfo.xcprivacy`）与引擎框架（`AetherCore/PrivacyInfo.xcprivacy`）
   已声明用到的「需声明原因的 API」（偏好设置、系统运行时长、磁盘空间、文件时间戳）。
   FFmpeg 的 `AetherLib*` 二进制框架不带清单；若上传后收到 ITMS-91053 邮件点名缺少某类声明，
   按邮件补到对应清单里。新增代码用到这几类 API 时同步更新清单。
-- **开源许可**：「我的 → 关于 MovieClaw」列出随包分发的组件、许可与源码地址，全文随包
+- **开源许可**：「我的 → 关于 Amby」列出随包分发的组件、许可与源码地址，全文随包
   （`apps/apple/Shared/Resources/Licenses/`，iPhone 与 Apple TV 共用）。升级 AetherEngine / FFmpegBuild / Nuke 等依赖时同步核对。
   AetherEngine 是 LGPL-3.0 且带 App Store 例外；FFmpeg 为 LGPL-2.1（未启用 GPL 组件），
   以动态框架随包，满足可替换要求。
@@ -241,4 +241,4 @@ If anything is unclear, we would be glad to explain on a call.
 与 iOS 共用同一个开发者账号，但证书不同：需要在 developer.apple.com → Certificates 新建
 **Developer ID Application** 证书（只有账号持有人能建），导出成 `.p12` 后按
 `.github/workflows/apple-release.yml` transcoder 作业的注释配置仓库密钥；公证复用 §2 的 API 密钥。
-配好后每次转码器发版（`transcoder-vX.Y.Z`）的 `MovieClawTranscoder-macos-arm64.zip` 自动签名、公证、钉票据，用户双击即可打开。
+配好后每次转码器发版（`transcoder-vX.Y.Z`）的 `AmbyTranscoder-macos-arm64.zip` 自动签名、公证、钉票据，用户双击即可打开。

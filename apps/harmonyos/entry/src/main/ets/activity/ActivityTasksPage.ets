@@ -4,7 +4,7 @@ import { Formatters } from '../common/Formatters';
 import { AppModel } from '../common/AppModel';
 import { AppFooter } from '../common/AppFooter';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { DownloadTaskView, JobProgressView, JobView } from '../api/Models';
 import { DownloadGroup, DownloadTasks, LifecycleStep } from './ActivityFormat';
 
@@ -68,14 +68,14 @@ export struct ActivityTasksPage {
   /** 作业列表的惰加载数据源（load() 里更新内容） */
   private activeData: JobListDataSource = new JobListDataSource();
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -209,7 +209,7 @@ export struct ActivityTasksPage {
 
   /** 换种（同 iOS `replace`）：只对能做换种、且知道下载器的任务给入口 */
   private async replaceTask(task: DownloadTaskView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const downloaderId: number | null = task.downloader_id ?? null;
     if (api === null || downloaderId === null || this.acting.length > 0) {
       return;
@@ -250,7 +250,7 @@ export struct ActivityTasksPage {
   }
 
   private async deleteTask(task: DownloadTaskView, deleteFiles: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const downloaderId: number | null = task.downloader_id ?? null;
     if (api === null || downloaderId === null || this.acting.length > 0) {
       return;
@@ -331,7 +331,7 @@ export struct ActivityTasksPage {
   }
 
   private async cancel(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }
@@ -348,7 +348,7 @@ export struct ActivityTasksPage {
   }
 
   private async retry(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }
@@ -365,7 +365,7 @@ export struct ActivityTasksPage {
   }
 
   private async undismiss(job: JobView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.acting.length > 0) {
       return;
     }

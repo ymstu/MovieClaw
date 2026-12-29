@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
+	"github.com/amby/amby/server/contracts"
 )
 
 // DB wraps the SQLite handle with resolved configuration.

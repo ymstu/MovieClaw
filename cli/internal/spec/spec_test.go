@@ -24,7 +24,7 @@ func TestHashMatchesPythonExporter(t *testing.T) {
 
 	python := findPython(t)
 	cmd := exec.Command(python, "-c",
-		"import json,sys;from movieclaw_api.export_openapi import spec_hash;"+
+		"import json,sys;from amby_api.export_openapi import spec_hash;"+
 			"print(spec_hash(json.load(open(sys.argv[1]))))",
 		"data/spec.json")
 	cmd.Dir = "."

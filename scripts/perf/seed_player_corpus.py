@@ -8,7 +8,7 @@ MKV 容器、HEVC、AC3/DTS、内封 ASS 与字体、长 GOP、开放 GOP、可�
 用法::
 
     python scripts/perf/seed_player_corpus.py --out ./corpus
-    # 然后把 ./corpus 作为媒体库根目录加进 movieclaw，扫描后逐个点开
+    # 然后把 ./corpus 作为媒体库根目录加进 amby，扫描后逐个点开
 
 每个样本的文件名就说明了它在验什么，播不了的那个名字直接指向对应的陷阱。
 """
@@ -157,7 +157,7 @@ def main() -> int:
     print(f"已生成 {len(made)} 个样本到 {out.resolve()}：\n")
     for name, why in made:
         print(f"  {name}\n      ↳ {why}")
-    print("\n把这个目录当作电影库根路径加进 movieclaw，扫描后逐个点开验收。")
+    print("\n把这个目录当作电影库根路径加进 amby，扫描后逐个点开验收。")
     return 0
 
 

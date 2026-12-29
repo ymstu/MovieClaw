@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from movieclaw_playback.hls_vod import (
+from amby_playback.hls_vod import (
     build_master_playlist,
     build_media_playlist,
     build_subtitle_playlist,

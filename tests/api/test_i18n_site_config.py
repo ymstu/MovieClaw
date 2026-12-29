@@ -11,16 +11,16 @@ from alembic import command
 from sqlalchemy.engine import make_url
 from tests.api import test_sites as sites
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.schemas.site import ConfiguredSite, SiteSyncStatsView
-from movieclaw_api.services import torrent_sync, verification
-from movieclaw_db.migrations import _build_config
-from movieclaw_db.models import SystemNotice
-from movieclaw_db.repositories.credential_repo import CredentialRepository
-from movieclaw_db.repositories.torrent_repo import TorrentRepository
-from movieclaw_tracker.exceptions import TrackerAuthError, TrackerNetworkError, TrackerParseError
+from amby_api.core.config import get_settings
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value
+from amby_api.schemas.site import ConfiguredSite, SiteSyncStatsView
+from amby_api.services import torrent_sync, verification
+from amby_db.migrations import _build_config
+from amby_db.models import SystemNotice
+from amby_db.repositories.credential_repo import CredentialRepository
+from amby_db.repositories.torrent_repo import TorrentRepository
+from amby_tracker.exceptions import TrackerAuthError, TrackerNetworkError, TrackerParseError
 
 client = sites.client
 db = sites.db
@@ -29,10 +29,10 @@ db = sites.db
 def test_verification_http_localizes_same_error_and_clears_reference_after_recovery(
     client, monkeypatch
 ):
-    import movieclaw_api.api.routes.sites as routes
-    import movieclaw_tracker as tracker
-    from movieclaw_tracker.http import HttpClient
-    from movieclaw_tracker.registry import _registry
+    import amby_api.api.routes.sites as routes
+    import amby_tracker as tracker
+    from amby_tracker.http import HttpClient
+    from amby_tracker.registry import _registry
 
     requests = []
 
@@ -201,8 +201,8 @@ def test_failed_auth_result_retains_raw_fallback_for_old_and_unknown_metadata(
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    import movieclaw_api.api.routes.sites as routes
-    from movieclaw_tracker.models import AuthResult, AuthState
+    import amby_api.api.routes.sites as routes
+    from amby_tracker.models import AuthResult, AuthState
 
     source = "登录页存在验证码，但未配置验证码识别器" if provenance == "owned" else "第三方原始拒绝"
     if provenance == "old":
@@ -252,8 +252,8 @@ async def test_shared_site_access_preserves_auth_result_provenance_and_closes_fa
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from movieclaw_api.services import site_access
-    from movieclaw_tracker.models import AuthResult, AuthState
+    from amby_api.services import site_access
+    from amby_tracker.models import AuthResult, AuthState
 
     source = "登录页存在验证码，但未配置验证码识别器"
     result = AuthResult(

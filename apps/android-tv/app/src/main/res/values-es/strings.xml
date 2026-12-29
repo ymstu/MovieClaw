@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,TypographyDashes,TypographyQuotes,TypographyEllipsis">
     <string name="about_datasourcebody">Tu servidor obtiene la información y las imágenes de fuentes como TMDB (themoviedb.org). Este producto utiliza la API de TMDB, pero no está avalado ni certificado por TMDB.</string>
     <string name="about_datasourcetitle">Fuentes de datos</string>
-    <string name="about_description">MovieClaw es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/movieclaw/movieclaw</string>
+    <string name="about_description">Amby es un cliente para tu propio servidor autoalojado: tus medios, cuentas e historial permanecen en tu servidor y la app no envía datos a los desarrolladores ni a terceros. Página del proyecto: github.com/amby/amby</string>
     <string name="about_licensemissing">(Falta el texto de la licencia: %1$s.txt)</string>
     <string name="about_opensourcebody">La reproducción utiliza AndroidX Media3 (ExoPlayer), distribuido junto con los componentes siguientes bajo sus respectivas licencias de código abierto; puedes obtener, modificar y reemplazar su código fuente según cada licencia. Selecciona un componente para ver su código fuente y el texto completo de la licencia.</string>
     <string name="about_opensourcetitle">Componentes de código abierto</string>
@@ -27,7 +27,7 @@
     <string name="air_airedrange">Emitido · %1$s–%2$s</string>
     <string name="air_airedsingle">Emitido · %1$s</string>
     <string name="air_airstoday">Se emite hoy</string>
-    <string name="air_alreadysubscribed">Esta serie ya está suscrita; MovieClaw sigue buscando nuevos episodios.</string>
+    <string name="air_alreadysubscribed">Esta serie ya está suscrita; Amby sigue buscando nuevos episodios.</string>
     <string name="air_arrivaldownloading">Descargando</string>
     <string name="air_arrivalexpectedat">Est. %1$s</string>
     <string name="air_arrivalorganizing">Organizando</string>
@@ -91,7 +91,7 @@
     <string name="air_weekday_thu">jue</string>
     <string name="air_weekday_tue">mar</string>
     <string name="air_weekday_wed">mié</string>
-    <string name="app_name">MovieClaw</string>
+    <string name="app_name">Amby</string>
     <string name="cards_seeall">Ver todo</string>
     <string name="common_all">Todo</string>
     <string name="common_back">Volver</string>
@@ -150,7 +150,7 @@
     <string name="detail_versionselectedres">Versión · %1$s</string>
     <string name="detail_watchedatclock">En %1$s</string>
     <string name="detail_watchedatpercent">Al %1$d%%</string>
-    <string name="dream_library">Muro de pósters de MovieClaw</string>
+    <string name="dream_library">Muro de pósters de Amby</string>
     <string name="format_hoursandminutes">%1$d h %2$d min</string>
     <string name="format_hoursandshortminutes">%1$d h %2$d min</string>
     <string name="format_hoursonly">%1$d h</string>
@@ -202,7 +202,7 @@
     <string name="media_kind_video">Video</string>
     <string name="oss_compose_name">Jetpack Compose y AndroidX</string>
     <string name="oss_ffmpeg_name">FFmpeg 6.0.1 (decodificación de audio)</string>
-    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/movieclaw/movieclaw)</string>
+    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; script de compilación apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)</string>
     <string name="oss_freetype_license">FreeType License (FTL)</string>
     <string name="oss_kotlin_name">Biblioteca estándar de Kotlin y kotlinx.coroutines</string>
     <string name="oss_kotlin_source">https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines</string>
@@ -275,18 +275,18 @@
     <string name="search_topresultssection">Resultados más relevantes</string>
     <string name="serverpicker_connect">Conectar</string>
     <string name="serverpicker_connectdiscovered">Conectar con «%1$s» en la red local · %2$s</string>
-    <string name="serverpicker_discovering">Buscando MovieClaw en la red local…</string>
+    <string name="serverpicker_discovering">Buscando Amby en la red local…</string>
     <string name="serverpicker_invalidaddress">Formato de dirección no válido: escribe la dirección completa, por ejemplo http://192.168.0.100:3000</string>
     <string name="serverpicker_manualplaceholder">Introduce la dirección manualmente, p. ej. http://192.168.0.100:3000</string>
     <string name="serverpicker_nonefound">No se encontraron servidores en la red local (en Docker hay que exponer el puerto UDP 7359)</string>
     <string name="serverpicker_recentservers">Servidores anteriores</string>
     <string name="serverpicker_searchagain">Buscar de nuevo</string>
-    <string name="serverpicker_subtitle">La dirección del servidor es la URL que aparece en la barra de direcciones del navegador al abrir MovieClaw.</string>
+    <string name="serverpicker_subtitle">La dirección del servidor es la URL que aparece en la barra de direcciones del navegador al abrir Amby.</string>
     <string name="session_login422">Este servidor aún no reconoce la app de Android TV: la versión del servidor es demasiado antigua. Actualiza el servidor a la última versión y vuelve a iniciar sesión (error 422)</string>
     <string name="session_loginfailed">Error al iniciar sesión</string>
     <string name="session_logoutunreachable">Se cerró la sesión de «%1$s». No se puede conectar al servidor en este momento; selecciona «Reintentar» cuando vuelva a estar disponible para entrar con otra cuenta</string>
     <string name="session_needspassword">La sesión de «%1$s» ha expirado. Vuelve a introducir tu contraseña</string>
-    <string name="session_notmovieclawserver">Se puede acceder a esta dirección, pero no es un servidor MovieClaw (introduce la dirección que aparece en el navegador al abrir MovieClaw)</string>
+    <string name="session_notambyserver">Se puede acceder a esta dirección, pero no es un servidor Amby (introduce la dirección que aparece en el navegador al abrir Amby)</string>
     <string name="session_servertoooldunknown">La versión del servidor es demasiado antigua; la app requiere v%1$s o posterior. Actualiza primero el servidor en la web desde Ajustes → Actualización y mantenimiento</string>
     <string name="session_servertoooldwithversion">La versión del servidor v%1$s es demasiado antigua; la app requiere v%2$s o posterior. Actualiza primero el servidor en la web desde Ajustes → Actualización y mantenimiento</string>
     <string name="session_unhealthystatus">Estado anómalo del servidor: %1$s</string>
@@ -299,10 +299,10 @@
     <string name="signin_changeservershort">Cambiar</string>
     <string name="signin_connecting">Conectando…</string>
     <string name="signin_expiredprompt">La sesión de «%1$s» ha expirado. Vuelve a introducir tu contraseña.</string>
-    <string name="signin_formtitle">Iniciar sesión en MovieClaw</string>
+    <string name="signin_formtitle">Iniciar sesión en Amby</string>
     <string name="signin_newcode">Nuevo código</string>
     <string name="signin_password">Contraseña</string>
-    <string name="signin_qrinstructions">Escanea el código QR de la derecha con la cámara del móvil o el lector de la app MovieClaw y aprueba el acceso. Si no puedes escanearlo, abre la dirección de abajo en cualquier navegador con sesión iniciada e introduce el código: el televisor iniciará sesión con la cuenta que lo apruebe.</string>
+    <string name="signin_qrinstructions">Escanea el código QR de la derecha con la cámara del móvil o el lector de la app Amby y aprueba el acceso. Si no puedes escanearlo, abre la dirección de abajo en cualquier navegador con sesión iniciada e introduce el código: el televisor iniciará sesión con la cuenta que lo apruebe.</string>
     <string name="signin_qrtitle">Escanea con tu teléfono para iniciar sesión</string>
     <string name="signin_relogintitle">Volver a iniciar sesión</string>
     <string name="signin_requestingcode">Solicitando código de vinculación al servidor…</string>

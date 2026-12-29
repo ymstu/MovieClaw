@@ -73,7 +73,7 @@ def test_form_errors_and_limit_updates_follow_each_http_request(form_client):  #
 def test_login_snapshot_renders_owned_expiry_and_preserves_unknown_plugin_text(scan_client):  # noqa: F811
     from tests.api.test_drives import call
 
-    from movieclaw_api.services.drives import accounts
+    from amby_api.services.drives import accounts
 
     async def seed():
         item = accounts.LoginSession("i18n-qr", "fake", "fixture", None, expires_at=0)
@@ -113,9 +113,9 @@ def test_drive_schema_is_localized_after_process_serialization_without_mutation(
 
     from pydantic import BaseModel, Field, SecretStr
 
-    from movieclaw_api.api.routes.drives import _backend_view
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_sdk import drives as dv
+    from amby_api.api.routes.drives import _backend_view
+    from amby_api.i18n import use_locale
+    from amby_sdk import drives as dv
 
     class Credentials(BaseModel):
         secret: SecretStr = Field(

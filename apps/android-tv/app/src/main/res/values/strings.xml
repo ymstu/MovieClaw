@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,TypographyDashes,TypographyQuotes,TypographyEllipsis">
     <string name="about_datasourcebody">Metadata and artwork are fetched by your server from sources such as TMDB (themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="about_datasourcetitle">Data sources</string>
-    <string name="about_description">MovieClaw is a client for your self-hosted server: your media, accounts, and watch history stay on your own server, and the app sends no data to the developers or any third party. Project home: github.com/movieclaw/movieclaw</string>
+    <string name="about_description">Amby is a client for your self-hosted server: your media, accounts, and watch history stay on your own server, and the app sends no data to the developers or any third party. Project home: github.com/amby/amby</string>
     <string name="about_licensemissing">(License text missing: %1$s.txt)</string>
     <string name="about_opensourcebody">Playback uses AndroidX Media3 (ExoPlayer), distributed with the app under its open-source license alongside the components below; you may obtain, modify, and replace their source code under their respective terms. Select a component to view its source URL and full license.</string>
     <string name="about_opensourcetitle">Open-source components</string>
@@ -19,7 +19,7 @@
     <string name="accounts_loggedoutandswitched">Signed out of \"%1$s\" and switched to \"%2$s\"</string>
     <string name="accounts_logout">Sign out</string>
     <string name="accounts_logoutconfirmaction">Sign out</string>
-    <string name="accounts_logoutconfirmbody">\"%1$s\" will be signed out on this TV and revoked on the server. If another account is signed in on the same server, MovieClaw will switch to it automatically.</string>
+    <string name="accounts_logoutconfirmbody">\"%1$s\" will be signed out on this TV and revoked on the server. If another account is signed in on the same server, Amby will switch to it automatically.</string>
     <string name="accounts_logoutconfirmtitle">Sign out?</string>
     <string name="accounts_relogininaddaccount">Session expired for \"%1$s\". Sign in again via Add account</string>
     <string name="accounts_whoiswatching">Who\'s watching?</string>
@@ -27,7 +27,7 @@
     <string name="air_airedrange">Aired · %1$s–%2$s</string>
     <string name="air_airedsingle">Aired · %1$s</string>
     <string name="air_airstoday">Airs today</string>
-    <string name="air_alreadysubscribed">This show is already subscribed; MovieClaw is tracking new releases.</string>
+    <string name="air_alreadysubscribed">This show is already subscribed; Amby is tracking new releases.</string>
     <string name="air_arrivaldownloading">Downloading</string>
     <string name="air_arrivalexpectedat">Est. %1$s</string>
     <string name="air_arrivalorganizing">Organizing</string>
@@ -91,7 +91,7 @@
     <string name="air_weekday_thu">Thu</string>
     <string name="air_weekday_tue">Tue</string>
     <string name="air_weekday_wed">Wed</string>
-    <string name="app_name">MovieClaw</string>
+    <string name="app_name">Amby</string>
     <string name="cards_seeall">See all</string>
     <string name="common_all">All</string>
     <string name="common_back">Back</string>
@@ -150,7 +150,7 @@
     <string name="detail_versionselectedres">Version · %1$s</string>
     <string name="detail_watchedatclock">At %1$s</string>
     <string name="detail_watchedatpercent">At %1$d%%</string>
-    <string name="dream_library">MovieClaw Poster Wall</string>
+    <string name="dream_library">Amby Poster Wall</string>
     <string name="format_hoursandminutes">%1$d hr %2$d min</string>
     <string name="format_hoursandshortminutes">%1$d hr %2$d min</string>
     <string name="format_hoursonly">%1$d hr</string>
@@ -202,7 +202,7 @@
     <string name="media_kind_video">Video</string>
     <string name="oss_compose_name">Jetpack Compose &amp; AndroidX</string>
     <string name="oss_ffmpeg_name">FFmpeg 6.0.1 (audio decoding)</string>
-    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; build script apps/android-core/native/ffmpeg/build.sh (https://github.com/movieclaw/movieclaw)</string>
+    <string name="oss_ffmpeg_source">https://ffmpeg.org/releases/ffmpeg-6.0.1.tar.xz; build script apps/android-core/native/ffmpeg/build.sh (https://github.com/amby/amby)</string>
     <string name="oss_freetype_license">FreeType License (FTL)</string>
     <string name="oss_kotlin_name">Kotlin Standard Library &amp; kotlinx.coroutines</string>
     <string name="oss_kotlin_source">https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines</string>
@@ -275,18 +275,18 @@
     <string name="search_topresultssection">Top results</string>
     <string name="serverpicker_connect">Connect</string>
     <string name="serverpicker_connectdiscovered">Connect to \"%1$s\" on LAN · %2$s</string>
-    <string name="serverpicker_discovering">Searching for MovieClaw on your local network…</string>
+    <string name="serverpicker_discovering">Searching for Amby on your local network…</string>
     <string name="serverpicker_invalidaddress">Invalid address format: enter a full URL, such as http://192.168.0.100:3000</string>
     <string name="serverpicker_manualplaceholder">Enter address manually, e.g. http://192.168.0.100:3000</string>
     <string name="serverpicker_nonefound">No server found on the local network (Docker setups must map UDP port 7359)</string>
     <string name="serverpicker_recentservers">Previous servers</string>
     <string name="serverpicker_searchagain">Search again</string>
-    <string name="serverpicker_subtitle">Your server address is the URL shown in your browser\'s address bar when you open MovieClaw.</string>
+    <string name="serverpicker_subtitle">Your server address is the URL shown in your browser\'s address bar when you open Amby.</string>
     <string name="session_login422">This server does not recognize the Android TV app yet: the server version is too old. Update the server to the latest version and sign in again (error 422)</string>
     <string name="session_loginfailed">Sign-in failed</string>
     <string name="session_logoutunreachable">Signed out of \"%1$s\". The server is temporarily unreachable — select Retry once it recovers to switch to another account</string>
     <string name="session_needspassword">Session expired for \"%1$s\". Enter your password again</string>
-    <string name="session_notmovieclawserver">This address is reachable, but it is not a MovieClaw server (enter the address from your browser when opening MovieClaw)</string>
+    <string name="session_notambyserver">This address is reachable, but it is not a Amby server (enter the address from your browser when opening Amby)</string>
     <string name="session_servertoooldunknown">The server version is too old; the app requires v%1$s or newer. Update the server first in Settings → Updates &amp; Maintenance on the web</string>
     <string name="session_servertoooldwithversion">Server version v%1$s is too old; the app requires v%2$s or newer. Update the server first in Settings → Updates &amp; Maintenance on the web</string>
     <string name="session_unhealthystatus">Unhealthy server status: %1$s</string>
@@ -299,10 +299,10 @@
     <string name="signin_changeservershort">Change</string>
     <string name="signin_connecting">Connecting…</string>
     <string name="signin_expiredprompt">Session expired for \"%1$s\". Enter your password again.</string>
-    <string name="signin_formtitle">Sign in to MovieClaw</string>
+    <string name="signin_formtitle">Sign in to Amby</string>
     <string name="signin_newcode">New code</string>
     <string name="signin_password">Password</string>
-    <string name="signin_qrinstructions">Scan the QR code on the right with your phone\'s camera or the scanner in the MovieClaw iOS app, then approve. Or open the address below in any signed-in browser and enter the code — this TV signs in as whoever approves.</string>
+    <string name="signin_qrinstructions">Scan the QR code on the right with your phone\'s camera or the scanner in the Amby iOS app, then approve. Or open the address below in any signed-in browser and enter the code — this TV signs in as whoever approves.</string>
     <string name="signin_qrtitle">Scan with your phone to sign in</string>
     <string name="signin_relogintitle">Sign in again</string>
     <string name="signin_requestingcode">Requesting pairing code from server…</string>

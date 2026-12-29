@@ -3,7 +3,7 @@ import { requestLocale, type AppLocale } from "@/lib/i18n/negotiate";
 import type { ConfigSchema } from "@/lib/api/plugins";
 import { request } from "@/lib/http";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -77,11 +77,11 @@ export async function listDownloaderTypes(
 export type DownloaderStatus = "pending" | "verifying" | "active" | "failed";
 
 /**
- * 一条路径映射：movieclaw 视角的目录前缀 → 下载器视角的对应前缀。
+ * 一条路径映射：amby 视角的目录前缀 → 下载器视角的对应前缀。
  * 跨容器/跨主机部署同一块盘两边路径不同时配置；视角一致留空。
  */
 export interface PathMapping {
-  /** movieclaw 上的路径前缀（目录弹窗选择） */
+  /** amby 上的路径前缀（目录弹窗选择） */
   local: string;
   /** 下载器上的对应路径前缀（手动填写） */
   remote: string;
@@ -95,7 +95,7 @@ export interface ConfiguredDownloader {
   url: string;
   username: string | null;
   save_path: string | null;
-  /** 路径映射（movieclaw 路径 → 下载器路径）；null = 两边视角一致 */
+  /** 路径映射（amby 路径 → 下载器路径）；null = 两边视角一致 */
   path_mappings: PathMapping[] | null;
   enabled: boolean;
   /** 是否为默认下载器（一键下载不选目标时投给它） */
@@ -115,7 +115,7 @@ export interface ConfiguredDownloader {
   updated_at: string;
 }
 
-/** 一条路径映射在 movieclaw 侧的体检结论（见 services.downloader_paths） */
+/** 一条路径映射在 amby 侧的体检结论（见 services.downloader_paths） */
 export interface PathProbe {
   local: string;
   remote: string;
@@ -208,10 +208,10 @@ export interface DownloadTask {
   state: DownloadTaskState;
   /** state 为 error 时下载器给出的可读原因（文件缺失 / 出错详情）；其余为 null */
   error_message: string | null;
-  /** 下载完成但 movieclaw 看不到文件（落点核验失败）的说明；与「待处理事项」同源，正常为 null */
+  /** 下载完成但 amby 看不到文件（落点核验失败）的说明；与「待处理事项」同源，正常为 null */
   landing_error: string | null;
   source: "subscription" | "manual" | "external";
-  /** 来源站点 ID / 显示名；movieclaw 投递的任务才有，外部任务为 null */
+  /** 来源站点 ID / 显示名；amby 投递的任务才有，外部任务为 null */
   site_id: string | null;
   site_name: string | null;
   /** 站点种子详情页 URL；能定位到站内种子时提供，供浏览器新窗口打开 */
@@ -419,7 +419,7 @@ export interface DownloadSubmitPayload {
   year?: number | null;
   /** 种子副标题（识别线索：中文片名/「全N集」帮扫描器收敛拼音命名种子） */
   subtitle?: string | null;
-  /** 下载弹窗手选的保存目录（movieclaw 视角，优先于库推导） */
+  /** 下载弹窗手选的保存目录（amby 视角，优先于库推导） */
   save_path?: string | null;
   /** 指定投递到哪台下载器（配了多台按需分流）；缺省用默认下载器 */
   downloader_id?: number | null;
@@ -524,7 +524,7 @@ export function submitTorrentDownload(
 }
 
 
-/** 一条保存位置记忆（见 movieclaw_api.schemas.downloader.DownloadTargetPrefView）。 */
+/** 一条保存位置记忆（见 amby_api.schemas.downloader.DownloadTargetPrefView）。 */
 export interface DownloadTargetPref {
   /** 种子分类（TorrentCategory 值） */
   category: string;

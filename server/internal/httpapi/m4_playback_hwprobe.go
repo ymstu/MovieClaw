@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/procgroup"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/procgroup"
 )
 
 type hwMessage struct {

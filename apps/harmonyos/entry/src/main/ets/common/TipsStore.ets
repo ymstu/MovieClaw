@@ -1,5 +1,5 @@
 import { AppModel } from './AppModel';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { InvalidateTipRequest, TipRecordView, TipStateView } from '../api/Models';
 
 /**
@@ -26,7 +26,7 @@ export class TipsStore {
 
   /** 以当前账号拉一次快照（已经拉到、或正在拉就什么都不做；失败下次用到时再拉） */
   async ensureLoaded(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -71,7 +71,7 @@ export class TipsStore {
 
   /** 提示上屏一次 */
   recordDisplay(tip: string): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -96,7 +96,7 @@ export class TipsStore {
 
   /** 作废：`action_performed` 用过了提示说的功能，`closed` 用户关掉 */
   invalidate(tip: string, reason: string): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

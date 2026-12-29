@@ -21,7 +21,7 @@ import {
   type UpNextItem,
   useElementCoverWidth,
   withImageWidth,
-} from "@movieclaw/theme-sdk";
+} from "@amby/theme-sdk";
 
 
 /**

@@ -1,14 +1,14 @@
-# MovieClaw for Android
+# Amby for Android
 
-MovieClaw 自托管媒体服务器的 Android 原生客户端(Kotlin + Jetpack Compose)。
+Amby 自托管媒体服务器的 Android 原生客户端(Kotlin + Jetpack Compose)。
 
 界面与交互以 **apps/web 的移动端网页**为准(逐屏实测对齐),播放链路参照 apps/apple 的 iOS 客户端。
 
 ## 正式版本与下载
 
 Android 版本由 `version.properties` 独立管理，不跟随服务器或 iPhone 的版本号。
-Android 单独发版（tag `android-vX.Y.Z`），附带正式签名的 `MovieClaw-Android-arm64.apk`。
-最新版：<https://movieclaw.io/download/android.apk>（官网固定地址，跳转到最新 APK）。当前支持 Android 8.0+、arm64-v8a 手机/平板。
+Android 单独发版（tag `android-vX.Y.Z`），附带正式签名的 `Amby-Android-arm64.apk`。
+最新版：<https://amby.io/download/android.apk>（官网固定地址，跳转到最新 APK）。当前支持 Android 8.0+、arm64-v8a 手机/平板。
 
 正式打包使用 `bash apps/android/scripts/package-release.sh`（在仓库根目录执行），需要固定签名密钥，
 并强制检查完整播放器依赖。版本规则、签名配置和发版作业见
@@ -31,7 +31,7 @@ echo "sdk.dir=<你的 Android SDK 路径>" > local.properties   # 或设 ANDROID
 ## 代码结构
 
 ```
-app/src/main/java/io/movieclaw/android/
+app/src/main/java/io/amby/android/
   core/designsystem/   主题令牌、McTopBar / McCapsuleTabBar、卡片与格式化器
   core/network/        GeneralChannel / LiveChannel / PlaybackChannel 三通道 + 信封解包
   core/playback/       播放宿主(统一引擎的身份与后台服务)、画质/字幕偏好、刷片画质
@@ -53,7 +53,7 @@ app/src/main/java/io/movieclaw/android/
 
 - Gradle 工程(Kotlin 2.2 + Compose BOM + Hilt/KSP,版本集中在 `gradle/libs.versions.toml`)
 - 三通道网络层(`GeneralChannel` / `LiveChannel` / `PlaybackChannel`,对齐 iOS 三 URLSession 设计)
-- `/api/v1` 统一信封解包、`ApiException`、`friendlyMessage` 中文错误映射、UA 标识(`MovieClaw-Android/0.1.0`)
+- `/api/v1` 统一信封解包、`ApiException`、`friendlyMessage` 中文错误映射、UA 标识(`Amby-Android/0.1.0`)
 - 登录全流程:探测 `/health` → bootstrap 检查(未初始化自动进入「创建管理员」)→ `POST /auth/device/login`
 - 凭证存储:Android Keystore AES-256-GCM 加密 + DataStore(`mc_vault`),多服务器多账号快照(`mc_servers`)
 - 冷启动快开:缓存 session 快照直出 READY,后台 `GET /auth/me` revalidate,401 回落登录页
@@ -154,7 +154,7 @@ P2 已完成(续):**设置区** —— 索引页(按账号/播放与内容/服�
 改名、注销、管理员可切「显示所有成员设备」)、播放设置(软件转码/进度预览/转码缓存三个开关,
 乐观更新 + 失败回滚 + 硬件能力实测展示)、网页托管分区(总览/订阅/站点/下载器/导入观看 → 说明 + 浏览器打开)
 
-P2 已完成(续):**访客分享** —— 深链(`movieclaw://share/<slug>?origin=` 与 `https://<服务器>/s/<slug>`)、
+P2 已完成(续):**访客分享** —— 深链(`amby://share/<slug>?origin=` 与 `https://<服务器>/s/<slug>`)、
 密码门、条目/分集/合集三种分享形态、**访客播放**(端点抽象 `PlaybackEndpoint`:成员域与访客域共用
 整套播放/上报逻辑)、访客态与登录态并行(未登录也能看);深链优先于会话状态处理
 
@@ -193,8 +193,8 @@ M3 剩余待办:访客分享(深链 + 密码门 + 访客播放)、播放器手�
 ## 目录结构
 
 ```
-app/src/main/java/io/movieclaw/android/
-├── MovieClawApp.kt / MainActivity.kt
+app/src/main/java/io/amby/android/
+├── AmbyApp.kt / MainActivity.kt
 ├── routing/          # 顶层状态机 BOOTING → NEEDS_LOGIN / READY
 ├── core/
 │   ├── model/        # M0 手写模型(snake_case 全局映射,服务端加字段不炸)
@@ -220,5 +220,5 @@ app/src/main/java/io/movieclaw/android/
 
 ## 服务端联调
 
-App 与 `movieclaw/movieclaw` Docker 容器直连(默认 `http://<NAS_IP>:3000`);
-真机与服务器需在同一局域网。过渡期也可用任意 Jellyfin 兼容客户端直连 MovieClaw 验证播放链路。
+App 与 `amby/amby` Docker 容器直连(默认 `http://<NAS_IP>:3000`);
+真机与服务器需在同一局域网。过渡期也可用任意 Jellyfin 兼容客户端直连 Amby 验证播放链路。

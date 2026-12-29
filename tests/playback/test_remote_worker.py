@@ -9,16 +9,16 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from movieclaw_api.api.routes.transcode_worker import _ARTIFACT_NAME
-from movieclaw_api.services.playback import remote_signing
-from movieclaw_api.services.playback import remote_worker as remote_worker_module
-from movieclaw_api.services.playback.ffmpeg_args import build_hls_command
-from movieclaw_api.services.playback.remote_config import RemoteTranscodeRuntimeConfig
-from movieclaw_api.services.playback.remote_worker import (
+from amby_api.api.routes.transcode_worker import _ARTIFACT_NAME
+from amby_api.services.playback import remote_signing
+from amby_api.services.playback import remote_worker as remote_worker_module
+from amby_api.services.playback.ffmpeg_args import build_hls_command
+from amby_api.services.playback.remote_config import RemoteTranscodeRuntimeConfig
+from amby_api.services.playback.remote_worker import (
     RemoteWorkerRegistry,
     RemoteWorkerUnavailable,
 )
-from movieclaw_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
+from amby_playback.decide import AudioPlan, PlaybackPlan, PlaybackTier, VideoPlan
 
 
 class FakeWebSocket:
@@ -389,7 +389,7 @@ async def test_registry_rejects_non_string_worker_id():
     ("base_url", "expected"),
     [
         ("http://nas.example.com", True),
-        ("https://nas.example.com/movieclaw", True),
+        ("https://nas.example.com/amby", True),
         ("ftp://nas.example.com", False),
         ("https://user:pass@nas.example.com", False),
         ("https://nas.example.com?debug=true", False),
@@ -479,7 +479,7 @@ def test_remote_hls_command_reports_progress_on_stdout():
 
 _WORKER_PROXY_SOURCE = (
     Path(__file__).resolve().parents[2]
-    / "macos/MovieClawTranscoder/Sources/MovieClawTranscoder/ArtifactUploadProxy.swift"
+    / "macos/AmbyTranscoder/Sources/AmbyTranscoder/ArtifactUploadProxy.swift"
 )
 
 
@@ -562,14 +562,14 @@ def _ws_scope(
 
 def test_observed_base_url_uses_the_address_the_worker_dialed():
     """Worker 从哪个地址连进来，取源/回传就用哪个地址——不需要任何人去填。"""
-    from movieclaw_api.api.routes.transcode_worker import _observed_base_url
+    from amby_api.api.routes.transcode_worker import _observed_base_url
 
     assert _observed_base_url(_ws_scope()) == "http://192.168.1.10:8000"
 
 
 def test_observed_base_url_trusts_forwarded_proto_over_scope_scheme():
     """反向代理终止 TLS 时，到应用的是 ws，但 Worker 够得着的只有 https。"""
-    from movieclaw_api.api.routes.transcode_worker import _observed_base_url
+    from amby_api.api.routes.transcode_worker import _observed_base_url
 
     websocket = _ws_scope(
         host="nas.example.com",
@@ -580,15 +580,15 @@ def test_observed_base_url_trusts_forwarded_proto_over_scope_scheme():
 
 def test_observed_base_url_keeps_reverse_proxy_subpath():
     """应用挂在子路径下时，少了 root_path 拼出来的 URL 会 404。"""
-    from movieclaw_api.api.routes.transcode_worker import _observed_base_url
+    from amby_api.api.routes.transcode_worker import _observed_base_url
 
-    websocket = _ws_scope(host="nas.example.com", root_path="/movieclaw/")
-    assert _observed_base_url(websocket) == "http://nas.example.com/movieclaw"
+    websocket = _ws_scope(host="nas.example.com", root_path="/amby/")
+    assert _observed_base_url(websocket) == "http://nas.example.com/amby"
 
 
 def test_observed_base_url_is_empty_without_host_header():
     """推断不出来时返回空串，交给网页上的覆盖项兜底，绝不瞎拼一个上游地址。"""
-    from movieclaw_api.api.routes.transcode_worker import _observed_base_url
+    from amby_api.api.routes.transcode_worker import _observed_base_url
 
     assert _observed_base_url(_ws_scope(host="")) == ""
 
@@ -604,7 +604,7 @@ async def test_handshake_rejection_reason_reaches_the_worker(monkeypatch, princi
     HTTP 403，理由到不了 Worker；TestClient 不模拟这一点，只能直接看 ASGI 消息。"""
     from starlette.websockets import WebSocket
 
-    from movieclaw_api.api.routes import transcode_worker as route
+    from amby_api.api.routes import transcode_worker as route
 
     async def _principal(_authorization, **_client):
         return principal
@@ -785,7 +785,7 @@ def test_registry_reads_progressive_capability():
 def test_remote_read_options_only_go_to_workers_that_know_them():
     """取源选项（docs/design/transcode-latency.md §6.2）只加 Worker 的 ffmpeg 认得的：
     未知选项会让 ffmpeg 直接退出。"""
-    from movieclaw_api.services.playback.ffmpeg_args import WorkerVideoCaps
+    from amby_api.services.playback.ffmpeg_args import WorkerVideoCaps
 
     def command(read_options: frozenset[str]) -> list[str]:
         return build_hls_command(

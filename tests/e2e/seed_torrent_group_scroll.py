@@ -9,10 +9,10 @@ import asyncio
 import json
 import sys
 
-from movieclaw_api.schemas.search import TorrentHit
-from movieclaw_db.engine import Database
-from movieclaw_db.repositories.search_history_repo import SearchHistoryRepository
-from movieclaw_enrich import TorrentAttrs
+from amby_api.schemas.search import TorrentHit
+from amby_db.engine import Database
+from amby_db.repositories.search_history_repo import SearchHistoryRepository
+from amby_enrich import TorrentAttrs
 
 GROUP_SIZES = [1, 3, 6, 2, 9, 4, 1, 7, 2, 5]
 

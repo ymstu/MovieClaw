@@ -16,7 +16,7 @@ import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { ApiClient, ApiError, ApiQuery, QueryPair } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { RemoteImage, RemoteImagePrefetch } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { AppFooter } from '../common/AppFooter';
@@ -851,7 +851,7 @@ export struct LibraryHomeView {
 
   /** 轻刷「接下来继续」：播放器退回首页后，看完的那条进度立即更新（HeroBanner 卡片），不用等 30 秒轮询 */
   private refreshUpNext(): void {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

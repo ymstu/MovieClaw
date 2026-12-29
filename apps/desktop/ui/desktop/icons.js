@@ -1,4 +1,4 @@
-// MovieClaw Desktop — SVG icons (no emoji)
+// Amby Desktop — SVG icons (no emoji)
 // All icons: 24x24 viewBox, stroke-based, 1.5px stroke, rounded caps/joins
 
 const ICONS = {

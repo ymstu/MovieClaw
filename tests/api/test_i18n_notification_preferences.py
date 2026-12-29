@@ -6,11 +6,11 @@ from types import SimpleNamespace
 
 from sqlalchemy import text
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import reference, render_value
-from movieclaw_api.services.push import channels, dispatcher, me, preferences, rules
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import utcnow
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import reference, render_value
+from amby_api.services.push import channels, dispatcher, me, preferences, rules
+from amby_db.engine import get_database
+from amby_db.models import utcnow
 
 from . import test_cloud_push as cloud_fixture
 
@@ -59,7 +59,7 @@ def test_group_ids_are_stable_and_reading_does_not_write_preferences(client, wor
 
 
 def test_equal_translated_group_titles_do_not_replace_original_group_ids(monkeypatch):
-    import movieclaw_api.i18n as i18n
+    import amby_api.i18n as i18n
 
     original = i18n.messages
     groups = list(dict.fromkeys(entry.group for entry in rules.entries()))[:2]
@@ -170,5 +170,5 @@ def test_device_limit_references_expire_and_channel_names_are_reader_projections
         "official", "official", channels.OFFICIAL_NAME, True, [], None, None, True, True
     )
     with use_locale("en"):
-        assert me.device_status(device, [official])[2] == "MovieClaw official push"
+        assert me.device_status(device, [official])[2] == "Amby official push"
     assert official.name == channels.OFFICIAL_NAME

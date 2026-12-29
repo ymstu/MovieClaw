@@ -1,7 +1,7 @@
 import { fileIo } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { Context } from '@kit.AbilityKit';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { WidgetSync } from '../common/WidgetSync';
 import {
   CollectionView,
@@ -69,7 +69,7 @@ export class LibraryHomePrefs {
   }
 
   /** 确保副本属于这个账号且已拉到（失败保持 null，下一轮轮询再拉） */
-  async ensureLoaded(api: MovieClawApi, key: string): Promise<void> {
+  async ensureLoaded(api: AmbyApi, key: string): Promise<void> {
     this.adopt(key);
     if (this.rows !== null) {
       return;
@@ -288,7 +288,7 @@ export class LibraryHomeStore {
   /** 刷新整页；并发调用合并为同一次。
    *  冷启动先把磁盘快照同步恢复进内存（页面立即上屏缓存），
    *  返回的 Promise 在网络刷新完成后 resolve（页面再刷一遍）。 */
-  reload(api: MovieClawApi, key: string): Promise<void> {
+  reload(api: AmbyApi, key: string): Promise<void> {
     this.adopt(key);
     if (this.inFlight !== null) {
       return this.inFlight;
@@ -310,7 +310,7 @@ export class LibraryHomeStore {
     return task;
   }
 
-  private async load(api: MovieClawApi, key: string): Promise<void> {
+  private async load(api: AmbyApi, key: string): Promise<void> {
     const prefs: LibraryHomePrefs = LibraryHomePrefs.shared;
     try {
       // 偏好：拉到为止。行清单决定要取哪些数据，只有全新安装第一次打开才先等它
@@ -486,7 +486,7 @@ export class LibraryHomeStore {
     return a.equals(b);
   }
 
-  private static async fetchUpNext(api: MovieClawApi, wanted: boolean): Promise<UpNextItemView[] | null> {
+  private static async fetchUpNext(api: AmbyApi, wanted: boolean): Promise<UpNextItemView[] | null> {
     if (!wanted) {
       return null;
     }
@@ -498,7 +498,7 @@ export class LibraryHomeStore {
     }
   }
 
-  private static async fetchFavorites(api: MovieClawApi, query: FavoritesQuery | null): Promise<FavoritesView | null> {
+  private static async fetchFavorites(api: AmbyApi, query: FavoritesQuery | null): Promise<FavoritesView | null> {
     if (query === null) {
       return null;
     }
@@ -534,7 +534,7 @@ export class LibraryHomeStore {
   }
 
   /** 显示中的行各自要打的请求，按缓存键去重；排序与截断交给服务端 */
-  private static rowFetches(rows: HomeRow[], libs: LibraryView[], api: MovieClawApi):
+  private static rowFetches(rows: HomeRow[], libs: LibraryView[], api: AmbyApi):
   Map<string, () => Promise<LibraryItemView[]>> {
     const fetches: Map<string, () => Promise<LibraryItemView[]>> =
       new Map<string, () => Promise<LibraryItemView[]>>();
@@ -629,7 +629,7 @@ export class LibraryHomeStore {
 
   /** 「按类型找」各 kind 的类型分布：并发取、整组成败——任一失败整轮作废，调用
    *  方保留旧格子、不落指纹，下一轮轮询重试；不把空结果写进指纹导致永久空格子 */
-  private static async fetchGenres(api: MovieClawApi, kinds: string[]):
+  private static async fetchGenres(api: AmbyApi, kinds: string[]):
   Promise<Record<string, LibraryKindGenreView[]>> {
     const next: Record<string, LibraryKindGenreView[]> = {};
     const tasks: Promise<void>[] = [];

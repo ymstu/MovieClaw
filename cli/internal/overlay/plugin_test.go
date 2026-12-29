@@ -16,7 +16,7 @@ func writePluginDir(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{
-		"movieclaw-plugin.toml": "[plugin]\nid = \"acme.demo\"\ntitle = \"示例\"\nversion = \"1.2.3\"\nentry = \"demo\"\n\n[permissions]\noperations = []\n",
+		"amby-plugin.toml": "[plugin]\nid = \"acme.demo\"\ntitle = \"示例\"\nversion = \"1.2.3\"\nentry = \"demo\"\n\n[permissions]\noperations = []\n",
 		"demo.py":               "VALUE = 1\n",
 		"vendor/dep.py":         "X = 2\n",
 		"__pycache__/demo.pyc":  "junk",
@@ -67,7 +67,7 @@ func TestBuildPluginPackageSkipsJunkAndKeepsVendor(t *testing.T) {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	want := "demo.py,movieclaw-plugin.toml,vendor/dep.py"
+	want := "demo.py,amby-plugin.toml,vendor/dep.py"
 	if strings.Join(names, ",") != want {
 		t.Fatalf("包里应只有 %s，实际 %v", want, names)
 	}
@@ -86,7 +86,7 @@ func TestBuildPluginPackageRewritesDevVersion(t *testing.T) {
 	if manifest.Version != version {
 		t.Fatalf("返回的版本应是开发版本，实际 %s", manifest.Version)
 	}
-	if !strings.Contains(zipEntries(t, data)["movieclaw-plugin.toml"], `version = "1.2.3-dev.1700000000"`) {
+	if !strings.Contains(zipEntries(t, data)["amby-plugin.toml"], `version = "1.2.3-dev.1700000000"`) {
 		t.Fatal("包里的清单版本没有改写")
 	}
 	// 已经是开发版本时只换后缀，不叠加
@@ -97,10 +97,10 @@ func TestBuildPluginPackageRewritesDevVersion(t *testing.T) {
 
 func TestPluginManifestErrorsAreActionable(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := readPluginManifest(dir); err == nil || !strings.Contains(err.Error(), "movieclaw-plugin.toml") {
+	if _, err := readPluginManifest(dir); err == nil || !strings.Contains(err.Error(), "amby-plugin.toml") {
 		t.Fatalf("缺清单要说清楚，实际：%v", err)
 	}
-	os.WriteFile(filepath.Join(dir, "movieclaw-plugin.toml"),
+	os.WriteFile(filepath.Join(dir, "amby-plugin.toml"),
 		[]byte("[plugin]\nid = \"acme.x\"\nversion = \"1.0.0\"\nentry = \"missing\"\n"), 0o644)
 	if _, err := readPluginManifest(dir); err == nil || !strings.Contains(err.Error(), "入口模块") {
 		t.Fatalf("缺入口模块要说清楚，实际：%v", err)
@@ -114,7 +114,7 @@ func TestPluginManifestErrorsAreActionable(t *testing.T) {
 
 func TestWebOnlyPluginNeedsNoEntry(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "movieclaw-plugin.toml"),
+	os.WriteFile(filepath.Join(dir, "amby-plugin.toml"),
 		[]byte("[plugin]\nid = \"weekly-board\"\ntitle = \"看板\"\nversion = \"1.0.0\"\n"), 0o644)
 	if _, err := readPluginManifest(dir); err == nil || !strings.Contains(err.Error(), "entry") {
 		t.Fatalf("既没有 entry 也没有 web/index.html 要报缺 entry，实际：%v", err)
@@ -141,7 +141,7 @@ func TestWebOnlyPluginNeedsNoEntry(t *testing.T) {
 
 func TestThemeOnlyPluginNeedsNoEntry(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "movieclaw-plugin.toml"),
+	os.WriteFile(filepath.Join(dir, "amby-plugin.toml"),
 		[]byte("[plugin]\nid = \"ocean\"\nversion = \"1.0.0\"\n\n[theme]\nlabel = \"海蓝\"\n"), 0o644)
 	os.MkdirAll(filepath.Join(dir, "theme"), 0o755)
 	os.WriteFile(filepath.Join(dir, "theme", "theme.css"), []byte(`html[data-theme="ocean"] {}`), 0o644)
@@ -189,7 +189,7 @@ func TestBuildExecPluginPackageKeepsTheExecutable(t *testing.T) {
 	dir := t.TempDir()
 	manifest := "[plugin]\nid = \"go-demo\"\nversion = \"0.1.0\"\nruntime = \"exec\"\n" +
 		"command = \"bin/bridge\"\nplatforms = [\"linux/amd64\"]\n"
-	if err := os.WriteFile(filepath.Join(dir, "movieclaw-plugin.toml"), []byte(manifest), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "amby-plugin.toml"), []byte(manifest), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := buildPluginPackage(dir, ""); err == nil || !strings.Contains(err.Error(), "bin/bridge") {

@@ -72,7 +72,7 @@ const RECALL_SCOPE = wallRecallScope("favorites");
 const RECALL_VIEW = "favorites";
 
 /** 收藏页的排序偏好键：与单库页分开记——那边的默认档是「按标题」，这边是「最近收藏」。 */
-const FAVORITES_SORT_STORAGE_KEY = "movieclaw.favorites.wall-sort";
+const FAVORITES_SORT_STORAGE_KEY = "amby.favorites.wall-sort";
 
 /**
  * 排序档位：默认档是这面墙独有的「最近收藏」，其余与单库海报墙同一套

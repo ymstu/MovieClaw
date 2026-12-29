@@ -329,7 +329,7 @@ export class CarUiState {
     if (this.store !== null) {
       return;
     }
-    preferences.getPreferences(context, 'movieclaw_car')
+    preferences.getPreferences(context, 'amby_car')
       .then((store: preferences.Preferences): void => {
         this.store = store;
         this.drive.init(store);

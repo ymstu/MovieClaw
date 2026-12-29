@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.playback.ffmpeg_args import (
+from amby_api.services.playback.ffmpeg_args import (
     COPY_HLS_TIME,
     MAX_GOP_FRAMES,
     NVENC_TONEMAP,
@@ -28,7 +28,7 @@ from movieclaw_api.services.playback.ffmpeg_args import (
     register_hevc_encoder,
     register_native_tonemap,
 )
-from movieclaw_playback.decide import (
+from amby_playback.decide import (
     AudioPlan,
     PlaybackPlan,
     PlaybackTier,
@@ -1702,8 +1702,8 @@ def test_remux_of_profile_7_strips_the_enhancement_layer_and_rpu():
 def test_profile_7_decision_reaches_the_command_as_a_stripping_remux():
     """从决策到命令一条链：真机快照（HDR10 屏、无杜比视界解码器）+ 无显卡，P7 原盘 remux 出来
     就是剥层的换封装，而不是被拒绝或转码"""
-    from movieclaw_playback.capability import AudioSupport, ClientCapability, VideoSupport
-    from movieclaw_playback.decide import (
+    from amby_playback.capability import AudioSupport, ClientCapability, VideoSupport
+    from amby_playback.decide import (
         AudioTrack,
         MediaProfile,
         PlaybackPolicy,

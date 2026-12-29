@@ -8,7 +8,7 @@
 **原则（2026-10-09 用户定）：不为了插件而插件。引擎的扩展能力在，但不一下子都给用户。**
 
 1. **插件页只放真正的插件**：官方插件（随应用提供、可用插件包替换的，现在是 IM 通道）、第三方插件、本地插件。
-2. **MovieClaw 自己的能力都是系统模块**：自动入库、实时监控、AI 字幕、刷流、Cloud 这些是产品本身的能力，
+2. **Amby 自己的能力都是系统模块**：自动入库、实时监控、AI 字幕、刷流、Cloud 这些是产品本身的能力，
    不是插件，不在插件页展示、不在插件页开关。系统模块平时只在页面底部留一行「另有 N 个系统模块，运行正常 · 查看」。
 3. **异常自动浮出**：系统模块启动失败或报告降级时，在页面顶部出现异常提示，写明是哪个、为什么，附「查看日志」；
    同时照旧进待处理事项。
@@ -54,7 +54,7 @@
 - 设计初稿曾有第三层「功能」（可选功能放插件页、带开关），落地后撤掉：那些是产品本身的能力，放进插件页
   会让人以为它们是可有可无的附加件，而且各自的设置页本来就有入口。
 
-## 3. 功能目录（`src/movieclaw_api/plugins/features.py`，只给功能开关用，插件页不展示）
+## 3. 功能目录（`src/amby_api/plugins/features.py`，只给功能开关用，插件页不展示）
 
 | 功能 | 组成的插件 | 设置入口 | 可停用（服务端） |
 |---|---|---|---|
@@ -63,7 +63,7 @@
 | 媒体库实时监控 | `library.watch` | `/library/manage` | ✅（各库的开关在库编辑里） |
 | 自动刷分享率 | `boost`、`boost.sentinel` | `/settings/sites` | 暂不 |
 | 新片到达通知 | `push.arrivals` | `/settings/notifications` | ✅ |
-| MovieClaw Cloud | `cloud`、`push.channels-refresh` | `/settings/cloud` | 暂不 |
+| Amby Cloud | `cloud`、`push.channels-refresh` | `/settings/cloud` | 暂不 |
 | 局域网发现 | `jellyfin.discovery` | — | ✅ |
 
 AI 助手（`agent.runs`、`agent.session-index`、`agent.attachments`）是核心，归系统模块。

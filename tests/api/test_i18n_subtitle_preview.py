@@ -4,14 +4,14 @@ from copy import deepcopy
 
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.api.deps import require_admin, require_login
-from movieclaw_api.app import create_app
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import stored_fields, stored_message
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.subtitle_gen import source, tasks
-from movieclaw_db.models import FileSource, LibraryFile
-from movieclaw_media.models import MediaKind
+from amby_api.api.deps import require_admin, require_login
+from amby_api.app import create_app
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import stored_fields, stored_message
+from amby_api.services.auth import Principal
+from amby_api.services.subtitle_gen import source, tasks
+from amby_db.models import FileSource, LibraryFile
+from amby_media.models import MediaKind
 
 from . import test_library_organize as organize
 

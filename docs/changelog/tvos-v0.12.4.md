@@ -2,7 +2,7 @@
 
 On a series that is still airing, the detail page shows an air schedule under the season. Episodes that have not aired are no longer greyed out as missing.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.12.3. The air schedule needs Server 0.44.0; on an older server the strip stays hidden and unaired episodes stay greyed out as missing. Install the TestFlight build. This GitHub release is the notes only.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.12.3. The air schedule needs Server 0.44.0; on an older server the strip stays hidden and unaired episodes stay greyed out as missing. Install the TestFlight build. This GitHub release is the notes only.
 
 ### Highlights
 
@@ -20,7 +20,7 @@ An episode that has not aired no longer looks like a missing file. Its still sho
 
 The GitHub release contains release notes only. Installation requires the corresponding TestFlight build.
 
-Full changes: [tvos-v0.12.3 → tvos-v0.12.4](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.3...tvos-v0.12.4).
+Full changes: [tvos-v0.12.3 → tvos-v0.12.4](https://github.com/amby/Amby/compare/tvos-v0.12.3...tvos-v0.12.4).
 
 ---
 
@@ -30,7 +30,7 @@ Full changes: [tvos-v0.12.3 → tvos-v0.12.4](https://github.com/movieclaw/Movie
 
 还在播出的剧，详情页在选季下面显示播出日历。还没播的集不再被当成缺集置灰。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.12.3 相同。播出日历需要服务器 0.44.0；更旧的服务器上这条不出现，还没播的集仍按缺集置灰。请安装 TestFlight 构建。这个 GitHub Release 只有说明。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.12.3 相同。播出日历需要服务器 0.44.0；更旧的服务器上这条不出现，还没播的集仍按缺集置灰。请安装 TestFlight 构建。这个 GitHub Release 只有说明。
 
 ### 本版亮点
 
@@ -48,4 +48,4 @@ Full changes: [tvos-v0.12.3 → tvos-v0.12.4](https://github.com/movieclaw/Movie
 
 这个 GitHub Release 只有说明。安装要对应的 TestFlight 构建。
 
-完整改动：[tvos-v0.12.3 → tvos-v0.12.4](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.3...tvos-v0.12.4)。
+完整改动：[tvos-v0.12.3 → tvos-v0.12.4](https://github.com/amby/Amby/compare/tvos-v0.12.3...tvos-v0.12.4)。

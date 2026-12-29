@@ -1,4 +1,4 @@
-# MovieClaw WASM 插件协议（M5 已实现）
+# Amby WASM 插件协议（M5 已实现）
 
 状态：M5.3/M5.4 已落地当前主线；实际 API、错误码与持久化细节以 `wasm-plugin-contract.md` 为准，本文件保留协议设计与边界说明。
 目标：用语言无关、可沙箱化的 WASM 插件替代旧 `.mcplugin` / Python 进程内插件；内置插件按 Go 化编入主二进制。
@@ -78,7 +78,7 @@
 - 敏感设置（token、cookie）使用现有 `enc::` Fernet 加密存储；API 返回掩码 `********` 与 `has_value`，不返回明文。
 - 出站 HTTP 默认禁止内网/回环/元数据地址（SSRF 防护），域名 allowlist 精确匹配；不跟随重定向。
 - 资源限制：单次调用超时（默认 5s，事件处理可配 30s）、fuel 上限、内存上限、并发实例数上限、日志速率限制；超限终止实例并记录事件，不拖垮主进程。
-- 无插件安全模式：WASM 沙箱故障隔离，不再需要旧 `SAFE_MODE` / `MOVIECLAW_PLUGIN_UID` 机制。
+- 无插件安全模式：WASM 沙箱故障隔离，不再需要旧 `SAFE_MODE` / `AMBY_PLUGIN_UID` 机制。
 
 ## 5. 生命周期与数据
 

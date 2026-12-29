@@ -9,8 +9,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/bench"
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/internal/bench"
+	"github.com/amby/amby/server/internal/db"
 )
 
 func main() {
@@ -18,7 +18,7 @@ func main() {
 	var concurrency int
 	var duration time.Duration
 	var asJSON bool
-	flag.StringVar(&dbPath, "db", "./data/movieclaw.db", "seeded SQLite database path")
+	flag.StringVar(&dbPath, "db", "./data/amby.db", "seeded SQLite database path")
 	flag.IntVar(&concurrency, "concurrency", 8, "concurrent workers")
 	flag.DurationVar(&duration, "duration", 3*time.Second, "measurement duration per query")
 	flag.BoolVar(&asJSON, "json", false, "emit JSON")

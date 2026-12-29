@@ -2,7 +2,7 @@
 
 Library home rows and poster walls can now distinguish titles you have not started from titles you started but have not finished. Opening **View All** with the remote keeps the row's watch condition and sorting.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.12.6. The new **Unfinished** condition requires Server 0.47.0 or later. Install the corresponding TestFlight build. This GitHub release contains notes only.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.12.6. The new **Unfinished** condition requires Server 0.47.0 or later. Install the corresponding TestFlight build. This GitHub release contains notes only.
 
 ### Highlights
 
@@ -12,7 +12,7 @@ Choose **Unfinished** while customizing a library home row to include movies you
 
 The GitHub release contains release notes only. Installation requires the corresponding TestFlight build.
 
-Thanks to @o1xhack. Full changes: [tvos-v0.12.6 → tvos-v0.12.7](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.6...tvos-v0.12.7).
+Thanks to @o1xhack. Full changes: [tvos-v0.12.6 → tvos-v0.12.7](https://github.com/amby/Amby/compare/tvos-v0.12.6...tvos-v0.12.7).
 
 ---
 
@@ -22,7 +22,7 @@ Thanks to @o1xhack. Full changes: [tvos-v0.12.6 → tvos-v0.12.7](https://github
 
 资料库首页行和海报墙现在能区分「从没开始看」与「已经开始、但还没看完」。用遥控器点「查看全部」时，也会保留这一行的观看条件和排序。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.12.6 相同。新的「未看完」条件需要服务器 0.47.0 或更新版本。请安装对应的 TestFlight 构建。这个 GitHub Release 只有说明。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.12.6 相同。新的「未看完」条件需要服务器 0.47.0 或更新版本。请安装对应的 TestFlight 构建。这个 GitHub Release 只有说明。
 
 ### 本版亮点
 
@@ -32,4 +32,4 @@ Thanks to @o1xhack. Full changes: [tvos-v0.12.6 → tvos-v0.12.7](https://github
 
 这个 GitHub Release 只有更新说明；安装需要对应的 TestFlight 构建。
 
-感谢 @o1xhack。完整改动：[tvos-v0.12.6 → tvos-v0.12.7](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.12.6...tvos-v0.12.7)。
+感谢 @o1xhack。完整改动：[tvos-v0.12.6 → tvos-v0.12.7](https://github.com/amby/Amby/compare/tvos-v0.12.6...tvos-v0.12.7)。

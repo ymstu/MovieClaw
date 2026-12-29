@@ -22,23 +22,23 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 REPO = Path(__file__).resolve().parents[3]
-TV_APP = REPO / "apps/android-tv/app/src/main/kotlin/io/movieclaw/androidtv"
-TV_SESSION = REPO / "apps/android-tv/core/session/src/main/kotlin/io/movieclaw/androidtv/core"
+TV_APP = REPO / "apps/android-tv/app/src/main/kotlin/io/amby/androidtv"
+TV_SESSION = REPO / "apps/android-tv/core/session/src/main/kotlin/io/amby/androidtv/core"
 TV_SESSION = TV_SESSION / "session"
 SOURCES = [
     (REPO / "apps/apple/Shared/Welcome", "*.swift"),
     (REPO / "apps/apple/Shared/Welcome", "WelcomeQuotes.json"),
-    (REPO / "apps/apple/MovieClaw/Features/Onboarding", "*.swift"),
-    (REPO / "apps/apple/MovieClawTV/Welcome", "*.swift"),
-    (REPO / "apps/apple/MovieClawTV/Shell", "TVAccountViews.swift"),
+    (REPO / "apps/apple/Amby/Features/Onboarding", "*.swift"),
+    (REPO / "apps/apple/AmbyTV/Welcome", "*.swift"),
+    (REPO / "apps/apple/AmbyTV/Shell", "TVAccountViews.swift"),
     (REPO / "apps/android-tv/locales", "*.json"),
     (TV_APP / "ui/welcome", "*.kt"),
     (TV_APP / "ui/accounts", "AccountsScreen.kt"),
     (TV_SESSION, "WelcomeScenes.kt"),
 ]
 OUTPUT = REPO / "apps/android-tv/app/src/main/res/font/welcome_serif.otf"
-FAMILY = "MovieClaw Welcome Serif"
-POSTSCRIPT = "MovieClawWelcomeSerif-Regular"
+FAMILY = "Amby Welcome Serif"
+POSTSCRIPT = "AmbyWelcomeSerif-Regular"
 
 if len(sys.argv) != 2:
     sys.exit(__doc__)

@@ -42,7 +42,7 @@ def test_category_preferences_preserve_names_scope_and_history(
 ):  # noqa: F811
     from playwright.sync_api import expect
 
-    from movieclaw_api.settings.schemas import default_search_tabs
+    from amby_api.settings.schemas import default_search_tabs
 
     expect.set_options(timeout=30000)
     base = stack["base"]
@@ -115,7 +115,7 @@ def test_category_preferences_preserve_names_scope_and_history(
         return api("get", "/search/presets")["presets"]
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+        with sqlite3.connect(stack["data"] / "amby.db") as database:
             return database.execute(
                 "SELECT value_json FROM app_setting WHERE namespace='search.preferences'"
             ).fetchone()[0]
@@ -318,7 +318,7 @@ def test_category_preferences_preserve_names_scope_and_history(
     )
     assert record["label"] == "电影" and record["label_key"] is None
     assert not any(row["keyword"] == private_keyword for row in api("get", "/search/history"))
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+    with sqlite3.connect(stack["data"] / "amby.db") as database:
         assert database.execute(
             "SELECT label,label_key FROM search_history WHERE keyword=?", (keyword,)
         ).fetchone() == ("电影", None)

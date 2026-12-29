@@ -26,7 +26,7 @@
   "update": {
     "inApp": "在「设置 → 更新与维护」里一键更新",
     "docker": "这个版本要更新 Docker 镜像，步骤见「设置 → 更新与维护」",
-    "title": "MovieClaw {version} 可以更新了"
+    "title": "Amby {version} 可以更新了"
   },
   "tips": {
     "prewarmTitle": "开启片段预切，预告和刷片更流畅",
@@ -58,7 +58,7 @@
     "alertResolvedTitle": "问题已恢复",
     "alertResolvedDescription": "推过的问题自动消失时，那条通知原地改成「已恢复」（安静送达）",
     "updateTitle": "有新版本",
-    "updateDescription": "MovieClaw 发布了新版本时，每个版本只提醒一次",
+    "updateDescription": "Amby 发布了新版本时，每个版本只提醒一次",
     "tipTitle": "使用建议",
     "tipDescription": "发现有设置能改善体验时（比如家里有人在用刷片、电视大图预告，建议开启片段预切），每条只提醒一次"
   },
@@ -140,7 +140,7 @@
     "unknown": "原因未知"
   },
   "downloaderPaths": {
-    "title": "下载器「{name}」的下载目录 movieclaw 看不到",
+    "title": "下载器「{name}」的下载目录 amby 看不到",
     "body": "连接正常，但 {count} 条路径映射的本地侧不可用，下载完成的内容将无法入库。{detail}"
   },
   "siteSyncStopped": {
@@ -162,12 +162,12 @@
     "title": "{status, select, auth_expired {网盘「{name}」需要重新登录} other {网盘「{name}」的接口有变化}}"
   },
   "landingGroup": {
-    "title": "下载器「{name}」的目录 {path} movieclaw 看不到",
+    "title": "下载器「{name}」的目录 {path} amby 看不到",
     "body": "{detail}。已有 {count} 个下载完成的任务卡在这个目录里无法入库（共 {size, number, 0.0} GB），涉及 {subscriptions} 个订阅。修好之前这些订阅的自动换源已暂停——目录都看不见，换再多源也只是重复下载同一内容"
   },
   "landingFailed": {
     "title": "「{name}」下载完成但无法入库",
-    "body": "{healthy, select, yes {「{name}」已下载完成，movieclaw 能看到目录 {path}，但里面没有「{root}」——文件可能已在下载器「{downloader}」中被移动或改名。请在下载器里核对该任务的保存位置，或删除任务后重新下载} other {「{name}」已下载完成，但 movieclaw 在 {path} 看不到它。{detail}}}"
+    "body": "{healthy, select, yes {「{name}」已下载完成，amby 能看到目录 {path}，但里面没有「{root}」——文件可能已在下载器「{downloader}」中被移动或改名。请在下载器里核对该任务的保存位置，或删除任务后重新下载} other {「{name}」已下载完成，但 amby 在 {path} 看不到它。{detail}}}"
   },
   "ingestFailed": {
     "title": "监听目录 {path} 有 {count} 个条目导入失败",

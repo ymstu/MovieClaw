@@ -16,7 +16,7 @@
     "cancelledSaved": "Task cancelled; reusable progress has been saved",
     "restarting": "Service restarting; the task will resume automatically",
     "completed": "Task completed",
-    "handlerUnavailable": "This version cannot run this task type. Update MovieClaw and try again.",
+    "handlerUnavailable": "This version cannot run this task type. Update Amby and try again.",
     "definitionUnsupported": "The task definition is incompatible with this version. Start it again from the original feature.",
     "update": "Check for updates",
     "retryAfterUpdate": "Retry after updating",

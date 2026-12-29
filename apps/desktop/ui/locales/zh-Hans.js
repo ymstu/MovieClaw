@@ -1,9 +1,9 @@
-// MovieClaw Desktop — zh-Hans locale catalog
+// Amby Desktop — zh-Hans locale catalog
 (() => {
   const root = typeof window === 'object' && window ? window : globalThis;
-  root.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES || {};
-  globalThis.MOVIECLAW_LOCALES = root.MOVIECLAW_LOCALES;
-  root.MOVIECLAW_LOCALES["zh-Hans"] = {
+  root.AMBY_LOCALES = root.AMBY_LOCALES || {};
+  globalThis.AMBY_LOCALES = root.AMBY_LOCALES;
+  root.AMBY_LOCALES["zh-Hans"] = {
   "common.retry": "重试",
   "common.cancel": "取消",
   "common.confirm": "确认",
@@ -61,7 +61,7 @@
   "languages.hin": "印地语",
   "languages.other": "其他语言",
   "languages.unknown": "未知语言",
-  "connect.pageTitle": "MovieClaw — 连接服务器",
+  "connect.pageTitle": "Amby — 连接服务器",
   "connect.subtitle": "连接到您的媒体服务器",
   "connect.serverUrlLabel": "服务器地址",
   "connect.connectBtn": "连接",
@@ -106,11 +106,11 @@
   "api.httpError": "请求失败（HTTP {status}）",
   "auth.sessionExpiredReenter": "登录已失效，请重新输入密码。",
   "auth.accountExpiredReenter": "该账号的登录已失效，请重新输入密码。",
-  "auth.selectServerFirst": "请先选择一台 MovieClaw 服务器。",
-  "auth.unhealthyServer": "这个地址没有返回健康的 MovieClaw 服务，请核对服务器地址。",
+  "auth.selectServerFirst": "请先选择一台 Amby 服务器。",
+  "auth.unhealthyServer": "这个地址没有返回健康的 Amby 服务，请核对服务器地址。",
   "auth.missingRequiredEndpoints": "服务器缺少本版本必需的接口，请先升级服务器后重试。",
   "auth.missingLibraryEndpoints": "服务器缺少媒体库或合集接口，请升级服务器后重试。",
-  "auth.titleIncompatible": "需要兼容的 MovieClaw 服务器",
+  "auth.titleIncompatible": "需要兼容的 Amby 服务器",
   "auth.titleNeedsServer": "连接服务器",
   "auth.titleUnreachable": "连不上服务器",
   "auth.changeServer": "更换服务器",
@@ -140,7 +140,7 @@
   "auth.pairingCancelAdd": "取消添加账号",
   "auth.pairingUsePassword": "使用密码登录",
   "auth.pairingQrAria": "扫码登录二维码",
-  "auth.pairingInstructions": "用 MovieClaw 手机端扫码，或在服务器设备管理中输入配对码",
+  "auth.pairingInstructions": "用 Amby 手机端扫码，或在服务器设备管理中输入配对码",
   "auth.pairingCancelFailed": "无法结束配对：{reason}",
   "auth.pairingExpired": "配对码已过期，请重新生成。",
   "auth.pairingWaiting": "等待手机批准 · {seconds} 秒后过期",
@@ -295,7 +295,7 @@
   "detail.versionsLabel": "版本",
   "account.confirmLogout": "退出当前账号？其他已保存账号会保留。",
   "account.loadingAccounts": "正在读取账号…",
-  "account.aboutMovieClaw": "关于 MovieClaw",
+  "account.aboutAmby": "关于 Amby",
   "account.signOutCurrent": "退出当前账号",
   "account.currentBadge": "当前",
   "account.switchBtn": "切换",
@@ -305,7 +305,7 @@
   "about.closeAria": "关闭关于",
   "about.loading": "正在读取…",
   "about.versionBuild": "版本 {version} · 构建 {revision}",
-  "about.serverDataNote": "媒体、账号与观看记录保存在你连接的 MovieClaw 服务器上。",
+  "about.serverDataNote": "媒体、账号与观看记录保存在你连接的 Amby 服务器上。",
   "about.dataSourcesHeading": "数据来源",
   "about.tmdbAttribution": "影视资料与图片由服务器从 TMDB 等来源获取。本产品使用 TMDB API，但未经 TMDB 认可或认证。",
   "about.openSourceHeading": "开源组件",
@@ -678,9 +678,9 @@
   "updater.retryCheck": "重新检查",
   "updater.openReleasePage": "打开发布页面",
   "updater.hide": "隐藏",
-  "updater.msg.unsignedWarning": "SHA-256 校验已通过，但这个安装包没有数字签名，尚未验证发行者。继续会退出 MovieClaw 并启动安装程序。",
-  "updater.msg.portableReady": "便携版已通过校验。便携版需要手动安装：先显示下载文件，退出 MovieClaw 后将压缩包解压到应用目录。",
-  "updater.msg.nsisReady": "SHA-256 校验已通过。安装会退出 MovieClaw 并启动安装程序。",
+  "updater.msg.unsignedWarning": "SHA-256 校验已通过，但这个安装包没有数字签名，尚未验证发行者。继续会退出 Amby 并启动安装程序。",
+  "updater.msg.portableReady": "便携版已通过校验。便携版需要手动安装：先显示下载文件，退出 Amby 后将压缩包解压到应用目录。",
+  "updater.msg.nsisReady": "SHA-256 校验已通过。安装会退出 Amby 并启动安装程序。",
   "updater.msg.checking": "正在联系更新服务器…",
   "updater.msg.downloading": "正在下载所选版本，下载后会校验完整性。",
   "updater.msg.verifying": "正在核对 SHA-256 与数字签名，请稍候。",

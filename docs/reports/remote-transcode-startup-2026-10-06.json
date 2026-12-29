@@ -33,7 +33,7 @@
   "timing": {
     "start": "immediately before playback session API POST",
     "end": "first requestVideoFrameCallback; page, login and HLS library already loaded",
-    "excluded": "full MovieClaw page initialization and browser capability probing",
+    "excluded": "full Amby page initialization and browser capability probing",
     "observation_seconds": {
       "cold": 5,
       "concurrent": 15,

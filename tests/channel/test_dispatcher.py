@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import asyncio
 
-from movieclaw_channel import dispatcher as dispatcher_mod
-from movieclaw_channel.dispatcher import make_dispatcher, split_message
-from movieclaw_channel.types import (
+from amby_channel import dispatcher as dispatcher_mod
+from amby_channel.dispatcher import make_dispatcher, split_message
+from amby_channel.types import (
     InboundImage,
     InboundMessage,
     OutboundEnvelope,

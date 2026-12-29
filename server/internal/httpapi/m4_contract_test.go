@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
+	"github.com/amby/amby/server/contracts"
 )
 
 // expectedUnmountedOperations freezes the M4 contract: every OpenAPI operation
@@ -63,7 +63,7 @@ var expectedUnmountedOperations = map[string]bool{
 	"auth.password.update":                    true, // PUT /api/v1/auth/password
 	"auth.profile.update":                     true, // PUT /api/v1/auth/profile
 	"auth.tokens.create":                      true, // POST /api/v1/auth/tokens
-	// Removed MovieClaw Cloud connection and official push channel (see contracts.RemovedRoutes).
+	// Removed Amby Cloud connection and official push channel (see contracts.RemovedRoutes).
 	"cloud.disconnect":                           true, // POST /api/v1/cloud/disconnect
 	"cloud.notices.dismiss":                      true, // POST /api/v1/cloud/notices/{notice_id}/dismiss
 	"cloud.pairing.cancel":                       true, // DELETE /api/v1/cloud/pairing

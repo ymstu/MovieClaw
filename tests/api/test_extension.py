@@ -9,13 +9,13 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import movieclaw_api.api.routes.extension as ext_routes
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models.site_credential import ConfigStatus
-from movieclaw_db.repositories.credential_repo import CredentialRepository
+import amby_api.api.routes.extension as ext_routes
+from amby_api.core.config import get_settings
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models.site_credential import ConfigStatus
+from amby_db.repositories.credential_repo import CredentialRepository
 
 
 async def _fake_verify_site(site_id: str) -> None:
@@ -41,9 +41,9 @@ def client(tmp_path, monkeypatch):
     # 用假验证替换真实网络验证
     monkeypatch.setattr(ext_routes, "verify_site", _fake_verify_site)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 令牌管理接口（Web 后台侧）需要管理员登录，这里用依赖覆盖绕过；

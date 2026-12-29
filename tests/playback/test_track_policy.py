@@ -1,13 +1,13 @@
-"""默认音轨 / 字幕策略（``movieclaw_playback.track_policy``）。
+"""默认音轨 / 字幕策略（``amby_playback.track_policy``）。
 
 音轨跟片子走（原声），字幕跟人走（库语言）。
 """
 
 from __future__ import annotations
 
-from movieclaw_db.models import FileSource, LibraryFile
-from movieclaw_playback.subtitles import pick_default_subtitle
-from movieclaw_playback.track_policy import (
+from amby_db.models import FileSource, LibraryFile
+from amby_playback.subtitles import pick_default_subtitle
+from amby_playback.track_policy import (
     TrackContext,
     _external_marks,
     default_audio,

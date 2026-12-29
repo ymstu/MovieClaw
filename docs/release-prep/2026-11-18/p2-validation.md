@@ -41,4 +41,4 @@
 
 六项均为 AAC 立体声，音频 RMS 约 2028–2043，实际帧 / 时间戳 / 内容校验通过。VT 编码继续显式 `-allow_sw 0`；CPU 缩放桥接仍不是全 GPU，PQ 重封装仍不是 HDR→SDR。实际数值、命令、样本与校验代码哈希见更新的 `hardware-evidence.json`。
 
-原始证据保留在 `/private/tmp/movieclaw-release-20261118-a8LBTT/`：`p2-before/`、`p2-red.log`、`p2-after/result.txt`、`p2-green.log`、`hardware-p2-retest.log`、`hardware-synthetic-p2/report.json`。不使用私有媒体、账号或部署，未在不存在的 VAAPI / QSV / NVENC 硬件上伪造成功。
+原始证据保留在 `/private/tmp/amby-release-20261118-a8LBTT/`：`p2-before/`、`p2-red.log`、`p2-after/result.txt`、`p2-green.log`、`hardware-p2-retest.log`、`hardware-synthetic-p2/report.json`。不使用私有媒体、账号或部署，未在不存在的 VAAPI / QSV / NVENC 硬件上伪造成功。

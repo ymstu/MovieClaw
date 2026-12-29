@@ -375,7 +375,7 @@ TMDB / 条目目录图 / 抓帧 / 用户上传
 - **服务端**
   - `services/image_variants.py`：阶梯取代预设表，加 `draft`。
   - `api/routes/images.py`，以及 artwork、thumb、cover、avatar、照片原图、头像这些路由：统一认 `w`。
-  - `movieclaw_jellyfin/routes/images.py`：接入阶梯。
+  - `amby_jellyfin/routes/images.py`：接入阶梯。
   - `services/media_scrape.py`：头像下载。
   - `core/config.py`：默认档位。
   - `services/library/thumbs.py`：抽帧剧照上限。

@@ -128,15 +128,15 @@ iPad mini 竖屏（744 点，也是常规宽度）详情页文字比 16:9 大图
   手机版式不变（片名区拆出 `seriesCollectionRows`、`statusBanners`，播放键文案收进 `playButtonState` 两边共用）。
 - `DesignSystem/PadReadableWidth.swift`：列表页限宽居中。注意 iPadOS 26 的侧边栏浮在内容上，`contentMargins`
   从滚动视图的边算起、与安全区取大，所以边距 = 安全区 + 居中余量。用在设置首页、活动、「我的」。
-- `MovieClawUITests/IPadOrientationUITests.swift`：转动模拟器方向、点掉通知授权弹窗的辅助用例（无界面启动的模拟器没有旋转
+- `AmbyUITests/IPadOrientationUITests.swift`：转动模拟器方向、点掉通知授权弹窗的辅助用例（无界面启动的模拟器没有旋转
   快捷键，`simctl` 也没有旋转命令，App 内 `requestGeometryUpdate` 在 iPadOS 26 上也转不动）。
-- `MovieClawUITests/IPadPlayerUITests.swift`：iPad 横屏起播 → 控制层 → 画中画 → 回桌面小窗接着播。
+- `AmbyUITests/IPadPlayerUITests.swift`：iPad 横屏起播 → 控制层 → 画中画 → 回桌面小窗接着播。
   现有行为：开画中画后全屏播放器不收起（显示「正在画中画中播放」），切出 App 才由小窗接管；
   「开画中画后收起播放器、在 App 里接着逛」是 P3 的目标。
 
 ## 9. 怎么验收
 
 - 编译：`MC_SIM="<iPad 模拟器名>" MC_DERIVED=build-ipad scripts/build.sh`（并行开发时单独 `simctl create` 一台 iPad）。
-- 横竖屏：`scripts/test.sh -only-testing:MovieClawUITests/IPadOrientationUITests/testRotateLandscape`，再用 `scripts/shot.sh` 截图。
+- 横竖屏：`scripts/test.sh -only-testing:AmbyUITests/IPadOrientationUITests/testRotateLandscape`，再用 `scripts/shot.sh` 截图。
 - 数据：用真实片库的只读副本起一个最小后端（只起数据库与配置，不起任务队列、IM 通道、局域网发现），模拟器 App 用
   `-mcServer` 直连。截图前先确认副本里没有不宜公开的库。

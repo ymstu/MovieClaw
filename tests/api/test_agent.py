@@ -12,11 +12,11 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_llm import ChatResponse, ProviderInfo, TokenUsage
-from movieclaw_llm.base import BaseLlmProtocol
-from movieclaw_llm.models import ChatStreamEvent
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.core.config import get_settings
+from amby_llm import ChatResponse, ProviderInfo, TokenUsage
+from amby_llm.base import BaseLlmProtocol
+from amby_llm.models import ChatStreamEvent
+from amby_llm.protocols import PROTOCOLS
 
 
 class _StreamProtocol(BaseLlmProtocol):
@@ -58,16 +58,16 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("AGENT_SESSIONS_DIR", str(tmp_path / "agent-sessions"))
     get_settings.cache_clear()
     # 会话/附件存储是进程级单例（持有目录路径），换目录后必须重建
-    from movieclaw_api.services.agent_attachments import reset_agent_attachment_store
-    from movieclaw_api.services.agent_sessions import reset_agent_session_store
+    from amby_api.services.agent_attachments import reset_agent_attachment_store
+    from amby_api.services.agent_sessions import reset_agent_session_store
 
     reset_agent_session_store()
     reset_agent_attachment_store()
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _StreamProtocol)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -261,7 +261,7 @@ def _wait_run_settled(client, session_id: str) -> None:
 
 def test_manual_compact_endpoint(client, monkeypatch) -> None:
     """手动压缩：完整压缩轨迹可读，续聊使用压缩后的上下文。"""
-    from movieclaw_agent.prompts import COMPACT_PROMPT
+    from amby_agent.prompts import COMPACT_PROMPT
 
     captured: dict = {"requests": []}
 
@@ -363,7 +363,7 @@ def test_stop_session_ends_with_cancelled_event(client, monkeypatch) -> None:
 
 def test_system_prompt_external_url_injection(client) -> None:
     """外部访问地址注入系统提示词环境段：未配置不出现，配置后原文出现。"""
-    from movieclaw_api.services.agent_toolkit import agent_system_prompt, get_agent_tools
+    from amby_api.services.agent_toolkit import agent_system_prompt, get_agent_tools
 
     tools = get_agent_tools({})
     prompt = asyncio.run(agent_system_prompt(tools))
@@ -381,12 +381,12 @@ def test_system_prompt_external_url_injection(client) -> None:
 
 def test_system_prompt_names_the_speaker(client) -> None:
     """环境段写上这一轮说话人的昵称：超管、成员各用各的；程序主体（Agent / MCP）不写。"""
-    from movieclaw_api.services.agent_toolkit import (
+    from amby_api.services.agent_toolkit import (
         agent_system_prompt,
         get_agent_tools,
         speaker_member_id,
     )
-    from movieclaw_api.services.auth import Principal
+    from amby_api.services.auth import Principal
 
     client.post("/api/v1/auth/bootstrap", json={"username": "admin", "password": "s3cret-pass"})
     assert client.put("/api/v1/auth/profile", json={"nickname": "小鹏"}).status_code == 200
@@ -409,7 +409,7 @@ def test_system_prompt_names_the_speaker(client) -> None:
 
 def test_system_prompt_sections_follow_mounted_tools(client) -> None:
     """提示词从实际挂上的工具推导：没有 bash/read 不写源码、日志与技能，没有 mclaw 不写服务目录。"""
-    from movieclaw_api.services.agent_toolkit import agent_system_prompt, get_agent_tools
+    from amby_api.services.agent_toolkit import agent_system_prompt, get_agent_tools
 
     tools = get_agent_tools({})
     full = asyncio.run(agent_system_prompt(tools))

@@ -426,7 +426,7 @@ export struct PlayerPage {
         if (this.host.mediaItemId <= 0 || this.host.shareSlug.length > 0) {
           return null;
         }
-        const deepUri: string = `movieclaw://play/${this.host.mediaItemId}`
+        const deepUri: string = `amby://play/${this.host.mediaItemId}`
           + `?file=${this.host.fileId}&season=${this.host.seasonNumber}&episode=${this.host.episodeNumber}`
           + `&pos=${Math.max(0, Math.floor(this.host.positionMs))}`;
         return new KnockSharePayload(

@@ -1,4 +1,4 @@
-"""插件与宿主之间的 HTTP/1.1 客户端（movieclaw_sdk.http，plugin-ipc-http.md §4.4）。
+"""插件与宿主之间的 HTTP/1.1 客户端（amby_sdk.http，plugin-ipc-http.md §4.4）。
 
 对着真实的 uvicorn（Unix 套接字）验证：保活复用、服务端空闲关连接后自动重试、取消即断开（服务端收到
 ``http.disconnect``）、分块流按行读、查询参数编码、超时。
@@ -15,7 +15,7 @@ import tempfile
 import pytest
 import uvicorn
 
-from movieclaw_sdk.http import UnixHttp
+from amby_sdk.http import UnixHttp
 
 seen: dict[str, list] = {"disconnects": [], "peers": []}
 

@@ -22,18 +22,18 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import func, select
 
-from movieclaw_api.api.routes import playback as routes_playback
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import ForbiddenException
-from movieclaw_api.schemas.playback import PlaybackExternalLinkRequest
-from movieclaw_api.services.auth import Principal, ShareGrant, reset_auth_state
-from movieclaw_api.services.playback import signing
-from movieclaw_api.services.playback.session import get_session_manager, reset_session_manager
-from movieclaw_api.services.playback.signing import issue_stream_token, verify_stream_token
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.api.routes import playback as routes_playback
+from amby_api.core.config import get_settings
+from amby_api.exceptions import ForbiddenException
+from amby_api.schemas.playback import PlaybackExternalLinkRequest
+from amby_api.services.auth import Principal, ShareGrant, reset_auth_state
+from amby_api.services.playback import signing
+from amby_api.services.playback.session import get_session_manager, reset_session_manager
+from amby_api.services.playback.signing import issue_stream_token, verify_stream_token
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -43,9 +43,9 @@ from movieclaw_db.models import (
     PlaybackMetric,
     PlaybackState,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_playback import activity
+from amby_db.models.base import utcnow
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_playback import activity
 
 _API = "/api/v1"
 _PB = f"{_API}/playback"
@@ -60,9 +60,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("METADATA_DIR", str(tmp_path / "metadata"))
-    monkeypatch.setenv("MOVIECLAW_TRANSCODE_DIR", str(tmp_path / "transcodes"))
+    monkeypatch.setenv("AMBY_TRANSCODE_DIR", str(tmp_path / "transcodes"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("TMDB_API_KEY", "test-key-not-used")
     get_settings.cache_clear()
@@ -71,7 +71,7 @@ def client(tmp_path, monkeypatch):
     reset_auth_state()
     reset_session_manager()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post(f"{_API}/auth/bootstrap", json=_ADMIN)

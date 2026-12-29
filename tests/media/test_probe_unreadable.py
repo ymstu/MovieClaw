@@ -11,7 +11,7 @@ import subprocess
 
 import pytest
 
-from movieclaw_api.services import media_probe
+from amby_api.services import media_probe
 
 pytestmark = pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,

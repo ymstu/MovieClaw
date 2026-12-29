@@ -63,7 +63,7 @@ def stack(tmp_path_factory):
     web = subprocess.Popen(
         [shutil.which("pnpm") or "pnpm", "exec", "next", "dev", "--port", str(web_port)],
         cwd=WEB,
-        env={**os.environ, "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+        env={**os.environ, "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
              "NEXT_DIST_DIR": ".next-avoid-dv-p5-e2e"},
         stdout=web_log, stderr=subprocess.STDOUT,
     )

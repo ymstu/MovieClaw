@@ -130,11 +130,11 @@ class Api:
 
 
 def cmd_prepare_settings(_args: argparse.Namespace) -> None:
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.settings import get_setting_store, init_setting_store
-    from movieclaw_api.settings.schemas import JellyfinCompatSetting
-    from movieclaw_db.crypto import init_secret_box
-    from movieclaw_db.engine import get_database, init_db
+    from amby_api.core.config import get_settings
+    from amby_api.settings import get_setting_store, init_setting_store
+    from amby_api.settings.schemas import JellyfinCompatSetting
+    from amby_db.crypto import init_secret_box
+    from amby_db.engine import get_database, init_db
 
     async def run() -> None:
         settings = get_settings()
@@ -679,7 +679,7 @@ def cmd_warm(args: argparse.Namespace) -> None:
 
 
 def cmd_stats(args: argparse.Namespace) -> None:
-    db = sqlite3.connect(f"file:{LAB / 'data' / 'movieclaw.db'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{LAB / 'data' / 'amby.db'}?mode=ro", uri=True)
 
     def q(sql: str) -> list[tuple]:
         return db.execute(sql).fetchall()
@@ -790,12 +790,12 @@ def _pct(values: list[float], pct: int) -> float:
 
 
 _ACCESS = re.compile(
-    r"\| movieclaw_api\.access \| method=(\w+) path=(\S+) status_code=(\d+) duration_ms=([\d.]+)"
+    r"\| amby_api\.access \| method=(\w+) path=(\S+) status_code=(\d+) duration_ms=([\d.]+)"
 )
 
 
 def _log_path() -> Path:
-    return LAB / "data" / "logs" / f"movieclaw-{date.today().isoformat()}.log"
+    return LAB / "data" / "logs" / f"amby-{date.today().isoformat()}.log"
 
 
 def _server_times(offset: int, requests: list[str]) -> list[float | None]:

@@ -16,9 +16,9 @@ stack = ai.stack
 
 
 async def _seed(database_url, roots, offset):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import FileSource, LibraryFile, MediaItem, PlaybackState
-    from movieclaw_db.repositories.library_repo import LibraryRepository
+    from amby_db.engine import Database
+    from amby_db.models import FileSource, LibraryFile, MediaItem, PlaybackState
+    from amby_db.repositories.library_repo import LibraryRepository
 
     database = Database(database_url)
     ids = []
@@ -159,8 +159,8 @@ def test_home_watch_filters_survive_navigation_and_can_be_cleared(stack, browser
         }
         api("put", "/ui/preferences", data=prefs)
         page.add_init_script("""
-            localStorage.setItem('movieclaw.library.kind-wall-sort.movie', 'rating');
-            localStorage.setItem('movieclaw.library.wall-sort', 'runtime:rev');""")
+            localStorage.setItem('amby.library.kind-wall-sort.movie', 'rating');
+            localStorage.setItem('amby.library.wall-sort', 'runtime:rev');""")
         page.goto(base + "/library")
         row = page.get_by_test_id("home-row-row:pending-movies")
         expect(row).to_be_visible()
@@ -223,7 +223,7 @@ def test_home_watch_filters_survive_navigation_and_can_be_cleared(stack, browser
         expect(default_sort).to_contain_text("By title")
         default_sort.click()
         expect(page).to_have_url(re.compile(r"sort=title&order=desc&w=unfinished"))
-        assert page.evaluate("localStorage.getItem('movieclaw.library.wall-sort')") == "default:rev"
+        assert page.evaluate("localStorage.getItem('amby.library.wall-sort')") == "default:rev"
         page.keyboard.press("Escape")
         page.get_by_role("button", name="Remove Watch status: Unfinished").click()
         assert "w=" not in page.url and "sort=title" in page.url

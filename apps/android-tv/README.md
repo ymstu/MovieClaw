@@ -1,4 +1,4 @@
-# MovieClaw Android TV
+# Amby Android TV
 
 独立的 Android TV 客户端，设计见 [docs/design/androidtv-app.md](../../docs/design/androidtv-app.md)。
 与 `apps/android`（手机版）不共享代码。
@@ -35,7 +35,7 @@ cd apps/android-tv
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n io.movieclaw.androidtv/.MainActivity \
+adb shell am start -n io.amby.androidtv/.MainActivity \
   --es mc_server http://10.0.2.2:8810 --es mc_user admin --es mc_pass mclaw-atv-2026 --el mc_play 1
 adb shell input keyevent KEYCODE_DPAD_CENTER   # 遥控器按键
 adb exec-out screencap -p > shot.png

@@ -1,6 +1,6 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Want } from '@kit.AbilityKit';
-import { PlaybackSnapshot } from '@movieclaw/playback';
+import { PlaybackSnapshot } from '@amby/playback';
 import { DevConfig } from '../common/DevConfig';
 import { NavStacks } from '../common/ShareLinks';
 import { PlayerParams } from '../player/PlayerParams';

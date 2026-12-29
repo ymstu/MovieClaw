@@ -21,8 +21,8 @@ stack = ai.stack
 async def _seed(database_url, folder, identity):
     from tests.api import test_upgrade_run as upgrades
 
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Library, MediaItem, Subscription, SubscriptionStatus
+    from amby_db.engine import Database
+    from amby_db.models import Library, MediaItem, Subscription, SubscriptionStatus
 
     database = Database(database_url)
     try:
@@ -111,7 +111,7 @@ def test_annotation_preserves_parsed_sources_and_file_bytes(stack, browser, them
     hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]
 
     def rows():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+        with sqlite3.connect(stack["data"] / "amby.db") as database:
             return database.execute(
                 "SELECT episode_number,media_source,media_source_manual FROM library_file "
                 "WHERE media_item_id=? ORDER BY episode_number",
@@ -191,7 +191,7 @@ def test_annotation_preserves_parsed_sources_and_file_bytes(stack, browser, them
     expect(dialog).not_to_be_visible()
     expect(report.get_by_role("button", name="Annotate source", exact=True)).to_have_count(0)
     assert rows() == [(1, "Remux", 1), (2, "Remux", 1), (3, "WEB-DL", 0)]
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as database:
+    with sqlite3.connect(stack["data"] / "amby.db") as database:
         quality = json.loads(
             database.execute(
                 "SELECT quality FROM wanted_item WHERE subscription_id=? AND episode_number=1",

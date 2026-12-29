@@ -3,7 +3,7 @@ package library
 import (
 	"testing"
 
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
+	"github.com/amby/amby/server/internal/scrapeconf"
 )
 
 func TestCloudCategoryMovieRules(t *testing.T) {
@@ -111,20 +111,20 @@ func TestCloudMediaMetaFromTMDB(t *testing.T) {
 }
 
 func TestCloudDirectories(t *testing.T) {
-	if got := CloudTransferPath(""); got != "/MovieClaw/云下载" {
+	if got := CloudTransferPath(""); got != "/Amby/云下载" {
 		t.Errorf("default transfer=%q", got)
 	}
 	if got := CloudTransferPath("MyCloud/下载/"); got != "/MyCloud/下载" {
 		t.Errorf("transfer=%q", got)
 	}
-	if got := CloudOrganizePath(""); got != "/MovieClaw/整理" {
+	if got := CloudOrganizePath(""); got != "/Amby/整理" {
 		t.Errorf("default organize=%q", got)
 	}
 	season := 2
 	if got := CloudOrganizeFolderPath("/Org", "日剧", "测试/剧集", 2024, 900, "tv", &season); got != "/Org/日剧/测试 剧集 (2024) [tmdb-900]/Season 02" {
 		t.Errorf("tv organize path=%q", got)
 	}
-	if got := CloudOrganizeFolderPath("", "其他电影", "Demo", 0, 0, "movie", nil); got != "/MovieClaw/整理/其他电影/Demo" {
+	if got := CloudOrganizeFolderPath("", "其他电影", "Demo", 0, 0, "movie", nil); got != "/Amby/整理/其他电影/Demo" {
 		t.Errorf("movie organize path=%q", got)
 	}
 }

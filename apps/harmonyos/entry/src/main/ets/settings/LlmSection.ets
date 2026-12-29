@@ -4,7 +4,7 @@ import { AppNavBar } from '../common/AppNavBar';
 import { AppModel } from '../common/AppModel';
 import { Formatters } from '../common/Formatters';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { AppFooter } from '../common/AppFooter';
 import {
   LlmDefaultsPayload,
@@ -426,7 +426,7 @@ export struct LlmProvidersSection {
     this.stopPoll();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -435,7 +435,7 @@ export struct LlmProvidersSection {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -635,7 +635,7 @@ export struct LlmProvidersSection {
   }
 
   private async saveForm(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.formSaving) {
       return;
     }
@@ -708,7 +708,7 @@ export struct LlmProvidersSection {
   }
 
   private async verify(provider: LlmProviderView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -743,7 +743,7 @@ export struct LlmProvidersSection {
   }
 
   private async remove(provider: LlmProviderView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1869,12 +1869,12 @@ export struct AiDefaultsSection {
     this.load();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -1936,7 +1936,7 @@ export struct AiDefaultsSection {
    * 另一项若已失效（不在清单里）不能原样回传——传空让服务端按推荐补齐（同 iOS）。
    */
   private async choose(purpose: string, ref: string): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const view: LlmDefaultsView | null = this.defaults;
     if (api === null || view === null || this.saving.length > 0) {
       return;

@@ -4,7 +4,7 @@ import { PageTopBar } from '../common/PageTopBar';
 import { AppModel } from '../common/AppModel';
 import { Permissions } from '../common/Permissions';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   RuleSetView,
   SeasonOverview,
@@ -68,7 +68,7 @@ export struct UpgradeRunPage {
   @Local private failed: boolean = false;
   @Local private report: UpgradeRunView | null = null;
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -132,7 +132,7 @@ export struct UpgradeRunPage {
   }
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -151,7 +151,7 @@ export struct UpgradeRunPage {
 
   /** 重新拉规则组清单（从「新建规则组」返回后可能新增了组）：不覆盖用户已选的组 */
   private async refreshRules(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -168,7 +168,7 @@ export struct UpgradeRunPage {
   }
 
   private async loadRules(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null) {
       return;
@@ -195,7 +195,7 @@ export struct UpgradeRunPage {
   }
 
   private async run(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const detail: SubscriptionDetailView | null = this.detail;
     if (api === null || detail === null || this.busy) {
       return;

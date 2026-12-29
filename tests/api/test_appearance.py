@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 # 一张 1x1 的合法 PNG（透明像素），用于模拟上传的真实图片字节。
 _PNG_1X1 = base64.b64decode(
@@ -43,9 +43,9 @@ def client(tmp_path: Path, media_dir: Path, monkeypatch):
     reset_setting_store()
     reset_secret_box()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 背景图上传/删除需要管理员登录，这里用依赖覆盖绕过（鉴权本身在 test_auth 覆盖）
@@ -172,7 +172,7 @@ def test_legacy_single_backdrop_is_migrated(client: TestClient, media_dir: Path)
 
 def test_gallery_count_limit(client: TestClient, monkeypatch):
     """图库张数达到上限后拒绝新上传，提示先删旧图。"""
-    from movieclaw_api.services import appearance as appearance_media
+    from amby_api.services import appearance as appearance_media
 
     monkeypatch.setattr(appearance_media, "MAX_BACKDROP_COUNT", 2)
     assert _upload(client).status_code == 200

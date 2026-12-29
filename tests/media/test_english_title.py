@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_media.library import _english_title, _translation_index
+from amby_media.library import _english_title, _translation_index
 
 # 结构照搬 TMDB /movie/{id}?append_to_response=translations,alternative_titles
 GANGSTER = {

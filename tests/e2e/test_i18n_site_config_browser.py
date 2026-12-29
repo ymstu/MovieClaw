@@ -168,7 +168,7 @@ def test_site_configuration_and_extension_token(stack, browser, site_http, downl
         assert response.ok, response.text()
 
     def stored():
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             return db.execute(
                 "SELECT last_error,last_error_ref,api_key FROM site_credential "
                 "WHERE site_id='mteam'"
@@ -467,7 +467,7 @@ def test_site_configuration_and_extension_token(stack, browser, site_http, downl
             re.compile("^Last sync failed: The site server is temporarily unavailable")
         )
     ).to_be_visible()
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+    with sqlite3.connect(stack["data"] / "amby.db") as db:
         original_sync = db.execute(
             "SELECT last_error,last_error_ref,consecutive_failures,sync_interval_seconds "
             "FROM site_sync_cursor WHERE site_id='mteam'"
@@ -475,7 +475,7 @@ def test_site_configuration_and_extension_token(stack, browser, site_http, downl
     assert "自动重试" in original_sync[0] and original_sync[2] == 1
     language("zh-Hans")
     language("en")
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+    with sqlite3.connect(stack["data"] / "amby.db") as db:
         assert (
             db.execute(
                 "SELECT last_error,last_error_ref,consecutive_failures,sync_interval_seconds "
@@ -527,7 +527,7 @@ def test_site_configuration_and_extension_token(stack, browser, site_http, downl
     form.locator('input[type="password"]').fill("fixture-pass")
     submit(form, "Save and verify again")
     verify_state(count=2)
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+    with sqlite3.connect(stack["data"] / "amby.db") as db:
         credential = db.execute(
             "SELECT auth_type,username,password,cookie,api_key FROM site_credential "
             "WHERE site_id='ttg'"
@@ -559,7 +559,7 @@ def test_site_configuration_and_extension_token(stack, browser, site_http, downl
         cookie_site["auth_type"] == "cookie"
         and cookie_site["profile"]["username"] == "Fixture TTG User"
     )
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+    with sqlite3.connect(stack["data"] / "amby.db") as db:
         synchronized = db.execute(
             "SELECT username,password,cookie,api_key FROM site_credential WHERE site_id='ttg'"
         ).fetchone()

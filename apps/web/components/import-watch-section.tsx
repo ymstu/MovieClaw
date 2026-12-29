@@ -43,13 +43,13 @@ import { type MediaLibrary, listLibraries } from "@/lib/api/libraries";
 
 /** 下载器目录候选：源目录大概率就是下载器的某个目录，供表单一键填入。 */
 interface DownloaderDirOption {
-  /** movieclaw 视角的目录（默认保存目录或路径映射左列） */
+  /** amby 视角的目录（默认保存目录或路径映射左列） */
   path: string;
   /** 来源下载器名称（chip 的 title 提示用） */
   downloaderName: string;
 }
 
-/** 从下载器配置里收集 movieclaw 视角的目录候选（去重，保持配置顺序）。 */
+/** 从下载器配置里收集 amby 视角的目录候选（去重，保持配置顺序）。 */
 function collectDownloaderDirs(downloaders: ConfiguredDownloader[]): DownloaderDirOption[] {
   const seen = new Set<string>();
   const options: DownloaderDirOption[] = [];

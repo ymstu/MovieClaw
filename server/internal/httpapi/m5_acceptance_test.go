@@ -12,8 +12,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/events"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/events"
 )
 
 type m5SpecOperation struct {
@@ -172,7 +172,7 @@ func TestM5MainlineE2EWebhookPushAndWasmIsolation(t *testing.T) {
 	view := saveWebhookPayload(t, app, admin, map[string]any{
 		"enabled": true,
 		"endpoints": []any{map[string]any{
-			"name": "Mainline", "url": webhookSrv.URL + "/hook", "format": "movieclaw",
+			"name": "Mainline", "url": webhookSrv.URL + "/hook", "format": "amby",
 			"events": []string{"playback.started"}, "headers": map[string]string{"X-Mainline": "1"},
 		}},
 	})
@@ -199,10 +199,10 @@ func TestM5MainlineE2EWebhookPushAndWasmIsolation(t *testing.T) {
 	got := receiver.last()
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write(got.Body)
-	if want := "sha256=" + hex.EncodeToString(mac.Sum(nil)); got.Header.Get("X-Movieclaw-Signature") != want {
-		t.Fatalf("webhook signature=%q want=%q", got.Header.Get("X-Movieclaw-Signature"), want)
+	if want := "sha256=" + hex.EncodeToString(mac.Sum(nil)); got.Header.Get("X-Amby-Signature") != want {
+		t.Fatalf("webhook signature=%q want=%q", got.Header.Get("X-Amby-Signature"), want)
 	}
-	if got.Header.Get("X-Movieclaw-Event") != "webhook.test" || got.Header.Get("X-Mainline") != "1" {
+	if got.Header.Get("X-Amby-Event") != "webhook.test" || got.Header.Get("X-Mainline") != "1" {
 		t.Fatalf("webhook headers=%v", got.Header)
 	}
 	var envelope map[string]any

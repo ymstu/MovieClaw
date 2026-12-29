@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare a disposable MovieClaw Go soak environment (stdlib only).
+"""Prepare a disposable Amby Go soak environment (stdlib only).
 
 Copies a seeded SQLite database into a fresh data directory, writes known
 acceptance admin/member credentials, seeds a transcode worker token and an
@@ -45,9 +45,9 @@ def token_hash(token: str) -> str:
 def prepare_db(data_dir: Path, seed_db: Path, secret_key_source: Path | None,
                reset: bool, worker_token: str, push_token: str) -> dict:
     data_dir.mkdir(parents=True, exist_ok=True)
-    db_path = data_dir / "movieclaw.db"
+    db_path = data_dir / "amby.db"
     if reset:
-        for name in ("movieclaw.db", "movieclaw.db-wal", "movieclaw.db-shm"):
+        for name in ("amby.db", "amby.db-wal", "amby.db-shm"):
             p = data_dir / name
             if p.exists():
                 p.unlink()
@@ -56,7 +56,7 @@ def prepare_db(data_dir: Path, seed_db: Path, secret_key_source: Path | None,
             if p.exists():
                 shutil.rmtree(p, ignore_errors=True)
     if not db_path.exists():
-        tmp = data_dir / "movieclaw.db.copying"
+        tmp = data_dir / "amby.db.copying"
         shutil.copy2(seed_db, tmp)
         tmp.replace(db_path)
 

@@ -13,7 +13,7 @@ import Foundation
 ///
 /// 只发给记录产生时的那台服务器（换了服务器的不发，7 天后清掉）。遥测只发给用户自己的服务器（硬边界 3）。
 nonisolated enum PlaybackReportQueue {
-    private static let queue = DispatchQueue(label: "movieclaw.playback-reports", qos: .utility)
+    private static let queue = DispatchQueue(label: "amby.playback-reports", qos: .utility)
     /// 队列里的记录最多留几天（一直发不出去的，例如服务器已经不用了）
     private static let maxAge: TimeInterval = 7 * 24 * 3600
 

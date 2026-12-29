@@ -191,12 +191,12 @@ def make_media() -> None:
 def server_env() -> dict[str, str]:
     env = dict(os.environ)
     caches = {
-        "MOVIECLAW_PLAYBACK_CUES_CACHE_DIR": "playback_cues",
-        "MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR": "playback-subs",
-        "MOVIECLAW_TRICKPLAY_CACHE_DIR": "playback-trickplay",
-        "MOVIECLAW_REELS_CACHE_DIR": "reels",
-        "MOVIECLAW_SUBTITLE_GEN_CACHE_DIR": "subtitle_gen",
-        "MOVIECLAW_AUDIO_FINGERPRINT_DIR": "audio-fingerprints",
+        "AMBY_PLAYBACK_CUES_CACHE_DIR": "playback_cues",
+        "AMBY_PLAYBACK_SUBS_CACHE_DIR": "playback-subs",
+        "AMBY_TRICKPLAY_CACHE_DIR": "playback-trickplay",
+        "AMBY_REELS_CACHE_DIR": "reels",
+        "AMBY_SUBTITLE_GEN_CACHE_DIR": "subtitle_gen",
+        "AMBY_AUDIO_FINGERPRINT_DIR": "audio-fingerprints",
     }
     env.update({key: str(DATA / "cache" / name) for key, name in caches.items()})
     proxy = f"http://127.0.0.1:{TMDB_PORT}"
@@ -205,13 +205,13 @@ def server_env() -> dict[str, str]:
             "PYTHONPATH": str(ROOT / "src"),
             "APP_ENV": "local",
             "SCHEDULER_ENABLED": "false",
-            "MOVIECLAW_DATA_DIR": str(DATA),
-            "DATABASE_URL": f"sqlite+aiosqlite:///{DATA}/movieclaw.db",
+            "AMBY_DATA_DIR": str(DATA),
+            "DATABASE_URL": f"sqlite+aiosqlite:///{DATA}/amby.db",
             "SECRET_KEY_FILE": str(DATA / ".secret_key"),
             "METADATA_DIR": str(DATA / "metadata"),
-            "MOVIECLAW_TRANSCODE_DIR": str(DATA / "transcodes"),
-            "MOVIECLAW_UPDATES_DIR": str(DATA / "updates"),
-            "MOVIECLAW_WEB_PORT_FILE": str(DATA / "config/web-port"),
+            "AMBY_TRANSCODE_DIR": str(DATA / "transcodes"),
+            "AMBY_UPDATES_DIR": str(DATA / "updates"),
+            "AMBY_WEB_PORT_FILE": str(DATA / "config/web-port"),
             "TMDB_API_KEY": "0000000000000000000000000000fake",
             "TMDB_API_BASE_URL": f"http://127.0.0.1:{TMDB_PORT}/3",
             "TMDB_IMAGE_BASE_URL": "http://image.tmdb.org/t/p",
@@ -288,7 +288,7 @@ def start() -> int:
     server = _spawn(
         "server",
         [
-            sys.executable, "-m", "uvicorn", "movieclaw_api.app:create_app", "--factory",
+            sys.executable, "-m", "uvicorn", "amby_api.app:create_app", "--factory",
             "--host", "0.0.0.0", "--port", str(PORT),
         ],
         env=server_env(),
@@ -365,11 +365,11 @@ def seed() -> None:
 def _write_segments() -> None:
     """片头片尾识别靠整季音频指纹，合成片做不出来：直接写进识别台账（算法版本对齐，不会被重算）。"""
     sys.path.insert(0, str(ROOT / "src"))
-    from movieclaw_playback.skip_segments import ALGO_VERSION
+    from amby_playback.skip_segments import ALGO_VERSION
 
     show = CATALOG[f"tv/{SEGMENTED_SERIES}"]["name"]
     now = datetime.now(UTC).replace(tzinfo=None).isoformat(sep=" ")
-    db = sqlite3.connect(DATA / "movieclaw.db")
+    db = sqlite3.connect(DATA / "amby.db")
     with db:
         rows = db.execute(
             "SELECT id, size_bytes FROM library_file WHERE file_path LIKE ?", (f"%/{show} S01E%",)

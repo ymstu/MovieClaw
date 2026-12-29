@@ -28,8 +28,8 @@ async def _finish_tv(database_url):
     """Every seeded TV episode becomes played: unfinished TV is empty, all TV is not."""
     from sqlalchemy import delete, select
 
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import LibraryFile, MediaItem, PlaybackState
+    from amby_db.engine import Database
+    from amby_db.models import LibraryFile, MediaItem, PlaybackState
 
     database = Database(database_url)
     try:
@@ -83,7 +83,7 @@ def main():
     args = parser.parse_args()
     directory = args.directory.resolve()
     directory.mkdir(parents=True, exist_ok=True)
-    if (directory / "native-watch/data/movieclaw.db").exists():
+    if (directory / "native-watch/data/amby.db").exists():
         parser.error("Use a fresh directory; an existing fixture database will not be overwritten")
 
     class Factory:

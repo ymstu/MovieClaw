@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/cli/internal/overlay"
+	"github.com/amby/amby/cli/internal/overlay"
 	"github.com/spf13/cobra"
 )
 

@@ -13,7 +13,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 BADGING = (
-    "package: name='io.movieclaw.androidtv' versionCode='1' versionName='0.1.0'\n"
+    "package: name='io.amby.androidtv' versionCode='1' versionName='0.1.0'\n"
     "sdkVersion:'23'\nnative-code: 'arm64-v8a' 'armeabi-v7a'\n"
 )
 # minSdk 23 的包带 v1 + v2 签名，apksigner 按方案逐行列出
@@ -24,7 +24,7 @@ SIGNATURE = (
 
 class AndroidTvReleaseTest(unittest.TestCase):
     def apk(self, directory, *, omit=("", "")):
-        apk = Path(directory) / "MovieClaw-AndroidTV.apk"
+        apk = Path(directory) / "Amby-AndroidTV.apk"
         with zipfile.ZipFile(apk, "w") as archive:
             for abi in module.ABIS:
                 for library in module.REQUIRED_LIBRARIES:
@@ -40,7 +40,7 @@ class AndroidTvReleaseTest(unittest.TestCase):
             entry = module.describe(self.apk(tmp), "aapt2", "apksigner")
         self.assertEqual(
             (entry["product"], entry["applicationId"], entry["version"], entry["build"]),
-            ("androidtv", "io.movieclaw.androidtv", "0.1.0", "1"),
+            ("androidtv", "io.amby.androidtv", "0.1.0", "1"),
         )
         self.assertEqual((entry["arch"], entry["abis"]), ("arm", ["arm64-v8a", "armeabi-v7a"]))
         self.assertEqual(entry["minimumSdk"], 23)

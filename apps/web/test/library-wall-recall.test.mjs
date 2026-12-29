@@ -88,7 +88,7 @@ test("同一面墙覆盖上一条，超限时淘汰最久未更新的墙", () =>
 });
 
 test("存储内容损坏时当作没记过，不抛异常", () => {
-  const storage = memoryStorage({ "movieclaw.wall-recall": "{不是 JSON" });
+  const storage = memoryStorage({ "amby.wall-recall": "{不是 JSON" });
   assert.equal(readWallRecall(SCOPE, "wall:title", storage, NOW), null);
   writeWallRecall(SCOPE, "wall:title", 320, storage, NOW);
   assert.equal(readWallRecall(SCOPE, "wall:title", storage, NOW)?.offset, 320);

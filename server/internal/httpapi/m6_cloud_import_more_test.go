@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/jobs"
-	"github.com/movieclaw/movieclaw/server/internal/panquark"
-	"github.com/movieclaw/movieclaw/server/internal/sites"
+	"github.com/amby/amby/server/internal/jobs"
+	"github.com/amby/amby/server/internal/panquark"
+	"github.com/amby/amby/server/internal/sites"
 )
 
 func newCloudTestApp(t *testing.T) (*App, *fakeQuarkCloud, *fakeTMDB) {

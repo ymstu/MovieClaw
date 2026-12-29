@@ -490,7 +490,7 @@ function LibraryPipelineCard({
   }
   if (pipeline.staging_path) {
     // 自定义目录规则：整理后不直接入库——中间隔着用户自己的外部流转
-    // （上传/转存/人工确认），movieclaw 不判它的死活，节点仅作说明
+    // （上传/转存/人工确认），amby 不判它的死活，节点仅作说明
     nodes.push({
       key: "external",
       label: t("subscription.pipeline.external"),

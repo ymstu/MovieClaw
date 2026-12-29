@@ -10,12 +10,12 @@ import asyncio
 
 from tests.api.test_libraries import client  # noqa: F401 -- 复用它的应用夹具
 
-from movieclaw_api.plugins.keys import DB
-from movieclaw_api.plugins.playback import drive_uploads
-from movieclaw_kernel import plugin
-from movieclaw_kernel.testing import KernelHarness
-from movieclaw_scheduler import SCHEDULED_TASKS
-from movieclaw_sdk.drives import DRIVE_BACKENDS, DriveBackend
+from amby_api.plugins.keys import DB
+from amby_api.plugins.playback import drive_uploads
+from amby_kernel import plugin
+from amby_kernel.testing import KernelHarness
+from amby_scheduler import SCHEDULED_TASKS
+from amby_sdk.drives import DRIVE_BACKENDS, DriveBackend
 
 DRIVE_TASKS = {"drive_changes", "drive_probe_specs", "drive_release_sweep", "drive_upload_sweep"}
 

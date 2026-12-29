@@ -1,5 +1,5 @@
 #!/bin/zsh
-# MovieClaw libmpv (dex2oat/mpv + OHCodec 硬解) aarch64-linux-ohos 交叉编译流水线
+# Amby libmpv (dex2oat/mpv + OHCodec 硬解) aarch64-linux-ohos 交叉编译流水线
 #
 # 产物:
 #   player_engine/libs/arm64-v8a/libmpv.so            —— 单文件播放引擎（静态链入 ffmpeg/libass/依赖）
@@ -247,8 +247,8 @@ export_lib() {
   # 运行时 NEEDED libmpv.so.2 解析不到 → 整个 NAPI 模块加载失败。改写 SONAME 对齐打包名。
   patchelf --set-soname libmpv.so "$MPV_OHOS_APP_LIBS_DIR/libmpv.so"
   # 系统命名空间里没有 libz.so.1（应用 ndk namespace 找不到 zlib），改挂私有名字随 HAP 打包
-  patchelf --replace-needed libz.so.1 libmovieclaw_z.so "$MPV_OHOS_APP_LIBS_DIR/libmpv.so"
-  cp "$MPV_OHOS_PREFIX/lib/libz.so.1" "$MPV_OHOS_APP_LIBS_DIR/libmovieclaw_z.so"
+  patchelf --replace-needed libz.so.1 libamby_z.so "$MPV_OHOS_APP_LIBS_DIR/libmpv.so"
+  cp "$MPV_OHOS_PREFIX/lib/libz.so.1" "$MPV_OHOS_APP_LIBS_DIR/libamby_z.so"
   rm -rf "$MPV_OHOS_APP_CPP_DIR/include/mpv"
   cp -R "$MPV_OHOS_PREFIX/include/mpv" "$MPV_OHOS_APP_CPP_DIR/include/mpv"
   local sz=$(du -h "$MPV_OHOS_APP_LIBS_DIR/libmpv.so" | cut -f1)
@@ -263,7 +263,7 @@ export_lib() {
 }
 
 main() {
-  step "MovieClaw mpv-ohos build  (jobs=$NPROC)"
+  step "Amby mpv-ohos build  (jobs=$NPROC)"
   generate_cross_file
   build_zlib
   build_freetype

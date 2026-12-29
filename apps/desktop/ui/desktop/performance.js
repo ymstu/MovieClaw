@@ -8,7 +8,7 @@
   const numbers = ['elapsedMs', 'positionMs', 'generation', 'tier', 'outputWidth', 'outputHeight', 'dropped', 'rate'];
   const strings = { engine: ['mpv', 'html5', 'hls'], hwdec: ['no', 'auto', 'd3d11va', 'd3d11va-copy', 'dxva2', 'dxva2-copy', 'nvdec', 'nvdec-copy', 'vulkan', 'unknown'] };
   const timingNames = new Set(['total', 'decide', 'prep', 'spawn', 'db', 'auth', 'probe', 'cache', 'fetch']);
-  let enabled = root.__MOVIECLAW_PERF_ENABLED__ === true;
+  let enabled = root.__AMBY_PERF_ENABLED__ === true;
   let started = null;
   let entries = [];
   let observer = null;
@@ -68,8 +68,8 @@
     },
     snapshot() { return { schema: 1, enabled, sampleLimit: limit, entries: JSON.parse(JSON.stringify(entries)) }; },
   };
-  root.MovieClawPerf = api;
-  root.addEventListener?.('movieclaw:playback-measurement', event => api.playback(event.detail));
+  root.AmbyPerf = api;
+  root.addEventListener?.('amby:playback-measurement', event => api.playback(event.detail));
   observe();
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'object' ? window : globalThis);

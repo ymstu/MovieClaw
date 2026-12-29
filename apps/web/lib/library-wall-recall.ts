@@ -37,7 +37,7 @@ export interface WallRecall {
 }
 
 /** 全部墙的记录合存一个键：一库一个键会在 localStorage 里越积越多且无人清理。 */
-const STORAGE_KEY = "movieclaw.wall-recall";
+const STORAGE_KEY = "amby.wall-recall";
 /** 最多记住多少面墙（超出按最久未更新淘汰） */
 const MAX_ENTRIES = 20;
 /**

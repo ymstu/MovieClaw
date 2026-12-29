@@ -14,7 +14,7 @@
 - A8 识别到一半优雅重启（应用更新）：任务退回队列，重启后立刻从断点接着识别。
 
 素材用模型包自带的测试音频拼成（不入库、不涉及版权内容）。不进 CI，本机手动跑：
-    MOVIECLAW_ASR_DIR=<模型目录> ASR_SAMPLE_DIR=<test_wavs 目录> \\
+    AMBY_ASR_DIR=<模型目录> ASR_SAMPLE_DIR=<test_wavs 目录> \\
         .venv/bin/python scripts/perf/e2e_subtitle_asr.py
 运行数据落在系统临时目录；最后打印报告，任一检查不通过即非零退出。
 """
@@ -36,7 +36,7 @@ import e2e_subtitle_gen as base  # noqa: E402  复用假网关、后端启停与
 
 API, RUN, check, log = base.API, base.RUN, base.check, base.log
 REPO = base.REPO
-ASR_DIR = Path(os.environ.get("MOVIECLAW_ASR_DIR", REPO / "data/models/asr")).resolve()
+ASR_DIR = Path(os.environ.get("AMBY_ASR_DIR", REPO / "data/models/asr")).resolve()
 SAMPLES = Path(
     os.environ.get(
         "ASR_SAMPLE_DIR",
@@ -421,7 +421,7 @@ def main() -> None:
     )
     env = {
         **base.backend_env(0),
-        "MOVIECLAW_ASR_DIR": str(ASR_DIR),
+        "AMBY_ASR_DIR": str(ASR_DIR),
         # worktree 里用主仓库 .venv 时，后端要导入的是这里的代码（见 AGENTS 记忆）
         "PYTHONPATH": str(REPO / "src"),
     }

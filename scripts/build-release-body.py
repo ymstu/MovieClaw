@@ -7,7 +7,7 @@
 用列表而不用表格：iPhone / Android 的应用内更新界面不渲染 Markdown 表格。
 
 用法：python3 scripts/build-release-body.py --tag v0.38.0 --changelog docs/changelog/v0.38.0.md \
-        --releases releases.jsonl [--repo movieclaw/MovieClaw]
+        --releases releases.jsonl [--repo amby/Amby]
 releases.jsonl 每行一个 Release：{"tag", "draft", "prerelease", "published_at"}。
 """
 
@@ -134,7 +134,7 @@ def main() -> None:
     parser.add_argument("--tag", required=True)
     parser.add_argument("--changelog", type=Path, required=True)
     parser.add_argument("--releases", type=Path, required=True)
-    parser.add_argument("--repo", default="movieclaw/MovieClaw")
+    parser.add_argument("--repo", default="amby/Amby")
     args = parser.parse_args()
     releases = [json.loads(line) for line in args.releases.read_text().splitlines() if line.strip()]
     body = build(args.tag, args.changelog.read_text(encoding="utf-8"), releases, args.repo)

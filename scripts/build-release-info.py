@@ -24,11 +24,11 @@ from pathlib import Path
 
 # 客户端附件。沿用旧包时是原样复制，SHA-256 与上一版相同；不同就是这一版重新构建的。
 CLIENTS = {
-    "MovieClaw-iOS-unsigned.ipa": "iphone",
-    "MovieClaw-macos-arm64.zip": "mac",
-    "MovieClawTranscoder-macos-arm64.zip": "transcoder",
-    "MovieClaw-Android-arm64.apk": "android",
-    "MovieClaw-AndroidTV.apk": "androidtv",
+    "Amby-iOS-unsigned.ipa": "iphone",
+    "Amby-macos-arm64.zip": "mac",
+    "AmbyTranscoder-macos-arm64.zip": "transcoder",
+    "Amby-Android-arm64.apk": "android",
+    "Amby-AndroidTV.apk": "androidtv",
 }
 SEPARATOR = "\n---\n\n## 简体中文\n"
 # 客户端 tag 前缀 → 官网的产品标识

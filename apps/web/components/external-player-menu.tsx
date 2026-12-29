@@ -107,7 +107,7 @@ export interface UseExternalPlayerResult {
   panelNode: ReactNode;
 }
 
-const DEFAULT_PLAYER_CHANGED_EVENT = "movieclaw:external-player-default-changed";
+const DEFAULT_PLAYER_CHANGED_EVENT = "amby:external-player-default-changed";
 
 /**
  * 外部播放器拉起与降级状态管理。

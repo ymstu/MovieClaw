@@ -10,22 +10,22 @@ import httpx
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.library.scan as scan_mod
-import movieclaw_api.services.media_discover as discover_mod
-from movieclaw_api.api.routes.libraries import list_similar_items
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import Principal
-from movieclaw_api.services.library.access import ContentLimit
-from movieclaw_api.services.library.scan import scan_library
-from movieclaw_api.services.library.similar import (
+import amby_api.services.library.scan as scan_mod
+import amby_api.services.media_discover as discover_mod
+from amby_api.api.routes.libraries import list_similar_items
+from amby_api.core.config import get_settings
+from amby_api.services.auth import Principal
+from amby_api.services.library.access import ContentLimit
+from amby_api.services.library.scan import scan_library
+from amby_api.services.library.similar import (
     SimilarProfile,
     build_similar_wall,
     rank_similar,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import MediaItem, MediaMetadata
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import MediaItem, MediaMetadata
+from amby_db.repositories.library_repo import LibraryRepository
 
 _KEY = "0123456789abcdef0123456789abcdef"
 _ADMIN = Principal(kind="admin", name="admin", member_id=0, is_admin=True)
@@ -236,7 +236,7 @@ def _fake_tmdb() -> httpx.AsyncClient:
             return httpx.Response(404, json={"status_message": "not found"})
         return httpx.Response(200, json=body)
 
-    from movieclaw_media.tmdb import TmdbClient
+    from amby_media.tmdb import TmdbClient
 
     return TmdbClient(api_key=_KEY, transport=httpx.MockTransport(handler))
 

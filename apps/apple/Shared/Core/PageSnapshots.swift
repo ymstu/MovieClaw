@@ -63,5 +63,5 @@ nonisolated enum PageSnapshots {
         queue.async { try? FileManager.default.removeItem(at: url) }
     }
 
-    private static let queue = DispatchQueue(label: "io.movieclaw.page-snapshots", qos: .utility)
+    private static let queue = DispatchQueue(label: "io.amby.page-snapshots", qos: .utility)
 }

@@ -21,7 +21,7 @@ pytestmark = pytest.mark.integration
 
 @pytest.fixture(scope="module")
 def stack(tmp_path_factory):
-    from movieclaw_api.core.config import Settings
+    from amby_api.core.config import Settings
 
     root = tmp_path_factory.mktemp("storage-browser")
     data = root / "data"
@@ -53,7 +53,7 @@ def stack(tmp_path_factory):
     env = {
         **os.environ,
         **{Settings.model_fields[key].alias: str(data / value) for key, value in paths.items()},
-        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'movieclaw.db'}",
+        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'amby.db'}",
         "SCHEDULER_ENABLED": "false",
         "PYTHONPATH": f"{REPO / 'src'}:{REPO}",
     }
@@ -81,7 +81,7 @@ def stack(tmp_path_factory):
         cwd=WEB,
         env={
             **env,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-storage-e2e",
         },
         stdout=logs[1],
@@ -108,8 +108,8 @@ def stack(tmp_path_factory):
 
 
 async def _seed(database_url, path):
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Library, LibraryFile, MediaItem
+    from amby_db.engine import Database
+    from amby_db.models import Library, LibraryFile, MediaItem
 
     path.parent.mkdir()
     path.write_bytes(b"original movie; cleanup must preserve this")

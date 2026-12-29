@@ -24,10 +24,10 @@ def stack(tmp_path_factory):
 
 
 async def _seed(database_url, root):
-    from movieclaw_api.i18n.stored import stored_fields
-    from movieclaw_api.services import jobs
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import Job, JobStatus, Library, LibraryFile, MediaItem, utcnow
+    from amby_api.i18n.stored import stored_fields
+    from amby_api.services import jobs
+    from amby_db.engine import Database
+    from amby_db.models import Job, JobStatus, Library, LibraryFile, MediaItem, utcnow
 
     db = Database(database_url)
     try:
@@ -127,8 +127,8 @@ async def _seed(database_url, root):
 async def _mutes(database_url, file_id):
     from sqlmodel import select
 
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import SubtitleAutoMute
+    from amby_db.engine import Database
+    from amby_db.models import SubtitleAutoMute
 
     db = Database(database_url)
     try:

@@ -19,10 +19,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from jellyfin.helpers import jf_login
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.models import Library, LibraryFile, MediaItem, MediaMetadata
-from movieclaw_jellyfin.ids import (
+from amby_api.core.config import get_settings
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.models import Library, LibraryFile, MediaItem, MediaMetadata
+from amby_jellyfin.ids import (
     decode_guid,
     episode_guid,
     item_guid,

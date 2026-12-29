@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { ApiClient } from '../../../main/ets/api/ApiClient';
-import { MovieClawApi } from '../../../main/ets/api/Endpoints';
+import { AmbyApi } from '../../../main/ets/api/Endpoints';
 import { LibraryFilter, fetchWallFacets, fetchWallIndex, fetchWallItems, fetchWallRelax } from '../../../main/ets/library/LibraryWall';
 import { LibraryRouteParams } from '../../../main/ets/library/LibraryRouteParams';
 import { castTapTarget } from '../../../main/ets/library/LibraryItemDetailPage';
@@ -62,7 +62,7 @@ export default function libraryActorFilterTest(): void {
     });
     it('every_wall_query_carries_actor', 0, async () => {
       const client = new RecordingClient();
-      const api = new MovieClawApi(client);
+      const api = new AmbyApi(client);
       const filter = actorFilter(' 张三 ');
       filter.genres = [18];
       await fetchWallItems(api, 7, filter, null, null, 60, 0);
@@ -81,7 +81,7 @@ export default function libraryActorFilterTest(): void {
     });
     it('no_actor_means_no_actor_param', 0, async () => {
       const client = new RecordingClient();
-      await fetchWallItems(new MovieClawApi(client), 7, new LibraryFilter(), null, null, 60, 0);
+      await fetchWallItems(new AmbyApi(client), 7, new LibraryFilter(), null, null, 60, 0);
       expect(client.paths[0].includes('actor=')).assertFalse();
     });
     it('route_params_survive_serialization', 0, () => {

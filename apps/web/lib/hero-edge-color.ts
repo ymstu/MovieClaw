@@ -6,7 +6,7 @@ import { withImageWidth } from "./image-width.ts";
  * 详情页底色：取大图**露出部分**底边的颜色，整页铺它，大图底部渐变到同一个颜色，
  * 图与页面之间没有接缝（银玻璃手机的影片详情 / 媒体库条目详情）。
  *
- * 移植自原生 App 的 HeroEdgeColor.pageColor（apps/apple/MovieClaw/DesignSystem/ImmersiveHero.swift）：
+ * 移植自原生 App 的 HeroEdgeColor.pageColor（apps/apple/Amby/DesignSystem/ImmersiveHero.swift）：
  * - 按显示方式算露出区域：大图是 object-cover 居中裁切，横版剧照在竖向画框里左右被裁、
  *   只有海报时上下被裁——取的是裁切后那块画面的底边，而不是原图的底边，交界处才对得上；
  * - 取露出区最底下 6% 那一条，缩到 24×4 求平均色；

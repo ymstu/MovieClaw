@@ -33,7 +33,7 @@ OLD = """    EGLConfig config;
 
 NEW = """    OHNativeWindow *native_window = vo_ohos_native_window(ctx->vo);
 
-    // MovieClaw patch (1/2): 真机上 surfaceId 窗口初建时几何可能为 0，
+    // Amby patch (1/2): 真机上 surfaceId 窗口初建时几何可能为 0，
     // eglCreateWindowSurface 会直接失败。为 0 时先给占位几何，
     // ohos_reconfig() 之后会用真实尺寸修正。
     int gw = 0, gh = 0;
@@ -54,7 +54,7 @@ NEW = """    OHNativeWindow *native_window = vo_ohos_native_window(ctx->vo);
                                     (EGLNativeWindowType)native_window, NULL);
 
     if (p->egl_surface == EGL_NO_SURFACE) {
-        // MovieClaw patch (2/2): mpegl 选中的 config 可能与 NativeWindow 不匹配
+        // Amby patch (2/2): mpegl 选中的 config 可能与 NativeWindow 不匹配
         // （真机 BAD_MATCH/BAD_NATIVE_WINDOW 实测）。枚举全部 WINDOW_BIT + GLES2 +
         // RGB8 的 config，逐个「建 context + 建 surface」，成功即采纳。
         MP_FATAL(ctx, "Could not create EGL surface (EGL error 0x%04x), "
@@ -119,7 +119,7 @@ NEW = """    OHNativeWindow *native_window = vo_ohos_native_window(ctx->vo);
 """
 
 if OLD not in src:
-    if "MovieClaw patch (2/2)" in src:
+    if "Amby patch (2/2)" in src:
         print("egl patch: 无变化（已打过补丁）")
         raise SystemExit(0)
     print("egl patch: 目标代码块未匹配！")

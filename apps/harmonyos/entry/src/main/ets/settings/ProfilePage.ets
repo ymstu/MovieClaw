@@ -16,7 +16,7 @@ import { ImageUrls } from '../common/ImageUrls';
 import { AccountSwitcherSheet } from '../common/AccountSwitcherSheet';
 import { display, promptAction } from '@kit.ArkUI';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { ChangePasswordRequest, LoginDeviceView, SessionView, UpdateProfileRequest } from '../api/Models';
 
 /** 路由表注册用（router_map.json 的 buildMethod） */
@@ -77,7 +77,7 @@ export struct ProfilePage {
     this.loadPairedCount();
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -150,7 +150,7 @@ export struct ProfilePage {
     if (uri.length === 0) {
       return;
     }
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const client = AppModel.shared.client;
     const context: common.Context | undefined = this.getUIContext().getHostContext();
     if (api === null || client === null || context === undefined) {
@@ -223,7 +223,7 @@ export struct ProfilePage {
   }
 
   private async saveNickname(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.nicknameBusy) {
       return;
     }
@@ -248,7 +248,7 @@ export struct ProfilePage {
   // MARK: 密码
 
   private async changePassword(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.passwordBusy) {
       return;
     }
@@ -292,7 +292,7 @@ export struct ProfilePage {
 
   /** 有配对的命令行 / 转码器才显示「一并注销」（同 iOS `loadPairedCount`） */
   private async loadPairedCount(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -333,7 +333,7 @@ export struct ProfilePage {
   }
 
   private async clearHistory(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.clearing) {
       return;
     }

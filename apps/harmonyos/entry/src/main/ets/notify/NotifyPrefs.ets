@@ -15,7 +15,7 @@ export class NotifySettingsSnapshot {
 /**
  * 系统通知的本机偏好（照 Android `NotifyPrefs` 的 DataStore；这里走 preferences）。
  *
- * 独立偏好文件 `movieclaw_notify_prefs`；EntryAbility.onCreate 与 WorkSchedulerExtension
+ * 独立偏好文件 `amby_notify_prefs`；EntryAbility.onCreate 与 WorkSchedulerExtension
  * 各自进程里 init（workScheduler 的回调跑在单独的 Extension 进程，不共享主进程内存）。
  */
 export class NotifyPrefs {
@@ -26,7 +26,7 @@ export class NotifyPrefs {
   /** EntryAbility.onCreate / WorkExtension onWorkStart 里尽早调用 */
   static init(context: Context): void {
     if (NotifyPrefs.store === null) {
-      NotifyPrefs.ready = preferences.getPreferences(context, 'movieclaw_notify_prefs')
+      NotifyPrefs.ready = preferences.getPreferences(context, 'amby_notify_prefs')
         .then((store: preferences.Preferences): void => {
           NotifyPrefs.store = store;
         })

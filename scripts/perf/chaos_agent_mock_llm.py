@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 app = FastAPI()
 
-MARKER = "movieclaw-chaos-marker"
+MARKER = "amby-chaos-marker"
 
 
 def sse(obj) -> str:

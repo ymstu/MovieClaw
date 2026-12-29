@@ -1,7 +1,7 @@
 //! Same UDP 7359 discovery contract as the Mac client (docs/design/lan-discovery.md).
-//! Each target is asked twice: MovieClaw's own query (a list of addresses) and
+//! Each target is asked twice: Amby's own query (a list of addresses) and
 //! the Jellyfin one (older servers only answer that). Advertisements are only
-//! candidates; an unauthenticated MovieClaw health response must validate them.
+//! candidates; an unauthenticated Amby health response must validate them.
 use serde_json::{json, Value};
 use std::{
     collections::HashSet,
@@ -10,13 +10,13 @@ use std::{
 };
 
 const PORT: u16 = 7359;
-const QUERIES: [&[u8]; 2] = [b"who is MovieClawServer?", b"who is JellyfinServer?"];
+const QUERIES: [&[u8]; 2] = [b"who is AmbyServer?", b"who is JellyfinServer?"];
 
 fn candidates(bytes: &[u8], sender: SocketAddr) -> Vec<(String, String)> {
     let Ok(value) = serde_json::from_slice::<Value>(bytes) else {
         return vec![];
     };
-    let native = value["type"] == "movieclaw.discovery";
+    let native = value["type"] == "amby.discovery";
     let advertised: Vec<&str> = if native {
         value["addresses"]
             .as_array()
@@ -34,7 +34,7 @@ fn candidates(bytes: &[u8], sender: SocketAddr) -> Vec<(String, String)> {
     let name = value[if native { "name" } else { "Name" }]
         .as_str()
         .filter(|v| !v.is_empty())
-        .unwrap_or("MovieClaw")
+        .unwrap_or("Amby")
         .chars()
         .take(128)
         .collect::<String>();
@@ -244,7 +244,7 @@ pub async fn discover_servers() -> Result<Vec<Value>, String> {
 mod tests {
     use super::*;
     #[test]
-    fn discovery_uses_movieclaw_health_after_jellyfin_compatible_advertisement() {
+    fn discovery_uses_amby_health_after_jellyfin_compatible_advertisement() {
         let sender = "192.168.1.25:7359".parse().unwrap();
         let values = candidates(
             br#"{"Address":"http://old-name:3010","Name":"NAS"}"#,
@@ -259,7 +259,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            candidates(b"MOVIECLAW_SERVER_V1|NAS|0.1|3000", sender),
+            candidates(b"AMBY_SERVER_V1|NAS|0.1|3000", sender),
             vec![]
         );
         assert_eq!(candidates(br#"{"Name":"NAS"}"#, sender), vec![]);
@@ -268,7 +268,7 @@ mod tests {
     fn native_reply_lists_addresses_then_sender_ports() {
         let sender = "192.168.1.25:7359".parse().unwrap();
         let values = candidates(
-            br#"{"type":"movieclaw.discovery","version":1,"name":"NAS","addresses":["http://10.0.0.5:3300","https://m.example.com",7]}"#,
+            br#"{"type":"amby.discovery","version":1,"name":"NAS","addresses":["http://10.0.0.5:3300","https://m.example.com",7]}"#,
             sender,
         );
         assert_eq!(
@@ -282,8 +282,8 @@ mod tests {
         );
         assert!(values.iter().all(|v| v.1 == "NAS"));
         // Bridge deployment that has not learned the host address yet
-        let empty = candidates(br#"{"type":"movieclaw.discovery","addresses":[]}"#, sender);
-        assert_eq!(empty, vec![("http://192.168.1.25:3000".to_owned(), "MovieClaw".to_owned())]);
+        let empty = candidates(br#"{"type":"amby.discovery","addresses":[]}"#, sender);
+        assert_eq!(empty, vec![("http://192.168.1.25:3000".to_owned(), "Amby".to_owned())]);
     }
     #[test]
     fn subnet_probe_is_private_and_bounded() {

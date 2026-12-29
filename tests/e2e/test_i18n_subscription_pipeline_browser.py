@@ -17,10 +17,10 @@ pytestmark = pytest.mark.integration
 async def _configure(database_url, root, *, repair=False, watch=False):
     from sqlmodel import select
 
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import ImportWatch, Library, SiteCredential
-    from movieclaw_db.models.downloader_client import ClientType, DownloaderClient
-    from movieclaw_db.models.site_credential import AuthType, ConfigStatus
+    from amby_db.engine import Database
+    from amby_db.models import ImportWatch, Library, SiteCredential
+    from amby_db.models.downloader_client import ClientType, DownloaderClient
+    from amby_db.models.site_credential import AuthType, ConfigStatus
 
     db = Database(database_url)
     try:

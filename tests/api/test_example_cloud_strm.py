@@ -25,20 +25,20 @@ from tests.api.test_library_ingest import (
     _stub_unit,
 )
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import acquisition_ingest, durable_events
-from movieclaw_api.services.library import ingest as ingest_mod
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import ImportWatch, Job, JobStatus, LibraryFile
-from movieclaw_media.models import MediaKind
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import acquisition_ingest, durable_events
+from amby_api.services.library import ingest as ingest_mod
+from amby_db.engine import get_database
+from amby_db.models import ImportWatch, Job, JobStatus, LibraryFile
+from amby_media.models import MediaKind
 
 EXAMPLES = (
     Path(__file__).resolve().parents[2]
     / "src"
-    / "movieclaw_agent"
+    / "amby_agent"
     / "builtin-skills"
-    / "movieclaw-plugin-dev"
+    / "amby-plugin-dev"
     / "references"
     / "examples"
 )
@@ -48,12 +48,12 @@ UPLOAD = "cloud-strm:upload"
 @pytest.fixture(params=["inline", "process"])
 def app_client(request, tmp_path, monkeypatch):
     """主进程里跑一遍、独立进程里再跑一遍（plugin-phase3.md §0：运行位置对插件透明）。"""
-    from movieclaw_api.settings.store import reset_setting_store
+    from amby_api.settings.store import reset_setting_store
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'cloud.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
@@ -75,7 +75,7 @@ def app_client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as client:
@@ -112,8 +112,8 @@ def wait_job(client, job_type: str, timeout: float = 60) -> Job:
 def test_staged_files_go_to_the_cloud_and_come_back_as_signed_strm(
     app_client, tmp_path, monkeypatch
 ) -> None:
-    from movieclaw_api.settings import get_setting_store
-    from movieclaw_api.settings.app_server import AppServerSetting
+    from amby_api.settings import get_setting_store
+    from amby_api.settings.app_server import AppServerSetting
 
     app, client = app_client
     fiber = app.state.kernel.fiber("cloud-strm")

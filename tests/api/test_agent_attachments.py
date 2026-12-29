@@ -16,8 +16,8 @@ import time
 import pytest
 from PIL import Image
 
-from movieclaw_api.exceptions import BadRequestException, NotFoundException
-from movieclaw_api.services.agent_attachments import (
+from amby_api.exceptions import BadRequestException, NotFoundException
+from amby_api.services.agent_attachments import (
     MAX_ATTACHMENTS_PER_MESSAGE,
     MAX_IMAGE_BYTES,
     AgentAttachmentStore,
@@ -134,7 +134,7 @@ def test_bind_rejects_too_many_per_message(tmp_path) -> None:
 
 def test_bind_duplicate_ids_count_once_toward_session_cap(tmp_path, monkeypatch) -> None:
     """同一 id 重复传只占一份会话额度（校验先于路径拼接的守门重构回归）。"""
-    from movieclaw_api.services import agent_attachments
+    from amby_api.services import agent_attachments
 
     monkeypatch.setattr(agent_attachments, "MAX_SESSION_ATTACHMENTS", 1)
     store = AgentAttachmentStore(tmp_path)

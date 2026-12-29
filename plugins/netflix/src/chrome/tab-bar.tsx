@@ -9,7 +9,7 @@ import {
   usePermissions,
   UserCircleIcon,
   useAppTranslations,
-} from "@movieclaw/theme-sdk";
+} from "@amby/theme-sdk";
 
 
 /**

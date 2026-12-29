@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 
 @pytest.fixture
@@ -31,9 +31,9 @@ def client(tmp_path, monkeypatch, log_dir):
     reset_setting_store()
     reset_secret_box()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -47,7 +47,7 @@ def client(tmp_path, monkeypatch, log_dir):
 
 def write_log(log_dir: Path, day: str, lines: list[str]) -> None:
     log_dir.mkdir(parents=True, exist_ok=True)
-    (log_dir / f"movieclaw-{day}.log").write_text(
+    (log_dir / f"amby-{day}.log").write_text(
         "".join(f"{line}\n" for line in lines), encoding="utf-8"
     )
 

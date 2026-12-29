@@ -21,7 +21,7 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 APPLE = "apps/apple"
 APPLE_TESTS = [f":(exclude){APPLE}/{d}/" for d in (
-    "MovieClawTests", "MovieClawUITests", "MovieClawMacTests", "MovieClawTVUITests"
+    "AmbyTests", "AmbyUITests", "AmbyMacTests", "AmbyTVUITests"
 )]
 
 
@@ -42,21 +42,21 @@ PRODUCTS = (
     )),
     Product("iPhone / iPad", "ios-v", f"{APPLE}/project.yml", (
         APPLE, *APPLE_TESTS, *(f":(exclude){APPLE}/{d}/" for d in (
-            "MovieClawTV", "MovieClawTVTopShelf", "MovieClawMac",
+            "AmbyTV", "AmbyTVTopShelf", "AmbyMac",
         )),
     )),
     Product("Apple TV", "tvos-v", f"{APPLE}/project.yml", (
         APPLE, *APPLE_TESTS, *(f":(exclude){APPLE}/{d}/" for d in (
-            "MovieClaw", "MovieClawNotificationService", "MovieClawMac",
+            "Amby", "AmbyNotificationService", "AmbyMac",
         )),
     )),
     Product("Mac 版", "macos-v", f"{APPLE}/project.yml", (
         APPLE, *APPLE_TESTS, *(f":(exclude){APPLE}/{d}/" for d in (
-            "MovieClaw", "MovieClawNotificationService", "MovieClawTV", "MovieClawTVTopShelf",
+            "Amby", "AmbyNotificationService", "AmbyTV", "AmbyTVTopShelf",
         )),
     )),
-    Product("Mac 转码器", "transcoder-v", "macos/MovieClawTranscoder/Resources/Info.plist", (
-        "macos/MovieClawTranscoder",
+    Product("Mac 转码器", "transcoder-v", "macos/AmbyTranscoder/Resources/Info.plist", (
+        "macos/AmbyTranscoder",
     )),
     Product(
         "Android", "android-v", "apps/android/version.properties",

@@ -235,7 +235,7 @@ final class NativeEngine: NSObject, PlayerEngine {
         loadedAt = .now
         FileHandle.standardError.write(Data("[NativeEngine \(String(format: "%.3f", ProcessInfo.processInfo.systemUptime))] 装载 start=\(start)\n".utf8)) // i18n-ignore: developer diagnostics
         #endif
-        // 带上 App 的 User-Agent：服务端按它把这条流登记成「MovieClaw iOS」而不是浏览器
+        // 带上 App 的 User-Agent：服务端按它把这条流登记成「Amby iOS」而不是浏览器
         loadIssued = true
         // 窗口按段计、存储计划按 4 秒一段定的：分片更短（P33 默认 2 秒）时按比例放大段数，缓冲的时长不变
         let scale = Self.segmentWindowScale

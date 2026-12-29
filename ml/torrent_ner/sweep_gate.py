@@ -34,16 +34,16 @@ _EPISODES = (1, 2, 5, 9, 10, 11, 12, 24)
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="点分隔单集扫季门禁")
-    parser.add_argument("--model", required=True, help="模型目录（MOVIECLAW_NER_DIR）")
+    parser.add_argument("--model", required=True, help="模型目录（AMBY_NER_DIR）")
     parser.add_argument("--max-failures-shown", type=int, default=12)
     args = parser.parse_args()
 
-    os.environ["MOVIECLAW_NER_DIR"] = str(Path(args.model).resolve())
+    os.environ["AMBY_NER_DIR"] = str(Path(args.model).resolve())
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
     for name in list(sys.modules):
-        if name.startswith("movieclaw_enrich"):
+        if name.startswith("amby_enrich"):
             del sys.modules[name]
-    enrich_mod = importlib.import_module("movieclaw_enrich")
+    enrich_mod = importlib.import_module("amby_enrich")
 
     total = 0
     failures: list[tuple[str, list, list]] = []

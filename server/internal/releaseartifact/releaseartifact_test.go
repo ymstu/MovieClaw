@@ -32,7 +32,7 @@ func makeStage(t *testing.T, root, arch string) string {
 	if err := os.MkdirAll(filepath.Join(dir, "web", "assets"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "movieclaw"), []byte("binary-"+arch), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "amby"), []byte("binary-"+arch), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "web", "index.html"), []byte("<html></html>"), 0o644); err != nil {
@@ -68,10 +68,10 @@ func TestBuildDeterministicAndVerify(t *testing.T) {
 	if manifest.Version != "0.54.0" || manifest.RequiresRuntime != 26 {
 		t.Fatalf("unexpected manifest: %+v", manifest)
 	}
-	if manifest.Platforms["linux/amd64"] != "movieclaw-linux-amd64.tar.gz" {
+	if manifest.Platforms["linux/amd64"] != "amby-linux-amd64.tar.gz" {
 		t.Fatalf("unexpected platform artifact: %+v", manifest.Platforms)
 	}
-	if manifest.Files["movieclaw-linux-amd64.tar.gz"].URL == "" {
+	if manifest.Files["amby-linux-amd64.tar.gz"].URL == "" {
 		t.Fatal("missing download url")
 	}
 
@@ -81,8 +81,8 @@ func TestBuildDeterministicAndVerify(t *testing.T) {
 		t.Fatalf("build 2: %v", err)
 	}
 	for _, name := range []string{
-		"movieclaw-linux-amd64.tar.gz",
-		"movieclaw-linux-arm64.tar.gz",
+		"amby-linux-amd64.tar.gz",
+		"amby-linux-arm64.tar.gz",
 		"manifest.json",
 		"manifest.json.sig",
 	} {
@@ -108,12 +108,12 @@ func TestBuildDeterministicAndVerify(t *testing.T) {
 	if err != nil {
 		t.Fatalf("verify: %v", err)
 	}
-	if got.Files["movieclaw-linux-arm64.tar.gz"].SHA256 == "" {
+	if got.Files["amby-linux-arm64.tar.gz"].SHA256 == "" {
 		t.Fatal("verify returned incomplete manifest")
 	}
 
 	// Tampered artifact must fail hash verification.
-	artifactPath := filepath.Join(out1, "movieclaw-linux-amd64.tar.gz")
+	artifactPath := filepath.Join(out1, "amby-linux-amd64.tar.gz")
 	raw, err := os.ReadFile(artifactPath)
 	if err != nil {
 		t.Fatal(err)

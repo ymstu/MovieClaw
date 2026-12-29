@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from movieclaw_api.core import allocator
+from amby_api.core import allocator
 
 glibc_only = pytest.mark.skipif(allocator._glibc() is None, reason="只在 glibc（Linux）上生效")
 
@@ -20,7 +20,7 @@ glibc_only = pytest.mark.skipif(allocator._glibc() is None, reason="只在 glibc
 # SQLite 页缓存分配后整体释放、零星对象存活的形态相同
 SCRIPT = dedent("""
     import ctypes, json, re, sys, threading, time
-    from movieclaw_api.core import allocator
+    from amby_api.core import allocator
 
     tuned = sys.argv[1] == "tuned"
     if tuned:

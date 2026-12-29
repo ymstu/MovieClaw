@@ -22,9 +22,9 @@ git push origin v0.44.0
 核对：
 
 ```bash
-gh release view v0.44.0 --repo movieclaw/MovieClaw --json tagName,isDraft,isLatest,name
-gh release view ios-v0.12.0 --repo movieclaw/MovieClaw --json isDraft,isLatest
-gh release view android-v0.9.0 --repo movieclaw/MovieClaw --json isDraft,isLatest
+gh release view v0.44.0 --repo amby/Amby --json tagName,isDraft,isLatest,name
+gh release view ios-v0.12.0 --repo amby/Amby --json isDraft,isLatest
+gh release view android-v0.9.0 --repo amby/Amby --json isDraft,isLatest
 ```
 
 预期：服务器 `isLatest=true`，两个 App `isLatest=false`，三个都 `isDraft=false`。官网更新日志大约一分钟内出现；通知失败时到 Actions 跑 cloud-sync。

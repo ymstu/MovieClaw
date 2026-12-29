@@ -8,7 +8,7 @@
 
 ## 1. 目标与成功标准
 
-1. `player_engine` 可以脱离 MovieClaw 账户、接口、数据库、页面独立构建，在测试宿主中播放 URL 或本地文件。
+1. `player_engine` 可以脱离 Amby 账户、接口、数据库、页面独立构建，在测试宿主中播放 URL 或本地文件。
 2. 手机、Pad、车机使用同一份引擎和播放控制实现；各端页面不出现 `media.AVPlayer`、MPV 调用或独立失败循环。
 3. AVPlayer 能满足当前播放需求时优先使用；明确的格式、轨道或呈现能力不足才换 MPV。网络、鉴权和实现错误单独处理。
 4. 切核保存目标位置、暂停意图、倍速、音轨与字幕选择，避免不必要的服务端转码。
@@ -40,8 +40,8 @@ Apple 可参考边界为 `PlayerScreen → PlaybackController → PlayerEngine`�
 
 | 模块 | 职责 | 不得依赖 |
 | --- | --- | --- |
-| `@movieclaw/player-engine` | 中立输入/输出契约，AVPlayer/MPV 适配，内核能力与统计，NAPI、底层输出及资源释放 | MovieClaw API、账户、媒体库 ID、观看记录、路由、UI 控件、AVSession、长时任务 |
-| `@movieclaw/playback` | PlaybackController、选核及恢复策略、时间轴、轨道意图、会话编排、观看记录编排、系统播控桥 | `entry`、AppModel、生成的 API Models、设备页面、主题、全局路由 |
+| `@amby/player-engine` | 中立输入/输出契约，AVPlayer/MPV 适配，内核能力与统计，NAPI、底层输出及资源释放 | Amby API、账户、媒体库 ID、观看记录、路由、UI 控件、AVSession、长时任务 |
+| `@amby/playback` | PlaybackController、选核及恢复策略、时间轴、轨道意图、会话编排、观看记录编排、系统播控桥 | `entry`、AppModel、生成的 API Models、设备页面、主题、全局路由 |
 | `entry/playback` | 组装以上两模块；实现 API/存储适配；持有播放实例；提供 Surface/PiP 宿主及页面状态绑定 | 不重新实现解码、选核或失败策略 |
 | 手机/Pad/车机/TV 页面 | 渲染状态、提交用户命令、布局、手势/遥控、设备规则 | 原生播放器对象、MPV 句柄、服务端档位恢复循环 |
 
@@ -70,7 +70,7 @@ HAR 支持 ArkTS、C++ 库和资源的编译态复用；多个 HAP 引用同一�
 
 ```text
 apps/harmonyos/
-  player_engine/                     # HAR: @movieclaw/player-engine
+  player_engine/                     # HAR: @amby/player-engine
     Index.ets                       # 仅导出稳定契约及工厂
     oh-package.json5
     build-profile.json5
@@ -85,7 +85,7 @@ apps/harmonyos/
     src/main/cpp/                   # NAPI、类型声明、CMake、mpv 头文件
     libs/arm64-v8a/                 # libmpv、必要依赖；唯一打包位置
     src/test/                       # 适配器状态及事件契约测试
-  playback/                         # HAR: @movieclaw/playback
+  playback/                         # HAR: @amby/playback
     Index.ets
     oh-package.json5
     build-profile.json5
@@ -104,7 +104,7 @@ apps/harmonyos/
     src/test/
   entry/src/main/ets/playback/
     PlaybackHost.ets                 # 所有权、设备策略、刷片互斥
-    MovieClawPlaybackGateway.ets     # API 与领域模型映射
+    AmbyPlaybackGateway.ets     # API 与领域模型映射
     PlaybackStore.ets               # 偏好与观看记录适配
     LocalSourceProvider.ets         # 离线资源租约
     PlayerSurfaceHost.ets           # XComponent 生命周期
@@ -532,7 +532,7 @@ fake 故障只能证明策略，真实 AVPlayer 失败而 MPV 成功的样本才
 
 ## 本轮手机实现状态（2026-10-30）
 
-已将手机/Pad 播放入口接入 `@movieclaw/playback` 与 `@movieclaw/player-engine` 两个 HAR。`entry/playback` 保留应用特有的媒体库、离线存档、分享、导航与界面适配；公共模块不导入这些应用模型。原手机 MPV 鸭子类型封装已删除，native 桥与预编译依赖迁入引擎模块。TV、车机保留原有公共 AVPlayer 实现。
+已将手机/Pad 播放入口接入 `@amby/playback` 与 `@amby/player-engine` 两个 HAR。`entry/playback` 保留应用特有的媒体库、离线存档、分享、导航与界面适配；公共模块不导入这些应用模型。原手机 MPV 鸭子类型封装已删除，native 桥与预编译依赖迁入引擎模块。TV、车机保留原有公共 AVPlayer 实现。
 
 本轮仅实现客户端：现有服务器先通过 `/decide` 以 MPV 的真实能力确认是否有可直放原片，再创建一次播放会话；若没有则以 AVPlayer 能力请求服务器适配。避免先为不需要的转码方案扫描关键帧。交付能力与本地选核分开，AVPlayer 仍是本地首选。原片可供任一内核播放时优先原片，运行时 AVPlayer 不支持再切 MPV；两次内核尝试结束后才将失败档位交回服务器。通过已有 `local_tracks` 声明本地选轨能力，原片的计划音轨交给控制器选择；AVPlayer 音轨列表不完整时回退 MPV，避免错轨。未新增前述候选协议字段，也不使用能力并集或 `universal=true`。预检与会话创建之间服务器状态仍可能变化；新的原子候选协议属于后续服务端工作。
 

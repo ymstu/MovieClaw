@@ -8,16 +8,16 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import app_update, client_update
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
+from amby_api.core.config import get_settings
+from amby_api.services import app_update, client_update
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
 
 _AUTH = "/api/v1/auth"
 _ADMIN = {"username": "admin", "password": "admin-password-1"}
 _MEMBER = {"username": "kid", "password": "member-password-1"}
-_REPO = "/repos/movieclaw/movieclaw"
+_REPO = "/repos/amby/amby"
 _APK = b"PK\x03\x04 fake apk bytes " * 1000
 
 
@@ -61,12 +61,12 @@ def github(monkeypatch):  # type: ignore[no-untyped-def]
         ],
         # 0.10.0 还是草稿：匿名 404，应退回 0.4.0
         f"{_REPO}/releases/tags/android-v0.4.0": _release(
-            "android-v0.4.0", "MovieClaw-Android-arm64", "MovieClaw-Android-arm64.json"
+            "android-v0.4.0", "Amby-Android-arm64", "Amby-Android-arm64.json"
         ),
-        "/dl/android-v0.4.0/MovieClaw-Android-arm64.json": _info(
-            "0.4.0", 30000007, "MovieClaw-Android-arm64.apk"
+        "/dl/android-v0.4.0/Amby-Android-arm64.json": _info(
+            "0.4.0", 30000007, "Amby-Android-arm64.apk"
         ),
-        "/dl/android-v0.4.0/MovieClaw-Android-arm64.apk": _APK,
+        "/dl/android-v0.4.0/Amby-Android-arm64.apk": _APK,
         # 按 tag 找不到时的兜底整页列表（这里没有电视版的发布）
         f"{_REPO}/releases?per_page=100": [],
     }
@@ -102,7 +102,7 @@ def client(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     reset_setting_store()
     reset_secret_box()
     reset_auth_state()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as c:
         c.post(f"{_AUTH}/bootstrap", json=_ADMIN)

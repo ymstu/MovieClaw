@@ -125,7 +125,7 @@ def drive_http():
 @contextmanager
 def running_stack(root, *, plugin_id, plugin_source, search_upstream):
     """起一套 Next + API，装上这个进程外的网盘插件。"""
-    from movieclaw_api.core.config import Settings
+    from amby_api.core.config import Settings
 
     data = root / "data"
     data.mkdir()
@@ -161,7 +161,7 @@ def running_stack(root, *, plugin_id, plugin_source, search_upstream):
     env = {
         **os.environ,
         **{Settings.model_fields[key].alias: str(data / value) for key, value in paths.items()},
-        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'movieclaw.db'}",
+        "DATABASE_URL": f"sqlite+aiosqlite:///{data / 'amby.db'}",
         "SCHEDULER_ENABLED": "false",
         "E2E_SEARCH_UPSTREAM": search_upstream,
         "PYTHONPATH": f"{REPO / 'src'}:{REPO}",
@@ -190,7 +190,7 @@ def running_stack(root, *, plugin_id, plugin_source, search_upstream):
         cwd=WEB,
         env={
             **env,
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
             "NEXT_DIST_DIR": ".next-drive-settings-e2e",
         },
         stdout=logs[1],
@@ -404,7 +404,7 @@ def test_drive_settings_and_cloud_folder_selection(stack, browser, drive_http, t
         and actual["login_method"] == "cookie"
         and actual["login_detail"] == "Web sign-in"
     )
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+    with sqlite3.connect(stack["data"] / "amby.db") as db:
         original = db.execute(
             "SELECT credentials,login_detail FROM drive_account WHERE id=?", (account_id,)
         ).fetchone()
@@ -416,7 +416,7 @@ def test_drive_settings_and_cloud_folder_selection(stack, browser, drive_http, t
         expect(page.get_by_text("浏览器导入 · 网页端", exact=False)).to_be_visible()
         change_language("en")
         assert page.evaluate("window.__driveLanguageDocument")
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             assert (
                 db.execute(
                     "SELECT credentials,login_detail FROM drive_account WHERE id=?",

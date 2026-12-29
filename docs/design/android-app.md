@@ -17,23 +17,23 @@
 | 工程 | Gradle（Kotlin DSL）+ Hilt/KSP + Media3 + Coil 3 | 一以贯之的官方栈，CI 上 `testDebugUnitTest / assembleDebug / lintDebug` |
 | 版本号 | `apps/android/version.properties` 独立管理 `versionName` / 递增 `versionCode` | 单独发 `android-vX.Y.Z` Release，版本独立于服务器与 Apple；见 [发版说明](android-release.md) |
 | 原生库 | 统一引擎的 FFmpeg 音频软解按 LGPL-2.1 自编（`apps/android-core/native/ffmpeg/build.sh`，产物不入库，正式包打包时现编）；libass 走 ass-media（Maven） | 与 TV 版同一套（androidtv-app.md §4.3）；mpv 与预编译原生库附件已移除 |
-| 包名 | `io.movieclaw.android` | 与 iOS 的 `io.movieclaw.app` 不同，见 §5；请求标识按上游约定 `MovieClaw-Android/<版本>` |
+| 包名 | `io.amby.android` | 与 iOS 的 `io.amby.app` 不同，见 §5；请求标识按上游约定 `Amby-Android/<版本>` |
 | 外观 | 跟随手机端网页（纯黑底、材质用同一套玻璃令牌）；「底栏液态玻璃」这类本机开关放「我的 → 设置」 | 与 iOS 同为「不做网页的外观编辑」 |
 | 文案 | **一律取上游**（网页 / iOS 的现成文案逐字用），不自造 | 三端同一条轨、同一个功能叫同一个名字；代码注释里标了出处 |
 
 ## 2. 目录
 
 一个 Gradle 工程，手机端一个模块，另把与 TV 共用的 `apps/android-core/*` 挂成 `:core:*`（播放引擎、生成的播放接口与模型、
-FFmpeg 音频扩展）；`app/src/main/java/io/movieclaw/android/` 下按「核心 / 功能」两层：
+FFmpeg 音频扩展）；`app/src/main/java/io/amby/android/` 下按「核心 / 功能」两层：
 
 ```
 apps/android/
   gradle/libs.versions.toml   手机自己的依赖版本（与 core 共用的在 ../android-core/gradle/shared.versions.toml）
   app/
     build.gradle.kts          版本号
-    src/main/java/io/movieclaw/android/
+    src/main/java/io/amby/android/
       MainActivity.kt         入口；深链 / 通知落点（mc_route / mc_tab）
-      MovieClawApp.kt         Application（Hilt、图片加载器、通知通道）
+      AmbyApp.kt         Application（Hilt、图片加载器、通知通道）
       routing/                导航图、会话壳、通知路由总线
       core/
         api/                  Retrofit 接口（McApi）+ 通道工厂（普通 / 播放专用，两套连接池）
@@ -57,7 +57,7 @@ apps/android/
 - 一切都过 `core/api/McApi`（Retrofit）+ `ApiFactory`（按 origin / 身份取通道）；**不要**在页面里直接拼 URL。
 - 播放链路（协商、进度、心跳、停止、字幕）走**播放专用连接池**，不排页面请求后面。
 - 新增字段一律**可空 + 有默认值**：老服务端缺字段不能让整个响应解码失败（例：`episode.segments`、字幕轨 `title`）。
-- 请求标识 `MovieClaw-Android/<version>`（活动页据此显示客户端）。
+- 请求标识 `Amby-Android/<version>`（活动页据此显示客户端）。
 
 ### 3.2 页面骨架与设计系统
 
@@ -83,7 +83,7 @@ apps/android/
   服务端流放不了逐级降档；卡顿归因与掉帧看门狗、解码器黑名单、播放记录（含异常退出补报）都在引擎里。
   Exo 由 `UnifiedExo` 统一配置：FFmpeg 音频软解（透传 / 系统解码优先）、libass 特效字幕。
 - **手机的宿主差异**（`PlaybackHost`）：切后台接着放（锁屏听、画中画），系统媒体会话由 `PlaybackService` 持有、
-  挂 `PlaybackController.player`；设备类型 `android` / UA `MovieClaw-Android/<版本>`。能力申报与电视一致，**不报 `is_mobile`**：
+  挂 `PlaybackController.player`；设备类型 `android` / UA `Amby-Android/<版本>`。能力申报与电视一致，**不报 `is_mobile`**：
   服务端把「移动端 + 原生 HLS」当成 iOS 系统播放器，会把 5.1 音轨固定转成 AAC 双声道、限制转码画质，Exo 用不着。
 - **身份**：`PlaybackSessionHolder` 按成员（`MemberBackend`）/ 访客分享（`ShareBackend`，走 `/share/{slug}/playback/…`）建控制器；
   退出登录、切账号立即停掉成员播放，访客播放不受影响。令牌由本 App 的拦截器按请求上的身份标记附带。
@@ -110,7 +110,7 @@ apps/android/
 
 | # | 差异 | 说明 / 后续 |
 |---|---|---|
-| 1 | 包名 `io.movieclaw.android`（iOS / 上游文档写的是统一 `io.movieclaw.app`） | 若上游要求统一，是一次性重命名（applicationId + 目录 + Hilt 无影响） |
+| 1 | 包名 `io.amby.android`（iOS / 上游文档写的是统一 `io.amby.app`） | 若上游要求统一，是一次性重命名（applicationId + 目录 + Hilt 无影响） |
 | 2 | 「AI 设定」（各场景默认模型）页面未搬 | 「模型接入」已搬（在「设置 → 服务器」组）；「AI 设定」是 iOS 的另一个分区，安卓暂缺——「模型接入」的判词逐字照抄，会提到它 |
 | 3 | 自定义端点下的「自定义模型参数」只做了必填项 | 未做思考强度的方言 / 档位选择，默认 = iOS 的「不可控」档；只影响自建网关的进阶参数 |
 | 4 | AI 字幕的进度 / 状态卡与「交给 Agent」只做过编译验证 | 真跑一个生成任务才能看到；验证成本（模型费用）与实际需要由用户决定何时做 |
@@ -126,7 +126,7 @@ apps/android/
    轨标题、身份隔离等）与 `./gradlew :app:lintDebug`。
 3. **端到端（故障注入实验台）**：调试包认一组直达参数（`core/playback/DebugLaunch.kt`，与 TV 版同一套：
    `mc_server / mc_user / mc_pass / mc_route=/play/<条目>[/sXXeYY][?t=秒] / mc_lab`，播放中 `mc_seek_ms / mc_audio /
-   mc_subtitle`），`scripts/perf/androidtv_faultlab` 加 `ATV_FAULTLAB_PKG=io.movieclaw.android` 就能驱动手机包
+   mc_subtitle`），`scripts/perf/androidtv_faultlab` 加 `ATV_FAULTLAB_PKG=io.amby.android` 就能驱动手机包
    （判定读引擎每秒打的 `PlaybackProbe` 行；按方向键的场景只对电视有意义）。
 4. **CI**：`.github/workflows/android-stability.yml` 对 `main` 与 `android` 分支、`apps/android/**` 与
    `apps/android-core/**` 的改动先编 FFmpeg 音频库，再跑上面两项 + `assembleDebug`，并用临时证书走一遍正式打包校验。

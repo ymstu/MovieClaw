@@ -7,10 +7,10 @@ import pytest
 from sqlalchemy import select
 from tests.api.test_playback_watch import client, report, resume, seed  # noqa: F401
 
-from movieclaw_api.services.library.skip_segments import ALGO_VERSION
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import Library, LibraryFile, MediaItem
-from movieclaw_db.models.media_segment import MediaSegmentState
+from amby_api.services.library.skip_segments import ALGO_VERSION
+from amby_db.engine import get_database
+from amby_db.models import Library, LibraryFile, MediaItem
+from amby_db.models.media_segment import MediaSegmentState
 
 PB = "/api/v1/playback"
 
@@ -201,7 +201,7 @@ def test_replaced_version_uses_its_own_duration(
 ):
     from tests.api.test_offline_download import _send_viewings, _viewing
 
-    from movieclaw_db.models import FileState
+    from amby_db.models import FileState
 
     _, item = seed(client, tmp_path)
 
@@ -273,8 +273,8 @@ def test_concurrent_partial_policy_saves_preserve_both_db_and_cache(
 
     import httpx
 
-    from movieclaw_api.settings import get_setting_store
-    from movieclaw_db.repositories.setting_repo import SettingRepository
+    from amby_api.settings import get_setting_store
+    from amby_db.repositories.setting_repo import SettingRepository
 
     original = SettingRepository.upsert
 
@@ -323,9 +323,9 @@ def test_concurrent_partial_policy_saves_preserve_both_db_and_cache(
 def test_offline_database_writer_does_not_wait_for_policy_save_lock(client, tmp_path, monkeypatch):
     import asyncio
 
-    from movieclaw_api.settings import PlaybackPolicySetting, get_setting_store
-    from movieclaw_db.repositories.setting_repo import SettingRepository
-    from movieclaw_playback.state import lock_titles
+    from amby_api.settings import PlaybackPolicySetting, get_setting_store
+    from amby_db.repositories.setting_repo import SettingRepository
+    from amby_playback.state import lock_titles
 
     _, item = seed(client, tmp_path)
     original = SettingRepository.upsert

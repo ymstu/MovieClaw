@@ -1,12 +1,12 @@
 {
   "name": "entry",
   "version": "1.0.0",
-  "description": "MovieClaw HarmonyOS client",
+  "description": "Amby HarmonyOS client",
   "main": "",
   "author": "",
   "license": "",
   "dependencies": {
-    "@movieclaw/player-engine": "file:../player_engine",
-    "@movieclaw/playback": "file:../playback"
+    "@amby/player-engine": "file:../player_engine",
+    "@amby/playback": "file:../playback"
   }
 }

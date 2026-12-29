@@ -2,7 +2,7 @@
 
 The player now skips ads by itself and learns which shows you skip the intro on. You can also change the playback speed, and the app finds your server on the network more often.
 
-> ✅ Works with MovieClaw Server 0.31.0 or later, the same as 0.9.1. Remembering intros needs Server 0.41.0. Download from https://movieclaw.io/en/download and replace the old app.
+> ✅ Works with Amby Server 0.31.0 or later, the same as 0.9.1. Remembering intros needs Server 0.41.0. Download from https://amby.io/en/download and replace the old app.
 
 ### Highlights
 
@@ -27,7 +27,7 @@ There was no way to speed up a slow scene or a talk show. Now the quality badge 
 
 - **Finding the server**: the server shows up on the welcome screen even when Jellyfin compatibility is off (Server 0.41.0), and the app keeps the port the server reports. Typing just an address like 192.168.1.10 tries port 3000, then 80, then https.
 
-Full changes: [macos-v0.9.1 → macos-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/macos-v0.9.1...macos-v0.9.2).
+Full changes: [macos-v0.9.1 → macos-v0.9.2](https://github.com/amby/Amby/compare/macos-v0.9.1...macos-v0.9.2).
 
 ---
 
@@ -37,7 +37,7 @@ Full changes: [macos-v0.9.1 → macos-v0.9.2](https://github.com/movieclaw/Movie
 
 播放器现在会自动跳过广告，也会记住你在哪些剧里跳过片头。还可以调播放速度，App 在局域网里也更容易找到服务器。
 
-> ✅ 搭配 MovieClaw 服务器 0.31.0 或更新版本即可使用，与 0.9.1 相同。记住片头需要服务器 0.41.0。从 https://movieclaw.io/zh/download 下载，替换旧版 App。
+> ✅ 搭配 Amby 服务器 0.31.0 或更新版本即可使用，与 0.9.1 相同。记住片头需要服务器 0.41.0。从 https://amby.io/zh/download 下载，替换旧版 App。
 
 ### 本版亮点
 
@@ -62,4 +62,4 @@ Full changes: [macos-v0.9.1 → macos-v0.9.2](https://github.com/movieclaw/Movie
 
 - **找服务器**：服务器关掉 Jellyfin 兼容时，欢迎页也能找到它（需要服务器 0.41.0），并沿用服务器报来的端口。只填 192.168.1.10 这样的地址时，会依次试 3000 端口、80 端口和 https。
 
-完整改动：[macos-v0.9.1 → macos-v0.9.2](https://github.com/movieclaw/MovieClaw/compare/macos-v0.9.1...macos-v0.9.2)。
+完整改动：[macos-v0.9.1 → macos-v0.9.2](https://github.com/amby/Amby/compare/macos-v0.9.1...macos-v0.9.2)。

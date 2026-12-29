@@ -1,6 +1,6 @@
 import { request } from "@/lib/http";
 
-/** 后端统一响应信封（见 movieclaw_api.schemas.response.ApiResponse） */
+/** 后端统一响应信封（见 amby_api.schemas.response.ApiResponse） */
 interface ApiEnvelope<T> {
   success: boolean;
   code: string;
@@ -13,7 +13,7 @@ async function unwrap<T>(promise: Promise<ApiEnvelope<T>>): Promise<T> {
 }
 
 // ---------------------------------------------------------------------------
-// 使用提示：每个人的提示状态（见 movieclaw_api.api.routes.tips、docs/design/tips.md）
+// 使用提示：每个人的提示状态（见 amby_api.api.routes.tips、docs/design/tips.md）
 // 提示本身写在前端（lib/tips），服务端只存事件计数与展示/作废记录。
 // ---------------------------------------------------------------------------
 

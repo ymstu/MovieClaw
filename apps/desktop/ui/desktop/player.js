@@ -1,5 +1,5 @@
-// MovieClaw Desktop — 内置 HTML5 播放器（HLS.js + Video）
-const playerTr = (key, params) => (globalThis.MovieClawI18n || window.MovieClawI18n).t(key, params);
+// Amby Desktop — 内置 HTML5 播放器（HLS.js + Video）
+const playerTr = (key, params) => (globalThis.AmbyI18n || window.AmbyI18n).t(key, params);
 
 // ===== 自定义 HLS Loader：走 Rust proxy_api 代理，绕过 CORS + 自动携带 Cookie =====
 // HLS.js 自定义 loader 接口：constructor / load / abort / destroy
@@ -205,7 +205,7 @@ function trickplayTile(index, fileMs) {
 // Browser codec decoding support does not prove HDR rendering or display output.
 // Until the whole HDR path is measured, request server SDR output for HTML5.
 const CAPABILITY_SCHEMA_VERSION = 3;
-const CAPABILITY_CACHE_KEY = 'movieclaw.desktop.capability';
+const CAPABILITY_CACHE_KEY = 'amby.desktop.capability';
 // 4K 一档特意用 Main 10 / 高 profile：真实 4K 片源几乎都是 10bit/高码率，用 1080p 串探出来的结论对不上
 const CAPABILITY_VIDEO_MATRIX = {
   h264: (h) => (h >= 2160 ? 'avc1.640033' : 'avc1.640028'),
@@ -537,7 +537,7 @@ const Player = {
     document.getElementById('playerCenterBtn')?.addEventListener('click', () => this.togglePlay());
     this.video.addEventListener('click', () => { this.showControls(); this.autoHideControls(); });
     document.querySelector('.player-video-wrap')?.addEventListener('dblclick', () => this.toggleFullscreen());
-    window.__TAURI__?.event?.listen('movieclaw:player-input', event => {
+    window.__TAURI__?.event?.listen('amby:player-input', event => {
       const input = event.payload;
       if (!this.isMpv() || input.instanceId !== this.mpvInstanceId) return;
       this.handleNativeInput(input.args?.slice(1) || []);
@@ -1675,7 +1675,7 @@ const Player = {
     this.durationMs = [session.source?.duration_ms, session.watch?.duration_ms,
       file?.duration_seconds != null ? file.duration_seconds * 1000 : null, this.context.durationMs]
       .map(Number).find(ms => Number.isFinite(ms) && ms > 0) || 0;
-    this.currentTitle = title || 'MovieClaw';
+    this.currentTitle = title || 'Amby';
     this.currentQuality = this.context.__maxHeight ?? 0;
     this.episodes = Array.isArray(this.context.episodes) ? this.context.episodes : [];
     this.activeEngine = engine;
@@ -1928,7 +1928,7 @@ const Player = {
     const loading = document.getElementById('playerLoading');
     const loadingText = document.getElementById('playerLoadingText');
 
-    this.currentTitle = title || 'MovieClaw';
+    this.currentTitle = title || 'Amby';
     if (titleEl) titleEl.textContent = this.currentTitle;
     if (loading) loading.hidden = false;
     if (loadingText) loadingText.textContent = playerTr('common.currentlyLoadingDots');
@@ -2080,7 +2080,7 @@ const Player = {
     const instanceId = this.mpvInstanceId;
     const started = this._reportedStart;
     const stopReport = started ? this.sendSnapshot('stop', snapshot).then(() => {
-      window.dispatchEvent(new CustomEvent('movieclaw:playback-stopped', { detail: snapshot }));
+      window.dispatchEvent(new CustomEvent('amby:playback-stopped', { detail: snapshot }));
     }).catch(() => {}) : Promise.resolve();
     const sessionStop = snapshot.sessionId ? API.sessionStop(snapshot.sessionId).catch(() => {}) : Promise.resolve();
     this.activeEngine = null;
@@ -2090,7 +2090,7 @@ const Player = {
     this.mediaItemId = null;
     this.sessionData = null;
     this.context = null;
-    window.__MOVIECLAW_MPV_ACTIVE = false;
+    window.__AMBY_MPV_ACTIVE = false;
     this.stopMpvPoll();
     this.stopProgressReporting();
     this.stopSessionPing();
@@ -2142,7 +2142,7 @@ const Player = {
   mpvPollTimer: null,
 
   isMpv() {
-    return !!window.__MOVIECLAW_MPV_ACTIVE;
+    return !!window.__AMBY_MPV_ACTIVE;
   },
 
   // 发一条 mpv JSON IPC 命令。失败只记日志：mpv 退了由 stop 收尾，不该把 UI 打断
@@ -2804,7 +2804,7 @@ const Player = {
       this.showIcon(wasPaused ? 'pause' : 'play');
       if (wasPaused) { this.hideCenterBtn(); this.autoHideControls(); }
       else { this.showCenterBtn(); this.showControls(); this.autoHideControls(); }
-      window.MovieClawPlatform?.update();
+      window.AmbyPlatform?.update();
     } else if (this.video) {
       if (this.video.paused) this.video.play().catch(() => {});
       else this.video.pause();
@@ -2894,7 +2894,7 @@ const Player = {
       this._pipPending = true;
       try {
         this.closeAnyPanel();
-        const status = await window.MovieClawPlatform?.pictureInPicture(!this.nativePip);
+        const status = await window.AmbyPlatform?.pictureInPicture(!this.nativePip);
         if (!status || generation !== this.generation) return;
         this.nativePip = status.pictureInPicture === true;
         this._nativeFullscreen = await window.__TAURI__.window.getCurrentWindow().isFullscreen();
@@ -3108,7 +3108,7 @@ const Player = {
       dropped: (Number(v['frame-drop-count']) || 0) + (Number(v['decoder-frame-drop-count']) || 0),
       buffering: !!this._buffering, rate: this.engRate() };
     if (Number.isFinite(extra.elapsedMs)) detail.elapsedMs = Math.max(0, extra.elapsedMs);
-    window.dispatchEvent(new CustomEvent('movieclaw:playback-measurement', { detail }));
+    window.dispatchEvent(new CustomEvent('amby:playback-measurement', { detail }));
   },
 
   handleNativeInput(args) {
@@ -3327,7 +3327,7 @@ const Player = {
     const snapshot = this.snapshot();
     if (this._reportedStart) {
       this.sendSnapshot('stop', snapshot).then(() => {
-        window.dispatchEvent(new CustomEvent('movieclaw:playback-stopped', { detail: snapshot }));
+        window.dispatchEvent(new CustomEvent('amby:playback-stopped', { detail: snapshot }));
       }).catch(() => {});
       this._reportedStart = false;
     }
@@ -3369,11 +3369,11 @@ const Player = {
   },
 };
 
-(globalThis.MovieClawI18n || window.MovieClawI18n)?.onChange(() => Player.refreshI18n());
+(globalThis.AmbyI18n || window.AmbyI18n)?.onChange(() => Player.refreshI18n());
 
 // DOM 加载后初始化
 document.addEventListener('DOMContentLoaded', () => Player.init());
-window.__MOVIECLAW_SHUTDOWN__ = async () => {
+window.__AMBY_SHUTDOWN__ = async () => {
   try { await Player.close(); }
   finally { await window.__TAURI__?.core?.invoke('complete_shutdown'); }
 };

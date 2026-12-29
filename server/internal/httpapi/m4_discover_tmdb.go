@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
+	"github.com/amby/amby/server/internal/i18n"
 )
 
 type discoverGenreView struct {

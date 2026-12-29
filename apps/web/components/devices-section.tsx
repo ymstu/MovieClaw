@@ -834,7 +834,7 @@ const MANUAL_SCOPE_OPTIONS = ["full", "transcode"] as const;
  * 2. **权限分两档**：完全权限给脚本；仅限转码给命令行模式的转码器——它碰不到
  *    订阅、媒体库和设置，泄露了也只能被拿去转码。「将获得」随选择改写。
  * 3. **给能直接用的地址 + 令牌，不是一个裸令牌**。用户接下来要做的事是「让那台
- *    机器连上这台 movieclaw」，地址和令牌缺一不可；只给令牌等于把找地址这一步
+ *    机器连上这台 amby」，地址和令牌缺一不可；只给令牌等于把找地址这一步
  *    留给用户，而地址恰恰是自部署里最容易填错的东西。完全权限给 mclaw 的两行
  *    环境变量；仅限转码给命令行模式转码器的一行启动参数（它不读环境变量）。
  * 4. **明文只在创建响应里出现一次**，服务端只存哈希。所以这张卡必须让用户当场
@@ -1112,17 +1112,17 @@ function CreatedTokenCard({
             </>
           ) : (
             <>
-              <span className="text-[var(--accent-2)]">MOVIECLAW_SERVER=</span>
+              <span className="text-[var(--accent-2)]">AMBY_SERVER=</span>
               <span className="text-[var(--text)]">{address.url}</span>
               {"\n"}
-              <span className="text-[var(--accent-2)]">MOVIECLAW_TOKEN=</span>
+              <span className="text-[var(--accent-2)]">AMBY_TOKEN=</span>
               <span className="text-[var(--warn)]">{token}</span>
             </>
           )}
         </pre>
       </div>
 
-      {/* 这一行只是参数，得告诉人接在哪：可执行文件名与 macos/MovieClawTranscoder
+      {/* 这一行只是参数，得告诉人接在哪：可执行文件名与 macos/AmbyTranscoder
           的 Package.swift / Info.plist 一致 */}
       {headless && (
         <p className="text-caption leading-relaxed text-[var(--text-faint)]">

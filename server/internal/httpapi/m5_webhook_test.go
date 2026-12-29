@@ -171,7 +171,7 @@ func TestWebhookConfigSecretLifecycleCatalogAndValidation(t *testing.T) {
 		"endpoints": []any{map[string]any{
 			"name":    "Yamtrack",
 			"url":     "http://yamtrack.lan/hook",
-			"format":  "movieclaw",
+			"format":  "amby",
 			"enabled": true,
 			"events":  []string{"playback.started", "playback.completed", "item.favorited", "playback.started"},
 		}},
@@ -215,7 +215,7 @@ func TestWebhookConfigSecretLifecycleCatalogAndValidation(t *testing.T) {
 			"id":      id,
 			"name":    "更名后",
 			"url":     "http://yamtrack.lan/hook",
-			"format":  "movieclaw",
+			"format":  "amby",
 			"enabled": true,
 			"events":  []string{"playback.started"},
 		}},
@@ -246,7 +246,7 @@ func TestWebhookConfigSecretLifecycleCatalogAndValidation(t *testing.T) {
 			"id":     jfID,
 			"name":   "Jellyfin",
 			"url":    "http://jellyfin.lan/hook",
-			"format": "movieclaw",
+			"format": "amby",
 			"events": []string{"playback.started"},
 		}},
 	})
@@ -299,7 +299,7 @@ func TestWebhookRotateSecretAndMissingEndpoint(t *testing.T) {
 	view := saveWebhookPayload(t, app, admin, map[string]any{
 		"enabled": true,
 		"endpoints": []any{map[string]any{
-			"name": "Yamtrack", "url": "http://yamtrack.lan/hook", "format": "movieclaw", "events": []string{"playback.started"},
+			"name": "Yamtrack", "url": "http://yamtrack.lan/hook", "format": "amby", "events": []string{"playback.started"},
 		}},
 	})
 	created := firstWebhookEndpoint(t, view)
@@ -379,7 +379,7 @@ func TestWebhookTestDeliveryEnvelopeSignatureAndRecords(t *testing.T) {
 		"endpoints": []any{map[string]any{
 			"name":    "Home Assistant",
 			"url":     srv.URL + "/hook",
-			"format":  "movieclaw",
+			"format":  "amby",
 			"events":  []string{"playback.started"},
 			"headers": map[string]string{"Authorization": "Bearer xyz", "X-Custom": "1"},
 		}},
@@ -409,16 +409,16 @@ func TestWebhookTestDeliveryEnvelopeSignatureAndRecords(t *testing.T) {
 	if got.Header.Get("Content-Type") != "application/json; charset=utf-8" {
 		t.Fatalf("content-type=%q", got.Header.Get("Content-Type"))
 	}
-	if got.Header.Get("User-Agent") != "MovieClaw/0.54.0" {
+	if got.Header.Get("User-Agent") != "Amby/0.54.0" {
 		t.Fatalf("user-agent=%q", got.Header.Get("User-Agent"))
 	}
-	if got.Header.Get("X-Movieclaw-Event") != "webhook.test" || got.Header.Get("X-Movieclaw-Event-Id") != result["event_id"] {
+	if got.Header.Get("X-Amby-Event") != "webhook.test" || got.Header.Get("X-Amby-Event-Id") != result["event_id"] {
 		t.Fatalf("event headers=%v", got.Header)
 	}
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write(got.Body)
-	if want := "sha256=" + hex.EncodeToString(mac.Sum(nil)); got.Header.Get("X-Movieclaw-Signature") != want {
-		t.Fatalf("signature=%q want=%q", got.Header.Get("X-Movieclaw-Signature"), want)
+	if want := "sha256=" + hex.EncodeToString(mac.Sum(nil)); got.Header.Get("X-Amby-Signature") != want {
+		t.Fatalf("signature=%q want=%q", got.Header.Get("X-Amby-Signature"), want)
 	}
 	if got.Header.Get("Authorization") != "Bearer xyz" || got.Header.Get("X-Custom") != "1" {
 		t.Fatalf("custom headers=%v", got.Header)
@@ -455,7 +455,7 @@ func TestWebhookTestDeliveryEnvelopeSignatureAndRecords(t *testing.T) {
 		t.Fatalf("data=%v", data)
 	}
 	client := data["client"].(map[string]any)
-	if client["name"] != "MovieClaw 设置页" {
+	if client["name"] != "Amby 设置页" {
 		t.Fatalf("client=%v", client)
 	}
 	if sources, ok := data["watch_source_ids"].([]any); !ok || len(sources) != 0 {
@@ -505,7 +505,7 @@ func TestWebhookTestDeliveryEnvelopeSignatureAndRecords(t *testing.T) {
 	netView := saveWebhookPayload(t, app, admin, map[string]any{
 		"enabled": true,
 		"endpoints": []any{map[string]any{
-			"name": "Down", "url": closedURL + "/hook", "format": "movieclaw", "events": []string{"playback.started"},
+			"name": "Down", "url": closedURL + "/hook", "format": "amby", "events": []string{"playback.started"},
 		}},
 	})
 	netID := firstWebhookEndpoint(t, netView)["id"].(string)
@@ -525,7 +525,7 @@ func TestWebhookTestDeliveryEnvelopeSignatureAndRecords(t *testing.T) {
 	ringView := saveWebhookPayload(t, app, admin, map[string]any{
 		"enabled": true,
 		"endpoints": []any{map[string]any{
-			"name": "Ring", "url": srv.URL + "/ring", "format": "movieclaw", "events": []string{"playback.started"},
+			"name": "Ring", "url": srv.URL + "/ring", "format": "amby", "events": []string{"playback.started"},
 		}},
 	})
 	ringID := firstWebhookEndpoint(t, ringView)["id"].(string)
@@ -554,7 +554,7 @@ func TestWebhookSSRFRedirectTimeoutAndWANScope(t *testing.T) {
 
 	create := func(endpoint map[string]any) string {
 		endpoint["name"] = "Target"
-		endpoint["format"] = "movieclaw"
+		endpoint["format"] = "amby"
 		endpoint["events"] = []string{"playback.started"}
 		view := saveWebhookPayload(t, app, admin, map[string]any{"enabled": true, "endpoints": []any{endpoint}})
 		return firstWebhookEndpoint(t, view)["id"].(string)
@@ -658,10 +658,10 @@ func TestWebhookJellyfinFormatAndTemplateErrors(t *testing.T) {
 		t.Fatalf("jellyfin receiver count=%d", receiver.count())
 	}
 	got := receiver.last()
-	if got.Header.Get("X-Movieclaw-Signature") != "" {
+	if got.Header.Get("X-Amby-Signature") != "" {
 		t.Fatalf("jellyfin request must not be signed: %v", got.Header)
 	}
-	if got.Header.Get("Authorization") != "Bearer jf" || got.Header.Get("User-Agent") != "MovieClaw/0.54.0" {
+	if got.Header.Get("Authorization") != "Bearer jf" || got.Header.Get("User-Agent") != "Amby/0.54.0" {
 		t.Fatalf("jellyfin headers=%v", got.Header)
 	}
 	var rendered map[string]any
@@ -822,7 +822,7 @@ func TestWebhookHandlebarsRenderer(t *testing.T) {
 }
 
 func TestWebhookJellyfinVariablesAndTargets(t *testing.T) {
-	server := webhookServerInfo{ID: "srv01", Name: "MovieClaw", Version: "0.5.0", URL: "http://mc.lan:3000", Username: "admin"}
+	server := webhookServerInfo{ID: "srv01", Name: "Amby", Version: "0.5.0", URL: "http://mc.lan:3000", Username: "admin"}
 	occurred := time.Date(2026, 8, 4, 12, 30, 0, 0, time.UTC)
 	show := map[string]any{
 		"id": 7, "kind": "tv", "title": "绝命毒师", "year": 2008, "tmdb_id": 1396, "imdb_id": "tt0903747",

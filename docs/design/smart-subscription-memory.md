@@ -59,7 +59,7 @@
 | 真实匹配链路：等字幕、到期知会一次、先下原版 | `tests/api/test_smart_memory_selection.py` |
 | 设置合并迁移 | `tests/api/test_smart_memory_migration.py` |
 | Web 浏览器全流程（含手机布局、成员） | `tests/e2e/test_smart_memory_browser.py` |
-| iPhone / iPad 模拟器全流程 | `apps/apple/MovieClawUITests/SmartMemoryUITests.swift` |
+| iPhone / iPad 模拟器全流程 | `apps/apple/AmbyUITests/SmartMemoryUITests.swift` |
 | Android 模拟器全流程 | `tests/e2e/test_smart_memory_android.py` |
 
 各端共用的隔离后端：`tests/e2e/_smart_memory_api_launcher.py`（假 TMDB，`/__lab/release` 模拟站点出现资源）。

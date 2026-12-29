@@ -4,7 +4,7 @@ import { AppModel } from '../common/AppModel';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls } from '../common/ImageUrls';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { ArtworkCandidateView, ArtworkCandidatesView, ArtworkSelectPayload } from '../api/Models';
 
 /** 页面签（对应 iOS `ArtworkTab`） */
@@ -60,7 +60,7 @@ export struct ArtworkPickerSheet {
     this.load(true);
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -133,7 +133,7 @@ export struct ArtworkPickerSheet {
 
   /** reset=false 用于选图后的静默刷新：保留当前网格，避免整块闪回「正在拉取」 */
   private async load(reset: boolean): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -158,7 +158,7 @@ export struct ArtworkPickerSheet {
 
   /** 选定一张（filePath）或恢复自动（null） */
   private async apply(filePath: string | null): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }

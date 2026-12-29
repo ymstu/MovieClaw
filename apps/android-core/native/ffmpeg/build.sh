@@ -22,7 +22,7 @@ DECODERS=(ac3 eac3 truehd mlp dca flac alac mp3 mp2 vorbis opus)
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/../../ffmpeg/src/main/jni/ffmpeg"
-WORK="${WORK:-${TMPDIR:-/tmp}/movieclaw-ffmpeg-build}"
+WORK="${WORK:-${TMPDIR:-/tmp}/amby-ffmpeg-build}"
 NDK="${NDK:?设置 NDK 为 Android NDK 目录，例如 ~/Library/Android/sdk/ndk/27.3.13750724}"
 case "$(uname -s)" in
   Darwin) HOST=darwin-x86_64 ;;

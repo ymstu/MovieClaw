@@ -11,7 +11,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from movieclaw_media.fanart import (
+from amby_media.fanart import (
     FanartAuthError,
     FanartClient,
     FanartNetworkError,

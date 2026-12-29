@@ -22,7 +22,7 @@ const welcomeSerif = localFont({
 
 /** 中文衬线：宋体子集 → 系统宋体 */
 export const WELCOME_SERIF = `var(--font-welcome-serif), "Songti SC", "STSong", "Noto Serif SC", serif`;
-/** 片名「MovieClaw」的西文衬线（App 用系统 serif 设计，即 New York） */
+/** 片名「Amby」的西文衬线（App 用系统 serif 设计，即 New York） */
 const LATIN_SERIF = `"New York", ui-serif, "Iowan Old Style", Georgia, serif`;
 
 /** 每句台词停留的时长（点一下换句后重新计时） */
@@ -31,7 +31,7 @@ const SCENE_MS = 9000;
 /**
  * 登录 / 初始化页的整屏外壳：写实的深空背景 + 片名 + 影史台词轮播 + 底部玻璃按钮，
  * 点了按钮才从下方升起卡片。对齐原生 App 的欢迎页
- * （apps/apple/MovieClaw/Features/Onboarding/WelcomeView.swift），但网页不需要服务器地址——
+ * （apps/apple/Amby/Features/Onboarding/WelcomeView.swift），但网页不需要服务器地址——
  * 页面本身就是从服务器打开的，卡片里只有账号与密码。
  *
  * 两种状态在同一页里切换，不跳页面：

@@ -6,7 +6,7 @@ import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { AppFooter } from '../common/AppFooter';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   DiscoveredTitleView,
   DiscoverySort,
@@ -144,7 +144,7 @@ export struct DiscoverFilteredGrid {
   private loadGenres(): void {
     const mediaType: string = this.mediaType;
     this.genreNames = DiscoverGenreCatalog.names(mediaType);
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -157,7 +157,7 @@ export struct DiscoverFilteredGrid {
 
   /** 拉一页（首页与续页共用）；代次守卫丢弃过期响应 */
   private async loadPage(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.loading || !this.hasMore) {
       return;
     }

@@ -17,11 +17,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/config"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/scrapeconf"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/config"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/scrapeconf"
 )
 
 const (

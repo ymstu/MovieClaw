@@ -1,7 +1,7 @@
 # 不要杜比视界 Profile 5
 
 状态：**已实现**（2026-10-23；2026-10-24 按评审收窄为只有规则组一个入口）。判定在
-`movieclaw_matcher/formats.py`，入口见 §3。
+`amby_matcher/formats.py`，入口见 §3。
 
 ## 0. 问题与结论
 
@@ -33,7 +33,7 @@ HDR10 基础层，不支持杜比视界的屏幕放基础层就行，没有这�
 1. **命名约定**：WEB 源（WEB-DL / WEBRip）只标 DV、没标任何 HDR10 兼容格式 → 单层 DV。光盘源
    （Remux / 蓝光）的 DV 是 P7 / P8；Hulu 是社区公认的例外（Radarr 的 TRaSH 规则同样排除）。
 2. **站点标记**：M-Team 的 `labelsNew` 把 `DoVi` 与 `hdr10` / `hdr10+` / `hdr` / `hlg` 分开标，P5 只有
-   `DoVi`。列表与搜索接口都带，不需要额外请求；MovieClaw 此前完全忽略它。
+   `DoVi`。列表与搜索接口都带，不需要额外请求；Amby 此前完全忽略它。
 
 用 M-Team 详情接口（`/api/torrent/detail`，返回上传者贴的完整 MediaInfo）与入库文件的 ffprobe 核对，
 共 20 次详情请求（站点建议约 100 次/小时）：

@@ -46,7 +46,7 @@ def architecture(binary: bytes) -> str:
 def verification(archive: Path, app_path: str) -> tuple[bool | None, bool | None]:
     if sys.platform != "darwin":
         return None, None
-    with tempfile.TemporaryDirectory(prefix="movieclaw-download-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="amby-download-") as tmp:
         # ditto 保留 Bundle 中的符号链接和权限；不使用 zipfile.extractall。
         subprocess.run(["ditto", "-x", "-k", str(archive), tmp], check=True)
         app = str(Path(tmp) / app_path)
@@ -74,7 +74,7 @@ def describe(archive: Path) -> dict:
         if len(plists) != 1:
             raise ValueError(f"{archive.name} 必须只包含一个顶层 App")
         info = plistlib.loads(z.read(plists[0]))
-        product = {"io.movieclaw.app": "mac", "com.movieclaw.transcoder": "transcoder"}.get(
+        product = {"io.amby.app": "mac", "com.amby.transcoder": "transcoder"}.get(
             info["CFBundleIdentifier"]
         )
         if not product:
@@ -103,7 +103,7 @@ def dmg_contents(dmg: Path) -> tuple[str, str, bool, bool] | None:
     """挂载安装盘读里面 App 的版本、构建号，并复核 DMG 的签名与公证；非 macOS 返回 None。"""
     if sys.platform != "darwin":
         return None
-    with tempfile.TemporaryDirectory(prefix="movieclaw-dmg-") as mount:
+    with tempfile.TemporaryDirectory(prefix="amby-dmg-") as mount:
         subprocess.run(
             ["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen",
              "-mountpoint", mount, str(dmg)],
@@ -151,7 +151,7 @@ def describe_dmg(dmg: Path, update: dict) -> dict:
 
 
 def describe_android(
-    apk: Path, product: str = "android", application_id: str = "io.movieclaw.android",
+    apk: Path, product: str = "android", application_id: str = "io.amby.android",
     arch: str = "arm64",
 ) -> dict:
     # 元数据由 Android runner 的 aapt2 / apksigner 从实际 APK 生成；沿用时一起复制。
@@ -186,7 +186,7 @@ def describe_harmony(hap: Path) -> dict:
     ):
         raise ValueError("鸿蒙包与签名元数据不一致")
     if (entry.get("product") != "harmony" or entry.get("signed") is not True
-            or entry.get("applicationId") != "io.movieclaw.HUAWEI"
+            or entry.get("applicationId") != "io.amby.HUAWEI"
             or not re.fullmatch(r"\d+\.\d+\.\d+", entry.get("version", ""))
             or not re.fullmatch(r"[a-f0-9]{64}", entry.get("certificateSha256", ""))):
         raise ValueError("鸿蒙发布元数据无效")
@@ -200,8 +200,8 @@ def describe_ipa(ipa: Path) -> dict:
         if len(plists) != 1:
             raise ValueError(f"{ipa.name} 必须只包含一个 Payload/*.app")
         info = plistlib.loads(z.read(plists[0]))
-    if info.get("CFBundleIdentifier") != "io.movieclaw.app":
-        raise ValueError(f"{ipa.name} 不是 MovieClaw iPhone App：{info.get('CFBundleIdentifier')}")
+    if info.get("CFBundleIdentifier") != "io.amby.app":
+        raise ValueError(f"{ipa.name} 不是 Amby iPhone App：{info.get('CFBundleIdentifier')}")
     with ipa.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
     entry = {
@@ -229,7 +229,7 @@ def describe_windows(directory: Path) -> list[dict]:
     packages = []
     for item in manifest["files"]:
         variant = {"Setup-x64.exe": "installer", "portable-x64.zip": "portable"}.get(
-            item["name"].removeprefix(f"MovieClaw-Windows-{version}-")
+            item["name"].removeprefix(f"Amby-Windows-{version}-")
         )
         path = directory / item["name"]
         with path.open("rb") as f:
@@ -261,7 +261,7 @@ def main() -> None:
     )
     if not client and not re.fullmatch(r"v\d+\.\d+\.\d+(?:-[\w.-]+)?", args.tag):
         parser.error("tag 必须是 vX.Y.Z，或客户端前缀（如 android-v、macos-v）加 X.Y.Z")
-    packages = [describe(p) for p in sorted(args.directory.glob("MovieClaw*-macos-*.zip"))]
+    packages = [describe(p) for p in sorted(args.directory.glob("Amby*-macos-*.zip"))]
     # 更新包的 EdDSA 签名（package-mac-app.sh 签好、用 App 里的公钥核对过，随 Release 上传）：
     # 官网只把带签名的放进更新源
     for p in packages:
@@ -271,7 +271,7 @@ def main() -> None:
             if not re.fullmatch(r"[A-Za-z0-9+/]{86}==", p["edSignature"]):
                 sys.exit(f"{sig.name} 不是 EdDSA 签名")
     # Mac 版安装盘与同芯片的 zip 成对：有安装盘时 zip 只作自动更新的更新包，官网下载页给安装盘
-    for dmg in sorted(args.directory.glob("MovieClaw-macos-*.dmg")):
+    for dmg in sorted(args.directory.glob("Amby-macos-*.dmg")):
         update = next((p for p in packages if p["product"] == "mac"
                        and p["asset"] == dmg.name.removesuffix(".dmg") + ".zip"), None)
         if update is None:
@@ -279,16 +279,16 @@ def main() -> None:
         update["variant"] = "update"
         packages.append(describe_dmg(dmg, update))
     packages += [
-        describe_android(p) for p in sorted(args.directory.glob("MovieClaw-Android-*.apk"))
+        describe_android(p) for p in sorted(args.directory.glob("Amby-Android-*.apk"))
     ]
     packages += [
-        describe_android(p, "androidtv", "io.movieclaw.androidtv", "arm")
-        for p in sorted(args.directory.glob("MovieClaw-AndroidTV.apk"))
+        describe_android(p, "androidtv", "io.amby.androidtv", "arm")
+        for p in sorted(args.directory.glob("Amby-AndroidTV.apk"))
     ]
     packages += [
-        describe_harmony(p) for p in sorted(args.directory.glob("MovieClaw-HarmonyOS.hap"))
+        describe_harmony(p) for p in sorted(args.directory.glob("Amby-HarmonyOS.hap"))
     ]
-    packages += [describe_ipa(p) for p in sorted(args.directory.glob("MovieClaw-iOS-*.ipa"))]
+    packages += [describe_ipa(p) for p in sorted(args.directory.glob("Amby-iOS-*.ipa"))]
     if (args.directory / "release-manifest.json").exists():
         packages += describe_windows(args.directory)
     # 客户端独立 Release 只放自己的包（Windows 是安装版与便携版两个），包内版本必须就是 tag 的版本

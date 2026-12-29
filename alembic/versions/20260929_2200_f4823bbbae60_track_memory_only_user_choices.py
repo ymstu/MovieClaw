@@ -3,7 +3,7 @@
 ``playback_state.audio_track`` / ``subtitle_track`` 过去是「正在放的轨」——网页、App、
 Jellyfin 客户端每次进度上报都带着当时的轨，默认挑选的结果（包括「文件没有默认字幕、
 所以没开」记成的 ``off``）也被当成记忆存下。自本版起只记和默认挑选不同的选择（见
-``movieclaw_playback.state.apply_track_selection``），这里把存量里「记着的就是默认挑选」
+``amby_playback.state.apply_track_selection``），这里把存量里「记着的就是默认挑选」
 的值置回 NULL，好让以后调整默认策略（按媒体库语言选字幕、按原声选音轨）时这些条目
 跟得上，而不是被一条自动落下的旧值钉死。
 

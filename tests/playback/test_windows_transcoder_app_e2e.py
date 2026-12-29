@@ -1,7 +1,7 @@
 """应用外壳（托盘 + 窗口 + 首次运行下载 ffmpeg）的真机端到端：需要 NVIDIA + 网络。
 
 与 ``test_windows_transcoder_e2e.py`` 同一套隔离 NAS 搭台，区别只在「谁来当 Worker」：
-这里起的是安装包里的那份 ``MovieClawTranscoder.pyw``（app/ 外壳 + runtime python），
+这里起的是安装包里的那份 ``AmbyTranscoder.pyw``（app/ 外壳 + runtime python），
 走真实的用户路径——首次运行没有 ffmpeg → 从 Jellyfin 官方下载校验 → 自检 → 配对 → 接单。
 CI 没有显卡也不该拉 68 MB，所以落在 integration 标记下，只在真机手动跑::
 
@@ -31,7 +31,7 @@ from windows_transcoder_stack import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKER_DIR = ROOT / "windows" / "MovieClawTranscoder"
+WORKER_DIR = ROOT / "windows" / "AmbyTranscoder"
 APP_DIR = WORKER_DIR / "app"
 
 pytestmark = [pytest.mark.integration]
@@ -66,15 +66,15 @@ def _stop_cli_worker(stack):
 
 
 def _launch_app(home: Path, server: str, ffmpeg: str) -> tuple[subprocess.Popen, Capture]:
-    """按用户双击的方式起应用：``python MovieClawTranscoder.pyw``（生产用 pythonw）。
+    """按用户双击的方式起应用：``python AmbyTranscoder.pyw``（生产用 pythonw）。
 
-    窗口与托盘只在真机上有意义，所以测试模式下用 ``MOVIECLAW_APP_HEADLESS=1`` 关掉界面
+    窗口与托盘只在真机上有意义，所以测试模式下用 ``AMBY_APP_HEADLESS=1`` 关掉界面
     （model 照常跑），验收看的是配对、自检、接单这些真正会出问题的地方。
     """
     env = {
         **os.environ,
-        "MOVIECLAW_TRANSCODER_HOME": str(home),
-        "MOVIECLAW_APP_HEADLESS": "1",
+        "AMBY_TRANSCODER_HOME": str(home),
+        "AMBY_APP_HEADLESS": "1",
         "PYTHONUTF8": "1",
         # 仓库布局里核心包在 app/ 外；打包布局里两者同在 app/。启动脚本两处都加，
         # 这里补一条是为了让 pytest 的 venv python 也能找到它们。
@@ -83,7 +83,7 @@ def _launch_app(home: Path, server: str, ffmpeg: str) -> tuple[subprocess.Popen,
         ).strip(os.pathsep),
     }
     process = subprocess.Popen(
-        [sys.executable, str(APP_DIR / "MovieClawTranscoder.pyw"), "--server", server,
+        [sys.executable, str(APP_DIR / "AmbyTranscoder.pyw"), "--server", server,
          "--ffmpeg", ffmpeg],
         env=env,
         cwd=WORKER_DIR,
@@ -167,15 +167,15 @@ def test_tray_window_registry_and_install_smoke(tmp_path):
     """
     env = {
         **os.environ,
-        "MOVIECLAW_TRANSCODER_HOME": str(tmp_path / "home"),
+        "AMBY_TRANSCODER_HOME": str(tmp_path / "home"),
         "PYTHONPATH": os.pathsep.join([str(APP_DIR), str(WORKER_DIR)]),
         "PYTHONUTF8": "1",
     }
     script = (
-        "from movieclaw_transcoder_app import autostart, tray, window\n"
+        "from amby_transcoder_app import autostart, tray, window\n"
         "from pathlib import Path\n"
-        f"print('icon', (Path(r'{APP_DIR}') / 'movieclaw_transcoder_app' / 'icon.ico').is_file())\n"
-        "key = r'Software\\\\MovieClawTranscoderAppSmoke'\n"
+        f"print('icon', (Path(r'{APP_DIR}') / 'amby_transcoder_app' / 'icon.ico').is_file())\n"
+        "key = r'Software\\\\AmbyTranscoderAppSmoke'\n"
         "autostart.enable('\"x\" \"y\"', key)\n"
         "assert autostart.enabled(key)\n"
         "autostart.disable(key)\n"

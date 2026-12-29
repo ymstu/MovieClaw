@@ -58,7 +58,7 @@
 
 **网络通路**：复用 `NetworkCost` 已有的 `NWPathMonitor`（PlaybackRouting.swift:302），让它多发布一个 `path.status`。不另起监视器。
 
-**怎么确认「是我家服务器回的」**：响应要带 `X-Movieclaw-Spec-Hash` 头。所有 `/api/v1` 响应都带这个头，由中间件加上（middleware.py:76）。下面这些都过不了这一关：酒店或机场的门户页、反向代理的 502 页、外地局域网里恰好同 IP 的别的设备。实例号（`health.instance_id`，§9）用来认本机副本归哪台服务器。
+**怎么确认「是我家服务器回的」**：响应要带 `X-Amby-Spec-Hash` 头。所有 `/api/v1` 响应都带这个头，由中间件加上（middleware.py:76）。下面这些都过不了这一关：酒店或机场的门户页、反向代理的 502 页、外地局域网里恰好同 IP 的别的设备。实例号（`health.instance_id`，§9）用来认本机副本归哪台服务器。
 
 | 结果 | 归类 |
 |---|---|
@@ -240,7 +240,7 @@ VideoToolbox 只给上限、码率由编码器按画面定，偏差主要来自�
 |---|---|
 | `GET /offline/manifest?file_id=` | 一次给齐打包所需的一切：`item`（LibraryItemDetailView）、`library`、`season`（SeasonEpisodesView）、单元信息、`playback`（时长、片段、章节、音轨与字幕清单、默认轨）、要下载的字幕/字体/图片地址、可用档位与预计大小 |
 | `POST /offline/profiles` | 选档面板用：一批文件（≤500）各自的可选档位与预计大小、季集与容器，不带展示与播放数据。面板打开时把所有范围的文件一次问完，切范围不再请求；点「下载」才取第一集的完整清单（存条目展示数据），其余集先建「准备中」单元、由下载器逐集取清单。旧服务器没有这个接口（404）时退回逐集取清单。真机实测逐集取 43 份清单（每份约 97 KB，服务端串行约 0.3 秒一份）要十几秒 |
-| `GET /offline/files/{file_id}/content` | 原画字节，用 `DisconnectAwareFileResponse`，Range、ETag、If-Range 都是现成的（movieclaw_playback/streaming.py:174）。同时登记到活动页「正在下载」，复用 Jellyfin 下载的登记方式（movieclaw_jellyfin/routes/playback.py:796 那段，抽成共用函数） |
+| `GET /offline/files/{file_id}/content` | 原画字节，用 `DisconnectAwareFileResponse`，Range、ETag、If-Range 都是现成的（amby_playback/streaming.py:174）。同时登记到活动页「正在下载」，复用 Jellyfin 下载的登记方式（amby_jellyfin/routes/playback.py:796 那段，抽成共用函数） |
 | `POST /offline/exports` | 参数 `{file_id, profile, audio_track?}`；新建或复用一个导出，返回 `export_id`、状态、ETag、预计大小 |
 | `GET /offline/exports/{id}/content` | 导出文件（§5.3） |
 | `DELETE /offline/exports/{id}` | 客户端下完后通知服务端可以回收（尽力而为，服务端另有过期机制） |
@@ -322,7 +322,7 @@ VideoToolbox 只给上限、码率由编码器按画面定，偏差主要来自�
 ### 5.4 客户端下载
 
 **后台下载会话**：
-- 两个会话：`io.movieclaw.offline`（只用 Wi-Fi）与 `io.movieclaw.offline.cellular`（蜂窝也可以），开 `sessionSendsLaunchEvents`，不设 discretionary。网络策略放在会话上：续传数据里的请求带不了新的网络策略，改设置时把进行中的任务带续传数据取消、在另一个会话里接着下。
+- 两个会话：`io.amby.offline`（只用 Wi-Fi）与 `io.amby.offline.cellular`（蜂窝也可以），开 `sessionSendsLaunchEvents`，不设 discretionary。网络策略放在会话上：续传数据里的请求带不了新的网络策略，改设置时把进行中的任务带续传数据取消、在另一个会话里接着下。
 - `httpMaximumConnectionsPerHost = 1`，一次只下一个。家里上行有限，串行能让第一集最早可看。
 - AppDelegate 补上 `handleEventsForBackgroundURLSession`。
 
@@ -444,7 +444,7 @@ NOT_METERED。模拟器实测（2026-10-29）：优先、拖动不打断 / 拖�
 2. **定位**：先按 `file_id` 找到这个文件现在属于哪个条目、哪一集，这样条目被转移或重新识别过也能对上。找不到再用 `media_item_id`。都找不到返回 `rejected`。
 3. **续播状态**（`playback_state`）：
    - 只有记录的 `updated_at` 比该单元现有的 `updated_at` 新，才写入。按发生时间判新旧，不按到达先后。
-   - 位置和「已看」按现有阈值判定（movieclaw_playback/progress.py:21）。
+   - 位置和「已看」按现有阈值判定（amby_playback/progress.py:21）。
    - `last_played_at` 取两者中较晚的。
 4. **观看日志**（`playback_log`，新增一个可空的唯一列 `viewing_id`）：
    - 首次插入时 `play_count` 加 1。
@@ -454,7 +454,7 @@ NOT_METERED。模拟器实测（2026-10-29）：优先、拖动不打断 / 拖�
    - 「已看」从否变为是 → 发 `playback.completed`，时间用记录里的时间。
    - `playback.started`、`playback.progress`、`playback.stopped` 只在记录是新鲜的时才发，即 `updated_at` 在服务器当前时间 2 分钟以内（也就是在线时的本机播放）。补传的旧记录不发，免得落地后收到一串「开始观看」推送。
    - 不调 `activity.*`，也不调 `end_session`：前者会造出假的「正在播放」卡片，后者在 stop 时会掐断这台设备的流。
-   - state、watch、events 的写入函数现在把 `utcnow()` 写死了（movieclaw_playback/state.py、services/playback/watch.py、movieclaw_api/events.py:105），需要加 `now` / `occurred_at` 参数。数据库存的是不带时区的 UTC，客户端时间要先转换。
+   - state、watch、events 的写入函数现在把 `utcnow()` 写死了（amby_playback/state.py、services/playback/watch.py、amby_api/events.py:105），需要加 `now` / `occurred_at` 参数。数据库存的是不带时区的 UTC，客户端时间要先转换。
 6. **返回**：逐条给出 `applied`、`stale` 或 `rejected`，三种情况客户端都可以删除该记录。`stale` 表示续播状态没有更新，但观看日志已经记下。
 
 ## 8. 删除
@@ -467,7 +467,7 @@ NOT_METERED。模拟器实测（2026-10-29）：优先、拖动不打断 / 拖�
 | 剧集详情页右上角「⋯」 | 菜单顶部一排图标「下载 · 加入合集 · 分享」，点「下载」打开选档面板：「下载范围」按当前选中的季收敛（多季剧在分组头标明「下载范围 · 第 N 季」/「特别篇」，规则在 `OfflineDownloadChoices.make`，有单测）：选中的集没下过给「第 N 集」，已下 / 在下换成「接下来 5 集」（只在本季内取）；「未看 N 集」指本季未看，比本季剩余少时才有、有就默认；本季一集没下过叫「全部 N 集」、下过一些叫「剩余 N 集」（若本季已有看过的集且剩余未下载的全是未看，则直接叫「未看 N 集」）；相同的只留一个，只剩一个不显示分段。剧名下一行只说明本季已有的（「第 2 季第 3 集已下载 · 已下载 3 集，不会重复下载」），范围下写具体哪几集（「第 2 季第 4～8 集，共 5 集」），切范围时各档整批大小跟着变，选一次画质整批开始；本季都已下完时提示该季已在本机上，无片源季提示本季暂无可下载分集。这部剧有还没下完的集时，菜单顶部临时多一个分区：「取消下载选中的集」（选中的那集在下时）、「取消全部下载（N 集）」（确认后取消，已下完的保留）；菜单只读「各条目还没下完的单元」这一派生值（只在开始 / 完成 / 删除时变），下载进度刷新不会重建开着的菜单（否则点下去的项落空） |
 | 分集卡长按 | 「下载这一集」/「暂停」/「继续下载」/「取消下载」或「删除下载」；只有操作，进度看分集卡上的下载条 |
 | 海报卡长按（在线、离线都有） | 已下载的条目在菜单里多一项「删除下载」。只进菜单，不加可见控件 |
-| 我的 → 下载 | 入口与页面都叫「下载」（同 Netflix、Disney+、Apple TV、Plex；不叫「缓存」——iPhone 用户眼里缓存是可以随手清的临时文件，这里是主动下载、要留着离线看的片子；「存储」只是页面里的一块，不进名字。2026-10-14 由「下载与存储」改名）。先管下载、容量放最后（MovieClaw 下载 / 其他 / 剩余的容量条在页面底部）；「下载中」只在有没下完的单元时出现，每一集一行，下完移到「已下载」；「建议」只在有看完的下载时出现（「删除已看完的」）；「已下载」按条目列出（至少有一集下完的），点进媒体库条目，左滑（红色）或长按删除；「其他账号」分组也能删；下载设置在右上角齿轮菜单（只有「使用蜂窝网络下载」一项，菜单里直接勾选） |
+| 我的 → 下载 | 入口与页面都叫「下载」（同 Netflix、Disney+、Apple TV、Plex；不叫「缓存」——iPhone 用户眼里缓存是可以随手清的临时文件，这里是主动下载、要留着离线看的片子；「存储」只是页面里的一块，不进名字。2026-10-14 由「下载与存储」改名）。先管下载、容量放最后（Amby 下载 / 其他 / 剩余的容量条在页面底部）；「下载中」只在有没下完的单元时出现，每一集一行，下完移到「已下载」；「建议」只在有看完的下载时出现（「删除已看完的」）；「已下载」按条目列出（至少有一集下完的），点进媒体库条目，左滑（红色）或长按删除；「其他账号」分组也能删；下载设置在右上角齿轮菜单（只有「使用蜂窝网络下载」一项，菜单里直接勾选） |
 | 退出登录 | 询问「同时删除本机下载的 N 部（X GB）？」 |
 
 **删除规则**：
@@ -588,7 +588,7 @@ D1 做完，飞行模式下就已经能用：冷启动显示首页快照，点�
 
 ## 14. 验收记录（2026-10-13）
 
-台子：本机隔离服务端（全新库）+ 真实片源（6 分钟 1080p mp4 带外挂字幕；一部剧 3 集 4 分钟 720p mkv）+ 夹在 App 与服务端之间的故障注入代理（正常 / 慢 / 黑洞 / 拒绝 / 门户页），模拟器（iOS 27）跑真 App。脚本在 /tmp/mc-offline-e2e，不入库；用例在 `MovieClawUITests/OfflineDownloadUITests.swift`。
+台子：本机隔离服务端（全新库）+ 真实片源（6 分钟 1080p mp4 带外挂字幕；一部剧 3 集 4 分钟 720p mkv）+ 夹在 App 与服务端之间的故障注入代理（正常 / 慢 / 黑洞 / 拒绝 / 门户页），模拟器（iOS 27）跑真 App。脚本在 /tmp/mc-offline-e2e，不入库；用例在 `AmbyUITests/OfflineDownloadUITests.swift`。
 
 | 场景 | 结果 |
 |---|---|
@@ -609,7 +609,7 @@ D1 做完，飞行模式下就已经能用：冷启动显示首页快照，点�
 
 ### 复查修复（2026-10-13）
 
-逐项先在台子上复现、再修、再跑同一用例转绿（用例 `MovieClawUITests/OfflineReviewReproUITests.swift`；服务端的在 `tests/api/test_offline_download.py`）：
+逐项先在台子上复现、再修、再跑同一用例转绿（用例 `AmbyUITests/OfflineReviewReproUITests.swift`；服务端的在 `tests/api/test_offline_download.py`）：
 
 | 问题 | 修法 |
 |---|---|

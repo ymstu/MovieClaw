@@ -1,7 +1,7 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { EngineEvent, EngineFactory, EngineFailure, EngineId, EngineSource, EngineTrack,
-  PlayerEngine, SubtitleStyle } from '@movieclaw/player-engine';
-import { assToSrt, MediaLease, PlaybackController, PlaybackIntent, PlaybackMedia, shiftSubtitleTimeline } from '@movieclaw/playback';
+  PlayerEngine, SubtitleStyle } from '@amby/player-engine';
+import { assToSrt, MediaLease, PlaybackController, PlaybackIntent, PlaybackMedia, shiftSubtitleTimeline } from '@amby/playback';
 
 class FakeEngine implements PlayerEngine {
   onEvent: (event: EngineEvent) => void = (): void => {};

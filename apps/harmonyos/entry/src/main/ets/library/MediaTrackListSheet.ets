@@ -20,7 +20,7 @@ import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { Permissions } from '../common/Permissions';
 import { AppModel } from '../common/AppModel';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   CalibratePayload,
   CalibrateResultView,
@@ -90,7 +90,7 @@ export struct MediaTrackListSheet {
 
   // MARK: 基础
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
@@ -273,7 +273,7 @@ export struct MediaTrackListSheet {
   }
 
   private async runPreview(info: TrackPreviewInfo, seq: number): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     const file: LibraryFileView | null = this.file;
     if (api === null || file === null) {
       return;
@@ -318,7 +318,7 @@ export struct MediaTrackListSheet {
   private async calibrate(): Promise<void> {
     const file: LibraryFileView | null = this.file;
     const entry: TrackEntry | null = this.previewEntry;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (file === null || entry === null || entry.preview === null || api === null || this.calibrating) {
       return;
     }
@@ -376,7 +376,7 @@ export struct MediaTrackListSheet {
 
   private async deleteSubtitle(filename: string): Promise<void> {
     const file: LibraryFileView | null = this.file;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (file === null || api === null) {
       return;
     }

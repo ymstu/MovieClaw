@@ -14,21 +14,21 @@ from xml.etree import ElementTree as ET
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.nfo import (
+from amby_api.core.config import get_settings
+from amby_api.services.library.nfo import (
     read_entry_metadata,
     read_local_sidecar,
     write_full_nfo,
 )
-from movieclaw_api.services.library.series import (
+from amby_api.services.library.series import (
     SERIES_KEY_NONE,
     build_series_key,
     normalize_series_name,
     series_builtin,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     Library,
@@ -200,9 +200,9 @@ def client(tmp_path: Path, monkeypatch):
 
     asyncio.run(_seed())
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -212,7 +212,7 @@ def client(tmp_path: Path, monkeypatch):
 
 
 async def _ensure(library_id: int = 1) -> None:
-    from movieclaw_api.services.library.series import ensure_series_collections_for_library
+    from amby_api.services.library.series import ensure_series_collections_for_library
 
     async with get_database().session() as session:
         await ensure_series_collections_for_library(session, library_id)
@@ -326,7 +326,7 @@ def test_the_switch_also_gates_the_library_wide_backfill(client: TestClient) -> 
 
 
 async def _ensure_for_item(media_item_id: int = 1) -> None:
-    from movieclaw_api.services.library.series import ensure_series_collections_for_item
+    from amby_api.services.library.series import ensure_series_collections_for_item
 
     async with get_database().session() as session:
         await ensure_series_collections_for_item(session, media_item_id)
@@ -362,8 +362,8 @@ class _FakeTmdb:
 
 
 def _use_scrape_language(monkeypatch, *languages: str) -> None:
-    from movieclaw_api.services import scrape_config
-    from movieclaw_api.settings import MetadataScrapeSetting
+    from amby_api.services import scrape_config
+    from amby_api.settings import MetadataScrapeSetting
 
     monkeypatch.setattr(
         scrape_config, "_current_scrape", MetadataScrapeSetting(language_priority=list(languages))
@@ -393,8 +393,8 @@ def test_backfill_asks_in_the_scrape_language_and_renames_the_series(
 
     不带 language 时 TMDB 一律回英文——系列合集上线后整片英文名就是这么来的。
     """
-    from movieclaw_api.services import media_discover
-    from movieclaw_api.services.library.series_backfill import backfill_media_series
+    from amby_api.services import media_discover
+    from amby_api.services.library.series_backfill import backfill_media_series
 
     asyncio.run(_ensure())
     _use_scrape_language(monkeypatch, "ja-JP", "en-US")
@@ -411,7 +411,7 @@ def test_backfill_asks_in_the_scrape_language_and_renames_the_series(
 
 def test_series_parts_are_fetched_in_the_scrape_language(client: TestClient, monkeypatch) -> None:
     """缺片名单同理：片名要按刮削语言给，不然「还缺 2 部」下面列的是英文片名。"""
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     asyncio.run(_ensure())
     _use_scrape_language(monkeypatch, "ja-JP")
@@ -434,8 +434,8 @@ def test_series_parts_are_fetched_in_the_scrape_language(client: TestClient, mon
 
 def test_a_series_the_user_renamed_keeps_its_name(client: TestClient, monkeypatch) -> None:
     """用户自己起的名字不被换语言顶掉：合集名已经不等于旧系列名，那就是用户的选择。"""
-    from movieclaw_api.services import media_discover
-    from movieclaw_api.services.library.series_backfill import backfill_media_series
+    from amby_api.services import media_discover
+    from amby_api.services.library.series_backfill import backfill_media_series
 
     asyncio.run(_ensure())
     resp = client.put(f"/api/v1/collections/{_potter(client)['id']}", json={"name": "我的波特"})

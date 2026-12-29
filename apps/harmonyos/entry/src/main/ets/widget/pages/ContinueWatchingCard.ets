@@ -88,7 +88,7 @@ struct ContinueWatchingCard {
           SymbolGlyph($r('sys.symbol.play_circle_fill'))
             .fontSize(14)
             .fontColor(['#f5c451'])
-          Text(this.hasItem ? '继续观看' : 'MovieClaw')
+          Text(this.hasItem ? '继续观看' : 'Amby')
             .fontSize(11)
             .fontWeight(FontWeight.Bold)
             .fontColor('rgba(243, 245, 249, 0.72)')

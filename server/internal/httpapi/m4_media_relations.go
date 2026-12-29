@@ -12,7 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
+	"github.com/amby/amby/server/internal/apperr"
 )
 
 const m4SegmentHeadSnapMs = 15000
@@ -255,19 +255,19 @@ ORDER BY season_number, episode_number, id`, libraryID, mediaItemID)
 // --- item relations ---
 
 type m4TorrentRelationView struct {
-	InfoHash         string  `json:"info_hash"`
-	DownloaderID     *int64  `json:"downloader_id"`
-	DownloaderName   *string `json:"downloader_name"`
-	Title            *string `json:"title"`
-	Source           string  `json:"source"`
-	SiteID           *string `json:"site_id"`
-	TorrentID        *string `json:"torrent_id"`
-	OwnedByMovieclaw *bool   `json:"owned_by_movieclaw"`
-	HitAndRun        *bool   `json:"hit_and_run"`
-	Status           *string `json:"status"`
-	Units            [][]int `json:"units"`
-	FileIDs          []int64 `json:"file_ids"`
-	OtherFileIDs     []int64 `json:"other_file_ids"`
+	InfoHash       string  `json:"info_hash"`
+	DownloaderID   *int64  `json:"downloader_id"`
+	DownloaderName *string `json:"downloader_name"`
+	Title          *string `json:"title"`
+	Source         string  `json:"source"`
+	SiteID         *string `json:"site_id"`
+	TorrentID      *string `json:"torrent_id"`
+	OwnedByAmby    *bool   `json:"owned_by_amby"`
+	HitAndRun      *bool   `json:"hit_and_run"`
+	Status         *string `json:"status"`
+	Units          [][]int `json:"units"`
+	FileIDs        []int64 `json:"file_ids"`
+	OtherFileIDs   []int64 `json:"other_file_ids"`
 }
 
 type m4ItemRelationsView struct {
@@ -483,7 +483,7 @@ ORDER BY lf.id, dfs.id`, mediaItemID)
 	if hasSubscription {
 		rows, err := a.DB.SQL.QueryContext(ctx, `
 SELECT downloader_id, info_hash, site_id, torrent_id, torrent_title, units,
-       download_name, owned_by_movieclaw, hit_and_run, status
+       download_name, owned_by_amby, hit_and_run, status
 FROM subscription_download_attempt
 WHERE subscription_id = ?
 ORDER BY id`, subID)
@@ -525,19 +525,19 @@ ORDER BY id`, subID)
 			statusCopy := status
 			fileIDs := append([]int64{}, filesByHash[hash]...)
 			addLink(&m4TorrentRelationView{
-				InfoHash:         hash,
-				DownloaderID:     downloaderID,
-				DownloaderName:   downloaderName(downloader),
-				Title:            title,
-				Source:           "subscription",
-				SiteID:           nullStr(siteID),
-				TorrentID:        nullStr(torrentID),
-				OwnedByMovieclaw: m4BoolPtr(owned),
-				HitAndRun:        hit,
-				Status:           &statusCopy,
-				Units:            m4ParseUnits(unitsRaw.String),
-				FileIDs:          fileIDs,
-				OtherFileIDs:     []int64{},
+				InfoHash:       hash,
+				DownloaderID:   downloaderID,
+				DownloaderName: downloaderName(downloader),
+				Title:          title,
+				Source:         "subscription",
+				SiteID:         nullStr(siteID),
+				TorrentID:      nullStr(torrentID),
+				OwnedByAmby:    m4BoolPtr(owned),
+				HitAndRun:      hit,
+				Status:         &statusCopy,
+				Units:          m4ParseUnits(unitsRaw.String),
+				FileIDs:        fileIDs,
+				OtherFileIDs:   []int64{},
 			})
 		}
 		if err := rows.Close(); err != nil {
@@ -572,17 +572,17 @@ ORDER BY id`, mediaItemID)
 		}
 		fileIDs := append([]int64{}, filesByHash[hash]...)
 		addLink(&m4TorrentRelationView{
-			InfoHash:         hash,
-			DownloaderID:     downloaderID,
-			DownloaderName:   downloaderName(downloader),
-			Title:            nullStr(downloadName),
-			Source:           "manual",
-			SiteID:           nullStr(siteID),
-			TorrentID:        nullStr(torrentID),
-			OwnedByMovieclaw: m4BoolPtr(true),
-			Units:            [][]int{},
-			FileIDs:          fileIDs,
-			OtherFileIDs:     []int64{},
+			InfoHash:       hash,
+			DownloaderID:   downloaderID,
+			DownloaderName: downloaderName(downloader),
+			Title:          nullStr(downloadName),
+			Source:         "manual",
+			SiteID:         nullStr(siteID),
+			TorrentID:      nullStr(torrentID),
+			OwnedByAmby:    m4BoolPtr(true),
+			Units:          [][]int{},
+			FileIDs:        fileIDs,
+			OtherFileIDs:   []int64{},
 		})
 	}
 	if err := intentRows.Close(); err != nil {

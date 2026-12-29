@@ -4,7 +4,7 @@ import { AppModel } from '../common/AppModel';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { AppFooter } from '../common/AppFooter';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { LibraryItemView, LibrarySearchHit, LibrarySearchPerson, LibrarySearchSuggestion, LibrarySearchView } from '../api/Models';
 import { ItemRouteParams } from '../library/LibraryItemDetailPage';
 import { PersonParams } from '../discover/PersonDetailPage';
@@ -130,7 +130,7 @@ export struct LibrarySearchResults {
     if (keyword === this.loadedKeyword) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -169,7 +169,7 @@ export struct LibrarySearchResults {
 
   /** 续页（同 iOS loadMore）：有游标才请求；按 media_item_id 去重 */
   private async loadMore(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const cursor: string | null = this.nextCursor;
     if (api === null || cursor === null || this.loadingMore || !this.loaded) {
       return;

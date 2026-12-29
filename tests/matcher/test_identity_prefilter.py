@@ -11,9 +11,9 @@ import inspect
 
 import pytest
 
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import MediaIdentity, TorrentCandidate, match_identity
-from movieclaw_matcher.identity import (
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import MediaIdentity, TorrentCandidate, match_identity
+from amby_matcher.identity import (
     MATCH_TEXT_SEPARATOR,
     alias_needles,
     candidate_match_text,

@@ -470,14 +470,14 @@ export function downloadTaskNote(
     return ingestJob.progress.message;
   }
   if (task.landing_error) {
-    // 与侧栏「待处理事项」同一句话：下载完成但 movieclaw 看不到文件。放在最前，
+    // 与侧栏「待处理事项」同一句话：下载完成但 amby 看不到文件。放在最前，
     // 否则下面会按 completed 说"等待自动入库"，和红灯自相矛盾
     return task.landing_error;
   }
   if (task.state === "error") {
     // 下载器给出的具体原因（文件缺失 / errorString）必须放在最前——它回答的是
     // "错在哪"；换源提示只是"还能怎么办"，不能把原因盖掉。外部任务再补一句
-    // 它不归 MovieClaw 管，免得用户在这里找不到处理入口
+    // 它不归 Amby 管，免得用户在这里找不到处理入口
     const reason = task.error_message || t("activity.lifecycle.downloaderError");
     if (task.source === "external") return t("activity.lifecycle.externalError", { reason });
     return task.rescue_message ? t("activity.lifecycle.rescueError", { reason, rescue: task.rescue_message }) : reason;

@@ -15,14 +15,14 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-import movieclaw_api.services.download_progress as progress_mod
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+import amby_api.services.download_progress as progress_mod
+from amby_api.core.config import get_settings
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ActivityType,
     DownloadAttemptStatus,
     FileSource,
@@ -38,8 +38,8 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -139,7 +139,7 @@ async def test_inventory_closes_wanted_and_records_activity(db):
 @pytest.mark.asyncio
 async def test_inventory_emits_fulfilled_event(db, monkeypatch):
     """对账关闭工单时产生一个 subscription.fulfilled（通知、Webhook、插件都订它）。"""
-    from movieclaw_api import events
+    from amby_api import events
 
     emitted = []
 
@@ -331,7 +331,7 @@ async def test_downloader_error_is_not_a_dead_seed(db, monkeypatch):
     async def must_not_search(*args, **kwargs):
         raise AssertionError("下载器故障期间不应发起替代源搜索")
 
-    import movieclaw_api.services.subscription as subscription_pkg
+    import amby_api.services.subscription as subscription_pkg
 
     monkeypatch.setattr(progress_mod, "_lookup_torrent", lookup)
     # 巡检在函数内部延迟导入 run_replacement_search，打桩要打在来源包上
@@ -426,7 +426,7 @@ async def test_missing_main_source_waits_for_trial_verdict(db, monkeypatch):
             info_hash="def456",
             torrent_title="Trial.Source",
             units=[[1, 1]],
-            owned_by_movieclaw=True,
+            owned_by_amby=True,
             status=DownloadAttemptStatus.TRIAL,
             replaces_attempt_id=parent.id,
             last_progress_at=utcnow(),
@@ -560,7 +560,7 @@ async def test_rescue_warns_at_15_minutes_and_replaces_at_30(db, monkeypatch):
         searched.append(attempt_id)
         return False
 
-    import movieclaw_api.services.subscription as subscription_services
+    import amby_api.services.subscription as subscription_services
 
     monkeypatch.setattr(subscription_services, "run_replacement_search", fake_search)
     await progress_mod._rescue_group(sub_id, "abc123", downloaders=[])
@@ -592,14 +592,14 @@ async def test_rescue_warns_at_15_minutes_and_replaces_at_30(db, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_rescue_alerts_unreachable_landing(db, monkeypatch, tmp_path):
-    """落点核验：完成种子的实际目录在 movieclaw 侧不可见 → 告警活动去重记一次；
+    """落点核验：完成种子的实际目录在 amby 侧不可见 → 告警活动去重记一次；
     可见则安静等待入库。"""
     from types import SimpleNamespace
 
     stale = utcnow() - timedelta(minutes=progress_mod._LANDING_GRACE_MINUTES + 5)
     _library_id, _item_id, sub_id, wanted_id = await _seed(db, grabbed_at=stale)
 
-    # 下载器视角 /downloads ↔ movieclaw 视角 tmp_path/downloads（内容不存在）
+    # 下载器视角 /downloads ↔ amby 视角 tmp_path/downloads（内容不存在）
     fake_downloader = SimpleNamespace(
         id=None,
         name="qb",
@@ -876,7 +876,7 @@ async def test_reopen_requeues_wanted_when_file_reanchored(db):
 
     这是本次错配的收口：不退回的话，订阅会抱着一个错文件永远停在「已完成」。
     """
-    from movieclaw_api.services.subscription import reopen_unfulfilled_wanted
+    from amby_api.services.subscription import reopen_unfulfilled_wanted
 
     _library_id, item_id, sub_id, wanted_id, file_id = await _seed_imported_movie(db)
     async with db.session() as session:
@@ -919,7 +919,7 @@ async def test_reopen_requeues_wanted_when_file_reanchored(db):
 @pytest.mark.asyncio
 async def test_reopen_blacklists_wrong_source(db):
     """退回时把错种子写进负面记忆——不然下一轮搜索立刻把它再抓回来。"""
-    from movieclaw_api.services.subscription import reopen_unfulfilled_wanted
+    from amby_api.services.subscription import reopen_unfulfilled_wanted
 
     _library_id, item_id, sub_id, _wanted_id, file_id = await _seed_imported_movie(db)
     async with db.session() as session:
@@ -949,7 +949,7 @@ async def test_reopen_blacklists_wrong_source(db):
 @pytest.mark.asyncio
 async def test_reopen_only_touches_units_no_longer_owned(db):
     """只退不在库的那部分：同条目其它仍在库的单元不受影响。"""
-    from movieclaw_api.services.subscription import reopen_unfulfilled_wanted
+    from amby_api.services.subscription import reopen_unfulfilled_wanted
 
     library_id, item_id, sub_id, wanted_id = await _seed(db)
     async with db.session() as session:
@@ -996,7 +996,7 @@ async def test_scan_path_never_reopens_on_missing_files(db):
     退回方向只允许由身份变更事件触发。挂在扫描的 missing 标记上，一次挂载点
     掉线就会把整库工单退回并立即排队，订阅开始疯狂重下整个媒体库。
     """
-    from movieclaw_db.models.library_file import FileState
+    from amby_db.models.library_file import FileState
 
     _library_id, item_id, _sub_id, wanted_id, file_id = await _seed_imported_movie(db)
     async with db.session() as session:

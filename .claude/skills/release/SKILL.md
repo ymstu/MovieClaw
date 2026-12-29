@@ -1,9 +1,9 @@
 ---
 name: release
-description: 发布 movieclaw 新版本。当用户要求发版、发布新版本、打 tag、看看哪些该发，或发布服务器、NER 模型、Docker 镜像、各客户端（iPhone、Apple TV、Mac 版、Mac 转码器、Android、Android TV、鸿蒙、Windows），或打包上传 iOS App 到 TestFlight / App Store、补传发版附件时使用。涵盖产品与 tag 总览、改动检查脚本、通用发版流程、各产品要点、changelog、失败补救与检查清单。
+description: 发布 amby 新版本。当用户要求发版、发布新版本、打 tag、看看哪些该发，或发布服务器、NER 模型、Docker 镜像、各客户端（iPhone、Apple TV、Mac 版、Mac 转码器、Android、Android TV、鸿蒙、Windows），或打包上传 iOS App 到 TestFlight / App Store、补传发版附件时使用。涵盖产品与 tag 总览、改动检查脚本、通用发版流程、各产品要点、changelog、失败补救与检查清单。
 ---
 
-# movieclaw 发布规范
+# amby 发布规范
 
 服务器、模型和每个客户端都**各自单独发 GitHub Release**，互不搭车：发哪个由人决定，一个 tag 只发一个
 产品。机制背景见 `docs/design/in-app-update.md`、`docs/design/android-release.md`、`docs/design/ios-release.md`。
@@ -21,16 +21,16 @@ description: 发布 movieclaw 新版本。当用户要求发版、发布新版�
 
 | 产品 | tag | 版本号在哪 | 工作流 | Release 标题 | 用户怎么拿到 |
 |---|---|---|---|---|---|
-| 服务器 | `vX.Y.Z` | `pyproject.toml` + `src/movieclaw_api/__init__.py` | `release.yml` | MovieClaw Server X.Y.Z | 设置页一键更新 / Docker 镜像 |
-| iPhone / iPad | `ios-vX.Y.Z` | `apps/apple/project.yml` 的 `MARKETING_VERSION` | `apple-release.yml` | MovieClaw for iPhone and iPad X.Y.Z | TestFlight；未签名 IPA 侧载 |
-| Apple TV | `tvos-vX.Y.Z` | 同上 | `apple-release.yml`（只建说明，无附件） | MovieClaw for Apple TV X.Y.Z | TestFlight |
-| Mac 版 | `macos-vX.Y.Z` | 同上 | `apple-release.yml` | MovieClaw for Mac X.Y.Z | 官网下载公证 DMG（zip 给自动更新） |
-| Mac 转码器 | `transcoder-vX.Y.Z` | `macos/MovieClawTranscoder/Resources/Info.plist` | `apple-release.yml` | MovieClaw Transcoder X.Y.Z | 官网下载公证 zip |
-| Android | `android-vX.Y.Z` | `apps/android/version.properties` | `android-release.yml` | MovieClaw for Android X.Y.Z | `movieclaw.io/download/android.apk` |
-| Android TV | `androidtv-vX.Y.Z` | `apps/android-tv/version.properties` | `android-release.yml` | MovieClaw for Android TV X.Y.Z | `movieclaw.io/download/androidtv.apk` |
-| Windows | `windows-vX.Y.Z` | `apps/desktop/src-tauri/Cargo.toml` + `apps/desktop/package.json` | `windows-release.yml` | MovieClaw for Windows X.Y.Z | 客户端内检查更新 |
-| 鸿蒙 | `harmony-vX.Y.Z` | `apps/harmonyos/AppScope/app.json5` | `harmony-release.yml` | MovieClaw for HarmonyOS X.Y.Z | 签名 HAP，安装受 Profile 授权范围限制 |
-| NER 模型 | `torrent-ner-vN` | 训练产物 | 手动（第五节） | MovieClaw NER Model N | 设置页一键更新模型 |
+| 服务器 | `vX.Y.Z` | `pyproject.toml` + `src/amby_api/__init__.py` | `release.yml` | Amby Server X.Y.Z | 设置页一键更新 / Docker 镜像 |
+| iPhone / iPad | `ios-vX.Y.Z` | `apps/apple/project.yml` 的 `MARKETING_VERSION` | `apple-release.yml` | Amby for iPhone and iPad X.Y.Z | TestFlight；未签名 IPA 侧载 |
+| Apple TV | `tvos-vX.Y.Z` | 同上 | `apple-release.yml`（只建说明，无附件） | Amby for Apple TV X.Y.Z | TestFlight |
+| Mac 版 | `macos-vX.Y.Z` | 同上 | `apple-release.yml` | Amby for Mac X.Y.Z | 官网下载公证 DMG（zip 给自动更新） |
+| Mac 转码器 | `transcoder-vX.Y.Z` | `macos/AmbyTranscoder/Resources/Info.plist` | `apple-release.yml` | Amby Transcoder X.Y.Z | 官网下载公证 zip |
+| Android | `android-vX.Y.Z` | `apps/android/version.properties` | `android-release.yml` | Amby for Android X.Y.Z | `amby.io/download/android.apk` |
+| Android TV | `androidtv-vX.Y.Z` | `apps/android-tv/version.properties` | `android-release.yml` | Amby for Android TV X.Y.Z | `amby.io/download/androidtv.apk` |
+| Windows | `windows-vX.Y.Z` | `apps/desktop/src-tauri/Cargo.toml` + `apps/desktop/package.json` | `windows-release.yml` | Amby for Windows X.Y.Z | 客户端内检查更新 |
+| 鸿蒙 | `harmony-vX.Y.Z` | `apps/harmonyos/AppScope/app.json5` | `harmony-release.yml` | Amby for HarmonyOS X.Y.Z | 签名 HAP，安装受 Profile 授权范围限制 |
+| NER 模型 | `torrent-ner-vN` | 训练产物 | 手动（第五节） | Amby NER Model N | 设置页一键更新模型 |
 
 鸿蒙的工具链与正式签名配置暂未就绪；配置项、仅构建模式与转正条件见
 `apps/harmonyos/scripts/release/README.md`。配置前保留 Release 草稿，不发布未签名产物，
@@ -40,7 +40,7 @@ description: 发布 movieclaw 新版本。当用户要求发版、发布新版�
 
 - **tag 命名**：服务器是主产品，用不带前缀的 `vX.Y.Z`；客户端一律「产品前缀-vX.Y.Z」；模型用整数。
   已部署的服务器只认 `v` 与 `torrent-ner-v` 两种前缀找更新，**这两个前缀不能改**；Windows 更新器只认
-  `windows-v` 与 `MovieClaw-Windows-*` 安装包名，要改须先发一版同时认新旧名字。
+  `windows-v` 与 `Amby-Windows-*` 安装包名，要改须先发一版同时认新旧名字。
 - **只有服务器 Release 标 latest**：其余一律 `--latest=false`（流水线已带）。install-cli.sh 从
   `releases/latest/download` 取 mclaw，别的 Release 成了 latest 安装立刻 404。
 - **tag 必须等于代码里的版本号**，同一版本发过就不能再发（流水线会拦）：代码里的版本已经发过，
@@ -74,7 +74,7 @@ python3 scripts/release-status.py --ref origin/main
   `SessionRepository.kt` 的 `MIN_SERVER_VERSION`、Android TV `AppModel.kt` 的 `MIN_SERVER_VERSION`），
   老服务器上 App 会在登录前提示先升级服务器。这种情况下服务器正文的客户端一节列不出这个 App，
   changelog 里写明「需要 iPhone 0.7.1，随后发布」。
-- **转码器握手协议**（服务端 `src/movieclaw_api/services/playback/remote_worker.py` 的
+- **转码器握手协议**（服务端 `src/amby_api/services/playback/remote_worker.py` 的
   `REMOTE_WORKER_PROTOCOL_VERSION`，转码器 `BuildInfo.swift` 的 `protocolVersion`，同步 +1）：服务端
   对不相等的一律拒绝，**旧转码器连不上新服务器，新转码器也连不上旧服务器**。两个紧挨着发，服务器与
   转码器的 changelog 开头提示框都写明「需要同时更新服务器与 Mac 转码器」。协议没变、只是新能力派给
@@ -101,7 +101,7 @@ python3 scripts/release-status.py --ref origin/main
    一分钟内出现在官网下载页和更新日志。通知失败只告警、不挡发版，官网每天全量对账一次兜底。
    手动改过 Release（改标题、补传附件、删除）想立刻生效：Actions → cloud-sync 运行（填 tag 或留空全量）。
 5. **验证**：Release 页附件齐全、标题对、正文是 changelog 而不是自动生成的 PR 清单、没有被标成 latest
-   （服务器除外）；官网 https://movieclaw.io/zh/changelog 出现了这一版。
+   （服务器除外）；官网 https://amby.io/zh/changelog 出现了这一版。
 
 推荐 changelog 与版本号同一个 PR 合入；来不及也可以先发后补：发版时没有 changelog 的，正文先用
 GitHub 自动生成的提交清单（Windows 用一句默认说明），changelog 合入后 release-notes.yml 自动同步成
@@ -111,14 +111,14 @@ GitHub 自动生成的提交清单（Windows 用一句默认说明），changelo
 
 ### 服务器（`vX.Y.Z`）
 
-- **版本号三处一致**（构建脚本强制校验）：`pyproject.toml` 的 version、`src/movieclaw_api/__init__.py`
+- **版本号三处一致**（构建脚本强制校验）：`pyproject.toml` 的 version、`src/amby_api/__init__.py`
   的 `__version__`、tag 去掉 `v`。bump 后跑 `scripts/export-spec.sh`（服务端与 Go CLI 两份 spec）；
   基线 `spec.json` 是构建产物，不入 git。
 - **以发版 PR 的 CI 全绿为准**：改了 `__init__.py` 的版本号会触发全量检查（ruff / pytest / cli / web /
   Worker 加 iOS 编译），无需本地重跑全量——本地 pytest 要先下载 NER 模型，沙箱代理还会误报。
 - **产物**：应用三件套（app-web.tar.gz / app-backend.tar.gz / manifest.json，启用签名时含
   manifest.json.sig）、mclaw 六平台归档 + checksums.txt、host-constraints.txt（镜像自带的 Python 包，插件依赖锁文件按它解析）、release.json（官网更新日志读它），同时
-  发布多架构 Docker 镜像（movieclaw/movieclaw：正式版打 vX.Y.Z + runtime-N + latest，预发布只打
+  发布多架构 Docker 镜像（amby/amby：正式版打 vX.Y.Z + runtime-N + latest，预发布只打
   vX.Y.Z-…）。不带任何客户端。
 - **正文**：changelog 原文，末尾由 `scripts/publish-release-body.sh` 自动补「Apps / 客户端」一节——
   上一个服务器版本以来新发的 App（带链接），以及每个 App 的最新版本与安装方式。
@@ -186,7 +186,7 @@ GitHub 自动生成的提交清单（Windows 用一句默认说明），changelo
 2. 生成更新清单（tag 必须与将要创建的 Release 一致，后端强校验）：
    `./scripts/build-model-manifest.sh <模型目录> torrent-ner-vN`
 3. 创建 Release（N 递增），**必须 `--latest=false`**：
-   `gh release create torrent-ner-vN --latest=false --title "MovieClaw NER Model N" …`，
+   `gh release create torrent-ner-vN --latest=false --title "Amby NER Model N" …`，
    上传三件套 + `manifest.json`（启用签名时含 `manifest.json.sig`），正文用 `docs/changelog/torrent-ner-vN.md`
 4. 没带 manifest.json 的模型 Release 无法应用内安装，只能作为镜像构建的 `NER_MODEL_BASE` 来源
 
@@ -249,11 +249,11 @@ ffmpeg 版本，发版前按下表逐项过一遍。
 - **ios-ipa / mac-app 编译失败**：多半是 CI 的 Xcode 比本机旧（见 ios-release.md §5，PR 上的 `ios`
   检查能复现），开 PR 修 CI 兼容后重跑 apple-release。急用时本机 `git checkout <tag>` 后跑
   `apps/apple/scripts/build-unsigned-ipa.sh` 或
-  `MOVIECLAW_SIGNING_IDENTITY="Developer ID Application: …" MOVIECLAW_NOTARY_PROFILE=<凭证名> apps/apple/scripts/package-mac-app.sh`，
+  `AMBY_SIGNING_IDENTITY="Developer ID Application: …" AMBY_NOTARY_PROFILE=<凭证名> apps/apple/scripts/package-mac-app.sh`，
   再 `gh release upload <tag> <产物> --clobber` 补传，并手动转正（`gh release edit <tag> --draft=false --latest=false`）。
   本机打包要先装 dmgbuild（`python3 -m pip install -r apps/apple/scripts/dmg/requirements.txt`），并从钥匙串取更新签名私钥
-  `SPARKLE_ED_PRIVATE_KEY="$(security find-generic-password -s https://sparkle-project.org -a movieclaw -w)"`；
-  Mac 版要补传 DMG、zip 和 `MovieClaw-macos-arm64.zip.edsig` 三个（没有签名附件，已装的 Mac 版不会自动更新到这一版）。
+  `SPARKLE_ED_PRIVATE_KEY="$(security find-generic-password -s https://sparkle-project.org -a amby -w)"`；
+  Mac 版要补传 DMG、zip 和 `Amby-macos-arm64.zip.edsig` 三个（没有签名附件，已装的 Mac 版不会自动更新到这一版）。
   人工补传 Mac 版或转码器安装包后，在 macOS 上运行 `bash scripts/publish-download-manifest.sh <tag>` 刷新官网清单。
 - **mac-app / transcoder 公证失败**，按报错对仓库密钥：
   - `--issuer … must be a valid UUID` → `APPLE_API_ISSUER_ID` 值不对（常见多带空格 / 换行）

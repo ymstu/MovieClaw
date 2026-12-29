@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import image_variants, media_scrape
-from movieclaw_api.services.image_variants import ImageVariant, source_version_of
-from movieclaw_api.services.reels import feed
+from amby_api.core.config import get_settings
+from amby_api.services import image_variants, media_scrape
+from amby_api.services.image_variants import ImageVariant, source_version_of
+from amby_api.services.reels import feed
 
 
 @pytest.fixture(autouse=True)

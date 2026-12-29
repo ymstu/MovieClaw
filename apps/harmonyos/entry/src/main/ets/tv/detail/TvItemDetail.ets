@@ -10,7 +10,7 @@ import { ContinuationBridge } from '../../common/ContinuationBridge';
 import { Formatters } from '../../common/Formatters';
 import { ImageUrls, ImageVariant } from '../../common/ImageUrls';
 import { RemoteImage } from '../../common/RemoteImage';
-import { MovieClawApi } from '../../api/Endpoints';
+import { AmbyApi } from '../../api/Endpoints';
 import {
   AudioStreamView,
   CollectionSeriesView,
@@ -307,7 +307,7 @@ export struct TvItemDetail {
   }
 
   private async reload(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       this.failed = true;
       return;
@@ -351,7 +351,7 @@ export struct TvItemDetail {
     }
   }
 
-  private async loadRelated(api: MovieClawApi, fresh: LibraryItemDetailView): Promise<void> {
+  private async loadRelated(api: AmbyApi, fresh: LibraryItemDetailView): Promise<void> {
     const isMovie: boolean = fresh.kind !== 'tv';
     const seriesId: number | null = isMovie ? (fresh.series_collection_id ?? null) : null;
     const similarTask: Promise<LibraryItemView[]> = this.fetchSimilar(api, seriesId !== null);
@@ -379,7 +379,7 @@ export struct TvItemDetail {
     this.series = series;
   }
 
-  private async fetchSimilar(api: MovieClawApi, excludeSeries: boolean): Promise<LibraryItemView[]> {
+  private async fetchSimilar(api: AmbyApi, excludeSeries: boolean): Promise<LibraryItemView[]> {
     try {
       return await api.uiLibraryItemsSimilar(this.libraryId, this.itemId,
         undefined, excludeSeries ? true : undefined);
@@ -458,7 +458,7 @@ export struct TvItemDetail {
   }
 
   private async loadBrowse(seasonNumber: number): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }
@@ -471,7 +471,7 @@ export struct TvItemDetail {
     }
   }
 
-  private async loadMarks(api: MovieClawApi): Promise<void> {
+  private async loadMarks(api: AmbyApi): Promise<void> {
     try {
       const marks: PlaybackMarksView = await api.playbackMarksGet(this.itemId);
       this.favorite = marks.is_favorite;
@@ -480,7 +480,7 @@ export struct TvItemDetail {
   }
 
   private async loadResume(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null) {
       return;
@@ -506,7 +506,7 @@ export struct TvItemDetail {
   }
 
   private async refreshAfterPlayback(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null) {
       return;
@@ -540,7 +540,7 @@ export struct TvItemDetail {
   // MARK: - 写操作（收藏 / 已看 / 五星评分）
 
   private async toggleFavorite(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null || this.marking) {
       return;
     }
@@ -559,7 +559,7 @@ export struct TvItemDetail {
   }
 
   private async togglePlayed(): Promise<void> {
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     const detail: LibraryItemDetailView | null = this.detail;
     if (api === null || detail === null || this.marking) {
       return;

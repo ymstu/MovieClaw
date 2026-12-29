@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "io.movieclaw.core.playback"
+    namespace = "io.amby.core.playback"
     compileSdk = 37
     defaultConfig { minSdk = 23 }
     compileOptions {

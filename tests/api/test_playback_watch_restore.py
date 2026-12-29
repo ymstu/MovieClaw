@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from movieclaw_api.services.playback import watch
-from movieclaw_db.models import PlaybackLog, PlaybackState
-from movieclaw_db.models.base import utcnow
-from movieclaw_playback import activity
-from movieclaw_playback.events import ClientInfo
+from amby_api.services.playback import watch
+from amby_db.models import PlaybackLog, PlaybackState
+from amby_db.models.base import utcnow
+from amby_playback import activity
+from amby_playback.events import ClientInfo
 
 CLIENT = ClientInfo(name="Infuse", device_id="dev-1")
 UNIT = (1, 0, 0)

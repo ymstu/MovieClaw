@@ -9,15 +9,15 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.layout import explicit_unit
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_api.services.subscription.matching import evaluate_and_dispatch
-from movieclaw_api.settings.store import init_setting_store, reset_setting_store
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.library.layout import explicit_unit
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_api.services.subscription.matching import evaluate_and_dispatch
+from amby_api.settings.store import init_setting_store, reset_setting_store
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ActivityType,
     MediaItem,
     SiteTorrent,
@@ -26,9 +26,9 @@ from movieclaw_db.models import (
     WantedItem,
     WantedStatus,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_db.models.base import utcnow
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -130,7 +130,7 @@ def _install_detail(monkeypatch, files: list[str]) -> None:
         async def get(self, site_id):
             return _Site()
 
-    from movieclaw_api.services import site_access
+    from amby_api.services import site_access
 
     monkeypatch.setattr(site_access, "get_site_access", lambda: _Access())
 
@@ -323,7 +323,7 @@ async def test_season_relative_title_maps_without_detail_lookup(db, monkeypatch)
         async def get(self, _site_id):
             raise AssertionError("标题已带集号，不应读取详情文件清单")
 
-    from movieclaw_api.services import site_access
+    from amby_api.services import site_access
 
     monkeypatch.setattr(site_access, "get_site_access", lambda: _UnexpectedAccess())
     async with db.session() as session:

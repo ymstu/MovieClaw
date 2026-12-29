@@ -10,12 +10,12 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.recycle import recycle_file
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import FileSource, FileState, LibraryFile, MediaEpisode, MediaItem, utcnow
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_api.core.config import get_settings
+from amby_api.services.library.recycle import recycle_file
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import FileSource, FileState, LibraryFile, MediaEpisode, MediaItem, utcnow
+from amby_db.repositories.library_repo import LibraryRepository
 
 _TRIGGER = {"kind": "subscription", "id": 1, "label": "《测试》订阅洗版"}
 
@@ -34,9 +34,9 @@ async def db(tmp_path, monkeypatch):
 
 @pytest_asyncio.fixture
 async def client(db):
-    from movieclaw_api.api.deps import require_admin, require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_admin, require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     admin = Principal(kind="admin", name="tester")
@@ -308,9 +308,9 @@ async def test_restore_batch(client, db, tmp_path):
         for fid in ids["eps"][:2]:
             row = await session.get(LibraryFile, fid)
             assert row.state == FileState.IN_PLACE and os.path.exists(row.file_path)
-            assert ".movieclaw-trash" not in row.file_path
+            assert ".amby-trash" not in row.file_path
         # 恢复后库统计重算：剧集库在位文件 = 恢复的两集
-        from movieclaw_db.models.library import Library
+        from amby_db.models.library import Library
 
         lib = await session.get(Library, ids["tv_lib"])
         assert lib.stats_file_count == 2

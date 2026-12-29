@@ -29,7 +29,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: MovieClaw 版本与部署方式（可选）
+      label: Amby 版本与部署方式（可选）
       placeholder: "例：0.3.2，群晖 Container Manager 部署"
     validations:
       required: false

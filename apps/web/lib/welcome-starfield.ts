@@ -1,7 +1,7 @@
 /**
  * 欢迎页（登录 / 初始化）的星空位图：把整片星空一次性画进一块 canvas。
  *
- * 一比一移植原生 App 的 StarfieldRenderer（apps/apple/MovieClaw/Features/Onboarding/
+ * 一比一移植原生 App 的 StarfieldRenderer（apps/apple/Amby/Features/Onboarding/
  * CosmosBackdrop.swift）：写实、克制，靠「少」和「按物理来」——
  *   1. 银河的弥散光：沿星带铺几百团极淡的柔光，亮度由分形噪声调制成一块块星云，再被尘埃带挖暗；
  *   2. 银河的星点：几万颗极暗的小星，同样按噪声与尘埃带取舍——远看就是一条有纹理、有暗缝的光带；

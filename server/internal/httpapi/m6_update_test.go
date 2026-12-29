@@ -22,8 +22,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/contracts"
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/contracts"
+	"github.com/amby/amby/server/internal/db"
 )
 
 // ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ func (u *m6Upstream) handle(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 		_, _ = w.Write(raw)
 	}
-	if strings.HasPrefix(path, "/github/repos/movieclaw/movieclaw") {
+	if strings.HasPrefix(path, "/github/repos/amby/amby") {
 		if u.releaseStatus != 0 {
 			for k, values := range u.releaseHeaders {
 				for _, v := range values {
@@ -250,7 +250,7 @@ func m6TarGz(t *testing.T, entries ...m6TarEntry) []byte {
 
 func m6Artifact(t *testing.T, content string) []byte {
 	t.Helper()
-	return m6TarGz(t, m6TarEntry{Name: "movieclaw", Data: []byte(content), Mode: 0o755})
+	return m6TarGz(t, m6TarEntry{Name: "amby", Data: []byte(content), Mode: 0o755})
 }
 
 func m6NewSigningKey(t *testing.T) (ed25519.PublicKey, ed25519.PrivateKey) {
@@ -270,7 +270,7 @@ func m6Manifest(t *testing.T, version string, requiresRuntime int, artifact []by
 	t.Helper()
 	sum := sha256.Sum256(artifact)
 	files := map[string]any{
-		"movieclaw.tar.gz": map[string]any{
+		"amby.tar.gz": map[string]any{
 			"sha256": hex.EncodeToString(sum[:]),
 			"size":   len(artifact),
 		},
@@ -314,13 +314,13 @@ func m6WriteOverlay(t *testing.T, updatesDir, version string, requiresRuntime in
 		"version":          version,
 		"requires_runtime": requiresRuntime,
 		"files": map[string]any{
-			"movieclaw.tar.gz": map[string]any{"sha256": strings.Repeat("0", 64), "size": 1},
+			"amby.tar.gz": map[string]any{"sha256": strings.Repeat("0", 64), "size": 1},
 		},
 		"alembic_heads": heads,
 	}
 	raw, _ := json.Marshal(manifest)
 	m6WriteFile(t, filepath.Join(vdir, "manifest.json"), raw, 0o644)
-	m6WriteFile(t, filepath.Join(vdir, "movieclaw"), []byte("#!/bin/sh\n"), 0o755)
+	m6WriteFile(t, filepath.Join(vdir, "amby"), []byte("#!/bin/sh\n"), 0o755)
 	if info != nil {
 		infoRaw, _ := json.Marshal(info)
 		m6WriteFile(t, filepath.Join(vdir, "release-info.json"), infoRaw, 0o644)
@@ -357,7 +357,7 @@ func m6WriteBackup(t *testing.T, app *App, updatesDir, fromVersion, revision, ta
 	if err := os.MkdirAll(backupDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(backupDir, fmt.Sprintf("movieclaw-v%s-20260101-1200%02d000000.db", fromVersion, seq))
+	path := filepath.Join(backupDir, fmt.Sprintf("amby-v%s-20260101-1200%02d000000.db", fromVersion, seq))
 	if err := db.BackupSQLite(context.Background(), app.Cfg.DatabasePath, path); err != nil {
 		t.Fatalf("backup sqlite: %v", err)
 	}
@@ -503,7 +503,7 @@ func TestM6UpdateCheckSignedManifestPendingTokenAndETag(t *testing.T) {
 		publishedAt: "2026-12-01T08:00:00Z",
 		etag:        `"release-etag-1"`,
 	})
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
 	t.Setenv("UPDATE_API_BASE_URL", upstream.apiBase())
 	t.Setenv("UPDATE_DOWNLOAD_MIRROR", upstream.mirror())
 	t.Setenv("UPDATE_MANIFEST_PUBKEY", base64.StdEncoding.EncodeToString(pub))
@@ -657,7 +657,7 @@ func TestM6UpdateCheckSignedErrorCases(t *testing.T) {
 		sig:      m6Sign(priv, manifest),
 		artifact: artifact,
 	})
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
 	t.Setenv("UPDATE_API_BASE_URL", upstream.apiBase())
 	t.Setenv("UPDATE_DOWNLOAD_MIRROR", upstream.mirror())
 	t.Setenv("UPDATE_MANIFEST_PUBKEY", base64.StdEncoding.EncodeToString(pub))
@@ -726,7 +726,7 @@ func TestM6UpdateCheckSignedErrorCases(t *testing.T) {
 
 	// Invalid manifest (sha256 mandatory).
 	reset()
-	badManifest := []byte(`{"version":"0.55.0","requires_runtime":1,"files":{"movieclaw.tar.gz":{"sha256":""}}}`)
+	badManifest := []byte(`{"version":"0.55.0","requires_runtime":1,"files":{"amby.tar.gz":{"sha256":""}}}`)
 	upstream.set(func(u *m6Upstream) {
 		u.manifest = badManifest
 		u.sig = m6Sign(priv, badManifest)
@@ -779,7 +779,7 @@ func TestM6UpdateCheckUnsignedDirectAndRuntimeMismatch(t *testing.T) {
 		artifact:   artifact,
 		includeSig: false,
 	})
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
 	t.Setenv("UPDATE_API_BASE_URL", upstream.apiBase())
 	t.Setenv("UPDATE_DOWNLOAD_MIRROR", upstream.mirror())
 	t.Setenv("UPDATE_MANIFEST_PUBKEY", "")
@@ -834,9 +834,9 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 	})
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.54.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "baseline")
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "baseline")
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	t.Setenv("UPDATE_API_BASE_URL", upstream.apiBase())
 	t.Setenv("UPDATE_DOWNLOAD_MIRROR", upstream.mirror())
 	t.Setenv("UPDATE_MANIFEST_PUBKEY", base64.StdEncoding.EncodeToString(pub))
@@ -869,7 +869,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 		t.Fatalf("tampered progress = %v", progress)
 	}
 	errText, _ := progress["error"].(string)
-	if errText == "" || !strings.Contains(errText, "movieclaw.tar.gz") {
+	if errText == "" || !strings.Contains(errText, "amby.tar.gz") {
 		t.Fatalf("tampered progress error = %q", errText)
 	}
 	if _, err := os.Lstat(filepath.Join(updatesDir, "current")); !os.IsNotExist(err) {
@@ -911,7 +911,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 	m6RequireRestart(t, restarts, 43)
 
 	finalDir := filepath.Join(updatesDir, "versions", "v0.55.0")
-	binary, err := os.Stat(filepath.Join(finalDir, "movieclaw"))
+	binary, err := os.Stat(filepath.Join(finalDir, "amby"))
 	if err != nil || !binary.Mode().IsRegular() || binary.Mode()&0o111 == 0 {
 		t.Fatalf("installed binary stat=%v err=%v", binary, err)
 	}
@@ -946,7 +946,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 		t.Fatalf("tmp dir left behind: %v", err)
 	}
 
-	backups, err := filepath.Glob(filepath.Join(updatesDir, "backup", "movieclaw-v"+contracts.Version+"-*.db"))
+	backups, err := filepath.Glob(filepath.Join(updatesDir, "backup", "amby-v"+contracts.Version+"-*.db"))
 	if err != nil || len(backups) != 1 {
 		t.Fatalf("backups = %v err=%v", backups, err)
 	}
@@ -982,7 +982,7 @@ func TestM6UpdateApplySuccessHashFailureAndProgress(t *testing.T) {
 func TestM6UpdateApplyTarTraversalRejected(t *testing.T) {
 	pub, priv := m6NewSigningKey(t)
 	badArtifact := m6TarGz(t,
-		m6TarEntry{Name: "movieclaw", Data: []byte("#!/bin/sh\n"), Mode: 0o755},
+		m6TarEntry{Name: "amby", Data: []byte("#!/bin/sh\n"), Mode: 0o755},
 		m6TarEntry{Name: "../escape", Data: []byte("bad")},
 	)
 	manifest := m6Manifest(t, "0.55.0", 1, badArtifact, nil)
@@ -992,7 +992,7 @@ func TestM6UpdateApplyTarTraversalRejected(t *testing.T) {
 		sig:      m6Sign(priv, manifest),
 		artifact: badArtifact,
 	})
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
 	t.Setenv("UPDATE_API_BASE_URL", upstream.apiBase())
 	t.Setenv("UPDATE_DOWNLOAD_MIRROR", upstream.mirror())
 	t.Setenv("UPDATE_MANIFEST_PUBKEY", base64.StdEncoding.EncodeToString(pub))
@@ -1023,10 +1023,10 @@ func TestM6UpdateApplyTarTraversalRejected(t *testing.T) {
 func TestM6UpdateLastExitStatusAndDismiss(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.53.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	updatesDir := app.Cfg.UpdatesDir
@@ -1102,10 +1102,10 @@ func TestM6UpdateLastExitStatusAndDismiss(t *testing.T) {
 func TestM6UpdateRollbackOptionsAndSwitch(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.53.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	restarts := m6CaptureRestart(app)
@@ -1199,7 +1199,7 @@ func TestM6UpdateRollbackOptionsAndSwitch(t *testing.T) {
 		t.Fatalf("switch rollback staged restore unexpectedly: %v", err)
 	}
 	// A safety backup of the running version was taken.
-	backups, _ := filepath.Glob(filepath.Join(updatesDir, "backup", "movieclaw-v"+contracts.Version+"-*.db"))
+	backups, _ := filepath.Glob(filepath.Join(updatesDir, "backup", "amby-v"+contracts.Version+"-*.db"))
 	if len(backups) == 0 {
 		t.Fatal("rollback did not back up current database")
 	}
@@ -1219,10 +1219,10 @@ func TestM6UpdateRollbackOptionsAndSwitch(t *testing.T) {
 func TestM6UpdateRollbackRestorePendingAndExecution(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.53.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	restarts := m6CaptureRestart(app)
@@ -1321,7 +1321,7 @@ func TestM6UpdateRollbackRestorePendingAndExecution(t *testing.T) {
 		t.Fatalf("previous after restore -> %s, want %s", got, runningDir)
 	}
 	// Archive of the pre-restore database exists with the advanced revision.
-	backups, _ := filepath.Glob(filepath.Join(updatesDir, "backup", "movieclaw-v"+contracts.Version+"-*.db"))
+	backups, _ := filepath.Glob(filepath.Join(updatesDir, "backup", "amby-v"+contracts.Version+"-*.db"))
 	archivedNewRev := false
 	for _, path := range backups {
 		raw, err := os.ReadFile(path + ".json")
@@ -1339,9 +1339,9 @@ func TestM6UpdateRollbackRestorePendingAndExecution(t *testing.T) {
 }
 
 func TestM6UpdateRetentionPrunesVersionsBackupsAndMarkers(t *testing.T) {
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	updatesDir := app.Cfg.UpdatesDir
@@ -1433,7 +1433,7 @@ func TestM6UpdateRetentionPrunesVersionsBackupsAndMarkers(t *testing.T) {
 }
 
 func TestM6UpdatePruneStaleOverlays(t *testing.T) {
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "2")
+	t.Setenv("AMBY_RUNTIME_VERSION", "2")
 	app := newAcceptanceTestAppRaw(t)
 	updatesDir := app.Cfg.UpdatesDir
 
@@ -1477,10 +1477,10 @@ func TestM6UpdatePruneStaleOverlays(t *testing.T) {
 func TestM6UpdateBaselineRollbackSwitch(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.53.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	restarts := m6CaptureRestart(app)
@@ -1513,10 +1513,10 @@ func TestM6UpdateBaselineRollbackSwitch(t *testing.T) {
 func TestM6UpdateBaselineRollbackRestore(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.53.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	restarts := m6CaptureRestart(app)
@@ -1611,10 +1611,10 @@ func TestM6UpdateBaselineRestoreFallsBackToRecordedVersion(t *testing.T) {
 	// Images built before /app/VERSION existed must still resolve the baseline
 	// version from state so cross-migration baseline restore can find its backup.
 	imageRoot := t.TempDir()
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	admin := adminCookies(t, app)
 	restarts := m6CaptureRestart(app)
@@ -1673,10 +1673,10 @@ func targets(t *testing.T, rec *httptest.ResponseRecorder) []any {
 func TestM6UpdateInterruptedRestoreRecoveryAndCommitPoint(t *testing.T) {
 	imageRoot := t.TempDir()
 	m6WriteFile(t, filepath.Join(imageRoot, "VERSION"), []byte("0.53.0\n"), 0o644)
-	t.Setenv("MOVIECLAW_RUNTIME_VERSION", "1")
-	t.Setenv("MOVIECLAW_CODE_SOURCE", "overlay")
-	t.Setenv("MOVIECLAW_OVERLAY_VERSION", contracts.Version)
-	t.Setenv("MOVIECLAW_APP_ROOT", imageRoot)
+	t.Setenv("AMBY_RUNTIME_VERSION", "1")
+	t.Setenv("AMBY_CODE_SOURCE", "overlay")
+	t.Setenv("AMBY_OVERLAY_VERSION", contracts.Version)
+	t.Setenv("AMBY_APP_ROOT", imageRoot)
 	app := newAcceptanceTestAppRaw(t)
 	updatesDir := app.Cfg.UpdatesDir
 	runningDir := m6WriteOverlay(t, updatesDir, contracts.Version, 1, nil, nil)

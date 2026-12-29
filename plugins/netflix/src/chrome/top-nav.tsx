@@ -10,7 +10,7 @@ import {
   AvatarBadge,
   ChevronDownIcon,
   LogoutIcon,
-  MovieclawWordmark,
+  AmbyWordmark,
   NoticeCenter,
   SearchCommand,
   type SearchScope,
@@ -26,7 +26,7 @@ import {
   useTaskActivity,
   useAppTranslations,
   useAppLocale,
-} from "@movieclaw/theme-sdk";
+} from "@amby/theme-sdk";
 
 
 /**
@@ -151,10 +151,10 @@ export function NetflixTopNav({
         >
           {/* 字标高度 = 大写高，宽度由字形比例推导（≈6.25 : 1）。22px 高 ≈ 137px
               宽，在 68px 顶栏里约占 1/3 高——原先的 h-7（28px / 175px 宽）把
-              右边四条 14px 的导航链接整个压住了。MOVIECLAW 是 9 个字母，比
+              右边四条 14px 的导航链接整个压住了。AMBY 是 9 个字母，比
               NETFLIX 的 7 个天然更宽，同样的大写高会显著更抢眼，因此取比
               Netflix 官方字标（约 25px 高）更小的一档。 */}
-          <MovieclawWordmark className="nf:h-[22px] nf:w-auto" />
+          <AmbyWordmark className="nf:h-[22px] nf:w-auto" />
         </Link>
 
         {/* 导航链接：≥1100px 全量展开 */}

@@ -9,12 +9,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.crypto import SecretBox
-from movieclaw_db.engine import get_database
-from movieclaw_db.models.site_credential import AuthType
-from movieclaw_db.repositories.credential_repo import CredentialRepository
-from movieclaw_tracker import CookieAuthProvider, CredentialAuthProvider
+from amby_api.core.config import get_settings
+from amby_db.crypto import SecretBox
+from amby_db.engine import get_database
+from amby_db.models.site_credential import AuthType
+from amby_db.repositories.credential_repo import CredentialRepository
+from amby_tracker import CookieAuthProvider, CredentialAuthProvider
 
 
 @pytest.fixture
@@ -27,13 +27,13 @@ def client(tmp_path, monkeypatch):
     async def _noop_verify(site_id: str) -> None:
         return None
 
-    import movieclaw_api.api.routes.sites as sites_routes
+    import amby_api.api.routes.sites as sites_routes
 
     monkeypatch.setattr(sites_routes, "verify_site", _noop_verify)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -72,7 +72,7 @@ async def test_upsert_stores_ciphertext_not_plaintext(client: TestClient) -> Non
 
 async def test_decrypted_helpers_and_auth_factory_roundtrip(client: TestClient) -> None:
     """repo 解密方法与 auth_factory 都能还原出用户填写的明文。"""
-    from movieclaw_api.services.auth_factory import build_auth_provider
+    from amby_api.services.auth_factory import build_auth_provider
 
     r = client.post(
         "/api/v1/sites",
@@ -134,7 +134,7 @@ async def test_plaintext_migration_is_idempotent(client: TestClient) -> None:
 
 async def test_verification_uses_decrypted_cookie(client: TestClient) -> None:
     """加密落库后，构建认证提供者拿到的仍是明文 cookie（站点访问不受影响）。"""
-    from movieclaw_api.services.auth_factory import build_auth_provider
+    from amby_api.services.auth_factory import build_auth_provider
 
     r = client.post(
         "/api/v1/sites",

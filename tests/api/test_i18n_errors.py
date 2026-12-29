@@ -1,9 +1,9 @@
 """Real HTTP errors keep semantic parameters and follow each caller's language."""
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.services import app_update
-from movieclaw_api.services.library.routing import validate_match_rules
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import render_value
+from amby_api.services import app_update
+from amby_api.services.library.routing import validate_match_rules
 
 from . import test_app_config as config
 from . import test_collections_api as collections
@@ -78,8 +78,8 @@ def test_nested_scope_and_github_errors_can_be_rendered_again_in_another_languag
     import httpx
     import pytest
 
-    from movieclaw_api.exceptions import BadRequestException
-    from movieclaw_api.i18n import t
+    from amby_api.exceptions import BadRequestException
+    from amby_api.i18n import t
 
     with use_locale("en"):
         with pytest.raises(BadRequestException) as caught:

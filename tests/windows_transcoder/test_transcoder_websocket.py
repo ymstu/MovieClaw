@@ -11,8 +11,8 @@ import time
 
 import pytest
 from miniserver import FakeWebSocketServer, close_frame, frame, text_frame
-from movieclaw_transcoder import websocket
-from movieclaw_transcoder.websocket import (
+from amby_transcoder import websocket
+from amby_transcoder.websocket import (
     HandshakeRejected,
     ServerClosed,
     WebSocketClient,

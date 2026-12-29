@@ -11,9 +11,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import plugin_features
-from movieclaw_kernel import State
+from amby_api.core.config import get_settings
+from amby_api.services import plugin_features
+from amby_kernel import State
 
 FEATURES = "/api/v1/app/features"
 
@@ -23,7 +23,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     yield tmp_path
     get_settings.cache_clear()
@@ -31,9 +31,9 @@ def env(tmp_path, monkeypatch):
 
 def make_client(*, admin: bool = True) -> tuple[object, TestClient]:
     get_settings.cache_clear()
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     who = Principal(kind="admin", name="tester", is_admin=True) if admin else None
@@ -92,7 +92,7 @@ def test_disable_takes_effect_now_survives_restart_and_enables_back(env) -> None
 
 
 def test_multi_plugin_feature_stops_in_reverse_and_starts_in_order(env, monkeypatch) -> None:
-    from movieclaw_api.plugins.features import Feature
+    from amby_api.plugins.features import Feature
 
     pair = Feature(
         "pair", "成对功能", "测试用", ("library.watch", "library.ingest-watch"), None, True
@@ -195,7 +195,7 @@ def test_state_file_is_tolerant(env, caplog) -> None:
 
 
 def test_localized_feature_catalog_is_read_only_and_switches_keep_stable_ids(env) -> None:
-    from movieclaw_api.plugins.features import FEATURES as catalog
+    from amby_api.plugins.features import FEATURES as catalog
 
     _, client = make_client()
     original = [(item.key, item.title, item.description, item.entries) for item in catalog]

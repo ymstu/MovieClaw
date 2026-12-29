@@ -14,12 +14,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/buildinfo"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/tmdb"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/buildinfo"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/tmdb"
 )
 
 var pushRelayHTTPClient = &http.Client{
@@ -98,7 +98,7 @@ func pushFetchRelayInfo(ctx context.Context, rawURL, bearer, locale string) (*pu
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
-	req.Header.Set("User-Agent", "MovieClaw/"+buildinfo.Version)
+	req.Header.Set("User-Agent", "Amby/"+buildinfo.Version)
 	resp, err := pushRelayHTTPClient.Do(req)
 	if err != nil {
 		return nil, pushNetworkError(locale, err)
@@ -136,7 +136,7 @@ func pushPostRelay(ctx context.Context, rawURL, bearer string, messages []map[st
 		return nil, &pushRelayCallError{Key: "push.relay.scheme"}
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "MovieClaw/"+buildinfo.Version)
+	req.Header.Set("User-Agent", "Amby/"+buildinfo.Version)
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
@@ -330,7 +330,7 @@ func (a *App) buildPushChannelsView(ctx context.Context, locale string) (pushCha
 		})
 	}
 	// cloud_state stays "disconnected" for older native clients that still
-	// decode the field; MovieClaw Cloud itself has been removed.
+	// decode the field; Amby Cloud itself has been removed.
 	return pushChannelsView{CloudState: "disconnected", Channels: views, Uncovered: uncovered}, nil
 }
 

@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/cryptox"
-	"github.com/movieclaw/movieclaw/server/internal/db"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/cryptox"
+	"github.com/amby/amby/server/internal/db"
 )
 
 const testFernetKey = "IUIqPc6v3_vsUvsCi08pVl65fgJcwMNylQBTG4ofASI="
@@ -36,7 +36,7 @@ func newTestHost(t *testing.T, mutate func(*Options)) *testHost {
 	t.Helper()
 	ctx := context.Background()
 	dir := t.TempDir()
-	database, err := db.Open(ctx, filepath.Join(dir, "movieclaw.db"), 32)
+	database, err := db.Open(ctx, filepath.Join(dir, "amby.db"), 32)
 	if err != nil {
 		t.Fatal(err)
 	}

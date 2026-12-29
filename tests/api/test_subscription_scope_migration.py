@@ -6,8 +6,8 @@ import sqlite3
 
 from alembic import command
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.migrations import _build_config
+from amby_api.core.config import get_settings
+from amby_db.migrations import _build_config
 
 
 def test_upgrade_backfills_scope_and_cancels_orphan_attempt(tmp_path, monkeypatch) -> None:
@@ -41,7 +41,7 @@ def test_upgrade_backfills_scope_and_cancels_orphan_attempt(tmp_path, monkeypatc
         connection.execute(
             """INSERT INTO subscription_download_attempt
                (id, created_at, updated_at, subscription_id, info_hash,
-                torrent_title, units, quality, owned_by_movieclaw, status,
+                torrent_title, units, quality, owned_by_amby, status,
                 last_progress_at, missing_observations, search_attempts)
                VALUES (1, ?, ?, 1, ?, 'Legacy.S01', '[[1,1]]', '{}', 1,
                        'replacement_pending', ?, 0, 0)""",
@@ -50,7 +50,7 @@ def test_upgrade_backfills_scope_and_cancels_orphan_attempt(tmp_path, monkeypatc
         connection.execute(
             """INSERT INTO subscription_download_attempt
                (id, created_at, updated_at, subscription_id, info_hash,
-                torrent_title, units, quality, owned_by_movieclaw, status,
+                torrent_title, units, quality, owned_by_amby, status,
                 last_progress_at, missing_observations, search_attempts)
                VALUES (2, ?, ?, 1, ?, 'Old.S02', '[[2,1]]', '{}', 1,
                        'cleanup_pending', ?, 0, 0)""",
@@ -59,7 +59,7 @@ def test_upgrade_backfills_scope_and_cancels_orphan_attempt(tmp_path, monkeypatc
         connection.execute(
             """INSERT INTO subscription_download_attempt
                (id, created_at, updated_at, subscription_id, replaces_attempt_id,
-                info_hash, torrent_title, units, quality, owned_by_movieclaw,
+                info_hash, torrent_title, units, quality, owned_by_amby,
                 status, last_progress_at, missing_observations, search_attempts)
                VALUES (3, ?, ?, 1, 2, ?, 'Replacement.S02', '[[2,1]]', '{}', 1,
                        'active', ?, 0, 0)""",

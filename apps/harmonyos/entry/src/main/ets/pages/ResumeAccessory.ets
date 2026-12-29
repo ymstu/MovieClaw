@@ -5,7 +5,7 @@ import { NavStacks } from '../common/ShareLinks';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
 import { SpatialMaterial } from '../common/SpatialMaterial';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { UpNextItemView } from '../api/Models';
 import { PlayerParams } from '../player/PlayerParams';
 import { ItemRouteParams } from '../library/LibraryItemDetailPage';
@@ -27,7 +27,7 @@ export class ResumeBarStore {
   @Trace private currentItem: UpNextItemView | null = null;
   @Trace private hiddenKey: string = '';
   private store: preferences.Preferences | null = null;
-  private static readonly storeName: string = 'movieclaw_resume_bar';
+  private static readonly storeName: string = 'amby_resume_bar';
   private static readonly hiddenKeyName: string = 'hiddenKey';
 
   get visibleItem(): UpNextItemView | null {
@@ -56,7 +56,7 @@ export class ResumeBarStore {
   }
 
   /** 重新取最近播放的那一条（进主界面、关掉播放器、回到前台时；拉不到就保持原样） */
-  async refresh(api: MovieClawApi | null): Promise<void> {
+  async refresh(api: AmbyApi | null): Promise<void> {
     if (api === null) {
       return;
     }

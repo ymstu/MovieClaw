@@ -3,9 +3,9 @@
 from copy import deepcopy
 from dataclasses import asdict
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import localize_fields, stored_fields, stored_message
-from movieclaw_api.services.library.organize import (
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import localize_fields, stored_fields, stored_message
+from amby_api.services.library.organize import (
     OrganizeSummary,
     _MoveError,
     _plan_from_job,
@@ -13,7 +13,7 @@ from movieclaw_api.services.library.organize import (
     organize_library,
     render_organize_errors,
 )
-from movieclaw_media.models import MediaKind
+from amby_media.models import MediaKind
 
 from . import test_jobs as jobs_tests
 from . import test_library_organize as organize_tests
@@ -113,9 +113,9 @@ def test_job_result_errors_and_plan_skip_references_render_without_rewriting_sna
 async def test_persisted_organization_collision_follows_http_reader(job_db, job_client, tmp_path):
     from pathlib import Path
 
-    from movieclaw_api.services import jobs
-    from movieclaw_api.services.library.organize import enqueue_organize_job
-    from movieclaw_db.models import JobStatus
+    from amby_api.services import jobs
+    from amby_api.services.library.organize import enqueue_organize_job
+    from amby_db.models import JobStatus
 
     root = tmp_path / "movies"
     async with job_db.session() as session:

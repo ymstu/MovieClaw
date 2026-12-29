@@ -54,18 +54,18 @@ flowchart TD
 
 当前支持 Android 8.0（API 26）及以上、arm64-v8a 手机/平板。
 
-- `MovieClaw-Android-arm64.apk`：可直接安装的正式签名包，包含 Exo、MPV 及原生依赖。
-- `MovieClaw-Android-arm64.json`：由 `aapt2` / `apksigner` 读取 APK 后生成的版本、
+- `Amby-Android-arm64.apk`：可直接安装的正式签名包，包含 Exo、MPV 及原生依赖。
+- `Amby-Android-arm64.json`：由 `aapt2` / `apksigner` 读取 APK 后生成的版本、
   安装版本码、最低 SDK、大小、SHA-256 和签名证书指纹，沿用时与 APK 一起复制。
 - `downloads.json`：本 Release 的包信息，官网下载页从各 Release 汇总每个客户端的最新版本。
 
-最新版固定地址：<https://movieclaw.io/download/android.apk>（TV 为
-<https://movieclaw.io/download/androidtv.apk>），官网按各 Release 的 `downloads.json` 跳到最新 APK。
+最新版固定地址：<https://amby.io/download/android.apk>（TV 为
+<https://amby.io/download/androidtv.apk>），官网按各 Release 的 `downloads.json` 跳到最新 APK。
 不要用 `releases/latest/download/...`：latest 永远是服务器 Release，里面已没有 APK。
 
 指定版本（将 `X.Y.Z` 换成实际版本）：
 
-`https://github.com/movieclaw/MovieClaw/releases/download/android-vX.Y.Z/MovieClaw-Android-arm64.apk`
+`https://github.com/amby/Amby/releases/download/android-vX.Y.Z/Amby-Android-arm64.apk`
 
 ## 签名与本地打包
 
@@ -96,10 +96,10 @@ Android TV（`apps/android-tv`，[设计](androidtv-app.md)）是与手机版完
 - **版本**：独立，唯一来源 `apps/android-tv/version.properties`，首版 `0.1.0 / 1`；有变化时
   `versionName` 与 `versionCode` 一起递增。不跟手机版或服务器 tag 同步——两个 App 的发布节奏、
   内核与依赖各不相同，共用版本号只会让一边出现内容没变的「新版本」。applicationId
-  `io.movieclaw.androidtv` 与手机版并存，`versionCode` 互不影响。
+  `io.amby.androidtv` 与手机版并存，`versionCode` 互不影响。
 - **签名**：与手机版共用同一把正式密钥（同一组 `ANDROID_KEYSTORE_*` Secrets）。applicationId
   不同，共用密钥不会互相覆盖，只是少保管一把；同样必须长期沿用。
-- **附件**：`MovieClaw-AndroidTV.apk` + 同名 `.json`（`product` 为 `androidtv`）。一个包同时带
+- **附件**：`Amby-AndroidTV.apk` + 同名 `.json`（`product` 为 `androidtv`）。一个包同时带
   arm64-v8a 与 armeabi-v7a（电视盒子仍有大量 32 位机器），`arch` 记 `arm`，`abis` 列出两种架构；
   最低 Android 6.0（API 23）。打包脚本校验两种架构的 FFmpeg 音频解码与 libass 库都在。
 - **作业**：`android-release` 的 `android-tv-apk`，tag 为 `androidtv-vX.Y.Z`。安装
@@ -111,8 +111,8 @@ Android TV（`apps/android-tv`，[设计](androidtv-app.md)）是与手机版完
 bash apps/android-tv/scripts/package-release.sh   # 产物在 apps/android-tv/build/release/
 ```
 
-最新版：<https://movieclaw.io/download/androidtv.apk>；指定版本：
-`https://github.com/movieclaw/MovieClaw/releases/download/androidtv-vX.Y.Z/MovieClaw-AndroidTV.apk`
+最新版：<https://amby.io/download/androidtv.apk>；指定版本：
+`https://github.com/amby/Amby/releases/download/androidtv-vX.Y.Z/Amby-AndroidTV.apk`
 
 ## 发版操作
 

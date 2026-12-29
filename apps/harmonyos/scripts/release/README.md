@@ -39,7 +39,7 @@ GitHub Actions 的 `harmony-release` 使用 Ubuntu 24.04 托管 runner，无需�
    的版本/大小/SHA-256/证书摘要元数据，再上传到草稿、生成 downloads.json 与 release.json。
    全部成功后才公开 Release，始终 `latest=false`。失败可重跑草稿；已发布版本需要递增版本。
 
-Release 附件为 `MovieClaw-HarmonyOS.hap`、`MovieClaw-HarmonyOS.json`、`downloads.json`
+Release 附件为 `Amby-HarmonyOS.hap`、`Amby-HarmonyOS.json`、`downloads.json`
 和 `release.json`。官网下载服务对 `product=harmony` 的 UI/分发支持仍需消费方验收。
 GitHub 发布不等于华为应用市场上架：HAP 的安装受 Profile 的授权范围约束，普通用户的公开
 分发需走华为认可的渠道。当前流水线不执行 AppGallery Connect 上传或商店审核提交。

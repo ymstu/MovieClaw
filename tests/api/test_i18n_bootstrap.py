@@ -18,8 +18,8 @@ client = auth.client
 def test_first_setup_presets_metadata_once_from_request_language(
     client, language, expected, monkeypatch
 ):
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.services.scrape_config import effective_languages
+    from amby_api.core.config import get_settings
+    from amby_api.services.scrape_config import effective_languages
 
     monkeypatch.delenv("TMDB_LANGUAGE", raising=False)
     get_settings.cache_clear()
@@ -34,8 +34,8 @@ def test_first_setup_presets_metadata_once_from_request_language(
 
 
 def test_setup_keeps_an_explicit_metadata_language_configuration(client):
-    from movieclaw_api.services.scrape_config import effective_languages, save_scrape_setting
-    from movieclaw_api.settings.metadata import MetadataScrapeSetting
+    from amby_api.services.scrape_config import effective_languages, save_scrape_setting
+    from amby_api.settings.metadata import MetadataScrapeSetting
 
     client.portal.call(
         save_scrape_setting, MetadataScrapeSetting(language_priority=["fr-FR", "en-US"])
@@ -50,8 +50,8 @@ def test_setup_keeps_an_explicit_metadata_language_configuration(client):
 
 
 def test_setup_respects_explicit_environment_metadata_language(client, monkeypatch):
-    from movieclaw_api.core.config import get_settings
-    from movieclaw_api.services.scrape_config import effective_languages
+    from amby_api.core.config import get_settings
+    from amby_api.services.scrape_config import effective_languages
 
     monkeypatch.setenv("TMDB_LANGUAGE", "fr-FR")
     get_settings.cache_clear()
@@ -66,7 +66,7 @@ def test_setup_respects_explicit_environment_metadata_language(client, monkeypat
 
 def test_setup_leaves_discovery_services_alone(client, monkeypatch):
     """发现页按读者语言取数（content-locale.md §3），不再捕获媒体库语言，初始化不必重建它。"""
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     closed = []
 

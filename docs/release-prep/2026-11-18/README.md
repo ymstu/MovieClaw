@@ -14,19 +14,19 @@
 
 | 来源 | 用户变化 / 维度 | 写入或取舍 | 代码证据 |
 |---|---|---|---|
-| #1246，2cc398651 / 1c4a88c76 / 36ce44668 / 533579e8b | 同步 API 可按作品隐藏续看，不伪装已看；新的真实播放解除隐藏，旧上报不解除；并发与重新识别保持语义 | 其他新功能；不是网页新菜单 | `schemas/playback_sync.py`、`services/playback_sync.py`、`services/playback_up_next.py`、`movieclaw_playback/state.py`、`services/library/reanchor.py` |
+| #1246，2cc398651 / 1c4a88c76 / 36ce44668 / 533579e8b | 同步 API 可按作品隐藏续看，不伪装已看；新的真实播放解除隐藏，旧上报不解除；并发与重新识别保持语义 | 其他新功能；不是网页新菜单 | `schemas/playback_sync.py`、`services/playback_sync.py`、`services/playback_up_next.py`、`amby_playback/state.py`、`services/library/reanchor.py` |
 | #1246 | 新增 `continue_dismissed` / `continue_dismissed_at` 数据库列，默认 false / null，原有历史保留 | 升级须知：应用内更新有数据库备份，镜像升级须先停容器备份；回退需恢复对应备份 | `alembic/versions/20261109_1000_a7d2e9c41b58_playback_state_continue_dismissed.py`、`services/app_update.py` |
 | #1263，1d625c7f8 | VAAPI/QSV/NVENC seek 后 GPU 补片重启可能因软件 auto-scale 失败 | 修复；旧版 `_video_args` 只对 VT_GPU 带 `-noautoscale` | `services/playback/ffmpeg_args.py`；`tests/playback/test_ffmpeg_args.py` |
-| #1269，55dc714c8 | MCP API 配置工具排除，发现与直调、紧凑命令同样生效；未知名称拒绝保存 | 其他新功能；明确网页编辑器暂不暴露 | `services/mcp_endpoints.py`、`movieclaw_mcp/tools.py`、`schemas/mcp.py` |
+| #1269，55dc714c8 | MCP API 配置工具排除，发现与直调、紧凑命令同样生效；未知名称拒绝保存 | 其他新功能；明确网页编辑器暂不暴露 | `services/mcp_endpoints.py`、`amby_mcp/tools.py`、`schemas/mcp.py` |
 | #1268，4d3a0c2eb / 895913eff | 未看完筛选不再把已看但带续播点的作品算未完 | 修复；旧版同时要求 played=true 与 position_ms=0 | `services/library/items.py`；`tests/api/test_library_filter.py` |
-| #1273，43eacf65d / 7c7361787 / 7b7aa3759 | 全设备在线上报与离线补传共用已看阈值，80–100%；剧集可优先有效直达结尾片尾；部分配置保存并发安全 | 主亮点；90% / 片尾关闭为默认，原短片规则保留；非追溯修改 | `components/playback-completion-section.tsx`、`settings/playback.py`、`services/playback/completion.py`、`movieclaw_playback/progress.py`、`settings/store.py`；`tests/api/test_playback_completion.py` |
+| #1273，43eacf65d / 7c7361787 / 7b7aa3759 | 全设备在线上报与离线补传共用已看阈值，80–100%；剧集可优先有效直达结尾片尾；部分配置保存并发安全 | 主亮点；90% / 片尾关闭为默认，原短片规则保留；非追溯修改 | `components/playback-completion-section.tsx`、`settings/playback.py`、`services/playback/completion.py`、`amby_playback/progress.py`、`settings/store.py`；`tests/api/test_playback_completion.py` |
 | #1273 | 消失的显式片源使用自己的历史片长，无片长保留进度，避免借用另一版本已看判定 | 列为进度处理改进，不声称上一版已有新的配置功能 | `completion_runtime_ms`；`test_replaced_version_uses_its_own_duration` |
-| #1284，926cc411c / f61b187e9 / c9e8adeec / a96c944a7 / da28fc14a / e43f070ae | Web 新增 de，浏览器协商、日期数字、德语元数据快捷选项；服务器消息回落英文 | 主亮点，明确 Web 与服务器语言范围；翻译校对和测试注释不单列修复 | `components/language-picker.tsx`、`lib/i18n/*`、`locales/de/*`、`components/scrape-settings-section.tsx`、`movieclaw_api/i18n/*` |
+| #1284，926cc411c / f61b187e9 / c9e8adeec / a96c944a7 / da28fc14a / e43f070ae | Web 新增 de，浏览器协商、日期数字、德语元数据快捷选项；服务器消息回落英文 | 主亮点，明确 Web 与服务器语言范围；翻译校对和测试注释不单列修复 | `components/language-picker.tsx`、`lib/i18n/*`、`locales/de/*`、`components/scrape-settings-section.tsx`、`amby_api/i18n/*` |
 | #1286，e942e3545 | App 带 subtitle_track=off 请求时仍返回同剧记忆，关字幕后下一集不被默认字幕顶回 | 修复；旧版在显式给轨时屏蔽返回的同剧记忆 | `api/routes/playback.py:_with_series_memory`；`test_subtitle_turned_off_stays_off_across_episodes` |
 | #1287，50fab91b4 | 交互绑定并行确认串行落库 | 修复；旧版 `_apply_flow` 无锁 | `services/channel_hub.py`；`tests/channel/test_channel_hub.py` |
 | #1280，d14634580 / effbdb94d / 7b6ceb8c6 / d5a2a315c | 网络监听目录定时巡检、下载完成触发巡检、断挂载后继续恢复检查 | 修复；旧版已 watch 的网络目录依赖事件 / 长周期兜底 | `services/library/ingest.py`、`services/download_progress.py`；`tests/e2e/test_downloader_completed_sweep.py` |
-| #1294，f088df0a8 / 8b5a11d15 | 取消或协议错误后的网络探测槽释放且核对所有权，服务恢复后继续请求 | 修复；旧版 `_probing=True` 仅成功或网络失败重置，取消时残留 | `movieclaw_net/breaker.py`、`movieclaw_net/egress.py`；`tests/net/test_breaker_recovery.py` |
-| #1295，358b4a816 | SDK 接受已登记的其他插件自定义事件订阅，宿主仍校验提供者与权限 | 修复；旧版 RemoteContext.subscribe 只接受内置 known_events 对象 | `movieclaw_sdk/runner.py`；`tests/api/test_plugin_events.py` |
+| #1294，f088df0a8 / 8b5a11d15 | 取消或协议错误后的网络探测槽释放且核对所有权，服务恢复后继续请求 | 修复；旧版 `_probing=True` 仅成功或网络失败重置，取消时残留 | `amby_net/breaker.py`、`amby_net/egress.py`；`tests/net/test_breaker_recovery.py` |
+| #1295，358b4a816 | SDK 接受已登记的其他插件自定义事件订阅，宿主仍校验提供者与权限 | 修复；旧版 RemoteContext.subscribe 只接受内置 known_events 对象 | `amby_sdk/runner.py`；`tests/api/test_plugin_events.py` |
 | #1271，a74efdc82 | node-forge 1.4.2 → 1.4.3，仅 HarmonyOS 工具链锁依赖 | 不写服务器产品变化，不改 runtime | `pnpm-lock.yaml` |
 | #1247 / #1266 / #1267 / #1270 / #1272 / #1279 / #1290 / #1296 | 原生客户端能力、修复、测试和上轮发版准备 | 不随本次 server Release 分发，自动客户端节仍引用已正式发布版本 | 各 `apps/*`、上轮 prep 文档；没有客户端版本改动 |
 | #1265 | 小艺技术设计及评审修订 | 文档，不是已实现能力 | `docs/design/` |

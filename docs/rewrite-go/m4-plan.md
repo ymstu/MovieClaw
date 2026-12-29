@@ -1,4 +1,4 @@
-# MovieClaw Go M4 开发任务清单
+# Amby Go M4 开发任务清单
 
 基线：M3 合入后的 main（`9345bcd2f`）。目标：补齐播放全链路（策略/进度/历史/同步/活动/统计/转码/HLS/Worker）、Jellyfin 全量保护路由、字幕与章节片段、reels 与 drives、公开分享与收藏/集合分享。
 
@@ -84,13 +84,13 @@
 - 测试：`m4_playback_extra_test.go`、`m4_playback_watchstats_test.go`、`m4_playback_gallery_test.go`、`m4_playback_sync_test.go`、`m4_playback_runtime_test.go`（真实 SQLite seed + 注册表单测）；`make -C server fmt-check vet lint test` 通过。
 - 已注册：`playback.hardware.probe`、`playback.favorites.gallery`、`playback.activity`、`playback.activity.end`、`playback.attempt.get`、`playback.stats.watch`、`playback.stats.qoe`、`playback.sync.catalog`、`playback.sync.import`、`playback.sync.state`；`playback.policy` 改用真实探测结果。
 - 硬件探测：按 `hwprobe.py` 本地后端顺序 `vaapi,qsv,nvenc,videotoolbox`，检查 ffmpeg encoders 与设备节点，进程内缓存且 `refresh=true` 强制重测；未接入真实转码/编码基准。
-- 活动注册表：`SESSION_TTL_SECONDS=300`、`END_GRACE_SECONDS=60`、8 秒速率窗口、会话身份保留/结转语义已对照 `movieclaw_playback/activity.py` 并有独立单测。
+- 活动注册表：`SESSION_TTL_SECONDS=300`、`END_GRACE_SECONDS=60`、8 秒速率窗口、会话身份保留/结转语义已对照 `amby_playback/activity.py` 并有独立单测。
 - 已知差异：无转码/导出管理器，活动记录 delivery 仅按 direct/null 推断，`activity.end` 只清会话与进入拒绝窗口，无法中断真实取流/转码，下载导出分支缺失；`unregister_stream`/`restore_session` 已实现并测试但尚未接入实际文件服务；gallery 标题排序无拼音服务（仅小写比较）；`playback.viewings` 尚未接活动会话；sync 路由当前仅管理员可调用（插件 host-op 独立授权模型未移植），导入 source 固定 `api`，`expected_member_created_at` 不校验未来时间（与 Python `AwareDatetime` 一致）。
 
 ## 当前实现备注（M4.2）
 
 - 路由文件：`m4_playback_files.go`（fonts/disc/bluray/trickplay）、`m4_playback_sessions.go`（会话/HLS/诊断/心跳/停止），原盘解析在 `m4_playback_disc.go`（MPLS 主片选择、CLPI EP_map、目录树、UDF ISO 只读读取与按窗口 Range 供字节）。
-- 配置：`server/internal/config/config.go` 新增 `TranscodeDir`、`PlaybackSubsCacheDir`、`TrickplayCacheDir`，环境变量 `MOVIECLAW_TRANSCODE_DIR`、`MOVIECLAW_PLAYBACK_SUBS_CACHE_DIR`、`MOVIECLAW_TRICKPLAY_CACHE_DIR`，默认落在数据目录的 `transcodes/`、`cache/playback-subs/`、`cache/playback-trickplay/`。
+- 配置：`server/internal/config/config.go` 新增 `TranscodeDir`、`PlaybackSubsCacheDir`、`TrickplayCacheDir`，环境变量 `AMBY_TRANSCODE_DIR`、`AMBY_PLAYBACK_SUBS_CACHE_DIR`、`AMBY_TRICKPLAY_CACHE_DIR`，默认落在数据目录的 `transcodes/`、`cache/playback-subs/`、`cache/playback-trickplay/`。
 - 字体：`fonts` 列表/下载沿用播放流 token，缓存目录存在时直接命中；抽取按 `ffprobe` 附件流序号 + `ffmpeg -dump_attachment:t:<k>` 一次性抽到临时目录后原子替换，文件名走 `safe_font_name` 白名单（只从缓存目录取文件，拒绝路径穿越）。
 - 原盘：`disc` 与 `bluray` 仅接受对应容器类型，目录树与白名单路径校验、剪辑清单入口点空则 `clipInfoUnreadable`、ISO 蓝光按 UDF 逻辑扇区读取并以窗口 Range 合并输出；错误键沿用既有 i18n。
 - 缩略图：`trickplay` 读 `index.json`，无索引返回全字段默认 `ready=false` 并在后台按策略生成（`-skip_frame nokey -readrate 4`、`fps=1/10,scale=320:-2,tile=10x10`），单飞去重、原盘跳过；雪碧图文件名 `sprite_%03d.jpg` 白名单。
@@ -104,7 +104,7 @@
 - 路由/实现：`m4_transcode_worker.go`（远程转码配置、设备并发上限、数据面 source/ffconcat/clip/poster/artifact、grant、上传台账与诊断失败补片）、`m4_transcode_ws.go`（最小 RFC6455、Worker 注册表、选择/排序/限流/速度 EWMA、能力与任务消息处理）、`m4_transcode_command.go`（本地/远程 ffmpeg HLS 与渐进 fMP4 命令装配）、`m4_session_runtime.go`（本地进程组、并发/磁盘配额、远程派单/等待/seek 重启/分段等待、回收节流与断连统计）、`m4_transcode_cache.go`（计划指纹目录复用、manifest 台账、冷缓存保留期与配额淘汰）、`m4_playback_exec.go`（本地/远程执行后端选择、HEVC 输出、P5 Dolby Vision caveat、下行带宽降档）、`m4_playback_sessions.go`（会话资产/渐进分片流式响应、主/子播放列表、诊断字段、心跳/停止）。
 - 远程协议：Bearer `scope=transcode` 设备令牌握手；先判凭证再判远程转码开关，固定中文 1008 理由；hello 10 秒超时、协议版本 1 严格校验、能力声明解析与限流；`worker.configure` 与 HTTP 并发上限落库 `playback.worker_limits`，`server_config` Worker 推送 `worker.config`（3 秒超时/失败注销并 1012）；同 ID 重连替换旧连接并标记任务失败，断线与配置变更按 1012/1008 关闭。
 - 数据面：source 本地 Range/MIME/no-store、STRM 解析失败 404、内网/带 headers 时服务端转发（透传 Range 与指定 headers，上游不可达映射 503 JSON + `Retry-After: 2`，115 403 映射 503，上游 4xx 不声明未发送长度）、原盘 ffconcat/按窗口 clips（蓝光 `video/MP2T`、DVD `video/MP2P`）、poster 本地刮削资产优先否则 TMDB w500 302；artifact 整段与渐进 part 上传均走白名单/grant/attempt/任务终态/会话目录校验，临时文件原子替换、Content-Length 校验、413/499/507/503 语义、24 条上传台账、成功清理同段旧 partial、`job.artifact_failed` 失败补片与 `job.timeline` 合并（`w_` 前缀、最多 64 条）。
-- 会话：VOD 均匀分段计划、起播吸附、并发上限（硬件 3/软件按核数 1–4、remux 4）、最低磁盘与自动配额、进程组 SIGTERM→3 秒 SIGKILL、stderr 尾 40 行、VOD 0.3 秒快速失败、远程 8 秒接单/30 秒播放列表等待、seek 强制重启与补片次数限制、渐进分片流式响应（no-store / `X-MovieClaw-Partial-Segment: 1`，作废与断连不发正常结束）、诊断包含远程 Worker/任务状态/时间线与脱敏。
+- 会话：VOD 均匀分段计划、起播吸附、并发上限（硬件 3/软件按核数 1–4、remux 4）、最低磁盘与自动配额、进程组 SIGTERM→3 秒 SIGKILL、stderr 尾 40 行、VOD 0.3 秒快速失败、远程 8 秒接单/30 秒播放列表等待、seek 强制重启与补片次数限制、渐进分片流式响应（no-store / `X-Amby-Partial-Segment: 1`，作废与断连不发正常结束）、诊断包含远程 Worker/任务状态/时间线与脱敏。
 - 测试：`m4_transcode_worker_test.go` 以真实 SQLite seed + 临时媒体文件覆盖配置 GET/PUT/校验/issue 渲染、设备并发上限与状态、WS 握手拒绝/hello/心跳/改名/限制推送/配置变更断开、远程派单 `job.start` 参数与 grant 隔离、source Range、artifact 正常/超限/渐进上传/任务结束拒绝、诊断与停会话清理、缓存 manifest 认领/保留/错误删除/冷目录淘汰；`m4_playback_sessions_test.go` 保留并验证本地占位会话全链路。
 - 已知差异/待后续：Go 无 WebP 编码依赖，poster 当前直接返回原图或 TMDB w500 302，未生成 328px `poster-card` webp 变体；未移植 DVD 目录/ISO 解析与 copy 档关键帧索引/`probe_keyframe_before`，统一分段计划覆盖当前转码会话；`decide` 接口仍走简化决策视图（未接与 session 完全一致的执行后端/带宽降档/HEVC 输出选择）；受 Go 侧缺少网盘 `sources.stream_target` 与 `mounted_redirect` 适配器影响，非 local_bytes 源仍返回 `sourceOffDisk`；测试环境 `make -C server ci` 的 `contract` 步骤因缺少 `../.venv/bin/python` 仍不可运行。
 
@@ -146,7 +146,7 @@
 ## 当前实现备注（M4.6 第四批：公开分享访客通道（非播放））
 
 - 路由/实现：`server/internal/httpapi/m4_share_public.go`（公开分享探针/解锁、合集/条目/分集投影、作品本地美术图、刮削资产、人物头像、图片代理、文件缩略图）、`m4_share_image_proxy.go`（带 SSRF 防护的远程图片代理）、`internal/library/share.go`（`ShareBySlug`、`TouchShareView`）、`internal/auth/auth.go`（导出登录限流检查/记录/重置供分享密码复用）、`internal/httpapi/httpapi.go`（支持自定义 Path 的 Cookie 属性拼装）。
-- 语义对齐：不存在/已撤销分享 404 `SHARE_NOT_FOUND`，已过期 404 `SHARE_EXPIRED`；有密码时除探针/解锁外全部先做解锁校验（401 `SHARE_LOCKED`），解锁请求体校验、错误密码计数与 429 `TOO_MANY_ATTEMPTS` 映射 `errors.share.rateLimited`、成功后签发仅限 `/api/v1/share/{slug}` 的 HttpOnly SameSite=Lax `movieclaw_share` Cookie（有效期取分享剩余时间且封顶 7 天，Secure 跟随 `session_cookie_secure`）；条目分享忽略 `item`、合集分享必须给 `item` 且实时按合集当前成员校验，移出成员/规则变化立即失效；`share.item` 投影剥离路径/库/管理字段并改写海报、背景、头像、章节图与缩略图地址；`share.collection` 返回实时成员与改写后的海报；`share.episodes` 校验季号并改写剧照地址；`share.artwork`/`share.asset`/`share.person-avatar`/`share.thumb` 按分享范围、库可见性与本地素材真实读取；`share.image-proxy` 仅允许 http/https 标准端口、拒绝 IP 字面量与内网/私有解析结果（放行 fake-IP `198.18.0.0/15`，逐跳重校验最多 3 跳），校验 `image/*` 与 15MB 上限，按域名注入豆瓣 Referer 与浏览器 UA。
+- 语义对齐：不存在/已撤销分享 404 `SHARE_NOT_FOUND`，已过期 404 `SHARE_EXPIRED`；有密码时除探针/解锁外全部先做解锁校验（401 `SHARE_LOCKED`），解锁请求体校验、错误密码计数与 429 `TOO_MANY_ATTEMPTS` 映射 `errors.share.rateLimited`、成功后签发仅限 `/api/v1/share/{slug}` 的 HttpOnly SameSite=Lax `amby_share` Cookie（有效期取分享剩余时间且封顶 7 天，Secure 跟随 `session_cookie_secure`）；条目分享忽略 `item`、合集分享必须给 `item` 且实时按合集当前成员校验，移出成员/规则变化立即失效；`share.item` 投影剥离路径/库/管理字段并改写海报、背景、头像、章节图与缩略图地址；`share.collection` 返回实时成员与改写后的海报；`share.episodes` 校验季号并改写剧照地址；`share.artwork`/`share.asset`/`share.person-avatar`/`share.thumb` 按分享范围、库可见性与本地素材真实读取；`share.image-proxy` 仅允许 http/https 标准端口、拒绝 IP 字面量与内网/私有解析结果（放行 fake-IP `198.18.0.0/15`，逐跳重校验最多 3 跳），校验 `image/*` 与 15MB 上限，按域名注入豆瓣 Referer 与浏览器 UA。
 - 测试：`server/internal/httpapi/m4_share_public_test.go` 以真实 acceptance SQLite seed + 临时媒体/素材文件覆盖探针/解锁 Cookie 路径与属性/错误密码限流/过期撤销失效/分享 Cookie 不能访问业务路由；条目投影字段白名单、内部 URL 与路径剥离、章节图与 TMDB 代理地址改写、合集与条目视图计数、分集校验与改写；合集实时成员与规则变化；本地美术图/资产/头像/缩略图范围与错误码；图片代理参数校验、SSRF/重定向/类型/体积/上游错误映射；`make -C server fmt-check vet lint test` 通过。
 - 已知差异/待后续：分享详情复用 M1 条目详情投影，`local_meta.director_credits`/`actors` 仍为空（头像接口本身可用）、外挂字幕文件未合并进 `subtitle_streams`、`buildEpisodes` 的 `still_url` 恒为空（改写逻辑已接入）；`share.image-proxy` 不实现 `w`/`variant` 派生图（参数仅校验），返回原图；`share.artwork`/`share.asset`/`share.thumb` 忽略 `w` 派生宽度；`share.collection` 复用合集成员解析，规则/成员解析仍沿用本批第一批的在架口径（排除回收站、待识别、忽略文件）；公开分享播放路由（`share.playback.*`、进度与会话）待下一批。
 

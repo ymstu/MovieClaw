@@ -22,12 +22,12 @@
 
 | 场景 | 用户做什么 | 发生什么 |
 | --- | --- | --- |
-| 续播 | 对手机说「小艺，继续播放」 | MovieClaw 打开，接着上次进度放 |
-| 播指定片 | 「用 MovieClaw 放《流浪地球》」 | 命中唯一结果直接进详情/播放；多结果进搜索结果页 |
+| 续播 | 对手机说「小艺，继续播放」 | Amby 打开，接着上次进度放 |
+| 播指定片 | 「用 Amby 放《流浪地球》」 | 命中唯一结果直接进详情/播放；多结果进搜索结果页 |
 | 订阅新片 | 「帮我订阅《XXX》」 | 跳到订阅确认页，人工点「订阅」（不静默落库） |
 | 继续观看卡片 | 看一眼负一屏 | 需先打开设置里的「允许小艺根据观看记录推荐」开关（默认关）；小艺建议出「继续观看《小城良方》」，点卡片直达续播 |
 | 新集提醒 | 负一屏瞥一眼 | 「你订阅的《XXX》第 N 集上架了」卡片（有延迟；真正实时的提醒依赖 Push Kit，见 §5.2） |
-| 免开 App | 在小艺里问「《小城良方》更到几集了」 | 小艺直接回答集数，不用打开 MovieClaw |
+| 免开 App | 在小艺里问「《小城良方》更到几集了」 | 小艺直接回答集数，不用打开 Amby |
 | 免开 App | 「帮我订阅《XXX》」 | 小艺确认后落库（或引导打开 App 确认，见 §6.4） |
 
 ---
@@ -142,7 +142,7 @@
   │                    ▼
   │               小艺建议卡片（继续观看 / 新集上架）──点卡片──> 回到 P1 意图
   │
-  └─ P3 智能体 ──> 小艺开放平台「MovieClaw 智能体」
+  └─ P3 智能体 ──> 小艺开放平台「Amby 智能体」
                      │  云插件（公网 HTTPS）
                      ▼
                  服务端既有 MCP 端点 /mcp/xiaoyi（静态 Bearer）
@@ -164,11 +164,11 @@
 | 意图名 | 触发示例 | 落点（既有路由） | 无结果时的行为 |
 | --- | --- | --- | --- |
 | ContinuePlay | 「继续播放」「接着看《小城良方》」 | `player`（带片目 id + 续播位置） | 无片名 → 取最近一条续播（ResumeAccessory 同数据源）；有片名但无进度 → 按 PlayItem 走 |
-| PlayItem | 「用 MovieClaw 放《流浪地球》」 | 本地库唯一命中 → `libraryItem`；多命中 → `searchResults` | 本地库无 → `discover` 搜索结果页（`discoverCollection`） |
+| PlayItem | 「用 Amby 放《流浪地球》」 | 本地库唯一命中 → `libraryItem`；多命中 → `searchResults` | 本地库无 → `discover` 搜索结果页（`discoverCollection`） |
 | SubscribeVoice | 「帮我订阅《XXX》」 | `discoverDetail`（订阅确认区） | 搜不到 → 落 `search` 让用户手动输入 |
 | OpenSubscriptions | 「看看我的订阅」 | `subscriptionWall` | — |
 | OpenSubscriptionDetail | 「《XXX》的订阅详情」 | `subscriptionDetail`（订阅 id） | 片名在订阅列表中无匹配 → `subscriptionWall` |
-| SearchInApp | 「在 MovieClaw 里搜 XXX」 | `search` | — |
+| SearchInApp | 「在 Amby 里搜 XXX」 | `search` | — |
 
 **片名解析策略（PlayItem / SubscribeVoice / OpenSubscriptionDetail 共用）**：
 
@@ -301,9 +301,9 @@ false），不再追。
 
 **已落地（代码保留在工程中）**：
 
-- `entry/skills/movieclaw-player/SKILL.md`：技能声明（name=movieclaw-player，
+- `entry/skills/amby-player/SKILL.md`：技能声明（name=amby-player，
   场景1 `continuePlay`，arg1 可选片名；回包 success / ERR_INTERNAL）；
-- `entry/skills/movieclaw-player/scripts/MovieClawSkill.ets`：脚本薄适配层 →
+- `entry/skills/amby-player/scripts/AmbySkill.ets`：脚本薄适配层 →
   `XiaoyiIntentDispatcher.shared().handOff(CONTINUE_PLAY, title)` → 复用
   §4.3 分发器与路由落点（MainTabsPage 消费 + 冷启动兜底），与意图框架执行器
   同一条链；
@@ -313,13 +313,13 @@ false），不再追。
   输出注册结果日志，供 OTA 后复测。
 
 **注册链路实测全通（2026-11-14，Pura X / HarmonyOS 7.0.0.111，API 26）**：
-HAP 打包验证 `skills/movieclaw-player/SKILL.md` 在包内、`srcEntries` 被工具链
+HAP 打包验证 `skills/amby-player/SKILL.md` 在包内、`srcEntries` 被工具链
 归一化为 `@normalized:N&&&entry/...`；装机后探针日志：
 
 ```
 skillProbe count=1
-name=movieclaw-player module=entry
-path=/data/skills/io.movieclaw.HUAWEI/entry/skills/movieclaw-player
+name=amby-player module=entry
+path=/data/skills/io.amby.HUAWEI/entry/skills/amby-player
 ability=EntryAbility type=0 visibility=system version=1.0.0
 ```
 
@@ -334,13 +334,13 @@ BMS 本地注册成功（`visibility=system`：系统应用和当前应用可见
   云端下发 `MediaMusic.AvSessionAction`（通用播控指令），当时无活跃 AVSession
   （`find session descriptor fail bundleName:undefined`、`focusSession no play`），
   指令未落到任何应用，同时播报拒绝话术；
-- 打字「继续播放」/「用 MovieClaw 继续播放」：云端大模型回复「无法执行/不支
+- 打字「继续播放」/「用 Amby 继续播放」：云端大模型回复「无法执行/不支
   持」，本地零参与（无太初进程、无 BMS 技能查询）；
-- 语音「打开 MovieClaw」：太初（`com.huawei.hmos.systemagent`，vassistant
+- 语音「打开 Amby」：太初（`com.huawei.hmos.systemagent`，vassistant
   沙箱内模块进程，非独立安装包）冷启动，但其 toollery **9 个工具/技能手册全部
   `Failed to get rawfile`**（含 `SkillLoad` 与 `device-app-ctl`）——该版本智能体
   工具库未预置，无法行动（App 最终由用户手动打开）；
-- 全程日志零命中 `MovieClawSkill` / `movieclaw-player` / `scriptManager`；
+- 全程日志零命中 `AmbySkill` / `amby-player` / `scriptManager`；
   测试含未重启场景（重启与否不影响结论：根本没有消费方查询注册表）。
 
 **结论**：阻塞点不在我方——打包 → 安装 → BMS 注册 → 可查询，链路全通；该系统
@@ -421,7 +421,7 @@ shareIntent 实体字段（影视垂类）以小艺开放平台注册页当日�
 
 ### 6.1 形态与桥接
 
-- 小艺开放平台创建「MovieClaw 智能体」：人格化 prompt（媒体管家）+ 工具集。
+- 小艺开放平台创建「Amby 智能体」：人格化 prompt（媒体管家）+ 工具集。
 - 桥接 = **云插件 → 服务端既有 MCP 端点**：
   1. 管理员在「设置 → MCP 服务」新建 `xiaoyi` 端点，勾四域：`search`、
      `discover`、`subscriptions`、`playback`（复用 mcp-server.md §4.1 的
@@ -470,7 +470,7 @@ shareIntent 实体字段（影视垂类）以小艺开放平台注册页当日�
 ### 6.3 智能体 prompt 骨架（云侧配置，示意）
 
 ```text
-你是 MovieClaw 的媒体管家，帮管理员打理自建媒体库。
+你是 Amby 的媒体管家，帮管理员打理自建媒体库。
 - 只读类问题（查订阅、查在播、查更新）直接用工具回答；
 - 建订阅前必须先复述片名+季集请求确认，确认后才调用；平台没有确认卡片时，
   回复 App 链接让用户在 App 的订阅确认页完成；

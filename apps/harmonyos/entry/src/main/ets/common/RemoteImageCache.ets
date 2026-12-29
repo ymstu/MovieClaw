@@ -350,7 +350,7 @@ export class RemoteImageCache {
       if (token !== null && token.length > 0) {
         header['Authorization'] = `Bearer ${token}`;
       }
-      // 密码解锁后的分享图片（/share/...）也要带 movieclaw_share cookie，否则 401
+      // 密码解锁后的分享图片（/share/...）也要带 amby_share cookie，否则 401
       if (cookie.length > 0) {
         header['Cookie'] = cookie;
       }

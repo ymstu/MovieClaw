@@ -11,10 +11,10 @@ import sqlite3
 
 from sqlalchemy import event, select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import PlaybackState
-from movieclaw_playback import state as playback_state
+from amby_api.core.config import get_settings
+from amby_db.engine import get_database
+from amby_db.models import PlaybackState
+from amby_playback import state as playback_state
 
 
 async def _state_rows(unit) -> list[PlaybackState]:

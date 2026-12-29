@@ -12,12 +12,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.auth import reset_auth_state
-from movieclaw_api.settings.store import reset_setting_store
-from movieclaw_db.crypto import reset_secret_box
-from movieclaw_db.engine import get_database
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.auth import reset_auth_state
+from amby_api.settings.store import reset_setting_store
+from amby_db.crypto import reset_secret_box
+from amby_db.engine import get_database
+from amby_db.models import (
     JellyfinDevice,
     Library,
     LibraryFile,
@@ -27,9 +27,9 @@ from movieclaw_db.models import (
     PlaybackMetric,
     PlaybackState,
 )
-from movieclaw_db.models.base import utcnow
-from movieclaw_playback import activity
-from movieclaw_playback.events import ClientInfo
+from amby_db.models.base import utcnow
+from amby_playback import activity
+from amby_playback.events import ClientInfo
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def client(tmp_path, monkeypatch):
     reset_auth_state()
     activity.reset()
 
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app, headers={"Accept-Language": "zh-Hans"}) as c:
@@ -318,8 +318,8 @@ async def test_strm_session_reports_remote_play_method(client: TestClient) -> No
 
 async def test_relayed_strm_session_reports_server_delivery(client: TestClient, tmp_path) -> None:
     """网盘条目由服务端换封装 / 转码时，字节经服务器：标注 local 并给出处理方式。"""
-    from movieclaw_api.services.playback.session import TranscodeSession, get_session_manager
-    from movieclaw_playback.decide import (
+    from amby_api.services.playback.session import TranscodeSession, get_session_manager
+    from amby_playback.decide import (
         AudioPlan,
         PlaybackPlan,
         PlaybackTier,
@@ -494,36 +494,36 @@ async def _seed_movie_in_library(
     ("user_agent", "client_name", "device_name"),
     [
         (
-            "MovieClaw-iOS/0.1.0 (iPhone18,4; iOS 26.0; build 7) CFNetwork/3860 Darwin/26.0.0",
-            "MovieClaw iOS",
+            "Amby-iOS/0.1.0 (iPhone18,4; iOS 26.0; build 7) CFNetwork/3860 Darwin/26.0.0",
+            "Amby iOS",
             "iPhone · iOS 26.0",
         ),
         (
-            "MovieClaw-tvOS/0.1.0 (AppleTV14,1; tvOS 26.0; build 7)",
-            "MovieClaw Apple TV",
+            "Amby-tvOS/0.1.0 (AppleTV14,1; tvOS 26.0; build 7)",
+            "Amby Apple TV",
             "Apple TV · tvOS 26.0",
         ),
         (
             # Mac 的机型位是 uname 的 arm64，认不出型号：设备名统一叫「Mac」
-            "MovieClaw-macOS/0.1.0 (arm64; macOS 26.0; build 7) CFNetwork/3860 Darwin/26.0.0",
-            "MovieClaw Mac",
+            "Amby-macOS/0.1.0 (arm64; macOS 26.0; build 7) CFNetwork/3860 Darwin/26.0.0",
+            "Amby Mac",
             "Mac · macOS 26.0",
         ),
         (
-            "MovieClaw-Android/0.1.0 (Pixel 9; Android 16; build 7)",
-            "MovieClaw Android",
+            "Amby-Android/0.1.0 (Pixel 9; Android 16; build 7)",
+            "Amby Android",
             "Pixel 9 · Android 16",
         ),
         (
             # Android TV 是独立客户端（docs/design/androidtv-app.md），不能被认成手机版
-            "MovieClaw-AndroidTV/0.1.0 (BRAVIA 4K VH2; Android 12; build 1)",
-            "MovieClaw Android TV",
+            "Amby-AndroidTV/0.1.0 (BRAVIA 4K VH2; Android 12; build 1)",
+            "Amby Android TV",
             "BRAVIA 4K VH2 · Android 12",
         ),
         (
             # 鸿蒙的 osFullName 是 OpenHarmony-x.x.x.x，对外统一展示为 HarmonyOS
-            "MovieClaw-HarmonyOS/0.1.0 (VDE-AL10; OpenHarmony-7.0.0.111; build 1)",
-            "MovieClaw HarmonyOS",
+            "Amby-HarmonyOS/0.1.0 (VDE-AL10; OpenHarmony-7.0.0.111; build 1)",
+            "Amby HarmonyOS",
             "VDE-AL10 · HarmonyOS 7.0.0.111",
         ),
     ],
@@ -532,8 +532,8 @@ async def test_native_app_progress_is_labelled_by_platform(
     client: TestClient, user_agent: str, client_name: str, device_name: str
 ) -> None:
     """原生 App 与网页共用上报接口：按 User-Agent 认出平台，活动页记成对应的客户端名
-    （「MovieClaw iOS / Apple TV / Mac / Android / HarmonyOS」）并带 App 版本，
-    而不是「MovieClaw Web · 浏览器」。"""
+    （「Amby iOS / Apple TV / Mac / Android / HarmonyOS」）并带 App 版本，
+    而不是「Amby Web · 浏览器」。"""
     movie_id, _ = await _seed_movie_in_library(title="盗梦空间", tmdb_id=27205, library_name="电影")
     resp = client.post(
         "/api/v1/playback/progress",
@@ -582,7 +582,7 @@ async def test_web_player_progress_feeds_live_session(client: TestClient) -> Non
     assert len(data["sessions"]) == 1
     live = data["sessions"][0]
     assert live["device_id"].startswith("ld-")
-    assert live["client"] == "MovieClaw Web"
+    assert live["client"] == "Amby Web"
     assert live["device_name"] == "Safari · iPhone"
     assert live["member_name"] == "admin"
     assert live["position_ms"] == 600_000
@@ -704,7 +704,7 @@ async def test_end_playback_drops_live_session_and_signals_the_player(client: Te
 @pytest.fixture
 def clock(monkeypatch):
     """播放日志写侧的墙钟：观看时长按两次上报的间隔封顶，模拟播放要让时间真的走。"""
-    from movieclaw_api.services.playback import watch
+    from amby_api.services.playback import watch
 
     state = {"now": utcnow()}
     monkeypatch.setattr(watch, "utcnow", lambda: state["now"])
@@ -751,7 +751,7 @@ async def test_playback_log_records_each_session_and_feeds_stats(
     assert first["media"]["title"] == "盗梦空间"
     assert first["media"]["library_id"] == library_id
     assert first["member_name"] == "admin"
-    assert first["client"] == "MovieClaw Web"
+    assert first["client"] == "Amby Web"
     assert first["device_name"] == "Chrome · macOS"
     assert first["ended_at"] is not None
     assert first["watched_ms"] == 70_000 + 7_000 + 5_000
@@ -777,7 +777,7 @@ async def test_playback_log_records_each_session_and_feeds_stats(
     assert stats["by_member"] == [
         {"member_id": 0, "member_name": "admin", "plays": 1, "watched_ms": 82_000, "completed": 0}
     ]
-    assert stats["by_client"] == [{"client": "MovieClaw Web", "plays": 1, "watched_ms": 82_000}]
+    assert stats["by_client"] == [{"client": "Amby Web", "plays": 1, "watched_ms": 82_000}]
     assert len(stats["by_day"]) == 8  # 7 天窗口按日补齐，含今天
     assert sum(day["plays"] for day in stats["by_day"]) == 1
     assert max(day["members"] for day in stats["by_day"]) == 1
@@ -1215,8 +1215,8 @@ async def test_unit_contexts_fetch_only_the_played_units(client: TestClient) -> 
     """
     from sqlalchemy import event
 
-    from movieclaw_api.services.playback_activity import _load_unit_contexts
-    from movieclaw_db.models import MediaEpisode
+    from amby_api.services.playback_activity import _load_unit_contexts
+    from amby_db.models import MediaEpisode
 
     episodes = 40
     async with get_database().session() as session:
@@ -1277,7 +1277,7 @@ async def test_unit_contexts_fetch_only_the_played_units(client: TestClient) -> 
 def _fake_transcode(video, audio, *, hw=None, remote=False, worker=None, file_id=1, created=0.0):
     from types import SimpleNamespace
 
-    from movieclaw_playback.decide import PlaybackPlan, PlaybackTier
+    from amby_playback.decide import PlaybackPlan, PlaybackTier
 
     plan = PlaybackPlan(
         tier=PlaybackTier.HARDWARE_TRANSCODE, file_id=file_id, container="hls-fmp4",
@@ -1290,7 +1290,7 @@ def _fake_transcode(video, audio, *, hw=None, remote=False, worker=None, file_id
 
 
 def test_delivery_direct_when_no_session_and_none_for_cloud_link() -> None:
-    from movieclaw_api.services.playback_activity import _delivery_view
+    from amby_api.services.playback_activity import _delivery_view
 
     direct = _delivery_view(None, streaming=True)
     assert (direct.mode, direct.label) == ("direct", "直连")
@@ -1298,8 +1298,8 @@ def test_delivery_direct_when_no_session_and_none_for_cloud_link() -> None:
 
 
 def test_delivery_labels_transcode_by_where_it_runs() -> None:
-    from movieclaw_api.services.playback_activity import _delivery_view
-    from movieclaw_playback.decide import AudioPlan, VideoPlan
+    from amby_api.services.playback_activity import _delivery_view
+    from amby_playback.decide import AudioPlan, VideoPlan
 
     video = VideoPlan(action="transcode", codec="h264", height=1080, bitrate_cap_bps=8_000_000)
     audio = AudioPlan(action="copy")
@@ -1318,8 +1318,8 @@ def test_delivery_labels_transcode_by_where_it_runs() -> None:
 
 
 def test_delivery_remux_and_audio_only() -> None:
-    from movieclaw_api.services.playback_activity import _delivery_view
-    from movieclaw_playback.decide import AudioPlan, VideoPlan
+    from amby_api.services.playback_activity import _delivery_view
+    from amby_playback.decide import AudioPlan, VideoPlan
 
     copy = VideoPlan(action="copy")
     audio_plan = AudioPlan(action="transcode", codec="aac", downmix=True)
@@ -1331,8 +1331,8 @@ def test_delivery_remux_and_audio_only() -> None:
 
 
 def test_pick_transcode_prefers_playing_file_then_newest() -> None:
-    from movieclaw_api.services.playback_activity import _pick_transcode
-    from movieclaw_playback.decide import AudioPlan, VideoPlan
+    from amby_api.services.playback_activity import _pick_transcode
+    from amby_playback.decide import AudioPlan, VideoPlan
 
     copy, audio = VideoPlan(action="copy"), AudioPlan(action="copy")
     old_same = _fake_transcode(copy, audio, file_id=7, created=1.0)

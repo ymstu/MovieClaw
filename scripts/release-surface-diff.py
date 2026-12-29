@@ -6,7 +6,7 @@
 
 用法：python3 scripts/release-surface-diff.py <上一版 tag> <本版 tag 或 HEAD> [路径…]
 例：  python3 scripts/release-surface-diff.py ios-v0.7.0 ios-v0.8.0 \
-        apps/apple/MovieClaw apps/apple/Shared
+        apps/apple/Amby apps/apple/Shared
 """
 
 from __future__ import annotations

@@ -23,11 +23,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/movieclaw/movieclaw/server/internal/apperr"
-	"github.com/movieclaw/movieclaw/server/internal/auth"
-	"github.com/movieclaw/movieclaw/server/internal/i18n"
-	"github.com/movieclaw/movieclaw/server/internal/library"
-	"github.com/movieclaw/movieclaw/server/internal/settings"
+	"github.com/amby/amby/server/internal/apperr"
+	"github.com/amby/amby/server/internal/auth"
+	"github.com/amby/amby/server/internal/i18n"
+	"github.com/amby/amby/server/internal/library"
+	"github.com/amby/amby/server/internal/settings"
 )
 
 func (a *App) registerPlaybackRoutes(r chi.Router) {
@@ -2089,7 +2089,7 @@ func serveFileWithRanges(w http.ResponseWriter, r *http.Request, path string, si
 		_ = copyFileRange(r.Context(), w, f, rng.start, length)
 		return
 	}
-	boundary := "movieclawbyterange"
+	boundary := "ambybyterange"
 	h.Set("Content-Type", "multipart/byteranges; boundary="+boundary)
 	var total int64
 	partHeaders := make([]string, len(ranges))

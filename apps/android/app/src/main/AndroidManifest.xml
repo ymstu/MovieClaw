@@ -22,14 +22,14 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
-        android:name=".MovieClawApp"
+        android:name=".AmbyApp"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="true"
-        android:theme="@style/Theme.MovieClaw">
+        android:theme="@style/Theme.Amby">
 
         <!-- 自托管服务器多为局域网 http://ip:port,M0 放开明文流量;
              后续提供 secureFlavor 收紧(见设计方案 §10) -->
@@ -44,12 +44,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 分享深链:movieclaw://share/<slug>?origin=… -->
+            <!-- 分享深链:amby://share/<slug>?origin=… -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="movieclaw" android:host="share" />
+                <data android:scheme="amby" android:host="share" />
             </intent-filter>
 
             <!-- 站点分享链接 https://<任意服务器>/s/<slug>(显式通配 host，路径仅限分享) -->
@@ -73,7 +73,7 @@
             </intent-filter>
         </service>
 
-        <!-- 实时通知：一直连着自己的 MovieClaw 服务器（不依赖谷歌 / 厂商推送） -->
+        <!-- 实时通知：一直连着自己的 Amby 服务器（不依赖谷歌 / 厂商推送） -->
         <service
             android:name=".core.push.PushStreamService"
             android:exported="false"

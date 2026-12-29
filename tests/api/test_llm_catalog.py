@@ -13,12 +13,12 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services import llm_catalog
-from movieclaw_api.settings import reset_setting_store
-from movieclaw_llm import ChatResponse, LlmRequestError, ProviderInfo
-from movieclaw_llm.base import BaseLlmProtocol
-from movieclaw_llm.protocols import PROTOCOLS
+from amby_api.core.config import get_settings
+from amby_api.services import llm_catalog
+from amby_api.settings import reset_setting_store
+from amby_llm import ChatResponse, LlmRequestError, ProviderInfo
+from amby_llm.base import BaseLlmProtocol
+from amby_llm.protocols import PROTOCOLS
 
 #: 假协议 /models 的行为：条目列表，或要抛出的异常
 _listing: dict = {"entries": [], "error": None}
@@ -99,9 +99,9 @@ def client(tmp_path, monkeypatch, catalog_dirs):
     monkeypatch.setitem(PROTOCOLS, "openai_chat", _FakeProtocol)
     monkeypatch.setitem(PROTOCOLS, "openai_responses", _FakeProtocol)
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -250,7 +250,7 @@ def test_legacy_bare_default_is_rewritten_to_qualified_ref(client):
     _connect(client)
     import asyncio
 
-    from movieclaw_api.settings import LlmDefaultsSetting, get_setting_store
+    from amby_api.settings import LlmDefaultsSetting, get_setting_store
 
     asyncio.run(
         get_setting_store().set(
@@ -272,9 +272,9 @@ def test_hidden_model_still_routes(client):
     )
     import asyncio
 
-    from movieclaw_api.services.llm_config import acquire_llm_router
-    from movieclaw_db.engine import get_database
-    from movieclaw_llm import ChatMessage, ChatRequest
+    from amby_api.services.llm_config import acquire_llm_router
+    from amby_db.engine import get_database
+    from amby_llm import ChatMessage, ChatRequest
 
     async def call() -> None:
         async with get_database().session() as session:

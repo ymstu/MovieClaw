@@ -13,9 +13,9 @@ from dataclasses import dataclass
 import pytest
 from fastapi.testclient import TestClient
 
-import movieclaw_api.services.site_search as site_search
-from movieclaw_api.core.config import get_settings
-from movieclaw_tracker.models import (
+import amby_api.services.site_search as site_search
+from amby_api.core.config import get_settings
+from amby_tracker.models import (
     SearchQuery,
     SearchResult,
     TorrentCategory,
@@ -91,9 +91,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{db_file}")
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     # 本文件只测搜索业务，登录鉴权用依赖覆盖绕过（鉴权本身在 test_auth 覆盖）

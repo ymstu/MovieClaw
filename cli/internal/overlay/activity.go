@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/movieclaw/movieclaw/cli/internal/jsonval"
-	"github.com/movieclaw/movieclaw/cli/internal/output"
+	"github.com/amby/amby/cli/internal/jsonval"
+	"github.com/amby/amby/cli/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -179,7 +179,7 @@ func summarizeActivity(tasks, jobs, media any) *jsonval.Map {
 // taskNeedsAttention 判断一条下载任务是不是**现在**要用户动手，口径与
 // apps/web/lib/download-attention.ts 一致。
 //
-// 外部任务（不是 movieclaw 投递的种子）不参与：它们没有工单可救援、没有入库
+// 外部任务（不是 amby 投递的种子）不参与：它们没有工单可救援、没有入库
 // 可推进，下载器里积压的陈年错误种子若全算成待办，会把真正要处理的订阅任务
 // 淹没在里面。
 func taskNeedsAttention(task, ingestJob any) bool {

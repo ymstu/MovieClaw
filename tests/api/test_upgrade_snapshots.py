@@ -6,12 +6,12 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.subscription.upgrade import backfill_upgrade_snapshots
-from movieclaw_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.subscription.upgrade import backfill_upgrade_snapshots
+from amby_api.services.subscription.wanted_fulfillment import close_fulfilled_wanted
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     LibraryFile,
     MediaItem,
@@ -22,8 +22,8 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_matcher import SNAPSHOT_VERSION
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_matcher import SNAPSHOT_VERSION
 
 
 @pytest_asyncio.fixture
@@ -247,7 +247,7 @@ async def test_stale_snapshot_is_recomputed_to_current_version(db, monkeypatch):
     比较被截断 ⇒ 大面积变成不可比、洗版停摆。重算是纯 DB 变换：probe 各列
     都在 library_file 里，不重新探测文件。
     """
-    from movieclaw_api.services.subscription import upgrade as upgrade_mod
+    from amby_api.services.subscription import upgrade as upgrade_mod
 
     # 游标是进程内全局状态，前面的用例可能已把它推高——测试里显式归零
     monkeypatch.setattr(upgrade_mod, "_stale_snapshot_cursor", 0)
@@ -288,7 +288,7 @@ async def test_stale_snapshot_is_recomputed_to_current_version(db, monkeypatch):
 async def test_sentinel_snapshot_is_not_recomputed(db, monkeypatch):
     """{} 哨兵不参与版本重算——它表示"没有在位文件/什么都识别不出"，
     与新增维度无关，重算只会每 tick 白白重扫。"""
-    from movieclaw_api.services.subscription import upgrade as upgrade_mod
+    from amby_api.services.subscription import upgrade as upgrade_mod
 
     monkeypatch.setattr(upgrade_mod, "_stale_snapshot_cursor", 0)
     _library_id, _item_id, _sub_id, wanted_id = await _seed(
@@ -315,7 +315,7 @@ async def test_manual_source_annotation_survives_snapshot_rebuild(db, monkeypatc
     名称解析的产物。标注存在的意义是把「无法确认」的单元解卡，重算把它抹掉
     等于把单元重新卡死——而且是静默的。
     """
-    from movieclaw_api.services.subscription import upgrade as upgrade_mod
+    from amby_api.services.subscription import upgrade as upgrade_mod
 
     monkeypatch.setattr(upgrade_mod, "_stale_snapshot_cursor", 0)
     library_id, item_id, sub_id, wanted_id = await _seed(
@@ -367,7 +367,7 @@ async def test_refill_never_downgrades_a_good_baseline_to_sentinel(db, monkeypat
     "该单元没有在位文件"。写下 {} 的后果是粘的：哨兵被排除在重算之外，
     这个单元从此永久退出洗版。文件不在位是暂时状态，真相是"这次测不了"。
     """
-    from movieclaw_api.services.subscription import upgrade as upgrade_mod
+    from amby_api.services.subscription import upgrade as upgrade_mod
 
     monkeypatch.setattr(upgrade_mod, "_stale_snapshot_cursor", 0)
     _library_id, _item_id, _sub_id, wanted_id = await _seed(

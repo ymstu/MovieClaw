@@ -7,7 +7,7 @@ import (
 
 // Quality ladder: the resolution / source / HDR / codec ordering that decides
 // which duplicate copy is the best one to keep. Ported from
-// movieclaw_matcher.decision (see docs/design/quality-upgrade.md §2/§14).
+// amby_matcher.decision (see docs/design/quality-upgrade.md §2/§14).
 //
 // Tri-state rule: a dimension nobody probed never counts as "worst". It drops
 // out of the comparison (compareLadderAt) and out of the ranking vector

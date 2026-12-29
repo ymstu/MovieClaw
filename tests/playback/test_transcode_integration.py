@@ -21,12 +21,12 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.playback.ffmpeg_args import (
+from amby_api.services.playback.ffmpeg_args import (
     INIT_NAME,
     PLAYLIST_NAME,
     build_hls_command,
 )
-from movieclaw_playback.decide import (
+from amby_playback.decide import (
     AudioPlan,
     PlaybackPlan,
     PlaybackTier,

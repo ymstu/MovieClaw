@@ -4,7 +4,7 @@
 断言语言映射、载体解析、否定裁决、泛称政策四类行为。
 """
 
-from movieclaw_enrich.lang_decl import parse_declarations
+from amby_enrich.lang_decl import parse_declarations
 
 
 def sub_langs(*decls: str) -> list[str]:

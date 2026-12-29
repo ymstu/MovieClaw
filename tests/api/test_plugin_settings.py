@@ -17,11 +17,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.local import PACKAGE
-from movieclaw_api.services import durable_events, plugin_runtime
-from movieclaw_db.engine import get_database
-from movieclaw_db.models.plugin_data import PluginData
+from amby_api.core.config import get_settings
+from amby_api.plugins.local import PACKAGE
+from amby_api.services import durable_events, plugin_runtime
+from amby_db.engine import get_database
+from amby_db.models.plugin_data import PluginData
 
 ADMIN = {"username": "admin", "password": "s3cret-pass"}
 
@@ -30,8 +30,8 @@ from enum import Enum
 
 from pydantic import BaseModel, Field, SecretStr
 
-from movieclaw_api.plugins.keys import PLUGIN_DATA
-from movieclaw_sdk import plugin
+from amby_api.plugins.keys import PLUGIN_DATA
+from amby_sdk import plugin
 
 
 class Mode(str, Enum):
@@ -67,7 +67,7 @@ async def apply(ctx) -> None:
 NESTED = """
 from pydantic import BaseModel, Field
 
-from movieclaw_sdk import plugin
+from amby_sdk import plugin
 
 
 class Rules(BaseModel):
@@ -86,14 +86,14 @@ async def apply(ctx) -> None:
 
 @pytest.fixture(params=["inline", "process"])
 def client(request, tmp_path, monkeypatch):
-    from movieclaw_api.services.auth import reset_auth_state
-    from movieclaw_api.settings import reset_setting_store
-    from movieclaw_db.crypto import reset_secret_box
+    from amby_api.services.auth import reset_auth_state
+    from amby_api.settings import reset_setting_store
+    from amby_db.crypto import reset_secret_box
 
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'ps.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     reset_setting_store()
@@ -124,7 +124,7 @@ def client(request, tmp_path, monkeypatch):
         ),
         encoding="utf-8",
     )
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     with TestClient(create_app(), headers={"Accept-Language": "zh-Hans"}) as test_client:
         assert test_client.post("/api/v1/auth/bootstrap", json=ADMIN).status_code == 200
@@ -262,8 +262,8 @@ def test_localized_schema_preserves_cached_source_validation_and_secrets(client)
         response.json()["message"]
         == "Invalid settings: Sync interval (seconds): Must be at least 5"
     )
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.i18n.stored import render_value
+    from amby_api.i18n import use_locale
+    from amby_api.i18n.stored import render_value
 
     with use_locale("zh-Hans"):
         assert render_value(response.json()["params"]["detail"]) == "同步间隔（秒）：不能小于 5"

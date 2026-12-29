@@ -51,7 +51,7 @@ interface SavedServerDTO {
  * 与 iOS 逐条对应，**不碰存储**，便于以后补单测。
  */
 export class SavedServers {
-  private static readonly storeName: string = 'movieclaw_servers';
+  private static readonly storeName: string = 'amby_servers';
   private static readonly key: string = 'savedServers';
   private static store: preferences.Preferences | null = null;
   /**

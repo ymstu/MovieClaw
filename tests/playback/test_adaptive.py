@@ -9,14 +9,14 @@ from dataclasses import replace
 
 import pytest
 
-from movieclaw_api.i18n.stored import render_value
-from movieclaw_api.services.playback.adaptive import (
+from amby_api.i18n.stored import render_value
+from amby_api.services.playback.adaptive import (
     MIN_CAP_BPS,
     adapt_to_downlink,
     quantize_cap,
 )
-from movieclaw_api.services.playback.ffmpeg_args import build_hls_command, maxrate_for_video
-from movieclaw_playback.decide import (
+from amby_api.services.playback.ffmpeg_args import build_hls_command, maxrate_for_video
+from amby_playback.decide import (
     AudioPlan,
     ConsentRequired,
     PlaybackPlan,

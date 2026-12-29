@@ -5,7 +5,7 @@ import { AppModel } from '../common/AppModel';
 import { NavStacks } from '../common/ShareLinks';
 import { RemoteImage } from '../common/RemoteImage';
 import { ImageUrls, ImageVariant } from '../common/ImageUrls';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { ApiError } from '../api/ApiClient';
 import { LibraryGalleryGroupView, LibraryGalleryImageView, PlaybackMarksView } from '../api/Models';
 import { PlayerParams } from '../player/PlayerParams';
@@ -599,7 +599,7 @@ export struct GalleryWall {
     this.favorites = new Map<number, boolean>(this.favorites)
       .set(group.media_item_id, next);
     this.refreshSectionsOfGroup(tile.groupIndex);
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       return;
     }

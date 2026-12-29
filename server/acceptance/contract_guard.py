@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Frozen OpenAPI contract guard for the MovieClaw Go rewrite (stdlib only).
+"""Frozen OpenAPI contract guard for the Amby Go rewrite (stdlib only).
 
 Checks the mechanical rules from the Python baseline tests plus the M0
 removed-feature delta:

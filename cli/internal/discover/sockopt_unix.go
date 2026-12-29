@@ -12,7 +12,7 @@ import (
 //
 // 这个选项是必需的：内核默认拒绝往广播地址发包，不设它 WriteToUDP 会直接
 // 报 permission denied，而不是静默无应答——那种失败会被误当成「局域网里
-// 没有 movieclaw」。
+// 没有 amby」。
 func listen() (*net.UDPConn, error) {
 	config := net.ListenConfig{Control: func(_, _ string, c syscall.RawConn) error {
 		var opErr error

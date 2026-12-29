@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.subtitle_gen import pgs, source, tasks
-from movieclaw_db.models import LibraryFile
+from amby_api.exceptions import BadRequestException
+from amby_api.services.subtitle_gen import pgs, source, tasks
+from amby_db.models import LibraryFile
 
 
 def _file(path: Path) -> LibraryFile:
@@ -87,7 +87,7 @@ def test_capability_reports_missing_seconv(monkeypatch) -> None:
 
     assert not result.available
     assert "未找到 Subtitle Edit seconv" in result.message
-    assert any("MOVIECLAW_SECONV_PATH" in item for item in result.suggestions)
+    assert any("AMBY_SECONV_PATH" in item for item in result.suggestions)
 
 
 def test_capability_selects_tesseract_language(monkeypatch) -> None:
@@ -132,7 +132,7 @@ def test_capability_maps_bundled_tesseract_languages(
     language: str,
     traineddata: str,
 ) -> None:
-    monkeypatch.setenv("MOVIECLAW_PGS_OCR_ENGINE", "tesseract")
+    monkeypatch.setenv("AMBY_PGS_OCR_ENGINE", "tesseract")
     monkeypatch.setattr(pgs.sys, "platform", "linux")
     monkeypatch.setattr(pgs.platform, "machine", lambda: "x86_64")
     monkeypatch.setattr(
@@ -292,8 +292,8 @@ async def test_pgs_reuses_shared_extraction_and_caches_ocr_atomically(
 ) -> None:
     """.sup 走与播放器共用的整文件抽取（不再单独把整片再读一遍），OCR 结果
     原子落缓存，临时目录不留残片，第二次直接命中缓存。"""
-    from movieclaw_api.services import media_extract
-    from movieclaw_api.services.subtitle_gen import process
+    from amby_api.services import media_extract
+    from amby_api.services.subtitle_gen import process
 
     monkeypatch.chdir(tmp_path)
     video = tmp_path / "Movie.mkv"
@@ -333,7 +333,7 @@ async def test_pgs_reuses_shared_extraction_and_caches_ocr_atomically(
 
 
 async def test_pgs_extraction_failure_carries_the_reason(tmp_path: Path, monkeypatch) -> None:
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     row = _file(tmp_path / "Movie.mkv")
 
@@ -410,7 +410,7 @@ def test_unavailable_preview_keeps_diagnostics_out_of_primary_message() -> None:
 
 
 def test_preview_view_exposes_language_confirmation_options() -> None:
-    from movieclaw_api.api.routes.subtitle_gen import _preview_view
+    from amby_api.api.routes.subtitle_gen import _preview_view
 
     row = _file(Path("/media/Movie.mkv"))
     ranked = source.rank_candidates(row, original_language="eng", target_language="chs")
@@ -472,7 +472,7 @@ async def test_generation_preflight_requires_explicit_pgs_confirmation(monkeypat
     async def configured_router(_session):  # noqa: ANN001
         return object()
 
-    from movieclaw_api.services import llm_config
+    from amby_api.services import llm_config
 
     monkeypatch.setattr(llm_config, "acquire_llm_router", configured_router)
 
@@ -613,7 +613,7 @@ async def test_preview_of_ambiguous_pgs_spawns_no_probe(tmp_path: Path, monkeypa
         return row
 
     async def fake_context(_session, _row):  # noqa: ANN001
-        from movieclaw_api.services.subtitle_gen import translate
+        from amby_api.services.subtitle_gen import translate
 
         return translate.FilmContext(title="Movie", year=None, genres=[], overview=None), "zh"
 
@@ -658,7 +658,7 @@ async def test_bilingual_pgs_ocr_uses_confirmed_ocr_language_and_preserves_sourc
     import contextlib
     import json
 
-    from movieclaw_api.services.subtitle_gen import extract, sync, translate
+    from amby_api.services.subtitle_gen import extract, sync, translate
 
     video = tmp_path / "Movie.mkv"
     video.write_bytes(b"video")

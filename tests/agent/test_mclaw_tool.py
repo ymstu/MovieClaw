@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_agent.tools.bash import make_bash_tool
-from movieclaw_agent.tools.mclaw import DESCRIPTION, make_mclaw_tool
+from amby_agent.tools.bash import make_bash_tool
+from amby_agent.tools.mclaw import DESCRIPTION, make_mclaw_tool
 
 
 def _tool(tmp_path: Path, env: dict[str, str] | None = None):
@@ -89,7 +89,7 @@ def test_exit_code_annotation_teaches_next_step(tmp_path: Path) -> None:
 def test_network_failure_annotated_as_exit_4(tmp_path: Path) -> None:
     tool = _tool(
         tmp_path,
-        {"MOVIECLAW_SERVER": "http://127.0.0.1:9", "MOVIECLAW_CONFIG_DIR": str(tmp_path)},
+        {"AMBY_SERVER": "http://127.0.0.1:9", "AMBY_CONFIG_DIR": str(tmp_path)},
     )
     result = asyncio.run(tool.handler({"args": "subscriptions list --timeout 3"}))
     assert "[退出码 4" in result and "无法连接" in result
@@ -98,10 +98,10 @@ def test_network_failure_annotated_as_exit_4(tmp_path: Path) -> None:
 def test_token_only_reaches_mclaw_tool_not_bash(tmp_path: Path) -> None:
     """令牌隔离：mclaw 工具子进程拿得到注入环境，bash 工具拿不到。"""
     bash = make_bash_tool(tmp_path)  # 装配层不再向 bash 注入 cli env
-    result = asyncio.run(bash.handler({"command": "echo token=[$MOVIECLAW_TOKEN]"}))
+    result = asyncio.run(bash.handler({"command": "echo token=[$AMBY_TOKEN]"}))
     assert "token=[]" in result
 
-    mclaw = _tool(tmp_path, {"MOVIECLAW_TOKEN": "tok-1", "MOVIECLAW_SERVER": "http://127.0.0.1:9"})
+    mclaw = _tool(tmp_path, {"AMBY_TOKEN": "tok-1", "AMBY_SERVER": "http://127.0.0.1:9"})
     # 工具子进程确实带上了环境：借 --debug 的脱敏通道无从验证，这里用
     # 网络失败路径证明 SERVER 环境生效（地址来自注入值）
     result = asyncio.run(mclaw.handler({"args": "subscriptions list --timeout 3"}))

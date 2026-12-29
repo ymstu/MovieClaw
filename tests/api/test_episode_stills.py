@@ -16,14 +16,14 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library import thumbs
-from movieclaw_api.services.library.items import build_season_episodes
-from movieclaw_api.services.media_scrape import assets_root, download_item_assets
-from movieclaw_api.services.scrape_config import reset_scrape_config
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.services.library import thumbs
+from amby_api.services.library.items import build_season_episodes
+from amby_api.services.media_scrape import assets_root, download_item_assets
+from amby_api.services.scrape_config import reset_scrape_config
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -31,7 +31,7 @@ from movieclaw_db.models import (
     MediaItem,
     MediaMetadata,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture
@@ -163,7 +163,7 @@ async def test_grabs_frame_only_for_episodes_without_tmdb_still(db, tmp_path, mo
         async def fetch(self, url: str, *, accept: str | None = None):
             return b"tmdb-still", "image/jpeg"
 
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: _Proxy())
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: _Proxy())
     await download_item_assets(item_id)
     assert (item_dir / "s01e02.jpg").read_bytes() == b"tmdb-still"
     sources = json.loads((item_dir / "sources.json").read_text(encoding="utf-8"))
@@ -211,7 +211,7 @@ async def test_grab_skips_sidecar_disc_and_disabled_library(db, tmp_path, monkey
 async def test_select_artwork_touches_only_the_picked_image(db, tmp_path, monkeypatch) -> None:
     """选图只同步选中的那一张：不连带 force 重下分集剧照、不重新抓帧、不重写
     分集 thumb 镜像——长剧动辄几百集，同步的选图接口会被拖到几十秒以上。"""
-    from movieclaw_api.services.media_scrape import mirror_media_dir_assets, select_artwork
+    from amby_api.services.media_scrape import mirror_media_dir_assets, select_artwork
 
     grab = _FakeGrab()
     monkeypatch.setattr(thumbs, "build_episode_still", grab)
@@ -222,7 +222,7 @@ async def test_select_artwork_touches_only_the_picked_image(db, tmp_path, monkey
             fetched.append(url)
             return url.encode(), "image/jpeg"
 
-    monkeypatch.setattr("movieclaw_api.services.image_proxy.get_image_proxy", lambda: _Proxy())
+    monkeypatch.setattr("amby_api.services.image_proxy.get_image_proxy", lambda: _Proxy())
     async with db.session() as session:
         _library, item, files = await _seed_show(session, tmp_path / "tv")
         item.poster_path = "/auto.jpg"

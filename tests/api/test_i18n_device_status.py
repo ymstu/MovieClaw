@@ -20,9 +20,9 @@ client = cloud.client
     ],
 )
 def test_status_translation_does_not_change_device_or_status(fields, status):
-    from movieclaw_api.i18n import current_locale
-    from movieclaw_api.services.push.me import device_status
-    from movieclaw_db.models import LoginDevice
+    from amby_api.i18n import current_locale
+    from amby_api.services.push.me import device_status
+    from amby_db.models import LoginDevice
 
     device = LoginDevice(kind="ios", name="原始设备名", member_id=0, token_hash="fixture", **fields)
     before = device.model_dump()

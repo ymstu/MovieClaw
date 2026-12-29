@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from movieclaw_api.services.library.scan import _refresh_known_row
-from movieclaw_api.services.library.subtitles import (
+from amby_api.services.library.scan import _refresh_known_row
+from amby_api.services.library.subtitles import (
     discover_external_subtitles,
     match_subtitle_filename,
     parse_subtitle_tokens,
 )
-from movieclaw_db.models import LibraryFile
+from amby_db.models import LibraryFile
 
 # ---------------------------------------------------------------------------
 # 前缀匹配（§2.1）
@@ -233,7 +233,7 @@ async def test_refresh_reprobes_only_when_media_changed(
     calls: list[Path] = []
 
     def fake_probe(path):  # noqa: ANN001
-        from movieclaw_api.services.media_probe import MediaSpec
+        from amby_api.services.media_probe import MediaSpec
 
         calls.append(Path(path))
         return MediaSpec(
@@ -247,7 +247,7 @@ async def test_refresh_reprobes_only_when_media_changed(
             subtitle_streams=[{"codec": "ass", "language": "chi"}],
         )
 
-    import movieclaw_api.services.library.scan as scan_mod
+    import amby_api.services.library.scan as scan_mod
 
     monkeypatch.setattr(scan_mod, "probe_media", fake_probe)
 
@@ -281,7 +281,7 @@ async def test_refresh_probe_failure_keeps_freshness_key(
     row.external_subtitles = []
     old_mtime = row.file_mtime_ns
 
-    import movieclaw_api.services.library.scan as scan_mod
+    import amby_api.services.library.scan as scan_mod
 
     monkeypatch.setattr(scan_mod, "probe_media", lambda _p: None)
     video.write_bytes(b"half-written-replacement!")

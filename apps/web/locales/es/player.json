@@ -302,6 +302,6 @@
     "cancel": "Cancelar preparación",
     "cancelled": "Preparación en la nube cancelada",
     "failed": "Error al preparar el recurso en la nube",
-    "adminRequired": "Este recurso en la nube aún no está listo. Pide a un administrador que lo reproduzca una vez en MovieClaw primero."
+    "adminRequired": "Este recurso en la nube aún no está listo. Pide a un administrador que lo reproduzca una vez en Amby primero."
   }
 }

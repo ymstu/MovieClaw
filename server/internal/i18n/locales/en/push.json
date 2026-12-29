@@ -2,7 +2,7 @@
   "relay": {
     "scheme": "Relay address must start with http:// or https://",
     "query": "Relay address must not contain a query (?) or fragment (#)",
-    "invalidInfo": "This is not a MovieClaw push relay (/v1/info has an invalid format)",
+    "invalidInfo": "This is not a Amby push relay (/v1/info has an invalid format)",
     "network": "Relay: {reason}",
     "response": "Relay returned {reason}",
     "notJson": "Relay response is not JSON",

@@ -17,8 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from movieclaw_api.services.playback import trickplay
-from movieclaw_db.models import FileSource, FileState, LibraryFile
+from amby_api.services.playback import trickplay
+from amby_db.models import FileSource, FileState, LibraryFile
 
 
 def make_file(path: Path, *, duration: int | None = 120, file_id: int = 1) -> LibraryFile:
@@ -264,7 +264,7 @@ def test_generate_command_is_readrate_limited(tmp_path, monkeypatch):
     容器，跟首片转码抢盘。这里锁死 -readrate 必须在命令里且在 -i 之前。"""
     import subprocess as sp
 
-    from movieclaw_db.models import FileSource, FileState, LibraryFile
+    from amby_db.models import FileSource, FileState, LibraryFile
 
     video = tmp_path / "m.mkv"
     video.write_bytes(b"x")

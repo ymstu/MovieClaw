@@ -57,7 +57,7 @@
 | 跟随系统 | follow system | Wie System | seguir al sistema | 原生端与桌面端 |
 | 工作台 | dashboard | Dashboard | panel | |
 
-不译：MovieClaw、TMDB、IMDb、Douban、qBittorrent、Transmission、Jellyfin、BDMV、HDR、Dolby Vision。
+不译：Amby、TMDB、IMDb、Douban、qBittorrent、Transmission、Jellyfin、BDMV、HDR、Dolby Vision。
 语言选项始终使用自称：`简体中文`、`English`、`Deutsch`、`Español`，不使用国旗。
 
 「关闭」作关闭窗口的动作时使用 Close / Schließen / Cerrar；字幕菜单或功能开关中的关闭状态使用 Off / Aus / Desactivado（`player.subtitles.off`）；关闭某项功能的操作确认按钮使用 Turn off / Ausschalten / Desactivar。

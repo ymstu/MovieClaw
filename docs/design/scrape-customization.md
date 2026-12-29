@@ -1,12 +1,12 @@
 # 刮削与整理个性化：配置菜单设计
 
-> 状态：草案（待评审）。本文把 media_scrape / movieclaw_media.library /
+> 状态：草案（待评审）。本文把 media_scrape / amby_media.library /
 > library.organize 里写死的选图、语言、命名细节开放为面向收藏玩家的
 > 配置菜单，并划清"开放什么、不开放什么"的边界。
 
 ## 0. 定位与目标
 
-现状（见 `media_scrape.py`、`movieclaw_media/library.py`、
+现状（见 `media_scrape.py`、`amby_media/library.py`、
 `library/organize.py`）：刮削与整理走"一套固定最佳实践"，可配置面只有
 TMDB 环境变量（语言/地区/图片档位）、库级 `write_media_assets` 开关和
 条目级手动选图锁。选图策略、命名模板、分级优先级全部写死。
@@ -59,7 +59,7 @@ TMDB 环境变量（语言/地区/图片档位）、库级 `write_media_assets` 
 
 `TMDB_REGION`（地区）**不进本分区、也不进设置页**（用户决策
 2026-08-27）：它只消费于发现页的「正在热映/即将上映」两行与电影筛选
-（`movieclaw_media/service.py` 的 `region` 参数），是"发现页的院线视角
+（`amby_media/service.py` 的 `region` 参数），是"发现页的院线视角
 站在哪个国家"，与刮削无关。它**就地放在发现页底部**，形态照 Google 的地区切换：
 页脚一行浅色小字「院线地区：中国大陆」，地区名可点击，弹出紧凑的
 地区菜单（当前项打 ✓），选择即自动保存、无保存按钮，改完同屏立刻
@@ -227,8 +227,8 @@ strm 回流链路（docs/design/strm-workflow.md）直接断裂。
 | 读取器 `get_scrape_config()`（全局+库级合并，带缓存） | 同上 |
 | 命名渲染器（模板解析/校验/渲染/示例预览） | `services/library/naming.py` 新文件 |
 | 四处命名接入改造 | `library/config.py`（derive_entry_dir）、`layout.py`（entry_base_name）、`ingest.py`、`organize.py` |
-| 选图策略接入偏好参数 | `movieclaw_media/library.py`（pick_poster/pick_backdrop/list_image_candidates 加参数，保持纯函数） |
-| 语言优先级/分级接入（translations 本地回落 + 季级重拉闸，替代 `_fetch_english_text`） | `movieclaw_media/library.py`、`media_scrape.py` |
+| 选图策略接入偏好参数 | `amby_media/library.py`（pick_poster/pick_backdrop/list_image_candidates 加参数，保持纯函数） |
+| 语言优先级/分级接入（translations 本地回落 + 季级重拉闸，替代 `_fetch_english_text`） | `amby_media/library.py`、`media_scrape.py` |
 | `library.scrape_overrides` 列 | alembic 迁移一次 |
 | 设置 API + 前端分区 | `api/routes/settings*`、`apps/web` |
 

@@ -1,8 +1,8 @@
 ## iPhone and iPad 0.10.0: Subscriptions that remember, addresses that follow you
 
-Smart subscriptions now ask once whether you understand a language and remember how you like your quality. The app also picks your server's home or outside address on its own. Both need MovieClaw Server 0.42.0, released shortly after this app.
+Smart subscriptions now ask once whether you understand a language and remember how you like your quality. The app also picks your server's home or outside address on its own. Both need Amby Server 0.42.0, released shortly after this app.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.9.2. Smart selection and switching addresses need Server 0.42.0; on an older server the subscribe sheet uses **Rules (规则模式)**. Install from TestFlight, or sideload the unsigned IPA from https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.10.0.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.9.2. Smart selection and switching addresses need Server 0.42.0; on an older server the subscribe sheet uses **Rules (规则模式)**. Install from TestFlight, or sideload the unsigned IPA from https://github.com/amby/Amby/releases/tag/ios-v0.10.0.
 
 ### Highlights
 
@@ -27,7 +27,7 @@ The app used only the address you signed in with: sign in with your domain and e
 - A download to the device that is interrupted when the address changes starts that file over.
 - On older servers the app keeps using the address you signed in with, as before.
 
-Full changes: [ios-v0.9.2 → ios-v0.10.0](https://github.com/movieclaw/MovieClaw/compare/ios-v0.9.2...ios-v0.10.0).
+Full changes: [ios-v0.9.2 → ios-v0.10.0](https://github.com/amby/Amby/compare/ios-v0.9.2...ios-v0.10.0).
 
 ---
 
@@ -35,9 +35,9 @@ Full changes: [ios-v0.9.2 → ios-v0.10.0](https://github.com/movieclaw/MovieCla
 
 ## iPhone 与 iPad 0.10.0：订阅记得你，地址跟着你
 
-智能订阅现在遇到一种语言只问一次看不看得懂，也会记住你的画质习惯。App 还会自己在服务器的家里地址和外网地址之间挑。两项都需要 MovieClaw 服务器 0.42.0，它会在这个 App 之后不久发布。
+智能订阅现在遇到一种语言只问一次看不看得懂，也会记住你的画质习惯。App 还会自己在服务器的家里地址和外网地址之间挑。两项都需要 Amby 服务器 0.42.0，它会在这个 App 之后不久发布。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.9.2 相同。智能选择和自动换地址需要服务器 0.42.0；服务器较旧时，订阅弹层改用「规则模式」。从 TestFlight 安装，或从 https://github.com/movieclaw/MovieClaw/releases/tag/ios-v0.10.0 下载未签名 IPA 侧载。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.9.2 相同。智能选择和自动换地址需要服务器 0.42.0；服务器较旧时，订阅弹层改用「规则模式」。从 TestFlight 安装，或从 https://github.com/amby/Amby/releases/tag/ios-v0.10.0 下载未签名 IPA 侧载。
 
 ### 本版亮点
 
@@ -62,4 +62,4 @@ Full changes: [ios-v0.9.2 → ios-v0.10.0](https://github.com/movieclaw/MovieCla
 - 下载到本机的视频如果因为换地址中断，这个文件会从头重下。
 - 服务器较旧时，App 照旧只用登录时的地址。
 
-完整改动：[ios-v0.9.2 → ios-v0.10.0](https://github.com/movieclaw/MovieClaw/compare/ios-v0.9.2...ios-v0.10.0)。
+完整改动：[ios-v0.9.2 → ios-v0.10.0](https://github.com/amby/Amby/compare/ios-v0.9.2...ios-v0.10.0)。

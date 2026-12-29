@@ -10,16 +10,16 @@ from datetime import datetime
 
 import pytest_asyncio
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.library.items import (
+from amby_api.core.config import get_settings
+from amby_api.services.library.items import (
     EpisodeInfo,
     build_season_episodes,
     episode_view,
     season_resume_episode,
 )
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     FileSource,
     FileState,
     LibraryFile,
@@ -27,7 +27,7 @@ from movieclaw_db.models import (
     MediaItem,
     PlaybackState,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 @pytest_asyncio.fixture

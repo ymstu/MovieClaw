@@ -9,15 +9,15 @@ import pytest
 import pytest_asyncio
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.stored import stored_message
-from movieclaw_api.services.subscription.manual_grab import grab_manual
-from movieclaw_api.services.subscription.upgrade import verify_upgrades
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import (
+from amby_api.core.config import get_settings
+from amby_api.exceptions import BadRequestException
+from amby_api.i18n import use_locale
+from amby_api.i18n.stored import stored_message
+from amby_api.services.subscription.manual_grab import grab_manual
+from amby_api.services.subscription.upgrade import verify_upgrades
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import (
     ActivityType,
     DownloadAttemptStatus,
     FileSource,
@@ -31,7 +31,7 @@ from movieclaw_db.models import (
     WantedStatus,
     utcnow,
 )
-from movieclaw_db.repositories.library_repo import LibraryRepository
+from amby_db.repositories.library_repo import LibraryRepository
 
 
 def _write_seeded(path, data: bytes) -> None:
@@ -303,8 +303,8 @@ async def test_manual_verify_confirms_when_provably_better(db, tmp_path):
 def test_wanted_upgrades_marks_indeterminate_units():
     """常驻感知（§13.8）：{} 哨兵不再隐形（版本未识别），部分快照标
     indeterminate；可判定单元不受影响。"""
-    from movieclaw_api.schemas.subscription import _wanted_upgrades
-    from movieclaw_matcher import RuleSetSpec
+    from amby_api.schemas.subscription import _wanted_upgrades
+    from amby_matcher import RuleSetSpec
 
     def _row(episode, quality):
         return WantedItem(
@@ -540,7 +540,7 @@ async def test_manual_grab_mixed_season_pack_reports_only_upgraded_subset(db, tm
 @pytest.mark.asyncio
 async def test_manual_grab_smart_subscription_same_tier_not_misreported(db, tmp_path):
     """智能订阅（allow_upgrade=True）手动选种同档候选同样不误报「发现更高版本」。"""
-    from movieclaw_matcher.smart import SmartPolicy
+    from amby_matcher.smart import SmartPolicy
 
     _library, _item_id, sub_id, _wid, _root, _old = await _seed(db, tmp_path, quality=_WEBDL_4K)
     async with db.session() as session:
@@ -586,13 +586,13 @@ async def test_manual_grab_same_tier_http_e2e(db, tmp_path, monkeypatch):
     分别以 zh-Hans 与 en 校验呈现给用户的真实时间线文案。"""
     from httpx import ASGITransport, AsyncClient
 
-    from movieclaw_api.api.deps import (
+    from amby_api.api.deps import (
         require_direct_download_capability,
         require_login,
         require_subscribe_capability,
     )
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     get_settings.cache_clear()

@@ -2,7 +2,7 @@
 
 Poster walls now name the poster you're on, and a library can jump by letter, year or rating and filter by genre, decade and quality, the same as on Apple TV. With Server 0.42.0, long MP4 films with TrueHD sound, which could close the app, are now repackaged.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.5.0. The MP4 fix needs Server 0.42.0, released right after this app (no Docker image update needed). The app offers this update itself, or download it from https://movieclaw.io/download/androidtv.apk.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.5.0. The MP4 fix needs Server 0.42.0, released right after this app (no Docker image update needed). The app offers this update itself, or download it from https://amby.io/download/androidtv.apk.
 
 ### Highlights
 
@@ -31,7 +31,7 @@ The sort button only offered four sorts and unwatched-only. It is now **Sort & f
 
 - With Server 0.42.0: a long MP4 with TrueHD sound, such as some 4K Dolby Vision MP4s, could close the whole app about ten seconds into playback, every time. The server now repackages these files for the app instead of sending the original; the picture isn't re-encoded. MKV files were never affected.
 
-Full changes: [androidtv-v0.5.0 → androidtv-v0.6.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.5.0...androidtv-v0.6.0).
+Full changes: [androidtv-v0.5.0 → androidtv-v0.6.0](https://github.com/amby/Amby/compare/androidtv-v0.5.0...androidtv-v0.6.0).
 
 ---
 
@@ -41,7 +41,7 @@ Full changes: [androidtv-v0.5.0 → androidtv-v0.6.0](https://github.com/moviecl
 
 海报墙会写出你停在哪一部，媒体库能按字母、年份或评分跳转，也能按类型、年代、画质筛选，和 Apple TV 一样。搭配服务器 0.42.0，可能让 App 闪退的带 TrueHD 音轨长 MP4 会改为换封装播放。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.5.0 相同。MP4 的修复需要服务器 0.42.0，它紧随这个 App 发布（不用更新 Docker 镜像）。App 会自己提示这次更新，也可以从 https://movieclaw.io/download/androidtv.apk 下载。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.5.0 相同。MP4 的修复需要服务器 0.42.0，它紧随这个 App 发布（不用更新 Docker 镜像）。App 会自己提示这次更新，也可以从 https://amby.io/download/androidtv.apk 下载。
 
 ### 本版亮点
 
@@ -70,4 +70,4 @@ Full changes: [androidtv-v0.5.0 → androidtv-v0.6.0](https://github.com/moviecl
 
 - 搭配服务器 0.42.0：带 TrueHD 音轨的长 MP4（如部分 4K 杜比视界 MP4）开始播放十来秒后整个 App 闪退、每次都一样的问题，现在服务器会给 App 换封装播放，不再直接给原文件，画面不转码。MKV 一直不受影响。
 
-完整改动：[androidtv-v0.5.0 → androidtv-v0.6.0](https://github.com/movieclaw/MovieClaw/compare/androidtv-v0.5.0...androidtv-v0.6.0)。
+完整改动：[androidtv-v0.5.0 → androidtv-v0.6.0](https://github.com/amby/Amby/compare/androidtv-v0.5.0...androidtv-v0.6.0)。

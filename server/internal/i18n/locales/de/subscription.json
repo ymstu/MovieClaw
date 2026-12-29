@@ -185,7 +185,7 @@
     "trialRemoveFailed": "{reason}; Entfernen der fehlgeschlagenen Probeaufgabe fehlgeschlagen: {error}",
     "outOfScopeOldUntouched": "Die verknüpften Einheiten liegen nicht mehr im Abo-Umfang; die alte Aufgabe im Downloader blieb unverändert",
     "outOfScopeReplacementStopped": "Die verknüpften Einheiten liegen nicht mehr im Abo-Umfang; die Ersatzquelle wird nicht weiter beobachtet",
-    "oldPreexisting": "Die alte Aufgabe existierte bereits vor der Übergabe durch MovieClaw; die Benutzeraufgabe bleibt erhalten",
+    "oldPreexisting": "Die alte Aufgabe existierte bereits vor der Übergabe durch Amby; die Benutzeraufgabe bleibt erhalten",
     "oldHitAndRun": "Die alte Aufgabe unterliegt womöglich H&R oder ihr Status ist unbekannt; sie wurde nicht automatisch gelöscht",
     "oldNoDownloader": "Der Downloader der alten Aufgabe konnte nicht bestätigt werden; sie wurde nicht automatisch gelöscht",
     "oldDownloaderGone": "Der alte Downloader existiert nicht mehr; die Aufgabe kann nicht automatisch gelöscht werden",

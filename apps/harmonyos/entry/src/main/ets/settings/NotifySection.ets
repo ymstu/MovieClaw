@@ -6,7 +6,7 @@ import { AppFooter } from '../common/AppFooter';
 import { AppModel } from '../common/AppModel';
 import { GlassButtonModifier, GlassTone } from '../common/GlassControls';
 import { SettingsSwitchRow } from '../common/SettingsControls';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { NotifyPrefs } from '../notify/NotifyPrefs';
 import { NotifyCenter, NotifyPollResult } from '../notify/NotifyCenter';
 
@@ -67,7 +67,7 @@ export struct NotifySection {
         this.granted = false;
         this.getUIContext().showAlertDialog({
           title: '还收不到通知',
-          message: '系统通知没有授权。请到 系统设置 → 通知 → MovieClaw 打开「允许通知」，再回来打开这个开关。',
+          message: '系统通知没有授权。请到 系统设置 → 通知 → Amby 打开「允许通知」，再回来打开这个开关。',
           primaryButton: {
             value: '知道了',
             action: (): void => {
@@ -108,7 +108,7 @@ export struct NotifySection {
     if (this.busy) {
       return;
     }
-    const api: MovieClawApi | null = AppModel.shared.api;
+    const api: AmbyApi | null = AppModel.shared.api;
     if (api === null) {
       if (!silent) {
         this.toast('还没有可用的登录会话');
@@ -209,7 +209,7 @@ export struct NotifySection {
       Text(this.granted
         ? '通过本 App 的通知会出现在通知中心和锁屏上，点按直达对应内容。'
         : '系统层的通知开关还关着，发了也收不到。打开下面的开关会先弹授权，'
-        + '拒绝过的话请到 系统设置 → 通知 → MovieClaw 里开启。')
+        + '拒绝过的话请到 系统设置 → 通知 → Amby 里开启。')
         .fontSize(12)
         .fontColor(Theme.textFaint)
         .width('100%')

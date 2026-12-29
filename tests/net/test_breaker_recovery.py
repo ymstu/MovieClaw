@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from movieclaw_net import (
+from amby_net import (
     CircuitOpenError,
     EgressConfig,
     apply_egress_config,
@@ -18,7 +18,7 @@ from movieclaw_net import (
     get_breaker,
     reset_all_breakers,
 )
-from movieclaw_net.egress import current_epoch
+from amby_net.egress import current_epoch
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +34,7 @@ def _clean_state():
 def clock(monkeypatch):
     clock = SimpleNamespace(now=100.0)
     # 只替换熔断器的时钟，不冻结 asyncio 的超时/调度时钟。
-    monkeypatch.setattr("movieclaw_net.breaker.time", SimpleNamespace(monotonic=lambda: clock.now))
+    monkeypatch.setattr("amby_net.breaker.time", SimpleNamespace(monotonic=lambda: clock.now))
     return clock
 
 
@@ -304,9 +304,9 @@ async def test_replaced_probe_cannot_release_current_probe(clock, outcome):
 @pytest.mark.parametrize("outcome", ["cancel", "protocol"])
 async def test_llm_recovers_through_real_http_after_aborted_probe(clock, outcome):
     """真实 SDK → httpx → 出口 → 本地 HTTP；不访问供应商、不人工 reset。"""
-    from movieclaw_llm import ChatMessage, ChatRequest, LlmConnectError, LlmProviderConfig
-    from movieclaw_llm.protocols.openai_chat import OpenAIChatProtocol
-    from movieclaw_llm.providers import get_preset
+    from amby_llm import ChatMessage, ChatRequest, LlmConnectError, LlmProviderConfig
+    from amby_llm.protocols.openai_chat import OpenAIChatProtocol
+    from amby_llm.providers import get_preset
 
     entered = asyncio.Event()
     phase = "probe"

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""把 MovieClaw iOS 端生成的 API 层（Swift）转译成 ArkTS。
+"""把 Amby iOS 端生成的 API 层（Swift）转译成 ArkTS。
 
-源文件（由 MovieClaw 服务端 OpenAPI spec 生成，是 MovieClaw API 的权威参照）：
-  - MovieClaw/apps/apple/MovieClaw/Core/API/Generated/Models.swift    → api/Models.ets
-  - MovieClaw/apps/apple/MovieClaw/Core/API/Generated/Endpoints.swift → api/Endpoints.ets
+源文件（由 Amby 服务端 OpenAPI spec 生成，是 Amby API 的权威参照）：
+  - Amby/apps/apple/Amby/Core/API/Generated/Models.swift    → api/Models.ets
+  - Amby/apps/apple/Amby/Core/API/Generated/Endpoints.swift → api/Endpoints.ets
 
 转译规则与 iOS 端逐字对齐：
   - 模型字段名用 wire 名（CodingKeys 里的 snake_case），不做 camelCase 映射，
@@ -132,8 +132,8 @@ def parse_models(src):
 
 def gen_models_ets(items):
     out = []
-    out.append('// 由 tools/gen_api_arkts.py 从 MovieClaw iOS 端 Models.swift 自动转译，勿手改。')
-    out.append('// 源文件：MovieClaw/apps/apple/MovieClaw/Core/API/Generated/Models.swift')
+    out.append('// 由 tools/gen_api_arkts.py 从 Amby iOS 端 Models.swift 自动转译，勿手改。')
+    out.append('// 源文件：Amby/apps/apple/Amby/Core/API/Generated/Models.swift')
     out.append('// 字段名与服务器 JSON 逐字一致（snake_case），JSON.parse 后一次 as 即可用。')
     out.append("import { JsonValue } from './JsonValue';")
     out.append('')
@@ -273,9 +273,9 @@ def collect_referenced_types(endpoints):
 def gen_endpoints_ets(endpoints, model_names):
     out = []
     out.append(
-        '// 由 tools/gen_api_arkts.py 从 MovieClaw iOS 端 Endpoints.swift 自动转译，勿手改。'
+        '// 由 tools/gen_api_arkts.py 从 Amby iOS 端 Endpoints.swift 自动转译，勿手改。'
     )
-    out.append('// 源文件：MovieClaw/apps/apple/MovieClaw/Core/API/Generated/Endpoints.swift')
+    out.append('// 源文件：Amby/apps/apple/Amby/Core/API/Generated/Endpoints.swift')
     out.append('// 方法名、路径、查询参数与 iOS 端逐字一致；路径相对 /api/v1。')
     out.append('import { ApiClient, ApiQuery, QueryPair } from \'./ApiClient\';')
     out.append('import { JsonValue } from \'./JsonValue\';')
@@ -288,8 +288,8 @@ def gen_endpoints_ets(endpoints, model_names):
         out.append(f'  {r},')
     out.append("} from './Models';")
     out.append('')
-    out.append('/// MovieClaw 全量业务接口（对应 iOS 端 `extension APIClient` 的生成方法）。')
-    out.append('export class MovieClawApi {')
+    out.append('/// Amby 全量业务接口（对应 iOS 端 `extension APIClient` 的生成方法）。')
+    out.append('export class AmbyApi {')
     out.append('  private client: ApiClient;')
     out.append('')
     out.append('  constructor(client: ApiClient) {')

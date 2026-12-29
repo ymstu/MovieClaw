@@ -3,7 +3,7 @@
 订阅首页改成流媒体式沉浸 Hero 后，片名用 TMDB 的透明底片名字标（Logo）
 代替纯文字。Logo 与海报、背景图同在一次详情请求的 images 里，建档与定时
 刷新顺手挑出来落库，不增加 TMDB 请求（挑选规则见
-``movieclaw_media.library.pick_logo``）。
+``amby_media.library.pick_logo``）。
 
 三态：NULL=还没从 TMDB 取过；空串=取过但该片没有可用 Logo。
 

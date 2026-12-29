@@ -2,7 +2,7 @@
 
 Poster walls now name the poster in focus, and an index on the right jumps to a letter, year or score. Libraries can be filtered by genre, decade and quality right from the couch. The app can also use your home address when you signed in with a domain.
 
-> ✅ Works with MovieClaw Server 0.28.0 or later, the same as 0.9.2. Using the home address needs Server 0.42.0, released shortly after this app. Install from TestFlight.
+> ✅ Works with Amby Server 0.28.0 or later, the same as 0.9.2. Using the home address needs Server 0.42.0, released shortly after this app. Install from TestFlight.
 
 ### Highlights
 
@@ -28,7 +28,7 @@ Before, a library on the TV could only be sorted or limited to unwatched titles.
 - **Sorting collections**: a collection's page has its own sort menu. It starts in the collection's own order (合集顺序) and is remembered for each collection. Collections have no index.
 - **Home address at home**: if you signed in with your domain, the app uses the server's home address while it can reach it, so streams don't go out and back through the domain. This needs Server 0.42.0. The server learns addresses from the ones administrators use, or an administrator adds one on the web under Settings → Network → **Access addresses (访问地址)**.
 
-Full changes: [tvos-v0.9.2 → tvos-v0.10.0](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.9.2...tvos-v0.10.0).
+Full changes: [tvos-v0.9.2 → tvos-v0.10.0](https://github.com/amby/Amby/compare/tvos-v0.9.2...tvos-v0.10.0).
 
 ---
 
@@ -38,7 +38,7 @@ Full changes: [tvos-v0.9.2 → tvos-v0.10.0](https://github.com/movieclaw/MovieC
 
 海报墙上焦点所在的那张会写出片名，右边的索引条能直接跳到某个字母、年份或分数段。坐在沙发上也能按类型、年代和画质筛选。用域名登录的话，App 现在也会改用家里的地址。
 
-> ✅ 搭配 MovieClaw 服务器 0.28.0 或更新版本即可使用，与 0.9.2 相同。改用家里地址需要服务器 0.42.0，它会在这个 App 之后不久发布。从 TestFlight 安装。
+> ✅ 搭配 Amby 服务器 0.28.0 或更新版本即可使用，与 0.9.2 相同。改用家里地址需要服务器 0.42.0，它会在这个 App 之后不久发布。从 TestFlight 安装。
 
 ### 本版亮点
 
@@ -64,4 +64,4 @@ Full changes: [tvos-v0.9.2 → tvos-v0.10.0](https://github.com/movieclaw/MovieC
 - **合集可以排序**：合集页有了自己的排序菜单，默认是合集自己的顺序（合集顺序），按合集记住。合集页没有索引条。
 - **在家走家里地址**：用域名登录的话，App 在连得上家里地址时就改用它，播放不再绕外网走一圈。需要服务器 0.42.0。服务器从管理员用过的地址里自动记下地址，管理员也可以在网页的「设置 → 网络 → 访问地址」里手动添加。
 
-完整改动：[tvos-v0.9.2 → tvos-v0.10.0](https://github.com/movieclaw/MovieClaw/compare/tvos-v0.9.2...tvos-v0.10.0)。
+完整改动：[tvos-v0.9.2 → tvos-v0.10.0](https://github.com/amby/Amby/compare/tvos-v0.9.2...tvos-v0.10.0)。

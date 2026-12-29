@@ -18,8 +18,8 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_kernel import State
+from amby_api.core.config import get_settings
+from amby_kernel import State
 
 # 全部内置插件都要在跑（含随带的网盘规格预探，测试默认停用它，见 tests/conftest.py）
 pytestmark = pytest.mark.strm_prefetch
@@ -40,15 +40,15 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "true")
     # 局域网自动发现默认绑固定的 UDP 7359：并行跑测试时别的进程可能正占着它，
     # 首次启用绑不上、重载时又绑上了，描述符数就「多出一个」。改绑随机端口，结果才确定
-    from movieclaw_api.services import lan_discovery
+    from amby_api.services import lan_discovery
 
     monkeypatch.setattr(lan_discovery, "DISCOVERY_PORT", 0)
     get_settings.cache_clear()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     yield app, TestClient(app, headers={"Accept-Language": "zh-Hans"})
@@ -56,8 +56,8 @@ def app_client(tmp_path, monkeypatch):
 
 
 def test_every_non_critical_builtin_plugin_is_marked_reloadable() -> None:
-    from movieclaw_api.plugins.bundled import load_bundled_entries
-    from movieclaw_api.plugins.manifest import BUILTIN_MANIFEST
+    from amby_api.plugins.bundled import load_bundled_entries
+    from amby_api.plugins.manifest import BUILTIN_MANIFEST
 
     unmarked = [
         e.id
@@ -137,8 +137,8 @@ def test_reloadable_plugins_release_everything_and_come_back(app_client) -> None
             client.portal.call(cycle, entry_id)  # type: ignore[attr-defined]
 
         # 冒烟：调度器重载后是一个新的、在运行的实例，任务齐全；执行器在
-        from movieclaw_api.services import jobs
-        from movieclaw_scheduler import get_scheduler, iter_tasks
+        from amby_api.services import jobs
+        from amby_scheduler import get_scheduler, iter_tasks
 
         scheduler = get_scheduler()
         assert scheduler._scheduler.running

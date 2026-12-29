@@ -2,7 +2,7 @@
 
 只监听 127.0.0.1:18842，所有数据和会话改动均在内存，无真实服务器连接。
 设置 TEST_RUNNER_MC_TEST_PERSONAL_SPACE=1 后运行 xcodebuild test，
-只选择 -only-testing:MovieClawUITests/PersonalSpaceUITests。
+只选择 -only-testing:AmbyUITests/PersonalSpaceUITests。
 """
 
 import json
@@ -69,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
-        self.send_header("X-Movieclaw-Spec-Hash", "personal-space-fixture")
+        self.send_header("X-Amby-Spec-Hash", "personal-space-fixture")
         self.end_headers()
         self.wfile.write(payload)
 
@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(
                 dict(
                     status="ok",
-                    service="movieclaw",
+                    service="amby",
                     environment="test",
                     spec_hash="personal-space-fixture",
                     version="0.38.0",

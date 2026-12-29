@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-from movieclaw_kernel import (
+from amby_kernel import (
     DURABLE_EVENTS,
     CauseChainTooLong,
     Event,
@@ -20,7 +20,7 @@ from movieclaw_kernel import (
     State,
     plugin,
 )
-from movieclaw_kernel.testing import KernelHarness
+from amby_kernel.testing import KernelHarness
 
 
 @dataclass(frozen=True)
@@ -417,7 +417,7 @@ async def test_cause_chain_limit_stops_ping_pong() -> None:
 async def test_durable_capable_event_can_be_heard_live() -> None:
     # 投递方式由订阅方选：能可靠订阅的事件也能实时订阅，不需要存储服务；
     # 实时监听器同样经 ctx.delivery 读到信封（事件 id、发生时的发起方）
-    from movieclaw_kernel import DeliveryInfo, Origin
+    from amby_kernel import DeliveryInfo, Origin
 
     heard: list[tuple] = []
 
@@ -481,7 +481,7 @@ async def test_durable_listener_waits_for_store() -> None:
 async def test_durable_listener_reads_delivery_info() -> None:
     # 存储实现投递时设置 current_delivery；
     # 监听器经 ctx.delivery 读到事件 id 与「事件发生时的发起方」
-    from movieclaw_kernel import DeliveryInfo, Origin, current_delivery
+    from amby_kernel import DeliveryInfo, Origin, current_delivery
 
     seen: list[tuple] = []
     holder: dict = {}

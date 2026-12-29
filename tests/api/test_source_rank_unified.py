@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import pytest
 
-from movieclaw_api.services.subscription.replacement import (
+from amby_api.services.subscription.replacement import (
     _SOURCE_RANK,
     _source_rank,
     quality_not_lower,
 )
-from movieclaw_enrich.models import TorrentAttrs
-from movieclaw_matcher import TorrentCandidate
+from amby_enrich.models import TorrentAttrs
+from amby_matcher import TorrentCandidate
 
 
 def _candidate(**attrs) -> TorrentCandidate:

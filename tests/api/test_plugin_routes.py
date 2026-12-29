@@ -12,16 +12,16 @@ import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.plugins.keys import PLUGIN_ROUTES
-from movieclaw_api.services import durable_events
-from movieclaw_kernel import Entry, plugin
+from amby_api.core.config import get_settings
+from amby_api.plugins.keys import PLUGIN_ROUTES
+from amby_api.services import durable_events
+from amby_kernel import Entry, plugin
 
 
 @pytest.fixture
 def no_spec_refresh(monkeypatch):
     """不关心 spec 指纹的用例：跳过后台重算（生成整份 spec 要好几秒，会拖慢同进程的请求）。"""
-    from movieclaw_api import spec_state
+    from amby_api import spec_state
 
     monkeypatch.setattr(spec_state, "routes_changed", lambda app: None)
 
@@ -31,17 +31,17 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'pr.db'}")
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     monkeypatch.setenv("SITE_CONFIGS_DIR", str(tmp_path / "site-configs"))
-    monkeypatch.setenv("MOVIECLAW_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AMBY_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     get_settings.cache_clear()
     durable_events.reset_state()
-    from movieclaw_api.app import create_app
+    from amby_api.app import create_app
 
     app = create_app()
     with TestClient(app) as client:
         yield app, client
     # 配置存储是进程级的：这里设过对外地址，不清掉会让同一进程里后跑的用例拿到绝对地址
-    from movieclaw_api.settings import reset_setting_store
+    from amby_api.settings import reset_setting_store
 
     reset_setting_store()
     get_settings.cache_clear()
@@ -50,8 +50,8 @@ def app_client(tmp_path, monkeypatch):
 
 def as_principal(app, kind: str | None) -> None:
     """模拟登录态：``None`` = 未登录（不覆盖，走真实鉴权）。"""
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.services.auth import Principal
 
     app.dependency_overrides.clear()
     if kind is not None:
@@ -120,7 +120,7 @@ def test_admin_and_member_zones_get_host_auth(app_client, no_spec_refresh) -> No
 
 
 def test_routes_follow_the_plugin_and_move_the_spec_hash(app_client) -> None:
-    from movieclaw_api.export_openapi import spec_hash as content_hash
+    from amby_api.export_openapi import spec_hash as content_hash
 
     app, client = app_client
     as_principal(app, "admin")
@@ -173,8 +173,8 @@ def test_mount_rejects_bad_operation_ids_and_paths(
 
 
 def test_public_zone_requires_the_plugin_signature(app_client, no_spec_refresh) -> None:
-    from movieclaw_api.settings import get_setting_store
-    from movieclaw_api.settings.app_server import AppServerSetting
+    from amby_api.settings import get_setting_store
+    from amby_api.settings.app_server import AppServerSetting
 
     app, client = app_client
     as_principal(app, None)
@@ -225,8 +225,8 @@ def test_public_zone_requires_the_plugin_signature(app_client, no_spec_refresh) 
     # 密钥存在插件自己的数据里，且加密存放
     from sqlmodel import select
 
-    from movieclaw_db.engine import get_database
-    from movieclaw_db.models import PluginData
+    from amby_db.engine import get_database
+    from amby_db.models import PluginData
 
     async def stored() -> list[PluginData]:
         async with get_database().session() as session:

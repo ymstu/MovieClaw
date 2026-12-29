@@ -164,7 +164,7 @@ def test_automatic_import_rule_configuration(stack, browser, theme_id, width, do
         and not rule["process_existing"]
     )
     assert rule["target_label"] == f"Custom folder (Other · {custom})"
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+    with sqlite3.connect(stack["data"] / "amby.db") as db:
         original = db.execute(
             "SELECT source_path,target_path,kind,strategy,process_existing "
             "FROM import_watch WHERE id=?",
@@ -180,7 +180,7 @@ def test_automatic_import_rule_configuration(stack, browser, theme_id, width, do
     )[0]
     assert zh["target_label"] == f"自定义目录（其他 · {custom}）"
     assert api("get", "/import-watch")[0]["target_label"] == rule["target_label"]
-    with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+    with sqlite3.connect(stack["data"] / "amby.db") as db:
         assert (
             db.execute(
                 "SELECT source_path,target_path,kind,strategy,process_existing "
@@ -208,7 +208,7 @@ def test_automatic_import_rule_configuration(stack, browser, theme_id, width, do
         language("en")
         expect(page.get_by_text(re.compile("^Copy → Custom folder"))).to_be_visible()
         assert page.evaluate("window.__importLanguageDocument")
-        with sqlite3.connect(stack["data"] / "movieclaw.db") as db:
+        with sqlite3.connect(stack["data"] / "amby.db") as db:
             assert (
                 db.execute(
                     "SELECT source_path,target_path,kind,strategy,process_existing "

@@ -5,8 +5,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from movieclaw_api.i18n import use_locale
-from movieclaw_api.i18n.content import (
+from amby_api.i18n import use_locale
+from amby_api.i18n.content import (
     chinese_title,
     display_genres,
     display_overview,
@@ -14,9 +14,9 @@ from movieclaw_api.i18n.content import (
     in_reader_language,
     reader_language,
 )
-from movieclaw_db.models import MediaItem
-from movieclaw_db.models.media_item import MediaSource
-from movieclaw_media import (
+from amby_db.models import MediaItem
+from amby_db.models.media_item import MediaSource
+from amby_media import (
     MediaCard,
     MediaDetail,
     MediaFacts,
@@ -93,7 +93,7 @@ def _item(**kw: Any) -> MediaItem:
 
 
 def test_recall_keywords_unchanged_for_chinese_library() -> None:
-    from movieclaw_api.services.subscription.wanted_search import recall_keywords
+    from amby_api.services.subscription.wanted_search import recall_keywords
 
     item = _item(
         title="恶人传",
@@ -105,7 +105,7 @@ def test_recall_keywords_unchanged_for_chinese_library() -> None:
 
 
 def test_recall_keywords_include_chinese_name_for_english_library() -> None:
-    from movieclaw_api.services.subscription.wanted_search import recall_keywords
+    from amby_api.services.subscription.wanted_search import recall_keywords
 
     item = _item(
         title="The Gangster, the Cop, the Devil",
@@ -117,7 +117,7 @@ def test_recall_keywords_include_chinese_name_for_english_library() -> None:
 
 
 def test_recall_keywords_stay_at_three_for_other_library_languages() -> None:
-    from movieclaw_api.services.subscription.wanted_search import recall_keywords
+    from amby_api.services.subscription.wanted_search import recall_keywords
 
     item = _item(
         title="悪人伝",
@@ -141,7 +141,7 @@ class _RecordingTmdb:
 
 
 async def test_douban_resolution_searches_in_chinese_whatever_the_library_language() -> None:
-    from movieclaw_api.services.media_library import MediaLibraryService
+    from amby_api.services.media_library import MediaLibraryService
 
     client = _RecordingTmdb()
     service = MediaLibraryService(None, client, languages=["en-US"])  # type: ignore[arg-type]
@@ -155,7 +155,7 @@ async def test_douban_resolution_searches_in_chinese_whatever_the_library_langua
 
 
 def test_discover_service_is_bound_per_reader_language(monkeypatch) -> None:
-    from movieclaw_api.services import media_discover
+    from amby_api.services import media_discover
 
     real = media_discover.get_settings()
     monkeypatch.setattr(
@@ -212,8 +212,8 @@ def _detail() -> MediaDetail:
 
 
 def test_discover_detail_labels_follow_reader_and_leave_cache_untouched() -> None:
-    from movieclaw_api.services.title_discovery import title_details_from_legacy
-    from movieclaw_media import MediaSource as Provider
+    from amby_api.services.title_discovery import title_details_from_legacy
+    from amby_media import MediaSource as Provider
 
     detail = _detail()
     for locale, country, language, kind in (
@@ -230,8 +230,8 @@ def test_discover_detail_labels_follow_reader_and_leave_cache_untouched() -> Non
 
 
 def test_douban_detail_facts_pass_through() -> None:
-    from movieclaw_api.services.title_discovery import title_details_from_legacy
-    from movieclaw_media import MediaSource as Provider
+    from amby_api.services.title_discovery import title_details_from_legacy
+    from amby_media import MediaSource as Provider
 
     detail = _detail()
     detail.facts = MediaFacts(country="中国大陆", language="汉语普通话")

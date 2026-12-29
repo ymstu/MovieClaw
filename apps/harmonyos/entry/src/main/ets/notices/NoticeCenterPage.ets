@@ -9,7 +9,7 @@ import { HandoffCenter, runHandoff, handoffMessage } from '../settings/HandoffCe
 import { ChatParams } from '../agent/ChatParams';
 import { SubscriptionParams } from '../subscriptions/SubscriptionDetailPage';
 import { SectionParams } from '../settings/SettingsIndexPage';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import { NoticeView } from '../api/Models';
 import { AppFooter } from '../common/AppFooter';
 
@@ -30,7 +30,7 @@ export function NoticeCenterBuilder() {
  * - 忽略（退路）：乐观移除，失败时下轮刷新会拉回真实状态。
  *
  * 目录级根因告警（payload.group_key）存在时，被它收编的单种子告警（payload.grouped_under）折叠不显示：
- * 用户看到的是一条「这个目录 movieclaw 看不到」，而不是 16 条「《某剧》无法入库」。
+ * 用户看到的是一条「这个目录 amby 看不到」，而不是 16 条「《某剧》无法入库」。
  * 刷新：30 秒轮询；拉取失败且已有数据时不打扰（保留上次结果，下轮自愈）。
  */
 @ComponentV2
@@ -54,14 +54,14 @@ export struct NoticeCenterPage {
     }
   }
 
-  private api(): MovieClawApi | null {
+  private api(): AmbyApi | null {
     return AppModel.shared.api;
   }
 
   // MARK: 取数
 
   private async load(): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -134,7 +134,7 @@ export struct NoticeCenterPage {
       }
     }
     this.notices = kept;
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null) {
       return;
     }
@@ -147,7 +147,7 @@ export struct NoticeCenterPage {
 
   /** 交给 AI 分析（对应 iOS 卡片里的 `ActivityHandoffButton`）：工单 → 起会话 → 直达会话页 */
   private async handoff(notice: NoticeView): Promise<void> {
-    const api: MovieClawApi | null = this.api();
+    const api: AmbyApi | null = this.api();
     if (api === null || this.handoffBusyId >= 0) {
       return;
     }
@@ -214,7 +214,7 @@ export struct NoticeCenterPage {
         this.started = true;
         this.load();
         this.startPoll();
-        const api: MovieClawApi | null = this.api();
+        const api: AmbyApi | null = this.api();
         if (api !== null) {
           HandoffCenter.ensureChecked(api).then((ok: boolean): void => {
             this.handoffAvailable = ok;

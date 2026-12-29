@@ -17,15 +17,15 @@ import pytest_asyncio
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from movieclaw_api.core.config import get_settings
-from movieclaw_api.services.media_library import MediaLibraryService
-from movieclaw_api.services.subscription import SubscriptionService
-from movieclaw_db.engine import dispose_db, get_database, init_db
-from movieclaw_db.migrations import run_migrations
-from movieclaw_db.models import ActivityType, SubscriptionActivity
-from movieclaw_db.repositories.library_repo import LibraryRepository
-from movieclaw_media.models import MediaKind
-from movieclaw_media.tmdb import TmdbClient
+from amby_api.core.config import get_settings
+from amby_api.services.media_library import MediaLibraryService
+from amby_api.services.subscription import SubscriptionService
+from amby_db.engine import dispose_db, get_database, init_db
+from amby_db.migrations import run_migrations
+from amby_db.models import ActivityType, SubscriptionActivity
+from amby_db.repositories.library_repo import LibraryRepository
+from amby_media.models import MediaKind
+from amby_media.tmdb import TmdbClient
 
 _KEY = "0123456789abcdef0123456789abcdef"
 
@@ -152,9 +152,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SECRET_KEY_FILE", str(tmp_path / ".secret_key"))
     get_settings.cache_clear()
 
-    from movieclaw_api.api.deps import require_login
-    from movieclaw_api.app import create_app
-    from movieclaw_api.services.auth import Principal
+    from amby_api.api.deps import require_login
+    from amby_api.app import create_app
+    from amby_api.services.auth import Principal
 
     app = create_app()
     app.dependency_overrides[require_login] = lambda: Principal(kind="admin", name="tester")
@@ -177,7 +177,7 @@ def test_dispatch_preview_routes_by_tmdb(client, monkeypatch) -> None:
     anime_id = _create_lib(client, name="动漫库", root="/media/anime", rules=_ANIME_RULES)
     # 条目未建档：路由走 TMDB 轻量详情（route_for_tmdb 的临时条目路径）
     monkeypatch.setattr(
-        "movieclaw_api.services.media_discover.get_tmdb_client", lambda: _fake_tmdb()
+        "amby_api.services.media_discover.get_tmdb_client", lambda: _fake_tmdb()
     )
 
     data = client.get(

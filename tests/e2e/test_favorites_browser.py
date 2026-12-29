@@ -110,7 +110,7 @@ def stack(tmp_path_factory):
         env={
             **os.environ,
             "NEXT_DIST_DIR": ".next-e2e",
-            "MOVIECLAW_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
+            "AMBY_API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         },
         stdout=web_log,
         stderr=subprocess.STDOUT,
@@ -167,8 +167,8 @@ def _seed_library(
     database_url: str, library_ids: dict[str, int], roots: dict[str, Path]
 ) -> dict[str, int]:
     """播种二十五部电影 + 一部三集剧（都有在位文件），返回片名 → media_item_id。"""
-    from movieclaw_db.engine import Database
-    from movieclaw_db.models import (
+    from amby_db.engine import Database
+    from amby_db.models import (
         FileSource,
         FileState,
         LibraryFile,
@@ -261,7 +261,7 @@ def _seed_library(
 def test_favorites_and_played_end_to_end(stack) -> None:  # noqa: PLR0915
     from playwright.sync_api import expect, sync_playwright
 
-    from movieclaw_jellyfin.ids import item_guid
+    from amby_jellyfin.ids import item_guid
 
     base = stack["base"]
     roots: dict[str, Path] = stack["roots"]

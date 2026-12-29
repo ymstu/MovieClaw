@@ -3,7 +3,7 @@ import { AppModel } from '../common/AppModel';
 import { NavStacks } from '../common/ShareLinks';
 import { ChatParams } from '../agent/ChatParams';
 import { ApiError } from '../api/ApiClient';
-import { MovieClawApi } from '../api/Endpoints';
+import { AmbyApi } from '../api/Endpoints';
 import {
   HandoffPromptView,
   HandoffRequest,
@@ -35,7 +35,7 @@ export class HandoffCenter {
    * 有没有接入模型。**没接入就整个不渲染**——给一个点了必然失败的按钮比不给更糟。
    * 结果缓存：这是「配置」而不是「状态」，一次会话里不会变。
    */
-  static async ensureChecked(api: MovieClawApi): Promise<boolean> {
+  static async ensureChecked(api: AmbyApi): Promise<boolean> {
     if (HandoffCenter.checked) {
       return HandoffCenter.available;
     }
@@ -72,7 +72,7 @@ export class HandoffResult {
  *
  * `kind` 取值与后端一致：`notice`（ref = 告警 id）/ `download`（ref = info_hash）/ `job`（ref = 任务 id）。
  */
-export async function runHandoff(api: MovieClawApi, kind: string, ref: string): Promise<HandoffResult> {
+export async function runHandoff(api: AmbyApi, kind: string, ref: string): Promise<HandoffResult> {
   const request: HandoffRequest = { kind: kind, ref: ref };
   const ticket: HandoffPromptView = await api.sessionHandoffPrompt(request);
   const payload: SessionStartPayload = { content: ticket.prompt };
@@ -82,7 +82,7 @@ export async function runHandoff(api: MovieClawApi, kind: string, ref: string): 
 
 /** 执行交接并直接推入当前（或传入的）导航栈打开 AI 会话页 */
 export async function runHandoffAndOpenChat(
-  api: MovieClawApi,
+  api: AmbyApi,
   kind: string,
   ref: string,
   navStack?: NavPathStack

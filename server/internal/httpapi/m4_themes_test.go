@@ -62,7 +62,7 @@ func TestThemesCatalogAndAssets(t *testing.T) {
 		t.Fatalf("themes.css status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	text := rec.Body.String()
-	if !strings.HasPrefix(text, "/* MovieClaw 网页主题（docs/design/theme-plugins.md §4.3） */\n") {
+	if !strings.HasPrefix(text, "/* Amby 网页主题（docs/design/theme-plugins.md §4.3） */\n") {
 		t.Fatalf("stylesheet prefix=%q", text)
 	}
 	if !strings.Contains(text, `@layer properties, theme, base, utilities;`) {
@@ -114,7 +114,7 @@ func TestThemesCatalogAndAssets(t *testing.T) {
 	if _, _, key := errorFields(t, jsAnon); key != "errors.themes.signInRequired" {
 		t.Fatalf("anonymous js key=%s", key)
 	}
-	stale := &http.Cookie{Name: "movieclaw_session", Value: "stale-token"}
+	stale := &http.Cookie{Name: "amby_session", Value: "stale-token"}
 	if rec := doRequest(t, app, http.MethodGet, "/api/v1/ui/themes.css", "", nil, stale); rec.Code != http.StatusOK {
 		t.Fatalf("stale cookie stylesheet status=%d", rec.Code)
 	}
@@ -154,8 +154,8 @@ func TestThemesCatalogAndAssets(t *testing.T) {
 		t.Fatalf("missing file key=%s", key)
 	}
 	for _, target := range []string{
-		"/api/v1/ui/themes/netflix/%2e%2e/movieclaw-plugin.toml",
-		"/api/v1/ui/themes/netflix/../movieclaw-plugin.toml",
+		"/api/v1/ui/themes/netflix/%2e%2e/amby-plugin.toml",
+		"/api/v1/ui/themes/netflix/../amby-plugin.toml",
 		"/api/v1/ui/themes/netflix/assets/evil.html",
 	} {
 		if rec := doRequest(t, app, http.MethodGet, target, "", nil); rec.Code != http.StatusNotFound {

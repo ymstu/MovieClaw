@@ -1,6 +1,6 @@
 """AI 字幕生成 G1（docs/design/subtitle-ai-translate.md §10 验收）。
 
-翻译管线用假 LLM 注入（translate 层与 movieclaw_llm 解耦的直接收益）。
+翻译管线用假 LLM 注入（translate 层与 amby_llm 解耦的直接收益）。
 """
 
 from __future__ import annotations
@@ -14,9 +14,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from movieclaw_api.exceptions import BadRequestException
-from movieclaw_api.services.subtitle_gen import extract, source, sync, tasks, translate, validate
-from movieclaw_db.models import LibraryFile
+from amby_api.exceptions import BadRequestException
+from amby_api.services.subtitle_gen import extract, source, sync, tasks, translate, validate
+from amby_db.models import LibraryFile
 
 # ---------------------------------------------------------------------------
 # 选源打分矩阵（§2）
@@ -377,8 +377,8 @@ def _good_chat(monkeypatch=None):
 
 async def test_subtitle_chat_uses_fast_kimi_json_mode_and_records_usage(monkeypatch) -> None:
     """字幕专用调用关闭 Kimi 思考、限制输出，并把用量归集到 Job 快照。"""
-    from movieclaw_api.services import llm_config
-    from movieclaw_llm import ChatResponse, LlmProviderConfig, TokenUsage
+    from amby_api.services import llm_config
+    from amby_llm import ChatResponse, LlmProviderConfig, TokenUsage
 
     requests = []
     provider = LlmProviderConfig(
@@ -1068,7 +1068,7 @@ async def test_subtitle_job_handler_maps_sustained_rate_limit_to_progressive_ret
     monkeypatch,
 ) -> None:
     """持续限流不再直接转 JobFailed，而是按 attempt 渐进退避并推进供应商冷却窗口。"""
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     translate.reset_provider_throttles()
     try:
@@ -1314,7 +1314,7 @@ def test_gbk_external_sidecar_decoded(tmp_path: Path) -> None:
 def test_subtitle_gen_never_imports_playback_layers() -> None:
     import ast
 
-    pkg = Path(__file__).resolve().parents[2] / "src/movieclaw_api/services/subtitle_gen"
+    pkg = Path(__file__).resolve().parents[2] / "src/amby_api/services/subtitle_gen"
     for py in pkg.rglob("*.py"):
         tree = ast.parse(py.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -1324,7 +1324,7 @@ def test_subtitle_gen_never_imports_playback_layers() -> None:
             elif isinstance(node, ast.ImportFrom) and node.module:
                 names = [node.module]
             for name in names:
-                assert not name.startswith(("movieclaw_jellyfin", "movieclaw_playback")), (
+                assert not name.startswith(("amby_jellyfin", "amby_playback")), (
                     f"生产端文件 {py.name} import 了播放层 {name}"
                     "（subtitle-ai-translate.md §7 分层守护）"
                 )
@@ -1578,7 +1578,7 @@ async def test_generation_does_not_apply_low_confidence_calibration(monkeypatch)
 
 
 def test_auto_quota_and_skip_logic() -> None:
-    from movieclaw_api.services.subtitle_gen import auto
+    from amby_api.services.subtitle_gen import auto
 
     auto._quota_day = None
     auto._quota_used = 0
@@ -1598,7 +1598,7 @@ def test_auto_quota_and_skip_logic() -> None:
 
 async def test_auto_queue_claims_library_before_task_runs(monkeypatch) -> None:
     """同一轮事件循环连续触发两次扫描收尾，也只能创建一个自动批次。"""
-    from movieclaw_api.services.subtitle_gen import auto
+    from amby_api.services.subtitle_gen import auto
 
     running_libraries: set[int] = set()
     monkeypatch.setattr(auto, "_running_libraries", running_libraries)
@@ -1627,7 +1627,7 @@ async def test_auto_queue_claims_library_before_task_runs(monkeypatch) -> None:
 
 def test_manual_generation_is_not_bound_to_http_background_tasks() -> None:
     """防回归：分钟级执行体不能再次挂回 Starlette 响应生命周期。"""
-    from movieclaw_api.api.routes.subtitle_gen import gen_start
+    from amby_api.api.routes.subtitle_gen import gen_start
 
     assert "background_tasks" not in inspect.signature(gen_start).parameters
 
@@ -1657,7 +1657,7 @@ async def test_embedded_source_reuses_the_playback_cache(tmp_path: Path, monkeyp
     """
     import os
 
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     video = tmp_path / "Movie.mkv"
     video.write_bytes(b"fake")
@@ -1708,7 +1708,7 @@ async def test_ass_product_feeds_the_translation_pipeline_directly(
     """
     import os
 
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     video = tmp_path / "Movie.mkv"
     video.write_bytes(b"fake")
@@ -1741,7 +1741,7 @@ async def test_graphic_product_is_refused_as_reference_text(
     """PGS 抽出来的 .sup 是位图，绝不能当参考文本喂给翻译。"""
     import os
 
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     video = tmp_path / "Movie.mkv"
     video.write_bytes(b"fake")
@@ -1771,7 +1771,7 @@ async def test_uncached_embedded_preview_defers_instead_of_blocking(
     同步等下去的代价是 iPhone Safari 约 60 秒掐断连接、对话框显示浏览器原话
     ``Load failed``，而服务端照跑到底——用户看到失败，机器的活一点没省。
     """
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     video = tmp_path / "Movie.mkv"
     video.write_bytes(b"fake")
@@ -1806,7 +1806,7 @@ async def test_uncached_embedded_preview_defers_instead_of_blocking(
 
 def _refuse_reading(monkeypatch, cache: Path) -> None:
     """预检/发起路径绝不能读视频：抽取入口一碰就让用例失败。"""
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     monkeypatch.setattr(media_extract, "cache_dir", lambda: cache)
 
@@ -1863,7 +1863,7 @@ async def test_enqueue_accepts_unread_embedded_track_without_waiting(
 ) -> None:
     """点「确认生成」的 POST 同样秒回：此前这里要等 ffmpeg 读完整个文件，iOS
     60 秒就超时；入库自动生成也得逐个文件读完才能排下一个。"""
-    from movieclaw_api.services import llm_config
+    from amby_api.services import llm_config
 
     video = tmp_path / "Movie.mkv"
     video.write_bytes(b"fake")
@@ -1894,7 +1894,7 @@ async def test_preview_explains_why_the_reference_could_not_be_read(
     tmp_path: Path, monkeypatch
 ) -> None:
     """读取失败时直接告诉用户原因（如超时），而不是一句笼统的「参考字幕不完整」。"""
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     video = tmp_path / "Movie.mkv"
     video.write_bytes(b"fake")
@@ -1921,14 +1921,14 @@ async def test_preview_explains_why_the_reference_could_not_be_read(
     assert pv.reference_notice is None, "失败过就是结论，不是「还没读」"
     assert pv.blocker is not None and pv.blocker.code == "unusable_text"
     assert "读取超时" in pv.blocker.message
-    assert "重启 MovieClaw" in pv.blocker.message
+    assert "重启 Amby" in pv.blocker.message
 
 
 async def test_prepare_generation_surfaces_unusable_text_instead_of_pgs_changed(
     tmp_path: Path, monkeypatch
 ) -> None:
     """#1329：指定不可用文本轨发起生成应返回真实完整度原因，不能误报 PGS 轨道已变化。"""
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     video = tmp_path / "Show.S06E01.mkv"
     video.write_bytes(b"fake")
@@ -1994,8 +1994,8 @@ async def test_preview_blocks_unreadable_embedded_track_consistently_with_submit
     tmp_path: Path, monkeypatch
 ) -> None:
     """#1341/#1325：本地腾空或不可读时，预检与提交遵循同一读取契约，不选不可读内封也不自动回退。"""
-    from movieclaw_api.services import llm_config, media_extract
-    from movieclaw_playback import streaming
+    from amby_api.services import llm_config, media_extract
+    from amby_playback import streaming
 
     video = tmp_path / "Offloaded.mkv"
     video.write_bytes(b"0" * 1024)
@@ -2256,8 +2256,8 @@ async def test_preview_and_prepare_skip_placeholder_embedded_tracks_to_readable_
     tmp_path: Path, monkeypatch
 ) -> None:
     """#1359：未指定来源时自动跳过空占位内封轨、选上可读外挂轨，且预检与提交一致；显式指定空轨保留真实错误。"""
-    from movieclaw_api.services import llm_config, media_extract
-    from movieclaw_api.services.subtitle_gen import asr
+    from amby_api.services import llm_config, media_extract
+    from amby_api.services.subtitle_gen import asr
 
     video = tmp_path / "Slow.Horses.S06E01.mkv"
     video.write_bytes(b"fake")
@@ -2358,10 +2358,10 @@ async def test_preview_without_readable_text_suggests_available_audio_without_au
     tmp_path: Path, monkeypatch
 ) -> None:
     """#1359：无可读文本轨时仍不自动切音轨 ASR，但在候选与阻塞建议中明确指向可用音轨。"""
-    from movieclaw_api.api.routes.subtitle_gen import _preview_view
-    from movieclaw_api.i18n import use_locale
-    from movieclaw_api.services import media_extract
-    from movieclaw_api.services.subtitle_gen import asr
+    from amby_api.api.routes.subtitle_gen import _preview_view
+    from amby_api.i18n import use_locale
+    from amby_api.services import media_extract
+    from amby_api.services.subtitle_gen import asr
 
     video = tmp_path / "Slow.Horses.S06E01.mkv"
     video.write_bytes(b"fake")
@@ -2432,7 +2432,7 @@ async def test_preview_without_readable_text_suggests_available_audio_without_au
 
 async def test_reading_phase_reports_queue_and_position(monkeypatch) -> None:
     """读取几分钟的大文件，任务要说清楚在排队还是读到了哪，而不是一直转圈。"""
-    from movieclaw_api.services import media_extract
+    from amby_api.services import media_extract
 
     row = _file([{"codec": "subrip", "language": "eng"}], [])
     row.duration_seconds = 7200
@@ -2487,7 +2487,7 @@ async def test_stop_takes_effect_at_once_while_reading(monkeypatch) -> None:
     此前取消只设一个标志，要等 ffmpeg 或 seconv 自己跑完（识别最长一小时），
     任务一直停在「正在停止」。
     """
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     interrupted = asyncio.Event()
 
@@ -2509,7 +2509,7 @@ async def test_stop_takes_effect_at_once_while_reading(monkeypatch) -> None:
 
 async def test_stop_while_translating_stays_cooperative(monkeypatch) -> None:
     """翻译阶段不强行取消：让在途、已付费的块先写进断点，再按停止收尾。"""
-    from movieclaw_api.services import jobs
+    from amby_api.services import jobs
 
     hard_cancelled = False
 
@@ -2562,8 +2562,8 @@ async def test_subtitle_circuit_breaker_message_matches_finish_reason(
     unexpected: str,
 ) -> None:
     """只看导致熔断的翻译块，不能让 glossary 的 length 污染建议。"""
-    from movieclaw_api.i18n.stored import stored_fields
-    from movieclaw_api.services import jobs
+    from amby_api.i18n.stored import stored_fields
+    from amby_api.services import jobs
 
     class Context:
         async def update_progress(self, **_kwargs):  # noqa: ANN003
@@ -2602,7 +2602,7 @@ async def test_subtitle_job_handler_allows_different_files_to_run_concurrently(
     monkeypatch,
 ) -> None:
     """文件级资源锁由 Job 负责，字幕领域层不再用全局串行锁压低吞吐。"""
-    from movieclaw_api.services.subtitle_gen import tasks
+    from amby_api.services.subtitle_gen import tasks
 
     running = 0
     peak = 0
@@ -2634,9 +2634,9 @@ async def test_subtitle_job_handler_maps_model_configuration_error_to_blocked(
     monkeypatch,
 ) -> None:
     """模型配置失效是可恢复阻塞，不是普通失败或未知错误。"""
-    from movieclaw_api.exceptions import NotFoundException
-    from movieclaw_api.services import jobs
-    from movieclaw_api.services.subtitle_gen import tasks
+    from amby_api.exceptions import NotFoundException
+    from amby_api.services import jobs
+    from amby_api.services.subtitle_gen import tasks
 
     class Context:
         async def update_progress(self, **_kwargs):  # noqa: ANN003
@@ -2668,10 +2668,10 @@ async def test_model_errors_become_clear_job_outcomes(
 ) -> None:
     """模型服务出错时说清是模型服务的问题：暂时故障稍后自动重试（断点续传），
     Key 失效停下等用户修，请求被拒直接说明原因——不再落成「发生未知错误」。"""
-    import movieclaw_llm
-    from movieclaw_api.services import jobs
+    import amby_llm
+    from amby_api.services import jobs
 
-    error = getattr(movieclaw_llm, error_name)("模型服务返回了一个错误（HTTP 503）")
+    error = getattr(amby_llm, error_name)("模型服务返回了一个错误（HTTP 503）")
     outcome = getattr(jobs, outcome_name)
 
     class Context:
@@ -2694,7 +2694,7 @@ async def test_model_errors_become_clear_job_outcomes(
 
 async def test_subtitle_job_handler_leaves_unknown_error_to_dispatcher(monkeypatch) -> None:
     """未知异常交给统一 dispatcher 记录、重试和脱敏，领域层不重复吞异常。"""
-    from movieclaw_api.services.subtitle_gen import tasks
+    from amby_api.services.subtitle_gen import tasks
 
     class Context:
         async def update_progress(self, **_kwargs):  # noqa: ANN003
@@ -2715,7 +2715,7 @@ async def test_subtitle_job_handler_cancels_pipeline_when_progress_persistence_f
     monkeypatch,
 ) -> None:
     """进度库写失败时不能遗留继续消费模型额度的孤儿翻译协程。"""
-    from movieclaw_api.services.subtitle_gen import tasks
+    from amby_api.services.subtitle_gen import tasks
 
     pipeline_cancelled = asyncio.Event()
 
@@ -2741,8 +2741,8 @@ async def test_subtitle_job_handler_cancels_pipeline_when_progress_persistence_f
 
 
 def test_language_token_validation() -> None:
-    from movieclaw_api.exceptions import BadRequestException
-    from movieclaw_api.services.subtitle_gen.tasks import ensure_language_token
+    from amby_api.exceptions import BadRequestException
+    from amby_api.services.subtitle_gen.tasks import ensure_language_token
 
     assert ensure_language_token(" CHS ") == "chs"
     for bad in ("../../etc", "a", "含中文", "x" * 20, "a/b"):
@@ -2751,8 +2751,8 @@ def test_language_token_validation() -> None:
 
 
 async def test_calibrate_rejects_path_traversal_filename() -> None:
-    from movieclaw_api.exceptions import BadRequestException
-    from movieclaw_api.services.subtitle_gen.tasks import calibrate_external_subtitle
+    from amby_api.exceptions import BadRequestException
+    from amby_api.services.subtitle_gen.tasks import calibrate_external_subtitle
 
     for bad in ("../x.srt", "a/b.srt", ".hidden.srt"):
         with pytest.raises(BadRequestException):
@@ -2777,7 +2777,7 @@ async def test_compress_overruns_refine_pass() -> None:
         (2000, 3000, "这条也超标但模型给了更长的结果不能采纳啊"),  # i=1
         (4000, 10000, "正常条"),  # 不超标,不该进请求
     ]
-    from movieclaw_api.services.subtitle_gen.validate import overrun_indices
+    from amby_api.services.subtitle_gen.validate import overrun_indices
 
     indices = overrun_indices(events)
     assert indices == [0, 1]

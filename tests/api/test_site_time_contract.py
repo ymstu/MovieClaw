@@ -6,13 +6,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from movieclaw_api.schemas.search import TorrentHit
-from movieclaw_api.services.subscription.matching import publish_calendar_date
-from movieclaw_api.services.torrent_sync import _validate_page_times
-from movieclaw_db.models.site_torrent import TorrentSource
-from movieclaw_db.repositories.torrent_repo import TorrentObservation
-from movieclaw_tracker.exceptions import TrackerParseError
-from movieclaw_tracker.models import TorrentListItem
+from amby_api.schemas.search import TorrentHit
+from amby_api.services.subscription.matching import publish_calendar_date
+from amby_api.services.torrent_sync import _validate_page_times
+from amby_db.models.site_torrent import TorrentSource
+from amby_db.repositories.torrent_repo import TorrentObservation
+from amby_tracker.exceptions import TrackerParseError
+from amby_tracker.models import TorrentListItem
 
 
 def test_observation_converts_aware_values_before_dropping_timezone() -> None:

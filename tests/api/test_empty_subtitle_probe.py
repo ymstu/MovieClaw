@@ -8,21 +8,21 @@ from pathlib import Path
 
 import pytest
 
-from movieclaw_api.services.media_probe import (
+from amby_api.services.media_probe import (
     PROBE_SCHEMA_VERSION,
     _parse_probe,
     is_empty_subtitle_stream,
     probe_media,
 )
-from movieclaw_api.services.playback.track_memory import translate_subtitle
-from movieclaw_api.services.reels.tracks import choose_subtitle
-from movieclaw_api.services.subtitle_gen import auto as subtitle_auto
-from movieclaw_api.services.subtitle_gen import source as subtitle_source
-from movieclaw_api.services.subtitle_gen import tasks as subtitle_tasks
-from movieclaw_db.models import LibraryFile
-from movieclaw_playback.profile import _subtitle_tracks
-from movieclaw_playback.subtitles import pick_default_subtitle, subtitle_track_exists
-from movieclaw_playback.track_policy import TrackContext, default_subtitle
+from amby_api.services.playback.track_memory import translate_subtitle
+from amby_api.services.reels.tracks import choose_subtitle
+from amby_api.services.subtitle_gen import auto as subtitle_auto
+from amby_api.services.subtitle_gen import source as subtitle_source
+from amby_api.services.subtitle_gen import tasks as subtitle_tasks
+from amby_db.models import LibraryFile
+from amby_playback.profile import _subtitle_tracks
+from amby_playback.subtitles import pick_default_subtitle, subtitle_track_exists
+from amby_playback.track_policy import TrackContext, default_subtitle
 
 
 @pytest.mark.parametrize(

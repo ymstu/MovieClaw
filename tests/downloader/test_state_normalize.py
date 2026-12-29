@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from movieclaw_plugins.qbittorrent.qbittorrent_downloader.client import _error_message as qb_error
-from movieclaw_plugins.qbittorrent.qbittorrent_downloader.client import _normalize_state as qb_state
-from movieclaw_plugins.transmission.transmission_downloader.client import _error_message as tr_error
-from movieclaw_plugins.transmission.transmission_downloader.client import (
+from amby_plugins.qbittorrent.qbittorrent_downloader.client import _error_message as qb_error
+from amby_plugins.qbittorrent.qbittorrent_downloader.client import _normalize_state as qb_state
+from amby_plugins.transmission.transmission_downloader.client import _error_message as tr_error
+from amby_plugins.transmission.transmission_downloader.client import (
     _normalize_state as tr_state,
 )
 

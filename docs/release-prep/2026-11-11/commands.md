@@ -14,7 +14,7 @@ for tag in \
   android-v0.10.0 \
   androidtv-v0.8.0
 do
-  gh api repos/movieclaw/MovieClaw/git/refs \
+  gh api repos/amby/Amby/git/refs \
     -f ref="refs/tags/$tag" \
     -f sha="$SHA"
 done
@@ -23,7 +23,7 @@ done
 从 Actions 列表找到这五个 tag 对应的工作流 run。只用下面的命令轮询，不使用 `gh run watch`：
 
 ```bash
-gh run view <id> --repo movieclaw/MovieClaw --json status,conclusion
+gh run view <id> --repo amby/Amby --json status,conclusion
 ```
 
 确认每个 GitHub Release 已公开、不是 prerelease、不是 latest，并核对对应工作流要求的附件：
@@ -36,17 +36,17 @@ for tag in \
   android-v0.10.0 \
   androidtv-v0.8.0
 do
-  gh release view "$tag" --repo movieclaw/MovieClaw \
+  gh release view "$tag" --repo amby/Amby \
     --json tagName,isDraft,isPrerelease,name,url,assets
 done
 
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 预期此时 `releases/latest` 仍是 `v0.49.1`。五个 App Release 都转正后，再创建服务器 tag：
 
 ```bash
-gh api repos/movieclaw/MovieClaw/git/refs \
+gh api repos/amby/Amby/git/refs \
   -f ref="refs/tags/v0.50.0" \
   -f sha="$SHA"
 ```
@@ -54,9 +54,9 @@ gh api repos/movieclaw/MovieClaw/git/refs \
 找到 `v0.50.0` 的 release workflow run，继续用 `gh run view <id> --json status,conclusion` 轮询。完成后核对：
 
 ```bash
-gh release view v0.50.0 --repo movieclaw/MovieClaw \
+gh release view v0.50.0 --repo amby/Amby \
   --json tagName,isDraft,isPrerelease,isLatest,name,url,assets
-gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
+gh api repos/amby/Amby/releases/latest --jq .tag_name
 ```
 
 预期服务器 Release 已公开、不是 prerelease、`isLatest=true`，并带齐应用三件套、mclaw 多平台归档、校验和与 release.json。
@@ -68,7 +68,7 @@ gh api repos/movieclaw/MovieClaw/releases/latest --jq .tag_name
 ```bash
 for tag in v0.50.0 latest runtime-25
 do
-  docker buildx imagetools inspect "movieclaw/movieclaw:$tag"
+  docker buildx imagetools inspect "amby/amby:$tag"
 done
 ```
 
