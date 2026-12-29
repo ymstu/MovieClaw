@@ -4,12 +4,12 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
 import { useContext } from "react";
+import { useToast } from "@/components/feedback";
 import { Modal } from "@/components/modal";
 import { SearchKeywordContext } from "@/components/torrent-download-button";
 import {
   importCloudMagnet,
   validateCloudSource,
-  type CloudFileView,
   type CloudSourcePayload,
 } from "@/lib/api/cloud-import";
 import { listLibraries, type MediaLibrary } from "@/lib/api/libraries";
@@ -196,6 +196,7 @@ export function CloudImportDialog({
   onClose: () => void;
 }) {
   const t = useTranslations();
+  const toast = useToast();
   const [libraries, setLibraries] = useState<MediaLibrary[] | null>(null);
   const [accounts, setAccounts] = useState<StorageAccount[] | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(() =>
@@ -219,11 +220,9 @@ export function CloudImportDialog({
   const [episodes, setEpisodes] = useState(() =>
     (source.attrs?.episodes ?? []).join(","),
   );
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
   const [validatingSource, setValidatingSource] = useState(false);
-  const [done, setDone] = useState<CloudFileView[] | null>(null);
   const shouldValidateSource = Boolean(source.share_url || source.nanshare_slug);
   const sourceKey = JSON.stringify(sourcePayloadOf(source, 0));
 
@@ -329,7 +328,6 @@ export function CloudImportDialog({
   const selectedAccount = accounts?.find((acc) => acc.id === accountId) ?? null;
 
   const submit = () => {
-    if (busy) return;
     if (!identity) {
       setError(t("search.cloudImport.pickTitle"));
       return;
@@ -358,7 +356,6 @@ export function CloudImportDialog({
         }
       }
     }
-    setBusy(true);
     setError(null);
     void importCloudMagnet(libraryId, {
       provider: "quark",
@@ -371,9 +368,13 @@ export function CloudImportDialog({
         : {}),
       save_resource: saveResource,
     })
-      .then((result) => setDone(result.files))
-      .catch((e) => setError(t("search.cloudImport.failed", { reason: (e as Error).message })))
-      .finally(() => setBusy(false));
+      .then((result) => {
+        toast.success(t("search.cloudImport.done", { count: result.files.length }));
+      })
+      .catch((e) => {
+        toast.error(t("search.cloudImport.failed", { reason: (e as Error).message }));
+      });
+    onClose();
   };
 
   return (
@@ -399,29 +400,8 @@ export function CloudImportDialog({
             {sourceError}
           </p>
         )}
-        {done !== null ? (
           <>
-            <p className="rounded-lg border border-[var(--ok)]/25 bg-[var(--ok)]/10 px-3.5 py-3 text-ui leading-6 text-[var(--text)]">
-              {t("search.cloudImport.done", { count: done.length })}
-            </p>
-            <p className="text-caption leading-5 text-[var(--text-muted)]">
-              {saveResource
-                ? t("search.cloudImport.doneHintSave")
-                : t("search.cloudImport.doneHintPlay")}
-            </p>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn-accent h-9 rounded-full px-5 text-ui font-semibold"
-              >
-                {t("common.done")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            {!identity && (
+          {!identity && (
               <div className="space-y-2">
                 <label className="block text-caption font-medium text-[var(--text-muted)]">
                   {t("search.cloudImport.titleSearch")}
@@ -624,7 +604,6 @@ export function CloudImportDialog({
               <button
                 type="button"
                 onClick={onClose}
-                disabled={busy}
                 className="btn-glass h-9 px-4 text-ui font-medium disabled:opacity-40"
               >
                 {t("common.cancel")}
@@ -633,7 +612,6 @@ export function CloudImportDialog({
                 type="button"
                 onClick={submit}
                 disabled={
-                  busy ||
                   validatingSource ||
                   Boolean(sourceError) ||
                   !identity ||
@@ -644,11 +622,10 @@ export function CloudImportDialog({
                 }
                 className="btn-accent h-9 rounded-full px-5 text-ui font-semibold disabled:opacity-40"
               >
-                {busy ? t("search.cloudImport.submitting") : t("search.cloudImport.submit")}
+                {t("search.cloudImport.submit")}
               </button>
             </div>
-          </>
-        )}
+        </>
       </div>
     </Modal>
   );

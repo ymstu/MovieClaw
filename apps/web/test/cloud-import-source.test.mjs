@@ -10,6 +10,7 @@ function loadCloudImportDialog() {
   const dependencies = {
     react: { ...React, useState: (v) => [v, () => {}], useEffect: () => {}, useMemo: (f) => f() },
     "next-intl": { useTranslations: () => (key) => key },
+    "@/components/feedback": { useToast: () => ({ success() {}, error() {}, info() {} }) },
     "@/components/modal": { Modal: () => null },
     "@/components/torrent-download-button": { SearchKeywordContext: React.createContext("") },
     "@/lib/api/cloud-import": {
